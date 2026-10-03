@@ -1,6 +1,6 @@
 # Layouts
 
-A bead type's `layout` declares its slots and slot arrays and arranges them into rows and columns. Keyboard navigation is derived from it (see [caret-navigation.md](./caret-navigation.md)). How the layout is arranged never changes a bead's stored shape (ADR 0002).
+A bead type's `layout` declares its slots and slot arrays and arranges them into rows and columns. Keyboard navigation is derived from it (see [#11](https://github.com/PullJosh/math-libraries/issues/11)). How the layout is arranged never changes a bead's stored shape (ADR 0002).
 
 ## Combinators
 
