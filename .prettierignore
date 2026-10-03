@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+.svelte-kit/
+.turbo/
+build/
+dist/
+coverage/
+static/

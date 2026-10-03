@@ -5,7 +5,12 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "build/**"]
+      "outputs": [
+        "dist/**",
+        "build/**",
+        ".svelte-kit/**",
+        "!.svelte-kit/types/**"
+      ]
     },
     "dev": {
       "dependsOn": ["^build"],
