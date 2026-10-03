@@ -26,3 +26,7 @@ Uses the five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace package (`packages/*`, `apps/*`). See `docs/agents/domain.md`.
+
+## Documentation content
+
+Agents must not edit the documentation content in `apps/docs`. It must be written by a human. If a change you make means the docs should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.
