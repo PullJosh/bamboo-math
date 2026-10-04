@@ -1,7 +1,18 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { z } from "zod";
 import { bead, defineBeadType, type BeadOf } from "./bead-type.js";
+import {
+  col,
+  colArray,
+  grid,
+  optional,
+  row,
+  rowArray,
+  slot,
+} from "./layout.js";
 import type { Strand } from "./strand.js";
+
+// These bead types are only for tests. They are not a standard bead set.
 
 const char = defineBeadType({
   name: "char",
@@ -10,11 +21,54 @@ const char = defineBeadType({
 
 const subsup = defineBeadType({
   name: "subsup",
-  slots: ["sub", "sup"],
+  layout: col(optional("sup"), optional("sub")),
+});
+
+const fraction = defineBeadType({
+  name: "fraction",
+  layout: col(slot("numerator"), slot("denominator")),
+});
+
+const radical = defineBeadType({
+  name: "radical",
+  layout: row(optional("index"), slot("radicand")),
+});
+
+const sum = defineBeadType({
+  name: "sum",
+  layout: row(col(optional("upper"), optional("lower")), slot("body")),
+});
+
+const accent = defineBeadType({
+  name: "accent",
+  properties: z.object({
+    style: z.enum(["hat", "bar", "tilde"]).default("hat"),
+  }),
+  layout: slot("body"),
+});
+
+const matrix = defineBeadType({
+  name: "matrix",
+  properties: z.object({
+    delimiterStyle: z.enum(["none", "parenthesis", "bracket"]).default("none"),
+  }),
+  layout: grid("cells", slot("entry")),
+});
+
+const piecewise = defineBeadType({
+  name: "piecewise",
+  layout: colArray("cases", row(slot("expr"), optional("cond"))),
+});
+
+const system = defineBeadType({
+  name: "system",
+  layout: colArray("equations", slot("eq")),
 });
 
 type Char = BeadOf<typeof char>;
 type SubSup = BeadOf<typeof subsup>;
+
+const c = (value: string) => bead(char, { value });
 
 // y=x²
 const root: (Char | SubSup)[] = [
@@ -25,19 +79,165 @@ const root: (Char | SubSup)[] = [
     type: "subsup",
     properties: {},
     slots: {
-      sub: [],
       sup: [{ type: "char", properties: { value: "2" }, slots: {} }],
+      sub: null,
     },
   },
 ];
 
 describe("defineBeadType", () => {
-  test("defaults to no slots", () => {
-    expect(char.slots).toEqual([]);
-  });
-
   test("defaults to no properties schema", () => {
     expect(subsup.properties).toBeUndefined();
+  });
+
+  test("returns the bead type as plain data, with a missing layout as an empty row", () => {
+    expect(char).toEqual({
+      name: "char",
+      properties: char.properties,
+      layout: { kind: "row", children: [] },
+    });
+  });
+
+  test("normalizes slots, optional slots, rows and columns", () => {
+    expect(sum.layout).toEqual({
+      kind: "row",
+      children: [
+        {
+          kind: "col",
+          children: [
+            { kind: "slot", name: "upper", optional: true },
+            { kind: "slot", name: "lower", optional: true },
+          ],
+        },
+        { kind: "slot", name: "body", optional: false },
+      ],
+    });
+    expect(accent.layout).toEqual({
+      kind: "slot",
+      name: "body",
+      optional: false,
+    });
+  });
+
+  test("normalizes row and column slot arrays, filling in default limits", () => {
+    expect(system.layout).toEqual({
+      kind: "colArray",
+      name: "equations",
+      template: { kind: "slot", name: "eq", optional: false },
+      min: 1,
+      max: null,
+    });
+    expect(rowArray("terms", slot("term"), { min: 0, max: 5 })).toEqual({
+      kind: "rowArray",
+      name: "terms",
+      template: { kind: "slot", name: "term", optional: false },
+      min: 0,
+      max: 5,
+    });
+  });
+
+  test("normalizes grids, filling in default limits", () => {
+    expect(matrix.layout).toEqual({
+      kind: "grid",
+      name: "cells",
+      template: { kind: "slot", name: "entry", optional: false },
+      minRows: 1,
+      maxRows: null,
+      minCols: 1,
+      maxCols: null,
+    });
+    expect(
+      grid("cells", slot("entry"), { minRows: 2, maxCols: 1 }),
+    ).toMatchObject({ minRows: 2, maxRows: null, minCols: 1, maxCols: 1 });
+  });
+
+  test("stores a layout that survives a JSON round trip", () => {
+    for (const type of [subsup, sum, accent, matrix, piecewise, system]) {
+      expect(JSON.parse(JSON.stringify(type.layout))).toEqual(type.layout);
+    }
+  });
+
+  test("throws on a bare string instead of a slot", () => {
+    // @ts-expect-error: slots are written slot(name)
+    expect(() => defineBeadType({ name: "x", layout: "body" })).toThrow();
+    expect(() =>
+      // @ts-expect-error: slots are written slot(name)
+      defineBeadType({ name: "x", layout: row("a", slot("b")) }),
+    ).toThrow();
+  });
+
+  test("throws when two slots share a name", () => {
+    expect(() =>
+      defineBeadType({ name: "x", layout: row(slot("a"), optional("a")) }),
+    ).toThrow(/"a"/);
+  });
+
+  test("throws when a slot array shares a name with a slot", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        layout: col(slot("rows"), colArray("rows", slot("cell"))),
+      }),
+    ).toThrow(/"rows"/);
+  });
+
+  test("throws when two slots in a template share a name", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        layout: colArray("rows", row(slot("a"), slot("a"))),
+      }),
+    ).toThrow(/"a"/);
+  });
+
+  test("scopes names in a template to each item", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        layout: col(slot("body"), rowArray("items", slot("body"))),
+      }),
+    ).not.toThrow();
+  });
+
+  test("throws when optional wraps anything but a slot name", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: optional takes a single slot name
+        layout: optional(row(slot("a"), slot("b"))),
+      }),
+    ).toThrow(/optional/);
+  });
+
+  test("throws when optional is the direct child of a slot array", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: items of a slot array always exist
+        layout: colArray("rows", optional("eq")),
+      }),
+    ).toThrow(/optional/);
+    expect(() =>
+      // @ts-expect-error: items of a slot array always exist
+      defineBeadType({ name: "x", layout: grid("cells", optional("entry")) }),
+    ).toThrow(/optional/);
+  });
+
+  test("throws when a slot array is nested inside another's template", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: slot arrays can't be nested
+        layout: colArray("rows", row(slot("a"), rowArray("b", slot("c")))),
+      }),
+    ).toThrow(/"b"/);
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: slot arrays can't be nested
+        layout: grid("cells", colArray("rows", slot("a"))),
+      }),
+    ).toThrow(/"rows"/);
   });
 });
 
@@ -46,50 +246,200 @@ describe("BeadOf", () => {
     expectTypeOf<Char["properties"]>().toEqualTypeOf<{ value: string }>();
   });
 
-  test("uses the bead type's name and slot names", () => {
+  test("uses the bead type's name", () => {
     expectTypeOf<SubSup["type"]>().toEqualTypeOf<"subsup">();
-    expectTypeOf<keyof SubSup["slots"]>().toEqualTypeOf<"sub" | "sup">();
+  });
+
+  test("infers no slots when there is no layout", () => {
+    expectTypeOf<Char["slots"]>().toEqualTypeOf<{}>();
+  });
+
+  test("infers strands for required slots and null for absent optional ones", () => {
+    expectTypeOf<BeadOf<typeof accent>["slots"]>().toEqualTypeOf<{
+      body: Strand;
+    }>();
+    expectTypeOf<BeadOf<typeof sum>["slots"]>().toEqualTypeOf<{
+      upper: Strand | null;
+      lower: Strand | null;
+      body: Strand;
+    }>();
+  });
+
+  test("infers an array of records for a row or column slot array", () => {
+    expectTypeOf<BeadOf<typeof system>["slots"]>().toEqualTypeOf<{
+      equations: { eq: Strand }[];
+    }>();
+    expectTypeOf<BeadOf<typeof piecewise>["slots"]>().toEqualTypeOf<{
+      cases: { expr: Strand; cond: Strand | null }[];
+    }>();
+  });
+
+  test("infers an array of rows of records for a grid", () => {
+    expectTypeOf<BeadOf<typeof matrix>["slots"]>().toEqualTypeOf<{
+      cells: { entry: Strand }[][];
+    }>();
+  });
+
+  test("ignores whether slots are arranged in a row or a column", () => {
+    const stacked = defineBeadType({
+      name: "radical",
+      layout: col(optional("index"), slot("radicand")),
+    });
+    expectTypeOf<BeadOf<typeof stacked>>().toEqualTypeOf<
+      BeadOf<typeof radical>
+    >();
+    expect(bead(stacked, {})).toEqual(bead(radical, {}));
   });
 
   test("produces beads that fit in a strand", () => {
     expectTypeOf(root).toExtend<Strand>();
+    expectTypeOf<
+      BeadOf<typeof matrix | typeof piecewise | typeof sum>
+    >().toExtend<Strand[number]>();
   });
-});
-
-test("the example survives a JSON round trip", () => {
-  expect(JSON.parse(JSON.stringify(root))).toEqual(root);
 });
 
 describe("bead", () => {
   test("builds the same beads as writing them out by hand", () => {
     expect([
-      bead(char, { value: "y" }),
-      bead(char, { value: "=" }),
-      bead(char, { value: "x" }),
-      bead(subsup, {}, { sup: [bead(char, { value: "2" })] }),
+      c("y"),
+      c("="),
+      c("x"),
+      bead(subsup, {}, { sup: [c("2")] }),
     ]).toEqual(root);
   });
 
-  test("fills slots that are left out with empty strands", () => {
-    expect(bead(subsup, {})).toEqual({
-      type: "subsup",
+  test("fills required slots with empty strands and optional slots with null", () => {
+    expect(bead(radical, {})).toEqual({
+      type: "radical",
       properties: {},
-      slots: { sub: [], sup: [] },
+      slots: { index: null, radicand: [] },
+    });
+    expect(bead(fraction, {})).toEqual({
+      type: "fraction",
+      properties: {},
+      slots: { numerator: [], denominator: [] },
+    });
+  });
+
+  test("keeps an empty optional slot distinct from an absent one", () => {
+    expect(bead(subsup, {}, { sub: [], sup: [c("2")] }).slots).toEqual({
+      sub: [],
+      sup: [c("2")],
+    });
+    expect(bead(subsup, {}, { sup: [c("2")] }).slots).toEqual({
+      sub: null,
+      sup: [c("2")],
     });
   });
 
   test("accepts a strand in a slot", () => {
-    const two = bead(char, { value: "2" });
-    const three = bead(char, { value: "3" });
-    expect(bead(subsup, {}, { sup: [two, three] }).slots.sup).toEqual([
-      two,
-      three,
+    expect(bead(subsup, {}, { sup: [c("2"), c("3")] }).slots.sup).toEqual([
+      c("2"),
+      c("3"),
     ]);
   });
 
+  test("fills a slot array that is left out with its minimum number of items", () => {
+    expect(bead(system, {}).slots).toEqual({ equations: [{ eq: [] }] });
+    expect(bead(piecewise, {}).slots).toEqual({
+      cases: [{ expr: [], cond: null }],
+    });
+    const list = defineBeadType({
+      name: "list",
+      layout: rowArray("items", slot("item"), { min: 3 }),
+    });
+    expect(bead(list, {}).slots).toEqual({
+      items: [{ item: [] }, { item: [] }, { item: [] }],
+    });
+  });
+
+  test("leaves a slot array with min: 0 empty", () => {
+    const list = defineBeadType({
+      name: "list",
+      layout: rowArray("items", slot("item"), { min: 0 }),
+    });
+    expect(bead(list, {}).slots).toEqual({ items: [] });
+  });
+
+  test("fills in slots left out of partial items", () => {
+    expect(
+      bead(
+        piecewise,
+        {},
+        { cases: [{ expr: [c("x")], cond: [c("y")] }, { expr: [c("0")] }, {}] },
+      ).slots,
+    ).toEqual({
+      cases: [
+        { expr: [c("x")], cond: [c("y")] },
+        { expr: [c("0")], cond: null },
+        { expr: [], cond: null },
+      ],
+    });
+  });
+
+  test("doesn't check slot arrays against their limits", () => {
+    const pair = defineBeadType({
+      name: "pair",
+      layout: rowArray("items", slot("item"), { min: 2, max: 2 }),
+    });
+    expect(bead(pair, {}, { items: [{}] }).slots).toEqual({
+      items: [{ item: [] }],
+    });
+  });
+
+  test("fills a grid that is left out with its minimum rows and columns", () => {
+    expect(bead(matrix, { delimiterStyle: "none" }).slots).toEqual({
+      cells: [[{ entry: [] }]],
+    });
+    const square = defineBeadType({
+      name: "square",
+      layout: grid("cells", slot("entry"), { minRows: 2, minCols: 2 }),
+    });
+    expect(bead(square, {}).slots).toEqual({
+      cells: [
+        [{ entry: [] }, { entry: [] }],
+        [{ entry: [] }, { entry: [] }],
+      ],
+    });
+  });
+
+  test("fills in slots left out of a grid's items", () => {
+    const augmented = defineBeadType({
+      name: "augmented",
+      layout: grid("cells", row(slot("entry"), optional("note"))),
+    });
+    expect(
+      bead(
+        augmented,
+        {},
+        {
+          cells: [
+            [{ entry: [c("1")] }, {}],
+            [{}, { note: [] }],
+          ],
+        },
+      ).slots,
+    ).toEqual({
+      cells: [
+        [
+          { entry: [c("1")], note: null },
+          { entry: [], note: null },
+        ],
+        [
+          { entry: [], note: null },
+          { entry: [], note: [] },
+        ],
+      ],
+    });
+  });
+
   test("returns a bead of the given bead type", () => {
-    expectTypeOf(bead(char, { value: "y" })).toEqualTypeOf<Char>();
+    expectTypeOf(c("y")).toEqualTypeOf<Char>();
     expectTypeOf(bead(subsup, {})).toEqualTypeOf<SubSup>();
+    expectTypeOf(bead(matrix, { delimiterStyle: "none" })).toEqualTypeOf<
+      BeadOf<typeof matrix>
+    >();
   });
 
   test("rejects properties that don't match the schema", () => {
@@ -110,9 +460,43 @@ describe("bead", () => {
       // @ts-expect-error: char has no slots
       bead(char, { value: "x" }, { sup: [] });
       // @ts-expect-error: a slot takes a strand, not a single bead
-      bead(subsup, {}, { sup: bead(char, { value: "2" }) });
+      bead(subsup, {}, { sup: c("2") });
       // @ts-expect-error: subsup has no "over" slot
       bead(subsup, {}, { over: [] });
+      // @ts-expect-error: a required slot can't be null
+      bead(fraction, {}, { numerator: null });
+      // @ts-expect-error: piecewise items have no "eq" slot
+      bead(piecewise, {}, { cases: [{ eq: [] }] });
+      // @ts-expect-error: a grid is an array of rows
+      bead(matrix, { delimiterStyle: "none" }, { cells: [{ entry: [] }] });
     };
+  });
+});
+
+test("a bead using every kind of combinator survives a JSON round trip", () => {
+  const everything = defineBeadType({
+    name: "everything",
+    layout: col(
+      row(optional("label"), slot("title")),
+      rowArray("tags", slot("tag")),
+      colArray("cases", row(slot("expr"), optional("cond"))),
+      grid("cells", slot("entry"), { minRows: 2, minCols: 3 }),
+    ),
+  });
+  const contents = [
+    c("a"),
+    bead(
+      everything,
+      {},
+      {
+        title: [bead(fraction, {}, { numerator: [c("1")] })],
+        cases: [{ expr: [c("x")] }, { expr: [], cond: [] }],
+      },
+    ),
+  ];
+  expect(JSON.parse(JSON.stringify(contents))).toEqual(contents);
+  expect(contents[1]!.slots).toMatchObject({
+    label: null,
+    tags: [{ tag: [] }],
   });
 });

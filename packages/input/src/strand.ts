@@ -1,3 +1,5 @@
+import type { SlotContents } from "./layout.js";
+
 /** An ordered list of beads. */
 export type Strand = Bead[];
 
@@ -6,6 +8,6 @@ export interface Bead {
   /** The name of this bead's bead type. */
   type: string;
   properties: Record<string, unknown>;
-  /** Every slot declared by the bead type, keyed by slot name. */
-  slots: Record<string, Strand>;
+  /** Every slot and slot array declared by the bead type's layout, keyed by name. */
+  slots: Record<string, SlotContents>;
 }
