@@ -7,6 +7,15 @@ export {
   type PropertiesSchema,
 } from "./bead-type.js";
 export {
+  moveCaret,
+  type Caret,
+  type CaretKey,
+  type CaretStep,
+  type InputConfig,
+  type InputOptions,
+  type InputState,
+} from "./caret.js";
+export {
   col,
   colArray,
   grid,
