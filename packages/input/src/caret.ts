@@ -127,10 +127,11 @@ function leave(
 
 /**
  * Moves the caret up (direction -1) or down (1). Only columns take the move,
- * to their nearest present child above or below. The move is offered to each
- * group enclosing the caret's slot, innermost first, then to the groups of
- * each enclosing bead in turn. If none takes it, Up goes to the start of the
- * root strand and Down to the end.
+ * to their nearest present child above or below. Between the items of a slot
+ * array, that's the same slot in the adjacent item. The move is offered to
+ * each group enclosing the caret's slot, innermost first, then to the groups
+ * of each enclosing bead in turn. If none takes it, Up goes to the start of
+ * the root strand and Down to the end.
  */
 function moveVertically(
   state: InputState,
@@ -142,22 +143,31 @@ function moveVertically(
   strandAt(root, caret.path);
   for (let depth = caret.path.length; depth > 0; depth--) {
     const path = caret.path.slice(0, depth);
-    const { outer, index, trail } = enclosingGroups(root, path, config);
+    const { outer, index, address, trail } = enclosingGroups(
+      root,
+      path,
+      config,
+    );
     for (let i = trail.length - 1; i >= 0; i--) {
       const { group, child } = trail[i];
       if (group.kind !== "col") continue;
       const target = nextPresent(group.children, child, direction);
-      // The caret lands at the end of the target, so a group is entered as
-      // if from the right.
-      if (target) return { root, caret: enter(outer, index, target, -1) };
+      if (!target) continue;
+      // The caret keeps to the same slot of a slot array when it's present.
+      // Otherwise it lands at the end of the target, so a group is entered
+      // as if from the right.
+      const same = sameSlotIn(target, address);
+      const landing = same && isPresent(same) ? same : target;
+      return { root, caret: enter(outer, index, landing, -1) };
     }
   }
   return { root, caret: { path: [], gap: direction === 1 ? root.length : 0 } };
 }
 
 /**
- * The bead holding the slot at the end of a caret path, and the groups of
- * its layout that enclose that slot, outermost first.
+ * The bead holding the slot at the end of a caret path, the slot's address
+ * within it, and the groups of its layout that enclose that slot, outermost
+ * first.
  */
 function enclosingGroups(
   root: Strand,
@@ -168,13 +178,14 @@ function enclosingGroups(
   outer: CaretStep[];
   /** The bead's index in that strand. */
   index: number;
+  address: SlotAddress;
   trail: { group: NavGroup; child: number }[];
 } {
   const outer = path.slice(0, -1);
   const { bead: index, ...address } = path[path.length - 1];
   const bead = strandAt(root, outer)[index];
   const tree = navTree(beadType(bead, config).layout, bead.slots);
-  return { outer, index, trail: trailTo(tree, address) ?? [] };
+  return { outer, index, address, trail: trailTo(tree, address) ?? [] };
 }
 
 /**
@@ -349,7 +360,38 @@ function trailTo(
   return null;
 }
 
-function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
+/**
+ * The slot within `node` that's the same slot as `address` in another item of
+ * its slot array: the same template slot, and in a grid the same column.
+ * `undefined` if `address` isn't in a slot array or `node` has no such slot.
+ */
+function sameSlotIn(node: NavNode, address: SlotAddress): NavSlot | undefined {
+  if (!("array" in address)) return undefined;
+  if (node.kind === "slot") {
+    const same = sameAddress(withoutItem(node.address), withoutItem(address));
+    return same ? node : undefined;
+  }
+  for (const child of node.children) {
+    const slot = sameSlotIn(child, address);
+    if (slot) return slot;
+  }
+  return undefined;
+}
+
+/** A slot's address without the item, or the row of a grid, it's in. */
+function withoutItem(address: SlotAddress): object {
+  const {
+    item: _item,
+    row: _row,
+    ...rest
+  } = address as SlotAddress & {
+    item?: number;
+    row?: number;
+  };
+  return rest;
+}
+
+function sameAddress(a: object, b: object): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every(
     (key) =>
