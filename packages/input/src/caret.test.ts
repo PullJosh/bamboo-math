@@ -1340,6 +1340,277 @@ describe("moveCaret", () => {
       ).toEqual({ path: [{ bead: 0, slot: "quotient" }], gap: 1 });
     });
 
+    describe("through slot arrays", () => {
+      describe("a grid", () => {
+        // (a)/([ b  cd ; ef  g ]) x
+        const root = [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [c("a")],
+              denominator: [
+                bead(
+                  matrix,
+                  {},
+                  {
+                    cells: [
+                      [{ entry: [c("b")] }, { entry: [c("c"), c("d")] }],
+                      [{ entry: [c("e"), c("f")] }, { entry: [c("g")] }],
+                    ],
+                  },
+                ),
+              ],
+            },
+          ),
+          c("x"),
+        ];
+        const denominator = { bead: 0, slot: "denominator" };
+
+        test("Up and Down stay in the same column, landing at the end of the cell", () => {
+          expect(
+            press(
+              root,
+              {
+                path: [
+                  denominator,
+                  { bead: 0, array: "cells", row: 0, col: 0, slot: "entry" },
+                ],
+                gap: 0,
+              },
+              "ArrowDown",
+            ),
+          ).toEqual({
+            path: [
+              denominator,
+              { bead: 0, array: "cells", row: 1, col: 0, slot: "entry" },
+            ],
+            gap: 2,
+          });
+          expect(
+            press(
+              root,
+              {
+                path: [
+                  denominator,
+                  { bead: 0, array: "cells", row: 1, col: 1, slot: "entry" },
+                ],
+                gap: 0,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({
+            path: [
+              denominator,
+              { bead: 0, array: "cells", row: 0, col: 1, slot: "entry" },
+            ],
+            gap: 2,
+          });
+        });
+
+        test("Up from the first row and Down from the last row pass outward", () => {
+          expect(
+            press(
+              root,
+              {
+                path: [
+                  denominator,
+                  { bead: 0, array: "cells", row: 0, col: 1, slot: "entry" },
+                ],
+                gap: 0,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({ path: [{ bead: 0, slot: "numerator" }], gap: 1 });
+          expect(
+            press(
+              root,
+              {
+                path: [
+                  denominator,
+                  { bead: 0, array: "cells", row: 1, col: 0, slot: "entry" },
+                ],
+                gap: 0,
+              },
+              "ArrowDown",
+            ),
+          ).toEqual({ path: [], gap: 2 });
+        });
+
+        test("Up from a numerator in the lower row moves to the same column of the row above", () => {
+          // [ a  bc ; d  (e)/(f) ]
+          const root = [
+            bead(
+              matrix,
+              {},
+              {
+                cells: [
+                  [{ entry: [c("a")] }, { entry: [c("b"), c("c")] }],
+                  [
+                    { entry: [c("d")] },
+                    {
+                      entry: [
+                        bead(
+                          fraction,
+                          {},
+                          { numerator: [c("e")], denominator: [c("f")] },
+                        ),
+                      ],
+                    },
+                  ],
+                ],
+              },
+            ),
+          ];
+          expect(
+            press(
+              root,
+              {
+                path: [
+                  { bead: 0, array: "cells", row: 1, col: 1, slot: "entry" },
+                  { bead: 0, slot: "numerator" },
+                ],
+                gap: 0,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cells", row: 0, col: 1, slot: "entry" }],
+            gap: 2,
+          });
+        });
+      });
+
+      describe("a column of rows", () => {
+        // { a if b ; c ; d if ef ; gh if i }, where the second case has no
+        // condition
+        const root = [
+          bead(
+            piecewise,
+            {},
+            {
+              cases: [
+                { expr: [c("a")], cond: [c("b")] },
+                { expr: [c("c")] },
+                { expr: [c("d")], cond: [c("e"), c("f")] },
+                { expr: [c("g"), c("h")], cond: [c("i")] },
+              ],
+            },
+          ),
+        ];
+
+        test("Down and Up from a condition move to the next case's condition", () => {
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 2, slot: "cond" }],
+                gap: 0,
+              },
+              "ArrowDown",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cases", item: 3, slot: "cond" }],
+            gap: 1,
+          });
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 3, slot: "cond" }],
+                gap: 0,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cases", item: 2, slot: "cond" }],
+            gap: 2,
+          });
+        });
+
+        test("Down and Up from a condition enter a case with no condition as if from the right", () => {
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 0, slot: "cond" }],
+                gap: 0,
+              },
+              "ArrowDown",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cases", item: 1, slot: "expr" }],
+            gap: 1,
+          });
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 2, slot: "cond" }],
+                gap: 0,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cases", item: 1, slot: "expr" }],
+            gap: 1,
+          });
+        });
+
+        test("Down and Up from an expression move to the next case's expression", () => {
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 2, slot: "expr" }],
+                gap: 0,
+              },
+              "ArrowDown",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cases", item: 3, slot: "expr" }],
+            gap: 2,
+          });
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 1, slot: "expr" }],
+                gap: 0,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({
+            path: [{ bead: 0, array: "cases", item: 0, slot: "expr" }],
+            gap: 1,
+          });
+        });
+
+        test("Up from the first case and Down from the last case pass outward", () => {
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 0, slot: "expr" }],
+                gap: 1,
+              },
+              "ArrowUp",
+            ),
+          ).toEqual({ path: [], gap: 0 });
+          expect(
+            press(
+              root,
+              {
+                path: [{ bead: 0, array: "cases", item: 3, slot: "cond" }],
+                gap: 0,
+              },
+              "ArrowDown",
+            ),
+          ).toEqual({ path: [], gap: 1 });
+        });
+      });
+    });
+
     describe("passing outward", () => {
       // (x^(a) √[n](b))/(cd)
       const root = [
