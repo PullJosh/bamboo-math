@@ -1,0 +1,1470 @@
+import { bead } from "../bead-type.js";
+import type { Caret, CaretKey, CaretStep, InputOptions } from "../caret.js";
+import type { Strand } from "../strand.js";
+import {
+  chars,
+  fraction,
+  longDivision,
+  matrix,
+  piecewise,
+  piecewiseOptionalCond,
+  prescript,
+  radical,
+  subsup,
+  sum,
+  tuple,
+} from "./bead-types.js";
+
+/** A key press and where the caret should end up. */
+export interface CaretScenarioStep {
+  key: CaretKey;
+  expected: Caret;
+}
+
+/**
+ * A caret movement to check: contents, a starting caret, and a chain of key
+ * presses, each with the caret it should lead to. Run as a test, and in the
+ * playground as a demo to follow by hand.
+ */
+export interface CaretScenario {
+  /** Unique: the groups and name joined. */
+  id: string;
+  /** The enclosing groups, outermost first. */
+  groups: string[];
+  name: string;
+  /** The contents written out, for reading without a renderer. */
+  expression: string;
+  root: Strand;
+  options?: InputOptions;
+  start: Caret;
+  steps: CaretScenarioStep[];
+}
+
+/** A caret at `gap` in the strand at the end of `path`. */
+export function caret(gap: number, ...path: CaretStep[]): Caret {
+  return { path, gap };
+}
+
+/** A step into a slot of the bead at index `bead`. */
+export function inSlot(bead: number, slot: string): CaretStep {
+  return { bead, slot };
+}
+
+/** A step into a slot of an item in a row or column slot array. */
+export function inItem(
+  bead: number,
+  array: string,
+  item: number,
+  slot: string,
+): CaretStep {
+  return { bead, array, item, slot };
+}
+
+/** A step into a slot of a cell in a grid. */
+export function inCell(
+  bead: number,
+  array: string,
+  row: number,
+  col: number,
+  slot: string,
+): CaretStep {
+  return { bead, array, row, col, slot };
+}
+
+const step =
+  (key: CaretKey) =>
+  (expected: Caret): CaretScenarioStep => ({ key, expected });
+const left = step("ArrowLeft");
+const right = step("ArrowRight");
+const up = step("ArrowUp");
+const down = step("ArrowDown");
+const home = step("Home");
+const end = step("End");
+
+type Draft = Omit<CaretScenario, "id" | "groups"> & { groups?: string[] };
+
+function group(name: string, drafts: Draft[]): Draft[] {
+  return drafts.map((d) => ({ ...d, groups: [name, ...(d.groups ?? [])] }));
+}
+
+const throughColumns: InputOptions = { leftRightThroughColumns: true };
+
+const drafts: Draft[] = [
+  ...group("Left and Right over beads with no present slots", [
+    {
+      name: "Right moves one gap at a time through the root strand",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(0),
+      steps: [right(caret(1)), right(caret(2))],
+    },
+    {
+      name: "Left moves one gap at a time through the root strand",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(2),
+      steps: [left(caret(1)), left(caret(0))],
+    },
+    {
+      name: "Right and Left move through a strand inside a slot",
+      expression: "(ab)/()",
+      root: [bead(fraction, {}, { numerator: chars("ab") })],
+      start: caret(0, inSlot(0, "numerator")),
+      steps: [
+        right(caret(1, inSlot(0, "numerator"))),
+        right(caret(2, inSlot(0, "numerator"))),
+        left(caret(1, inSlot(0, "numerator"))),
+      ],
+    },
+    {
+      name: "Right and Left move through a deeply nested strand",
+      expression: "x + (√(ab))/()",
+      root: [
+        ...chars("x+"),
+        bead(
+          fraction,
+          {},
+          { numerator: [bead(radical, {}, { radicand: chars("ab") })] },
+        ),
+      ],
+      start: caret(1, inSlot(2, "numerator"), inSlot(0, "radicand")),
+      steps: [
+        right(caret(2, inSlot(2, "numerator"), inSlot(0, "radicand"))),
+        left(caret(1, inSlot(2, "numerator"), inSlot(0, "radicand"))),
+        left(caret(0, inSlot(2, "numerator"), inSlot(0, "radicand"))),
+      ],
+    },
+    {
+      name: "Right and Left move through a strand in a slot array item",
+      expression: "{ ab if c",
+      root: [
+        bead(
+          piecewise,
+          { separator: "if" },
+          { cases: [{ value: chars("ab"), condition: chars("c") }] },
+        ),
+      ],
+      start: caret(1, inItem(0, "cases", 0, "value")),
+      steps: [
+        right(caret(2, inItem(0, "cases", 0, "value"))),
+        left(caret(1, inItem(0, "cases", 0, "value"))),
+        left(caret(0, inItem(0, "cases", 0, "value"))),
+      ],
+    },
+    {
+      name: "Right and Left move through a strand in a grid cell",
+      expression: "[ a  bc ]",
+      root: [
+        bead(
+          matrix,
+          {},
+          { cells: [[{ entry: chars("a") }, { entry: chars("bc") }]] },
+        ),
+      ],
+      start: caret(1, inCell(0, "cells", 0, 1, "entry")),
+      steps: [
+        right(caret(2, inCell(0, "cells", 0, 1, "entry"))),
+        left(caret(1, inCell(0, "cells", 0, 1, "entry"))),
+        left(caret(0, inCell(0, "cells", 0, 1, "entry"))),
+      ],
+    },
+    {
+      name: "steps over a bead whose optional slots are all absent as one unit",
+      expression: "x, a subsup with neither script, y",
+      root: [...chars("x"), bead(subsup, {}), ...chars("y")],
+      start: caret(1),
+      steps: [right(caret(2)), left(caret(1))],
+    },
+  ]),
+
+  ...group("Left and Right into and out of rows and columns", [
+    {
+      name: "entering a row from the left lands in its first present child",
+      expression: "x √[n](a) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { index: chars("n"), radicand: chars("a") }),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [right(caret(0, inSlot(1, "index")))],
+    },
+    {
+      name: "entering a row from the right lands in its last present child",
+      expression: "x √[n](a) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { index: chars("n"), radicand: chars("a") }),
+        ...chars("y"),
+      ],
+      start: caret(2),
+      steps: [left(caret(1, inSlot(1, "radicand")))],
+    },
+    {
+      name: "entering a row from the left skips an absent optional slot",
+      expression: "x √(ab) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { radicand: chars("ab") }),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [right(caret(0, inSlot(1, "radicand")))],
+    },
+    {
+      name: "entering a row from the right lands at the end of its last child",
+      expression: "x √(ab) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { radicand: chars("ab") }),
+        ...chars("y"),
+      ],
+      start: caret(2),
+      steps: [left(caret(2, inSlot(1, "radicand")))],
+    },
+    {
+      name: "entering a column from the left lands in its first present child",
+      expression: "x (ab)/(c) y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [right(caret(0, inSlot(1, "numerator")))],
+    },
+    {
+      name: "entering a column from the right also lands in its first present child",
+      expression: "x (ab)/(c) y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(2),
+      steps: [left(caret(2, inSlot(1, "numerator")))],
+    },
+    {
+      name: "entering a column from the left skips an absent optional slot",
+      expression: "x_(ab), with no superscript",
+      root: [...chars("x"), bead(subsup, {}, { sub: chars("ab") })],
+      start: caret(1),
+      steps: [right(caret(0, inSlot(1, "sub")))],
+    },
+    {
+      name: "entering a column from the right skips an absent optional slot",
+      expression: "x_(ab), with no superscript",
+      root: [...chars("x"), bead(subsup, {}, { sub: chars("ab") })],
+      start: caret(2),
+      steps: [left(caret(2, inSlot(1, "sub")))],
+    },
+    {
+      name: "entering a row that starts with a column from the left enters the column",
+      expression: "⁴₂He",
+      root: [
+        bead(
+          prescript,
+          {},
+          { presup: chars("4"), presub: chars("2"), base: chars("He") },
+        ),
+      ],
+      start: caret(0),
+      steps: [right(caret(0, inSlot(0, "presup")))],
+    },
+    {
+      name: "entering a row that starts with a column from the right lands in its last child",
+      expression: "⁴₂He",
+      root: [
+        bead(
+          prescript,
+          {},
+          { presup: chars("4"), presub: chars("2"), base: chars("He") },
+        ),
+      ],
+      start: caret(1),
+      steps: [left(caret(2, inSlot(0, "base")))],
+    },
+    {
+      name: "entering a prescript with only a presubscript lands in it from the left",
+      expression: "₆C",
+      root: [bead(prescript, {}, { presub: chars("6"), base: chars("C") })],
+      start: caret(0),
+      steps: [right(caret(0, inSlot(0, "presub")))],
+    },
+    {
+      name: "Right and Left move between the present children of a row",
+      expression: "√[n](ab)",
+      root: [bead(radical, {}, { index: chars("n"), radicand: chars("ab") })],
+      start: caret(1, inSlot(0, "index")),
+      steps: [
+        right(caret(0, inSlot(0, "radicand"))),
+        left(caret(1, inSlot(0, "index"))),
+      ],
+    },
+    {
+      name: "Right past the end of a row leaves the bead",
+      expression: "x √[n](ab) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { index: chars("n"), radicand: chars("ab") }),
+        ...chars("y"),
+      ],
+      start: caret(2, inSlot(1, "radicand")),
+      steps: [right(caret(2))],
+    },
+    {
+      name: "Left past the start of a row leaves the bead",
+      expression: "x √[n](ab) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { index: chars("n"), radicand: chars("ab") }),
+        ...chars("y"),
+      ],
+      start: caret(0, inSlot(1, "index")),
+      steps: [left(caret(1))],
+    },
+    {
+      name: "Left from the start of a row skips an absent optional slot",
+      expression: "x √(ab) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { radicand: chars("ab") }),
+        ...chars("y"),
+      ],
+      start: caret(0, inSlot(1, "radicand")),
+      steps: [left(caret(1))],
+    },
+    ...group(
+      "Right and Left past either edge of a column child leave the column",
+      [
+        {
+          name: "Right from the end of the numerator",
+          start: caret(2, inSlot(1, "numerator")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Left from the start of the numerator",
+          start: caret(0, inSlot(1, "numerator")),
+          steps: [left(caret(1))],
+        },
+        {
+          name: "Right from the end of the denominator",
+          start: caret(1, inSlot(1, "denominator")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Left from the start of the denominator",
+          start: caret(0, inSlot(1, "denominator")),
+          steps: [left(caret(1))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "x (ab)/(c) y",
+        root: [
+          ...chars("x"),
+          bead(
+            fraction,
+            {},
+            { numerator: chars("ab"), denominator: chars("c") },
+          ),
+          ...chars("y"),
+        ],
+      })),
+    ),
+    {
+      name: "Right past the end of a superscript leaves the subsup",
+      expression: "x^(a)_(b) y",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "sup")),
+      steps: [right(caret(2))],
+    },
+    {
+      name: "Left past the start of a subscript leaves the subsup",
+      expression: "x^(a)_(b) y",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+        ...chars("y"),
+      ],
+      start: caret(0, inSlot(1, "sub")),
+      steps: [left(caret(1))],
+    },
+    ...group(
+      "leaving a nested group continues in the enclosing group",
+      [
+        {
+          name: "Right from the end of the presuperscript enters the base at its start",
+          start: caret(1, inSlot(1, "presup")),
+          steps: [right(caret(0, inSlot(1, "base")))],
+        },
+        {
+          name: "Right from the end of the presubscript enters the base at its start",
+          start: caret(1, inSlot(1, "presub")),
+          steps: [right(caret(0, inSlot(1, "base")))],
+        },
+        {
+          name: "Left from the start of the base enters the scripts at the end of the presuperscript, then Left leaves the prescript",
+          start: caret(0, inSlot(1, "base")),
+          steps: [
+            left(caret(1, inSlot(1, "presup"))),
+            left(caret(0, inSlot(1, "presup"))),
+            left(caret(1)),
+          ],
+        },
+        {
+          name: "Left from the start of the presubscript leaves the prescript",
+          start: caret(0, inSlot(1, "presub")),
+          steps: [left(caret(1))],
+        },
+        {
+          name: "Right from the end of the base leaves the prescript",
+          start: caret(2, inSlot(1, "base")),
+          steps: [right(caret(2))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "x ⁴₂He y",
+        root: [
+          ...chars("x"),
+          bead(
+            prescript,
+            {},
+            { presup: chars("4"), presub: chars("2"), base: chars("He") },
+          ),
+          ...chars("y"),
+        ],
+      })),
+    ),
+    {
+      groups: ["leaving a nested group continues in the enclosing group"],
+      name: "Left from the start of the base skips scripts that are all absent",
+      expression: "x, a prescript with base a and no scripts, y",
+      root: [
+        ...chars("x"),
+        bead(prescript, {}, { base: chars("a") }),
+        ...chars("y"),
+      ],
+      start: caret(0, inSlot(1, "base")),
+      steps: [left(caret(1))],
+    },
+    {
+      name: "Right from the end of a bead inside a slot puts the caret after it in that slot",
+      expression: "√(a (b)/(c) d)",
+      root: [
+        bead(
+          radical,
+          {},
+          {
+            radicand: [
+              ...chars("a"),
+              bead(
+                fraction,
+                {},
+                { numerator: chars("b"), denominator: chars("c") },
+              ),
+              ...chars("d"),
+            ],
+          },
+        ),
+      ],
+      start: caret(1, inSlot(0, "radicand"), inSlot(1, "numerator")),
+      steps: [right(caret(2, inSlot(0, "radicand")))],
+    },
+    {
+      name: "Left from the start of a bead inside a slot puts the caret before it in that slot",
+      expression: "√(a (b)/(c) d)",
+      root: [
+        bead(
+          radical,
+          {},
+          {
+            radicand: [
+              ...chars("a"),
+              bead(
+                fraction,
+                {},
+                { numerator: chars("b"), denominator: chars("c") },
+              ),
+              ...chars("d"),
+            ],
+          },
+        ),
+      ],
+      start: caret(0, inSlot(0, "radicand"), inSlot(1, "denominator")),
+      steps: [left(caret(1, inSlot(0, "radicand")))],
+    },
+  ]),
+
+  ...group("Left and Right through slot arrays", [
+    ...group(
+      "a grid",
+      [
+        {
+          name: "entering from the left lands in the first row at its first cell",
+          start: caret(1),
+          steps: [right(caret(0, inCell(1, "cells", 0, 0, "entry")))],
+        },
+        {
+          name: "entering from the right lands in the first row at its last cell",
+          start: caret(2),
+          steps: [left(caret(2, inCell(1, "cells", 0, 1, "entry")))],
+        },
+        {
+          name: "Right and Left move between the cells of a row",
+          start: caret(1, inCell(1, "cells", 1, 0, "entry")),
+          steps: [
+            right(caret(0, inCell(1, "cells", 1, 1, "entry"))),
+            left(caret(1, inCell(1, "cells", 1, 0, "entry"))),
+          ],
+        },
+        {
+          name: "Right past the end of the first row leaves the bead",
+          start: caret(2, inCell(1, "cells", 0, 1, "entry")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Right past the end of the last row leaves the bead",
+          start: caret(1, inCell(1, "cells", 1, 1, "entry")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Left past the start of the first row leaves the bead",
+          start: caret(0, inCell(1, "cells", 0, 0, "entry")),
+          steps: [left(caret(1))],
+        },
+        {
+          name: "Left past the start of the last row leaves the bead",
+          start: caret(0, inCell(1, "cells", 1, 0, "entry")),
+          steps: [left(caret(1))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "x [ a  bc ; d  e ] y",
+        root: [
+          ...chars("x"),
+          bead(
+            matrix,
+            {},
+            {
+              cells: [
+                [{ entry: chars("a") }, { entry: chars("bc") }],
+                [{ entry: chars("d") }, { entry: chars("e") }],
+              ],
+            },
+          ),
+          ...chars("y"),
+        ],
+      })),
+    ),
+    ...group(
+      "a column of rows",
+      [
+        {
+          name: "entering from the left lands in the first case at its value",
+          start: caret(1),
+          steps: [right(caret(0, inItem(1, "cases", 0, "value")))],
+        },
+        {
+          name: "entering from the right lands in the first case at the end of its condition",
+          start: caret(2),
+          steps: [left(caret(1, inItem(1, "cases", 0, "condition")))],
+        },
+        {
+          name: "Right moves from the value to a present condition, and Left back",
+          start: caret(1, inItem(1, "cases", 0, "value")),
+          steps: [
+            right(caret(0, inItem(1, "cases", 0, "condition"))),
+            left(caret(1, inItem(1, "cases", 0, "value"))),
+          ],
+        },
+        {
+          name: "Right from the value leaves the bead when the condition is absent",
+          start: caret(2, inItem(1, "cases", 1, "value")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Right from the end of a condition leaves the bead",
+          start: caret(1, inItem(1, "cases", 0, "condition")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Left from the start of a value leaves the bead",
+          start: caret(0, inItem(1, "cases", 1, "value")),
+          steps: [left(caret(1))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression:
+          "x { a if b ; cd } y, where the second case has no condition",
+        root: [
+          ...chars("x"),
+          bead(
+            piecewiseOptionalCond,
+            { separator: "if" },
+            {
+              cases: [
+                { value: chars("a"), condition: chars("b") },
+                { value: chars("cd") },
+              ],
+            },
+          ),
+          ...chars("y"),
+        ],
+      })),
+    ),
+    {
+      groups: ["a column of rows"],
+      name: "entering from the right skips an absent condition in the first case",
+      expression: "{ a ; b if c }, where the first case has no condition",
+      root: [
+        bead(
+          piecewiseOptionalCond,
+          { separator: "if" },
+          {
+            cases: [
+              { value: chars("a") },
+              { value: chars("b"), condition: chars("c") },
+            ],
+          },
+        ),
+      ],
+      start: caret(1),
+      steps: [left(caret(1, inItem(0, "cases", 0, "value")))],
+    },
+    ...group(
+      "a rowArray",
+      [
+        {
+          name: "entering from the left lands in its first item",
+          start: caret(1),
+          steps: [right(caret(0, inItem(1, "entries", 0, "entry")))],
+        },
+        {
+          name: "entering from the right lands in its last item",
+          start: caret(2),
+          steps: [left(caret(2, inItem(1, "entries", 1, "entry")))],
+        },
+        {
+          name: "Right and Left move between its items",
+          start: caret(1, inItem(1, "entries", 0, "entry")),
+          steps: [
+            right(caret(0, inItem(1, "entries", 1, "entry"))),
+            left(caret(1, inItem(1, "entries", 0, "entry"))),
+          ],
+        },
+        {
+          name: "Right past its end leaves the bead",
+          start: caret(2, inItem(1, "entries", 1, "entry")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "Left past its start leaves the bead",
+          start: caret(0, inItem(1, "entries", 0, "entry")),
+          steps: [left(caret(1))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "x (a, bc) y",
+        root: [
+          ...chars("x"),
+          bead(
+            tuple,
+            {},
+            { entries: [{ entry: chars("a") }, { entry: chars("bc") }] },
+          ),
+          ...chars("y"),
+        ],
+      })),
+    ),
+  ]),
+
+  ...group(
+    "Left and Right through columns, with the input author's option on",
+    [
+      ...group(
+        "a fraction",
+        [
+          {
+            name: "Right from the end of the numerator enters the denominator at its start, then Right leaves the bead",
+            options: throughColumns,
+            start: caret(2, inSlot(1, "numerator")),
+            steps: [
+              right(caret(0, inSlot(1, "denominator"))),
+              right(caret(1, inSlot(1, "denominator"))),
+              right(caret(2)),
+            ],
+          },
+          {
+            name: "Left from the start of the denominator enters the numerator at its end, then Left leaves the bead",
+            options: throughColumns,
+            start: caret(0, inSlot(1, "denominator")),
+            steps: [
+              left(caret(2, inSlot(1, "numerator"))),
+              left(caret(1, inSlot(1, "numerator"))),
+              left(caret(0, inSlot(1, "numerator"))),
+              left(caret(1)),
+            ],
+          },
+          {
+            name: "with the option turned off, Right from the end of the numerator leaves the column",
+            options: { leftRightThroughColumns: false },
+            start: caret(2, inSlot(1, "numerator")),
+            steps: [right(caret(2))],
+          },
+          {
+            name: "with the option turned off, Left from the start of the denominator leaves the column",
+            options: { leftRightThroughColumns: false },
+            start: caret(0, inSlot(1, "denominator")),
+            steps: [left(caret(1))],
+          },
+        ].map((d) => ({
+          ...d,
+          expression: "x (ab)/(c) y",
+          root: [
+            ...chars("x"),
+            bead(
+              fraction,
+              {},
+              { numerator: chars("ab"), denominator: chars("c") },
+            ),
+            ...chars("y"),
+          ],
+        })),
+      ),
+      ...group("a subsup", [
+        ...[
+          {
+            name: "with both scripts, Right moves from the superscript to the subscript, then leaves the bead",
+            start: caret(1, inSlot(1, "sup")),
+            steps: [
+              right(caret(0, inSlot(1, "sub"))),
+              right(caret(1, inSlot(1, "sub"))),
+              right(caret(2)),
+            ],
+          },
+          {
+            name: "with both scripts, Left moves from the subscript to the superscript, then leaves the bead",
+            start: caret(0, inSlot(1, "sub")),
+            steps: [
+              left(caret(1, inSlot(1, "sup"))),
+              left(caret(0, inSlot(1, "sup"))),
+              left(caret(1)),
+            ],
+          },
+        ].map((d) => ({
+          ...d,
+          options: throughColumns,
+          expression: "x^(a)_(b) y",
+          root: [
+            ...chars("x"),
+            bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+            ...chars("y"),
+          ],
+        })),
+        {
+          name: "with only a superscript, Right from its end skips the absent subscript and leaves the bead",
+          options: throughColumns,
+          expression: "x^(a) y",
+          root: [
+            ...chars("x"),
+            bead(subsup, {}, { sup: chars("a") }),
+            ...chars("y"),
+          ],
+          start: caret(1, inSlot(1, "sup")),
+          steps: [right(caret(2))],
+        },
+        {
+          name: "with only a subscript, Left from its start skips the absent superscript and leaves the bead",
+          options: throughColumns,
+          expression: "x_(a) y",
+          root: [
+            ...chars("x"),
+            bead(subsup, {}, { sub: chars("a") }),
+            ...chars("y"),
+          ],
+          start: caret(0, inSlot(1, "sub")),
+          steps: [left(caret(1))],
+        },
+      ]),
+      ...group(
+        "a grid",
+        [
+          {
+            name: "Right from the end of a row's last cell enters the first cell of the next row",
+            start: caret(2, inCell(1, "cells", 0, 1, "entry")),
+            steps: [right(caret(0, inCell(1, "cells", 1, 0, "entry")))],
+          },
+          {
+            name: "Left from the start of a row's first cell enters the last cell of the row above",
+            start: caret(0, inCell(1, "cells", 1, 0, "entry")),
+            steps: [left(caret(2, inCell(1, "cells", 0, 1, "entry")))],
+          },
+          {
+            name: "Right past the last row leaves the bead",
+            start: caret(1, inCell(1, "cells", 1, 1, "entry")),
+            steps: [right(caret(2))],
+          },
+          {
+            name: "Left past the first row leaves the bead",
+            start: caret(0, inCell(1, "cells", 0, 0, "entry")),
+            steps: [left(caret(1))],
+          },
+        ].map((d) => ({
+          ...d,
+          options: throughColumns,
+          expression: "x [ a  bc ; d  e ] y",
+          root: [
+            ...chars("x"),
+            bead(
+              matrix,
+              {},
+              {
+                cells: [
+                  [{ entry: chars("a") }, { entry: chars("bc") }],
+                  [{ entry: chars("d") }, { entry: chars("e") }],
+                ],
+              },
+            ),
+            ...chars("y"),
+          ],
+        })),
+      ),
+      ...group(
+        "a column of rows",
+        [
+          {
+            name: "Right moves through the cases in reading order",
+            start: caret(1, inItem(1, "cases", 0, "condition")),
+            steps: [
+              right(caret(0, inItem(1, "cases", 1, "value"))),
+              right(caret(1, inItem(1, "cases", 1, "value"))),
+              right(caret(0, inItem(1, "cases", 2, "value"))),
+              right(caret(1, inItem(1, "cases", 2, "value"))),
+              right(caret(0, inItem(1, "cases", 2, "condition"))),
+              right(caret(1, inItem(1, "cases", 2, "condition"))),
+              right(caret(2)),
+            ],
+          },
+          {
+            name: "Left moves through the cases in reverse reading order",
+            start: caret(0, inItem(1, "cases", 2, "value")),
+            steps: [
+              left(caret(1, inItem(1, "cases", 1, "value"))),
+              left(caret(0, inItem(1, "cases", 1, "value"))),
+              left(caret(1, inItem(1, "cases", 0, "condition"))),
+              left(caret(0, inItem(1, "cases", 0, "condition"))),
+              left(caret(1, inItem(1, "cases", 0, "value"))),
+              left(caret(0, inItem(1, "cases", 0, "value"))),
+              left(caret(1)),
+            ],
+          },
+        ].map((d) => ({
+          ...d,
+          options: throughColumns,
+          expression:
+            "x { a if b ; c ; d if e } y, where the second case has no condition",
+          root: [
+            ...chars("x"),
+            bead(
+              piecewiseOptionalCond,
+              { separator: "if" },
+              {
+                cases: [
+                  { value: chars("a"), condition: chars("b") },
+                  { value: chars("c") },
+                  { value: chars("d"), condition: chars("e") },
+                ],
+              },
+            ),
+            ...chars("y"),
+          ],
+        })),
+      ),
+      ...group("a column nested in a row", [
+        ...[
+          {
+            name: "Right moves from the presuperscript to the presubscript, then to the base",
+            start: caret(1, inSlot(1, "presup")),
+            steps: [
+              right(caret(0, inSlot(1, "presub"))),
+              right(caret(1, inSlot(1, "presub"))),
+              right(caret(0, inSlot(1, "base"))),
+            ],
+          },
+          {
+            name: "Left moves from the presubscript to the presuperscript, then out of the prescript",
+            start: caret(0, inSlot(1, "presub")),
+            steps: [
+              left(caret(1, inSlot(1, "presup"))),
+              left(caret(0, inSlot(1, "presup"))),
+              left(caret(1)),
+            ],
+          },
+          {
+            name: "Left from the start of the base still enters the scripts at the end of the presuperscript",
+            start: caret(0, inSlot(1, "base")),
+            steps: [left(caret(1, inSlot(1, "presup")))],
+          },
+        ].map((d) => ({
+          ...d,
+          options: throughColumns,
+          expression: "x ⁴₂He y",
+          root: [
+            ...chars("x"),
+            bead(
+              prescript,
+              {},
+              { presup: chars("4"), presub: chars("2"), base: chars("He") },
+            ),
+            ...chars("y"),
+          ],
+        })),
+        {
+          name: "with only a presuperscript, Right from its end skips the absent presubscript and enters the base",
+          options: throughColumns,
+          expression: "⁴He",
+          root: [
+            bead(prescript, {}, { presup: chars("4"), base: chars("He") }),
+          ],
+          start: caret(1, inSlot(0, "presup")),
+          steps: [right(caret(0, inSlot(0, "base")))],
+        },
+      ]),
+      {
+        name: "leaving a column inside a slot still puts the caret beside its bead",
+        options: throughColumns,
+        expression: "(x^(a)_(b))/(c)",
+        root: [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [
+                ...chars("x"),
+                bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+              ],
+              denominator: chars("c"),
+            },
+          ),
+        ],
+        start: caret(1, inSlot(0, "numerator"), inSlot(1, "sub")),
+        steps: [right(caret(2, inSlot(0, "numerator")))],
+      },
+    ],
+  ),
+
+  ...group("Up and Down", [
+    {
+      name: "move between the numerator and denominator, landing at the end",
+      expression: "x (ab)/(c) y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(0, inSlot(1, "numerator")),
+      steps: [
+        down(caret(1, inSlot(1, "denominator"))),
+        up(caret(2, inSlot(1, "numerator"))),
+      ],
+    },
+    {
+      name: "move between a sum's upper and lower limits, landing at the end",
+      expression: "Σ_(ij)^(n) a",
+      root: [
+        bead(sum, {}, { upper: chars("n"), lower: chars("ij") }),
+        ...chars("a"),
+      ],
+      start: caret(0, inSlot(0, "upper")),
+      steps: [
+        down(caret(2, inSlot(0, "lower"))),
+        left(caret(1, inSlot(0, "lower"))),
+        left(caret(0, inSlot(0, "lower"))),
+        up(caret(1, inSlot(0, "upper"))),
+      ],
+    },
+    {
+      name: "move between a superscript and a subscript",
+      expression: "x^(a)_(b)",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+      ],
+      start: caret(0, inSlot(1, "sup")),
+      steps: [
+        down(caret(1, inSlot(1, "sub"))),
+        left(caret(0, inSlot(1, "sub"))),
+        up(caret(1, inSlot(1, "sup"))),
+      ],
+    },
+    {
+      name: "Down into a row lands as if from the right",
+      expression: "a long division with quotient q, divisor d and dividend ef",
+      root: [
+        bead(
+          longDivision,
+          {},
+          { quotient: chars("q"), divisor: chars("d"), dividend: chars("ef") },
+        ),
+      ],
+      start: caret(0, inSlot(0, "quotient")),
+      steps: [down(caret(2, inSlot(0, "dividend")))],
+    },
+    {
+      name: "Up from the first child of a row moves to the slot above",
+      expression: "a long division with quotient q, divisor d and dividend ef",
+      root: [
+        bead(
+          longDivision,
+          {},
+          { quotient: chars("q"), divisor: chars("d"), dividend: chars("ef") },
+        ),
+      ],
+      start: caret(0, inSlot(0, "divisor")),
+      steps: [up(caret(1, inSlot(0, "quotient")))],
+    },
+    ...group("through slot arrays", [
+      ...group(
+        "a grid",
+        [
+          {
+            name: "Down stays in the first column, landing at the end of the cell",
+            start: caret(
+              0,
+              inSlot(0, "denominator"),
+              inCell(0, "cells", 0, 0, "entry"),
+            ),
+            steps: [
+              down(
+                caret(
+                  2,
+                  inSlot(0, "denominator"),
+                  inCell(0, "cells", 1, 0, "entry"),
+                ),
+              ),
+            ],
+          },
+          {
+            name: "Up stays in the second column, landing at the end of the cell",
+            start: caret(
+              0,
+              inSlot(0, "denominator"),
+              inCell(0, "cells", 1, 1, "entry"),
+            ),
+            steps: [
+              up(
+                caret(
+                  2,
+                  inSlot(0, "denominator"),
+                  inCell(0, "cells", 0, 1, "entry"),
+                ),
+              ),
+            ],
+          },
+          {
+            name: "Up from the first row passes outward",
+            start: caret(
+              0,
+              inSlot(0, "denominator"),
+              inCell(0, "cells", 0, 1, "entry"),
+            ),
+            steps: [up(caret(1, inSlot(0, "numerator")))],
+          },
+          {
+            name: "Down from the last row passes outward",
+            start: caret(
+              0,
+              inSlot(0, "denominator"),
+              inCell(0, "cells", 1, 0, "entry"),
+            ),
+            steps: [down(caret(2))],
+          },
+        ].map((d) => ({
+          ...d,
+          expression: "(a)/([ b  cd ; ef  g ]) x",
+          root: [
+            bead(
+              fraction,
+              {},
+              {
+                numerator: chars("a"),
+                denominator: [
+                  bead(
+                    matrix,
+                    {},
+                    {
+                      cells: [
+                        [{ entry: chars("b") }, { entry: chars("cd") }],
+                        [{ entry: chars("ef") }, { entry: chars("g") }],
+                      ],
+                    },
+                  ),
+                ],
+              },
+            ),
+            ...chars("x"),
+          ],
+        })),
+      ),
+      {
+        groups: ["a grid"],
+        name: "Up from a numerator in the lower row moves to the same column of the row above",
+        expression: "[ a  bc ; d  (e)/(f) ]",
+        root: [
+          bead(
+            matrix,
+            {},
+            {
+              cells: [
+                [{ entry: chars("a") }, { entry: chars("bc") }],
+                [
+                  { entry: chars("d") },
+                  {
+                    entry: [
+                      bead(
+                        fraction,
+                        {},
+                        { numerator: chars("e"), denominator: chars("f") },
+                      ),
+                    ],
+                  },
+                ],
+              ],
+            },
+          ),
+        ],
+        start: caret(
+          0,
+          inCell(0, "cells", 1, 1, "entry"),
+          inSlot(0, "numerator"),
+        ),
+        steps: [up(caret(2, inCell(0, "cells", 0, 1, "entry")))],
+      },
+      ...group(
+        "a column of rows",
+        [
+          {
+            name: "Down and Up from a condition move to the next case's condition",
+            start: caret(0, inItem(0, "cases", 2, "condition")),
+            steps: [
+              down(caret(1, inItem(0, "cases", 3, "condition"))),
+              left(caret(0, inItem(0, "cases", 3, "condition"))),
+              up(caret(2, inItem(0, "cases", 2, "condition"))),
+            ],
+          },
+          {
+            name: "Down from a condition enters a case with no condition as if from the right",
+            start: caret(0, inItem(0, "cases", 0, "condition")),
+            steps: [down(caret(1, inItem(0, "cases", 1, "value")))],
+          },
+          {
+            name: "Up from a condition enters a case with no condition as if from the right",
+            start: caret(0, inItem(0, "cases", 2, "condition")),
+            steps: [up(caret(1, inItem(0, "cases", 1, "value")))],
+          },
+          {
+            name: "Down from a value moves to the next case's value",
+            start: caret(0, inItem(0, "cases", 2, "value")),
+            steps: [down(caret(2, inItem(0, "cases", 3, "value")))],
+          },
+          {
+            name: "Up from a value moves to the previous case's value",
+            start: caret(0, inItem(0, "cases", 1, "value")),
+            steps: [up(caret(1, inItem(0, "cases", 0, "value")))],
+          },
+          {
+            name: "Up from the first case passes outward",
+            start: caret(1, inItem(0, "cases", 0, "value")),
+            steps: [up(caret(0))],
+          },
+          {
+            name: "Down from the last case passes outward",
+            start: caret(0, inItem(0, "cases", 3, "condition")),
+            steps: [down(caret(1))],
+          },
+        ].map((d) => ({
+          ...d,
+          expression:
+            "{ a if b ; c ; d if ef ; gh if i }, where the second case has no condition",
+          root: [
+            bead(
+              piecewiseOptionalCond,
+              { separator: "if" },
+              {
+                cases: [
+                  { value: chars("a"), condition: chars("b") },
+                  { value: chars("c") },
+                  { value: chars("d"), condition: chars("ef") },
+                  { value: chars("gh"), condition: chars("i") },
+                ],
+              },
+            ),
+          ],
+        })),
+      ),
+    ]),
+    ...group("passing outward", [
+      ...[
+        {
+          name: "Down from a superscript with no subscript passes to the enclosing column",
+          start: caret(0, inSlot(0, "numerator"), inSlot(1, "sup")),
+          steps: [down(caret(2, inSlot(0, "denominator")))],
+        },
+        {
+          name: "Down from the radicand of a row passes to the enclosing column",
+          start: caret(0, inSlot(0, "numerator"), inSlot(2, "radicand")),
+          steps: [down(caret(2, inSlot(0, "denominator")))],
+        },
+        {
+          name: "Down from the index of a row passes to the enclosing column",
+          start: caret(1, inSlot(0, "numerator"), inSlot(2, "index")),
+          steps: [down(caret(2, inSlot(0, "denominator")))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "(x^(a) √[n](b))/(cd)",
+        root: [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [
+                ...chars("x"),
+                bead(subsup, {}, { sup: chars("a") }),
+                bead(radical, {}, { index: chars("n"), radicand: chars("b") }),
+              ],
+              denominator: chars("cd"),
+            },
+          ),
+        ],
+      })),
+      {
+        name: "Up from a bead in the denominator passes to the enclosing column",
+        expression: "(ab)/(√(c))",
+        root: [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: chars("ab"),
+              denominator: [bead(radical, {}, { radicand: chars("c") })],
+            },
+          ),
+        ],
+        start: caret(0, inSlot(0, "denominator"), inSlot(0, "radicand")),
+        steps: [up(caret(2, inSlot(0, "numerator")))],
+      },
+      {
+        name: "Down from a prescript's presubscript passes outward, past the prescript's row",
+        expression: "(₂He)/(b)",
+        root: [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [
+                bead(prescript, {}, { presub: chars("2"), base: chars("He") }),
+              ],
+              denominator: chars("b"),
+            },
+          ),
+        ],
+        start: caret(0, inSlot(0, "numerator"), inSlot(0, "presub")),
+        steps: [down(caret(1, inSlot(0, "denominator")))],
+      },
+    ]),
+    ...group("the root fallback", [
+      ...[
+        {
+          name: "Up and Down in the root strand go to its start and end",
+          start: caret(2),
+          steps: [up(caret(0)), down(caret(4))],
+        },
+        {
+          name: "Up from a radicand that nothing handles goes to the start of the root strand",
+          start: caret(1, inSlot(1, "radicand")),
+          steps: [up(caret(0))],
+        },
+        {
+          name: "Down from an index that nothing handles goes to the end of the root strand",
+          start: caret(0, inSlot(1, "index")),
+          steps: [down(caret(4))],
+        },
+        {
+          name: "Down from a superscript with no subscript goes to the end of the root strand",
+          start: caret(0, inSlot(3, "sup")),
+          steps: [down(caret(4))],
+        },
+        {
+          name: "Up from a superscript goes to the start of the root strand",
+          start: caret(1, inSlot(3, "sup")),
+          steps: [up(caret(0))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "x √[n](a) y^(b)",
+        root: [
+          ...chars("x"),
+          bead(radical, {}, { index: chars("n"), radicand: chars("a") }),
+          ...chars("y"),
+          bead(subsup, {}, { sup: chars("b") }),
+        ],
+      })),
+      ...[
+        {
+          name: "Up from the numerator of a fraction goes to the start of the input",
+          start: caret(1, inSlot(1, "numerator")),
+          steps: [up(caret(0))],
+        },
+        {
+          name: "Down from the denominator of a fraction goes to the end of the input",
+          start: caret(0, inSlot(1, "denominator")),
+          steps: [down(caret(3))],
+        },
+      ].map((d) => ({
+        ...d,
+        expression: "x (a)/(b) y",
+        root: [
+          ...chars("x"),
+          bead(
+            fraction,
+            {},
+            { numerator: chars("a"), denominator: chars("b") },
+          ),
+          ...chars("y"),
+        ],
+      })),
+      {
+        name: "Up and Down in an empty input leave the caret unchanged",
+        expression: "(empty)",
+        root: [],
+        start: caret(0),
+        steps: [up(caret(0)), down(caret(0))],
+      },
+    ]),
+  ]),
+
+  ...group("Home and End", [
+    ...[
+      {
+        name: "Home and End in the root strand go to its start and end",
+        start: caret(1),
+        steps: [home(caret(0)), end(caret(3))],
+      },
+      {
+        name: "Home and End inside a slot go to the start and end of its strand",
+        start: caret(1, inSlot(1, "denominator"), inSlot(2, "sup")),
+        steps: [
+          home(caret(0, inSlot(1, "denominator"), inSlot(2, "sup"))),
+          right(caret(1, inSlot(1, "denominator"), inSlot(2, "sup"))),
+          end(caret(2, inSlot(1, "denominator"), inSlot(2, "sup"))),
+        ],
+      },
+      {
+        name: "Home at the start of a slot's strand goes to the start of the root strand",
+        start: caret(0, inSlot(1, "denominator"), inSlot(2, "sup")),
+        steps: [home(caret(0))],
+      },
+      {
+        name: "pressing End twice goes to the end of the slot's strand, then of the root strand",
+        start: caret(0, inSlot(1, "denominator"), inSlot(2, "sup")),
+        steps: [
+          end(caret(2, inSlot(1, "denominator"), inSlot(2, "sup"))),
+          end(caret(3)),
+        ],
+      },
+      {
+        name: "Home at the start and End at the end of the root strand leave the caret unchanged",
+        start: caret(0),
+        steps: [home(caret(0)), end(caret(3)), end(caret(3))],
+      },
+    ].map((d) => ({
+      ...d,
+      expression: "x a/(b c^(de)) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          {
+            numerator: chars("a"),
+            denominator: [
+              ...chars("bc"),
+              bead(subsup, {}, { sup: chars("de") }),
+            ],
+          },
+        ),
+        ...chars("y"),
+      ],
+    })),
+    {
+      name: "Home and End inside a slot array go to the start and end of the slot's strand",
+      expression: "[ab]",
+      root: [bead(matrix, {}, { cells: [[{ entry: chars("ab") }]] })],
+      start: caret(1, inCell(0, "cells", 0, 0, "entry")),
+      steps: [
+        home(caret(0, inCell(0, "cells", 0, 0, "entry"))),
+        right(caret(1, inCell(0, "cells", 0, 0, "entry"))),
+        end(caret(2, inCell(0, "cells", 0, 0, "entry"))),
+      ],
+    },
+    ...[
+      {
+        name: "Home in an empty slot goes to the start of the root strand",
+        steps: [home(caret(0))],
+      },
+      {
+        name: "End in an empty slot goes to the end of the root strand",
+        steps: [end(caret(3))],
+      },
+    ].map((d) => ({
+      ...d,
+      expression: "x ()/() y",
+      root: [...chars("x"), bead(fraction, {}), ...chars("y")],
+      start: caret(0, inSlot(1, "denominator")),
+    })),
+    {
+      name: "Home and End in an empty input leave the caret unchanged",
+      expression: "(empty)",
+      root: [],
+      start: caret(0),
+      steps: [home(caret(0)), end(caret(0))],
+    },
+  ]),
+
+  ...group("the edges of the input", [
+    {
+      name: "Left at the start of the input leaves the caret unchanged",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(0),
+      steps: [left(caret(0))],
+    },
+    {
+      name: "Right at the end of the input leaves the caret unchanged",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(2),
+      steps: [right(caret(2))],
+    },
+    {
+      name: "Left and Right in an empty input leave the caret unchanged",
+      expression: "(empty)",
+      root: [],
+      start: caret(0),
+      steps: [left(caret(0)), right(caret(0))],
+    },
+  ]),
+];
+
+export const caretScenarios: CaretScenario[] = drafts.map(
+  ({ groups = [], ...d }) => ({
+    ...d,
+    groups,
+    id: [...groups, d.name].join(" › "),
+  }),
+);
