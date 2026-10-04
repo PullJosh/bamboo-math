@@ -2,7 +2,15 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { bead, defineBeadType } from "./bead-type.js";
 import { moveCaret, type Caret, type CaretKey } from "./caret.js";
-import { col, colArray, grid, optional, row, slot } from "./layout.js";
+import {
+  col,
+  colArray,
+  grid,
+  optional,
+  row,
+  rowArray,
+  slot,
+} from "./layout.js";
 import type { Strand } from "./strand.js";
 
 // These bead types are only for tests. They are not a standard bead set.
@@ -42,7 +50,21 @@ const piecewise = defineBeadType({
   layout: colArray("cases", row(slot("expr"), optional("cond"))),
 });
 
-const beadTypes = [char, subsup, fraction, radical, sum, matrix, piecewise];
+const tuple = defineBeadType({
+  name: "tuple",
+  layout: rowArray("entries", slot("entry")),
+});
+
+const beadTypes = [
+  char,
+  subsup,
+  fraction,
+  radical,
+  sum,
+  matrix,
+  piecewise,
+  tuple,
+];
 
 const c = (value: string) => bead(char, { value });
 
@@ -489,6 +511,311 @@ describe("moveCaret", () => {
           "ArrowLeft",
         ),
       ).toEqual({ path: [{ bead: 0, slot: "radicand" }], gap: 1 });
+    });
+  });
+
+  describe("Left and Right through slot arrays", () => {
+    describe("a grid", () => {
+      // x [ a  bc ; d  e ] y
+      const root = [
+        c("x"),
+        bead(
+          matrix,
+          {},
+          {
+            cells: [
+              [{ entry: [c("a")] }, { entry: [c("b"), c("c")] }],
+              [{ entry: [c("d")] }, { entry: [c("e")] }],
+            ],
+          },
+        ),
+        c("y"),
+      ];
+
+      test("entering lands in the first row, at its first cell from the left and its last cell from the right", () => {
+        expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+          path: [{ bead: 1, array: "cells", row: 0, col: 0, slot: "entry" }],
+          gap: 0,
+        });
+        expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+          path: [{ bead: 1, array: "cells", row: 0, col: 1, slot: "entry" }],
+          gap: 2,
+        });
+      });
+
+      test("Right and Left move between the cells of a row", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 1, array: "cells", row: 1, col: 0, slot: "entry" },
+              ],
+              gap: 1,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({
+          path: [{ bead: 1, array: "cells", row: 1, col: 1, slot: "entry" }],
+          gap: 0,
+        });
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 1, array: "cells", row: 0, col: 1, slot: "entry" },
+              ],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({
+          path: [{ bead: 1, array: "cells", row: 0, col: 0, slot: "entry" }],
+          gap: 1,
+        });
+      });
+
+      test("Right past the end of a row leaves the bead", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 1, array: "cells", row: 0, col: 1, slot: "entry" },
+              ],
+              gap: 2,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [], gap: 2 });
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 1, array: "cells", row: 1, col: 1, slot: "entry" },
+              ],
+              gap: 1,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [], gap: 2 });
+      });
+
+      test("Left past the start of a row leaves the bead", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 1, array: "cells", row: 0, col: 0, slot: "entry" },
+              ],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 1, array: "cells", row: 1, col: 0, slot: "entry" },
+              ],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+      });
+    });
+
+    describe("a column of rows", () => {
+      // x { a if b ; cd } y, where the second case has no condition
+      const root = [
+        c("x"),
+        bead(
+          piecewise,
+          {},
+          {
+            cases: [
+              { expr: [c("a")], cond: [c("b")] },
+              { expr: [c("c"), c("d")] },
+            ],
+          },
+        ),
+        c("y"),
+      ];
+
+      test("entering lands in the first row, at its first slot from the left and its last present slot from the right", () => {
+        expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+          path: [{ bead: 1, array: "cases", item: 0, slot: "expr" }],
+          gap: 0,
+        });
+        expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+          path: [{ bead: 1, array: "cases", item: 0, slot: "cond" }],
+          gap: 1,
+        });
+      });
+
+      test("entering from the right skips an absent condition in the first row", () => {
+        // { a ; b if c }
+        const root = [
+          bead(
+            piecewise,
+            {},
+            {
+              cases: [{ expr: [c("a")] }, { expr: [c("b")], cond: [c("c")] }],
+            },
+          ),
+        ];
+        expect(press(root, { path: [], gap: 1 }, "ArrowLeft")).toEqual({
+          path: [{ bead: 0, array: "cases", item: 0, slot: "expr" }],
+          gap: 1,
+        });
+      });
+
+      test("Right moves from the expression to a present condition, and Left back", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "cases", item: 0, slot: "expr" }],
+              gap: 1,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({
+          path: [{ bead: 1, array: "cases", item: 0, slot: "cond" }],
+          gap: 0,
+        });
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "cases", item: 0, slot: "cond" }],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({
+          path: [{ bead: 1, array: "cases", item: 0, slot: "expr" }],
+          gap: 1,
+        });
+      });
+
+      test("Right from the expression leaves the bead when the condition is absent", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "cases", item: 1, slot: "expr" }],
+              gap: 2,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [], gap: 2 });
+      });
+
+      test("Right from the end of a condition and Left from the start of an expression leave the bead", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "cases", item: 0, slot: "cond" }],
+              gap: 1,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [], gap: 2 });
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "cases", item: 1, slot: "expr" }],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+      });
+    });
+
+    describe("a rowArray", () => {
+      // x (a, bc) y
+      const root = [
+        c("x"),
+        bead(
+          tuple,
+          {},
+          { entries: [{ entry: [c("a")] }, { entry: [c("b"), c("c")] }] },
+        ),
+        c("y"),
+      ];
+
+      test("entering lands in its first item from the left and its last from the right", () => {
+        expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+          path: [{ bead: 1, array: "entries", item: 0, slot: "entry" }],
+          gap: 0,
+        });
+        expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+          path: [{ bead: 1, array: "entries", item: 1, slot: "entry" }],
+          gap: 2,
+        });
+      });
+
+      test("Right and Left move between its items", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "entries", item: 0, slot: "entry" }],
+              gap: 1,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({
+          path: [{ bead: 1, array: "entries", item: 1, slot: "entry" }],
+          gap: 0,
+        });
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "entries", item: 1, slot: "entry" }],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({
+          path: [{ bead: 1, array: "entries", item: 0, slot: "entry" }],
+          gap: 1,
+        });
+      });
+
+      test("Right and Left past its ends leave the bead", () => {
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "entries", item: 1, slot: "entry" }],
+              gap: 2,
+            },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [], gap: 2 });
+        expect(
+          press(
+            root,
+            {
+              path: [{ bead: 1, array: "entries", item: 0, slot: "entry" }],
+              gap: 0,
+            },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+      });
     });
   });
 
