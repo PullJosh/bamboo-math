@@ -32,8 +32,19 @@ export interface InputState {
 export type CaretKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
-/** Editing options chosen by the input author. */
-export interface InputOptions {}
+/**
+ * Editing options chosen by the input author. They apply to every bead type
+ * in the input.
+ */
+export interface InputOptions {
+  /**
+   * Whether Left and Right move through the children of columns: Right past
+   * the end of a child moves to the next present child below, and Left past
+   * the start to the next present child above. Otherwise, Left and Right past
+   * either edge of a column's child leave the column. Off by default.
+   */
+  leftRightThroughColumns?: boolean;
+}
 
 export interface InputConfig {
   /** The input's bead types. Beads refer to them by name. */
@@ -101,11 +112,13 @@ function leave(
   const bead = strandAt(root, outer)[index];
   const tree = navTree(beadType(bead, config).layout, bead.slots);
   const trail = trailTo(tree, address) ?? [];
+  const throughColumns = config.options?.leftRightThroughColumns ?? false;
   for (let i = trail.length - 1; i >= 0; i--) {
     const { group, child } = trail[i];
-    // Left/Right always leaves a column, for now. The input author's option
-    // to move through columns plugs in here.
-    if (group.kind !== "row") continue;
+    // A column is left at once unless the input author chose to move
+    // through columns. Then its children are taken from top to bottom, the
+    // way a row's are from left to right.
+    if (group.kind === "col" && !throughColumns) continue;
     const target = nextPresent(group.children, child, direction);
     if (target) return enter(outer, index, target, direction);
   }
