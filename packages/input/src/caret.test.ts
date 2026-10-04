@@ -60,6 +60,11 @@ const tuple = defineBeadType({
   layout: rowArray("entries", slot("entry")),
 });
 
+const longDivision = defineBeadType({
+  name: "longDivision",
+  layout: col(slot("quotient"), row(slot("divisor"), slot("dividend"))),
+});
+
 const beadTypes = [
   char,
   subsup,
@@ -69,6 +74,7 @@ const beadTypes = [
   matrix,
   piecewise,
   tuple,
+  longDivision,
 ];
 
 const c = (value: string) => bead(char, { value });
@@ -1246,6 +1252,291 @@ describe("moveCaret", () => {
           throughColumns,
         ),
       ).toEqual({ path: [{ bead: 0, slot: "numerator" }], gap: 1 });
+    });
+  });
+
+  describe("Up and Down", () => {
+    test("move between the numerator and denominator, landing at the end", () => {
+      // x (ab)/(cd) y
+      const root = [
+        c("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: [c("a"), c("b")], denominator: [c("c"), c("d")] },
+        ),
+        c("y"),
+      ];
+      expect(
+        press(
+          root,
+          { path: [{ bead: 1, slot: "numerator" }], gap: 0 },
+          "ArrowDown",
+        ),
+      ).toEqual({ path: [{ bead: 1, slot: "denominator" }], gap: 2 });
+      expect(
+        press(
+          root,
+          { path: [{ bead: 1, slot: "denominator" }], gap: 1 },
+          "ArrowUp",
+        ),
+      ).toEqual({ path: [{ bead: 1, slot: "numerator" }], gap: 2 });
+    });
+
+    test("move between a sum's upper and lower limits, landing at the end", () => {
+      // Σ_(ij)^(n) a
+      const root = [
+        bead(
+          sum,
+          {},
+          { upper: [c("n")], lower: [c("i"), c("j")], body: [c("a")] },
+        ),
+      ];
+      expect(
+        press(
+          root,
+          { path: [{ bead: 0, slot: "upper" }], gap: 0 },
+          "ArrowDown",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "lower" }], gap: 2 });
+      expect(
+        press(root, { path: [{ bead: 0, slot: "lower" }], gap: 0 }, "ArrowUp"),
+      ).toEqual({ path: [{ bead: 0, slot: "upper" }], gap: 1 });
+    });
+
+    test("move between a superscript and a subscript", () => {
+      // x^(a)_(b)
+      const root = [c("x"), bead(subsup, {}, { sup: [c("a")], sub: [c("b")] })];
+      expect(
+        press(root, { path: [{ bead: 1, slot: "sup" }], gap: 0 }, "ArrowDown"),
+      ).toEqual({ path: [{ bead: 1, slot: "sub" }], gap: 1 });
+      expect(
+        press(root, { path: [{ bead: 1, slot: "sub" }], gap: 0 }, "ArrowUp"),
+      ).toEqual({ path: [{ bead: 1, slot: "sup" }], gap: 1 });
+    });
+
+    test("entering a group lands as if from the right", () => {
+      // a long division with quotient q, divisor d and dividend (ef)
+      const root = [
+        bead(
+          longDivision,
+          {},
+          { quotient: [c("q")], divisor: [c("d")], dividend: [c("e"), c("f")] },
+        ),
+      ];
+      expect(
+        press(
+          root,
+          { path: [{ bead: 0, slot: "quotient" }], gap: 0 },
+          "ArrowDown",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "dividend" }], gap: 2 });
+      expect(
+        press(
+          root,
+          { path: [{ bead: 0, slot: "divisor" }], gap: 0 },
+          "ArrowUp",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "quotient" }], gap: 1 });
+    });
+
+    describe("passing outward", () => {
+      // (x^(a) √[n](b))/(cd)
+      const root = [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [
+              c("x"),
+              bead(subsup, {}, { sup: [c("a")] }),
+              bead(radical, {}, { index: [c("n")], radicand: [c("b")] }),
+            ],
+            denominator: [c("c"), c("d")],
+          },
+        ),
+      ];
+      const numerator = { bead: 0, slot: "numerator" };
+
+      test("Down from a superscript with no subscript passes to the enclosing column", () => {
+        expect(
+          press(
+            root,
+            { path: [numerator, { bead: 1, slot: "sup" }], gap: 0 },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [{ bead: 0, slot: "denominator" }], gap: 2 });
+      });
+
+      test("Up and Down inside a row pass to the enclosing column", () => {
+        expect(
+          press(
+            root,
+            { path: [numerator, { bead: 2, slot: "radicand" }], gap: 0 },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [{ bead: 0, slot: "denominator" }], gap: 2 });
+        expect(
+          press(
+            root,
+            { path: [numerator, { bead: 2, slot: "index" }], gap: 1 },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [{ bead: 0, slot: "denominator" }], gap: 2 });
+      });
+
+      test("Up from a bead in the denominator passes to the enclosing column", () => {
+        // (ab)/(√(c))
+        const root = [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [c("a"), c("b")],
+              denominator: [bead(radical, {}, { radicand: [c("c")] })],
+            },
+          ),
+        ];
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 0, slot: "denominator" },
+                { bead: 0, slot: "radicand" },
+              ],
+              gap: 0,
+            },
+            "ArrowUp",
+          ),
+        ).toEqual({ path: [{ bead: 0, slot: "numerator" }], gap: 2 });
+      });
+
+      test("Down from a sum's lower limit passes outward, past the sum's row", () => {
+        // (Σ_(i) a)/(b)
+        const root = [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [bead(sum, {}, { lower: [c("i")], body: [c("a")] })],
+              denominator: [c("b")],
+            },
+          ),
+        ];
+        expect(
+          press(
+            root,
+            {
+              path: [
+                { bead: 0, slot: "numerator" },
+                { bead: 0, slot: "lower" },
+              ],
+              gap: 0,
+            },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [{ bead: 0, slot: "denominator" }], gap: 1 });
+      });
+    });
+
+    describe("the root fallback", () => {
+      // x √[n](a) y^(b)
+      const root = [
+        c("x"),
+        bead(radical, {}, { index: [c("n")], radicand: [c("a")] }),
+        c("y"),
+        bead(subsup, {}, { sup: [c("b")] }),
+      ];
+
+      test("Up and Down in the root strand go to its start and end", () => {
+        expect(press(root, { path: [], gap: 2 }, "ArrowUp")).toEqual({
+          path: [],
+          gap: 0,
+        });
+        expect(press(root, { path: [], gap: 2 }, "ArrowDown")).toEqual({
+          path: [],
+          gap: 4,
+        });
+      });
+
+      test("Up and Down that nothing handles go to the start and end of the root strand", () => {
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "radicand" }], gap: 1 },
+            "ArrowUp",
+          ),
+        ).toEqual({ path: [], gap: 0 });
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "index" }], gap: 0 },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [], gap: 4 });
+        expect(
+          press(
+            root,
+            { path: [{ bead: 3, slot: "sup" }], gap: 0 },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [], gap: 4 });
+        expect(
+          press(root, { path: [{ bead: 3, slot: "sup" }], gap: 1 }, "ArrowUp"),
+        ).toEqual({ path: [], gap: 0 });
+      });
+
+      test("Up from the numerator and Down from the denominator of a fraction go to the edges of the input", () => {
+        // x (a)/(b) y
+        const root = [
+          c("x"),
+          bead(fraction, {}, { numerator: [c("a")], denominator: [c("b")] }),
+          c("y"),
+        ];
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "numerator" }], gap: 1 },
+            "ArrowUp",
+          ),
+        ).toEqual({ path: [], gap: 0 });
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "denominator" }], gap: 0 },
+            "ArrowDown",
+          ),
+        ).toEqual({ path: [], gap: 3 });
+      });
+
+      test("Up and Down in an empty input leave the caret unchanged", () => {
+        expect(press([], { path: [], gap: 0 }, "ArrowUp")).toEqual({
+          path: [],
+          gap: 0,
+        });
+        expect(press([], { path: [], gap: 0 }, "ArrowDown")).toEqual({
+          path: [],
+          gap: 0,
+        });
+      });
+    });
+
+    test("return the contents unchanged", () => {
+      const root = [
+        bead(fraction, {}, { numerator: [c("a")], denominator: [c("b")] }),
+      ];
+      const copy = JSON.parse(JSON.stringify(root));
+      const result = moveCaret(
+        { root, caret: { path: [{ bead: 0, slot: "numerator" }], gap: 0 } },
+        "ArrowDown",
+        { beadTypes },
+      );
+      expect(result).toEqual({
+        root: copy,
+        caret: { path: [{ bead: 0, slot: "denominator" }], gap: 1 },
+      });
+      expect(root).toEqual(copy);
     });
   });
 

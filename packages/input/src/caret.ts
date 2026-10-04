@@ -67,6 +67,10 @@ export function moveCaret(
       return moveHorizontally(state, -1, config);
     case "ArrowRight":
       return moveHorizontally(state, 1, config);
+    case "ArrowUp":
+      return moveVertically(state, -1, config);
+    case "ArrowDown":
+      return moveVertically(state, 1, config);
     default:
       return state;
   }
@@ -107,11 +111,7 @@ function leave(
   direction: 1 | -1,
   config: InputConfig,
 ): Caret {
-  const outer = path.slice(0, -1);
-  const { bead: index, ...address } = path[path.length - 1];
-  const bead = strandAt(root, outer)[index];
-  const tree = navTree(beadType(bead, config).layout, bead.slots);
-  const trail = trailTo(tree, address) ?? [];
+  const { outer, index, trail } = enclosingGroups(root, path, config);
   const throughColumns = config.options?.leftRightThroughColumns ?? false;
   for (let i = trail.length - 1; i >= 0; i--) {
     const { group, child } = trail[i];
@@ -123,6 +123,58 @@ function leave(
     if (target) return enter(outer, index, target, direction);
   }
   return { path: outer, gap: direction === 1 ? index + 1 : index };
+}
+
+/**
+ * Moves the caret up (direction -1) or down (1). Only columns take the move,
+ * to their nearest present child above or below. The move is offered to each
+ * group enclosing the caret's slot, innermost first, then to the groups of
+ * each enclosing bead in turn. If none takes it, Up goes to the start of the
+ * root strand and Down to the end.
+ */
+function moveVertically(
+  state: InputState,
+  direction: 1 | -1,
+  config: InputConfig,
+): InputState {
+  const { root, caret } = state;
+  // Throws if the caret doesn't point into the contents.
+  strandAt(root, caret.path);
+  for (let depth = caret.path.length; depth > 0; depth--) {
+    const path = caret.path.slice(0, depth);
+    const { outer, index, trail } = enclosingGroups(root, path, config);
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const { group, child } = trail[i];
+      if (group.kind !== "col") continue;
+      const target = nextPresent(group.children, child, direction);
+      // The caret lands at the end of the target, so a group is entered as
+      // if from the right.
+      if (target) return { root, caret: enter(outer, index, target, -1) };
+    }
+  }
+  return { root, caret: { path: [], gap: direction === 1 ? root.length : 0 } };
+}
+
+/**
+ * The bead holding the slot at the end of a caret path, and the groups of
+ * its layout that enclose that slot, outermost first.
+ */
+function enclosingGroups(
+  root: Strand,
+  path: readonly CaretStep[],
+  config: InputConfig,
+): {
+  /** The path to the strand holding the bead. */
+  outer: CaretStep[];
+  /** The bead's index in that strand. */
+  index: number;
+  trail: { group: NavGroup; child: number }[];
+} {
+  const outer = path.slice(0, -1);
+  const { bead: index, ...address } = path[path.length - 1];
+  const bead = strandAt(root, outer)[index];
+  const tree = navTree(beadType(bead, config).layout, bead.slots);
+  return { outer, index, trail: trailTo(tree, address) ?? [] };
 }
 
 /**
