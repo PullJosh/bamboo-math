@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./fixtures": {
+      "types": "./dist/fixtures/index.d.ts",
+      "default": "./dist/fixtures/index.js"
     }
   },
   "files": [
@@ -28,5 +32,13 @@
   },
   "dependencies": {
     "@standard-schema/spec": "^1.1.0"
+  },
+  "peerDependencies": {
+    "zod": "^4.6.5"
+  },
+  "peerDependenciesMeta": {
+    "zod": {
+      "optional": true
+    }
   }
 }
