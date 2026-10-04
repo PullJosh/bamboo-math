@@ -68,18 +68,84 @@ function moveHorizontally(
 ): InputState {
   const { root, caret } = state;
   const strand = strandAt(root, caret.path);
+  const index = direction === 1 ? caret.gap : caret.gap - 1;
   // The bead the caret would move past, if any.
-  const next = strand[direction === 1 ? caret.gap : caret.gap - 1];
-  if (!next) {
-    // At an edge of the strand. Leaving a slot isn't handled yet.
+  const next = strand[index];
+  if (next) {
+    const tree = navTree(beadType(next, config).layout, next.slots);
+    if (!isPresent(tree)) {
+      return { root, caret: { path: caret.path, gap: caret.gap + direction } };
+    }
+    return { root, caret: enter(caret.path, index, tree, direction) };
+  }
+  if (caret.path.length === 0) {
+    // At an edge of the input.
     return state;
   }
-  const type = beadType(next, config);
-  if (hasPresentSlot(type.layout, next.slots)) {
-    // Entering a slot isn't handled yet.
-    return state;
+  return { root, caret: leave(root, caret.path, direction, config) };
+}
+
+/**
+ * Moves the caret out past the edge of its strand, trying each group that
+ * encloses the slot, innermost first, as if moving from that group as a
+ * whole. If none can take the caret, it goes to the gap beside the bead.
+ */
+function leave(
+  root: Strand,
+  path: readonly CaretStep[],
+  direction: 1 | -1,
+  config: InputConfig,
+): Caret {
+  const outer = path.slice(0, -1);
+  const { bead: index, ...address } = path[path.length - 1];
+  const bead = strandAt(root, outer)[index];
+  const tree = navTree(beadType(bead, config).layout, bead.slots);
+  const trail = trailTo(tree, address) ?? [];
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const { group, child } = trail[i];
+    // Left/Right always leaves a column, for now. The input author's option
+    // to move through columns plugs in here.
+    if (group.kind !== "row") continue;
+    const target = nextPresent(group.children, child, direction);
+    if (target) return enter(outer, index, target, direction);
   }
-  return { root, caret: { path: caret.path, gap: caret.gap + direction } };
+  return { path: outer, gap: direction === 1 ? index + 1 : index };
+}
+
+/**
+ * Puts the caret into a slot of the bead at `index` in the strand at `path`,
+ * chosen recursively down `node`, a present part of the bead's layout. The
+ * caret comes from the left (direction 1) or the right (-1).
+ */
+function enter(
+  path: readonly CaretStep[],
+  index: number,
+  node: NavNode,
+  direction: 1 | -1,
+): Caret {
+  while (node.kind !== "slot") {
+    // A row is entered from the side the caret comes from, and a column
+    // always at its first present child.
+    const from = node.kind === "row" ? direction : 1;
+    const start = from === 1 ? -1 : node.children.length;
+    node = nextPresent(node.children, start, from)!;
+  }
+  return {
+    path: [...path, { bead: index, ...node.address }],
+    gap: direction === 1 ? 0 : node.strand!.length,
+  };
+}
+
+/** The first present node after index `from` in the given direction. */
+function nextPresent(
+  nodes: readonly NavNode[],
+  from: number,
+  direction: 1 | -1,
+): NavNode | undefined {
+  for (let i = from + direction; i >= 0 && i < nodes.length; i += direction) {
+    if (isPresent(nodes[i])) return nodes[i];
+  }
+  return undefined;
 }
 
 function beadType(bead: Bead, config: InputConfig): BeadType {
@@ -116,25 +182,113 @@ function slotStrand(bead: Bead, step: CaretStep): Strand | null | undefined {
   return item?.[step.slot];
 }
 
-/** Whether a bead with the given layout and slots has any present slot. */
-function hasPresentSlot(
+/** Where a slot is within its bead: a caret step without the bead's index. */
+type SlotAddress =
+  | { slot: string }
+  | { array: string; item: number; slot: string }
+  | { array: string; row: number; col: number; slot: string };
+
+/**
+ * A bead's layout as navigation sees it: slot arrays are expanded into rows
+ * and columns of their items, and each slot carries its address and strand.
+ */
+type NavNode = NavSlot | NavGroup;
+
+interface NavSlot {
+  kind: "slot";
+  address: SlotAddress;
+  /** `null` if the slot is absent. */
+  strand: Strand | null;
+}
+
+interface NavGroup {
+  kind: "row" | "col";
+  children: NavNode[];
+}
+
+/**
+ * Builds the navigation tree of a bead's layout and slots. A `rowArray` is a
+ * row of its items, a `colArray` is a column of its items, and a grid is a
+ * column whose children are rows of cells.
+ */
+function navTree(
   layout: LayoutNode,
   slots: Record<string, unknown>,
-): boolean {
+  at: (slot: string) => SlotAddress = (slot) => ({ slot }),
+): NavNode {
   switch (layout.kind) {
-    case "slot":
-      return slots[layout.name] != null;
+    case "slot": {
+      const strand = (slots[layout.name] as Strand | null | undefined) ?? null;
+      return { kind: "slot", address: at(layout.name), strand };
+    }
     case "row":
     case "col":
-      return layout.children.some((child) => hasPresentSlot(child, slots));
+      return {
+        kind: layout.kind,
+        children: layout.children.map((child) => navTree(child, slots, at)),
+      };
     case "rowArray":
-    case "colArray":
-      return (slots[layout.name] as SlotArrayItem[]).some((item) =>
-        hasPresentSlot(layout.template, item),
-      );
-    case "grid":
-      return (slots[layout.name] as SlotArrayItem[][]).some((r) =>
-        r.some((item) => hasPresentSlot(layout.template, item)),
-      );
+    case "colArray": {
+      const { name: array, template } = layout;
+      const items = slots[array] as SlotArrayItem[];
+      return {
+        kind: layout.kind === "rowArray" ? "row" : "col",
+        children: items.map((item, i) =>
+          navTree(template, item, (slot) => ({ array, item: i, slot })),
+        ),
+      };
+    }
+    case "grid": {
+      const { name: array, template } = layout;
+      const rows = slots[array] as SlotArrayItem[][];
+      return {
+        kind: "col",
+        children: rows.map((cells, r) => ({
+          kind: "row",
+          children: cells.map((item, c) =>
+            navTree(template, item, (slot) => ({
+              array,
+              row: r,
+              col: c,
+              slot,
+            })),
+          ),
+        })),
+      };
+    }
   }
+}
+
+/** Whether a node is a present slot or contains one. */
+function isPresent(node: NavNode): boolean {
+  return node.kind === "slot"
+    ? node.strand !== null
+    : node.children.some(isPresent);
+}
+
+/**
+ * The groups enclosing the slot at `address`, outermost first, each with the
+ * index of its child that leads to the slot. `null` if there's no such slot.
+ */
+function trailTo(
+  node: NavNode,
+  address: SlotAddress,
+): { group: NavGroup; child: number }[] | null {
+  if (node.kind === "slot") {
+    return sameAddress(node.address, address) ? [] : null;
+  }
+  for (const [child, inner] of node.children.entries()) {
+    const trail = trailTo(inner, address);
+    if (trail) return [{ group: node, child }, ...trail];
+  }
+  return null;
+}
+
+function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every(
+    (key) =>
+      (a as Record<string, unknown>)[key] ===
+      (b as Record<string, unknown>)[key],
+  );
 }
