@@ -1,0 +1,129 @@
+import type { CaretScenario } from "@math-libraries/input/fixtures";
+import { formatCaret } from "./render.js";
+
+// Everything the reviewer does, kept in localStorage so it survives reloads.
+
+export type Mark = "good" | "bad";
+
+export interface Saved {
+  mode: "review" | "play";
+  scenarioId: string | null;
+  example: number;
+  throughColumns: boolean;
+  debug: { beads: boolean; slots: boolean; absent: boolean; labels: boolean };
+  marks: Record<string, Mark>;
+  /** Scenario id → step index → comment. */
+  comments: Record<string, Record<number, string>>;
+}
+
+const KEY = "caret-playground:v1";
+
+const defaults: Saved = {
+  mode: "review",
+  scenarioId: null,
+  example: 0,
+  throughColumns: false,
+  debug: { beads: true, slots: true, absent: true, labels: true },
+  marks: {},
+  comments: {},
+};
+
+export function load(): Saved {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<Saved>;
+      return {
+        ...defaults,
+        ...parsed,
+        debug: { ...defaults.debug, ...parsed.debug },
+      };
+    }
+  } catch {
+    // Storage is unavailable or holds something unreadable; start fresh.
+  }
+  return structuredClone(defaults);
+}
+
+export function save(saved: Saved): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  } catch {
+    // Nothing to do; the page still works without persistence.
+  }
+}
+
+export function commentsOf(saved: Saved, id: string): [number, string][] {
+  return Object.entries(saved.comments[id] ?? {})
+    .map(([i, text]) => [Number(i), text.trim()] as [number, string])
+    .filter(([, text]) => text !== "")
+    .sort(([a], [b]) => a - b);
+}
+
+export function commentCount(saved: Saved): number {
+  return Object.keys(saved.comments).reduce(
+    (n, id) => n + commentsOf(saved, id).length,
+    0,
+  );
+}
+
+const keyNames: Record<string, string> = {
+  ArrowLeft: "Left (←)",
+  ArrowRight: "Right (→)",
+  ArrowUp: "Up (↑)",
+  ArrowDown: "Down (↓)",
+  Home: "Home",
+  End: "End",
+};
+
+export function keyName(key: string): string {
+  return keyNames[key] ?? key;
+}
+
+/** A markdown report of the marks and comments, for pasting to an agent. */
+export function exportReport(saved: Saved, scenarios: CaretScenario[]): string {
+  const bad = scenarios.filter((s) => saved.marks[s.id] === "bad");
+  const commented = scenarios.filter(
+    (s) => saved.marks[s.id] !== "bad" && commentsOf(saved, s.id).length > 0,
+  );
+  const good = scenarios.filter((s) => saved.marks[s.id] === "good").length;
+  const lines = [
+    "# Caret navigation review",
+    "",
+    `Reviewed ${good + bad.length} of ${scenarios.length} scenarios by hand in the playground: ${good} feel right, ${bad.length} feel wrong.`,
+    "",
+    "Scenarios are defined in `packages/input/src/fixtures/caret-scenarios.ts` and run as tests by `packages/input/src/caret.test.ts`. Carets below are written with that file's helpers. Each step is a key press and the caret the scenario expects after it.",
+  ];
+  const section = (title: string, list: CaretScenario[], allSteps: boolean) => {
+    if (list.length === 0) return;
+    lines.push("", `## ${title}`);
+    for (const s of list) {
+      const comments = new Map(commentsOf(saved, s.id));
+      const mark = saved.marks[s.id];
+      lines.push(
+        "",
+        `### ${s.id}`,
+        "",
+        `- Marked: ${mark === "bad" ? "✗ feels wrong" : mark === "good" ? "✓ feels right" : "not yet"}`,
+        `- Expression: \`${s.expression}\``,
+      );
+      if (s.options) lines.push(`- Options: \`${JSON.stringify(s.options)}\``);
+      lines.push(`- Start: \`${formatCaret(s.start)}\``);
+      s.steps.forEach((step, i) => {
+        const comment = comments.get(i);
+        if (!allSteps && !comment) return;
+        lines.push(
+          `- Step ${i + 1}: ${keyName(step.key)} → \`${formatCaret(step.expected)}\``,
+        );
+        if (comment)
+          lines.push(`  - Comment: ${comment.replace(/\n/g, "\n    ")}`);
+      });
+    }
+  };
+  section("Feels wrong", bad, true);
+  section("Other comments", commented, false);
+  if (bad.length === 0 && commented.length === 0) {
+    lines.push("", "No scenarios marked wrong and no comments.");
+  }
+  return lines.join("\n") + "\n";
+}

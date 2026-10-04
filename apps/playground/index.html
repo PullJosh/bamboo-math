@@ -3,10 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Playground</title>
+    <title>Caret Playground</title>
   </head>
   <body>
-    <pre></pre>
+    <header class="top">
+      <h1>Caret playground</h1>
+      <nav class="modes">
+        <button type="button" data-mode="review">Review scenarios</button>
+        <button type="button" data-mode="play">Free play</button>
+      </nav>
+      <div class="progress">
+        <div class="bar">
+          <span class="bar-good"></span><span class="bar-bad"></span>
+        </div>
+        <span class="progress-text"></span>
+      </div>
+      <button type="button" id="export-toggle">Export comments</button>
+    </header>
+    <div class="toggles">
+      Debug boxes:
+      <label><input type="checkbox" data-flag="beads" /> beads</label>
+      <label><input type="checkbox" data-flag="slots" /> slots</label>
+      <label><input type="checkbox" data-flag="absent" /> absent slots</label>
+      <label><input type="checkbox" data-flag="labels" /> labels</label>
+    </div>
+    <section id="export" hidden>
+      <p>
+        Everything marked ✗ (with all its steps), then every other commented
+        scenario. Paste it to an agent as-is.
+      </p>
+      <textarea readonly rows="14"></textarea>
+      <div>
+        <button type="button" id="copy">Copy</button>
+        <span class="copied" hidden>Copied</span>
+      </div>
+    </section>
+    <div class="layout">
+      <aside id="sidebar"></aside>
+      <main id="main"></main>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
