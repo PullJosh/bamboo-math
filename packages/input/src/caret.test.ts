@@ -1811,6 +1811,139 @@ describe("moveCaret", () => {
     });
   });
 
+  describe("Home and End", () => {
+    // x a/(b c^(de)) y
+    const root = [
+      c("x"),
+      bead(
+        fraction,
+        {},
+        {
+          numerator: [c("a")],
+          denominator: [
+            c("b"),
+            c("c"),
+            bead(subsup, {}, { sup: [c("d"), c("e")] }),
+          ],
+        },
+      ),
+      c("y"),
+    ];
+    const sup = [
+      { bead: 1, slot: "denominator" },
+      { bead: 2, slot: "sup" },
+    ];
+
+    test("Home and End in the root strand go to its start and end", () => {
+      expect(press(root, { path: [], gap: 1 }, "Home")).toEqual({
+        path: [],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 1 }, "End")).toEqual({
+        path: [],
+        gap: 3,
+      });
+    });
+
+    test("Home and End inside a slot go to the start and end of its strand", () => {
+      expect(press(root, { path: sup, gap: 1 }, "Home")).toEqual({
+        path: [
+          { bead: 1, slot: "denominator" },
+          { bead: 2, slot: "sup" },
+        ],
+        gap: 0,
+      });
+      expect(press(root, { path: sup, gap: 1 }, "End")).toEqual({
+        path: [
+          { bead: 1, slot: "denominator" },
+          { bead: 2, slot: "sup" },
+        ],
+        gap: 2,
+      });
+    });
+
+    test("Home and End inside a slot array go to the start and end of the slot's strand", () => {
+      // [ab]
+      const root = [
+        bead(matrix, {}, { cells: [[{ entry: [c("a"), c("b")] }]] }),
+      ];
+      const path = [{ bead: 0, array: "cells", row: 0, col: 0, slot: "entry" }];
+      expect(press(root, { path, gap: 1 }, "Home")).toEqual({
+        path: [{ bead: 0, array: "cells", row: 0, col: 0, slot: "entry" }],
+        gap: 0,
+      });
+      expect(press(root, { path, gap: 1 }, "End")).toEqual({
+        path: [{ bead: 0, array: "cells", row: 0, col: 0, slot: "entry" }],
+        gap: 2,
+      });
+    });
+
+    test("Home at the start and End at the end of a slot's strand go to the start and end of the root strand", () => {
+      expect(press(root, { path: sup, gap: 0 }, "Home")).toEqual({
+        path: [],
+        gap: 0,
+      });
+      expect(press(root, { path: sup, gap: 2 }, "End")).toEqual({
+        path: [],
+        gap: 3,
+      });
+    });
+
+    test("Home and End in an empty slot go to the start and end of the root strand", () => {
+      // x ()/() y
+      const root = [c("x"), bead(fraction, {}), c("y")];
+      const path = [{ bead: 1, slot: "denominator" }];
+      expect(press(root, { path, gap: 0 }, "Home")).toEqual({
+        path: [],
+        gap: 0,
+      });
+      expect(press(root, { path, gap: 0 }, "End")).toEqual({
+        path: [],
+        gap: 3,
+      });
+    });
+
+    test("pressing End twice goes to the end of the slot's strand, then of the root strand", () => {
+      const once = press(root, { path: sup, gap: 0 }, "End");
+      expect(once).toEqual({
+        path: [
+          { bead: 1, slot: "denominator" },
+          { bead: 2, slot: "sup" },
+        ],
+        gap: 2,
+      });
+      expect(press(root, once, "End")).toEqual({ path: [], gap: 3 });
+    });
+
+    test("Home at the start and End at the end of the root strand leave the caret unchanged", () => {
+      expect(press(root, { path: [], gap: 0 }, "Home")).toEqual({
+        path: [],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 3 }, "End")).toEqual({
+        path: [],
+        gap: 3,
+      });
+      expect(press([], { path: [], gap: 0 }, "Home")).toEqual({
+        path: [],
+        gap: 0,
+      });
+      expect(press([], { path: [], gap: 0 }, "End")).toEqual({
+        path: [],
+        gap: 0,
+      });
+    });
+
+    test("return the contents unchanged", () => {
+      const copy = JSON.parse(JSON.stringify(root));
+      const result = moveCaret({ root, caret: { path: sup, gap: 2 } }, "End", {
+        beadTypes,
+      });
+      expect(result).toEqual({ root: copy, caret: { path: [], gap: 3 } });
+      expect(root).toEqual(copy);
+    });
+  });
+
   describe("the edges of the input", () => {
     const root = [c("x"), c("y")];
 

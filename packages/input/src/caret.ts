@@ -71,9 +71,25 @@ export function moveCaret(
       return moveVertically(state, -1, config);
     case "ArrowDown":
       return moveVertically(state, 1, config);
-    default:
-      return state;
+    case "Home":
+      return moveToEdge(state, -1);
+    case "End":
+      return moveToEdge(state, 1);
   }
+}
+
+/**
+ * Moves the caret to the start (direction -1) or end (1) of its strand. If
+ * it's already there, it moves to the start or end of the root strand.
+ */
+function moveToEdge(state: InputState, direction: 1 | -1): InputState {
+  const { root, caret } = state;
+  const strand = strandAt(root, caret.path);
+  const edge = direction === 1 ? strand.length : 0;
+  if (caret.gap !== edge) {
+    return { root, caret: { path: caret.path, gap: edge } };
+  }
+  return { root, caret: { path: [], gap: direction === 1 ? root.length : 0 } };
 }
 
 function moveHorizontally(
