@@ -27,6 +27,11 @@ const radical = defineBeadType({
   layout: row(optional("index"), slot("radicand")),
 });
 
+const sum = defineBeadType({
+  name: "sum",
+  layout: row(col(optional("upper"), optional("lower")), slot("body")),
+});
+
 const matrix = defineBeadType({
   name: "matrix",
   layout: grid("cells", slot("entry")),
@@ -37,7 +42,7 @@ const piecewise = defineBeadType({
   layout: colArray("cases", row(slot("expr"), optional("cond"))),
 });
 
-const beadTypes = [char, subsup, fraction, radical, matrix, piecewise];
+const beadTypes = [char, subsup, fraction, radical, sum, matrix, piecewise];
 
 const c = (value: string) => bead(char, { value });
 
@@ -169,6 +174,321 @@ describe("moveCaret", () => {
         path: [],
         gap: 1,
       });
+    });
+  });
+
+  describe("Left and Right into and out of rows and columns", () => {
+    test("entering a row lands in its first present child from the left and its last from the right", () => {
+      // x √[n](a) y
+      const root = [
+        c("x"),
+        bead(radical, {}, { index: [c("n")], radicand: [c("a")] }),
+        c("y"),
+      ];
+      expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+        path: [{ bead: 1, slot: "index" }],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+        path: [{ bead: 1, slot: "radicand" }],
+        gap: 1,
+      });
+    });
+
+    test("entering a row skips an absent optional slot", () => {
+      // x √(ab) y
+      const root = [
+        c("x"),
+        bead(radical, {}, { radicand: [c("a"), c("b")] }),
+        c("y"),
+      ];
+      expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+        path: [{ bead: 1, slot: "radicand" }],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+        path: [{ bead: 1, slot: "radicand" }],
+        gap: 2,
+      });
+    });
+
+    test("entering a column lands in its first present child from either side", () => {
+      // x (ab)/(c) y
+      const root = [
+        c("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: [c("a"), c("b")], denominator: [c("c")] },
+        ),
+        c("y"),
+      ];
+      expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+        path: [{ bead: 1, slot: "numerator" }],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+        path: [{ bead: 1, slot: "numerator" }],
+        gap: 2,
+      });
+    });
+
+    test("entering a column skips an absent optional slot", () => {
+      // x_(ab), with no superscript
+      const root = [c("x"), bead(subsup, {}, { sub: [c("a"), c("b")] })];
+      expect(press(root, { path: [], gap: 1 }, "ArrowRight")).toEqual({
+        path: [{ bead: 1, slot: "sub" }],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 2 }, "ArrowLeft")).toEqual({
+        path: [{ bead: 1, slot: "sub" }],
+        gap: 2,
+      });
+    });
+
+    test("entering a row that starts with a column enters the column from the left", () => {
+      // Σ_(i)^(n) a
+      const root = [
+        bead(sum, {}, { upper: [c("n")], lower: [c("i")], body: [c("a")] }),
+      ];
+      expect(press(root, { path: [], gap: 0 }, "ArrowRight")).toEqual({
+        path: [{ bead: 0, slot: "upper" }],
+        gap: 0,
+      });
+      expect(press(root, { path: [], gap: 1 }, "ArrowLeft")).toEqual({
+        path: [{ bead: 0, slot: "body" }],
+        gap: 1,
+      });
+    });
+
+    test("entering a sum with only a lower limit lands in it from the left", () => {
+      // Σ_(i) a
+      const root = [bead(sum, {}, { lower: [c("i")], body: [c("a")] })];
+      expect(press(root, { path: [], gap: 0 }, "ArrowRight")).toEqual({
+        path: [{ bead: 0, slot: "lower" }],
+        gap: 0,
+      });
+    });
+
+    test("Right and Left move between the present children of a row", () => {
+      // √[n](ab)
+      const root = [
+        bead(radical, {}, { index: [c("n")], radicand: [c("a"), c("b")] }),
+      ];
+      expect(
+        press(
+          root,
+          { path: [{ bead: 0, slot: "index" }], gap: 1 },
+          "ArrowRight",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "radicand" }], gap: 0 });
+      expect(
+        press(
+          root,
+          { path: [{ bead: 0, slot: "radicand" }], gap: 0 },
+          "ArrowLeft",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "index" }], gap: 1 });
+    });
+
+    test("Right and Left past the edges of a row leave the bead", () => {
+      // x √[n](ab) y
+      const root = [
+        c("x"),
+        bead(radical, {}, { index: [c("n")], radicand: [c("a"), c("b")] }),
+        c("y"),
+      ];
+      expect(
+        press(
+          root,
+          { path: [{ bead: 1, slot: "radicand" }], gap: 2 },
+          "ArrowRight",
+        ),
+      ).toEqual({ path: [], gap: 2 });
+      expect(
+        press(
+          root,
+          { path: [{ bead: 1, slot: "index" }], gap: 0 },
+          "ArrowLeft",
+        ),
+      ).toEqual({ path: [], gap: 1 });
+    });
+
+    test("Left from the start of a row skips an absent optional slot", () => {
+      // x √(ab) y
+      const root = [
+        c("x"),
+        bead(radical, {}, { radicand: [c("a"), c("b")] }),
+        c("y"),
+      ];
+      expect(
+        press(
+          root,
+          { path: [{ bead: 1, slot: "radicand" }], gap: 0 },
+          "ArrowLeft",
+        ),
+      ).toEqual({ path: [], gap: 1 });
+    });
+
+    test("Right and Left past either edge of a column child leave the column", () => {
+      // x (ab)/(c) y
+      const root = [
+        c("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: [c("a"), c("b")], denominator: [c("c")] },
+        ),
+        c("y"),
+      ];
+      const numerator = [{ bead: 1, slot: "numerator" }];
+      const denominator = [{ bead: 1, slot: "denominator" }];
+      expect(press(root, { path: numerator, gap: 2 }, "ArrowRight")).toEqual({
+        path: [],
+        gap: 2,
+      });
+      expect(press(root, { path: numerator, gap: 0 }, "ArrowLeft")).toEqual({
+        path: [],
+        gap: 1,
+      });
+      expect(press(root, { path: denominator, gap: 1 }, "ArrowRight")).toEqual({
+        path: [],
+        gap: 2,
+      });
+      expect(press(root, { path: denominator, gap: 0 }, "ArrowLeft")).toEqual({
+        path: [],
+        gap: 1,
+      });
+    });
+
+    test("Right and Left past the edges of a script leave the subsup", () => {
+      // x^(a)_(b) y
+      const root = [
+        c("x"),
+        bead(subsup, {}, { sup: [c("a")], sub: [c("b")] }),
+        c("y"),
+      ];
+      expect(
+        press(root, { path: [{ bead: 1, slot: "sup" }], gap: 1 }, "ArrowRight"),
+      ).toEqual({ path: [], gap: 2 });
+      expect(
+        press(root, { path: [{ bead: 1, slot: "sub" }], gap: 0 }, "ArrowLeft"),
+      ).toEqual({ path: [], gap: 1 });
+    });
+
+    describe("leaving a nested group continues in the enclosing group", () => {
+      // x Σ_(i)^(n) (ab) y
+      const root = [
+        c("x"),
+        bead(
+          sum,
+          {},
+          { upper: [c("n")], lower: [c("i")], body: [c("a"), c("b")] },
+        ),
+        c("y"),
+      ];
+
+      test("Right from the end of either limit enters the body at its start", () => {
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "upper" }], gap: 1 },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [{ bead: 1, slot: "body" }], gap: 0 });
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "lower" }], gap: 1 },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [{ bead: 1, slot: "body" }], gap: 0 });
+      });
+
+      test("Left from the start of the body enters the limits at the end of the upper limit", () => {
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "body" }], gap: 0 },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [{ bead: 1, slot: "upper" }], gap: 1 });
+      });
+
+      test("Left from the start of either limit leaves the sum", () => {
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "upper" }], gap: 0 },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "lower" }], gap: 0 },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+      });
+
+      test("Right from the end of the body leaves the sum", () => {
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "body" }], gap: 2 },
+            "ArrowRight",
+          ),
+        ).toEqual({ path: [], gap: 2 });
+      });
+
+      test("Left from the start of the body skips limits that are all absent", () => {
+        // x Σ a y
+        const root = [c("x"), bead(sum, {}, { body: [c("a")] }), c("y")];
+        expect(
+          press(
+            root,
+            { path: [{ bead: 1, slot: "body" }], gap: 0 },
+            "ArrowLeft",
+          ),
+        ).toEqual({ path: [], gap: 1 });
+      });
+    });
+
+    test("leaving a bead inside a slot puts the caret beside it in that slot", () => {
+      // √(a (b)/(c) d)
+      const root = [
+        bead(
+          radical,
+          {},
+          {
+            radicand: [
+              c("a"),
+              bead(
+                fraction,
+                {},
+                { numerator: [c("b")], denominator: [c("c")] },
+              ),
+              c("d"),
+            ],
+          },
+        ),
+      ];
+      const radicand = { bead: 0, slot: "radicand" };
+      expect(
+        press(
+          root,
+          { path: [radicand, { bead: 1, slot: "numerator" }], gap: 1 },
+          "ArrowRight",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "radicand" }], gap: 2 });
+      expect(
+        press(
+          root,
+          { path: [radicand, { bead: 1, slot: "denominator" }], gap: 0 },
+          "ArrowLeft",
+        ),
+      ).toEqual({ path: [{ bead: 0, slot: "radicand" }], gap: 1 });
     });
   });
 
