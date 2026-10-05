@@ -44,6 +44,12 @@ export interface InputOptions {
    * either edge of a column's child leave the column. Off by default.
    */
   leftRightThroughColumns?: boolean;
+  /**
+   * Whether Up and Down that no column takes move to the start and end of
+   * the root strand. Otherwise, they leave the caret where it is. Off by
+   * default.
+   */
+  upDownToEdges?: boolean;
 }
 
 export interface InputConfig {
@@ -149,8 +155,9 @@ function leave(
  * to their nearest present child above or below. Between the items of a slot
  * array, that's the same slot in the adjacent item. The move is offered to
  * each group enclosing the caret's slot, innermost first, then to the groups
- * of each enclosing bead in turn. If none takes it, Up goes to the start of
- * the root strand and Down to the end.
+ * of each enclosing bead in turn. If none takes it, the caret stays where it
+ * is, unless the input author chose `upDownToEdges`: then Up goes to the
+ * start of the root strand and Down to the end.
  *
  * Within the child that takes it, the caret lands at the gap whose estimated
  * horizontal position (see `geometry`) is nearest its own. It may land in a
@@ -189,6 +196,7 @@ function moveVertically(
       return { root, caret: nearest(candidates, x) };
     }
   }
+  if (!config.options?.upDownToEdges) return state;
   return { root, caret: { path: [], gap: direction === 1 ? root.length : 0 } };
 }
 
