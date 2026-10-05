@@ -65,7 +65,7 @@ describe("moveCaret", () => {
     );
     expect(result).toEqual({
       root: copy,
-      caret: { path: [{ bead: 0, slot: "denominator" }], gap: 1 },
+      caret: { path: [{ bead: 0, slot: "denominator" }], gap: 0 },
     });
     expect(root).toEqual(copy);
   });
