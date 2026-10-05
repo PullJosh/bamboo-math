@@ -54,6 +54,10 @@ _Avoid_: End user, student, editor
 A way of editing an input's contents. Caret editing works like editing text with a caret between beads; structural editing selects one bead at a time and moves through the nesting of beads.
 _Avoid_: Interaction mode
 
+**Editing option**:
+A choice the input author makes about how editing behaves, such as whether Left and Right move through columns. It applies to every bead type in the input.
+_Avoid_: Setting, config, preference
+
 **Caret**:
 The position where the user is editing in caret editing: a gap before, between, or after the beads of one strand.
 _Avoid_: Cursor, insertion point

@@ -1450,13 +1450,21 @@ const drafts: Draft[] = [
             steps: [up(caret(1, inSlot(0, "numerator")))],
           },
           {
-            name: "Down from the last row passes outward",
+            name: "Down from the last row stays put when nothing is below",
             start: caret(
               0,
               inSlot(0, "denominator"),
               inCell(0, "cells", 1, 0, "entry"),
             ),
-            steps: [down(caret(2))],
+            steps: [
+              down(
+                caret(
+                  0,
+                  inSlot(0, "denominator"),
+                  inCell(0, "cells", 1, 0, "entry"),
+                ),
+              ),
+            ],
           },
         ].map((d) => ({
           ...d,
@@ -1552,14 +1560,14 @@ const drafts: Draft[] = [
             steps: [up(caret(1, inItem(0, "cases", 0, "value")))],
           },
           {
-            name: "Up from the first case passes outward",
+            name: "Up from the first case stays put when nothing is above",
             start: caret(1, inItem(0, "cases", 0, "value")),
-            steps: [up(caret(0))],
+            steps: [up(caret(1, inItem(0, "cases", 0, "value")))],
           },
           {
-            name: "Down from the last case passes outward",
+            name: "Down from the last case stays put when nothing is below",
             start: caret(0, inItem(0, "cases", 3, "condition")),
-            steps: [down(caret(1))],
+            steps: [down(caret(0, inItem(0, "cases", 3, "condition")))],
           },
         ].map((d) => ({
           ...d,
@@ -1652,32 +1660,20 @@ const drafts: Draft[] = [
         steps: [down(caret(0, inSlot(0, "denominator")))],
       },
     ]),
-    ...group("the root fallback", [
+    ...group("with nowhere to go, by default", [
       ...[
         {
-          name: "Up and Down in the root strand go to its start and end",
+          name: "Up and Down in the root strand leave the caret where it is",
           start: caret(2),
-          steps: [up(caret(0)), down(caret(4))],
+          steps: [up(caret(2)), down(caret(2))],
         },
         {
-          name: "Up from a radicand that nothing handles goes to the start of the root strand",
+          name: "Up and Down from a radicand that no column encloses leave the caret where it is",
           start: caret(1, inSlot(1, "radicand")),
-          steps: [up(caret(0))],
-        },
-        {
-          name: "Down from an index that nothing handles goes to the end of the root strand",
-          start: caret(0, inSlot(1, "index")),
-          steps: [down(caret(4))],
-        },
-        {
-          name: "Down from a superscript with no subscript goes to the end of the root strand",
-          start: caret(0, inSlot(3, "sup")),
-          steps: [down(caret(4))],
-        },
-        {
-          name: "Up from a superscript goes to the start of the root strand",
-          start: caret(1, inSlot(3, "sup")),
-          steps: [up(caret(0))],
+          steps: [
+            up(caret(1, inSlot(1, "radicand"))),
+            down(caret(1, inSlot(1, "radicand"))),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -1691,14 +1687,14 @@ const drafts: Draft[] = [
       })),
       ...[
         {
-          name: "Up from the numerator of a fraction goes to the start of the input",
+          name: "Up from the numerator of a fraction leaves the caret where it is",
           start: caret(1, inSlot(1, "numerator")),
-          steps: [up(caret(0))],
+          steps: [up(caret(1, inSlot(1, "numerator")))],
         },
         {
-          name: "Down from the denominator of a fraction goes to the end of the input",
+          name: "Down from the denominator of a fraction leaves the caret where it is",
           start: caret(0, inSlot(1, "denominator")),
-          steps: [down(caret(3))],
+          steps: [down(caret(0, inSlot(1, "denominator")))],
         },
       ].map((d) => ({
         ...d,
@@ -1721,6 +1717,78 @@ const drafts: Draft[] = [
         steps: [up(caret(0)), down(caret(0))],
       },
     ]),
+    ...group(
+      "with nowhere to go, with the input author's upDownToEdges option on",
+      [
+        ...[
+          {
+            name: "Up and Down in the root strand go to its start and end",
+            start: caret(2),
+            steps: [up(caret(0)), down(caret(4))],
+          },
+          {
+            name: "Up from a radicand that nothing handles goes to the start of the root strand",
+            start: caret(1, inSlot(1, "radicand")),
+            steps: [up(caret(0))],
+          },
+          {
+            name: "Down from an index that nothing handles goes to the end of the root strand",
+            start: caret(0, inSlot(1, "index")),
+            steps: [down(caret(4))],
+          },
+          {
+            name: "Down from a superscript with no subscript goes to the end of the root strand",
+            start: caret(0, inSlot(3, "sup")),
+            steps: [down(caret(4))],
+          },
+          {
+            name: "Up from a superscript goes to the start of the root strand",
+            start: caret(1, inSlot(3, "sup")),
+            steps: [up(caret(0))],
+          },
+        ].map((d) => ({
+          ...d,
+          expression: "x √[n](a) y^(b)",
+          root: [
+            ...chars("x"),
+            bead(radical, {}, { index: chars("n"), radicand: chars("a") }),
+            ...chars("y"),
+            bead(subsup, {}, { sup: chars("b") }),
+          ],
+        })),
+        ...[
+          {
+            name: "Up from the numerator of a fraction goes to the start of the input",
+            start: caret(1, inSlot(1, "numerator")),
+            steps: [up(caret(0))],
+          },
+          {
+            name: "Down from the denominator of a fraction goes to the end of the input",
+            start: caret(0, inSlot(1, "denominator")),
+            steps: [down(caret(3))],
+          },
+        ].map((d) => ({
+          ...d,
+          expression: "x (a)/(b) y",
+          root: [
+            ...chars("x"),
+            bead(
+              fraction,
+              {},
+              { numerator: chars("a"), denominator: chars("b") },
+            ),
+            ...chars("y"),
+          ],
+        })),
+        {
+          name: "Up and Down in an empty input leave the caret unchanged",
+          expression: "(empty)",
+          root: [],
+          start: caret(0),
+          steps: [up(caret(0)), down(caret(0))],
+        },
+      ].map((d) => ({ ...d, options: { upDownToEdges: true } })),
+    ),
   ]),
 
   ...group("Home and End", [
