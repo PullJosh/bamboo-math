@@ -222,14 +222,13 @@ function renderScenario(): void {
     span("count", `Scenario ${currentIndex() + 1} of ${caretScenarios.length}`),
     span("expression", scenario.expression),
   );
-  if (scenario.options?.leftRightThroughColumns !== undefined) {
-    meta.append(
-      span(
-        "option",
-        `leftRightThroughColumns: ${scenario.options.leftRightThroughColumns ? "on" : "off"}`,
-      ),
-    );
-  }
+  const through = scenario.options?.leftRightThroughColumns;
+  meta.append(
+    span(
+      "option" + (through ? " on" : ""),
+      `leftRightThroughColumns: ${through ? "on" : through === false ? "off" : "off (default)"}`,
+    ),
+  );
   main.append(meta, stage(scenario.root, run.caret));
   main.append(div("readout", formatCaret(run.caret)));
 
