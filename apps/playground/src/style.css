@@ -264,8 +264,12 @@ button:disabled {
 }
 
 .meta .option {
-  color: var(--accent);
   font-family: ui-monospace, monospace;
+}
+
+.meta .option.on {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .stage {
