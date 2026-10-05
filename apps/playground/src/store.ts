@@ -1,3 +1,4 @@
+import type { InputOptions } from "@math-libraries/input";
 import type { CaretScenario } from "@math-libraries/input/fixtures";
 import { formatCaret } from "./render.js";
 
@@ -9,7 +10,8 @@ export interface Saved {
   mode: "review" | "play";
   scenarioId: string | null;
   example: number;
-  throughColumns: boolean;
+  /** The editing options free play uses. */
+  playOptions: Required<InputOptions>;
   debug: { beads: boolean; slots: boolean; absent: boolean; labels: boolean };
   marks: Record<string, Mark>;
   /** Scenario id → step index → comment. */
@@ -22,7 +24,7 @@ const defaults: Saved = {
   mode: "review",
   scenarioId: null,
   example: 0,
-  throughColumns: false,
+  playOptions: { leftRightThroughColumns: false, upDownToEdges: false },
   debug: { beads: true, slots: true, absent: true, labels: true },
   marks: {},
   comments: {},
@@ -37,6 +39,7 @@ export function load(): Saved {
         ...defaults,
         ...parsed,
         debug: { ...defaults.debug, ...parsed.debug },
+        playOptions: { ...defaults.playOptions, ...parsed.playOptions },
       };
     }
   } catch {
