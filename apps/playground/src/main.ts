@@ -1,4 +1,9 @@
-import { moveCaret, type Caret, type CaretKey } from "@math-libraries/input";
+import {
+  moveCaret,
+  type Caret,
+  type CaretKey,
+  type InputOptions,
+} from "@math-libraries/input";
 import {
   beadTypes,
   caretScenarios,
@@ -222,14 +227,8 @@ function renderScenario(): void {
     span("count", `Scenario ${currentIndex() + 1} of ${caretScenarios.length}`),
     span("expression", scenario.expression),
   );
-  const through = scenario.options?.leftRightThroughColumns;
-  meta.append(
-    span(
-      "option" + (through ? " on" : ""),
-      `leftRightThroughColumns: ${through ? "on" : through === false ? "off" : "off (default)"}`,
-    ),
-  );
-  main.append(meta, stage(scenario.root, run.caret));
+  main.append(meta, optionsPanel(scenario.options ?? {}));
+  main.append(stage(scenario.root, run.caret));
   main.append(div("readout", formatCaret(run.caret)));
 
   const status = div("status" + (hint ? " wrong" : done ? " done" : ""));
@@ -358,20 +357,11 @@ function renderPlay(): void {
   main.replaceChildren(el("h2", "", example.name));
   const meta = div("meta");
   meta.append(span("count", "Arrow keys, Home and End move the caret."));
-  main.append(meta, stage(example.root, playCaret));
+  main.append(meta, optionsPanel(saved.playOptions, true));
+  main.append(stage(example.root, playCaret));
   main.append(div("readout", formatCaret(playCaret)));
 
   const controls = div("controls");
-  const label = el("label", "option-toggle");
-  const box = document.createElement("input");
-  box.type = "checkbox";
-  box.checked = saved.throughColumns;
-  box.addEventListener("change", () => {
-    saved.throughColumns = box.checked;
-    persist();
-    box.blur();
-  });
-  label.append(box, " leftRightThroughColumns");
   controls.append(
     button(
       "",
@@ -381,9 +371,49 @@ function renderPlay(): void {
       },
       "Reset",
     ),
-    label,
   );
   main.append(controls);
+}
+
+const optionNames: (keyof InputOptions)[] = [
+  "leftRightThroughColumns",
+  "upDownToEdges",
+];
+
+/**
+ * The input author's editing options: each one's value, and in free play a
+ * switch for it.
+ */
+function optionsPanel(options: InputOptions, editable = false): HTMLElement {
+  const panel = div("options");
+  panel.append(div("options-title", "Editing options"));
+  for (const name of optionNames) {
+    const value = options[name];
+    const row = el(
+      editable ? "label" : "div",
+      "option-row" + (value ? " on" : ""),
+    );
+    if (editable) {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = value ?? false;
+      box.addEventListener("change", () => {
+        saved.playOptions[name] = box.checked;
+        persist();
+        renderPlay();
+      });
+      row.append(box);
+    }
+    row.append(
+      span("option-name", name),
+      span(
+        "option-value",
+        value ? "on" : value === false || editable ? "off" : "off (default)",
+      ),
+    );
+    panel.append(row);
+  }
+  return panel;
 }
 
 // --- Export ----------------------------------------------------------------
@@ -451,7 +481,7 @@ window.addEventListener("keydown", (event) => {
       event.key as CaretKey,
       {
         beadTypes,
-        options: { leftRightThroughColumns: saved.throughColumns },
+        options: saved.playOptions,
       },
     ).caret;
     renderPlay();

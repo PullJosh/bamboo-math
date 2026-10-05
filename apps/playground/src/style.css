@@ -263,13 +263,46 @@ button:disabled {
   font-family: ui-monospace, monospace;
 }
 
-.meta .option {
+.options {
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 2px 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.options-title {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.option-row {
+  display: contents;
+  color: var(--muted);
+}
+
+.option-row:not(:has(input))::before {
+  content: "";
+}
+
+.option-row.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.option-name {
   font-family: ui-monospace, monospace;
 }
 
-.meta .option.on {
-  color: var(--accent);
-  font-weight: 600;
+.option-value {
+  font-size: 12px;
 }
 
 .stage {
