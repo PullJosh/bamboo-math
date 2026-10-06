@@ -176,9 +176,29 @@ function renderProgress(): void {
     `${(100 * good) / total}%`;
   document.querySelector<HTMLElement>(".bar-bad")!.style.width =
     `${(100 * bad) / total}%`;
-  document.querySelector(".progress-text")!.textContent =
-    `${good} ✓ · ${bad} ✗ · ${total - good - bad} unreviewed / ${total} · ` +
-    `${comments} comment${comments === 1 ? "" : "s"}`;
+  const unreviewed = total - good - bad;
+  const jump = button(
+    "unreviewed-link",
+    goToFirstUnreviewed,
+    `${unreviewed} unreviewed`,
+  );
+  jump.disabled = unreviewed === 0;
+  jump.title = "Go to the first unreviewed scenario";
+  document
+    .querySelector(".progress-text")!
+    .replaceChildren(
+      `${good} ✓ · ${bad} ✗ · `,
+      jump,
+      ` / ${total} · ${comments} comment${comments === 1 ? "" : "s"}`,
+    );
+}
+
+/** Opens the first scenario with no mark, in review mode. */
+function goToFirstUnreviewed(): void {
+  const index = scenarios.findIndex((s) => !saved.marks[s.id]);
+  if (index === -1) return;
+  saved.mode = "review";
+  goTo(index);
 }
 
 /** The contents with the selection drawn in place, and a readout of both. */

@@ -768,3 +768,17 @@ kbd {
 .show-labels .slot.absent::before {
   color: var(--absent-box);
 }
+
+.unreviewed-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font-variant-numeric: inherit;
+}
+
+.unreviewed-link:disabled {
+  color: inherit;
+  text-decoration: none;
+}
