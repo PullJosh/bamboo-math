@@ -58,6 +58,28 @@ _Avoid_: Interaction mode
 A choice the input author makes about how editing behaves, such as whether Left and Right move through columns. It applies to every bead type in the input.
 _Avoid_: Setting, config, preference
 
+**Position**:
+A gap before, between, or after the beads of one strand, anywhere in the input.
+_Avoid_: Caret position, point, offset
+
+**Selection**:
+What the user has selected in caret editing: an anchor and a head, each a position. The user moves the head; the anchor stays where the selection began.
+_Avoid_: Cursor, highlight
+
+**Anchor**:
+The position where a selection began, which stays put while the user extends the selection.
+
+**Head**:
+The position of a selection that the user moves, where the caret is drawn.
+_Avoid_: Focus, active end
+
+**Range**:
+The part of one strand that a selection covers: the smallest run of gaps and beads in a single strand that contains both the anchor and the head, with a direction (left to right or right to left) from the anchor to the head. Every selection has exactly one range.
+_Avoid_: Selection range, span
+
 **Caret**:
-The position where the user is editing in caret editing: a gap before, between, or after the beads of one strand.
+What the user sees at the head of a selection. A selection whose anchor and head are the same position is "just a caret".
 _Avoid_: Cursor, insertion point
+
+**Reading order**:
+The order of positions in an input: by bead, then by the order a bead's slots appear in its layout, then by gap.
