@@ -8,6 +8,7 @@ export {
 } from "./bead-type.js";
 export { type InputConfig, type InputOptions } from "./config.js";
 export { type PathStep, type Position } from "./position.js";
+export { rangeOf, type Range } from "./range.js";
 export {
   moveSelection,
   type InputState,

@@ -1,6 +1,6 @@
 import type { InputOptions } from "@math-libraries/input";
 import type { Scenario } from "@math-libraries/input/fixtures";
-import { formatSelection } from "./render.js";
+import { formatStep } from "./render.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
 
@@ -12,7 +12,13 @@ export interface Saved {
   example: number;
   /** The editing options free play uses. */
   playOptions: Required<InputOptions>;
-  debug: { beads: boolean; slots: boolean; absent: boolean; labels: boolean };
+  debug: {
+    beads: boolean;
+    slots: boolean;
+    absent: boolean;
+    labels: boolean;
+    anchor: boolean;
+  };
   marks: Record<string, Mark>;
   /** Scenario id → step index → comment. */
   comments: Record<string, Record<number, string>>;
@@ -25,7 +31,7 @@ const defaults: Saved = {
   scenarioId: null,
   example: 0,
   playOptions: { leftRightThroughColumns: false, upDownToEdges: false },
-  debug: { beads: true, slots: true, absent: true, labels: true },
+  debug: { beads: true, slots: true, absent: true, labels: true, anchor: true },
   marks: {},
   comments: {},
 };
@@ -111,12 +117,12 @@ export function exportReport(saved: Saved, scenarios: Scenario[]): string {
         `- Expression: \`${s.expression}\``,
       );
       if (s.options) lines.push(`- Options: \`${JSON.stringify(s.options)}\``);
-      lines.push(`- Start: \`${formatSelection(s.start)}\``);
+      lines.push(`- Start: \`${formatStep(s.start)}\``);
       s.steps.forEach((step, i) => {
         const comment = comments.get(i);
         if (!allSteps && !comment) return;
         lines.push(
-          `- Step ${i + 1}: ${keyName(step.key)} → \`${formatSelection(step.expected)}\``,
+          `- Step ${i + 1}: ${keyName(step.key)} → \`${formatStep(step.expected, step.range)}\``,
         );
         if (comment)
           lines.push(`  - Comment: ${comment.replace(/\n/g, "\n    ")}`);

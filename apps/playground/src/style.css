@@ -9,6 +9,8 @@
   --bad: #c8322c;
   --caret: #e0245e;
   --caret-strand: rgba(255, 205, 0, 0.22);
+  --range: rgba(47, 91, 216, 0.22);
+  --anchor: rgba(224, 36, 94, 0.45);
   --bead-box: rgba(47, 91, 216, 0.55);
   --char-box: rgba(47, 91, 216, 0.18);
   --slot-box: rgba(214, 120, 0, 0.75);
@@ -28,6 +30,8 @@
     --bad: #ff6b63;
     --caret: #ff5c8a;
     --caret-strand: rgba(255, 205, 0, 0.16);
+    --range: rgba(124, 156, 255, 0.3);
+    --anchor: rgba(255, 92, 138, 0.5);
     --bead-box: rgba(124, 156, 255, 0.6);
     --char-box: rgba(124, 156, 255, 0.2);
     --slot-box: rgba(255, 166, 60, 0.75);
@@ -480,6 +484,26 @@ kbd {
   position: relative;
   z-index: 1;
   animation: blink 1s steps(1) infinite;
+}
+
+.in-range {
+  background: var(--range);
+  border-radius: 2px;
+}
+
+/* The anchor: a faint, dashed marker where the selection began. */
+.anchor {
+  display: none;
+  align-self: stretch;
+  width: 0;
+  min-height: 1em;
+  border-left: 2px dashed var(--anchor);
+  margin: 0 -1px;
+  position: relative;
+}
+
+.show-anchor .anchor {
+  display: block;
 }
 
 @keyframes blink {

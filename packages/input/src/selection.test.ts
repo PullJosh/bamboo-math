@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { bead } from "./bead-type.js";
+import { rangeOf } from "./range.js";
 import { moveSelection, type Selection } from "./selection.js";
 import {
   at,
@@ -41,7 +42,10 @@ function run(tree: ScenarioTree): void {
     test(scenario.name, () => {
       const config = { beadTypes, options: scenario.options };
       let selection: Selection = scenario.start;
-      for (const [i, { key, shift, expected }] of scenario.steps.entries()) {
+      for (const [
+        i,
+        { key, shift, expected, range },
+      ] of scenario.steps.entries()) {
         selection = moveSelection(
           { root: scenario.root, selection },
           { key, shift },
@@ -49,6 +53,12 @@ function run(tree: ScenarioTree): void {
         ).selection;
         const press = `${shift ? "Shift+" : ""}${key}`;
         expect(selection, `step ${i + 1}, ${press}`).toEqual(expected);
+        if (range) {
+          expect(
+            rangeOf(scenario.root, selection, config),
+            `range after step ${i + 1}, ${press}`,
+          ).toEqual(range);
+        }
       }
     });
   }

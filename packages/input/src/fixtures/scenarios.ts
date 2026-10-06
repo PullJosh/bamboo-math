@@ -1,6 +1,7 @@
 import { bead } from "../bead-type.js";
 import type { InputOptions } from "../config.js";
 import type { PathStep, Position } from "../position.js";
+import type { Range } from "../range.js";
 import type { MoveKey, Selection } from "../selection.js";
 import type { Strand } from "../strand.js";
 import {
@@ -24,6 +25,8 @@ export interface ScenarioStep {
   /** Whether Shift is held. */
   shift?: boolean;
   expected: Selection;
+  /** The range the expected selection should have, when checked. */
+  range?: Range;
 }
 
 /**
@@ -60,6 +63,16 @@ export function select(anchor: Position, head: Position): Selection {
   return { anchor, head };
 }
 
+/** A range from gap `start` to gap `end` in the strand at `path`. */
+export function range(
+  start: number,
+  end: number,
+  direction: Range["direction"],
+  ...path: PathStep[]
+): Range {
+  return { path, start, end, direction };
+}
+
 /** A step into a slot of the bead at index `bead`. */
 export function inSlot(bead: number, slot: string): PathStep {
   return { bead, slot };
@@ -87,8 +100,13 @@ export function inCell(
 }
 
 const step =
-  (key: MoveKey) =>
-  (expected: Selection): ScenarioStep => ({ key, expected });
+  (key: MoveKey, shift?: true) =>
+  (expected: Selection, range?: Range): ScenarioStep => ({
+    key,
+    ...(shift && { shift }),
+    expected,
+    ...(range && { range }),
+  });
 const left = step("ArrowLeft");
 const right = step("ArrowRight");
 const up = step("ArrowUp");

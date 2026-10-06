@@ -4,6 +4,7 @@ import type {
   LayoutNode,
   PathStep,
   Position,
+  Range,
   Selection,
   SlotArrayItem,
   Strand,
@@ -19,17 +20,22 @@ type SlotAddress =
 
 interface Context {
   selection: Selection;
+  range: Range;
   beadTypes: readonly BeadType[];
 }
 
-/** Draws contents with the selection in place: the caret at its head. */
+/**
+ * Draws contents with the selection in place: its range shaded, the caret at
+ * its head and a marker at its anchor.
+ */
 export function renderInput(
   root: Strand,
   selection: Selection,
+  range: Range,
   beadTypes: readonly BeadType[],
 ): HTMLElement {
   const el = h("span", "math");
-  el.append(renderStrand(root, [], { selection, beadTypes }));
+  el.append(renderStrand(root, [], { selection, range, beadTypes }));
   return el;
 }
 
@@ -39,20 +45,27 @@ function renderStrand(
   ctx: Context,
 ): HTMLElement {
   const el = h("span", "strand");
-  const { head } = ctx.selection;
+  const { anchor, head } = ctx.selection;
   const hasCaret = samePath(path, head.path);
+  const hasAnchor = samePath(path, anchor.path);
+  const hasRange = samePath(path, ctx.range.path);
   if (hasCaret) el.classList.add("caret-strand");
   if (strand.length === 0) el.classList.add("empty");
+  /** The anchor marker and the caret, where they're at gap `gap`. */
+  const markers = (gap: number) => {
+    if (hasAnchor && anchor.gap === gap) el.append(h("span", "anchor"));
+    if (hasCaret && head.gap === gap) el.append(h("span", "caret"));
+  };
   strand.forEach((bead, i) => {
-    if (hasCaret && head.gap === i) el.append(caretEl());
-    el.append(renderBead(bead, i, path, ctx));
+    markers(i);
+    const beadEl = renderBead(bead, i, path, ctx);
+    if (hasRange && i >= ctx.range.start && i < ctx.range.end) {
+      beadEl.classList.add("in-range");
+    }
+    el.append(beadEl);
   });
-  if (hasCaret && head.gap >= strand.length) el.append(caretEl());
+  markers(strand.length);
   return el;
-}
-
-function caretEl(): HTMLElement {
-  return h("span", "caret");
 }
 
 function renderBead(
@@ -325,20 +338,38 @@ export function formatSelection(selection: Selection): string {
   return `select(at(${formatArgs(anchor)}), at(${formatArgs(head)}))`;
 }
 
+/** Writes a range the way the fixtures' helper builds it. */
+export function formatRange(range: Range): string {
+  const { start, end, direction, path } = range;
+  return `range(${[start, end, `"${direction}"`, ...formatSteps(path)].join(", ")})`;
+}
+
 /** A position's gap and path steps, as the fixtures' helpers take them. */
 function formatArgs(position: Position): string {
-  const steps = position.path.map((s) =>
+  return [position.gap, ...formatSteps(position.path)].join(", ");
+}
+
+function formatSteps(path: readonly PathStep[]): string[] {
+  return path.map((s) =>
     "row" in s
       ? `inCell(${s.bead}, "${s.array}", ${s.row}, ${s.col}, "${s.slot}")`
       : "item" in s
         ? `inItem(${s.bead}, "${s.array}", ${s.item}, "${s.slot}")`
         : `inSlot(${s.bead}, "${s.slot}")`,
   );
-  return [position.gap, ...steps].join(", ");
 }
 
 export function sameSelection(a: Selection, b: Selection): boolean {
   return samePosition(a.anchor, b.anchor) && samePosition(a.head, b.head);
+}
+
+export function sameRange(a: Range, b: Range): boolean {
+  return (
+    a.start === b.start &&
+    a.end === b.end &&
+    a.direction === b.direction &&
+    samePath(a.path, b.path)
+  );
 }
 
 function samePosition(a: Position, b: Position): boolean {
@@ -378,4 +409,10 @@ function wrap(className: string, ...children: HTMLElement[]): HTMLElement {
 
 function delim(kind: string): HTMLElement {
   return h("span", `delim ${kind}`);
+}
+
+/** Writes a step's selection, and its range when there is one to check. */
+export function formatStep(selection: Selection, range?: Range): string {
+  const written = formatSelection(selection);
+  return range ? `${written}, ${formatRange(range)}` : written;
 }

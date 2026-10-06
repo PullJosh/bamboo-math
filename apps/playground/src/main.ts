@@ -1,5 +1,6 @@
 import {
   moveSelection,
+  rangeOf,
   type InputOptions,
   type MoveKey,
   type Selection,
@@ -10,7 +11,14 @@ import {
   examples,
   type Scenario,
 } from "@math-libraries/input/fixtures";
-import { formatSelection, renderInput, sameSelection } from "./render.js";
+import {
+  formatRange,
+  formatSelection,
+  formatStep,
+  renderInput,
+  sameRange,
+  sameSelection,
+} from "./render.js";
 import {
   commentCount,
   commentsOf,
@@ -176,13 +184,22 @@ function renderProgress(): void {
     `${comments} comment${comments === 1 ? "" : "s"}`;
 }
 
-function stage(root: Scenario["root"], selection: Selection): HTMLElement {
+/** The contents with the selection drawn in place, and a readout of both. */
+function stage(
+  root: Scenario["root"],
+  selection: Selection,
+  options: InputOptions | undefined,
+): HTMLElement[] {
+  const range = rangeOf(root, selection, { beadTypes, options });
   const el = div("stage");
   for (const [flag, on] of Object.entries(saved.debug)) {
     el.classList.toggle(`show-${flag}`, on);
   }
-  el.append(renderInput(root, selection, beadTypes));
-  return el;
+  el.append(renderInput(root, selection, range, beadTypes));
+  return [
+    el,
+    div("readout", `${formatSelection(selection)}, ${formatRange(range)}`),
+  ];
 }
 
 function renderScenarioList(): void {
@@ -230,8 +247,7 @@ function renderScenario(): void {
     span("expression", scenario.expression),
   );
   main.append(meta, optionsPanel(scenario.options ?? {}));
-  main.append(stage(scenario.root, run.selection));
-  main.append(div("readout", formatSelection(run.selection)));
+  main.append(...stage(scenario.root, run.selection, scenario.options));
 
   const status = div("status" + (hint ? " wrong" : done ? " done" : ""));
   status.textContent = hint
@@ -279,16 +295,25 @@ function renderScenario(): void {
       `step ${state}`,
       keyGlyphs[step.key],
       keyName(step.key),
-      `expects ${formatSelection(step.expected)}`,
+      `expects ${formatStep(step.expected, step.range)}`,
     );
     const actual = run.actual[i];
-    if (actual && !sameSelection(actual, step.expected)) {
-      item.append(
-        div(
-          "mismatch",
-          `Differs from the test: got ${formatSelection(actual)}`,
-        ),
-      );
+    if (actual) {
+      const range = rangeOf(scenario.root, actual, {
+        beadTypes,
+        options: scenario.options,
+      });
+      const differs =
+        !sameSelection(actual, step.expected) ||
+        (step.range !== undefined && !sameRange(range, step.range));
+      if (differs) {
+        item.append(
+          div(
+            "mismatch",
+            `Differs from the test: got ${formatStep(actual, step.range && range)}`,
+          ),
+        );
+      }
     }
     const box = document.createElement("textarea");
     box.rows = 1;
@@ -363,8 +388,7 @@ function renderPlay(): void {
   const meta = div("meta");
   meta.append(span("count", "Arrow keys, Home and End move the caret."));
   main.append(meta, optionsPanel(saved.playOptions, true));
-  main.append(stage(example.root, playSelection));
-  main.append(div("readout", formatSelection(playSelection)));
+  main.append(...stage(example.root, playSelection, saved.playOptions));
 
   const controls = div("controls");
   controls.append(
