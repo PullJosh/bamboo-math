@@ -14,7 +14,7 @@ export interface InputOptions {
   leftRightThroughColumns?: boolean;
   /**
    * Whether Up and Down that no column takes move to the start and end of
-   * the root strand. Otherwise, they leave the caret where it is. Off by
+   * the root strand. Otherwise, they leave the head where it is. Off by
    * default.
    */
   upDownToEdges?: boolean;

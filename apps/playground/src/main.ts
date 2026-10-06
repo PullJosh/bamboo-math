@@ -8,8 +8,9 @@ import {
 } from "@math-libraries/input";
 import {
   beadTypes,
-  scenarios,
+  caret,
   examples,
+  scenarios,
   type Scenario,
 } from "@math-libraries/input/fixtures";
 import {
@@ -63,13 +64,8 @@ interface Run {
   actual: Selection[];
 }
 
-/** A caret at the start of the input. */
-function collapsedAtStart(): Selection {
-  return { anchor: { path: [], gap: 0 }, head: { path: [], gap: 0 } };
-}
-
 let run: Run;
-let playSelection: Selection = collapsedAtStart();
+let playSelection: Selection = caret(0);
 let hint = "";
 
 function persist(): void {
@@ -373,7 +369,7 @@ function renderExampleList(): void {
         "item" + (index === saved.example ? " current" : ""),
         () => {
           saved.example = index;
-          playSelection = collapsedAtStart();
+          playSelection = caret(0);
           persist();
           render();
         },
@@ -401,7 +397,7 @@ function renderPlay(): void {
     button(
       "",
       () => {
-        playSelection = collapsedAtStart();
+        playSelection = caret(0);
         render();
       },
       "Reset",
