@@ -12,11 +12,13 @@ import {
 import {
   checkPosition,
   samePath,
+  samePosition,
   strandAt,
   type PathStep,
   type Position,
   type SlotAddress,
 } from "./position.js";
+import { rangeOf } from "./range.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
@@ -71,7 +73,18 @@ export function moveSelection(
     const head = moveHead(root, selection.head, press.key, config, canEnter);
     return { root, selection: { anchor, head } };
   }
-  const head = moveHead(root, selection.head, press.key, config);
+  const { key } = press;
+  if (
+    (key === "ArrowLeft" || key === "ArrowRight") &&
+    !samePosition(selection.anchor, selection.head)
+  ) {
+    // Left and Right collapse a selection to the edges of its range, the way
+    // they do in a text field.
+    const { path, start, end } = rangeOf(root, selection, config);
+    const edge = { path, gap: key === "ArrowLeft" ? start : end };
+    return { root, selection: { anchor: edge, head: edge } };
+  }
+  const head = moveHead(root, selection.head, key, config);
   return { root, selection: { anchor: head, head } };
 }
 

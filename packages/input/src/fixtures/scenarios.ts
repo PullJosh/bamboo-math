@@ -2548,6 +2548,88 @@ const drafts: Draft[] = [
     },
   ]),
 
+  ...group("plain keys on a selection that isn't collapsed", [
+    {
+      name: "Left collapses to the start of the range",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: select(at(0), at(2)),
+      steps: [left(caret(0))],
+    },
+    {
+      name: "Left and Right collapse to the range's edges whichever way it points",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: select(at(2), at(1)),
+      steps: [right(caret(2))],
+    },
+    {
+      name: "Left and Right collapse to the edges of the range's strand",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: select(at(1, inSlot(1, "numerator")), at(3)),
+      steps: [left(caret(1))],
+    },
+    {
+      name: "Right collapses past a bead the anchor is nested in",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: select(at(1, inSlot(1, "numerator")), at(0)),
+      steps: [right(caret(2))],
+    },
+    {
+      name: "Up and Down move from the head, then collapse",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: select(
+        at(0, inSlot(1, "numerator")),
+        at(1, inSlot(1, "denominator")),
+      ),
+      steps: [up(caret(1, inSlot(1, "numerator")))],
+    },
+    {
+      name: "Down where no column takes the move collapses at the head",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: select(at(0), at(2)),
+      steps: [down(caret(2))],
+    },
+    {
+      name: "Home and End move from the head, then collapse",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: select(at(0), at(1, inSlot(1, "numerator"))),
+      steps: [end(caret(2, inSlot(1, "numerator")))],
+    },
+    {
+      name: "Home moves from the head even when it's before the anchor",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: select(at(3), at(1)),
+      steps: [home(caret(0))],
+    },
+  ]),
+
   ...group("ranges with the anchor and head in different strands", [
     {
       name: "an anchor deeper than the head covers the bead that holds it",

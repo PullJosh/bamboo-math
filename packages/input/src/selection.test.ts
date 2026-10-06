@@ -145,6 +145,23 @@ describe("moveSelection", () => {
     expect(root).toEqual(copy);
   });
 
+  test("collapsing moves return the contents unchanged", () => {
+    // x a/b y
+    const root = [
+      ...chars("x"),
+      bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+      ...chars("y"),
+    ];
+    const copy = JSON.parse(JSON.stringify(root));
+    const result = moveSelection(
+      { root, selection: select(at(1, inSlot(1, "numerator")), at(3)) },
+      { key: "ArrowLeft" },
+      { beadTypes },
+    );
+    expect(result).toEqual({ root: copy, selection: caret(1) });
+    expect(root).toEqual(copy);
+  });
+
   test("throws on a selection that doesn't point into the contents", () => {
     const root = chars("xy");
     const press = { key: "ArrowRight" } as const;
