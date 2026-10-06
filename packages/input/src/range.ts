@@ -77,13 +77,12 @@ export function rangeOf(
   // The range's strand is the deepest one on both paths.
   const depth = sharedDepth(anchor.path, head.path);
   // Where the anchor and head go into different slots of one bead, the range
-  // may be a block of its slots (see ADR 0007).
+  // is a block of its slots (see ADR 0007).
   const stepA = anchor.path[depth];
   const stepB = head.path[depth];
   if (stepA && stepB && stepA.bead === stepB.bead) {
     const path = anchor.path.slice(0, depth);
-    const slots = slotRangeOf(root, path, stepA, stepB, config);
-    if (slots) return slots;
+    return slotRangeOf(root, path, stepA, stepB, config);
   }
   // An end in the range's strand contributes its gap; one deeper, the bead
   // it goes into.
@@ -97,56 +96,31 @@ export function rangeOf(
     path: anchor.path.slice(0, depth),
     start: Math.min(a[0], b[0]),
     end: Math.max(a[1], b[1]),
-    direction: compare(root, anchor, head, config) > 0 ? "rtl" : "ltr",
+    direction: compare(anchor, head, depth) > 0 ? "rtl" : "ltr",
   };
 }
 
 /**
- * Compares two positions in reading order: by bead, then by the order a
- * bead's slots appear in its layout, then by gap. Negative if `a` comes first,
- * positive if `b` does, 0 if they're the same position.
+ * Compares two positions in reading order, where their paths share the first
+ * `depth` steps and don't go into the same bead after that: by bead, then by
+ * gap. Negative if `a` comes first, positive if `b` does, 0 if they're the
+ * same position.
  */
-function compare(
-  root: Strand,
-  a: Position,
-  b: Position,
-  config: InputConfig,
-): number {
-  let strand = root;
-  for (let i = 0; ; i++) {
-    const stepA = a.path[i];
-    const stepB = b.path[i];
-    if (!stepA && !stepB) return a.gap - b.gap;
-    // A gap comes before the bead at its index and after the one before it.
-    if (!stepA) return a.gap <= stepB.bead ? -1 : 1;
-    if (!stepB) return stepA.bead < b.gap ? -1 : 1;
-    if (stepA.bead !== stepB.bead) return stepA.bead - stepB.bead;
-    const bead = strand[stepA.bead];
-    const order = slotOrder(navTree(beadType(bead, config).layout, bead.slots));
-    const { bead: _a, ...addressA } = stepA;
-    const { bead: _b, ...addressB } = stepB;
-    const slotA = order.findIndex((slot) => sameAddress(slot, addressA));
-    const slotB = order.findIndex((slot) => sameAddress(slot, addressB));
-    if (slotA !== slotB) return slotA - slotB;
-    strand = strandAt(strand, [stepA]);
-  }
-}
-
-/**
- * The addresses of a navigation tree's slots, depth first: a slot array's
- * items and a grid's cells come in order, row by row.
- */
-function slotOrder(node: NavNode): SlotAddress[] {
-  if (node.kind === "slot") return [node.address];
-  return node.children.flatMap(slotOrder);
+function compare(a: Position, b: Position, depth: number): number {
+  const stepA = a.path[depth];
+  const stepB = b.path[depth];
+  if (!stepA && !stepB) return a.gap - b.gap;
+  // A gap comes before the bead at its index and after the one before it.
+  if (!stepA) return a.gap <= stepB.bead ? -1 : 1;
+  if (!stepB) return stepA.bead < b.gap ? -1 : 1;
+  return stepA.bead - stepB.bead;
 }
 
 /**
  * The slot range of an anchor in slot `a` and a head in slot `b` of the bead
  * that both steps name, in the strand at `path`: the run of children from one
  * to the other in the deepest group of its layout holding both, or the
- * rectangle of cells in a grid. `undefined` if that covers every present slot
- * of the bead, which makes the range the bead itself.
+ * rectangle of cells in a grid.
  */
 function slotRangeOf(
   root: Strand,
@@ -154,7 +128,7 @@ function slotRangeOf(
   a: PathStep,
   b: PathStep,
   config: InputConfig,
-): SlotRange | undefined {
+): SlotRange {
   const { bead: index, ...addressA } = a;
   const { bead: _index, ...addressB } = b;
   const bead = strandAt(root, path)[index];
@@ -194,7 +168,6 @@ function slotRangeOf(
         : { vertical: childA <= childB ? "ttb" : "btt" };
   }
   const slots = covered.flatMap(presentSlots);
-  if (slots.length === presentSlots(tree).length) return undefined;
   return { kind: "slots", path, bead: index, slots, direction };
 }
 

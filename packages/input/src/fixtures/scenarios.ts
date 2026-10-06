@@ -2280,6 +2280,13 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "numerator")),
             at(0, inSlot(1, "denominator")),
           ),
+          slotRange({ vertical: "ttb" }, [
+            inSlot(1, "numerator"),
+            inSlot(1, "denominator"),
+          ]),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
         ),
         shiftRight(
@@ -2292,7 +2299,7 @@ const drafts: Draft[] = [
 
   ...group("Shift+Up and Shift+Down between sibling slots", [
     {
-      name: "Shift+Down from a numerator selects the whole fraction",
+      name: "Shift+Down from a numerator selects both slots of the fraction",
       expression: "x (ab)/(cd) y",
       root: [
         ...chars("x"),
@@ -2310,7 +2317,10 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "numerator")),
             at(1, inSlot(1, "denominator")),
           ),
-          range(1, 2, "ltr"),
+          slotRange({ vertical: "ttb" }, [
+            inSlot(1, "numerator"),
+            inSlot(1, "denominator"),
+          ]),
         ),
         shiftUp(
           caret(1, inSlot(1, "numerator")),
@@ -2319,7 +2329,7 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "Shift+Up from a denominator selects the whole fraction right to left",
+      name: "Shift+Up from a denominator selects both slots of the fraction bottom to top",
       expression: "x (ab)/(cd) y",
       root: [
         ...chars("x"),
@@ -2337,7 +2347,10 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "denominator")),
             at(1, inSlot(1, "numerator")),
           ),
-          range(1, 2, "rtl"),
+          slotRange({ vertical: "btt" }, [
+            inSlot(1, "numerator"),
+            inSlot(1, "denominator"),
+          ]),
         ),
       ],
     },
@@ -2404,7 +2417,7 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "Shift+Down from one case to the next selects the whole piecewise function",
+      name: "Shift+Down from one case to the next selects both cases",
       expression: "{ a if b ; c if d",
       root: [
         bead(
@@ -2425,7 +2438,12 @@ const drafts: Draft[] = [
             at(1, inItem(0, "cases", 0, "value")),
             at(1, inItem(0, "cases", 1, "value")),
           ),
-          range(0, 1, "ltr"),
+          slotRange({ vertical: "ttb" }, [
+            inItem(0, "cases", 0, "value"),
+            inItem(0, "cases", 0, "condition"),
+            inItem(0, "cases", 1, "value"),
+            inItem(0, "cases", 1, "condition"),
+          ]),
         ),
       ],
     },
@@ -2454,7 +2472,10 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "numerator")),
             at(1, inSlot(1, "denominator")),
           ),
-          range(1, 2, "ltr"),
+          slotRange({ vertical: "ttb" }, [
+            inSlot(1, "numerator"),
+            inSlot(1, "denominator"),
+          ]),
         ),
       ],
     },
@@ -2480,7 +2501,10 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "numerator"), inSlot(1, "sup")),
             at(2, inSlot(1, "denominator")),
           ),
-          range(1, 2, "ltr"),
+          slotRange({ vertical: "ttb" }, [
+            inSlot(1, "numerator"),
+            inSlot(1, "denominator"),
+          ]),
         ),
         shiftUp(
           select(
@@ -2513,7 +2537,7 @@ const drafts: Draft[] = [
 
   ...group("Shift moves while the head is in another slot from the anchor", [
     {
-      name: "Shift+Right after Shift+Down takes in the next bead",
+      name: "Shift+Right after Shift+Down selects the bead, then the next bead",
       expression: "x (ab)/(cd) y",
       root: [
         ...chars("x"),
@@ -2531,6 +2555,13 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "numerator")),
             at(1, inSlot(1, "denominator")),
           ),
+          slotRange({ vertical: "ttb" }, [
+            inSlot(1, "numerator"),
+            inSlot(1, "denominator"),
+          ]),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
         ),
         shiftRight(
@@ -2540,7 +2571,7 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "Shift+Left after Shift+Down takes in the previous bead",
+      name: "Shift+Left after Shift+Down selects the bead, then the previous bead",
       expression: "x (ab)/(cd) y",
       root: [
         ...chars("x"),
@@ -2556,6 +2587,10 @@ const drafts: Draft[] = [
         at(1, inSlot(1, "denominator")),
       ),
       steps: [
+        shiftLeft(
+          select(at(1, inSlot(1, "numerator")), at(1)),
+          range(1, 2, "rtl"),
+        ),
         shiftLeft(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
@@ -2582,6 +2617,97 @@ const drafts: Draft[] = [
             at(2, inSlot(1, "denominator")),
           ),
           range(1, 2, "ltr", inSlot(1, "denominator")),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Left into a matrix lands in the anchor's row, at the right",
+      expression: "[ a b c ; d e f ] y",
+      root: [
+        bead(
+          matrix,
+          {},
+          {
+            cells: ["abc", "def"].map((row) =>
+              [...row].map((c) => ({ entry: chars(c) })),
+            ),
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: select(at(0, inCell(0, "cells", 1, 1, "entry")), at(1)),
+      steps: [
+        shiftLeft(
+          select(
+            at(0, inCell(0, "cells", 1, 1, "entry")),
+            at(1, inCell(0, "cells", 1, 2, "entry")),
+          ),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(0, "cells", 1, 1, "entry"),
+            inCell(0, "cells", 1, 2, "entry"),
+          ]),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Down into a matrix lands in the anchor's column, in the top row",
+      expression: "(abc)/[ d e f ; g h i ]",
+      root: [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: chars("abc"),
+            denominator: [
+              bead(
+                matrix,
+                {},
+                {
+                  cells: ["def", "ghi"].map((row) =>
+                    [...row].map((c) => ({ entry: chars(c) })),
+                  ),
+                },
+              ),
+            ],
+          },
+        ),
+      ],
+      start: select(
+        at(0, inSlot(0, "denominator"), inCell(0, "cells", 1, 1, "entry")),
+        at(1, inSlot(0, "numerator")),
+      ),
+      steps: [
+        shiftDown(
+          select(
+            at(0, inSlot(0, "denominator"), inCell(0, "cells", 1, 1, "entry")),
+            at(0, inSlot(0, "denominator"), inCell(0, "cells", 0, 1, "entry")),
+          ),
+          slotRange(
+            { horizontal: "ltr", vertical: "btt" },
+            [
+              inCell(0, "cells", 0, 1, "entry"),
+              inCell(0, "cells", 1, 1, "entry"),
+            ],
+            inSlot(0, "denominator"),
+          ),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Left into a row of slots lands in the slot nearest that side",
+      expression: "√[n](a) y",
+      root: [
+        bead(radical, {}, { index: chars("n"), radicand: chars("a") }),
+        ...chars("y"),
+      ],
+      start: select(at(0, inSlot(0, "index")), at(1)),
+      steps: [
+        shiftLeft(
+          select(at(0, inSlot(0, "index")), at(1, inSlot(0, "radicand"))),
+          slotRange({ horizontal: "ltr" }, [
+            inSlot(0, "index"),
+            inSlot(0, "radicand"),
+          ]),
         ),
       ],
     },
@@ -2733,6 +2859,14 @@ const drafts: Draft[] = [
             at(1, inItem(0, "entries", 0, "entry")),
             at(0, inItem(0, "entries", 2, "entry")),
           ),
+          slotRange({ horizontal: "ltr" }, [
+            inItem(0, "entries", 0, "entry"),
+            inItem(0, "entries", 1, "entry"),
+            inItem(0, "entries", 2, "entry"),
+          ]),
+        ),
+        shiftRight(
+          select(at(1, inItem(0, "entries", 0, "entry")), at(1)),
           range(0, 1, "ltr"),
         ),
         shiftRight(
@@ -2797,7 +2931,7 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "Shift+End goes on to the end of the input when the strand's end changes nothing",
+      name: "Shift+End from another slot selects the bead and what follows it in its strand",
       expression: "((a b/c))/d y",
       root: [
         bead(
@@ -2823,6 +2957,13 @@ const drafts: Draft[] = [
       ),
       steps: [
         shiftEnd(
+          select(
+            at(0, inSlot(0, "numerator"), inSlot(1, "numerator")),
+            at(2, inSlot(0, "numerator")),
+          ),
+          range(1, 2, "ltr", inSlot(0, "numerator")),
+        ),
+        shiftEnd(
           select(at(0, inSlot(0, "numerator"), inSlot(1, "numerator")), at(2)),
           range(0, 2, "ltr"),
         ),
@@ -2831,6 +2972,34 @@ const drafts: Draft[] = [
   ]),
 
   ...group("Shift+Home and Shift+End", [
+    {
+      name: "Shift+End goes on to the end of the input when the strand's end changes nothing",
+      expression: "(a √b)/c y",
+      root: [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [
+              ...chars("a"),
+              bead(radical, {}, { radicand: chars("b") }),
+            ],
+            denominator: chars("c"),
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: select(
+        at(0, inSlot(0, "numerator"), inSlot(1, "radicand")),
+        at(1, inSlot(0, "numerator")),
+      ),
+      steps: [
+        shiftEnd(
+          select(at(0, inSlot(0, "numerator"), inSlot(1, "radicand")), at(2)),
+          range(0, 2, "ltr"),
+        ),
+      ],
+    },
     {
       name: "Shift+End extends to the end of the strand, then of the input",
       expression: "x (ab)/c y",

@@ -8,9 +8,11 @@ import {
   findSlot,
   type NavGroup,
   type NavNode,
+  type NavSlot,
 } from "./nav-tree.js";
 import {
   checkPosition,
+  sameAddress,
   samePath,
   samePosition,
   sharedDepth,
@@ -346,18 +348,94 @@ function moveVertically(
       const placed = geo.place(tree, geo.beadX(root, outer, index));
       const candidates: Candidate[] = [];
       geo.collect(landing, placed, outer, index, direction, candidates);
-      const allowed = candidates.filter(({ position }) =>
-        position.path.every(
-          (step, i) =>
-            !anchor ||
-            onPath(anchor.path, position.path.slice(0, i), step.bead),
-        ),
-      );
+      const allowed = anchor
+        ? candidates.filter(({ position }) =>
+            keepsToAnchor(
+              root,
+              position,
+              anchor,
+              outer.length,
+              landing,
+              direction,
+              config,
+            ),
+          )
+        : candidates;
       return nearest(allowed.length > 0 ? allowed : candidates, x);
     }
   }
   if (!config.options?.upDownToEdges) return from;
   return { path: [], gap: direction === 1 ? root.length : 0 };
+}
+
+/**
+ * Whether an Up or Down move landing at `position` keeps to the anchor (ADRs
+ * 0005 and 0006): it goes into no bead off the anchor's path, and in each
+ * bead on it from `depth` down, `landing` first, only into a slot that
+ * `verticalEntry` allows.
+ */
+function keepsToAnchor(
+  root: Strand,
+  position: Position,
+  anchor: Position,
+  depth: number,
+  landing: NavNode,
+  direction: 1 | -1,
+  config: InputConfig,
+): boolean {
+  const { path } = position;
+  let strand = root;
+  for (let i = 0; i < path.length; i++) {
+    const { bead: index, ...address } = path[i];
+    const outer = path.slice(0, i);
+    if (!onPath(anchor.path, outer, index)) return false;
+    if (i >= depth) {
+      const bead = strand[index];
+      const node =
+        i === depth
+          ? landing
+          : navTree(beadType(bead, config).layout, bead.slots);
+      const { bead: _index, ...toward } = anchor.path[i];
+      const slots = verticalEntry(node, toward, direction);
+      if (!slots.some((slot) => sameAddress(slot.address, address))) {
+        return false;
+      }
+    }
+    strand = strandAt(strand, [path[i]]);
+  }
+  return true;
+}
+
+/**
+ * The slots that Up (direction -1) or Down (1) may land in within `node`, a
+ * present part of a bead's layout, keeping to the anchor's column where
+ * `node` holds the anchor's slot `toward` (ADR 0006): a row takes the child
+ * holding it, or in a slot array or grid the same slot of another item, and
+ * a column its child nearest the side the move comes from. Elsewhere, a row
+ * takes every child and a column its child nearest that side, as plain moves
+ * do.
+ */
+function verticalEntry(
+  node: NavNode,
+  toward: SlotAddress,
+  direction: 1 | -1,
+): NavSlot[] {
+  if (node.kind === "slot") return [node];
+  if (node.kind === "col") {
+    const start = direction === 1 ? -1 : node.children.length;
+    const edge = nextPresent(node.children, start, direction);
+    return edge ? verticalEntry(edge, toward, direction) : [];
+  }
+  const holding =
+    node.children.find((child) => findSlot(child, toward)) ??
+    node.children.find((child) => {
+      const same = sameSlotIn(child, toward);
+      return same && isPresent(same);
+    });
+  if (holding) return verticalEntry(holding, toward, direction);
+  return node.children.flatMap((child) =>
+    verticalEntry(child, toward, direction),
+  );
 }
 
 /** A gap a move could land on, with its estimated horizontal position. */
@@ -583,8 +661,9 @@ function enclosingGroups(
 /**
  * Moves into a slot of the bead at `index` in the strand at `path`,
  * chosen recursively down `node`, a present part of the bead's layout. The
- * move comes from the left (direction 1) or the right (-1). It goes into the
- * slot at `toward` when `node` holds it.
+ * move comes from the left (direction 1) or the right (-1). Given the anchor's
+ * slot `toward`, a column that holds it is entered at the child holding it,
+ * keeping to the anchor's row (ADR 0006).
  */
 function enter(
   path: readonly PathStep[],
@@ -596,7 +675,9 @@ function enter(
 ): Position {
   while (node.kind !== "slot") {
     const holding =
-      toward && node.children.find((child) => findSlot(child, toward));
+      toward &&
+      node.kind === "col" &&
+      node.children.find((child) => findSlot(child, toward));
     if (holding) {
       node = holding;
       continue;

@@ -67,7 +67,7 @@ describe("rangeOf", () => {
     );
   });
 
-  test("orders sibling slots of one bead as they appear in its layout", () => {
+  test("covers every slot of a bead from inside it, unlike the bead itself", () => {
     // x a/b y
     const root = [
       ...chars("x"),
@@ -77,14 +77,23 @@ describe("rangeOf", () => {
     const numerator = at(1, inSlot(1, "numerator"));
     const denominator = at(0, inSlot(1, "denominator"));
     expect(rangeOf(root, select(numerator, denominator), config)).toEqual(
-      range(1, 2, "ltr"),
+      slotRange({ vertical: "ttb" }, [
+        inSlot(1, "numerator"),
+        inSlot(1, "denominator"),
+      ]),
     );
     expect(rangeOf(root, select(denominator, numerator), config)).toEqual(
-      range(1, 2, "rtl"),
+      slotRange({ vertical: "btt" }, [
+        inSlot(1, "numerator"),
+        inSlot(1, "denominator"),
+      ]),
+    );
+    expect(rangeOf(root, select(numerator, at(2)), config)).toEqual(
+      range(1, 2, "ltr"),
     );
   });
 
-  test("orders a row's slots left to right", () => {
+  test("runs a row's slots left to right", () => {
     // √[n](a)
     const root = [
       bead(radical, {}, { index: chars("n"), radicand: chars("a") }),
@@ -92,11 +101,14 @@ describe("rangeOf", () => {
     const index = at(1, inSlot(0, "index"));
     const radicand = at(0, inSlot(0, "radicand"));
     expect(rangeOf(root, select(radicand, index), config)).toEqual(
-      range(0, 1, "rtl"),
+      slotRange({ horizontal: "rtl" }, [
+        inSlot(0, "index"),
+        inSlot(0, "radicand"),
+      ]),
     );
   });
 
-  test("orders a grid's cells row by row", () => {
+  test("lists a grid's cells row by row", () => {
     // [ a b ; c d ]
     const root = [
       bead(
@@ -112,8 +124,14 @@ describe("rangeOf", () => {
     ];
     const b = at(1, inCell(0, "cells", 0, 1, "entry"));
     const c = at(0, inCell(0, "cells", 1, 0, "entry"));
-    expect(rangeOf(root, select(b, c), config)).toEqual(range(0, 1, "ltr"));
-    expect(rangeOf(root, select(c, b), config)).toEqual(range(0, 1, "rtl"));
+    expect(rangeOf(root, select(b, c), config)).toEqual(
+      slotRange({ horizontal: "rtl", vertical: "ttb" }, [
+        inCell(0, "cells", 0, 0, "entry"),
+        inCell(0, "cells", 0, 1, "entry"),
+        inCell(0, "cells", 1, 0, "entry"),
+        inCell(0, "cells", 1, 1, "entry"),
+      ]),
+    );
   });
 
   test("covers both beads when anchor and head are deep in different ones", () => {
@@ -283,7 +301,13 @@ describe("rangeOf with the anchor and head in different slots of one bead", () =
         select(at(0, inSlot(0, "dividend")), at(1, inSlot(0, "quotient"))),
         config,
       ),
-    ).toEqual(range(0, 1, "rtl"));
+    ).toEqual(
+      slotRange({ vertical: "btt" }, [
+        inSlot(0, "quotient"),
+        inSlot(0, "divisor"),
+        inSlot(0, "dividend"),
+      ]),
+    );
   });
 
   test("covers whole items of a column of items", () => {
@@ -317,7 +341,7 @@ describe("rangeOf with the anchor and head in different slots of one bead", () =
     ).toEqual(slotRange({ horizontal: "rtl" }, [value(2), condition(2)]));
   });
 
-  test("covers the bead when every present slot is covered", () => {
+  test("leaves absent slots out", () => {
     // a prescript with a presup and no presub
     const root = [
       bead(prescript, {}, { presup: chars("1"), base: chars("C") }),
@@ -328,9 +352,19 @@ describe("rangeOf with the anchor and head in different slots of one bead", () =
         select(at(0, inSlot(0, "presup")), at(1, inSlot(0, "base"))),
         config,
       ),
-    ).toEqual(range(0, 1, "ltr"));
+    ).toEqual(
+      slotRange({ horizontal: "ltr" }, [
+        inSlot(0, "presup"),
+        inSlot(0, "base"),
+      ]),
+    );
     expect(
       rangeOf(grid3, select(at(0, cell(0, 2)), at(0, cell(2, 0))), config),
-    ).toEqual(range(0, 1, "ltr"));
+    ).toEqual(
+      slotRange(
+        { horizontal: "rtl", vertical: "ttb" },
+        [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => cell(r, c))),
+      ),
+    );
   });
 });
