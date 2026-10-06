@@ -3129,8 +3129,8 @@ const drafts: Draft[] = [
         bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
         ...chars("y"),
       ],
-      start: select(at(0), at(1, inSlot(1, "numerator"))),
-      steps: [end(caret(2, inSlot(1, "numerator")))],
+      start: select(at(1, inSlot(1, "numerator")), at(0)),
+      steps: [end(caret(3))],
     },
     {
       name: "Left collapses a slot range to the start of its first slot",
