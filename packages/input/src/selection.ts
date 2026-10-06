@@ -112,9 +112,9 @@ function moveHead(
     case "ArrowRight":
       return moveHorizontally(root, head, 1, config, canEnter);
     case "ArrowUp":
-      return moveVertically(root, head, -1, config);
+      return moveVertically(root, head, -1, config, canEnter);
     case "ArrowDown":
-      return moveVertically(root, head, 1, config);
+      return moveVertically(root, head, 1, config, canEnter);
     case "Home":
       return moveToEdge(root, head, -1);
     case "End":
@@ -196,13 +196,15 @@ function leave(
  * horizontal position (see `geometry`) is nearest its own. It may land in a
  * strand nested in that child, through rows side by side and, from a column,
  * the child nearest the side it comes from. On a tie, the gap in the less
- * nested strand wins, then the later gap.
+ * nested strand wins, then the later gap. Only gaps that don't go into a bead
+ * `canEnter` disallows count, unless there are none.
  */
 function moveVertically(
   root: Strand,
   from: Position,
   direction: 1 | -1,
   config: InputConfig,
+  canEnter: CanEnter,
 ): Position {
   const geo = geometry(config);
   const x = geo.positionX(root, from);
@@ -224,7 +226,12 @@ function moveVertically(
       const placed = geo.place(tree, geo.beadX(root, outer, index));
       const candidates: Candidate[] = [];
       geo.collect(landing, placed, outer, index, direction, candidates);
-      return nearest(candidates, x);
+      const allowed = candidates.filter(({ position }) =>
+        position.path.every((step, i) =>
+          canEnter(position.path.slice(0, i), step.bead),
+        ),
+      );
+      return nearest(allowed.length > 0 ? allowed : candidates, x);
     }
   }
   if (!config.options?.upDownToEdges) return from;

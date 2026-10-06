@@ -2273,6 +2273,221 @@ const drafts: Draft[] = [
     },
   ]),
 
+  ...group("Shift+Up and Shift+Down between sibling slots", [
+    {
+      name: "Shift+Down from a numerator selects the whole fraction",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inSlot(1, "numerator")),
+            at(1, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+        shiftUp(
+          caret(1, inSlot(1, "numerator")),
+          range(1, 1, "ltr", inSlot(1, "numerator")),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Up from a denominator selects the whole fraction right to left",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "denominator")),
+      steps: [
+        shiftUp(
+          select(
+            at(1, inSlot(1, "denominator")),
+            at(1, inSlot(1, "numerator")),
+          ),
+          range(1, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Down between cells of a matrix selects the whole matrix",
+      expression: "x [ a  b ; c  d ] y",
+      root: [
+        ...chars("x"),
+        bead(
+          matrix,
+          {},
+          {
+            cells: [
+              [{ entry: chars("a") }, { entry: chars("b") }],
+              [{ entry: chars("c") }, { entry: chars("d") }],
+            ],
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inCell(1, "cells", 0, 0, "entry")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inCell(1, "cells", 0, 0, "entry")),
+            at(1, inCell(1, "cells", 1, 0, "entry")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Up between cells of a matrix selects it right to left",
+      expression: "x [ a  b ; c  d ] y",
+      root: [
+        ...chars("x"),
+        bead(
+          matrix,
+          {},
+          {
+            cells: [
+              [{ entry: chars("a") }, { entry: chars("b") }],
+              [{ entry: chars("c") }, { entry: chars("d") }],
+            ],
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(0, inCell(1, "cells", 1, 1, "entry")),
+      steps: [
+        shiftUp(
+          select(
+            at(0, inCell(1, "cells", 1, 1, "entry")),
+            at(0, inCell(1, "cells", 0, 1, "entry")),
+          ),
+          range(1, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Down from one case to the next selects the whole piecewise function",
+      expression: "{ a if b ; c if d",
+      root: [
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [
+              { value: chars("a"), condition: chars("b") },
+              { value: chars("c"), condition: chars("d") },
+            ],
+          },
+        ),
+      ],
+      start: caret(1, inItem(0, "cases", 0, "value")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inItem(0, "cases", 0, "value")),
+            at(1, inItem(0, "cases", 1, "value")),
+          ),
+          range(0, 1, "ltr"),
+        ),
+      ],
+    },
+  ]),
+
+  ...group("Shift+Up and Shift+Down", [
+    {
+      name: "Shift+Down lands only on gaps that don't go into beads off the anchor's path",
+      expression: "x (ab)/(√(cde)) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          {
+            numerator: chars("ab"),
+            denominator: [bead(radical, {}, { radicand: chars("cde") })],
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inSlot(1, "numerator")),
+            at(1, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Down out of a script goes into the denominator, and Shift+Up comes back",
+      expression: "x (a^2)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [...chars("a"), bead(subsup, {}, { sup: chars("2") })],
+            denominator: chars("cd"),
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator"), inSlot(1, "sup")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inSlot(1, "numerator"), inSlot(1, "sup")),
+            at(2, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+        shiftUp(
+          select(
+            at(1, inSlot(1, "numerator"), inSlot(1, "sup")),
+            at(2, inSlot(1, "numerator")),
+          ),
+          range(1, 2, "ltr", inSlot(1, "numerator")),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Down where no column takes the move leaves the selection unchanged",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: select(at(0), at(2)),
+      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"))],
+    },
+    {
+      name: "Shift+Down and Shift+Up go to the edges of the input when Up and Down go to the edges",
+      expression: "xyz",
+      root: chars("xyz"),
+      options: { upDownToEdges: true },
+      start: caret(1),
+      steps: [
+        shiftDown(select(at(1), at(3)), range(1, 3, "ltr")),
+        shiftUp(select(at(1), at(0)), range(0, 1, "rtl")),
+      ],
+    },
+  ]),
+
   ...group("Shift+Home and Shift+End", [
     {
       name: "Shift+End extends to the end of the strand, then of the input",
