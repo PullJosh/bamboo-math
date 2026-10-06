@@ -7,12 +7,18 @@ import {
   chars,
   fraction,
   inCell,
+  inItem,
+  longDivision,
+  piecewise,
+  prescript,
+  tuple,
   subsup,
   inSlot,
   matrix,
   radical,
   range,
   select,
+  slotRange,
 } from "./fixtures/index.js";
 import { rangeOf } from "./range.js";
 
@@ -165,5 +171,166 @@ describe("rangeOf", () => {
     ]) {
       expect(() => rangeOf(root, selection, config)).toThrow();
     }
+  });
+});
+
+describe("rangeOf with the anchor and head in different slots of one bead", () => {
+  // [ a b c ; d e f ; g h i ]
+  const grid3 = [
+    bead(
+      matrix,
+      {},
+      {
+        cells: ["abc", "def", "ghi"].map((row) =>
+          [...row].map((c) => ({ entry: chars(c) })),
+        ),
+      },
+    ),
+  ];
+  const cell = (row: number, col: number) =>
+    inCell(0, "cells", row, col, "entry");
+
+  test("covers a column of a grid", () => {
+    expect(
+      rangeOf(grid3, select(at(0, cell(0, 0)), at(1, cell(2, 0))), config),
+    ).toEqual(
+      slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+        cell(0, 0),
+        cell(1, 0),
+        cell(2, 0),
+      ]),
+    );
+  });
+
+  test("covers a row of a grid", () => {
+    expect(
+      rangeOf(grid3, select(at(0, cell(0, 0)), at(1, cell(0, 2))), config),
+    ).toEqual(
+      slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+        cell(0, 0),
+        cell(0, 1),
+        cell(0, 2),
+      ]),
+    );
+  });
+
+  test("covers a rectangle of a grid, with a direction on each axis", () => {
+    expect(
+      rangeOf(grid3, select(at(1, cell(2, 2)), at(0, cell(1, 1))), config),
+    ).toEqual(
+      slotRange({ horizontal: "rtl", vertical: "btt" }, [
+        cell(1, 1),
+        cell(1, 2),
+        cell(2, 1),
+        cell(2, 2),
+      ]),
+    );
+    expect(
+      rangeOf(grid3, select(at(0, cell(2, 0)), at(0, cell(1, 1))), config),
+    ).toEqual(
+      slotRange({ horizontal: "ltr", vertical: "btt" }, [
+        cell(1, 0),
+        cell(1, 1),
+        cell(2, 0),
+        cell(2, 1),
+      ]),
+    );
+  });
+
+  test("covers a run of a row of items", () => {
+    // (a, b, c)
+    const root = [
+      bead(
+        tuple,
+        {},
+        { entries: [..."abc"].map((c) => ({ entry: chars(c) })) },
+      ),
+    ];
+    const entry = (i: number) => inItem(0, "entries", i, "entry");
+    expect(
+      rangeOf(root, select(at(1, entry(1)), at(0, entry(0))), config),
+    ).toEqual(slotRange({ horizontal: "rtl" }, [entry(0), entry(1)]));
+  });
+
+  test("covers a run of the deepest group holding both slots", () => {
+    // long division: quotient above divisor and dividend
+    const root = [
+      bead(
+        longDivision,
+        {},
+        {
+          quotient: chars("q"),
+          divisor: chars("d"),
+          dividend: chars("n"),
+        },
+      ),
+    ];
+    expect(
+      rangeOf(
+        root,
+        select(at(0, inSlot(0, "divisor")), at(1, inSlot(0, "dividend"))),
+        config,
+      ),
+    ).toEqual(
+      slotRange({ horizontal: "ltr" }, [
+        inSlot(0, "divisor"),
+        inSlot(0, "dividend"),
+      ]),
+    );
+    expect(
+      rangeOf(
+        root,
+        select(at(0, inSlot(0, "dividend")), at(1, inSlot(0, "quotient"))),
+        config,
+      ),
+    ).toEqual(range(0, 1, "rtl"));
+  });
+
+  test("covers whole items of a column of items", () => {
+    // { a if b ; c if d ; e if f
+    const root = [
+      bead(
+        piecewise,
+        { separator: "if" },
+        {
+          cases: ["ab", "cd", "ef"].map(([v, c]) => ({
+            value: chars(v),
+            condition: chars(c),
+          })),
+        },
+      ),
+    ];
+    const value = (i: number) => inItem(0, "cases", i, "value");
+    const condition = (i: number) => inItem(0, "cases", i, "condition");
+    expect(
+      rangeOf(root, select(at(0, value(0)), at(0, value(1))), config),
+    ).toEqual(
+      slotRange({ vertical: "ttb" }, [
+        value(0),
+        condition(0),
+        value(1),
+        condition(1),
+      ]),
+    );
+    expect(
+      rangeOf(root, select(at(0, condition(2)), at(0, value(2))), config),
+    ).toEqual(slotRange({ horizontal: "rtl" }, [value(2), condition(2)]));
+  });
+
+  test("covers the bead when every present slot is covered", () => {
+    // a prescript with a presup and no presub
+    const root = [
+      bead(prescript, {}, { presup: chars("1"), base: chars("C") }),
+    ];
+    expect(
+      rangeOf(
+        root,
+        select(at(0, inSlot(0, "presup")), at(1, inSlot(0, "base"))),
+        config,
+      ),
+    ).toEqual(range(0, 1, "ltr"));
+    expect(
+      rangeOf(grid3, select(at(0, cell(0, 2)), at(0, cell(2, 0))), config),
+    ).toEqual(range(0, 1, "ltr"));
   });
 });

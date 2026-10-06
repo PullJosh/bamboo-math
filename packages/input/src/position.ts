@@ -72,6 +72,25 @@ export function samePosition(a: Position, b: Position): boolean {
   return a.gap === b.gap && samePath(a.path, b.path);
 }
 
+/**
+ * How many steps two paths share from the root: a step is shared only if it
+ * names the same bead and the same slot.
+ */
+export function sharedDepth(
+  a: readonly PathStep[],
+  b: readonly PathStep[],
+): number {
+  let depth = 0;
+  while (
+    depth < a.length &&
+    depth < b.length &&
+    sameAddress(a[depth], b[depth])
+  ) {
+    depth++;
+  }
+  return depth;
+}
+
 export function samePath(
   a: readonly PathStep[],
   b: readonly PathStep[],

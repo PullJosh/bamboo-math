@@ -13,12 +13,13 @@ import {
   checkPosition,
   samePath,
   samePosition,
+  sharedDepth,
   strandAt,
   type PathStep,
   type Position,
   type SlotAddress,
 } from "./position.js";
-import { rangeOf } from "./range.js";
+import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
@@ -66,12 +67,8 @@ export function moveSelection(
   checkPosition(root, selection.anchor);
   checkPosition(root, selection.head);
   if (press.shift) {
-    // The head never goes into a bead off the anchor's path (ADR 0005).
-    const { anchor } = selection;
-    const canEnter: CanEnter = (path, index) =>
-      onPath(anchor.path, path, index);
-    const head = moveHead(root, selection.head, press.key, config, canEnter);
-    return { root, selection: { anchor, head } };
+    const head = extend(root, selection, press.key, config);
+    return { root, selection: { anchor: selection.anchor, head } };
   }
   const { key } = press;
   if (
@@ -80,18 +77,123 @@ export function moveSelection(
   ) {
     // Left and Right collapse a selection to the edges of its range, the way
     // they do in a text field.
-    const { path, start, end } = rangeOf(root, selection, config);
-    const edge = { path, gap: key === "ArrowLeft" ? start : end };
+    const edge = rangeEdge(root, rangeOf(root, selection, config), key);
     return { root, selection: { anchor: edge, head: edge } };
   }
   const head = moveHead(root, selection.head, key, config);
   return { root, selection: { anchor: head, head } };
 }
 
-/** Whether a move may go into the bead at `index` in the strand at `path`. */
-type CanEnter = (path: readonly PathStep[], index: number) => boolean;
+/**
+ * The start (Left) or end (Right) of a range: for a slot range, the start of
+ * its first slot or the end of its last, in reading order.
+ */
+function rangeEdge(
+  root: Strand,
+  range: Range,
+  key: "ArrowLeft" | "ArrowRight",
+): Position {
+  if (range.kind === "strand") {
+    return {
+      path: range.path,
+      gap: key === "ArrowLeft" ? range.start : range.end,
+    };
+  }
+  const address =
+    key === "ArrowLeft" ? range.slots[0] : range.slots[range.slots.length - 1];
+  const path = [...range.path, { bead: range.bead, ...address }];
+  return { path, gap: key === "ArrowLeft" ? 0 : strandAt(root, path).length };
+}
 
-const anyBead: CanEnter = () => true;
+/**
+ * Where a Shift move takes the head. Every Shift press changes what the range
+ * covers, unless the move has nowhere to go (ADR 0006), and the head keeps to
+ * the anchor's path (ADR 0005). While the head is in a different slot of a
+ * bead from the anchor, it moves from slot to slot, Left and Right along rows
+ * and Up and Down along columns, as far as it takes to change the range. Past
+ * the last slot that way, Left and Right go out into the strand holding the
+ * bead. Home and End go to the edge of the head's strand, or of the strand
+ * holding the bead, and on to the edge of the input if that changes nothing.
+ */
+function extend(
+  root: Strand,
+  selection: Selection,
+  key: MoveKey,
+  config: InputConfig,
+): Position {
+  const { anchor, head } = selection;
+  const covered = rangeOf(root, selection, config);
+  /** Whether the head at `to` would change what the range covers. */
+  const changes = (to: Position) =>
+    !sameCoverage(covered, rangeOf(root, { anchor, head: to }, config));
+  const direction =
+    key === "ArrowRight" || key === "ArrowDown" || key === "End" ? 1 : -1;
+  // Where the head is in a different slot of a bead from the anchor: the
+  // path to the strand holding that bead.
+  const depth = sharedDepth(anchor.path, head.path);
+  const parted =
+    depth < anchor.path.length &&
+    depth < head.path.length &&
+    anchor.path[depth].bead === head.path[depth].bead;
+  const outer = head.path.slice(0, depth);
+
+  if (key === "Home" || key === "End") {
+    const edge = parted
+      ? { path: outer, gap: direction === 1 ? strandAt(root, outer).length : 0 }
+      : moveToEdge(root, head, direction);
+    return changes(edge) ? edge : moveToEdge(root, edge, direction);
+  }
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    for (let at = head; ;) {
+      const next = moveVertically(root, at, direction, config, anchor);
+      if (samePosition(next, at)) return head;
+      if (changes(next)) return next;
+      at = next;
+    }
+  }
+  if (!parted) return moveHorizontally(root, head, direction, config, anchor);
+  for (let at = head; ;) {
+    const next = nextSlotAcross(root, at, depth, direction, anchor, config);
+    if (!next) {
+      const index = head.path[depth].bead;
+      const beside = { path: outer, gap: direction === 1 ? index + 1 : index };
+      if (changes(beside)) return beside;
+      return moveHorizontally(root, beside, direction, config, anchor);
+    }
+    if (changes(next)) return next;
+    at = next;
+  }
+}
+
+/**
+ * The slot left (direction -1) or right (1) of the one `at` is in, within
+ * the bead its step at `depth` goes into: the nearest present one along the
+ * rows that hold it, at its near edge, and the anchor's slot where the move
+ * goes into a group that holds it. `undefined` if there's none.
+ */
+function nextSlotAcross(
+  root: Strand,
+  at: Position,
+  depth: number,
+  direction: 1 | -1,
+  anchor: Position,
+  config: InputConfig,
+): Position | undefined {
+  const outer = at.path.slice(0, depth);
+  const { bead: index, ...address } = at.path[depth];
+  const { bead: _index, ...anchorSlot } = anchor.path[depth];
+  const bead = strandAt(root, outer)[index];
+  const tree = navTree(beadType(bead, config).layout, bead.slots);
+  const trail = trailTo(tree, address) ?? [];
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const { group, child } = trail[i];
+    if (group.kind !== "row") continue;
+    const target = nextPresent(group.children, child, direction);
+    if (target)
+      return enter(outer, index, target, direction, false, anchorSlot);
+  }
+  return undefined;
+}
 
 /**
  * Whether `steps` passes through the bead at `index` in the strand at `path`.
@@ -108,26 +210,22 @@ function onPath(
   );
 }
 
-/**
- * Where a key moves the head by the caret rules, going only into beads that
- * `canEnter` allows.
- */
+/** Where a key moves the head by the caret rules. */
 function moveHead(
   root: Strand,
   head: Position,
   key: MoveKey,
   config: InputConfig,
-  canEnter: CanEnter = anyBead,
 ): Position {
   switch (key) {
     case "ArrowLeft":
-      return moveHorizontally(root, head, -1, config, canEnter);
+      return moveHorizontally(root, head, -1, config);
     case "ArrowRight":
-      return moveHorizontally(root, head, 1, config, canEnter);
+      return moveHorizontally(root, head, 1, config);
     case "ArrowUp":
-      return moveVertically(root, head, -1, config, canEnter);
+      return moveVertically(root, head, -1, config);
     case "ArrowDown":
-      return moveVertically(root, head, 1, config, canEnter);
+      return moveVertically(root, head, 1, config);
     case "Home":
       return moveToEdge(root, head, -1);
     case "End":
@@ -146,12 +244,17 @@ function moveToEdge(root: Strand, from: Position, direction: 1 | -1): Position {
   return { path: [], gap: direction === 1 ? root.length : 0 };
 }
 
+/**
+ * Moves left (direction -1) or right (1) by the caret rules. Given an anchor,
+ * a bead off its path is stepped over in one move, and a bead on it is
+ * entered at the anchor's slot.
+ */
 function moveHorizontally(
   root: Strand,
   from: Position,
   direction: 1 | -1,
   config: InputConfig,
-  canEnter: CanEnter,
+  anchor?: Position,
 ): Position {
   const strand = strandAt(root, from.path);
   const index = direction === 1 ? from.gap : from.gap - 1;
@@ -159,10 +262,14 @@ function moveHorizontally(
   const next = strand[index];
   if (next) {
     const tree = navTree(beadType(next, config).layout, next.slots);
-    if (!isPresent(tree) || !canEnter(from.path, index)) {
+    const offPath = anchor && !onPath(anchor.path, from.path, index);
+    if (!isPresent(tree) || offPath) {
       return { path: from.path, gap: from.gap + direction };
     }
-    return enter(from.path, index, tree, direction, throughColumns(config));
+    const through = throughColumns(config);
+    if (!anchor) return enter(from.path, index, tree, direction, through);
+    const { bead: _index, ...anchorSlot } = anchor.path[from.path.length];
+    return enter(from.path, index, tree, direction, through, anchorSlot);
   }
   if (from.path.length === 0) {
     // At an edge of the input.
@@ -209,15 +316,15 @@ function leave(
  * horizontal position (see `geometry`) is nearest its own. It may land in a
  * strand nested in that child, through rows side by side and, from a column,
  * the child nearest the side it comes from. On a tie, the gap in the less
- * nested strand wins, then the later gap. Only gaps that don't go into a bead
- * `canEnter` disallows count, unless there are none.
+ * nested strand wins, then the later gap. Given an anchor, only gaps
+ * that don't go into a bead off its path count, unless there are none.
  */
 function moveVertically(
   root: Strand,
   from: Position,
   direction: 1 | -1,
   config: InputConfig,
-  canEnter: CanEnter,
+  anchor?: Position,
 ): Position {
   const geo = geometry(config);
   const x = geo.positionX(root, from);
@@ -240,8 +347,10 @@ function moveVertically(
       const candidates: Candidate[] = [];
       geo.collect(landing, placed, outer, index, direction, candidates);
       const allowed = candidates.filter(({ position }) =>
-        position.path.every((step, i) =>
-          canEnter(position.path.slice(0, i), step.bead),
+        position.path.every(
+          (step, i) =>
+            !anchor ||
+            onPath(anchor.path, position.path.slice(0, i), step.bead),
         ),
       );
       return nearest(allowed.length > 0 ? allowed : candidates, x);
@@ -474,7 +583,8 @@ function enclosingGroups(
 /**
  * Moves into a slot of the bead at `index` in the strand at `path`,
  * chosen recursively down `node`, a present part of the bead's layout. The
- * move comes from the left (direction 1) or the right (-1).
+ * move comes from the left (direction 1) or the right (-1). It goes into the
+ * slot at `toward` when `node` holds it.
  */
 function enter(
   path: readonly PathStep[],
@@ -482,8 +592,15 @@ function enter(
   node: NavNode,
   direction: 1 | -1,
   throughColumns: boolean,
+  toward?: SlotAddress,
 ): Position {
   while (node.kind !== "slot") {
+    const holding =
+      toward && node.children.find((child) => findSlot(child, toward));
+    if (holding) {
+      node = holding;
+      continue;
+    }
     // A row is entered from the side the move comes from. A column is
     // entered at its first present child, unless Left and Right move through
     // columns: then from the right it's entered at its last, the way a row is.

@@ -1,12 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { bead } from "./bead-type.js";
-import { rangeOf } from "./range.js";
+import { rangeOf, sameCoverage } from "./range.js";
+import type { SlotArrayItem } from "./layout.js";
+import { samePosition, type PathStep, type Position } from "./position.js";
+import type { Strand } from "./strand.js";
 import { moveSelection, type Selection } from "./selection.js";
 import {
   at,
   beadTypes,
   caret,
   chars,
+  examples,
   fraction,
   inSlot,
   scenarios,
@@ -197,4 +201,99 @@ describe("moveSelection", () => {
       ),
     ).toThrow(/"char"/);
   });
+});
+
+/** Every position in the contents: each gap of each strand. */
+function allPositions(strand: Strand, path: PathStep[] = []): Position[] {
+  const positions: Position[] = [];
+  for (let gap = 0; gap <= strand.length; gap++) positions.push({ path, gap });
+  strand.forEach((bead, index) => {
+    for (const [name, contents] of Object.entries(bead.slots)) {
+      if (contents === null) continue;
+      if (!Array.isArray(contents[0])) {
+        if (contents.length === 0 || "type" in contents[0]) {
+          const inner = [...path, { bead: index, slot: name }];
+          positions.push(...allPositions(contents as Strand, inner));
+          continue;
+        }
+        (contents as SlotArrayItem[]).forEach((item, i) => {
+          for (const [slot, s] of Object.entries(item)) {
+            if (!s) continue;
+            const inner = [
+              ...path,
+              { bead: index, array: name, item: i, slot },
+            ];
+            positions.push(...allPositions(s, inner));
+          }
+        });
+        continue;
+      }
+      (contents as SlotArrayItem[][]).forEach((cells, row) =>
+        cells.forEach((item, col) => {
+          for (const [slot, s] of Object.entries(item)) {
+            if (!s) continue;
+            const step = { bead: index, array: name, row, col, slot };
+            positions.push(...allPositions(s, [...path, step]));
+          }
+        }),
+      );
+    }
+  });
+  return positions;
+}
+
+describe("every Shift press changes the range (ADR 0006)", () => {
+  const keys = [
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Home",
+    "End",
+  ] as const;
+  const optionSets = [
+    {},
+    { leftRightThroughColumns: true },
+    { upDownToEdges: true },
+  ];
+  for (const example of examples) {
+    test(example.name, () => {
+      const { root } = example;
+      const atEdge = (p: Position) =>
+        p.path.length === 0 && (p.gap === 0 || p.gap === root.length);
+      for (const options of optionSets) {
+        const config = { beadTypes, options };
+        for (const anchor of allPositions(root)) {
+          // Every selection Shift presses reach from a caret at `anchor`.
+          const seen = new Set<string>();
+          const queue: Selection[] = [{ anchor, head: anchor }];
+          while (queue.length > 0) {
+            const selection = queue.pop()!;
+            const id = JSON.stringify(selection.head);
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const before = rangeOf(root, selection, config);
+            for (const key of keys) {
+              const after = moveSelection(
+                { root, selection },
+                { key, shift: true },
+                config,
+              ).selection;
+              const nowhere =
+                atEdge(after.head) ||
+                ((key === "ArrowUp" || key === "ArrowDown") &&
+                  samePosition(after.head, selection.head));
+              if (!nowhere) {
+                expect(
+                  sameCoverage(before, rangeOf(root, after, config)),
+                  `${key} from ${JSON.stringify(selection)} with ${JSON.stringify(options)}`,
+                ).toBe(false);
+              }
+              queue.push(after);
+            }
+          }
+        }
+      }
+    });
+  }
 });

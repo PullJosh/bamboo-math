@@ -1,6 +1,7 @@
 import {
   moveSelection,
   rangeOf,
+  sameRange,
   type InputOptions,
   type KeyPress,
   type MoveKey,
@@ -18,7 +19,6 @@ import {
   formatSelection,
   formatStep,
   renderInput,
-  sameRange,
   sameSelection,
 } from "./render.js";
 import {

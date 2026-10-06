@@ -1,7 +1,12 @@
 import { bead } from "../bead-type.js";
 import type { InputOptions } from "../config.js";
 import type { PathStep, Position } from "../position.js";
-import type { Range } from "../range.js";
+import type {
+  Range,
+  SlotRange,
+  SlotRangeDirection,
+  StrandRange,
+} from "../range.js";
 import type { MoveKey, Selection } from "../selection.js";
 import type { Strand } from "../strand.js";
 import {
@@ -16,6 +21,7 @@ import {
   radical,
   subsup,
   sum,
+  system,
   tuple,
 } from "./bead-types.js";
 
@@ -67,10 +73,28 @@ export function select(anchor: Position, head: Position): Selection {
 export function range(
   start: number,
   end: number,
-  direction: Range["direction"],
+  direction: StrandRange["direction"],
   ...path: PathStep[]
-): Range {
-  return { path, start, end, direction };
+): StrandRange {
+  return { kind: "strand", path, start, end, direction };
+}
+
+/**
+ * A slot range over some slots of one bead in the strand at `path`, each
+ * written as a step into it from that strand, in reading order.
+ */
+export function slotRange(
+  direction: SlotRangeDirection,
+  slots: PathStep[],
+  ...path: PathStep[]
+): SlotRange {
+  return {
+    kind: "slots",
+    path,
+    bead: slots[0].bead,
+    slots: slots.map(({ bead: _bead, ...address }) => address),
+    direction,
+  };
 }
 
 /** A step into a slot of the bead at index `bead`. */
@@ -2098,8 +2122,8 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       options: throughColumns,
-      start: caret(3),
-      steps: [shiftLeft(select(at(3), at(2)), range(2, 3, "rtl"))],
+      start: caret(2),
+      steps: [shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"))],
     },
   ]),
 
@@ -2259,15 +2283,8 @@ const drafts: Draft[] = [
           range(1, 2, "ltr"),
         ),
         shiftRight(
-          select(
-            at(1, inSlot(1, "numerator")),
-            at(1, inSlot(1, "denominator")),
-          ),
-          range(1, 2, "ltr"),
-        ),
-        shiftRight(
-          select(at(1, inSlot(1, "numerator")), at(2)),
-          range(1, 2, "ltr"),
+          select(at(1, inSlot(1, "numerator")), at(3)),
+          range(1, 3, "ltr"),
         ),
       ],
     },
@@ -2325,7 +2342,7 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "Shift+Down between cells of a matrix selects the whole matrix",
+      name: "Shift+Down between cells of a matrix selects one of its columns",
       expression: "x [ a  b ; c  d ] y",
       root: [
         ...chars("x"),
@@ -2348,12 +2365,15 @@ const drafts: Draft[] = [
             at(1, inCell(1, "cells", 0, 0, "entry")),
             at(1, inCell(1, "cells", 1, 0, "entry")),
           ),
-          range(1, 2, "ltr"),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(1, "cells", 0, 0, "entry"),
+            inCell(1, "cells", 1, 0, "entry"),
+          ]),
         ),
       ],
     },
     {
-      name: "Shift+Up between cells of a matrix selects it right to left",
+      name: "Shift+Up between cells of a matrix selects one of its columns bottom to top",
       expression: "x [ a  b ; c  d ] y",
       root: [
         ...chars("x"),
@@ -2376,7 +2396,10 @@ const drafts: Draft[] = [
             at(0, inCell(1, "cells", 1, 1, "entry")),
             at(0, inCell(1, "cells", 0, 1, "entry")),
           ),
-          range(1, 2, "rtl"),
+          slotRange({ horizontal: "ltr", vertical: "btt" }, [
+            inCell(1, "cells", 0, 1, "entry"),
+            inCell(1, "cells", 1, 1, "entry"),
+          ]),
         ),
       ],
     },
@@ -2484,6 +2507,325 @@ const drafts: Draft[] = [
       steps: [
         shiftDown(select(at(1), at(3)), range(1, 3, "ltr")),
         shiftUp(select(at(1), at(0)), range(0, 1, "rtl")),
+      ],
+    },
+  ]),
+
+  ...group("Shift moves while the head is in another slot from the anchor", [
+    {
+      name: "Shift+Right after Shift+Down takes in the next bead",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inSlot(1, "numerator")),
+            at(1, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(3)),
+          range(1, 3, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Left after Shift+Down takes in the previous bead",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: select(
+        at(1, inSlot(1, "numerator")),
+        at(1, inSlot(1, "denominator")),
+      ),
+      steps: [
+        shiftLeft(
+          select(at(1, inSlot(1, "numerator")), at(0)),
+          range(0, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Left back into the bead goes into the anchor's slot",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: select(at(1, inSlot(1, "denominator")), at(2)),
+      steps: [
+        shiftLeft(
+          select(
+            at(1, inSlot(1, "denominator")),
+            at(2, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr", inSlot(1, "denominator")),
+        ),
+      ],
+    },
+    {
+      name: "Shift+arrows grow and shrink a rectangle of a grid",
+      expression: "[ a b c ; d e f ; g h i ]",
+      root: [
+        bead(
+          matrix,
+          {},
+          {
+            cells: ["abc", "def", "ghi"].map((row) =>
+              [...row].map((c) => ({ entry: chars(c) })),
+            ),
+          },
+        ),
+      ],
+      start: caret(0, inCell(0, "cells", 0, 0, "entry")),
+      steps: [
+        shiftRight(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(1, inCell(0, "cells", 0, 0, "entry")),
+          ),
+          range(0, 1, "ltr", inCell(0, "cells", 0, 0, "entry")),
+        ),
+        shiftRight(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(0, inCell(0, "cells", 0, 1, "entry")),
+          ),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(0, "cells", 0, 0, "entry"),
+            inCell(0, "cells", 0, 1, "entry"),
+          ]),
+        ),
+        shiftDown(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(0, inCell(0, "cells", 1, 1, "entry")),
+          ),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(0, "cells", 0, 0, "entry"),
+            inCell(0, "cells", 0, 1, "entry"),
+            inCell(0, "cells", 1, 0, "entry"),
+            inCell(0, "cells", 1, 1, "entry"),
+          ]),
+        ),
+        shiftRight(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(0, inCell(0, "cells", 1, 2, "entry")),
+          ),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(0, "cells", 0, 0, "entry"),
+            inCell(0, "cells", 0, 1, "entry"),
+            inCell(0, "cells", 0, 2, "entry"),
+            inCell(0, "cells", 1, 0, "entry"),
+            inCell(0, "cells", 1, 1, "entry"),
+            inCell(0, "cells", 1, 2, "entry"),
+          ]),
+        ),
+        shiftLeft(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(1, inCell(0, "cells", 1, 1, "entry")),
+          ),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(0, "cells", 0, 0, "entry"),
+            inCell(0, "cells", 0, 1, "entry"),
+            inCell(0, "cells", 1, 0, "entry"),
+            inCell(0, "cells", 1, 1, "entry"),
+          ]),
+        ),
+        shiftUp(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(1, inCell(0, "cells", 0, 1, "entry")),
+          ),
+          slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+            inCell(0, "cells", 0, 0, "entry"),
+            inCell(0, "cells", 0, 1, "entry"),
+          ]),
+        ),
+        shiftLeft(
+          select(
+            at(0, inCell(0, "cells", 0, 0, "entry")),
+            at(1, inCell(0, "cells", 0, 0, "entry")),
+          ),
+          range(0, 1, "ltr", inCell(0, "cells", 0, 0, "entry")),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Right past the last column selects the whole matrix, then the next bead",
+      expression: "[ a b ; c d ] y",
+      root: [
+        bead(
+          matrix,
+          {},
+          {
+            cells: ["ab", "cd"].map((row) =>
+              [...row].map((c) => ({ entry: chars(c) })),
+            ),
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: select(
+        at(0, inCell(0, "cells", 0, 0, "entry")),
+        at(0, inCell(0, "cells", 0, 1, "entry")),
+      ),
+      steps: [
+        shiftRight(
+          select(at(0, inCell(0, "cells", 0, 0, "entry")), at(1)),
+          range(0, 1, "ltr"),
+        ),
+        shiftRight(
+          select(at(0, inCell(0, "cells", 0, 0, "entry")), at(2)),
+          range(0, 2, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Right moves through a row of items one item at a time",
+      expression: "(a, b, c) y",
+      root: [
+        bead(
+          tuple,
+          {},
+          { entries: [..."abc"].map((c) => ({ entry: chars(c) })) },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1, inItem(0, "entries", 0, "entry")),
+      steps: [
+        shiftRight(
+          select(
+            at(1, inItem(0, "entries", 0, "entry")),
+            at(0, inItem(0, "entries", 1, "entry")),
+          ),
+          slotRange({ horizontal: "ltr" }, [
+            inItem(0, "entries", 0, "entry"),
+            inItem(0, "entries", 1, "entry"),
+          ]),
+        ),
+        shiftRight(
+          select(
+            at(1, inItem(0, "entries", 0, "entry")),
+            at(0, inItem(0, "entries", 2, "entry")),
+          ),
+          range(0, 1, "ltr"),
+        ),
+        shiftRight(
+          select(at(1, inItem(0, "entries", 0, "entry")), at(2)),
+          range(0, 2, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Right from part of a column selects the whole bead",
+      expression: "{ a ; b ; c",
+      root: [
+        bead(
+          system,
+          {},
+          { equations: [..."abc"].map((c) => ({ equation: chars(c) })) },
+        ),
+      ],
+      start: caret(1, inItem(0, "equations", 0, "equation")),
+      steps: [
+        shiftDown(
+          select(
+            at(1, inItem(0, "equations", 0, "equation")),
+            at(1, inItem(0, "equations", 1, "equation")),
+          ),
+          slotRange({ vertical: "ttb" }, [
+            inItem(0, "equations", 0, "equation"),
+            inItem(0, "equations", 1, "equation"),
+          ]),
+        ),
+        shiftRight(
+          select(at(1, inItem(0, "equations", 0, "equation")), at(1)),
+          range(0, 1, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+End from another slot goes to the end of the strand holding the bead",
+      expression: "x (ab)/(cd) y",
+      root: [
+        ...chars("x"),
+        bead(
+          fraction,
+          {},
+          { numerator: chars("ab"), denominator: chars("cd") },
+        ),
+        ...chars("y"),
+      ],
+      start: select(
+        at(1, inSlot(1, "numerator")),
+        at(1, inSlot(1, "denominator")),
+      ),
+      steps: [
+        shiftEnd(
+          select(at(1, inSlot(1, "numerator")), at(3)),
+          range(1, 3, "ltr"),
+        ),
+        shiftHome(
+          select(at(1, inSlot(1, "numerator")), at(0)),
+          range(0, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+End goes on to the end of the input when the strand's end changes nothing",
+      expression: "((a b/c))/d y",
+      root: [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [
+              ...chars("a"),
+              bead(
+                fraction,
+                {},
+                { numerator: chars("b"), denominator: chars("c") },
+              ),
+            ],
+            denominator: chars("d"),
+          },
+        ),
+        ...chars("y"),
+      ],
+      start: select(
+        at(0, inSlot(0, "numerator"), inSlot(1, "numerator")),
+        at(0, inSlot(0, "numerator"), inSlot(1, "denominator")),
+      ),
+      steps: [
+        shiftEnd(
+          select(at(0, inSlot(0, "numerator"), inSlot(1, "numerator")), at(2)),
+          range(0, 2, "ltr"),
+        ),
       ],
     },
   ]),
@@ -2620,6 +2962,46 @@ const drafts: Draft[] = [
       ],
       start: select(at(0), at(1, inSlot(1, "numerator"))),
       steps: [end(caret(2, inSlot(1, "numerator")))],
+    },
+    {
+      name: "Left collapses a slot range to the start of its first slot",
+      expression: "[ a b c ; d e f ; g h i ]",
+      root: [
+        bead(
+          matrix,
+          {},
+          {
+            cells: ["abc", "def", "ghi"].map((row) =>
+              [...row].map((c) => ({ entry: chars(c) })),
+            ),
+          },
+        ),
+      ],
+      start: select(
+        at(1, inCell(0, "cells", 2, 2, "entry")),
+        at(0, inCell(0, "cells", 1, 1, "entry")),
+      ),
+      steps: [left(caret(0, inCell(0, "cells", 1, 1, "entry")))],
+    },
+    {
+      name: "Right collapses a slot range to the end of its last slot",
+      expression: "[ a b c ; d e f ; g h i ]",
+      root: [
+        bead(
+          matrix,
+          {},
+          {
+            cells: ["abc", "def", "ghi"].map((row) =>
+              [...row].map((c) => ({ entry: chars(c) })),
+            ),
+          },
+        ),
+      ],
+      start: select(
+        at(1, inCell(0, "cells", 2, 2, "entry")),
+        at(0, inCell(0, "cells", 1, 1, "entry")),
+      ),
+      steps: [right(caret(1, inCell(0, "cells", 2, 2, "entry")))],
     },
     {
       name: "Home moves from the head even when it's before the anchor",

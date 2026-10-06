@@ -48,7 +48,8 @@ function renderStrand(
   const { anchor, head } = ctx.selection;
   const hasCaret = samePath(path, head.path);
   const hasAnchor = samePath(path, anchor.path);
-  const hasRange = samePath(path, ctx.range.path);
+  const { range } = ctx;
+  const hasRange = range.kind === "strand" && samePath(path, range.path);
   if (hasCaret) el.classList.add("caret-strand");
   if (strand.length === 0) el.classList.add("empty");
   /** The anchor marker and the caret, where they're at gap `gap`. */
@@ -59,7 +60,7 @@ function renderStrand(
   strand.forEach((bead, i) => {
     markers(i);
     const beadEl = renderBead(bead, i, path, ctx);
-    if (hasRange && i >= ctx.range.start && i < ctx.range.end) {
+    if (hasRange && i >= range.start && i < range.end) {
       beadEl.classList.add("in-range");
     }
     el.append(beadEl);
@@ -88,6 +89,15 @@ function renderBead(
       return ghost;
     }
     const box = h("span", "slot");
+    const { range } = ctx;
+    if (
+      range.kind === "slots" &&
+      range.bead === index &&
+      samePath(range.path, path) &&
+      range.slots.some((s) => sameKeys(s, address))
+    ) {
+      box.classList.add("in-range");
+    }
     box.dataset.label = label;
     box.title = label;
     box.append(
@@ -338,10 +348,22 @@ export function formatSelection(selection: Selection): string {
   return `select(at(${formatArgs(anchor)}), at(${formatArgs(head)}))`;
 }
 
-/** Writes a range the way the fixtures' helper builds it. */
+/** Writes a range the way the fixtures' helpers build it. */
 export function formatRange(range: Range): string {
-  const { start, end, direction, path } = range;
-  return `range(${[start, end, `"${direction}"`, ...formatSteps(path)].join(", ")})`;
+  const path = formatSteps(range.path);
+  if (range.kind === "strand") {
+    const { start, end, direction } = range;
+    return `range(${[start, end, `"${direction}"`, ...path].join(", ")})`;
+  }
+  const { horizontal, vertical } = range.direction;
+  const direction = [
+    horizontal && `horizontal: "${horizontal}"`,
+    vertical && `vertical: "${vertical}"`,
+  ].filter(Boolean);
+  const slots = formatSteps(
+    range.slots.map((address) => ({ bead: range.bead, ...address })),
+  );
+  return `slotRange(${[`{ ${direction.join(", ")} }`, `[${slots.join(", ")}]`, ...path].join(", ")})`;
 }
 
 /** A position's gap and path steps, as the fixtures' helpers take them. */
@@ -363,29 +385,20 @@ export function sameSelection(a: Selection, b: Selection): boolean {
   return samePosition(a.anchor, b.anchor) && samePosition(a.head, b.head);
 }
 
-export function sameRange(a: Range, b: Range): boolean {
-  return (
-    a.start === b.start &&
-    a.end === b.end &&
-    a.direction === b.direction &&
-    samePath(a.path, b.path)
-  );
-}
-
 function samePosition(a: Position, b: Position): boolean {
   return a.gap === b.gap && samePath(a.path, b.path);
 }
 
 function samePath(a: readonly PathStep[], b: readonly PathStep[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((step, i) => {
-      const other = b[i] as Record<string, unknown>;
-      const keys = new Set([...Object.keys(step), ...Object.keys(other)]);
-      return [...keys].every(
-        (k) => (step as Record<string, unknown>)[k] === other[k],
-      );
-    })
+  return a.length === b.length && a.every((step, i) => sameKeys(step, b[i]));
+}
+
+/** Whether two path steps, or two slot addresses, name the same thing. */
+function sameKeys(a: object, b: object): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every(
+    (k) =>
+      (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k],
   );
 }
 
