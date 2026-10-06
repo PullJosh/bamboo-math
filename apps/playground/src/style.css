@@ -769,7 +769,7 @@ kbd {
   color: var(--absent-box);
 }
 
-.unreviewed-link {
+.jump-link {
   border: none;
   background: none;
   padding: 0;
@@ -778,7 +778,7 @@ kbd {
   font-variant-numeric: inherit;
 }
 
-.unreviewed-link:disabled {
+.jump-link:disabled {
   color: inherit;
   text-decoration: none;
 }

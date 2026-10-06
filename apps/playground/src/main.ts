@@ -177,28 +177,48 @@ function renderProgress(): void {
   document.querySelector<HTMLElement>(".bar-bad")!.style.width =
     `${(100 * bad) / total}%`;
   const unreviewed = total - good - bad;
-  const jump = button(
-    "unreviewed-link",
-    goToFirstUnreviewed,
-    `${unreviewed} unreviewed`,
+  document.querySelector(".progress-text")!.replaceChildren(
+    `${good} ✓ · `,
+    jumpLink(
+      `${bad} ✗`,
+      bad,
+      "Go to the first scenario marked wrong",
+      (s) => saved.marks[s.id] === "bad",
+    ),
+    " · ",
+    jumpLink(
+      `${unreviewed} unreviewed`,
+      unreviewed,
+      "Go to the first unreviewed scenario",
+      (s) => !saved.marks[s.id],
+    ),
+    ` / ${total} · ${comments} comment${comments === 1 ? "" : "s"}`,
   );
-  jump.disabled = unreviewed === 0;
-  jump.title = "Go to the first unreviewed scenario";
-  document
-    .querySelector(".progress-text")!
-    .replaceChildren(
-      `${good} ✓ · ${bad} ✗ · `,
-      jump,
-      ` / ${total} · ${comments} comment${comments === 1 ? "" : "s"}`,
-    );
 }
 
-/** Opens the first scenario with no mark, in review mode. */
-function goToFirstUnreviewed(): void {
-  const index = scenarios.findIndex((s) => !saved.marks[s.id]);
-  if (index === -1) return;
-  saved.mode = "review";
-  goTo(index);
+/**
+ * A count in the progress text that opens the first scenario it counts, in
+ * review mode. Disabled when the count is 0.
+ */
+function jumpLink(
+  text: string,
+  count: number,
+  title: string,
+  counts: (scenario: Scenario) => boolean,
+): HTMLButtonElement {
+  const link = button(
+    "jump-link",
+    () => {
+      const index = scenarios.findIndex(counts);
+      if (index === -1) return;
+      saved.mode = "review";
+      goTo(index);
+    },
+    text,
+  );
+  link.disabled = count === 0;
+  link.title = title;
+  return link;
 }
 
 /** The contents with the selection drawn in place, and a readout of both. */
