@@ -85,8 +85,9 @@ const keyNames: Record<string, string> = {
   End: "End",
 };
 
-export function keyName(key: string): string {
-  return keyNames[key] ?? key;
+/** A key press written out, as in "Shift+Left (←)". */
+export function keyName(key: string, shift = false): string {
+  return `${shift ? "Shift+" : ""}${keyNames[key] ?? key}`;
 }
 
 /** A markdown report of the marks and comments, for pasting to an agent. */
@@ -122,7 +123,7 @@ export function exportReport(saved: Saved, scenarios: Scenario[]): string {
         const comment = comments.get(i);
         if (!allSteps && !comment) return;
         lines.push(
-          `- Step ${i + 1}: ${keyName(step.key)} → \`${formatStep(step.expected, step.range)}\``,
+          `- Step ${i + 1}: ${keyName(step.key, step.shift)} → \`${formatStep(step.expected, step.range)}\``,
         );
         if (comment)
           lines.push(`  - Comment: ${comment.replace(/\n/g, "\n    ")}`);

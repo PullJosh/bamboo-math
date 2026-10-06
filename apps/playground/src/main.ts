@@ -2,6 +2,7 @@ import {
   moveSelection,
   rangeOf,
   type InputOptions,
+  type KeyPress,
   type MoveKey,
   type Selection,
 } from "@math-libraries/input";
@@ -110,11 +111,11 @@ function nextUnreviewed(): number | null {
   return null;
 }
 
-function press(key: MoveKey): void {
+function press(keyPress: KeyPress): void {
   const scenario = currentScenario();
   const { selection } = moveSelection(
     { root: scenario.root, selection: run.selection },
-    { key },
+    keyPress,
     { beadTypes, options: scenario.options },
   );
   run.selection = selection;
@@ -254,7 +255,7 @@ function renderScenario(): void {
     ? hint
     : done
       ? "All steps done. Does it feel right?"
-      : `Press ${keyName(scenario.steps[run.step].key)}`;
+      : `Press ${keyName(scenario.steps[run.step].key, scenario.steps[run.step].shift)}`;
   main.append(status);
 
   const controls = div("controls");
@@ -293,8 +294,8 @@ function renderScenario(): void {
     const item = li(
       list,
       `step ${state}`,
-      keyGlyphs[step.key],
-      keyName(step.key),
+      (step.shift ? "⇧" : "") + keyGlyphs[step.key],
+      keyName(step.key, step.shift),
       `expects ${formatStep(step.expected, step.range)}`,
     );
     const actual = run.actual[i];
@@ -386,7 +387,12 @@ function renderPlay(): void {
   const example = examples[saved.example] ?? examples[0];
   main.replaceChildren(el("h2", "", example.name));
   const meta = div("meta");
-  meta.append(span("count", "Arrow keys, Home and End move the caret."));
+  meta.append(
+    span(
+      "count",
+      "Arrow keys, Home and End move the caret. Hold Shift to select.",
+    ),
+  );
   main.append(meta, optionsPanel(saved.playOptions, true));
   main.append(...stage(example.root, playSelection, saved.playOptions));
 
@@ -504,11 +510,8 @@ window.addEventListener("keydown", (event) => {
     const example = examples[saved.example] ?? examples[0];
     playSelection = moveSelection(
       { root: example.root, selection: playSelection },
-      { key: event.key as MoveKey },
-      {
-        beadTypes,
-        options: saved.playOptions,
-      },
+      { key: event.key as MoveKey, shift: event.shiftKey },
+      { beadTypes, options: saved.playOptions },
     ).selection;
     renderPlay();
     return;
@@ -520,10 +523,10 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   const step = currentScenario().steps[run.step];
   if (!step) return;
-  if (event.key === step.key) {
-    press(step.key);
+  if (event.key === step.key && event.shiftKey === (step.shift ?? false)) {
+    press({ key: step.key, shift: step.shift });
   } else {
-    hint = `Ignored ${keyName(event.key)}. The next key is ${keyName(step.key)}.`;
+    hint = `Ignored ${keyName(event.key, event.shiftKey)}. The next key is ${keyName(step.key, step.shift)}.`;
   }
   renderScenario();
 });

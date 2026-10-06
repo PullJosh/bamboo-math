@@ -9,7 +9,7 @@
   --bad: #c8322c;
   --caret: #e0245e;
   --caret-strand: rgba(255, 205, 0, 0.22);
-  --range: rgba(47, 91, 216, 0.22);
+  --range: rgba(64, 120, 255, 0.38);
   --anchor: rgba(224, 36, 94, 0.45);
   --bead-box: rgba(47, 91, 216, 0.55);
   --char-box: rgba(47, 91, 216, 0.18);
@@ -30,7 +30,7 @@
     --bad: #ff6b63;
     --caret: #ff5c8a;
     --caret-strand: rgba(255, 205, 0, 0.16);
-    --range: rgba(124, 156, 255, 0.3);
+    --range: rgba(110, 150, 255, 0.42);
     --anchor: rgba(255, 92, 138, 0.5);
     --bead-box: rgba(124, 156, 255, 0.6);
     --char-box: rgba(124, 156, 255, 0.2);

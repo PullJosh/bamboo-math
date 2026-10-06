@@ -100,12 +100,20 @@ export function inCell(
 }
 
 const step =
-  (key: MoveKey, shift?: true) =>
+  (key: MoveKey) =>
   (expected: Selection, range?: Range): ScenarioStep => ({
     key,
-    ...(shift && { shift }),
     expected,
     ...(range && { range }),
+  });
+/** A step with Shift held, which always checks the range. */
+const shiftStep =
+  (key: MoveKey) =>
+  (expected: Selection, range: Range): ScenarioStep => ({
+    key,
+    shift: true,
+    expected,
+    range,
   });
 const left = step("ArrowLeft");
 const right = step("ArrowRight");
@@ -113,6 +121,12 @@ const up = step("ArrowUp");
 const down = step("ArrowDown");
 const home = step("Home");
 const end = step("End");
+const shiftLeft = shiftStep("ArrowLeft");
+const shiftRight = shiftStep("ArrowRight");
+const shiftUp = shiftStep("ArrowUp");
+const shiftDown = shiftStep("ArrowDown");
+const shiftHome = shiftStep("Home");
+const shiftEnd = shiftStep("End");
 
 type Draft = Omit<Scenario, "id" | "groups"> & { groups?: string[] };
 
@@ -1932,6 +1946,457 @@ const drafts: Draft[] = [
       root: [],
       start: caret(0),
       steps: [left(caret(0)), right(caret(0))],
+    },
+  ]),
+
+  ...group("Shift+Left and Shift+Right within a strand", [
+    {
+      name: "Shift+Right extends the selection over one bead at a time",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: caret(0),
+      steps: [
+        shiftRight(select(at(0), at(1)), range(0, 1, "ltr")),
+        shiftRight(select(at(0), at(2)), range(0, 2, "ltr")),
+      ],
+    },
+    {
+      name: "Shift+Left extends the selection backward",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: caret(3),
+      steps: [
+        shiftLeft(select(at(3), at(2)), range(2, 3, "rtl")),
+        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl")),
+      ],
+    },
+    {
+      name: "Shift+Left after Shift+Right shrinks the selection",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: caret(0),
+      steps: [
+        shiftRight(select(at(0), at(1)), range(0, 1, "ltr")),
+        shiftRight(select(at(0), at(2)), range(0, 2, "ltr")),
+        shiftLeft(select(at(0), at(1)), range(0, 1, "ltr")),
+      ],
+    },
+    {
+      name: "turning back past the anchor flips the direction",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: caret(1),
+      steps: [
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+        shiftLeft(caret(1), range(1, 1, "ltr")),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftRight(caret(1), range(1, 1, "ltr")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+      ],
+    },
+    {
+      name: "Shift+Left and Shift+Right stop at the edges of the input",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(1),
+      steps: [
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+        shiftLeft(caret(1), range(1, 1, "ltr")),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
+      ],
+    },
+  ]),
+
+  ...group("Shift+Left and Shift+Right over beads off the anchor's path", [
+    {
+      name: "Shift+Right selects a whole fraction in one press",
+      expression: "x a/b y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+        shiftRight(select(at(1), at(3)), range(1, 3, "ltr")),
+      ],
+    },
+    {
+      name: "Shift+Left selects a whole bead with slots in one press",
+      expression: "x √(ab) y",
+      root: [
+        ...chars("x"),
+        bead(radical, {}, { radicand: chars("ab") }),
+        ...chars("y"),
+      ],
+      start: caret(2),
+      steps: [
+        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl")),
+        shiftLeft(select(at(2), at(0)), range(0, 2, "rtl")),
+      ],
+    },
+    {
+      name: "Shift+Right selects a whole matrix in one press",
+      expression: "x [ a  b ] y",
+      root: [
+        ...chars("x"),
+        bead(
+          matrix,
+          {},
+          { cells: [[{ entry: chars("a") }, { entry: chars("b") }]] },
+        ),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [shiftRight(select(at(1), at(2)), range(1, 2, "ltr"))],
+    },
+    {
+      name: "steps over a bead nested in the anchor's own slot",
+      expression: "(a √b c)/()",
+      root: [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [
+              ...chars("a"),
+              bead(radical, {}, { radicand: chars("b") }),
+              ...chars("c"),
+            ],
+          },
+        ),
+      ],
+      start: caret(1, inSlot(0, "numerator")),
+      steps: [
+        shiftRight(
+          select(at(1, inSlot(0, "numerator")), at(2, inSlot(0, "numerator"))),
+          range(1, 2, "ltr", inSlot(0, "numerator")),
+        ),
+        shiftRight(
+          select(at(1, inSlot(0, "numerator")), at(3, inSlot(0, "numerator"))),
+          range(1, 3, "ltr", inSlot(0, "numerator")),
+        ),
+        shiftLeft(
+          select(at(1, inSlot(0, "numerator")), at(2, inSlot(0, "numerator"))),
+          range(1, 2, "ltr", inSlot(0, "numerator")),
+        ),
+        shiftLeft(
+          caret(1, inSlot(0, "numerator")),
+          range(1, 1, "ltr", inSlot(0, "numerator")),
+        ),
+      ],
+    },
+    {
+      name: "steps over a fraction when Left and Right move through columns",
+      expression: "x a/b y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+        ...chars("y"),
+      ],
+      options: throughColumns,
+      start: caret(3),
+      steps: [shiftLeft(select(at(3), at(2)), range(2, 3, "rtl"))],
+    },
+  ]),
+
+  ...group("Shift+Left and Shift+Right out of slots", [
+    {
+      name: "Shift+Right past the end of a numerator selects the whole fraction",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(2, inSlot(1, "numerator"))),
+          range(1, 2, "ltr", inSlot(1, "numerator")),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(2)),
+          range(1, 2, "ltr"),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(3)),
+          range(1, 3, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Left past the start of a numerator selects the whole fraction",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(0, inSlot(1, "numerator")),
+      steps: [
+        shiftLeft(
+          select(at(0, inSlot(1, "numerator")), at(1)),
+          range(1, 2, "rtl"),
+        ),
+        shiftLeft(
+          select(at(0, inSlot(1, "numerator")), at(0)),
+          range(0, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Left grows the selection outward one level at a time",
+      expression: "x √(a b^(cd))",
+      root: [
+        ...chars("x"),
+        bead(
+          radical,
+          {},
+          {
+            radicand: [...chars("a"), bead(subsup, {}, { sup: chars("cd") })],
+          },
+        ),
+      ],
+      start: caret(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+      steps: [
+        shiftLeft(
+          select(
+            at(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+            at(0, inSlot(1, "radicand"), inSlot(1, "sup")),
+          ),
+          range(0, 1, "rtl", inSlot(1, "radicand"), inSlot(1, "sup")),
+        ),
+        shiftLeft(
+          select(
+            at(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+            at(1, inSlot(1, "radicand")),
+          ),
+          range(1, 2, "rtl", inSlot(1, "radicand")),
+        ),
+        shiftLeft(
+          select(
+            at(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+            at(0, inSlot(1, "radicand")),
+          ),
+          range(0, 2, "rtl", inSlot(1, "radicand")),
+        ),
+        shiftLeft(
+          select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(1)),
+          range(1, 2, "rtl"),
+        ),
+        shiftLeft(
+          select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(0)),
+          range(0, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Right comes back into the beads that hold the anchor",
+      expression: "x √(a b^(cd))",
+      root: [
+        ...chars("x"),
+        bead(
+          radical,
+          {},
+          {
+            radicand: [...chars("a"), bead(subsup, {}, { sup: chars("cd") })],
+          },
+        ),
+      ],
+      start: select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(0)),
+      steps: [
+        shiftRight(
+          select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(1)),
+          range(1, 2, "rtl"),
+        ),
+        shiftRight(
+          select(
+            at(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+            at(0, inSlot(1, "radicand")),
+          ),
+          range(0, 2, "rtl", inSlot(1, "radicand")),
+        ),
+        shiftRight(
+          select(
+            at(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+            at(1, inSlot(1, "radicand")),
+          ),
+          range(1, 2, "rtl", inSlot(1, "radicand")),
+        ),
+        shiftRight(
+          select(
+            at(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+            at(0, inSlot(1, "radicand"), inSlot(1, "sup")),
+          ),
+          range(0, 1, "rtl", inSlot(1, "radicand"), inSlot(1, "sup")),
+        ),
+        shiftRight(
+          caret(1, inSlot(1, "radicand"), inSlot(1, "sup")),
+          range(1, 1, "ltr", inSlot(1, "radicand"), inSlot(1, "sup")),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Right moves into the denominator when Left and Right move through columns",
+      expression: "x a/b y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+        ...chars("y"),
+      ],
+      options: throughColumns,
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftRight(
+          select(
+            at(1, inSlot(1, "numerator")),
+            at(0, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+        shiftRight(
+          select(
+            at(1, inSlot(1, "numerator")),
+            at(1, inSlot(1, "denominator")),
+          ),
+          range(1, 2, "ltr"),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(2)),
+          range(1, 2, "ltr"),
+        ),
+      ],
+    },
+  ]),
+
+  ...group("Shift+Home and Shift+End", [
+    {
+      name: "Shift+End extends to the end of the strand, then of the input",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftEnd(
+          select(at(1, inSlot(1, "numerator")), at(2, inSlot(1, "numerator"))),
+          range(1, 2, "ltr", inSlot(1, "numerator")),
+        ),
+        shiftEnd(
+          select(at(1, inSlot(1, "numerator")), at(3)),
+          range(1, 3, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Home extends to the start of the strand, then of the input",
+      expression: "x (ab)/c y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("ab"), denominator: chars("c") }),
+        ...chars("y"),
+      ],
+      start: caret(1, inSlot(1, "numerator")),
+      steps: [
+        shiftHome(
+          select(at(1, inSlot(1, "numerator")), at(0, inSlot(1, "numerator"))),
+          range(0, 1, "rtl", inSlot(1, "numerator")),
+        ),
+        shiftHome(
+          select(at(1, inSlot(1, "numerator")), at(0)),
+          range(0, 2, "rtl"),
+        ),
+      ],
+    },
+    {
+      name: "Shift+Home after Shift+End flips the selection to the other side",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: caret(1),
+      steps: [
+        shiftEnd(select(at(1), at(3)), range(1, 3, "ltr")),
+        shiftHome(select(at(1), at(0)), range(0, 1, "rtl")),
+      ],
+    },
+    {
+      name: "Shift+End at the end of the input leaves the selection unchanged",
+      expression: "xyz",
+      root: chars("xyz"),
+      start: select(at(1), at(3)),
+      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"))],
+    },
+  ]),
+
+  ...group("ranges with the anchor and head in different strands", [
+    {
+      name: "an anchor deeper than the head covers the bead that holds it",
+      expression: "x a/b y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+        ...chars("y"),
+      ],
+      start: select(at(1, inSlot(1, "numerator")), at(0)),
+      steps: [
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(1)),
+          range(1, 2, "rtl"),
+        ),
+        shiftRight(
+          select(at(1, inSlot(1, "numerator")), at(0, inSlot(1, "numerator"))),
+          range(0, 1, "rtl", inSlot(1, "numerator")),
+        ),
+      ],
+    },
+    {
+      name: "anchor and head deep inside different beads cover both beads",
+      expression: "a/b + √(cd)",
+      root: [
+        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+        ...chars("+"),
+        bead(radical, {}, { radicand: chars("cd") }),
+      ],
+      start: select(
+        at(1, inSlot(0, "denominator")),
+        at(0, inSlot(2, "radicand")),
+      ),
+      steps: [
+        shiftRight(
+          select(at(1, inSlot(0, "denominator")), at(1, inSlot(2, "radicand"))),
+          range(0, 3, "ltr"),
+        ),
+        shiftRight(
+          select(at(1, inSlot(0, "denominator")), at(2, inSlot(2, "radicand"))),
+          range(0, 3, "ltr"),
+        ),
+        shiftRight(
+          select(at(1, inSlot(0, "denominator")), at(3)),
+          range(0, 3, "ltr"),
+        ),
+      ],
+    },
+    {
+      name: "a head deeper than the anchor going back past it flips the direction",
+      expression: "x a/b y",
+      root: [
+        ...chars("x"),
+        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
+        ...chars("y"),
+      ],
+      start: select(at(3), at(1, inSlot(1, "denominator"))),
+      steps: [
+        shiftLeft(
+          select(at(3), at(0, inSlot(1, "denominator"))),
+          range(1, 3, "rtl"),
+        ),
+        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl")),
+      ],
     },
   ]),
 ];

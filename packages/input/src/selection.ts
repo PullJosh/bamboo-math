@@ -11,6 +11,7 @@ import {
 } from "./nav-tree.js";
 import {
   checkPosition,
+  samePath,
   strandAt,
   type PathStep,
   type Position,
@@ -62,22 +63,54 @@ export function moveSelection(
   const { root, selection } = state;
   checkPosition(root, selection.anchor);
   checkPosition(root, selection.head);
+  if (press.shift) {
+    // The head never goes into a bead off the anchor's path (ADR 0005).
+    const { anchor } = selection;
+    const canEnter: CanEnter = (path, index) =>
+      onPath(anchor.path, path, index);
+    const head = moveHead(root, selection.head, press.key, config, canEnter);
+    return { root, selection: { anchor, head } };
+  }
   const head = moveHead(root, selection.head, press.key, config);
   return { root, selection: { anchor: head, head } };
 }
 
-/** Where a key moves the head by the caret rules. */
+/** Whether a move may go into the bead at `index` in the strand at `path`. */
+type CanEnter = (path: readonly PathStep[], index: number) => boolean;
+
+const anyBead: CanEnter = () => true;
+
+/**
+ * Whether `steps` passes through the bead at `index` in the strand at `path`.
+ */
+function onPath(
+  steps: readonly PathStep[],
+  path: readonly PathStep[],
+  index: number,
+): boolean {
+  return (
+    steps.length > path.length &&
+    samePath(steps.slice(0, path.length), path) &&
+    steps[path.length].bead === index
+  );
+}
+
+/**
+ * Where a key moves the head by the caret rules, going only into beads that
+ * `canEnter` allows.
+ */
 function moveHead(
   root: Strand,
   head: Position,
   key: MoveKey,
   config: InputConfig,
+  canEnter: CanEnter = anyBead,
 ): Position {
   switch (key) {
     case "ArrowLeft":
-      return moveHorizontally(root, head, -1, config);
+      return moveHorizontally(root, head, -1, config, canEnter);
     case "ArrowRight":
-      return moveHorizontally(root, head, 1, config);
+      return moveHorizontally(root, head, 1, config, canEnter);
     case "ArrowUp":
       return moveVertically(root, head, -1, config);
     case "ArrowDown":
@@ -105,6 +138,7 @@ function moveHorizontally(
   from: Position,
   direction: 1 | -1,
   config: InputConfig,
+  canEnter: CanEnter,
 ): Position {
   const strand = strandAt(root, from.path);
   const index = direction === 1 ? from.gap : from.gap - 1;
@@ -112,7 +146,7 @@ function moveHorizontally(
   const next = strand[index];
   if (next) {
     const tree = navTree(beadType(next, config).layout, next.slots);
-    if (!isPresent(tree)) {
+    if (!isPresent(tree) || !canEnter(from.path, index)) {
       return { path: from.path, gap: from.gap + direction };
     }
     return enter(from.path, index, tree, direction, throughColumns(config));
