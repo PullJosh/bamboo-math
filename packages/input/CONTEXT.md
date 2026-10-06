@@ -74,8 +74,15 @@ The position of a selection that the user moves, where the caret is drawn.
 _Avoid_: Focus, active end
 
 **Range**:
-The part of one strand that a selection covers: the smallest run of gaps and beads in a single strand that contains both the anchor and the head, with a direction (left to right or right to left) from the anchor to the head. Every selection has exactly one range.
+What a selection covers: either a strand range or a slot range. Every selection has exactly one range.
 _Avoid_: Selection range, span
+
+**Strand range**:
+A range that is a run of gaps and beads in one strand: the smallest such run that contains both the anchor and the head. A bead the anchor or head is nested in is covered whole. Its direction is left to right or right to left, from the anchor to the head in reading order.
+
+**Slot range**:
+A range that is a block of slots within one bead, when the anchor and head are in different slots of that bead: the run of children, from the anchor's slot to the head's, in the deepest row, column, grid or slot array of the bead's layout that holds both. A row or column gives a run of its children and a grid a rectangle of its cells; a slot array is covered by whole items. A slot range that would cover every present slot of the bead is instead the strand range covering the bead. Its direction is given for each axis its row, column or grid has: left to right or right to left, top to bottom or bottom to top, from the anchor's slot to the head's.
+_Avoid_: Cell range, rectangle
 
 **Caret**:
 What the user sees at the head of a selection. A selection whose anchor and head are the same position is "just a caret".
