@@ -1,0 +1,30 @@
+export type * from "./node.js";
+export { isKind } from "./node.js";
+export * from "./build.js";
+export {
+  operatorDefinition,
+  type Context,
+  type VariableDeclaration,
+} from "./context.js";
+export {
+  builtinOperators,
+  type OperatorDefinition,
+  type OperatorRegistry,
+} from "./operators.js";
+export {
+  parseDecimal,
+  rationalFromBigInts,
+  rationalParts,
+  type IntegerLike,
+} from "./rational.js";
+export { equals, identical } from "./equality.js";
+export {
+  children,
+  freeSymbols,
+  mapNodes,
+  nodeAt,
+  replaceAt,
+  visit,
+  type PathStep,
+} from "./traverse.js";
+export { toDebugString } from "./print.js";

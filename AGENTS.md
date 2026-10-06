@@ -27,6 +27,10 @@ Uses the five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace package (`packages/*`, `apps/*`). See `docs/agents/domain.md`.
 
+### Math computation packages
+
+`structs`, `compute`, and `check` hold math computation. Structs are an experiment: designs may change, and agents must log their experiences with them. Read `docs/agents/math-packages.md` before working in any of them.
+
 ## Documentation content
 
 Agents must not edit the documentation content in `apps/docs`. It must be written by a human. If a change you make means the docs should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.

@@ -1,0 +1,272 @@
+/**
+ * Every struct is a node: plain, readonly, JSON-serializable data. A node is
+ * stored exactly as it was built (no canonicalization), except that a rational
+ * keeps its value in lowest terms and records how it was written in `style`.
+ */
+export type Node =
+  | Rational
+  | Approximate
+  | SymbolNode
+  | Constant
+  | Apply
+  | Relation
+  | System
+  | FiniteSet
+  | Interval
+  | SetBuilder
+  | Call
+  | Lambda
+  | Vector
+  | Matrix
+  | Tuple;
+
+export type NodeKind = Node["kind"];
+
+/** The node of a given kind. */
+export type NodeOf<K extends NodeKind> = Extract<Node, { kind: K }>;
+
+/** The style a node of a given kind can carry. */
+export type StyleOf<N extends Node> = N extends { style?: infer S } ? S : never;
+
+// Numbers
+
+/**
+ * An exact rational number in lowest terms. The sign is on the numerator and
+ * the denominator is always positive. Both are base-10 integer strings, so any
+ * size of integer survives JSON.
+ */
+export interface Rational {
+  readonly kind: "rational";
+  readonly numerator: string;
+  readonly denominator: string;
+  readonly style?: RationalStyle;
+}
+
+/** How a rational was written. Digit strings are kept exactly as written. */
+export type RationalStyle =
+  | { readonly notation: "integer" }
+  /** `digits` keeps trailing zeros and sign, e.g. "-0.50". */
+  | { readonly notation: "decimal"; readonly digits: string }
+  /** The numerator and denominator as written, e.g. 2/4 before reduction. */
+  | {
+      readonly notation: "fraction";
+      readonly numerator: string;
+      readonly denominator: string;
+    }
+  | {
+      readonly notation: "mixed";
+      readonly whole: string;
+      readonly numerator: string;
+      readonly denominator: string;
+    }
+  /** `digits` is the number before the percent sign, e.g. "12.5" for 12.5%. */
+  | { readonly notation: "percent"; readonly digits: string }
+  /** e.g. 1.20 × 10^3 is mantissa "1.20" and exponent "3". */
+  | {
+      readonly notation: "scientific";
+      readonly mantissa: string;
+      readonly exponent: string;
+    };
+
+/**
+ * An approximate real number, such as the result of evaluating π numerically.
+ * Never mixed silently with exact rationals.
+ */
+export interface Approximate {
+  readonly kind: "approximate";
+  /** A base-10 decimal string, e.g. "3.14159". */
+  readonly value: string;
+  /** How many digits of `value` are significant. */
+  readonly significantDigits: number;
+  readonly style?: ApproximateStyle;
+}
+
+export type ApproximateStyle = {
+  readonly notation: "decimal" | "scientific";
+};
+
+// Names
+
+/**
+ * A name with no fixed meaning. Whether a subscript is part of the name or an
+ * index into the symbol is decided by context, not here.
+ */
+export interface SymbolNode {
+  readonly kind: "symbol";
+  /** Any Unicode string: "x", "θ", "speed", "🍎". */
+  readonly name: string;
+  readonly subscript?: Node;
+}
+
+/** A name with a fixed meaning that no context can rebind. */
+export interface Constant {
+  readonly kind: "constant";
+  readonly name: ConstantName;
+}
+
+export type ConstantName =
+  // Numbers
+  | "pi"
+  | "e"
+  | "i"
+  | "infinity"
+  // Sets
+  | "reals"
+  | "complexes"
+  | "rationals"
+  | "integers"
+  | "naturals"
+  // Functions
+  | "sin"
+  | "cos"
+  | "tan"
+  | "sec"
+  | "csc"
+  | "cot"
+  | "arcsin"
+  | "arccos"
+  | "arctan"
+  | "ln"
+  | "log"
+  | "exp";
+
+// Operations
+
+/**
+ * An operator applied to arguments. The operator is looked up by id in an
+ * operator registry (see `operators.ts`), so new operators need no new kind.
+ */
+export interface Apply {
+  readonly kind: "apply";
+  readonly operator: string;
+  readonly args: readonly Node[];
+  readonly style?: ApplyStyle;
+}
+
+export interface ApplyStyle {
+  /** Written inside explicit parentheses. */
+  readonly grouped?: boolean;
+  /** For `multiply`: how the multiplication was written. */
+  readonly multiplication?: "implicit" | "times" | "dot" | "cross";
+  /** For `divide`: how the division was written. */
+  readonly division?: "fraction" | "slash" | "obelus";
+}
+
+// Relations
+
+export type RelationOperator = "eq" | "ne" | "lt" | "le" | "gt" | "ge";
+
+/**
+ * A chain of relations, such as `1 < x ≤ 3`. There is one more operand than
+ * operator. A plain equation is a chain of length one.
+ */
+export interface Relation {
+  readonly kind: "relation";
+  readonly operators: readonly RelationOperator[];
+  readonly operands: readonly Node[];
+}
+
+/** Relations that all hold at once. */
+export interface System {
+  readonly kind: "system";
+  readonly relations: readonly Relation[];
+}
+
+// Sets
+
+/** A set listing its elements. With no elements it is the empty set. */
+export interface FiniteSet {
+  readonly kind: "finiteSet";
+  readonly elements: readonly Node[];
+  readonly style?: FiniteSetStyle;
+}
+
+export type FiniteSetStyle = {
+  /** For the empty set: written `{}` or `∅`. */
+  readonly notation: "braces" | "emptySymbol";
+};
+
+export interface Interval {
+  readonly kind: "interval";
+  readonly lower: Node;
+  readonly upper: Node;
+  readonly lowerClosed: boolean;
+  readonly upperClosed: boolean;
+  readonly style?: IntervalStyle;
+}
+
+export type IntervalStyle = {
+  /** How an open end was written: `(a, b)` or `]a, b[`. */
+  readonly openEnd: "parenthesis" | "reversedBracket";
+};
+
+/**
+ * `{ element | bindings, conditions }`, e.g. `{ 2k | k ∈ ℤ }` or
+ * `{ x | x > 0 }`. Binds the variables in `bindings`.
+ */
+export interface SetBuilder {
+  readonly kind: "setBuilder";
+  readonly element: Node;
+  readonly bindings: readonly Binding[];
+  readonly conditions: readonly Node[];
+}
+
+export interface Binding {
+  readonly variable: SymbolNode;
+  /** The set the variable ranges over, if given. */
+  readonly domain?: Node;
+}
+
+// Functions
+
+/** A function applied to arguments, e.g. `f(x, y)` or `sin(x)`. */
+export interface Call {
+  readonly kind: "call";
+  readonly function: Node;
+  readonly args: readonly Node[];
+}
+
+/** An anonymous function `(x, y) ↦ body`. Binds its parameters. */
+export interface Lambda {
+  readonly kind: "lambda";
+  readonly params: readonly SymbolNode[];
+  readonly body: Node;
+}
+
+// Collections
+
+export interface Vector {
+  readonly kind: "vector";
+  readonly entries: readonly Node[];
+  readonly style?: VectorStyle;
+}
+
+export interface VectorStyle {
+  readonly orientation?: "row" | "column";
+  readonly brackets?: "square" | "round" | "angle";
+}
+
+/** Rows of entries. Every row has the same length. */
+export interface Matrix {
+  readonly kind: "matrix";
+  readonly rows: readonly (readonly Node[])[];
+  readonly style?: MatrixStyle;
+}
+
+export type MatrixStyle = {
+  readonly brackets: "square" | "round";
+};
+
+/** An ordered list of values, such as a point `(1, 2)`. */
+export interface Tuple {
+  readonly kind: "tuple";
+  readonly elements: readonly Node[];
+}
+
+/** Whether a node is of the given kind. */
+export function isKind<K extends NodeKind>(
+  node: Node,
+  kind: K,
+): node is NodeOf<K> {
+  return node.kind === kind;
+}

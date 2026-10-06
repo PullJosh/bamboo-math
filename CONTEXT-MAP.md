@@ -3,3 +3,4 @@
 ## Contexts
 
 - [Input](./packages/input/CONTEXT.md): customizable math inputs for the browser
+- [Structs](./packages/structs/CONTEXT.md): shared data types for math expressions, relations, sets, and objects
