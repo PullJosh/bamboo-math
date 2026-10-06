@@ -6,6 +6,9 @@ import { formatStep } from "./render.js";
 
 export type Mark = "good" | "bad";
 
+/** Where a scenario stands in the review: its mark, or not marked yet. */
+export type Status = Mark | "unreviewed";
+
 export interface Saved {
   mode: "review" | "play";
   scenarioId: string | null;
@@ -18,7 +21,10 @@ export interface Saved {
     absent: boolean;
     labels: boolean;
     anchor: boolean;
+    readout: boolean;
   };
+  /** Which scenarios the list shows. No statuses means every status. */
+  filter: { statuses: Status[]; comments: boolean };
   marks: Record<string, Mark>;
   /** Scenario id → step index → comment. */
   comments: Record<string, Record<number, string>>;
@@ -31,12 +37,20 @@ const defaults: Saved = {
   scenarioId: null,
   example: 0,
   playOptions: { leftRightThroughColumns: false, upDownToEdges: false },
-  debug: { beads: true, slots: true, absent: true, labels: true, anchor: true },
+  debug: {
+    beads: true,
+    slots: true,
+    absent: true,
+    labels: true,
+    anchor: true,
+    readout: true,
+  },
+  filter: { statuses: [], comments: false },
   marks: {},
   comments: {},
 };
 
-export function load(): Saved {
+function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -46,6 +60,7 @@ export function load(): Saved {
         ...parsed,
         debug: { ...defaults.debug, ...parsed.debug },
         playOptions: { ...defaults.playOptions, ...parsed.playOptions },
+        filter: { ...defaults.filter, ...parsed.filter },
       };
     }
   } catch {
@@ -54,12 +69,23 @@ export function load(): Saved {
   return structuredClone(defaults);
 }
 
-export function save(saved: Saved): void {
+function save(saved: Saved): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
     // Nothing to do; the page still works without persistence.
   }
+}
+
+export const saved: Saved = $state(load());
+
+// Saving reads every field, so any change saves again.
+$effect.root(() => {
+  $effect(() => save(saved));
+});
+
+export function statusOf(saved: Saved, id: string): Status {
+  return saved.marks[id] ?? "unreviewed";
 }
 
 export function commentsOf(saved: Saved, id: string): [number, string][] {
@@ -77,15 +103,15 @@ export function commentCount(saved: Saved): number {
 }
 
 const keyNames: Record<string, string> = {
-  ArrowLeft: "Left (←)",
-  ArrowRight: "Right (→)",
-  ArrowUp: "Up (↑)",
-  ArrowDown: "Down (↓)",
+  ArrowLeft: "Left",
+  ArrowRight: "Right",
+  ArrowUp: "Up",
+  ArrowDown: "Down",
   Home: "Home",
   End: "End",
 };
 
-/** A key press written out, as in "Shift+Left (←)". */
+/** A key press written out, as in "Shift+Left". */
 export function keyName(key: string, shift = false): string {
   return `${shift ? "Shift+" : ""}${keyNames[key] ?? key}`;
 }

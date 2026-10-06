@@ -1,0 +1,119 @@
+import {
+  moveSelection,
+  type KeyPress,
+  type Selection,
+} from "@math-libraries/input";
+import {
+  beadTypes,
+  scenarios,
+  type Scenario,
+} from "@math-libraries/input/fixtures";
+import { tick } from "svelte";
+import { commentsOf, saved, statusOf, type Mark } from "./store.svelte.js";
+
+// The scenario being reviewed, how following it is going, and moving
+// between scenarios.
+
+export function currentScenario(): Scenario {
+  return scenarios.find((s) => s.id === saved.scenarioId) ?? scenarios[0];
+}
+
+export function currentIndex(): number {
+  return scenarios.indexOf(currentScenario());
+}
+
+/** Following the current scenario: the selection and how each press went. */
+class Run {
+  selection: Selection = $state.raw(currentScenario().start);
+  /** The index of the next step to press. */
+  step = $state(0);
+  /** For each step pressed, the selection it actually led to. */
+  actual: Selection[] = $state.raw([]);
+  /** Why the last key press was ignored, if it was. */
+  hint = $state("");
+
+  reset(): void {
+    this.selection = currentScenario().start;
+    this.step = 0;
+    this.actual = [];
+    this.hint = "";
+  }
+
+  press(keyPress: KeyPress): void {
+    const scenario = currentScenario();
+    this.selection = moveSelection(
+      { root: scenario.root, selection: this.selection },
+      keyPress,
+      { beadTypes, options: scenario.options },
+    ).selection;
+    this.actual = [...this.actual, this.selection];
+    this.step++;
+    this.hint = "";
+  }
+}
+
+export const run = new Run();
+
+export function goTo(index: number): void {
+  const n = scenarios.length;
+  saved.scenarioId = scenarios[((index % n) + n) % n].id;
+  run.reset();
+}
+
+/** Whether the scenario list's filters let a scenario through. */
+export function matchesFilter(scenario: Scenario): boolean {
+  const { statuses, comments } = saved.filter;
+  return (
+    (statuses.length === 0 ||
+      statuses.includes(statusOf(saved, scenario.id))) &&
+    (!comments || commentsOf(saved, scenario.id).length > 0)
+  );
+}
+
+/**
+ * The index of the nearest scenario in direction `dir` from the current one
+ * that passes `test`, wrapping around, or null if no other one does.
+ */
+function nearest(dir: 1 | -1, test: (s: Scenario) => boolean): number | null {
+  const n = scenarios.length;
+  const start = currentIndex();
+  for (let i = 1; i < n; i++) {
+    const index = (((start + dir * i) % n) + n) % n;
+    if (test(scenarios[index])) return index;
+  }
+  return null;
+}
+
+/** Moves to the previous or next scenario the list shows. */
+export function step(dir: 1 | -1): void {
+  const index = nearest(dir, matchesFilter);
+  if (index !== null) goTo(index);
+}
+
+export async function mark(value: Mark): Promise<void> {
+  const scenario = currentScenario();
+  if (saved.marks[scenario.id] === value) {
+    delete saved.marks[scenario.id];
+    return;
+  }
+  saved.marks[scenario.id] = value;
+  if (value === "good") {
+    // On to the next one still to review, or else the next one listed.
+    const next =
+      nearest(1, (s) => matchesFilter(s) && !saved.marks[s.id]) ??
+      nearest(1, matchesFilter);
+    if (next !== null) goTo(next);
+    return;
+  }
+  // Say why: focus the comment box of the step in question.
+  const step = Math.min(run.step, scenario.steps.length - 1);
+  await tick();
+  document
+    .querySelector<HTMLTextAreaElement>(`textarea[data-step="${step}"]`)
+    ?.focus();
+}
+
+export function setComment(id: string, step: number, text: string): void {
+  (saved.comments[id] ??= {})[step] = text;
+  if (text === "") delete saved.comments[id][step];
+}
