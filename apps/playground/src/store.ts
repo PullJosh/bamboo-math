@@ -1,6 +1,6 @@
 import type { InputOptions } from "@math-libraries/input";
-import type { CaretScenario } from "@math-libraries/input/fixtures";
-import { formatCaret } from "./render.js";
+import type { Scenario } from "@math-libraries/input/fixtures";
+import { formatSelection } from "./render.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
 
@@ -84,20 +84,20 @@ export function keyName(key: string): string {
 }
 
 /** A markdown report of the marks and comments, for pasting to an agent. */
-export function exportReport(saved: Saved, scenarios: CaretScenario[]): string {
+export function exportReport(saved: Saved, scenarios: Scenario[]): string {
   const bad = scenarios.filter((s) => saved.marks[s.id] === "bad");
   const commented = scenarios.filter(
     (s) => saved.marks[s.id] !== "bad" && commentsOf(saved, s.id).length > 0,
   );
   const good = scenarios.filter((s) => saved.marks[s.id] === "good").length;
   const lines = [
-    "# Caret navigation review",
+    "# Caret and selection review",
     "",
     `Reviewed ${good + bad.length} of ${scenarios.length} scenarios by hand in the playground: ${good} feel right, ${bad.length} feel wrong.`,
     "",
-    "Scenarios are defined in `packages/input/src/fixtures/caret-scenarios.ts` and run as tests by `packages/input/src/caret.test.ts`. Carets below are written with that file's helpers. Each step is a key press and the caret the scenario expects after it.",
+    "Scenarios are defined in `packages/input/src/fixtures/scenarios.ts` and run as tests by `packages/input/src/selection.test.ts`. Selections below are written with that file's helpers. Each step is a key press and the selection the scenario expects after it.",
   ];
-  const section = (title: string, list: CaretScenario[], allSteps: boolean) => {
+  const section = (title: string, list: Scenario[], allSteps: boolean) => {
     if (list.length === 0) return;
     lines.push("", `## ${title}`);
     for (const s of list) {
@@ -111,12 +111,12 @@ export function exportReport(saved: Saved, scenarios: CaretScenario[]): string {
         `- Expression: \`${s.expression}\``,
       );
       if (s.options) lines.push(`- Options: \`${JSON.stringify(s.options)}\``);
-      lines.push(`- Start: \`${formatCaret(s.start)}\``);
+      lines.push(`- Start: \`${formatSelection(s.start)}\``);
       s.steps.forEach((step, i) => {
         const comment = comments.get(i);
         if (!allSteps && !comment) return;
         lines.push(
-          `- Step ${i + 1}: ${keyName(step.key)} → \`${formatCaret(step.expected)}\``,
+          `- Step ${i + 1}: ${keyName(step.key)} → \`${formatSelection(step.expected)}\``,
         );
         if (comment)
           lines.push(`  - Comment: ${comment.replace(/\n/g, "\n    ")}`);

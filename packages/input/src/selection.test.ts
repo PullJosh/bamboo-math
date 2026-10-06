@@ -1,22 +1,26 @@
 import { describe, expect, test } from "vitest";
 import { bead } from "./bead-type.js";
-import { moveCaret, type Caret } from "./caret.js";
+import { moveSelection, type Selection } from "./selection.js";
 import {
+  at,
   beadTypes,
-  caretScenarios,
+  caret,
   chars,
   fraction,
+  inSlot,
+  scenarios,
+  select,
   subsup,
-  type CaretScenario,
+  type Scenario,
 } from "./fixtures/index.js";
 
 interface ScenarioTree {
-  scenarios: CaretScenario[];
+  scenarios: Scenario[];
   groups: Map<string, ScenarioTree>;
 }
 
 /** Nests the scenarios by their groups, keeping their order. */
-function nest(scenarios: CaretScenario[]): ScenarioTree {
+function nest(scenarios: Scenario[]): ScenarioTree {
   const tree: ScenarioTree = { scenarios: [], groups: new Map() };
   for (const scenario of scenarios) {
     let node = tree;
@@ -36,20 +40,25 @@ function run(tree: ScenarioTree): void {
   for (const scenario of tree.scenarios) {
     test(scenario.name, () => {
       const config = { beadTypes, options: scenario.options };
-      let caret: Caret = scenario.start;
-      for (const [i, { key, expected }] of scenario.steps.entries()) {
-        caret = moveCaret({ root: scenario.root, caret }, key, config).caret;
-        expect(caret, `step ${i + 1}, ${key}`).toEqual(expected);
+      let selection: Selection = scenario.start;
+      for (const [i, { key, shift, expected }] of scenario.steps.entries()) {
+        selection = moveSelection(
+          { root: scenario.root, selection },
+          { key, shift },
+          config,
+        ).selection;
+        const press = `${shift ? "Shift+" : ""}${key}`;
+        expect(selection, `step ${i + 1}, ${press}`).toEqual(expected);
       }
     });
   }
 }
 
-describe("moveCaret", () => {
-  run(nest(caretScenarios));
+describe("moveSelection", () => {
+  run(nest(scenarios));
 
   test("scenarios have unique ids", () => {
-    const ids = caretScenarios.map((s) => s.id);
+    const ids = scenarios.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -58,14 +67,14 @@ describe("moveCaret", () => {
       bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
     ];
     const copy = JSON.parse(JSON.stringify(root));
-    const result = moveCaret(
-      { root, caret: { path: [{ bead: 0, slot: "numerator" }], gap: 0 } },
-      "ArrowDown",
+    const result = moveSelection(
+      { root, selection: caret(0, inSlot(0, "numerator")) },
+      { key: "ArrowDown" },
       { beadTypes },
     );
     expect(result).toEqual({
       root: copy,
-      caret: { path: [{ bead: 0, slot: "denominator" }], gap: 0 },
+      selection: caret(0, inSlot(0, "denominator")),
     });
     expect(root).toEqual(copy);
   });
@@ -84,28 +93,44 @@ describe("moveCaret", () => {
       ),
       ...chars("y"),
     ];
-    const sup = [
-      { bead: 1, slot: "denominator" },
-      { bead: 2, slot: "sup" },
-    ];
     const copy = JSON.parse(JSON.stringify(root));
-    const result = moveCaret({ root, caret: { path: sup, gap: 2 } }, "End", {
-      beadTypes,
-    });
-    expect(result).toEqual({ root: copy, caret: { path: [], gap: 3 } });
+    const result = moveSelection(
+      {
+        root,
+        selection: caret(2, inSlot(1, "denominator"), inSlot(2, "sup")),
+      },
+      { key: "End" },
+      { beadTypes },
+    );
+    expect(result).toEqual({ root: copy, selection: caret(3) });
     expect(root).toEqual(copy);
   });
 
   test("returns the contents unchanged", () => {
     const root = [...chars("x"), bead(subsup, {}), ...chars("y")];
     const copy = JSON.parse(JSON.stringify(root));
-    const result = moveCaret(
-      { root, caret: { path: [], gap: 0 } },
-      "ArrowRight",
+    const result = moveSelection(
+      { root, selection: caret(0) },
+      { key: "ArrowRight" },
       { beadTypes },
     );
-    expect(result).toEqual({ root: copy, caret: { path: [], gap: 1 } });
+    expect(result).toEqual({ root: copy, selection: caret(1) });
     expect(root).toEqual(copy);
+  });
+
+  test("throws on a selection that doesn't point into the contents", () => {
+    const root = chars("xy");
+    const press = { key: "ArrowRight" } as const;
+    for (const selection of [
+      select(at(3), at(0)),
+      select(at(0), at(-1)),
+      select(at(0), at(0, inSlot(0, "numerator"))),
+      select(at(0, inSlot(5, "numerator")), at(0)),
+    ]) {
+      expect(() =>
+        moveSelection({ root, selection }, press, { beadTypes }),
+      ).toThrow();
+    }
   });
 
   test("throws on a bead whose type isn't among the given bead types", () => {
@@ -114,14 +139,18 @@ describe("moveCaret", () => {
       { type: "mystery", properties: {}, slots: {} },
     ];
     expect(() =>
-      moveCaret({ root, caret: { path: [], gap: 1 } }, "ArrowRight", {
-        beadTypes,
-      }),
+      moveSelection(
+        { root, selection: caret(1) },
+        { key: "ArrowRight" },
+        { beadTypes },
+      ),
     ).toThrow(/"mystery"/);
     expect(() =>
-      moveCaret({ root, caret: { path: [], gap: 1 } }, "ArrowLeft", {
-        beadTypes: [subsup],
-      }),
+      moveSelection(
+        { root, selection: caret(1) },
+        { key: "ArrowLeft" },
+        { beadTypes: [subsup] },
+      ),
     ).toThrow(/"char"/);
   });
 });

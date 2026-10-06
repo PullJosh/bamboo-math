@@ -1,5 +1,7 @@
 import { bead } from "../bead-type.js";
-import type { Caret, CaretKey, CaretStep, InputOptions } from "../caret.js";
+import type { InputOptions } from "../config.js";
+import type { PathStep, Position } from "../position.js";
+import type { MoveKey, Selection } from "../selection.js";
 import type { Strand } from "../strand.js";
 import {
   accent,
@@ -16,18 +18,20 @@ import {
   tuple,
 } from "./bead-types.js";
 
-/** A key press and where the caret should end up. */
-export interface CaretScenarioStep {
-  key: CaretKey;
-  expected: Caret;
+/** A key press and the selection it should lead to. */
+export interface ScenarioStep {
+  key: MoveKey;
+  /** Whether Shift is held. */
+  shift?: boolean;
+  expected: Selection;
 }
 
 /**
- * A caret movement to check: contents, a starting caret, and a chain of key
- * presses, each with the caret it should lead to. Run as a test, and in the
- * playground as a demo to follow by hand.
+ * A movement to check: contents, a starting selection, and a chain of key
+ * presses, each with the selection it should lead to. Run as a test, and in
+ * the playground as a demo to follow by hand.
  */
-export interface CaretScenario {
+export interface Scenario {
   /** Unique: the groups and name joined. */
   id: string;
   /** The enclosing groups, outermost first. */
@@ -37,17 +41,27 @@ export interface CaretScenario {
   expression: string;
   root: Strand;
   options?: InputOptions;
-  start: Caret;
-  steps: CaretScenarioStep[];
+  start: Selection;
+  steps: ScenarioStep[];
 }
 
-/** A caret at `gap` in the strand at the end of `path`. */
-export function caret(gap: number, ...path: CaretStep[]): Caret {
+/** The position at `gap` in the strand at the end of `path`. */
+export function at(gap: number, ...path: PathStep[]): Position {
   return { path, gap };
 }
 
+/** A collapsed selection, just a caret, at `gap` in the strand at `path`. */
+export function caret(gap: number, ...path: PathStep[]): Selection {
+  return select(at(gap, ...path), at(gap, ...path));
+}
+
+/** A selection from `anchor` to `head`. */
+export function select(anchor: Position, head: Position): Selection {
+  return { anchor, head };
+}
+
 /** A step into a slot of the bead at index `bead`. */
-export function inSlot(bead: number, slot: string): CaretStep {
+export function inSlot(bead: number, slot: string): PathStep {
   return { bead, slot };
 }
 
@@ -57,7 +71,7 @@ export function inItem(
   array: string,
   item: number,
   slot: string,
-): CaretStep {
+): PathStep {
   return { bead, array, item, slot };
 }
 
@@ -68,13 +82,13 @@ export function inCell(
   row: number,
   col: number,
   slot: string,
-): CaretStep {
+): PathStep {
   return { bead, array, row, col, slot };
 }
 
 const step =
-  (key: CaretKey) =>
-  (expected: Caret): CaretScenarioStep => ({ key, expected });
+  (key: MoveKey) =>
+  (expected: Selection): ScenarioStep => ({ key, expected });
 const left = step("ArrowLeft");
 const right = step("ArrowRight");
 const up = step("ArrowUp");
@@ -82,7 +96,7 @@ const down = step("ArrowDown");
 const home = step("Home");
 const end = step("End");
 
-type Draft = Omit<CaretScenario, "id" | "groups"> & { groups?: string[] };
+type Draft = Omit<Scenario, "id" | "groups"> & { groups?: string[] };
 
 function group(name: string, drafts: Draft[]): Draft[] {
   return drafts.map((d) => ({ ...d, groups: [name, ...(d.groups ?? [])] }));
@@ -1904,10 +1918,8 @@ const drafts: Draft[] = [
   ]),
 ];
 
-export const caretScenarios: CaretScenario[] = drafts.map(
-  ({ groups = [], ...d }) => ({
-    ...d,
-    groups,
-    id: [...groups, d.name].join(" › "),
-  }),
-);
+export const scenarios: Scenario[] = drafts.map(({ groups = [], ...d }) => ({
+  ...d,
+  groups,
+  id: [...groups, d.name].join(" › "),
+}));

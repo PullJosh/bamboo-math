@@ -1,9 +1,10 @@
 import type {
   Bead,
   BeadType,
-  Caret,
-  CaretStep,
   LayoutNode,
+  PathStep,
+  Position,
+  Selection,
   SlotArrayItem,
   Strand,
 } from "@math-libraries/input";
@@ -17,35 +18,36 @@ type SlotAddress =
   | { array: string; row: number; col: number; slot: string };
 
 interface Context {
-  caret: Caret;
+  selection: Selection;
   beadTypes: readonly BeadType[];
 }
 
-/** Draws contents with the caret in place. */
+/** Draws contents with the selection in place: the caret at its head. */
 export function renderInput(
   root: Strand,
-  caret: Caret,
+  selection: Selection,
   beadTypes: readonly BeadType[],
 ): HTMLElement {
   const el = h("span", "math");
-  el.append(renderStrand(root, [], { caret, beadTypes }));
+  el.append(renderStrand(root, [], { selection, beadTypes }));
   return el;
 }
 
 function renderStrand(
   strand: Strand,
-  path: CaretStep[],
+  path: PathStep[],
   ctx: Context,
 ): HTMLElement {
   const el = h("span", "strand");
-  const hasCaret = samePath(path, ctx.caret.path);
+  const { head } = ctx.selection;
+  const hasCaret = samePath(path, head.path);
   if (hasCaret) el.classList.add("caret-strand");
   if (strand.length === 0) el.classList.add("empty");
   strand.forEach((bead, i) => {
-    if (hasCaret && ctx.caret.gap === i) el.append(caretEl());
+    if (hasCaret && head.gap === i) el.append(caretEl());
     el.append(renderBead(bead, i, path, ctx));
   });
-  if (hasCaret && ctx.caret.gap >= strand.length) el.append(caretEl());
+  if (hasCaret && head.gap >= strand.length) el.append(caretEl());
   return el;
 }
 
@@ -56,7 +58,7 @@ function caretEl(): HTMLElement {
 function renderBead(
   bead: Bead,
   index: number,
-  path: CaretStep[],
+  path: PathStep[],
   ctx: Context,
 ): HTMLElement {
   const el = h("span", `bead bead-${bead.type}`);
@@ -314,23 +316,36 @@ function slotLabel(address: SlotAddress): string {
   return address.slot;
 }
 
-/** Writes a caret the way the fixtures' helpers build it. */
-export function formatCaret(caret: Caret): string {
-  const steps = caret.path.map((s) =>
+/** Writes a selection the way the fixtures' helpers build it. */
+export function formatSelection(selection: Selection): string {
+  const { anchor, head } = selection;
+  if (samePosition(anchor, head)) {
+    return `caret(${formatArgs(head)})`;
+  }
+  return `select(at(${formatArgs(anchor)}), at(${formatArgs(head)}))`;
+}
+
+/** A position's gap and path steps, as the fixtures' helpers take them. */
+function formatArgs(position: Position): string {
+  const steps = position.path.map((s) =>
     "row" in s
       ? `inCell(${s.bead}, "${s.array}", ${s.row}, ${s.col}, "${s.slot}")`
       : "item" in s
         ? `inItem(${s.bead}, "${s.array}", ${s.item}, "${s.slot}")`
         : `inSlot(${s.bead}, "${s.slot}")`,
   );
-  return `caret(${[caret.gap, ...steps].join(", ")})`;
+  return [position.gap, ...steps].join(", ");
 }
 
-export function sameCaret(a: Caret, b: Caret): boolean {
+export function sameSelection(a: Selection, b: Selection): boolean {
+  return samePosition(a.anchor, b.anchor) && samePosition(a.head, b.head);
+}
+
+function samePosition(a: Position, b: Position): boolean {
   return a.gap === b.gap && samePath(a.path, b.path);
 }
 
-function samePath(a: readonly CaretStep[], b: readonly CaretStep[]): boolean {
+function samePath(a: readonly PathStep[], b: readonly PathStep[]): boolean {
   return (
     a.length === b.length &&
     a.every((step, i) => {

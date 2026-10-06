@@ -6,15 +6,15 @@ export {
   type BeadType,
   type PropertiesSchema,
 } from "./bead-type.js";
+export { type InputConfig, type InputOptions } from "./config.js";
+export { type PathStep, type Position } from "./position.js";
 export {
-  moveCaret,
-  type Caret,
-  type CaretKey,
-  type CaretStep,
-  type InputConfig,
-  type InputOptions,
+  moveSelection,
   type InputState,
-} from "./caret.js";
+  type KeyPress,
+  type MoveKey,
+  type Selection,
+} from "./selection.js";
 export {
   col,
   colArray,

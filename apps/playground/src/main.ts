@@ -1,16 +1,16 @@
 import {
-  moveCaret,
-  type Caret,
-  type CaretKey,
+  moveSelection,
   type InputOptions,
+  type MoveKey,
+  type Selection,
 } from "@math-libraries/input";
 import {
   beadTypes,
-  caretScenarios,
+  scenarios,
   examples,
-  type CaretScenario,
+  type Scenario,
 } from "@math-libraries/input/fixtures";
-import { formatCaret, renderInput, sameCaret } from "./render.js";
+import { formatSelection, renderInput, sameSelection } from "./render.js";
 import {
   commentCount,
   commentsOf,
@@ -22,7 +22,7 @@ import {
 } from "./store.js";
 import "./style.css";
 
-const caretKeys = new Set<string>([
+const moveKeys = new Set<string>([
   "ArrowLeft",
   "ArrowRight",
   "ArrowUp",
@@ -45,17 +45,22 @@ const sidebar = document.querySelector<HTMLElement>("#sidebar")!;
 const main = document.querySelector<HTMLElement>("#main")!;
 const exportPanel = document.querySelector<HTMLElement>("#export")!;
 
-/** The scenario being followed: where the caret is and how each press went. */
+/** The scenario being followed: the selection and how each press went. */
 interface Run {
-  caret: Caret;
+  selection: Selection;
   /** The index of the next step to press. */
   step: number;
-  /** For each step pressed, the caret it actually led to. */
-  actual: Caret[];
+  /** For each step pressed, the selection it actually led to. */
+  actual: Selection[];
+}
+
+/** A caret at the start of the input. */
+function collapsedAtStart(): Selection {
+  return { anchor: { path: [], gap: 0 }, head: { path: [], gap: 0 } };
 }
 
 let run: Run;
-let playCaret: Caret = { path: [], gap: 0 };
+let playSelection: Selection = collapsedAtStart();
 let hint = "";
 
 function persist(): void {
@@ -66,24 +71,22 @@ function persist(): void {
 
 // --- Scenarios -------------------------------------------------------------
 
-function currentScenario(): CaretScenario {
-  return (
-    caretScenarios.find((s) => s.id === saved.scenarioId) ?? caretScenarios[0]
-  );
+function currentScenario(): Scenario {
+  return scenarios.find((s) => s.id === saved.scenarioId) ?? scenarios[0];
 }
 
 function currentIndex(): number {
-  return caretScenarios.indexOf(currentScenario());
+  return scenarios.indexOf(currentScenario());
 }
 
 function resetRun(): void {
-  run = { caret: currentScenario().start, step: 0, actual: [] };
+  run = { selection: currentScenario().start, step: 0, actual: [] };
   hint = "";
 }
 
 function goTo(index: number): void {
-  const n = caretScenarios.length;
-  saved.scenarioId = caretScenarios[((index % n) + n) % n].id;
+  const n = scenarios.length;
+  saved.scenarioId = scenarios[((index % n) + n) % n].id;
   persist();
   resetRun();
   render();
@@ -92,21 +95,22 @@ function goTo(index: number): void {
 /** The next scenario after the current one with no mark, wrapping around. */
 function nextUnreviewed(): number | null {
   const start = currentIndex();
-  for (let i = 1; i <= caretScenarios.length; i++) {
-    const index = (start + i) % caretScenarios.length;
-    if (!saved.marks[caretScenarios[index].id]) return index;
+  for (let i = 1; i <= scenarios.length; i++) {
+    const index = (start + i) % scenarios.length;
+    if (!saved.marks[scenarios[index].id]) return index;
   }
   return null;
 }
 
-function press(key: CaretKey): void {
+function press(key: MoveKey): void {
   const scenario = currentScenario();
-  const { caret } = moveCaret({ root: scenario.root, caret: run.caret }, key, {
-    beadTypes,
-    options: scenario.options,
-  });
-  run.caret = caret;
-  run.actual.push(caret);
+  const { selection } = moveSelection(
+    { root: scenario.root, selection: run.selection },
+    { key },
+    { beadTypes, options: scenario.options },
+  );
+  run.selection = selection;
+  run.actual.push(selection);
   run.step++;
   hint = "";
 }
@@ -159,11 +163,9 @@ function render(): void {
 }
 
 function renderProgress(): void {
-  const total = caretScenarios.length;
-  const good = caretScenarios.filter(
-    (s) => saved.marks[s.id] === "good",
-  ).length;
-  const bad = caretScenarios.filter((s) => saved.marks[s.id] === "bad").length;
+  const total = scenarios.length;
+  const good = scenarios.filter((s) => saved.marks[s.id] === "good").length;
+  const bad = scenarios.filter((s) => saved.marks[s.id] === "bad").length;
   const comments = commentCount(saved);
   document.querySelector<HTMLElement>(".bar-good")!.style.width =
     `${(100 * good) / total}%`;
@@ -174,12 +176,12 @@ function renderProgress(): void {
     `${comments} comment${comments === 1 ? "" : "s"}`;
 }
 
-function stage(root: CaretScenario["root"], caret: Caret): HTMLElement {
+function stage(root: Scenario["root"], selection: Selection): HTMLElement {
   const el = div("stage");
   for (const [flag, on] of Object.entries(saved.debug)) {
     el.classList.toggle(`show-${flag}`, on);
   }
-  el.append(renderInput(root, caret, beadTypes));
+  el.append(renderInput(root, selection, beadTypes));
   return el;
 }
 
@@ -187,7 +189,7 @@ function renderScenarioList(): void {
   sidebar.replaceChildren();
   const current = currentScenario();
   let lastGroup = "";
-  for (const [index, scenario] of caretScenarios.entries()) {
+  for (const [index, scenario] of scenarios.entries()) {
     const group = scenario.groups.join(" › ");
     if (group !== lastGroup) {
       sidebar.append(div("group", group));
@@ -224,12 +226,12 @@ function renderScenario(): void {
   );
   const meta = div("meta");
   meta.append(
-    span("count", `Scenario ${currentIndex() + 1} of ${caretScenarios.length}`),
+    span("count", `Scenario ${currentIndex() + 1} of ${scenarios.length}`),
     span("expression", scenario.expression),
   );
   main.append(meta, optionsPanel(scenario.options ?? {}));
-  main.append(stage(scenario.root, run.caret));
-  main.append(div("readout", formatCaret(run.caret)));
+  main.append(stage(scenario.root, run.selection));
+  main.append(div("readout", formatSelection(run.selection)));
 
   const status = div("status" + (hint ? " wrong" : done ? " done" : ""));
   status.textContent = hint
@@ -268,7 +270,7 @@ function renderScenario(): void {
   main.append(controls);
 
   const list = el("ol", "steps");
-  li(list, "start", "", "Start", formatCaret(scenario.start));
+  li(list, "start", "", "Start", formatSelection(scenario.start));
   scenario.steps.forEach((step, i) => {
     const state =
       i < run.step ? "done" : i === run.step ? "current" : "pending";
@@ -277,12 +279,15 @@ function renderScenario(): void {
       `step ${state}`,
       keyGlyphs[step.key],
       keyName(step.key),
-      `expects ${formatCaret(step.expected)}`,
+      `expects ${formatSelection(step.expected)}`,
     );
     const actual = run.actual[i];
-    if (actual && !sameCaret(actual, step.expected)) {
+    if (actual && !sameSelection(actual, step.expected)) {
       item.append(
-        div("mismatch", `Differs from the test: got ${formatCaret(actual)}`),
+        div(
+          "mismatch",
+          `Differs from the test: got ${formatSelection(actual)}`,
+        ),
       );
     }
     const box = document.createElement("textarea");
@@ -301,7 +306,7 @@ function renderScenario(): void {
   main.append(list);
 }
 
-function updateCommentIcon(scenario: CaretScenario): void {
+function updateCommentIcon(scenario: Scenario): void {
   const item = sidebar.querySelector(".current");
   if (!item) return;
   const has = commentsOf(saved, scenario.id).length > 0;
@@ -342,7 +347,7 @@ function renderExampleList(): void {
         "item" + (index === saved.example ? " current" : ""),
         () => {
           saved.example = index;
-          playCaret = { path: [], gap: 0 };
+          playSelection = collapsedAtStart();
           persist();
           render();
         },
@@ -358,15 +363,15 @@ function renderPlay(): void {
   const meta = div("meta");
   meta.append(span("count", "Arrow keys, Home and End move the caret."));
   main.append(meta, optionsPanel(saved.playOptions, true));
-  main.append(stage(example.root, playCaret));
-  main.append(div("readout", formatCaret(playCaret)));
+  main.append(stage(example.root, playSelection));
+  main.append(div("readout", formatSelection(playSelection)));
 
   const controls = div("controls");
   controls.append(
     button(
       "",
       () => {
-        playCaret = { path: [], gap: 0 };
+        playSelection = collapsedAtStart();
         render();
       },
       "Reset",
@@ -419,10 +424,7 @@ function optionsPanel(options: InputOptions, editable = false): HTMLElement {
 // --- Export ----------------------------------------------------------------
 
 function refreshExport(): void {
-  exportPanel.querySelector("textarea")!.value = exportReport(
-    saved,
-    caretScenarios,
-  );
+  exportPanel.querySelector("textarea")!.value = exportReport(saved, scenarios);
 }
 
 document.querySelector("#export-toggle")!.addEventListener("click", () => {
@@ -473,24 +475,24 @@ window.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
 
   if (saved.mode === "play") {
-    if (!caretKeys.has(event.key)) return;
+    if (!moveKeys.has(event.key)) return;
     event.preventDefault();
     const example = examples[saved.example] ?? examples[0];
-    playCaret = moveCaret(
-      { root: example.root, caret: playCaret },
-      event.key as CaretKey,
+    playSelection = moveSelection(
+      { root: example.root, selection: playSelection },
+      { key: event.key as MoveKey },
       {
         beadTypes,
         options: saved.playOptions,
       },
-    ).caret;
+    ).selection;
     renderPlay();
     return;
   }
 
   if (event.key === "[") return goTo(currentIndex() - 1);
   if (event.key === "]") return goTo(currentIndex() + 1);
-  if (!caretKeys.has(event.key)) return;
+  if (!moveKeys.has(event.key)) return;
   event.preventDefault();
   const step = currentScenario().steps[run.step];
   if (!step) return;
