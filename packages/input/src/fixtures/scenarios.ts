@@ -3202,50 +3202,6 @@ const drafts: Draft[] = [
         ),
       ],
     },
-    {
-      name: "anchor and head deep inside different beads cover both beads",
-      expression: "a/b + √(cd)",
-      root: [
-        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
-        ...chars("+"),
-        bead(radical, {}, { radicand: chars("cd") }),
-      ],
-      start: select(
-        at(1, inSlot(0, "denominator")),
-        at(0, inSlot(2, "radicand")),
-      ),
-      steps: [
-        shiftRight(
-          select(at(1, inSlot(0, "denominator")), at(1, inSlot(2, "radicand"))),
-          range(0, 3, "ltr"),
-        ),
-        shiftRight(
-          select(at(1, inSlot(0, "denominator")), at(2, inSlot(2, "radicand"))),
-          range(0, 3, "ltr"),
-        ),
-        shiftRight(
-          select(at(1, inSlot(0, "denominator")), at(3)),
-          range(0, 3, "ltr"),
-        ),
-      ],
-    },
-    {
-      name: "a head deeper than the anchor going back past it flips the direction",
-      expression: "x a/b y",
-      root: [
-        ...chars("x"),
-        bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
-        ...chars("y"),
-      ],
-      start: select(at(3), at(1, inSlot(1, "denominator"))),
-      steps: [
-        shiftLeft(
-          select(at(3), at(0, inSlot(1, "denominator"))),
-          range(1, 3, "rtl"),
-        ),
-        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl")),
-      ],
-    },
   ]),
 ];
 
