@@ -1,0 +1,1544 @@
+// Every card on the structs Examples tab. `latex` is written by hand to show a
+// person what the struct means; it is never generated from the struct. `code`
+// is run against the structs package (see `evaluate.ts`) to produce what the
+// card shows, so the JSON on screen is always what structs really builds.
+
+/** One piece of math: what it looks like, and the code that builds it. */
+export interface Built {
+  latex: string;
+  code: string;
+}
+
+export type Example =
+  /** A node built by `code`, shown as JSON. */
+  | {
+      kind: "node";
+      title: string;
+      latex: string;
+      code: string;
+      /** Code for a `Context` the node is read in. */
+      context?: string;
+      note?: string;
+    }
+  /** One tree read in several contexts. */
+  | {
+      kind: "contexts";
+      title: string;
+      code: string;
+      readings: { label: string; latex: string; context: string }[];
+      note?: string;
+    }
+  /** Two trees compared with `equals` and `identical`. */
+  | { kind: "compare"; title: string; a: Built; b: Built; note?: string }
+  /** Every node in a tree with its path, from `visit`. */
+  | { kind: "paths"; title: string; latex: string; code: string; note?: string }
+  /** The free symbols of a tree, from `freeSymbols`. */
+  | { kind: "free"; title: string; latex: string; code: string; note?: string }
+  /** Code returning `{ before, after }` nodes. */
+  | {
+      kind: "transform";
+      title: string;
+      before: string;
+      after: string;
+      code: string;
+      note?: string;
+    }
+  /** Code returning any value, shown as JSON. */
+  | { kind: "value"; title: string; code: string; note?: string }
+  /** Code returning an operator registry, shown as a table. */
+  | { kind: "registry"; title: string; code: string; note?: string }
+  /** Code that structs rejects by throwing. */
+  | {
+      kind: "error";
+      title: string;
+      latex?: string;
+      code: string;
+      note?: string;
+    }
+  /** Math structs has no way to represent yet. */
+  | { kind: "missing"; title: string; latex: string; note?: string };
+
+export interface Section {
+  id: string;
+  title: string;
+  intro: string;
+  examples: Example[];
+}
+
+const constantCards: [string, string, string][] = [
+  ["pi", String.raw`\pi`, "Pi"],
+  ["e", String.raw`e`, "Euler's number"],
+  ["i", String.raw`i`, "The imaginary unit"],
+  ["infinity", String.raw`\infty`, "Infinity"],
+  ["reals", String.raw`\mathbb{R}`, "The real numbers"],
+  ["complexes", String.raw`\mathbb{C}`, "The complex numbers"],
+  ["rationals", String.raw`\mathbb{Q}`, "The rational numbers"],
+  ["integers", String.raw`\mathbb{Z}`, "The integers"],
+  ["naturals", String.raw`\mathbb{N}`, "The natural numbers"],
+  ["sin", String.raw`\sin`, "Sine"],
+  ["cos", String.raw`\cos`, "Cosine"],
+  ["tan", String.raw`\tan`, "Tangent"],
+  ["sec", String.raw`\sec`, "Secant"],
+  ["csc", String.raw`\csc`, "Cosecant"],
+  ["cot", String.raw`\cot`, "Cotangent"],
+  ["arcsin", String.raw`\arcsin`, "Inverse sine"],
+  ["arccos", String.raw`\arccos`, "Inverse cosine"],
+  ["arctan", String.raw`\arctan`, "Inverse tangent"],
+  ["ln", String.raw`\ln`, "Natural logarithm"],
+  ["log", String.raw`\log`, "Logarithm"],
+  ["exp", String.raw`\exp`, "Exponential function"],
+];
+
+export const sections: Section[] = [
+  {
+    id: "numbers",
+    title: "Numbers",
+    intro:
+      "Every exact number is a rational in lowest terms, stored as integer strings. How it was written (decimal, fraction, percent, …) is kept in its style.",
+    examples: [
+      {
+        kind: "node",
+        title: "Integer",
+        latex: "42",
+        code: `integer(42)`,
+      },
+      {
+        kind: "node",
+        title: "Negative integer",
+        latex: "-7",
+        code: `integer(-7)`,
+        note: "The sign lives on the numerator. Compare negate(7) under Equality.",
+      },
+      {
+        kind: "node",
+        title: "Integer beyond JavaScript's safe range",
+        latex: "123456789012345678901234567890",
+        code: `integer("123456789012345678901234567890")`,
+        note: "Digits are strings, so any size survives JSON.",
+      },
+      {
+        kind: "node",
+        title: "Rational with no style",
+        latex: String.raw`\frac{3}{4}`,
+        code: `rational(6, 8)`,
+        note: "The 6/8 is not saved anywhere. rational() keeps only the reduced value, 3/4, and adds no style, so the JSON can't tell 6/8 from 3/4. To keep the written form, use fraction(6, 8) (see “Fraction kept as written”).",
+      },
+      {
+        kind: "node",
+        title: "Plain JavaScript numbers",
+        latex: "1 + 0.5",
+        code: `add(1, 0.5)`,
+        note: "Builders accept numbers in place of nodes. They become rationals with no style, so 0.5 is stored as 1/2 and the decimal form is lost.",
+      },
+      {
+        kind: "node",
+        title: "Decimal with a trailing zero",
+        latex: "0.50",
+        code: `decimal("0.50")`,
+        note: "The value is 1/2; the style keeps the digits exactly as written.",
+      },
+      {
+        kind: "node",
+        title: "Negative decimal",
+        latex: "-2.75",
+        code: `decimal("-2.75")`,
+      },
+      {
+        kind: "node",
+        title: "Fraction kept as written",
+        latex: String.raw`\frac{2}{4}`,
+        code: `fraction(2, 4)`,
+        note: "The value reduces to 1/2. The style keeps the unreduced 2 and 4, so a checker can tell the student didn't simplify.",
+      },
+      {
+        kind: "node",
+        title: "Negative fraction",
+        latex: String.raw`\frac{-3}{4}`,
+        code: `fraction(-3, 4)`,
+      },
+      {
+        kind: "node",
+        title: "Mixed number",
+        latex: String.raw`1\tfrac{1}{2}`,
+        code: `mixed(1, 1, 2)`,
+      },
+      {
+        kind: "node",
+        title: "Negative mixed number",
+        latex: String.raw`-2\tfrac{1}{3}`,
+        code: `mixed(-2, 1, 3)`,
+        note: "A negative whole part negates the whole number: −(2 + 1/3), not −2 + 1/3.",
+      },
+      {
+        kind: "node",
+        title: "Percent",
+        latex: String.raw`12.5\%`,
+        code: `percent("12.5")`,
+        note: "The value is 1/8.",
+      },
+      {
+        kind: "node",
+        title: "Scientific notation",
+        latex: String.raw`6.022 \times 10^{23}`,
+        code: `scientific("6.022", 23)`,
+      },
+      {
+        kind: "node",
+        title: "Scientific notation, negative exponent",
+        latex: String.raw`1.60 \times 10^{-19}`,
+        code: `scientific("1.60", -19)`,
+      },
+      {
+        kind: "node",
+        title: "Approximate number",
+        latex: String.raw`\approx 3.14159`,
+        code: `approximate("3.14159")`,
+        note: "Not exact, unlike every rational. Significant digits are counted from the value.",
+      },
+      {
+        kind: "node",
+        title: "Approximate number with leading zeros",
+        latex: String.raw`\approx 0.00120`,
+        code: `approximate("0.00120")`,
+        note: "Leading zeros aren't significant; the trailing zero is.",
+      },
+      {
+        kind: "node",
+        title: "Approximate number, given precision",
+        latex: String.raw`\approx 2.7`,
+        code: `approximate(2.7, 2)`,
+      },
+      {
+        kind: "node",
+        title: "Approximate number in scientific style",
+        latex: String.raw`\approx 6.022 \times 10^{23}`,
+        code: `withStyle(approximate("602200000000000000000000", 4), { notation: "scientific" })`,
+        note: "There's no builder argument for this style, so withStyle() adds it.",
+      },
+    ],
+  },
+  {
+    id: "names",
+    title: "Symbols",
+    intro:
+      "A symbol is a name with no fixed meaning. Whether it is a variable, a function, or an indexed family is up to a context, not the tree.",
+    examples: [
+      { kind: "node", title: "Single letter", latex: "x", code: `symbol("x")` },
+      {
+        kind: "node",
+        title: "Greek letter",
+        latex: String.raw`\theta`,
+        code: `symbol("θ")`,
+      },
+      {
+        kind: "node",
+        title: "Word",
+        latex: String.raw`\mathit{speed}`,
+        code: `symbol("speed")`,
+      },
+      {
+        kind: "node",
+        title: "Emoji",
+        latex: String.raw`\text{🍎}`,
+        code: `symbol("🍎")`,
+        note: "Any Unicode string is a name.",
+      },
+      {
+        kind: "node",
+        title: "Strings stand for symbols",
+        latex: "x + y",
+        code: `add("x", "y")`,
+        note: 'Builders turn a string into a symbol, so "x" is symbol("x").',
+      },
+      {
+        kind: "node",
+        title: "Numeric subscript",
+        latex: "x_1",
+        code: `symbol("x", 1)`,
+        note: "Whether x₁ is its own variable or entry 1 of x is decided by context. See Context.",
+      },
+      {
+        kind: "node",
+        title: "Symbolic subscript",
+        latex: "a_n",
+        code: `symbol("a", "n")`,
+      },
+      {
+        kind: "node",
+        title: "Expression as a subscript",
+        latex: "a_{n+1}",
+        code: `symbol("a", add("n", 1))`,
+      },
+      {
+        kind: "node",
+        title: "Word subscript",
+        latex: String.raw`v_{\text{max}}`,
+        code: `symbol("v", "max")`,
+      },
+    ],
+  },
+  {
+    id: "constants",
+    title: "Known constants",
+    intro:
+      "Names with a fixed meaning that no context can rebind: numbers, number sets, and built-in functions. Each is available as constants.<name> or constant(name).",
+    examples: [
+      ...constantCards.map(([name, latex, title]): Example => ({
+        kind: "node",
+        title,
+        latex,
+        code: `constants.${name}`,
+      })),
+      {
+        kind: "node",
+        title: "Built with constant()",
+        latex: String.raw`\pi`,
+        code: `constant("pi")`,
+        note: "The same node as constants.pi.",
+      },
+    ],
+  },
+  {
+    id: "arithmetic",
+    title: "Arithmetic",
+    intro:
+      "Operations are apply nodes naming an operator id. Trees are structural: nothing is flattened, reordered, or simplified.",
+    examples: [
+      { kind: "node", title: "Addition", latex: "x + 1", code: `add("x", 1)` },
+      {
+        kind: "node",
+        title: "Addition of many terms",
+        latex: "a + b + c",
+        code: `add("a", "b", "c")`,
+        note: "add is n-ary: one node with three arguments.",
+      },
+      {
+        kind: "node",
+        title: "Nested addition",
+        latex: "a + b + c",
+        code: `add(add("a", "b"), "c")`,
+        note: "Looks the same as the one above, but it's a different tree. Structs don't flatten.",
+      },
+      {
+        kind: "node",
+        title: "Adding zero is kept",
+        latex: "x + 0",
+        code: `add("x", 0)`,
+        note: "Simplifying is compute's job.",
+      },
+      {
+        kind: "node",
+        title: "Subtraction",
+        latex: "x - 3",
+        code: `subtract("x", 3)`,
+      },
+      {
+        kind: "node",
+        title: "Polynomial",
+        latex: "3x^2 - 2x + 5",
+        code: `add(
+  subtract(
+    multiply(3, power("x", 2)),
+    multiply(2, "x"),
+  ),
+  5,
+)`,
+        note: "Subtraction is binary, so a mix of + and − nests left to right.",
+      },
+      {
+        kind: "node",
+        title: "Negation",
+        latex: "-x",
+        code: `negate("x")`,
+      },
+      {
+        kind: "node",
+        title: "Plus or minus",
+        latex: String.raw`x \pm 1`,
+        code: `plusMinus("x", 1)`,
+      },
+      {
+        kind: "node",
+        title: "Unary plus or minus",
+        latex: String.raw`\pm 3`,
+        code: `plusMinus(3)`,
+        note: "The same plusMinus operator with one argument.",
+      },
+      {
+        kind: "node",
+        title: "Both solutions at once",
+        latex: String.raw`x = \pm\sqrt{2}`,
+        code: `eq("x", plusMinus(sqrt(2)))`,
+      },
+      {
+        kind: "node",
+        title: "Multiplication with no style",
+        latex: "a \\cdot b",
+        code: `multiply("a", "b")`,
+      },
+      {
+        kind: "node",
+        title: "Implicit multiplication",
+        latex: "2x",
+        code: `multiply.implicit(2, "x")`,
+        note: "multiply.implicit, .times, and .dot set the multiplication style.",
+      },
+      {
+        kind: "compare",
+        title: "multiply.implicit is shorthand",
+        a: { latex: "2x", code: `multiply.implicit(2, "x")` },
+        b: {
+          latex: "2x",
+          code: `apply("multiply", [2, "x"], { multiplication: "implicit" })`,
+        },
+        note: "The same node, built the long way.",
+      },
+      {
+        kind: "node",
+        title: "Times sign",
+        latex: String.raw`3 \times 4`,
+        code: `multiply.times(3, 4)`,
+      },
+      {
+        kind: "node",
+        title: "Dot",
+        latex: String.raw`3 \cdot 4`,
+        code: `multiply.dot(3, 4)`,
+      },
+      {
+        kind: "node",
+        title: "Division with no style",
+        latex: "x / 2",
+        code: `divide("x", 2)`,
+      },
+      {
+        kind: "node",
+        title: "Division as a fraction bar",
+        latex: String.raw`\frac{x}{2}`,
+        code: `divide.fraction("x", 2)`,
+        note: "divide.fraction, .slash, and .obelus set the division style.",
+      },
+      {
+        kind: "compare",
+        title: "divide.fraction is shorthand",
+        a: { latex: String.raw`\frac{x}{2}`, code: `divide.fraction("x", 2)` },
+        b: {
+          latex: String.raw`\frac{x}{2}`,
+          code: `apply("divide", ["x", 2], { division: "fraction" })`,
+        },
+        note: "The same node, built the long way.",
+      },
+      {
+        kind: "node",
+        title: "Division with a slash",
+        latex: "x / 2",
+        code: `divide.slash("x", 2)`,
+      },
+      {
+        kind: "node",
+        title: "Division with an obelus",
+        latex: String.raw`6 \div 3`,
+        code: `divide.obelus(6, 3)`,
+      },
+      {
+        kind: "node",
+        title: "Power",
+        latex: "x^2",
+        code: `power("x", 2)`,
+      },
+      {
+        kind: "node",
+        title: "Tower of powers",
+        latex: "2^{3^2}",
+        code: `power(2, power(3, 2))`,
+        note: "Powers group to the right, so the tower is 2^(3^2).",
+      },
+      {
+        kind: "node",
+        title: "Euler's identity, left side",
+        latex: String.raw`e^{i\pi}`,
+        code: `power(
+  constants.e,
+  multiply.implicit(constants.i, constants.pi),
+)`,
+      },
+      {
+        kind: "node",
+        title: "Square root",
+        latex: String.raw`\sqrt{x}`,
+        code: `sqrt("x")`,
+        note: "sqrt() is root() with index 2. There is no separate square-root node.",
+      },
+      {
+        kind: "node",
+        title: "Cube root",
+        latex: String.raw`\sqrt[3]{8}`,
+        code: `root(8, 3)`,
+        note: "root(radicand, index): the radicand comes first.",
+      },
+      {
+        kind: "node",
+        title: "Absolute value",
+        latex: "|x - 2|",
+        code: `abs(subtract("x", 2))`,
+      },
+      {
+        kind: "node",
+        title: "Factorial",
+        latex: "n!",
+        code: `factorial("n")`,
+      },
+      {
+        kind: "node",
+        title: "Explicit parentheses",
+        latex: "2(x + 1)",
+        code: `multiply.implicit(2, grouped(add("x", 1)))`,
+        note: 'grouped() records the parentheses in the style. Parentheses are the default; "square" and "curly" are the other options.',
+      },
+      {
+        kind: "node",
+        title: "Square brackets",
+        latex: "3[x - 2]",
+        code: `multiply.implicit(3, grouped(subtract("x", 2), "square"))`,
+      },
+      {
+        kind: "node",
+        title: "Nested grouping symbols",
+        latex: String.raw`2\{3[4(x + 1)]\}`,
+        code: `multiply.implicit(
+  2,
+  grouped(
+    multiply.implicit(
+      3,
+      grouped(multiply.implicit(4, grouped(add("x", 1))), "square"),
+    ),
+    "curly",
+  ),
+)`,
+        note: "Each level records which symbols it was written with.",
+      },
+      {
+        kind: "node",
+        title: "Redundant parentheses are kept",
+        latex: "(ab) + c",
+        code: `add(
+  grouped(multiply.implicit("a", "b")),
+  "c",
+)`,
+      },
+      {
+        kind: "node",
+        title: "Quadratic formula",
+        latex: String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        code: `divide.fraction(
+  plusMinus(
+    negate("b"),
+    sqrt(subtract(power("b", 2), multiply.implicit(4, "a", "c"))),
+  ),
+  multiply.implicit(2, "a"),
+)`,
+      },
+    ],
+  },
+  {
+    id: "operators",
+    title: "Operator registry",
+    intro:
+      "Apply nodes refer to operators by id. The definitions (arity, commutativity, notation, precedence) live in a registry, not in the tree.",
+    examples: [
+      {
+        kind: "registry",
+        title: "Built-in operators",
+        code: `builtinOperators`,
+        note: "Every context knows these. A context can add more, or override one by reusing its id.",
+      },
+      {
+        kind: "value",
+        title: "Looking up an operator",
+        code: `operatorDefinition("power")`,
+      },
+      {
+        kind: "value",
+        title: "Looking up an unknown operator",
+        code: `operatorDefinition("mod") ?? null`,
+        note: "Unknown ids give undefined unless a context defines them. See Context.",
+      },
+    ],
+  },
+  {
+    id: "logic",
+    title: "Logic",
+    intro: "and, or, and not are operators like any other.",
+    examples: [
+      {
+        kind: "node",
+        title: "And",
+        latex: String.raw`x > 0 \text{ and } x < 5`,
+        code: `and(gt("x", 0), lt("x", 5))`,
+        note: "Compare the chain 0 < x < 5 under Relations.",
+      },
+      {
+        kind: "node",
+        title: "Or",
+        latex: String.raw`x < -1 \text{ or } x > 1`,
+        code: `or(lt("x", -1), gt("x", 1))`,
+      },
+      {
+        kind: "node",
+        title: "Not",
+        latex: String.raw`\text{not } (x = 0)`,
+        code: `not(eq("x", 0))`,
+      },
+      {
+        kind: "node",
+        title: "Two solutions",
+        latex: String.raw`x = 2 \text{ or } x = -2`,
+        code: `or(eq("x", 2), eq("x", -2))`,
+      },
+    ],
+  },
+  {
+    id: "relations",
+    title: "Relations",
+    intro:
+      "A relation is a chain of operands joined by =, ≠, <, ≤, >, ≥. An equation is a chain of length one.",
+    examples: [
+      {
+        kind: "node",
+        title: "Equation",
+        latex: "2x + 3 = 7",
+        code: `eq(
+  add(multiply.implicit(2, "x"), 3),
+  7,
+)`,
+      },
+      {
+        kind: "node",
+        title: "Not equal",
+        latex: String.raw`x \neq 0`,
+        code: `ne("x", 0)`,
+      },
+      { kind: "node", title: "Less than", latex: "x < 5", code: `lt("x", 5)` },
+      {
+        kind: "node",
+        title: "Less than or equal",
+        latex: String.raw`x \le 5`,
+        code: `le("x", 5)`,
+      },
+      {
+        kind: "node",
+        title: "Greater than",
+        latex: "y > -1",
+        code: `gt("y", -1)`,
+      },
+      {
+        kind: "node",
+        title: "Greater than or equal",
+        latex: String.raw`y \ge 0`,
+        code: `ge("y", 0)`,
+      },
+      {
+        kind: "node",
+        title: "Compound inequality",
+        latex: String.raw`1 < x \le 3`,
+        code: `chain(1, "lt", "x", "le", 3)`,
+        note: "One relation node with two operators and three operands.",
+      },
+      {
+        kind: "node",
+        title: "Chain of equalities",
+        latex: "a = b = c",
+        code: `chain("a", "eq", "b", "eq", "c")`,
+      },
+      {
+        kind: "node",
+        title: "Function definition",
+        latex: "f(x) = x^2",
+        code: `eq(call("f", "x"), power("x", 2))`,
+        note: "Just an equation with a call on the left. Nothing marks it as a definition.",
+      },
+      {
+        kind: "node",
+        title: "System of equations",
+        latex: String.raw`\begin{cases} x + y = 10 \\ x - y = 2 \end{cases}`,
+        code: `system(
+  eq(add("x", "y"), 10),
+  eq(subtract("x", "y"), 2),
+)`,
+      },
+      {
+        kind: "node",
+        title: "System of inequalities",
+        latex: String.raw`\begin{cases} y \ge 0 \\ y < 2x + 1 \end{cases}`,
+        code: `system(
+  ge("y", 0),
+  lt("y", add(multiply.implicit(2, "x"), 1)),
+)`,
+      },
+    ],
+  },
+  {
+    id: "sets",
+    title: "Sets",
+    intro:
+      "Finite sets, intervals, and set-builder notation are nodes. Union, intersection, and difference are operators.",
+    examples: [
+      {
+        kind: "node",
+        title: "Finite set",
+        latex: String.raw`\{1, 2, 3\}`,
+        code: `finiteSet(1, 2, 3)`,
+      },
+      {
+        kind: "node",
+        title: "Solution set",
+        latex: String.raw`\{-2, 2\}`,
+        code: `finiteSet(-2, 2)`,
+      },
+      {
+        kind: "node",
+        title: "Empty set written with braces",
+        latex: String.raw`\{\}`,
+        code: `finiteSet()`,
+      },
+      {
+        kind: "node",
+        title: "Empty set written with ∅",
+        latex: String.raw`\varnothing`,
+        code: `emptySet()`,
+        note: "A finite set with no elements, styled. There's no separate empty-set kind.",
+      },
+      {
+        kind: "node",
+        title: "Half-open interval",
+        latex: "[0, 1)",
+        code: `interval("[", 0, 1, ")")`,
+      },
+      {
+        kind: "node",
+        title: "Closed interval",
+        latex: "[a, b]",
+        code: `interval("[", "a", "b", "]")`,
+      },
+      {
+        kind: "node",
+        title: "Unbounded interval",
+        latex: String.raw`(-\infty, 3]`,
+        code: `interval("(", negate(constants.infinity), 3, "]")`,
+      },
+      {
+        kind: "node",
+        title: "Open interval with reversed brackets",
+        latex: "]0, 1[",
+        code: `withStyle(interval("(", 0, 1, ")"), { openEnd: "reversedBracket" })`,
+        note: "interval() takes no style, so withStyle() adds it.",
+      },
+      {
+        kind: "node",
+        title: "Union",
+        latex: String.raw`(-\infty, 0) \cup (0, \infty)`,
+        code: `union(
+  interval("(", negate(constants.infinity), 0, ")"),
+  interval("(", 0, constants.infinity, ")"),
+)`,
+      },
+      {
+        kind: "node",
+        title: "Intersection",
+        latex: String.raw`A \cap B`,
+        code: `intersection("A", "B")`,
+      },
+      {
+        kind: "node",
+        title: "Set difference",
+        latex: String.raw`\mathbb{R} \setminus \{0\}`,
+        code: `setDifference(constants.reals, finiteSet(0))`,
+      },
+      {
+        kind: "node",
+        title: "Set-builder with a domain",
+        latex: String.raw`\{\, 2k \mid k \in \mathbb{Z} \,\}`,
+        code: `setBuilder(
+  multiply.implicit(2, "k"),
+  [["k", constants.integers]],
+)`,
+        note: "The even integers. k is bound by the set-builder.",
+      },
+      {
+        kind: "node",
+        title: "Set-builder with a condition",
+        latex: String.raw`\{\, x \in \mathbb{R} \mid x > 0 \,\}`,
+        code: `setBuilder("x", [["x", constants.reals]], [gt("x", 0)])`,
+      },
+      {
+        kind: "node",
+        title: "Set-builder with no domain",
+        latex: String.raw`\{\, x \mid 0 < x < 1 \,\}`,
+        code: `setBuilder("x", ["x"], [chain(0, "lt", "x", "lt", 1)])`,
+      },
+      {
+        kind: "node",
+        title: "Set-builder over points",
+        latex: String.raw`\{\, (x, y) \mid x^2 + y^2 = 1 \,\}`,
+        code: `setBuilder(
+  tuple("x", "y"),
+  ["x", "y"],
+  [eq(add(power("x", 2), power("y", 2)), 1)],
+)`,
+        note: "The unit circle. Two bindings, one condition.",
+      },
+    ],
+  },
+  {
+    id: "functions",
+    title: "Functions",
+    intro:
+      "A call applies a function to arguments. The function can be a symbol, a built-in constant like sin, or a lambda.",
+    examples: [
+      { kind: "node", title: "Call", latex: "f(x)", code: `call("f", "x")` },
+      {
+        kind: "node",
+        title: "Call with several arguments",
+        latex: "g(x, y)",
+        code: `call("g", "x", "y")`,
+      },
+      {
+        kind: "node",
+        title: "Built-in function",
+        latex: String.raw`\sin(x)`,
+        code: `call(constants.sin, "x")`,
+        note: "sin is a known constant applied with call, not an operator.",
+      },
+      {
+        kind: "node",
+        title: "Function without parentheses",
+        latex: String.raw`\sin x`,
+        code: `call.bare(constants.sin, "x")`,
+        note: "call.bare() records that the parentheses were left off. It takes one argument.",
+      },
+      {
+        kind: "compare",
+        title: "sin x vs. sin(x)",
+        a: { latex: String.raw`\sin x`, code: `call.bare(constants.sin, "x")` },
+        b: { latex: String.raw`\sin(x)`, code: `call(constants.sin, "x")` },
+        note: "Leaving off the parentheses is style.",
+      },
+      {
+        kind: "node",
+        title: "Power of a function, exponent on the name",
+        latex: String.raw`\sin^2 x`,
+        code: `power.onFunction(call.bare(constants.sin, "x"), 2)`,
+        note: "Stored as (sin x)², with style recording that the 2 was written on sin.",
+      },
+      {
+        kind: "compare",
+        title: "sin²x vs. (sin x)²",
+        a: {
+          latex: String.raw`\sin^2 x`,
+          code: `power.onFunction(call.bare(constants.sin, "x"), 2)`,
+        },
+        b: {
+          latex: String.raw`(\sin x)^2`,
+          code: `power(call.bare(constants.sin, "x"), 2)`,
+        },
+        note: "The same tree; only where the exponent was written differs. The parentheses in (sin x)² aren't recorded: grouped() only accepts apply nodes, not calls.",
+      },
+      {
+        kind: "node",
+        title: "Pythagorean identity",
+        latex: String.raw`\sin^2\theta + \cos^2\theta = 1`,
+        code: `eq(
+  add(
+    power.onFunction(call.bare(constants.sin, "θ"), 2),
+    power.onFunction(call.bare(constants.cos, "θ"), 2),
+  ),
+  1,
+)`,
+      },
+      {
+        kind: "node",
+        title: "Inverse trig function",
+        latex: String.raw`\arctan(1)`,
+        code: `call(constants.arctan, 1)`,
+        note: "With no style, arcsin, arccos, and arctan are written with arc.",
+      },
+      {
+        kind: "node",
+        title: "Inverse trig function written with arc",
+        latex: String.raw`\arccos(x)`,
+        code: `call(constant("arccos", { notation: "arc" }), "x")`,
+      },
+      {
+        kind: "node",
+        title: "Inverse trig function written with −1",
+        latex: String.raw`\sin^{-1}(x)`,
+        code: `call(constant("arcsin", { notation: "inverse" }), "x")`,
+        note: "Still the constant arcsin; the style records the sin⁻¹ notation. Only arcsin, arccos, and arctan accept this style.",
+      },
+      {
+        kind: "compare",
+        title: "arcsin vs. sin⁻¹",
+        a: { latex: String.raw`\arcsin`, code: `constants.arcsin` },
+        b: {
+          latex: String.raw`\sin^{-1}`,
+          code: `withStyle(constants.arcsin, { notation: "inverse" })`,
+        },
+        note: "The same function written two ways.",
+      },
+      {
+        kind: "node",
+        title: "Logarithm",
+        latex: String.raw`\log(100)`,
+        code: `call(constants.log, 100)`,
+        note: "There's no way to give log a base. See Not yet representable.",
+      },
+      {
+        kind: "node",
+        title: "Natural log",
+        latex: String.raw`\ln(e)`,
+        code: `call(constants.ln, constants.e)`,
+      },
+      {
+        kind: "node",
+        title: "Exponential function",
+        latex: String.raw`\exp(x)`,
+        code: `call(constants.exp, "x")`,
+      },
+      {
+        kind: "node",
+        title: "Nested calls",
+        latex: "f(g(x))",
+        code: `call("f", call("g", "x"))`,
+      },
+      {
+        kind: "node",
+        title: "Subscripted function",
+        latex: "f_1(x)",
+        code: `call(symbol("f", 1), "x")`,
+      },
+      {
+        kind: "node",
+        title: "Lambda",
+        latex: String.raw`x \mapsto x^2 + 1`,
+        code: `lambda(["x"], add(power("x", 2), 1))`,
+        note: "Binds x in its body.",
+      },
+      {
+        kind: "node",
+        title: "Lambda of two variables",
+        latex: String.raw`(x, y) \mapsto x + y`,
+        code: `lambda(["x", "y"], add("x", "y"))`,
+      },
+      {
+        kind: "node",
+        title: "Calling a lambda",
+        latex: String.raw`(x \mapsto x^2)(3)`,
+        code: `call(lambda(["x"], power("x", 2)), 3)`,
+      },
+    ],
+  },
+  {
+    id: "collections",
+    title: "Vectors, matrices, and tuples",
+    intro: "Ordered collections. Orientation and brackets are style.",
+    examples: [
+      {
+        kind: "node",
+        title: "Row vector",
+        latex: String.raw`\begin{bmatrix} 1 & 2 & 3 \end{bmatrix}`,
+        code: `vector([1, 2, 3])`,
+      },
+      {
+        kind: "node",
+        title: "Column vector",
+        latex: String.raw`\begin{bmatrix} 1 \\ 2 \\ 3 \end{bmatrix}`,
+        code: `vector([1, 2, 3], { orientation: "column" })`,
+      },
+      {
+        kind: "node",
+        title: "Vector in round brackets",
+        latex: "(x, y)",
+        code: `vector(["x", "y"], { brackets: "round" })`,
+        note: "Looks like the tuple below, but it's a vector.",
+      },
+      {
+        kind: "node",
+        title: "Vector in angle brackets",
+        latex: String.raw`\langle 3, 4 \rangle`,
+        code: `vector([3, 4], { brackets: "angle" })`,
+      },
+      {
+        kind: "node",
+        title: "Matrix",
+        latex: String.raw`\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}`,
+        code: `matrix([[1, 2], [3, 4]])`,
+      },
+      {
+        kind: "node",
+        title: "Matrix in round brackets",
+        latex: String.raw`\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}`,
+        code: `matrix([[1, 0], [0, 1]], { brackets: "round" })`,
+      },
+      {
+        kind: "node",
+        title: "Non-square matrix of symbols",
+        latex: String.raw`\begin{bmatrix} a & b & c \\ d & e & f \end{bmatrix}`,
+        code: `matrix([["a", "b", "c"], ["d", "e", "f"]])`,
+        note: 'Note that "e" here is the symbol e, not Euler\'s number (that is constants.e).',
+      },
+      {
+        kind: "node",
+        title: "Point",
+        latex: "(1, 2)",
+        code: `tuple(1, 2)`,
+      },
+      {
+        kind: "node",
+        title: "Point in three dimensions",
+        latex: "(x, y, z)",
+        code: `tuple("x", "y", "z")`,
+      },
+    ],
+  },
+  {
+    id: "context",
+    title: "Context",
+    intro:
+      "A context is a separate value saying what the symbols in a tree mean. It's passed alongside a tree, never stored in it, so the same tree can mean different things.",
+    examples: [
+      {
+        kind: "contexts",
+        title: "Subscript as part of the name, or as an index",
+        code: `symbol("x", 1)`,
+        readings: [
+          {
+            label: "x₁ is its own variable",
+            latex: String.raw`x_1 \text{ (unrelated to } x_2\text{)}`,
+            context: `{}`,
+          },
+          {
+            label: "x₁ is entry 1 of x",
+            latex: String.raw`x_1 = x[1]`,
+            context: `{ indexed: ["x"] }`,
+          },
+        ],
+      },
+      {
+        kind: "contexts",
+        title: "Variable domains",
+        code: `eq(power("x", 2), 2)`,
+        readings: [
+          {
+            label: "x is rational: no solutions",
+            latex: String.raw`x^2 = 2,\ x \in \mathbb{Q}`,
+            context: `{ variables: [{ symbol: symbol("x"), domain: constants.rationals }] }`,
+          },
+          {
+            label: "x is real: x = ±√2",
+            latex: String.raw`x^2 = 2,\ x \in \mathbb{R}`,
+            context: `{ variables: [{ symbol: symbol("x"), domain: constants.reals }] }`,
+          },
+        ],
+      },
+      {
+        kind: "contexts",
+        title: "A custom operator",
+        code: `apply("mod", [17, 5])`,
+        readings: [
+          {
+            label: "No context: an unknown operator",
+            latex: String.raw`\operatorname{mod}(17, 5)`,
+            context: `{}`,
+          },
+          {
+            label: "Context defines mod as infix",
+            latex: String.raw`17 \bmod 5`,
+            context: `{
+  operators: {
+    mod: {
+      id: "mod",
+      symbol: "mod",
+      notation: "infix",
+      precedence: 60,
+      arity: { min: 2, max: 2 },
+      commutative: false,
+      associative: false,
+    },
+  },
+}`,
+          },
+        ],
+        note: "The tree is the same; the debug string follows the operator definition the context supplies.",
+      },
+      {
+        kind: "node",
+        title: "f as a function",
+        latex: "f(x)",
+        code: `call("f", "x")`,
+        context: `{ functions: [symbol("f")] }`,
+        note: "A parser reading “f(x)” uses the context to build a call…",
+      },
+      {
+        kind: "node",
+        title: "f as a variable",
+        latex: "f(x)",
+        code: `multiply.implicit("f", "x")`,
+        context: `{ variables: [{ symbol: symbol("f") }, { symbol: symbol("x") }] }`,
+        note: "…or, when f is a variable, a product. The parentheses around x are lost: grouped() only works on apply nodes.",
+      },
+      {
+        kind: "node",
+        title: "A custom operator for binomial coefficients",
+        latex: String.raw`\binom{n}{k}`,
+        code: `apply("choose", ["n", "k"])`,
+        context: `{
+  operators: {
+    choose: {
+      id: "choose",
+      symbol: "C",
+      notation: "function",
+      precedence: 100,
+      arity: { min: 2, max: 2 },
+      commutative: false,
+      associative: false,
+    },
+  },
+}`,
+      },
+    ],
+  },
+  {
+    id: "building",
+    title: "Building and restyling",
+    intro:
+      "Helpers for turning values into nodes and changing how a node was written.",
+    examples: [
+      {
+        kind: "node",
+        title: "toNode with a decimal number",
+        latex: "0.75",
+        code: `toNode(0.75)`,
+        note: "Becomes 3/4 with no style.",
+      },
+      {
+        kind: "node",
+        title: "toNode with a bigint",
+        latex: String.raw`2^{64}`,
+        code: `toNode(18446744073709551616n)`,
+      },
+      {
+        kind: "node",
+        title: "toNode with a string",
+        latex: "y",
+        code: `toNode("y")`,
+      },
+      {
+        kind: "transform",
+        title: "Restyle a fraction as a decimal",
+        before: String.raw`\frac{2}{4}`,
+        after: "0.5",
+        code: `const before = fraction(2, 4);
+return {
+  before,
+  after: withStyle(before, { notation: "decimal", digits: "0.5" }),
+};`,
+        note: "The value is unchanged. Nothing checks that the style agrees with it.",
+      },
+      {
+        kind: "value",
+        title: "rationalParts",
+        code: `rationalParts(fraction(6, 4))`,
+        note: "A rational's value as bigints, ready for arithmetic. Rationals store strings so any size survives JSON; code doing math (like compute) reads them out with this and builds the result with rationalFromBigInts.",
+      },
+      {
+        kind: "node",
+        title: "rationalFromBigInts",
+        latex: String.raw`-\frac{1}{3}`,
+        code: `rationalFromBigInts(2n, -6n)`,
+        note: "The way back from bigint arithmetic to a node (the reverse of rationalParts). Reduces, and moves the sign to the numerator.",
+      },
+      {
+        kind: "value",
+        title: "isKind",
+        code: `[isKind(integer(1), "rational"), isKind(symbol("x"), "rational")]`,
+      },
+    ],
+  },
+  {
+    id: "equality",
+    title: "Equality",
+    intro:
+      "equals compares trees ignoring style; identical also compares style. Both are structural, not mathematical.",
+    examples: [
+      {
+        kind: "compare",
+        title: "Unreduced fraction vs. reduced rational",
+        a: { latex: String.raw`\frac{2}{4}`, code: `fraction(2, 4)` },
+        b: { latex: String.raw`\frac{1}{2}`, code: `rational(1, 2)` },
+        note: "Same value, written differently.",
+      },
+      {
+        kind: "compare",
+        title: "Decimal vs. fraction",
+        a: { latex: "0.5", code: `decimal("0.5")` },
+        b: { latex: String.raw`\frac{1}{2}`, code: `fraction(1, 2)` },
+      },
+      {
+        kind: "compare",
+        title: "Trailing zero",
+        a: { latex: "0.50", code: `decimal("0.50")` },
+        b: { latex: "0.5", code: `decimal("0.5")` },
+      },
+      {
+        kind: "compare",
+        title: "Order of terms",
+        a: { latex: "x + 1", code: `add("x", 1)` },
+        b: { latex: "1 + x", code: `add(1, "x")` },
+        note: "Structural: commutativity isn't applied.",
+      },
+      {
+        kind: "compare",
+        title: "Negative number vs. negation",
+        a: { latex: "-3", code: `integer(-3)` },
+        b: { latex: "-3", code: `negate(3)` },
+        note: "Written the same, stored differently.",
+      },
+      {
+        kind: "compare",
+        title: "Division vs. fraction",
+        a: { latex: "2 / 4", code: `divide(2, 4)` },
+        b: { latex: String.raw`\frac{2}{4}`, code: `fraction(2, 4)` },
+        note: "An operation on two numbers vs. one number.",
+      },
+      {
+        kind: "compare",
+        title: "Parentheses",
+        a: { latex: "(x + 1)", code: `grouped(add("x", 1))` },
+        b: { latex: "x + 1", code: `add("x", 1)` },
+        note: "Parentheses are style.",
+      },
+      {
+        kind: "compare",
+        title: "Parentheses vs. square brackets",
+        a: { latex: "(x + 1)", code: `grouped(add("x", 1))` },
+        b: { latex: "[x + 1]", code: `grouped(add("x", 1), "square")` },
+        note: "Which grouping symbols were used is style too.",
+      },
+      {
+        kind: "compare",
+        title: "Flat vs. nested",
+        a: { latex: "a + b + c", code: `add("a", "b", "c")` },
+        b: { latex: "a + b + c", code: `add(add("a", "b"), "c")` },
+      },
+      {
+        kind: "compare",
+        title: "Point vs. open interval",
+        a: { latex: "(1, 2)", code: `tuple(1, 2)` },
+        b: { latex: "(1, 2)", code: `interval("(", 1, 2, ")")` },
+      },
+    ],
+  },
+  {
+    id: "traversal",
+    title: "Paths and traversal",
+    intro:
+      "A path is the property names and indices from a root to a node inside it. Diagnostics will use paths to point at part of an answer.",
+    examples: [
+      {
+        kind: "paths",
+        title: "Every node in an equation",
+        latex: "2x + 1 = y_2",
+        code: `eq(
+  add(multiply.implicit(2, "x"), 1),
+  symbol("y", 2),
+)`,
+      },
+      {
+        kind: "paths",
+        title: "Paths into a matrix",
+        latex: String.raw`\begin{bmatrix} 1 & x \\ y & 4 \end{bmatrix}`,
+        code: `matrix([[1, "x"], ["y", 4]])`,
+      },
+      {
+        kind: "paths",
+        title: "Paths into a set-builder",
+        latex: String.raw`\{\, 2k \mid k \in \mathbb{Z},\ k > 0 \,\}`,
+        code: `setBuilder(
+  multiply.implicit(2, "k"),
+  [["k", constants.integers]],
+  [gt("k", 0)],
+)`,
+      },
+      {
+        kind: "value",
+        title: "nodeAt",
+        code: `nodeAt(eq(add("x", 1), 5), ["operands", 0, "args", 1])`,
+        note: "The 1 in x + 1 = 5.",
+      },
+      {
+        kind: "value",
+        title: "children",
+        code: `children(interval("[", 0, "b", ")"))`,
+        note: "Each direct child with the path to it.",
+      },
+      {
+        kind: "free",
+        title: "Free symbols of an expression",
+        latex: "x^2 + y",
+        code: `add(power("x", 2), "y")`,
+      },
+      {
+        kind: "free",
+        title: "A lambda binds its parameters",
+        latex: String.raw`x \mapsto x + y`,
+        code: `lambda(["x"], add("x", "y"))`,
+        note: "x is bound; y is free.",
+      },
+      {
+        kind: "free",
+        title: "A set-builder binds its variables",
+        latex: String.raw`\{\, x \in A \mid x > a \,\}`,
+        code: `setBuilder("x", [["x", "A"]], [gt("x", "a")])`,
+        note: "The domain A is outside the binding, so it is free.",
+      },
+      {
+        kind: "free",
+        title: "Same name, bound inside and free outside",
+        latex: String.raw`(x \mapsto x)(x)`,
+        code: `call(lambda(["x"], "x"), "x")`,
+      },
+      {
+        kind: "transform",
+        title: "replaceAt",
+        before: "x + 1 = 5",
+        after: "x + 2 = 5",
+        code: `const before = eq(add("x", 1), 5);
+return {
+  before,
+  after: replaceAt(before, ["operands", 0, "args", 1], integer(2)),
+};`,
+      },
+      {
+        kind: "transform",
+        title: "mapNodes: substitute x = 3",
+        before: "x^2 + x",
+        after: "3^2 + 3",
+        code: `const before = add(power("x", 2), "x");
+return {
+  before,
+  after: mapNodes(before, (node) =>
+    node.kind === "symbol" && node.name === "x" ? integer(3) : node,
+  ),
+};`,
+      },
+    ],
+  },
+  {
+    id: "errors",
+    title: "Rejected by builders",
+    intro: "Builders throw on input that can't be a valid node.",
+    examples: [
+      {
+        kind: "error",
+        title: "Ragged matrix",
+        code: `matrix([[1, 2], [3]])`,
+      },
+      {
+        kind: "error",
+        title: "Zero denominator",
+        latex: String.raw`\frac{1}{0}`,
+        code: `fraction(1, 0)`,
+        note: "divide(1, 0) is allowed: it's an operation, not a number.",
+      },
+      {
+        kind: "error",
+        title: "Malformed decimal",
+        code: `decimal("1.2.3")`,
+      },
+      {
+        kind: "error",
+        title: "Non-integer passed as an integer",
+        code: `integer("1.5")`,
+      },
+      {
+        kind: "error",
+        title: "Unsafe JavaScript integer",
+        code: `integer(2 ** 60)`,
+        note: "Pass a string or bigint for large integers.",
+      },
+      {
+        kind: "error",
+        title: "Infinity as a number",
+        code: `add(1, Infinity)`,
+        note: "Use constants.infinity.",
+      },
+      {
+        kind: "error",
+        title: "Unfinished chain",
+        code: `chain(1, "lt")`,
+      },
+    ],
+  },
+  {
+    id: "unchecked",
+    title: "Accepted without checks",
+    intro:
+      "Structs that are built without complaint even though they may not make sense. Listed so the gaps are visible.",
+    examples: [
+      {
+        kind: "node",
+        title: "Wrong number of arguments",
+        latex: "1^{2^{3}}?",
+        code: `apply("power", [1, 2, 3])`,
+        note: "power has arity 2, but apply doesn't check the registry.",
+      },
+      {
+        kind: "node",
+        title: "Unknown operator",
+        latex: String.raw`\operatorname{frobnicate}(x)`,
+        code: `apply("frobnicate", ["x"])`,
+      },
+      {
+        kind: "node",
+        title: "Style for a different operator",
+        latex: "a + b",
+        code: `apply("add", ["a", "b"], { multiplication: "dot", division: "obelus" })`,
+      },
+      {
+        kind: "node",
+        title: "Style that disagrees with the value",
+        latex: String.raw`\frac{1}{2} \text{ shown as } 0.9`,
+        code: `withStyle(rational(1, 2), { notation: "decimal", digits: "0.9" })`,
+      },
+      {
+        kind: "node",
+        title: "Interval with its ends reversed",
+        latex: "[5, 1]",
+        code: `interval("[", 5, 1, "]")`,
+      },
+      {
+        kind: "node",
+        title: "Calling a number",
+        latex: "3(x)",
+        code: `call(3, "x")`,
+      },
+      {
+        kind: "node",
+        title: "Exponent on a function that isn't one",
+        latex: "x^2",
+        code: `withStyle(power("x", 2), { power: "onFunction" })`,
+        note: "power.onFunction() only accepts a call, but withStyle() can put the style on any power. The printer ignores it.",
+      },
+    ],
+  },
+  {
+    id: "missing",
+    title: "Not yet representable",
+    intro:
+      "Common school math that structs has no node, operator, or relation for yet. Some could be added through a context's custom operators; that's noted where it applies.",
+    examples: [
+      {
+        kind: "missing",
+        title: "Derivatives",
+        latex: String.raw`\frac{d}{dx} x^2 \qquad f'(x)`,
+        note: "No derivative node. Leibniz notation binds a variable, so it needs a binder like lambda.",
+      },
+      {
+        kind: "missing",
+        title: "Integrals",
+        latex: String.raw`\int_0^1 x^2 \, dx`,
+        note: "Binds x. Needs a binder node and freeSymbols support.",
+      },
+      {
+        kind: "missing",
+        title: "Sums and products",
+        latex: String.raw`\sum_{k=1}^{n} k \qquad \prod_{k=1}^{n} k`,
+        note: "Binders over an index.",
+      },
+      {
+        kind: "missing",
+        title: "Limits",
+        latex: String.raw`\lim_{x \to 0} \frac{\sin x}{x}`,
+        note: "Binds x, and needs a direction (from the left or right).",
+      },
+      {
+        kind: "missing",
+        title: "Piecewise functions",
+        latex: String.raw`f(x) = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases}`,
+      },
+      {
+        kind: "missing",
+        title: "Logarithm with a base",
+        latex: String.raw`\log_2 8`,
+        note: "log is a constant with no base. A context operator could stand in.",
+      },
+      {
+        kind: "missing",
+        title: "Set membership and subsets",
+        latex: String.raw`x \in A \qquad A \subseteq B`,
+        note: "Relations only cover =, ≠, <, ≤, >, ≥.",
+      },
+      {
+        kind: "missing",
+        title: "Approximately equal",
+        latex: String.raw`\pi \approx 3.14`,
+        note: "No ≈ relation operator.",
+      },
+      {
+        kind: "missing",
+        title: "Congruence",
+        latex: String.raw`a \equiv b \pmod{n}`,
+      },
+      {
+        kind: "missing",
+        title: "Inverse functions and composition",
+        latex: String.raw`f^{-1}(x) \qquad (f \circ g)(x) \qquad \sec^{-1} x`,
+        note: "power(f, -1) would mean 1/f. Composition could be a context operator. sin⁻¹, cos⁻¹, and tan⁻¹ are styles of arcsin, arccos, and arctan (see Functions), but there is no arcsec, arccsc, or arccot.",
+      },
+      {
+        kind: "missing",
+        title: "Function signatures",
+        latex: String.raw`f : \mathbb{R} \to \mathbb{R}`,
+      },
+      {
+        kind: "missing",
+        title: "Repeating decimals",
+        latex: String.raw`0.\overline{3}`,
+        note: "The value is the rational 1/3, but no rational style records the repeating digits.",
+      },
+      {
+        kind: "missing",
+        title: "Units and degrees",
+        latex: String.raw`5\,\text{m/s} \qquad 30^\circ`,
+      },
+      {
+        kind: "missing",
+        title: "Ratios",
+        latex: "3 : 4",
+      },
+      {
+        kind: "missing",
+        title: "Floor, ceiling, and similar functions",
+        latex: String.raw`\lfloor x \rfloor \quad \lceil x \rceil \quad \gcd(a, b) \quad \binom{n}{k}`,
+        note: "Not built in. A context can define them as custom operators (see Context).",
+      },
+      {
+        kind: "missing",
+        title: "Matrix operations",
+        latex: String.raw`A^{T} \qquad \det A \qquad A^{-1}`,
+        note: "Not built in. A context can define transpose and det.",
+      },
+      {
+        kind: "missing",
+        title: "Cross product",
+        latex: String.raw`\vec{u} \times \vec{v}`,
+        note: 'multiply.times("u", "v") prints the same ×, but multiply is registered as commutative and the cross product isn\'t. It needs its own operator, which a context can define for now.',
+      },
+      {
+        kind: "missing",
+        title: "Sequences and ellipses",
+        latex: String.raw`\{1, 2, 3, \ldots\} \qquad a_1, a_2, \ldots, a_n`,
+      },
+    ],
+  },
+];

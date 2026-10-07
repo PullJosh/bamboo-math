@@ -144,11 +144,18 @@ kbd {
   border-bottom: 1px solid var(--line);
 }
 
-.top h1 {
+.package-picker {
   align-self: center;
-  font-size: 16px;
-  margin: 0;
-  padding: 12px 0;
+  margin: 8px 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+  cursor: pointer;
 }
 
 .tabs {
@@ -180,8 +187,8 @@ kbd {
   font-weight: 600;
 }
 
-/* Free play has no bar under the tabs; the open tab joins the page itself. */
-.top[data-mode="play"] .tab[aria-selected="true"] {
+/* Some tabs have no bar under the tabs; the open tab joins the page itself. */
+.top[data-flush="true"] .tab[aria-selected="true"] {
   background: var(--bg);
 }
 
@@ -1001,4 +1008,367 @@ label.option {
   .scenario-body .steps {
     margin-top: 16px;
   }
+}
+
+/* --- Structs examples ---------------------------------------------------- */
+
+.structs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.structs-index {
+  width: 220px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+}
+
+.structs-filter {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.structs-count {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 2px 12px;
+}
+
+.structs-index ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.structs-index a {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.structs-index a:hover {
+  background: var(--empty);
+}
+
+.structs-index a.current {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.structs-index a.empty {
+  opacity: 0.4;
+}
+
+.structs-index a span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.structs-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 8px 24px 64px;
+}
+
+.structs-main section {
+  max-width: 1100px;
+  scroll-margin-top: 8px;
+}
+
+.structs-main h2 {
+  font-size: 20px;
+  margin: 24px 0 4px;
+}
+
+.structs-main .intro {
+  color: var(--muted);
+  margin: 0 0 12px;
+  max-width: 70ch;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  min-width: 0;
+}
+
+.card[data-kind="missing"] {
+  background: none;
+  border-style: dashed;
+}
+
+.card[data-kind="error"] {
+  border-left: 3px solid var(--bad);
+}
+
+.card h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.data {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.latex {
+  font-size: 1.25em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.latex .katex-display {
+  margin: 0.4em 0;
+}
+
+.debug {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.code-label,
+.json summary,
+.reading-label,
+.tag,
+.symbols-label {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.code pre,
+.json pre {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.code pre {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  font-size: 13.5px;
+}
+
+.json pre {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.json summary {
+  cursor: pointer;
+}
+
+.j-key {
+  color: var(--accent);
+}
+
+.j-string {
+  color: var(--good);
+}
+
+.j-number,
+.j-literal {
+  color: var(--caret);
+}
+
+.note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  max-width: 80ch;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.readings,
+.compare,
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.reading,
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.compare {
+  margin-top: 0;
+}
+
+.verdicts {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.verdict {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bad);
+  color: var(--bad);
+}
+
+.verdict.yes {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.verdict code {
+  color: var(--text);
+}
+
+.transform {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.transform .arrow {
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.paths,
+.registry {
+  border-collapse: collapse;
+  font-size: 12.5px;
+  width: 100%;
+}
+
+.paths th,
+.paths td,
+.registry th,
+.registry td {
+  text-align: left;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.paths th,
+.registry th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.chip {
+  font-family: ui-monospace, monospace;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.chip.free {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--text);
+}
+
+.error {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  font-family: ui-monospace, monospace;
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  .structs {
+    flex-direction: column;
+  }
+
+  .structs-index {
+    width: auto;
+    max-height: 30vh;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .structs-main {
+    padding: 8px 16px 48px;
+  }
+
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.debug span {
+  color: var(--muted);
+  font-size: 11px;
 }

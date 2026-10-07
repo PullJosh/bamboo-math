@@ -10,7 +10,6 @@ export type Mark = "good" | "bad";
 export type Status = Mark | "unreviewed";
 
 export interface Saved {
-  mode: "review" | "play";
   scenarioId: string | null;
   example: number;
   /** The editing options free play uses. */
@@ -33,7 +32,6 @@ export interface Saved {
 const KEY = "caret-playground:v1";
 
 const defaults: Saved = {
-  mode: "review",
   scenarioId: null,
   example: 0,
   playOptions: { leftRightThroughColumns: false, upDownToEdges: false },
@@ -55,6 +53,8 @@ function load(): Saved {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Saved>;
+      // Which tab is open now lives in the URL; older saves stored it here.
+      delete (parsed as Record<string, unknown>).mode;
       return {
         ...defaults,
         ...parsed,

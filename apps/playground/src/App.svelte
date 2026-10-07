@@ -2,12 +2,18 @@
   import Play from "./Play.svelte";
   import Review from "./Review.svelte";
   import Settings from "./Settings.svelte";
-  import { saved, type Saved } from "./store.svelte.js";
+  import StructsExamples from "./structs/Examples.svelte";
+  import {
+    currentPackage,
+    currentTab,
+    navigate,
+    packages,
+    route,
+  } from "./route.svelte.js";
 
-  const tabs: { mode: Saved["mode"]; label: string }[] = [
-    { mode: "review", label: "Review scenarios" },
-    { mode: "play", label: "Free play" },
-  ];
+  $effect(() => {
+    document.title = `${currentPackage().name} · playground`;
+  });
 
   // Buttons keep focus after a click; drop it so Space and Enter don't
   // re-trigger them while the reviewer is using the keyboard.
@@ -22,25 +28,43 @@
 
 <svelte:document {onclick} />
 
-<header class="top" data-mode={saved.mode}>
-  <h1>Caret playground</h1>
+<header class="top" data-flush={currentTab().flush}>
+  <select
+    class="package-picker"
+    aria-label="Package"
+    value={route.package}
+    onchange={(event) =>
+      navigate({
+        package: event.currentTarget.value,
+        tab: packages.find((p) => p.id === event.currentTarget.value)!.tabs[0]!
+          .id,
+      })}
+  >
+    {#each packages as pkg (pkg.id)}
+      <option value={pkg.id}>{pkg.name}</option>
+    {/each}
+  </select>
   <div class="tabs" role="tablist">
-    {#each tabs as tab (tab.mode)}
+    {#each currentPackage().tabs as tab (tab.id)}
       <button
         type="button"
         role="tab"
         class="tab"
-        aria-selected={saved.mode === tab.mode}
-        onclick={() => (saved.mode = tab.mode)}
+        aria-selected={route.tab === tab.id}
+        onclick={() => navigate({ tab: tab.id })}
       >
         {tab.label}
       </button>
     {/each}
   </div>
-  <Settings />
+  {#if route.package === "input"}
+    <Settings />
+  {/if}
 </header>
 
-{#if saved.mode === "review"}
+{#if route.package === "structs"}
+  <StructsExamples />
+{:else if route.tab === "review"}
   <Review />
 {:else}
   <Play />
