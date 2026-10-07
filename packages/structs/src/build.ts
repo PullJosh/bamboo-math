@@ -4,9 +4,12 @@ import type {
   Approximate,
   Binding,
   Call,
-  Constant,
+  ConstantOf,
   ConstantName,
+  InverseTrigName,
+  InverseTrigStyle,
   FiniteSet,
+  GroupingBrackets,
   Interval,
   Lambda,
   Matrix,
@@ -159,12 +162,23 @@ export function symbol(name: string, subscript?: NodeLike): SymbolNode {
     : { kind: "symbol", name, subscript: toNode(subscript) };
 }
 
-export function constant(name: ConstantName): Constant {
-  return { kind: "constant", name };
+/**
+ * The constant with a given name. Inverse trig functions also take how they
+ * were written: `constant("arcsin", { notation: "inverse" })` is `sin⁻¹`.
+ */
+export function constant<N extends ConstantName>(
+  name: N,
+  ...style: N extends InverseTrigName ? [style?: InverseTrigStyle] : []
+): ConstantOf<N> {
+  return (
+    style[0]
+      ? { kind: "constant", name, style: style[0] }
+      : { kind: "constant", name }
+  ) as ConstantOf<N>;
 }
 
 /** Every known constant, by name: `constants.pi`, `constants.reals`, … */
-export const constants: { readonly [N in ConstantName]: Constant } =
+export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
   Object.fromEntries(
     (
       [
@@ -191,7 +205,7 @@ export const constants: { readonly [N in ConstantName]: Constant } =
         "exp",
       ] as const
     ).map((name) => [name, constant(name)]),
-  ) as { readonly [N in ConstantName]: Constant };
+  ) as { readonly [N in ConstantName]: ConstantOf<N> };
 
 // Operations
 
@@ -211,15 +225,57 @@ export function apply(
 export const add = (...terms: NodeLike[]): Apply => apply("add", terms);
 export const subtract = (a: NodeLike, b: NodeLike): Apply =>
   apply("subtract", [a, b]);
-export const plusMinus = (a: NodeLike, b: NodeLike): Apply =>
-  apply("plusMinus", [a, b]);
+/** `a ± b`, or `±a` with one argument. */
+export const plusMinus = (a: NodeLike, b?: NodeLike): Apply =>
+  apply("plusMinus", b === undefined ? [a] : [a, b]);
 export const negate = (a: NodeLike): Apply => apply("negate", [a]);
-export const multiply = (...factors: NodeLike[]): Apply =>
-  apply("multiply", factors);
-export const divide = (a: NodeLike, b: NodeLike): Apply =>
-  apply("divide", [a, b]);
-export const power = (base: NodeLike, exponent: NodeLike): Apply =>
-  apply("power", [base, exponent]);
+const multiplyWritten =
+  (multiplication: NonNullable<ApplyStyle["multiplication"]>) =>
+  (...factors: NodeLike[]): Apply =>
+    apply("multiply", factors, { multiplication });
+
+/**
+ * A product with no style. Its properties build one written a particular way:
+ * `multiply.implicit(2, "x")` is `2x` and `multiply.times(3, 4)` is `3 × 4`.
+ */
+export const multiply = Object.assign(
+  (...factors: NodeLike[]): Apply => apply("multiply", factors),
+  {
+    implicit: multiplyWritten("implicit"),
+    times: multiplyWritten("times"),
+    dot: multiplyWritten("dot"),
+  },
+);
+const divideWritten =
+  (division: NonNullable<ApplyStyle["division"]>) =>
+  (a: NodeLike, b: NodeLike): Apply =>
+    apply("divide", [a, b], { division });
+
+/**
+ * A quotient with no style. Its properties build one written a particular way:
+ * `divide.fraction("x", 2)` is x over 2 with a bar and `divide.obelus(6, 3)`
+ * is `6 ÷ 3`.
+ */
+export const divide = Object.assign(
+  (a: NodeLike, b: NodeLike): Apply => apply("divide", [a, b]),
+  {
+    fraction: divideWritten("fraction"),
+    slash: divideWritten("slash"),
+    obelus: divideWritten("obelus"),
+  },
+);
+/**
+ * `base` raised to `exponent`. `power.onFunction(call(constants.sin, "x"), 2)`
+ * is `(sin x)²` written as `sin²x`.
+ */
+export const power = Object.assign(
+  (base: NodeLike, exponent: NodeLike): Apply =>
+    apply("power", [base, exponent]),
+  {
+    onFunction: (base: Call, exponent: NodeLike): Apply =>
+      apply("power", [base, exponent], { power: "onFunction" }),
+  },
+);
 export const root = (radicand: NodeLike, index: NodeLike): Apply =>
   apply("root", [radicand, index]);
 export const sqrt = (radicand: NodeLike): Apply => root(radicand, integer(2));
@@ -234,9 +290,15 @@ export const intersection = (...sets: NodeLike[]): Apply =>
 export const setDifference = (a: NodeLike, b: NodeLike): Apply =>
   apply("setDifference", [a, b]);
 
-/** The same node written inside explicit parentheses. */
-export function grouped(node: Apply): Apply {
-  return { ...node, style: { ...node.style, grouped: true } };
+/**
+ * The same node written inside explicit grouping symbols, parentheses unless
+ * given: `grouped(add("x", 1), "square")` is `[x + 1]`.
+ */
+export function grouped(
+  node: Apply,
+  brackets: GroupingBrackets = "round",
+): Apply {
+  return { ...node, style: { ...node.style, grouped: brackets } };
 }
 
 // Relations
@@ -339,9 +401,25 @@ function toBinding(
 
 // Functions
 
-export function call(fn: NodeLike, ...args: NodeLike[]): Call {
-  return { kind: "call", function: toNode(fn), args: args.map(toNode) };
-}
+/**
+ * A function applied to arguments, written with parentheses: `f(x)`.
+ * `call.bare(constants.sin, "x")` is written without them: `sin x`.
+ */
+export const call = Object.assign(
+  (fn: NodeLike, ...args: NodeLike[]): Call => ({
+    kind: "call",
+    function: toNode(fn),
+    args: args.map(toNode),
+  }),
+  {
+    bare: (fn: NodeLike, arg: NodeLike): Call => ({
+      kind: "call",
+      function: toNode(fn),
+      args: [toNode(arg)],
+      style: { parentheses: false },
+    }),
+  },
+);
 
 export function lambda(
   params: readonly (string | SymbolNode)[],

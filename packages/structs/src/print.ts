@@ -1,7 +1,9 @@
 import { operatorDefinition, type Context } from "./context.js";
 import type {
   Apply,
+  Call,
   ConstantName,
+  GroupingBrackets,
   Node,
   Rational,
   RelationOperator,
@@ -44,7 +46,12 @@ const multiplicationSymbols = {
   implicit: "",
   times: " × ",
   dot: " · ",
-  cross: " × ",
+};
+
+const groupingSymbols: Record<GroupingBrackets, [string, string]> = {
+  round: ["(", ")"],
+  square: ["[", "]"],
+  curly: ["{", "}"],
 };
 
 /** Precedence of nodes that aren't operator applications: never parenthesized. */
@@ -72,7 +79,9 @@ function print(node: Node, context: Context): string {
       return `${node.name}_${sub.length === 1 ? sub : `{${sub}}`}`;
     }
     case "constant":
-      return constantSymbols[node.name];
+      return "style" in node && node.style?.notation === "inverse"
+        ? `${node.name.slice("arc".length)}^-1`
+        : constantSymbols[node.name];
     case "apply":
       return printApply(node, context);
     case "relation":
@@ -108,7 +117,7 @@ function print(node: Node, context: Context): string {
       return `{${print(node.element, context)} | ${parts.join(", ")}}`;
     }
     case "call":
-      return `${wrap(node.function, atomic, context)}(${all(node.args)})`;
+      return printCall(node, context);
     case "lambda": {
       const params =
         node.params.length === 1 ? all(node.params) : `(${all(node.params)})`;
@@ -180,14 +189,42 @@ function wrap(node: Node, minimum: number, context: Context): string {
   return precedence(node, context) < minimum ? `(${text})` : text;
 }
 
+/**
+ * `f(x)`, or `sin x` without parentheses. An exponent written on the function,
+ * as in `sin^2 x`, goes right after its name.
+ */
+function printCall(node: Call, context: Context, exponent?: Node): string {
+  const name =
+    wrap(node.function, atomic, context) +
+    (exponent ? `^${wrap(exponent, atomic, context)}` : "");
+  if (node.style?.parentheses === false && node.args.length === 1) {
+    // Tighter than multiplication, so `sin (2x)` keeps its parentheses.
+    return `${name} ${wrap(node.args[0]!, 61, context)}`;
+  }
+  return `${name}(${node.args.map((a) => print(a, context)).join(", ")})`;
+}
+
 function printApply(node: Apply, context: Context): string {
   const definition = operatorDefinition(node.operator, context);
+  const base = node.args[0];
+  if (
+    node.operator === "power" &&
+    node.style?.power === "onFunction" &&
+    base?.kind === "call"
+  ) {
+    const text = printCall(base, context, node.args[1]);
+    return node.style.grouped ? groupText(text, node.style.grouped) : text;
+  }
   const text = (() => {
     if (!definition || definition.notation === "function") {
       const name = definition?.symbol ?? node.operator;
       return `${name}(${node.args.map((a) => print(a, context)).join(", ")})`;
     }
     const own = definition.precedence;
+    // An infix operator given one argument, such as ±3, goes before it.
+    if (definition.notation === "infix" && node.args.length === 1) {
+      return `${definition.symbol}${wrap(node.args[0]!, own + 1, context)}`;
+    }
     switch (definition.notation) {
       case "prefix":
         return `${definition.symbol}${wrap(node.args[0]!, own + 1, context)}`;
@@ -197,9 +234,11 @@ function printApply(node: Apply, context: Context): string {
         const separator =
           node.operator === "multiply" && node.style?.multiplication
             ? multiplicationSymbols[node.style.multiplication]
-            : node.operator === "power"
-              ? "^"
-              : ` ${definition.symbol} `;
+            : node.operator === "divide" && node.style?.division === "obelus"
+              ? " ÷ "
+              : node.operator === "power"
+                ? "^"
+                : ` ${definition.symbol} `;
         // Power is right-associative; everything else groups to the left.
         const rightAssociative = node.operator === "power";
         return node.args
@@ -215,5 +254,10 @@ function printApply(node: Apply, context: Context): string {
       }
     }
   })();
-  return node.style?.grouped ? `(${text})` : text;
+  return node.style?.grouped ? groupText(text, node.style.grouped) : text;
+}
+
+function groupText(text: string, brackets: GroupingBrackets): string {
+  const [open, close] = groupingSymbols[brackets];
+  return `${open}${text}${close}`;
 }

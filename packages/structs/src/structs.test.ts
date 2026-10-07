@@ -4,6 +4,7 @@ import {
   approximate,
   call,
   chain,
+  constant,
   constants,
   decimal,
   divide,
@@ -25,6 +26,7 @@ import {
   negate,
   nodeAt,
   percent,
+  plusMinus,
   power,
   rational,
   scientific,
@@ -101,6 +103,50 @@ describe("equality", () => {
     expect(identical(decimal("0.5"), decimal("0.5"))).toBe(true);
   });
 
+  test("multiply's variants differ only in style", () => {
+    expect(multiply.implicit(2, "x")).toEqual(
+      withStyle(multiply(2, "x"), { multiplication: "implicit" }),
+    );
+    for (const written of [multiply.implicit, multiply.times, multiply.dot]) {
+      expect(equals(written("u", "v"), multiply("u", "v"))).toBe(true);
+      expect(identical(written("u", "v"), multiply("u", "v"))).toBe(false);
+    }
+  });
+
+  test("divide's variants differ only in style", () => {
+    expect(divide.fraction("x", 2)).toEqual(
+      withStyle(divide("x", 2), { division: "fraction" }),
+    );
+    for (const written of [divide.fraction, divide.slash, divide.obelus]) {
+      expect(equals(written("a", "b"), divide("a", "b"))).toBe(true);
+      expect(identical(written("a", "b"), divide("a", "b"))).toBe(false);
+    }
+  });
+
+  test("sin²x, (sin x)², and sin x vs sin(x) differ only in style", () => {
+    const written = power.onFunction(call.bare(constants.sin, "x"), 2);
+    const plain = power(call(constants.sin, "x"), 2);
+    expect(equals(written, plain)).toBe(true);
+    expect(identical(written, plain)).toBe(false);
+    expect(call.bare(constants.sin, "x")).toEqual(
+      withStyle(call(constants.sin, "x"), { parentheses: false }),
+    );
+  });
+
+  test("arcsin and sin⁻¹ differ only in style", () => {
+    const inverse = constant("arcsin", { notation: "inverse" });
+    expect(inverse).toEqual({
+      kind: "constant",
+      name: "arcsin",
+      style: { notation: "inverse" },
+    });
+    expect(equals(inverse, constants.arcsin)).toBe(true);
+    expect(identical(inverse, constants.arcsin)).toBe(false);
+    expect(withStyle(constants.arcsin, { notation: "inverse" })).toEqual(
+      inverse,
+    );
+  });
+
   test("is structural, not mathematical", () => {
     expect(equals(add("x", 1), add(1, "x"))).toBe(false);
   });
@@ -141,23 +187,48 @@ describe("traversal", () => {
 describe("toDebugString", () => {
   const cases: [Node, string][] = [
     [subtract("a", grouped(subtract("b", "c"))), "a - (b - c)"],
+    [
+      multiply.implicit(
+        2,
+        grouped(
+          multiply.implicit(
+            3,
+            grouped(multiply.implicit(4, grouped(add("x", 1))), "square"),
+          ),
+          "curly",
+        ),
+      ),
+      "2{3[4(x + 1)]}",
+    ],
     [subtract("a", subtract("b", "c")), "a - (b - c)"],
     [subtract(subtract("a", "b"), "c"), "a - b - c"],
     [power(power("a", "b"), "c"), "(a^b)^c"],
     [power("a", power("b", "c")), "a^b^c"],
-    [
-      withStyle(multiply(2, add("x", 1)), { multiplication: "implicit" }),
-      "2(x + 1)",
-    ],
-    [
-      withStyle(multiply(integer(2), negate("x")), {
-        multiplication: "implicit",
-      }),
-      "2(-x)",
-    ],
+    [multiply.implicit(2, add("x", 1)), "2(x + 1)"],
+    [multiply.implicit(integer(2), negate("x")), "2(-x)"],
+    [multiply.times(3, 4), "3 × 4"],
+    [multiply.dot("a", "b", "c"), "a · b · c"],
     [divide(fraction(2, 4), decimal("0.50")), "2/4 / 0.50"],
+    [divide.obelus(6, 3), "6 ÷ 3"],
+    [divide.fraction(add("x", 1), 2), "(x + 1) / 2"],
     [sqrt(symbol("x", 1)), "root(x_1, 2)"],
     [call(constants.sin, multiply(2, constants.pi)), "sin(2 * π)"],
+    [call(constants.arcsin, "x"), "arcsin(x)"],
+    [call.bare(constants.sin, "x"), "sin x"],
+    [call.bare(constants.sin, multiply.implicit(2, "x")), "sin (2x)"],
+    [power(call(constants.sin, "x"), 2), "sin(x)^2"],
+    [power.onFunction(call(constants.sin, "x"), 2), "sin^2(x)"],
+    [power.onFunction(call.bare(constants.sin, "x"), 2), "sin^2 x"],
+    [
+      power.onFunction(call.bare(constants.cos, "θ"), add("n", 1)),
+      "cos^(n + 1) θ",
+    ],
+    [plusMinus(3), "±3"],
+    [plusMinus(add("x", 1)), "±(x + 1)"],
+    [eq("x", plusMinus(sqrt(2))), "x = ±root(2, 2)"],
+    [plusMinus("x", 1), "x ± 1"],
+    [call(constant("arccos", { notation: "arc" }), "x"), "arccos(x)"],
+    [call(constant("arctan", { notation: "inverse" }), 1), "tan^-1(1)"],
     [chain(1, "lt", "x", "le", 3), "1 < x ≤ 3"],
     [
       union(

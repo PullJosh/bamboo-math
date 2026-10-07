@@ -99,10 +99,24 @@ export interface SymbolNode {
 }
 
 /** A name with a fixed meaning that no context can rebind. */
-export interface Constant {
-  readonly kind: "constant";
-  readonly name: ConstantName;
-}
+export type Constant = ConstantOf<ConstantName>;
+
+/**
+ * The constant with a given name. Only inverse trig functions carry a style,
+ * since they're the only constants written more than one way.
+ */
+export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
+  ? {
+      readonly kind: "constant";
+      readonly name: N;
+      readonly style?: InverseTrigStyle;
+    }
+  : { readonly kind: "constant"; readonly name: N };
+
+export type InverseTrigName = "arcsin" | "arccos" | "arctan";
+
+/** How an inverse trig function was written: `arcsin` or `sin⁻¹`. */
+export type InverseTrigStyle = { readonly notation: "arc" | "inverse" };
 
 export type ConstantName =
   // Numbers
@@ -144,13 +158,24 @@ export interface Apply {
 }
 
 export interface ApplyStyle {
-  /** Written inside explicit parentheses. */
-  readonly grouped?: boolean;
+  /**
+   * Written inside explicit grouping symbols: `(…)`, `[…]`, or `{…}`, as in
+   * `2{3[4(x + 1)]}`.
+   */
+  readonly grouped?: GroupingBrackets;
   /** For `multiply`: how the multiplication was written. */
-  readonly multiplication?: "implicit" | "times" | "dot" | "cross";
+  readonly multiplication?: "implicit" | "times" | "dot";
+  /**
+   * For `power` of a call: the exponent written on the function's name, as
+   * in `sin²x` for `(sin x)²`.
+   */
+  readonly power?: "onFunction";
   /** For `divide`: how the division was written. */
   readonly division?: "fraction" | "slash" | "obelus";
 }
+
+/** Parentheses, square brackets, or curly braces. */
+export type GroupingBrackets = "round" | "square" | "curly";
 
 // Relations
 
@@ -224,6 +249,12 @@ export interface Call {
   readonly kind: "call";
   readonly function: Node;
   readonly args: readonly Node[];
+  readonly style?: CallStyle;
+}
+
+export interface CallStyle {
+  /** False when written without parentheses, as in `sin x`. */
+  readonly parentheses?: boolean;
 }
 
 /** An anonymous function `(x, y) ↦ body`. Binds its parameters. */

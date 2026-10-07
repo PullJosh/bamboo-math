@@ -51,7 +51,8 @@ export const builtinOperators: OperatorRegistry = Object.fromEntries(
     op("setDifference", "∖", "infix", 40, binary),
     op("add", "+", "infix", 50, nary, ac),
     op("subtract", "-", "infix", 50, binary),
-    op("plusMinus", "±", "infix", 50, binary),
+    // ±a or a ± b. With one argument it is written before it, like negate.
+    op("plusMinus", "±", "infix", 50, { min: 1, max: 2 }),
     op("multiply", "*", "infix", 60, nary, ac),
     op("divide", "/", "infix", 60, binary),
     op("negate", "-", "prefix", 70, unary),

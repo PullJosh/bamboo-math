@@ -12,7 +12,6 @@ export {
   type OperatorRegistry,
 } from "./operators.js";
 export {
-  parseDecimal,
   rationalFromBigInts,
   rationalParts,
   type IntegerLike,
