@@ -1,0 +1,171 @@
+import {
+  add,
+  call,
+  chain,
+  constant,
+  constants,
+  decimal,
+  divide,
+  eq,
+  fraction,
+  grouped,
+  integer,
+  mixed,
+  multiply,
+  negate,
+  percent,
+  plusMinus,
+  power,
+  rational,
+  scientific,
+  sqrt,
+  subtract,
+  symbol,
+  root,
+  type Node,
+} from "@math-libraries/structs";
+import { describe, expect, test } from "vitest";
+import { toLatex } from "./latex.js";
+
+const cases = (rows: [Node, string][]) =>
+  test.each(rows)("%#: %s", (node, expected) => {
+    expect(toLatex(node)).toBe(expected);
+  });
+
+describe("follows style", () => {
+  describe("multiplication", () =>
+    cases([
+      [multiply.implicit(2, "x"), "2x"],
+      [multiply.times(3, 4), String.raw`3 \times 4`],
+      [multiply.dot("a", "b"), String.raw`a \cdot b`],
+      [multiply(2, "x"), String.raw`2 \cdot x`],
+      // Implicit numbers would run together.
+      [multiply.implicit(2, 3), String.raw`2 \cdot 3`],
+    ]));
+
+  describe("division", () =>
+    cases([
+      [divide.fraction("x", 2), String.raw`\frac{x}{2}`],
+      [divide.slash("x", 2), "x / 2"],
+      [divide.obelus(6, 3), String.raw`6 \div 3`],
+      [divide("x", 2), String.raw`\frac{x}{2}`],
+    ]));
+
+  describe("functions", () =>
+    cases([
+      [call.bare(constants.sin, "x"), String.raw`\sin x`],
+      [call(constants.sin, "x"), String.raw`\sin\left(x\right)`],
+      [
+        power.onFunction(call.bare(constants.sin, "x"), 2),
+        String.raw`\sin^{2} x`,
+      ],
+      [
+        call.bare(constants.sin, multiply.implicit(2, "x")),
+        String.raw`\sin \left(2x\right)`,
+      ],
+      [
+        call(constant("arcsin", { notation: "inverse" }), "x"),
+        String.raw`\sin^{-1}\left(x\right)`,
+      ],
+      [call("f", "x", "y"), String.raw`f\left(x, y\right)`],
+    ]));
+
+  describe("grouping brackets", () =>
+    cases([
+      [
+        multiply.implicit(2, grouped(add("x", 1))),
+        String.raw`2\left(x + 1\right)`,
+      ],
+      [grouped(add("x", 1), "square"), String.raw`\left[x + 1\right]`],
+      [grouped(add("x", 1), "curly"), String.raw`\left\{x + 1\right\}`],
+    ]));
+
+  describe("numbers", () =>
+    cases([
+      [integer(-7), "-7"],
+      [decimal("0.50"), "0.50"],
+      [fraction(2, 4), String.raw`\frac{2}{4}`],
+      [fraction(-1, 2), String.raw`-\frac{1}{2}`],
+      [mixed(1, 1, 2), String.raw`1\tfrac{1}{2}`],
+      [percent("12.5"), String.raw`12.5\%`],
+      [scientific("1.2", 3), String.raw`1.2 \times 10^{3}`],
+      [rational(1, 6), String.raw`\frac{1}{6}`],
+    ]));
+
+  describe("other nodes", () =>
+    cases([
+      [symbol("speed"), String.raw`\mathrm{speed}`],
+      [symbol("x", 1), "x_{1}"],
+      [sqrt("x"), String.raw`\sqrt{x}`],
+      [root(8, 3), String.raw`\sqrt[3]{8}`],
+      [chain(1, "lt", "x", "le", 3), String.raw`1 < x \le 3`],
+      [plusMinus(3), String.raw`\pm 3`],
+    ]));
+});
+
+describe("adds the minimum parentheses", () =>
+  cases([
+    [subtract("a", subtract("b", "c")), String.raw`a - \left(b - c\right)`],
+    [subtract(subtract("a", "b"), "c"), "a - b - c"],
+    [multiply.implicit(2, add("x", 1)), String.raw`2\left(x + 1\right)`],
+    [multiply.implicit(2, negate("x")), String.raw`2\left(-x\right)`],
+    [add("x", rational(-3)), String.raw`x + \left(-3\right)`],
+    [subtract("x", rational(-3)), String.raw`x - \left(-3\right)`],
+    [negate(multiply.implicit(2, "x")), "-2x"],
+    [negate(add("x", 1)), String.raw`-\left(x + 1\right)`],
+    [negate(negate("x")), String.raw`-\left(-x\right)`],
+    [power(rational(-3), 2), String.raw`\left(-3\right)^{2}`],
+    [power(rational(1, 2), 2), String.raw`\left(\frac{1}{2}\right)^{2}`],
+    [power(grouped(add("x", 1)), 2), String.raw`\left(x + 1\right)^{2}`],
+    [power(add("x", 1), 2), String.raw`\left(x + 1\right)^{2}`],
+    [power("x", add("n", 1)), "x^{n + 1}"],
+    [
+      power(call.bare(constants.sin, "x"), 2),
+      String.raw`\left(\sin x\right)^{2}`,
+    ],
+    [multiply.implicit(3, call.bare(constants.sin, "x")), String.raw`3\sin x`],
+    [
+      add(multiply.implicit(2, "x"), divide("x", 2)),
+      String.raw`2x + \frac{x}{2}`,
+    ],
+  ]));
+
+describe("highlights", () => {
+  test("wraps the node at each path", () => {
+    const node = eq(add(multiply.implicit(3, "x"), 5), 0);
+    expect(
+      toLatex(node, {
+        highlights: [
+          { path: ["operands", 0, "args", 0], className: "a" },
+          { path: ["operands", 1], className: "b" },
+        ],
+      }),
+    ).toBe(String.raw`\htmlClass{a}{3x} + 5 = \htmlClass{b}{0}`);
+  });
+
+  test("puts added parentheses outside the highlight", () => {
+    const node = multiply.implicit(2, add("x", 1));
+    expect(
+      toLatex(node, { highlights: [{ path: ["args", 1], className: "a" }] }),
+    ).toBe(String.raw`2\left(\htmlClass{a}{x + 1}\right)`);
+  });
+
+  test("adds a style inside the class", () => {
+    expect(
+      toLatex(symbol("x"), {
+        highlights: [{ path: [], className: "hl", style: "color: red" }],
+      }),
+    ).toBe(String.raw`\htmlClass{hl}{\htmlStyle{color: red}{x}}`);
+  });
+
+  test("nests several classes on one path", () => {
+    expect(
+      toLatex(symbol("x"), {
+        highlights: [
+          { path: [], className: "a" },
+          { path: [], className: "b" },
+        ],
+      }),
+    ).toBe(String.raw`\htmlClass{b}{\htmlClass{a}{x}}`);
+  });
+});

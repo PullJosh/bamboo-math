@@ -1,0 +1,493 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every card's highlights 1`] = `
+"## Arithmetic / Numbers and identities
+arithmetic.multiply: 2 * 3 + x * 1 + 0 + -(-a)  →  6 + x * 1 + 0 + -(-a)
+  2, 3 → 6
+arithmetic.multiplyByOne: 6 + x * 1 + 0 + -(-a)  →  6 + x + 0 + -(-a)
+  1 → 
+arithmetic.doubleNegation: 6 + x + 0 + -(-a)  →  6 + x + 0 + a
+  -(-a) → a
+arithmetic.addZero: 6 + x + 0 + a  →  6 + x + a
+  0 → 
+
+## Arithmetic / Inside an equation
+arithmetic.addZero: x + 0 = 5 - -2  →  x = 5 - -2
+  0 → 
+arithmetic.add: x = 5 - -2  →  x = 7
+  5, -2 → 7
+
+## Arithmetic / Signs of terms
+arithmetic.addNegative: x + -3 - -y  →  x - 3 - -y
+  -3 → 3
+arithmetic.subtractNegative: x - 3 - -y  →  x - 3 + y
+  -y → y
+
+## Arithmetic / Keeps how numbers were written
+arithmetic.multiply: 0.5 · 3 · [y + 1]  →  1.5 · [y + 1]
+  0.5, 3 → 1.5
+
+## Arithmetic / Only inside at
+arithmetic.addZero: x + 0 = y + 0  →  x + 0 = y
+  0 → 
+
+## Arithmetic / Nothing to do
+
+## Combining like terms / Integer coefficients
+combine.likeTerms: 3x + 5 + 2x  →  5x + 5
+  likeTerms: 3x, 2x → 5x
+
+## Combining like terms / Several groups
+combine.likeTerms: 5 + x + x^2 + 2x + 3x^2 + 1  →  4x^2 + 3x + 6
+  likeTerms: x^2, 3x^2 → 4x^2
+  likeTerms: x, 2x → 3x
+  likeTerms: 5, 1 → 6
+
+## Combining like terms / Rational coefficients
+combine.likeTerms: 1/2x + 1/3x  →  5/6x
+  likeTerms: 1/2x, 1/3x → 5/6x
+
+## Combining like terms / Several variables
+combine.likeTerms: xy + 2yx + x  →  3xy + x
+  likeTerms: xy, 2yx → 3xy
+
+## Combining like terms / Opaque parts
+combine.likeTerms: 3sin x + 2sin x  →  5sin x
+  likeTerms: 3sin x, 2sin x → 5sin x
+
+## Combining like terms / Terms that cancel
+combine.likeTerms: 3x + 5 - 3x  →  0x + 5
+  likeTerms: 3x, 3x → 0x
+arithmetic.multiplyByZero: 0x + 5  →  0 + 5
+  0 → 0
+arithmetic.addZero: 0 + 5  →  5
+  0 → 
+
+## Combining like terms / Nothing to do
+
+## Expanding / Product of binomials
+expand.distribute: (x + 2)(x - 3)  →  x^2 - 3x + 2x - 6
+  x, x → x^2
+  x, 3 → 3x
+  2, x → 2x
+  2, 3 → 6
+    expand.partialProducts: (x + 2)(x - 3)  →  x · x - x · 3 + 2 · x - 2 · 3
+      x, x → x · x
+      x, 3 → x · 3
+      2, x → 2 · x
+      2, 3 → 2 · 3
+    monomial.multiply: x · x - x · 3 + 2 · x - 2 · 3  →  x^2 - x · 3 + 2 · x - 2 · 3
+      x · x → x^2
+    monomial.multiply: x^2 - x · 3 + 2 · x - 2 · 3  →  x^2 - 3x + 2 · x - 2 · 3
+      x · 3 → 3x
+    monomial.multiply: x^2 - 3x + 2 · x - 2 · 3  →  x^2 - 3x + 2x - 2 · 3
+      2 · x → 2x
+    arithmetic.multiply: x^2 - 3x + 2x - 2 · 3  →  x^2 - 3x + 2x - 6
+      2, 3 → 6
+combine.likeTerms: x^2 - 3x + 2x - 6  →  x^2 - x - 6
+  likeTerms: 3x, 2x → x
+
+## Expanding / Without combining
+expand.distribute: (x + 2)(x - 3)  →  x^2 - 3x + 2x - 6
+  x, x → x^2
+  x, 3 → 3x
+  2, x → 2x
+  2, 3 → 6
+    expand.partialProducts: (x + 2)(x - 3)  →  x · x - x · 3 + 2 · x - 2 · 3
+      x, x → x · x
+      x, 3 → x · 3
+      2, x → 2 · x
+      2, 3 → 2 · 3
+    monomial.multiply: x · x - x · 3 + 2 · x - 2 · 3  →  x^2 - x · 3 + 2 · x - 2 · 3
+      x · x → x^2
+    monomial.multiply: x^2 - x · 3 + 2 · x - 2 · 3  →  x^2 - 3x + 2 · x - 2 · 3
+      x · 3 → 3x
+    monomial.multiply: x^2 - 3x + 2 · x - 2 · 3  →  x^2 - 3x + 2x - 2 · 3
+      2 · x → 2x
+    arithmetic.multiply: x^2 - 3x + 2x - 2 · 3  →  x^2 - 3x + 2x - 6
+      2, 3 → 6
+
+## Expanding / Power of a sum
+expand.power: (x + 1)^3  →  (x + 1)(x + 1)(x + 1)
+  (x + 1) → (x + 1), (x + 1), (x + 1)
+expand.distribute: (x + 1)(x + 1)(x + 1)  →  (x^2 + x + x + 1)(x + 1)
+  x, x → x^2
+  x, 1 → x
+  1, x → x
+  1, 1 → 1
+    expand.partialProducts: (x + 1)(x + 1)(x + 1)  →  (x · x + x · 1 + 1 · x + 1 · 1)(x + 1)
+      x, x → x · x
+      x, 1 → x · 1
+      1, x → 1 · x
+      1, 1 → 1 · 1
+    monomial.multiply: (x · x + x · 1 + 1 · x + 1 · 1)(x + 1)  →  (x^2 + x · 1 + 1 · x + 1 · 1)(x + 1)
+      x · x → x^2
+    arithmetic.multiplyByOne: (x^2 + x · 1 + 1 · x + 1 · 1)(x + 1)  →  (x^2 + x + 1 · x + 1 · 1)(x + 1)
+      1 → 
+    arithmetic.multiplyByOne: (x^2 + x + 1 · x + 1 · 1)(x + 1)  →  (x^2 + x + x + 1 · 1)(x + 1)
+      1 → 
+    arithmetic.multiply: (x^2 + x + x + 1 · 1)(x + 1)  →  (x^2 + x + x + 1)(x + 1)
+      1, 1 → 1
+combine.likeTerms: (x^2 + x + x + 1)(x + 1)  →  (x^2 + 2x + 1)(x + 1)
+  likeTerms: x, x → 2x
+expand.distribute: (x^2 + 2x + 1)(x + 1)  →  x^3 + x^2 + 2x^2 + 2x + x + 1
+  x^2, x → x^3
+  x^2, 1 → x^2
+  2x, x → 2x^2
+  2x, 1 → 2x
+  1, x → x
+  1, 1 → 1
+    expand.partialProducts: (x^2 + 2x + 1)(x + 1)  →  x^2 · x + x^2 · 1 + 2x · x + 2x · 1 + 1 · x + 1 · 1
+      x^2, x → x^2 · x
+      x^2, 1 → x^2 · 1
+      2x, x → 2x · x
+      2x, 1 → 2x · 1
+      1, x → 1 · x
+      1, 1 → 1 · 1
+    monomial.multiply: x^2 · x + x^2 · 1 + 2x · x + 2x · 1 + 1 · x + 1 · 1  →  x^3 + x^2 · 1 + 2x · x + 2x · 1 + 1 · x + 1 · 1
+      x^2 · x → x^3
+    arithmetic.multiplyByOne: x^3 + x^2 · 1 + 2x · x + 2x · 1 + 1 · x + 1 · 1  →  x^3 + x^2 + 2x · x + 2x · 1 + 1 · x + 1 · 1
+      1 → 
+    monomial.multiply: x^3 + x^2 + 2x · x + 2x · 1 + 1 · x + 1 · 1  →  x^3 + x^2 + 2x^2 + 2x · 1 + 1 · x + 1 · 1
+      2x · x → 2x^2
+    arithmetic.multiplyByOne: x^3 + x^2 + 2x^2 + 2x · 1 + 1 · x + 1 · 1  →  x^3 + x^2 + 2x^2 + 2x + 1 · x + 1 · 1
+      1 → 
+    arithmetic.multiplyByOne: x^3 + x^2 + 2x^2 + 2x + 1 · x + 1 · 1  →  x^3 + x^2 + 2x^2 + 2x + x + 1 · 1
+      1 → 
+    arithmetic.multiply: x^3 + x^2 + 2x^2 + 2x + x + 1 · 1  →  x^3 + x^2 + 2x^2 + 2x + x + 1
+      1, 1 → 1
+combine.likeTerms: x^3 + x^2 + 2x^2 + 2x + x + 1  →  x^3 + 3x^2 + 3x + 1
+  likeTerms: x^2, 2x^2 → 3x^2
+  likeTerms: 2x, x → 3x
+
+## Expanding / Distributing a negative
+expand.negation: x - (2x + 1)  →  x - 2x - 1
+  2x → 2x
+  1 → 1
+combine.likeTerms: x - 2x - 1  →  -x - 1
+  likeTerms: x, 2x → -x
+
+## Expanding / Nested products
+expand.distribute: 2(x + (x + 1)(x + 2))  →  2(x + x^2 + 2x + x + 2)
+  x, x → x^2
+  x, 2 → 2x
+  1, x → x
+  1, 2 → 2
+    expand.partialProducts: 2(x + (x + 1)(x + 2))  →  2(x + x · x + x · 2 + 1 · x + 1 · 2)
+      x, x → x · x
+      x, 2 → x · 2
+      1, x → 1 · x
+      1, 2 → 1 · 2
+    monomial.multiply: 2(x + x · x + x · 2 + 1 · x + 1 · 2)  →  2(x + x^2 + x · 2 + 1 · x + 1 · 2)
+      x · x → x^2
+    monomial.multiply: 2(x + x^2 + x · 2 + 1 · x + 1 · 2)  →  2(x + x^2 + 2x + 1 · x + 1 · 2)
+      x · 2 → 2x
+    arithmetic.multiplyByOne: 2(x + x^2 + 2x + 1 · x + 1 · 2)  →  2(x + x^2 + 2x + x + 1 · 2)
+      1 → 
+    arithmetic.multiply: 2(x + x^2 + 2x + x + 1 · 2)  →  2(x + x^2 + 2x + x + 2)
+      1, 2 → 2
+expand.distribute: 2(x + x^2 + 2x + x + 2)  →  2x + 2x^2 + 4x + 2x + 4
+  2, x → 2x
+  2, x^2 → 2x^2
+  2, 2x → 4x
+  2, x → 2x
+  2, 2 → 4
+    expand.partialProducts: 2(x + x^2 + 2x + x + 2)  →  2 · x + 2 · x^2 + 2 · 2x + 2 · x + 2 · 2
+      2, x → 2 · x
+      2, x^2 → 2 · x^2
+      2, 2x → 2 · 2x
+      2, x → 2 · x
+      2, 2 → 2 · 2
+    monomial.multiply: 2 · x + 2 · x^2 + 2 · 2x + 2 · x + 2 · 2  →  2x + 2 · x^2 + 2 · 2x + 2 · x + 2 · 2
+      2 · x → 2x
+    monomial.multiply: 2x + 2 · x^2 + 2 · 2x + 2 · x + 2 · 2  →  2x + 2x^2 + 2 · 2x + 2 · x + 2 · 2
+      2 · x^2 → 2x^2
+    monomial.multiply: 2x + 2x^2 + 2 · 2x + 2 · x + 2 · 2  →  2x + 2x^2 + 4x + 2 · x + 2 · 2
+      2 · 2x → 4x
+    monomial.multiply: 2x + 2x^2 + 4x + 2 · x + 2 · 2  →  2x + 2x^2 + 4x + 2x + 2 · 2
+      2 · x → 2x
+    arithmetic.multiply: 2x + 2x^2 + 4x + 2x + 2 · 2  →  2x + 2x^2 + 4x + 2x + 4
+      2, 2 → 4
+combine.likeTerms: 2x + 2x^2 + 4x + 2x + 4  →  2x^2 + 8x + 4
+  likeTerms: 2x, 4x, 2x → 8x
+
+## Expanding / Both sides of an equation
+expand.distribute: (x + 1)(x + 1) = 2(x + 3)  →  x^2 + x + x + 1 = 2(x + 3)
+  x, x → x^2
+  x, 1 → x
+  1, x → x
+  1, 1 → 1
+    expand.partialProducts: (x + 1)(x + 1) = 2(x + 3)  →  x · x + x · 1 + 1 · x + 1 · 1 = 2(x + 3)
+      x, x → x · x
+      x, 1 → x · 1
+      1, x → 1 · x
+      1, 1 → 1 · 1
+    monomial.multiply: x · x + x · 1 + 1 · x + 1 · 1 = 2(x + 3)  →  x^2 + x · 1 + 1 · x + 1 · 1 = 2(x + 3)
+      x · x → x^2
+    arithmetic.multiplyByOne: x^2 + x · 1 + 1 · x + 1 · 1 = 2(x + 3)  →  x^2 + x + 1 · x + 1 · 1 = 2(x + 3)
+      1 → 
+    arithmetic.multiplyByOne: x^2 + x + 1 · x + 1 · 1 = 2(x + 3)  →  x^2 + x + x + 1 · 1 = 2(x + 3)
+      1 → 
+    arithmetic.multiply: x^2 + x + x + 1 · 1 = 2(x + 3)  →  x^2 + x + x + 1 = 2(x + 3)
+      1, 1 → 1
+expand.distribute: x^2 + x + x + 1 = 2(x + 3)  →  x^2 + x + x + 1 = 2x + 6
+  2, x → 2x
+  2, 3 → 6
+    expand.partialProducts: x^2 + x + x + 1 = 2(x + 3)  →  x^2 + x + x + 1 = 2 · x + 2 · 3
+      2, x → 2 · x
+      2, 3 → 2 · 3
+    monomial.multiply: x^2 + x + x + 1 = 2 · x + 2 · 3  →  x^2 + x + x + 1 = 2x + 2 · 3
+      2 · x → 2x
+    arithmetic.multiply: x^2 + x + x + 1 = 2x + 2 · 3  →  x^2 + x + x + 1 = 2x + 6
+      2, 3 → 6
+combine.likeTerms: x^2 + x + x + 1 = 2x + 6  →  x^2 + 2x + 1 = 2x + 6
+  likeTerms: x, x → 2x
+
+## Expanding / One side, with at
+expand.distribute: (x + 1)(x + 1) = 2(x + 3)  →  (x + 1)(x + 1) = 2x + 6
+  2, x → 2x
+  2, 3 → 6
+    expand.partialProducts: (x + 1)(x + 1) = 2(x + 3)  →  (x + 1)(x + 1) = 2 · x + 2 · 3
+      2, x → 2 · x
+      2, 3 → 2 · 3
+    monomial.multiply: (x + 1)(x + 1) = 2 · x + 2 · 3  →  (x + 1)(x + 1) = 2x + 2 · 3
+      2 · x → 2x
+    arithmetic.multiply: (x + 1)(x + 1) = 2x + 2 · 3  →  (x + 1)(x + 1) = 2x + 6
+      2, 3 → 6
+
+## Collecting / By x
+collect.variable: ax + bx + c  →  (a + b)x + c
+  collected: ax, bx → (a + b)x
+
+## Collecting / Several powers
+collect.variable: ax^2 + bx + cx^2 + d + 2x  →  (a + c)x^2 + (b + 2)x + d
+  collected: ax^2, cx^2 → (a + c)x^2
+  collected: bx, 2x → (b + 2)x
+
+## Collecting / The variable matters
+collect.variable: xy + 3y  →  (x + 3)y
+  collected: xy, 3y → (x + 3)y
+
+## Greatest common factor / Numeric and variable
+factor.gcf: 6x^3 + 9x^2  →  3x^2(2x + 3)
+  gcf:  → 3, x^2
+  6x^3 → 2x
+  9x^2 → 3
+
+## Greatest common factor / Several variables
+factor.gcf: 6xy + 9y  →  3y(2x + 3)
+  gcf:  → 3, y
+  6xy → 2x
+  9y → 3
+
+## Greatest common factor / Negative leading coefficient
+factor.gcf: -(2x^2) + 4x  →  -2x(x - 2)
+  gcf:  → -2, x
+  -(2x^2) → x
+  4x → 2
+
+## Greatest common factor / Negative GCF turned off
+factor.gcf: -(2x^2) + 4x  →  2x(-x + 2)
+  gcf:  → 2, x
+  -(2x^2) → -x
+  4x → 2
+
+## Greatest common factor / Rational coefficients
+factor.gcf: 1/2x + 1/3  →  1/6(3x + 2)
+  gcf:  → 1/6
+  1/2x → 3x
+  1/3 → 2
+
+## Greatest common factor / Rational GCF turned off
+
+## Squares / Difference of squares
+factor.differenceOfSquares: x^2 - 9  →  (x - 3)(x + 3)
+  a: x^2 → x, x
+  b: 9 → 3, 3
+
+## Squares / With a leading coefficient
+factor.differenceOfSquares: 4x^2 - 25  →  (2x - 5)(2x + 5)
+  a: 4x^2 → 2x, 2x
+  b: 25 → 5, 5
+
+## Squares / Two variables
+factor.differenceOfSquares: x^2 - y^2  →  (x - y)(x + y)
+  a: x^2 → x, x
+  b: y^2 → y, y
+
+## Squares / Perfect square
+factor.perfectSquare: x^2 + 6x + 9  →  (x + 3)^2
+  a: x^2 → x
+  b: 9 → 3
+
+## Squares / Perfect square with a minus
+factor.perfectSquare: 4x^2 - 12xy + 9y^2  →  (2x - 3y)^2
+  a: 4x^2 → 2x
+  b: 9y^2 → 3y
+
+## Squares / A sum of squares doesn't factor
+
+## Trinomials / x² + bx + c
+factor.trinomial: x^2 + 5x + 6  →  (x + 2)(x + 3)
+  x^2 → x, x
+  c: 6 → 2, 3
+
+## Trinomials / Negative b and c
+factor.trinomial: x^2 - x - 6  →  (x - 3)(x + 2)
+  x^2 → x, x
+  c: 6 → 3, 2
+
+## Trinomials / Two variables
+factor.trinomial: x^2 + 5xy + 6y^2  →  (x + 2y)(x + 3y)
+  x^2 → x, x
+  c: 6y^2 → 2y, 3y
+
+## Trinomials / AC method
+factor.ac: 2x^2 - 7x + 3  →  (2x - 1)(x - 3)
+    factor.splitMiddle: 2x^2 - 7x + 3  →  2x^2 - x - 6x + 3
+      b: 7x → x, 6x
+      2x^2 → 2x^2
+      3 → 3
+    factor.groupPairs: 2x^2 - x - 6x + 3  →  x(2x - 1) - 3(2x - 1)
+      2x^2, x → x(2x - 1)
+      6x, 3 → 3(2x - 1)
+    factor.commonBinomial: x(2x - 1) - 3(2x - 1)  →  (2x - 1)(x - 3)
+      common: (2x - 1), (2x - 1) → (2x - 1)
+      x(2x - 1), 3(2x - 1) → (x - 3)
+
+## Trinomials / Doesn't factor over the integers
+
+## Cubes and grouping / Difference of cubes
+factor.differenceOfCubes: x^3 - 8  →  (x - 2)(x^2 + 2x + 4)
+  a: x^3 → x, x^2
+  b: 8 → 2, 4
+
+## Cubes and grouping / Sum of cubes
+factor.sumOfCubes: 8x^3 + y^3  →  (2x + y)(4x^2 - 2xy + y^2)
+  a: 8x^3 → 2x, 4x^2
+  b: y^3 → y, y^2
+
+## Cubes and grouping / Grouping
+factor.grouping: x^3 + 2x^2 + 3x + 6  →  (x + 2)(x^2 + 3)
+  common:  → (x + 2)
+  x^3, 2x^2 → x^2
+  3x, 6 → 3
+    factor.groupPairs: x^3 + 2x^2 + 3x + 6  →  x^2(x + 2) + 3(x + 2)
+      x^3, 2x^2 → x^2(x + 2)
+      3x, 6 → 3(x + 2)
+    factor.commonBinomial: x^2(x + 2) + 3(x + 2)  →  (x + 2)(x^2 + 3)
+      common: (x + 2), (x + 2) → (x + 2)
+      x^2(x + 2), 3(x + 2) → (x^2 + 3)
+
+## Cubes and grouping / A grouping that fails
+
+## Factoring completely / GCF, then a difference of squares
+factor.completely: 2x^2 - 18  →  2(x - 3)(x + 3)
+    factor.gcf: 2x^2 - 18  →  2(x^2 - 9)
+      gcf:  → 2
+      2x^2 → x^2
+      18 → 9
+    factor.differenceOfSquares: 2(x^2 - 9)  →  2(x - 3)(x + 3)
+      a: x^2 → x, x
+      b: 9 → 3, 3
+
+## Factoring completely / GCF, then a trinomial
+factor.completely: 2x^2 + 10x + 12  →  2(x + 2)(x + 3)
+    factor.gcf: 2x^2 + 10x + 12  →  2(x^2 + 5x + 6)
+      gcf:  → 2
+      2x^2 → x^2
+      10x → 5x
+      12 → 6
+    factor.trinomial: 2(x^2 + 5x + 6)  →  2(x + 2)(x + 3)
+      x^2 → x, x
+      c: 6 → 2, 3
+
+## Factoring completely / GCF, then the AC method
+factor.completely: 4x^3 - 14x^2 + 6x  →  2x(2x - 1)(x - 3)
+    factor.gcf: 4x^3 - 14x^2 + 6x  →  2x(2x^2 - 7x + 3)
+      gcf:  → 2, x
+      4x^3 → 2x^2
+      14x^2 → 7x
+      6x → 3
+    factor.ac: 2x(2x^2 - 7x + 3)  →  2x(2x - 1)(x - 3)
+        factor.splitMiddle: 2x(2x^2 - 7x + 3)  →  2x(2x^2 - x - 6x + 3)
+          b: 7x → x, 6x
+          2x^2 → 2x^2
+          3 → 3
+        factor.groupPairs: 2x(2x^2 - x - 6x + 3)  →  2x(x(2x - 1) - 3(2x - 1))
+          2x^2, x → x(2x - 1)
+          6x, 3 → 3(2x - 1)
+        factor.commonBinomial: 2x(x(2x - 1) - 3(2x - 1))  →  2x(2x - 1)(x - 3)
+          common: (2x - 1), (2x - 1) → (2x - 1)
+          x(2x - 1), 3(2x - 1) → (x - 3)
+
+## Factoring completely / Grouping, then a difference of squares
+factor.completely: x^3 + 2x^2 - 9x - 18  →  (x + 2)(x - 3)(x + 3)
+    factor.grouping: x^3 + 2x^2 - 9x - 18  →  (x + 2)(x^2 - 9)
+      common:  → (x + 2)
+      x^3, 2x^2 → x^2
+      9x, 18 → 9
+        factor.groupPairs: x^3 + 2x^2 - 9x - 18  →  x^2(x + 2) - 9(x + 2)
+          x^3, 2x^2 → x^2(x + 2)
+          9x, 18 → 9(x + 2)
+        factor.commonBinomial: x^2(x + 2) - 9(x + 2)  →  (x + 2)(x^2 - 9)
+          common: (x + 2), (x + 2) → (x + 2)
+          x^2(x + 2), 9(x + 2) → (x^2 - 9)
+    factor.differenceOfSquares: (x + 2)(x^2 - 9)  →  (x + 2)(x - 3)(x + 3)
+      a: x^2 → x, x
+      b: 9 → 3, 3
+
+## Factoring completely / A difference of squares twice
+factor.completely: x^4 - 1  →  (x - 1)(x + 1)(x^2 + 1)
+    factor.differenceOfSquares: x^4 - 1  →  (x^2 - 1)(x^2 + 1)
+      a: x^4 → x^2, x^2
+      b: 1 → 1, 1
+    factor.differenceOfSquares: (x^2 - 1)(x^2 + 1)  →  (x - 1)(x + 1)(x^2 + 1)
+      a: x^2 → x, x
+      b: 1 → 1, 1
+
+## Factoring completely / Both sides of an equation
+factor.differenceOfSquares: x^2 - 9 = x^2 + 5x + 6  →  (x - 3)(x + 3) = x^2 + 5x + 6
+  a: x^2 → x, x
+  b: 9 → 3, 3
+factor.trinomial: (x - 3)(x + 3) = x^2 + 5x + 6  →  (x - 3)(x + 3) = (x + 2)(x + 3)
+  x^2 → x, x
+  c: 6 → 2, 3
+
+## Factoring completely / One side, with at
+factor.trinomial: x^2 - 9 = x^2 + 5x + 6  →  x^2 - 9 = (x + 2)(x + 3)
+  x^2 → x, x
+  c: 6 → 2, 3
+
+## Factoring completely / Only some methods
+factor.gcf: 2x^2 - 18  →  2(x^2 - 9)
+  gcf:  → 2
+  2x^2 → x^2
+  18 → 9
+
+## Factoring completely / Prime
+
+## Custom rules / Defining and applying a rule
+app.subtractSelf: x - x + y - y = 0  →  0 + y - y = 0
+  same: x, x → 0
+app.subtractSelf: 0 + y - y = 0  →  0 + 0 = 0
+  same: y, y → 0
+
+## Custom rules / At one path
+app.subtractSelf: x - x + y - y = 0  →  x - x + 0 = 0
+  same: y, y → 0
+
+## Custom rules / Repeating until done
+app.peelPower: x^4  →  x · x^3
+app.peelPower: x · x^3  →  x · x · x^2
+app.peelPower: x · x · x^2  →  x · x · x · x
+
+## Custom rules / A custom factoring method
+factor.completely: 3x^2 - 6  →  3(x - root(2, 2))(x + root(2, 2))
+    factor.gcf: 3x^2 - 6  →  3(x^2 - 2)
+      gcf:  → 3
+      3x^2 → x^2
+      6 → 2
+    app.realDifferenceOfSquares: 3(x^2 - 2)  →  3(x - root(2, 2))(x + root(2, 2))
+"
+`;

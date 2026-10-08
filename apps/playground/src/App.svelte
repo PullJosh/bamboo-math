@@ -2,6 +2,7 @@
   import Play from "./Play.svelte";
   import Review from "./Review.svelte";
   import Settings from "./Settings.svelte";
+  import ComputeExamples from "./compute/Examples.svelte";
   import StructsExamples from "./structs/Examples.svelte";
   import {
     currentPackage,
@@ -64,6 +65,8 @@
 
 {#if route.package === "structs"}
   <StructsExamples />
+{:else if route.package === "compute"}
+  <ComputeExamples />
 {:else if route.tab === "review"}
   <Review />
 {:else}

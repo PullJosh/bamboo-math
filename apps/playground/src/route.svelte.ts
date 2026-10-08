@@ -28,6 +28,11 @@ export const packages: Package[] = [
     name: "@math-libraries/structs",
     tabs: [{ id: "examples", label: "Examples", flush: true }],
   },
+  {
+    id: "compute",
+    name: "@math-libraries/compute",
+    tabs: [{ id: "examples", label: "Examples", flush: true }],
+  },
 ];
 
 export interface Route {
