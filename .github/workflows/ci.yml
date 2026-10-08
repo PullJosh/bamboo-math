@@ -1,0 +1,37 @@
+# Runs every check on each push to main and each pull request: formatting,
+# types, tests (including compute's highlight, property, and budget tests),
+# and every package's build. The Claude Code stop hook in
+# .claude/hooks/check.sh runs the same checks locally.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Uses the pnpm version in package.json's packageManager field.
+      - uses: pnpm/action-setup@v4
+
+      # The oldest Node the repo supports (package.json engines).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
