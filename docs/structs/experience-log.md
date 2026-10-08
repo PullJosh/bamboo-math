@@ -119,3 +119,53 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Structs**: `Rational`
 - **Task**: reviewing which rational helpers belong in the public API
 - **Friction**: `parseDecimal` returns an unreduced bigint pair, not a node. Outside structs, `decimal()` covers every use and gives a proper node, so exporting the parser only added a second, easier-to-misuse way to read decimals. It is still used inside `build.ts`. `rationalParts` and `rationalFromBigInts` stay exported as the pair `compute` will use to do bigint arithmetic on string-stored rationals (see "Decisions deferred while drafting the first version").
+
+### 2026-10-07 — Building compute's trace engine
+
+- **Structs**: `Node`, `PathStep`, `replaceAt`, `nodeAt`, `children`
+- **Task**: `applyRule`, `applyUntilDone`, and `findMatches` in compute, which rewrite nodes and record whole-root snapshots for each step
+- **Affordances**:
+  - Plain immutable nodes made whole-root snapshots free: `replaceAt` copies only the path to the change, so every other subtree keeps its identity across steps, and a trace is still plain JSON.
+  - Paths are real property names and indices, so turning a rule's local highlight paths into whole-root ones is just prefixing them with the step's path. Lifting substeps into whole-root snapshots is one `replaceAt` per snapshot.
+  - `children` gave the engine a generic bottom-up walk over every kind of node with no per-kind code, so operations work inside relations, systems, and vectors for free.
+- **Friction**:
+  - `nodeAt` returns undefined for a path that ends at an array (`["args"]`), which is what you want, but finding a node's parent meant trying prefixes until one resolved to a node, since a step is sometimes two path entries (`"args", 1`) and sometimes three (`"rows", 0, 1`).
+  - Rationals stored as strings turned out to be a help for traces: step details must survive JSON, and a bigint in details throws in `JSON.stringify`. Compute keeps its bigint arithmetic in a private helper and turns results back into rational nodes before they go into details.
+
+### 2026-10-07 — Reading polynomials off sums
+
+- **Structs**: `Apply` with `add`, `subtract`, `negate`, `multiply`; `Rational`
+- **Task**: recognizing like terms, GCFs, and factoring patterns in compute
+- **Affordances**: Opaque parts fall out naturally: anything that isn't a sum, product, power, or quotient of numbers and symbols is an atom keyed by its style-free JSON, so `3 sin x + 2 sin x` and `2(x + 1) + 3(x + 1)` combine with no special code.
+- **Friction**:
+  - Minus has three spellings: `subtract`, `negate`, and a negative rational. Every reader of terms has to normalize all three, and every writer has to pick one. Compute writes `subtract` between terms, a negative coefficient in a leading term (`-2x` as `multiply(-2, x)`), and `negate` only for a coefficient of -1 (`-x`). That rule had to be made up; structs has no opinion.
+  - Binary `subtract` and n-ary `add` nest into chains: `2x² - 7x + 3` is `add(subtract(2x², 7x), 3)`. The inner `subtract(2x², 7x)` is itself a sum, so a bottom-up pass would factor `x` out of it before seeing the whole trinomial. Rules now get the parent node in their context and act only on a "whole sum". This was the biggest source of bugs.
+  - Grouping brackets are style, but compute has to read them: a grouped sum inside a sum (`x - (2x + 1)`) is kept as one term until a rule distributes over it, while an ungrouped one is read through. Style ends up carrying meaning.
+- **Alternatives**: A single n-ary sum node whose terms each carry a sign (`sum([+, 2x²], [-, 7x], [+, 3])`) would remove both the nesting and the three-spellings problems for compute, at the cost of a less direct mapping to how a parser sees `a - b`.
+
+### 2026-10-07 — Nested products after factoring
+
+- **Structs**: `Apply` with `multiply`
+- **Task**: factoring completely in compute, where `2(x² - 9)` becomes `2(x - 3)(x + 3)`
+- **Friction**: Replacing a factor with a product nests it: `multiply(2, multiply((x - 3), (x + 3)))`, which `toDebugString` prints as `2((x - 3)(x + 3))`. `multiply` is registered as associative, but nothing flattens, and a rule can only replace the node it matched, not its parent. Factor completely now splices the new factors into the outer product and moves that step up to the product, remapping its highlight paths. That's about 60 lines for something associativity suggests should be free.
+- **Alternatives**: A structs helper that flattens associative operators while keeping paths mappable, or having `replaceAt` splice an associative child into a same-operator parent.
+
+### 2026-10-07 — Carrying style through compute
+
+- **Structs**: `RationalStyle`, `ApplyStyle`
+- **Task**: keeping results looking like their inputs (decimals stay decimals, `×` stays `×`) while writing new structure in textbook form
+- **Affordances**: Styles are small and typed, so "write the result like these nodes" was easy to express: a combined coefficient of decimals becomes a decimal, and a GCF of fractions is a fraction.
+- **Friction**:
+  - `integer(2)` and `rational(2)` differ only in style, so comparing a rebuilt monomial to the original needed `equals` (style-free) plus a separate check of the multiplication style. `identical` was too strict (number notation) and `equals` too loose (`x · y` vs `xy`). Choosing which style differences count is per use.
+  - Decimal style stores digits that have to agree with the value, so a computed decimal needs new digits generated from the value. It works because the value always terminates when it came from decimals, but there's nothing to keep the digits and value consistent.
+  - `toDebugString` writes `negate(multiply(x, y))` as `-(xy)`, an implicit product nested in another as `2((x - 3)(x + 3))`, and `multiply.implicit(fraction(1, 2), "x")` as `1/2x`, which reads as 1/(2x). Fine for debugging, but these strings appear in `describeStepText`.
+
+### 2026-10-07 — A LaTeX printer for the playground
+
+- **Structs**: all, especially `ApplyStyle`, `RationalStyle`, `CallStyle`
+- **Task**: printing nodes as LaTeX with highlighted paths for the playground's compute traces
+- **Affordances**: Every style the showcase has (implicit/times/dot, fraction/slash/obelus, `sin²x`, bare calls, bracket kinds, number notations) mapped directly onto a LaTeX form, so the printer follows the input closely. Paths for highlights came for free from walking `children` with the same keys.
+- **Friction**:
+  - The operator registry's precedence is only for printing, and LaTeX needed a different table anyway: a fraction-bar division is atomic in LaTeX but precedence 60 in plain text. The registry's precedence ended up unused outside `toDebugString`.
+  - Implicit multiplication isn't always printable as juxtaposition: `multiply.implicit(2, 3)` would read as `23`, so the printer inserts `\cdot` before a number. Compute itself had to avoid implicit style for products of numbers it creates while distributing.
+  - `plusMinus` with one argument needs its own precedence case (it borrows the binary one in the registry), as noted in "Unary plus-or-minus". Compute doesn't simplify or evaluate `plusMinus` at all yet.

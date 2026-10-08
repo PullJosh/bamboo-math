@@ -62,6 +62,9 @@ importers:
 
   apps/playground:
     dependencies:
+      '@math-libraries/compute':
+        specifier: workspace:*
+        version: link:../../packages/compute
       '@math-libraries/input':
         specifier: workspace:*
         version: link:../../packages/input
@@ -90,6 +93,19 @@ importers:
       vite:
         specifier: ^8.3.0
         version: 8.3.2(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(vite@8.3.2(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/compute:
+    dependencies:
+      '@math-libraries/structs':
+        specifier: workspace:*
+        version: link:../structs
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(vite@8.3.2(jiti@2.7.0)(yaml@2.9.1))
