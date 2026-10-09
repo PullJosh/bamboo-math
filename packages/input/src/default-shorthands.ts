@@ -36,8 +36,8 @@ export const structureShorthands: readonly Shorthand[] = [
     beadTypes: [radical, char],
   }),
   defineShorthand({
-    name: "nthroot",
-    match: "nthroot",
+    name: "root",
+    match: "root",
     replace: [bead(radical, {}, { index: [] })],
     caret: inFirst("index"),
     beadTypes: [radical],

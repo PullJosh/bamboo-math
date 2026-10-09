@@ -76,13 +76,13 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       ],
     },
     {
-      name: '"nthroot" becomes a root with the caret in its empty index',
+      name: '"root" becomes a root with the caret in its empty index',
       expression: "",
       root: [],
       options,
       start: caret(0),
       steps: [
-        ...typeOut("nthroo"),
+        ...typeOut("roo"),
         press("t", {
           root: [bead(radical, {}, { index: [] })],
           selection: caret(0, inSlot(0, "index")),
