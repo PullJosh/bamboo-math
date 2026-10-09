@@ -1,5 +1,6 @@
 import {
   defaultKeyHandlers,
+  defaultShorthands,
   type InputConfig,
   type InputOptions,
 } from "@math-libraries/input";
@@ -10,7 +11,7 @@ export function inputConfig(options?: InputOptions): InputConfig {
   return {
     beadTypes,
     keyHandlers: defaultKeyHandlers,
-    shorthands: [],
+    shorthands: defaultShorthands,
     options,
   };
 }

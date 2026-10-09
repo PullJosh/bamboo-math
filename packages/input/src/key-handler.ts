@@ -30,6 +30,8 @@ export interface EditResult {
   state: InputState;
   /** Overrides the key handler's `undo` for this edit. */
   undo?: UndoSetting;
+  /** Overrides the key handler's `shorthands` for this edit. */
+  shorthands?: boolean;
 }
 
 /**
@@ -54,6 +56,13 @@ export interface KeyHandler {
   /** How the key handler's edits are recorded in the undo history. */
   undo: UndoSetting;
   /**
+   * Whether shorthands are checked after the key handler's edits, when the
+   * edit leaves a newly inserted bead just before the caret. When omitted,
+   * they are whenever the edit's undo setting isn't `"none"`, so moves, undo
+   * and redo never trigger a shorthand.
+   */
+  shorthands?: boolean;
+  /**
    * Makes an edit in response to a key press, returning the new state, or an
    * `EditResult` to override the key handler's settings for this one edit.
    * Returns `undefined` to ignore the press.
@@ -74,6 +83,7 @@ export function defineKeyHandler(definition: {
   keys?: string | readonly string[];
   beadTypes: readonly BeadType[];
   undo?: UndoSetting;
+  shorthands?: boolean;
   handle: KeyHandler["handle"];
 }): KeyHandler {
   const { keys, undo = "own-step" } = definition;
