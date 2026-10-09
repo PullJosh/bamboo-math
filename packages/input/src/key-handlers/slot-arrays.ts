@@ -1,5 +1,4 @@
 import { defineKeyHandler } from "../key-handler.js";
-import { addSlotArrayItem } from "../slot-arrays.js";
 
 /**
  * Enter or `;` in a slot of a column slot array adds an item after the
@@ -10,10 +9,10 @@ const addRow = defineKeyHandler({
   name: "slotArrays:addRow",
   keys: ["Enter", ";"],
   beadTypes: [],
-  handle: (_press, state, { config }) => {
+  handle: (_press, state, { config, edit }) => {
     const { path } = state.selection.head;
     const inGrid = path.length > 0 && "row" in path.at(-1)!;
-    return addSlotArrayItem(state, path, inGrid ? "row" : "item", config);
+    return edit.addSlotArrayItem(state, path, inGrid ? "row" : "item", config);
   },
 });
 
@@ -22,8 +21,8 @@ const addColumn = defineKeyHandler({
   name: "slotArrays:addColumn",
   keys: ",",
   beadTypes: [],
-  handle: (_press, state, { config }) =>
-    addSlotArrayItem(state, state.selection.head.path, "col", config),
+  handle: (_press, state, { config, edit }) =>
+    edit.addSlotArrayItem(state, state.selection.head.path, "col", config),
 });
 
 /** The key handlers that grow slot arrays. */

@@ -2,10 +2,8 @@ import { bead } from "../bead-type.js";
 import { fraction } from "../bead-types.js";
 import { defineKeyHandler } from "../key-handler.js";
 import { strandAt } from "../position.js";
-import { deleteRange } from "../edit.js";
 import { rangeOf, type StrandRange } from "../range.js";
 import type { Strand } from "../strand.js";
-import { wrap } from "../wrap.js";
 
 /**
  * Where a fraction's numerator starts, when `/` is pressed with a caret at
@@ -88,13 +86,13 @@ export function slashFraction({
     name: "slashFraction",
     keys: "/",
     beadTypes: [fraction],
-    handle(_press, current, { config }) {
+    handle(_press, current, { config, edit }) {
       let state = current;
       let range = rangeOf(state.root, state.selection, config);
       // A slot range is cleared, as typing would, and the fraction made in
       // its first slot.
       if (range.kind === "slots") {
-        state = deleteRange(state, range);
+        state = edit.deleteRange(state, range);
         range = rangeOf(state.root, state.selection, config) as StrandRange;
       }
       const start =
@@ -102,7 +100,7 @@ export function slashFraction({
           ? numerator(strandAt(state.root, range.path), range.start)
           : range.start;
       const empty = start === range.end;
-      return wrap(
+      return edit.wrap(
         state,
         { ...range, start },
         bead(fraction),

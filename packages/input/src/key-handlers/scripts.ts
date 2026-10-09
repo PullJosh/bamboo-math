@@ -1,7 +1,5 @@
-import { addOptionalSlot } from "../add-optional-slot.js";
 import { bead } from "../bead-type.js";
 import { subsup } from "../bead-types.js";
-import { updateStrand } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
 import { strandAt } from "../position.js";
 import { rangeOf } from "../range.js";
@@ -23,9 +21,9 @@ function scriptKey(key: string, script: "sup" | "sub") {
     name: `scripts:${key}`,
     keys: key,
     beadTypes: [subsup],
-    handle(_press, state, { config }) {
+    handle(_press, state, { config, edit }) {
       const range = rangeOf(state.root, state.selection, config);
-      let path = range.path;
+      const { path } = range;
       let gap: number;
       if (range.kind === "slots") {
         gap = range.bead + 1;
@@ -35,7 +33,7 @@ function scriptKey(key: string, script: "sup" | "sub") {
           const strand = strandAt(state.root, path);
           for (const index of [gap - 1, gap]) {
             if (strand[index]?.type !== subsup.name) continue;
-            return addOptionalSlot(
+            return edit.addOptionalSlot(
               state,
               [...path, { bead: index, slot: script }],
               config,
@@ -43,19 +41,16 @@ function scriptKey(key: string, script: "sup" | "sub") {
           }
         }
       }
-      const root = updateStrand(state.root, path, (strand) => [
+      const root = edit.updateStrand(state.root, path, (strand) => [
         ...strand.slice(0, gap),
         bead(subsup, {}, { [script]: [] }),
         ...strand.slice(gap),
       ]);
-      const position = { path: [...path, { bead: gap, slot: script }], gap: 0 };
+      const inScript = [...path, { bead: gap, slot: script }];
       return {
         ...state,
         root,
-        selection: {
-          anchor: position,
-          head: { ...position, path: [...position.path] },
-        },
+        selection: edit.caretAt({ path: inScript, gap: 0 }),
       };
     },
   });

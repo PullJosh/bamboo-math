@@ -1,5 +1,6 @@
 import { checkCreatedBeads } from "./created-beads.js";
 import { checkConfig, isMac, type InputConfig } from "./config.js";
+import { editHelpers } from "./edit-helpers.js";
 import { isInHistory, record } from "./history.js";
 import type { EditResult, KeyHandlerContext } from "./key-handler.js";
 import { matchesKeys, type KeyPress } from "./key-press.js";
@@ -24,7 +25,7 @@ export function handleKeyPress(
 ): InputState | undefined {
   checkConfig(config);
   const mac = isMac(config);
-  const ctx: KeyHandlerContext = { config };
+  const ctx: KeyHandlerContext = { config, edit: editHelpers };
   for (const handler of config.keyHandlers) {
     if (handler.keys && !handler.keys.some((k) => matchesKeys(press, k, mac))) {
       continue;

@@ -122,6 +122,22 @@ describe("handleKeyPress", () => {
     );
   });
 
+  test("a key handler builds its edit with the edit helpers it's given", () => {
+    const bang = defineKeyHandler({
+      name: "bang",
+      keys: "!",
+      beadTypes: [char],
+      handle: (_press, state, { config, edit }) =>
+        edit.insert(state, chars("!!"), config),
+    });
+    const config = configWith([bang]);
+    const at1 = { ...xy, selection: caret(1) };
+    expect(handleKeyPress(at1, { key: "!" }, config)).toMatchObject({
+      root: chars("x!!y"),
+      selection: caret(3),
+    });
+  });
+
   describe("keys", () => {
     const toEnd = (keys: string | string[]) =>
       defineKeyHandler({

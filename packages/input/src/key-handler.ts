@@ -1,5 +1,6 @@
 import type { BeadType } from "./bead-type.js";
 import type { InputConfig } from "./config.js";
+import type { EditHelpers } from "./edit-helpers.js";
 import type { KeyPress } from "./key-press.js";
 import type { InputState } from "./state.js";
 
@@ -7,6 +8,11 @@ import type { InputState } from "./state.js";
 export interface KeyHandlerContext {
   /** The input's config, including its editing options. */
   config: InputConfig;
+  /**
+   * The exported edit helpers, such as `insert`, `deleteRange` and `wrap`,
+   * to build edits from.
+   */
+  edit: EditHelpers;
 }
 
 /**

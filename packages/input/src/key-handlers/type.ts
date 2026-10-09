@@ -1,8 +1,10 @@
 import { bead } from "../bead-type.js";
 import { char } from "../bead-types.js";
-import type { InputConfig } from "../config.js";
-import { insert } from "../edit.js";
-import { defineKeyHandler, type EditResult } from "../key-handler.js";
+import {
+  defineKeyHandler,
+  type EditResult,
+  type KeyHandlerContext,
+} from "../key-handler.js";
 import { samePosition } from "../position.js";
 import type { InputState } from "../state.js";
 
@@ -14,11 +16,11 @@ import type { InputState } from "../state.js";
 function typeChar(
   state: InputState,
   value: string,
-  config: InputConfig,
+  { config, edit }: KeyHandlerContext,
 ): EditResult {
   const { anchor, head } = state.selection;
   return {
-    state: insert(state, [bead(char, { value })], config),
+    state: edit.insert(state, [bead(char, { value })], config),
     undo: samePosition(anchor, head) ? "merge-typing" : "own-step",
   };
 }
@@ -33,7 +35,7 @@ export function typeKey(key: string, value: string) {
     keys: key,
     beadTypes: [char],
     undo: "merge-typing",
-    handle: (_press, state, { config }) => typeChar(state, value, config),
+    handle: (_press, state, ctx) => typeChar(state, value, ctx),
   });
 }
 
@@ -53,13 +55,13 @@ export const typeCharacter = defineKeyHandler({
   name: "typeCharacter",
   beadTypes: [char],
   undo: "merge-typing",
-  handle(press, state, { config }) {
+  handle(press, state, ctx) {
     const { key } = press;
     if (key === " " || !isGrapheme(key)) return undefined;
     if (press.meta) return undefined;
     // Ctrl with Alt is AltGr on Windows, which types characters.
     if (press.ctrl && !press.alt) return undefined;
-    return typeChar(state, key, config);
+    return typeChar(state, key, ctx);
   },
 });
 
