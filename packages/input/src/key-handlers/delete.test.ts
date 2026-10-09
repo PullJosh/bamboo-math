@@ -1,0 +1,36 @@
+import { describe, expect, test } from "vitest";
+import {
+  createState,
+  defaultBeadTypes,
+  defaultKeyHandlers,
+  handleKeyPress,
+  type InputConfig,
+  type InputState,
+} from "../index.js";
+import { caret, chars } from "../fixtures/index.js";
+
+describe.each(["move", "delete"] as const)("In %s mode", (mode) => {
+  const config: InputConfig = {
+    beadTypes: defaultBeadTypes,
+    keyHandlers: defaultKeyHandlers,
+    shorthands: [],
+    options: { backspaceAndDelete: mode },
+  };
+  const at = (gap: number): InputState => ({
+    ...createState(chars("ab")),
+    selection: caret(gap),
+  });
+
+  test("Backspace at the start of the input is ignored", () => {
+    expect(handleKeyPress(at(0), { key: "Backspace" }, config)).toBe(undefined);
+  });
+
+  test("Delete at the end of the input is ignored", () => {
+    expect(handleKeyPress(at(2), { key: "Delete" }, config)).toBe(undefined);
+  });
+
+  test("Backspace in an empty input is ignored", () => {
+    const empty = createState([]);
+    expect(handleKeyPress(empty, { key: "Backspace" }, config)).toBe(undefined);
+  });
+});

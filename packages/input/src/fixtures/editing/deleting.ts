@@ -1,0 +1,613 @@
+import { bead } from "../../bead-type.js";
+import {
+  fraction,
+  matrix,
+  piecewise,
+  radical,
+  subsup,
+  sum,
+  system,
+} from "../../bead-types.js";
+import { chars, piecewiseOptionalCond } from "../bead-types.js";
+import { at, caret, inCell, inItem, inSlot, select } from "../scenarios.js";
+import { editingGroup, press } from "./scenario.js";
+
+/** A fraction with the given numerator and denominator. */
+function frac(numerator: string, denominator: string) {
+  return bead(
+    fraction,
+    {},
+    { numerator: chars(numerator), denominator: chars(denominator) },
+  );
+}
+
+/** A matrix with the given entries, one string per cell, row by row. */
+function mat(...rows: string[][]) {
+  return bead(
+    matrix,
+    {},
+    { cells: rows.map((r) => r.map((entry) => ({ entry: chars(entry) }))) },
+  );
+}
+
+/** A piecewise function with the given cases, each a value and a condition. */
+function cases(...items: [string, string][]) {
+  return bead(
+    piecewise,
+    { separator: "," },
+    {
+      cases: items.map(([value, condition]) => ({
+        value: chars(value),
+        condition: chars(condition),
+      })),
+    },
+  );
+}
+
+/** A system with the given equations. */
+function equations(...items: string[]) {
+  return bead(
+    system,
+    {},
+    { equations: items.map((equation) => ({ equation: chars(equation) })) },
+  );
+}
+
+/** A step into the entry of one cell of a matrix at index `bead`. */
+const cell = (bead: number, row: number, col: number) =>
+  inCell(bead, "cells", row, col, "entry");
+
+/** A subsup with the given scripts, where `null` leaves a script out. */
+function scripts(sup: string | null, sub: string | null) {
+  return bead(
+    subsup,
+    {},
+    {
+      sup: sup === null ? null : chars(sup),
+      sub: sub === null ? null : chars(sub),
+    },
+  );
+}
+
+/** A radical with the given index, or none, and radicand. */
+function root(index: string | null, radicand: string) {
+  return bead(
+    radical,
+    {},
+    { index: index === null ? null : chars(index), radicand: chars(radicand) },
+  );
+}
+
+const sup = (bead: number) => inSlot(bead, "sup");
+const sub = (bead: number) => inSlot(bead, "sub");
+const num = (bead: number) => inSlot(bead, "numerator");
+const den = (bead: number) => inSlot(bead, "denominator");
+
+export const deletingScenarios = editingGroup("Backspace and Delete", [
+  ...editingGroup("Beside a char", [
+    {
+      name: "Backspace deletes the char before the caret",
+      expression: "abc",
+      root: chars("abc"),
+      start: caret(2),
+      steps: [press("Backspace", { root: chars("ac"), selection: caret(1) })],
+    },
+    {
+      name: "Delete deletes the char after the caret",
+      expression: "abc",
+      root: chars("abc"),
+      start: caret(1),
+      steps: [press("Delete", { root: chars("ac"), selection: caret(1) })],
+    },
+    {
+      name: "In delete mode, Backspace deletes the char before the caret",
+      expression: "abc",
+      root: chars("abc"),
+      options: { backspaceAndDelete: "delete" },
+      start: caret(2),
+      steps: [press("Backspace", { root: chars("ac"), selection: caret(1) })],
+    },
+  ]),
+  ...editingGroup("With a selection", [
+    {
+      name: "In delete mode, Delete deletes the beads a strand range covers",
+      expression: "abcd",
+      root: chars("abcd"),
+      options: { backspaceAndDelete: "delete" },
+      start: select(at(1), at(3)),
+      steps: [press("Delete", { root: chars("ad"), selection: caret(1) })],
+    },
+    {
+      name: "Backspace deletes the beads a strand range covers",
+      expression: "abcd",
+      root: chars("abcd"),
+      start: select(at(3), at(1)),
+      steps: [press("Backspace", { root: chars("ad"), selection: caret(1) })],
+    },
+    {
+      name: "Delete deletes a bead the head is inside",
+      expression: "a (b)/(c) d",
+      root: [...chars("a"), frac("b", "c"), ...chars("d")],
+      start: select(at(0), at(1, num(1))),
+      steps: [press("Delete", { root: chars("d"), selection: caret(0) })],
+    },
+    {
+      name: "In delete mode, Backspace empties the slots a slot range covers",
+      expression: "[ a b ; c d ]",
+      root: [mat(["a", "b"], ["c", "d"])],
+      options: { backspaceAndDelete: "delete" },
+      start: select(at(1, cell(0, 0, 0)), at(1, cell(0, 0, 1))),
+      steps: [
+        press("Backspace", {
+          root: [mat(["", ""], ["c", "d"])],
+          selection: caret(0, cell(0, 0, 0)),
+        }),
+      ],
+    },
+  ]),
+  ...editingGroup("Beside a bead with slots", [
+    {
+      name: "Backspace after a fraction enters the end of its denominator",
+      expression: "a (b)/(cd)",
+      root: [...chars("a"), frac("b", "cd")],
+      start: caret(2),
+      steps: [press("Backspace", { selection: caret(2, den(1)) })],
+    },
+    {
+      name: "Delete before a fraction enters the start of its numerator",
+      expression: "(bc)/(d) e",
+      root: [frac("bc", "d"), ...chars("e")],
+      start: caret(0),
+      steps: [press("Delete", { selection: caret(0, num(0)) })],
+    },
+    {
+      name: "In delete mode, Backspace after a fraction deletes it",
+      expression: "a (b)/(c)",
+      root: [...chars("a"), frac("b", "c")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(2),
+      steps: [press("Backspace", { root: chars("a"), selection: caret(1) })],
+    },
+    {
+      name: "In delete mode, Delete before a fraction deletes it",
+      expression: "(b)/(c) e",
+      root: [frac("b", "c"), ...chars("e")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0),
+      steps: [press("Delete", { root: chars("e"), selection: caret(0) })],
+    },
+    {
+      name: "Backspace after a fraction whose slots are all empty deletes it",
+      expression: "a ()/()",
+      root: [...chars("a"), frac("", "")],
+      start: caret(2),
+      steps: [press("Backspace", { root: chars("a"), selection: caret(1) })],
+    },
+    {
+      name: "Delete before a fraction whose slots are all empty deletes it",
+      expression: "()/() a",
+      root: [frac("", ""), ...chars("a")],
+      start: caret(0),
+      steps: [press("Delete", { root: chars("a"), selection: caret(0) })],
+    },
+  ]),
+  ...editingGroup("At the edge of a slot", [
+    {
+      name: "Backspace at the start of a denominator moves to the end of the numerator",
+      expression: "a (bc)/(d) e",
+      root: [...chars("a"), frac("bc", "d"), ...chars("e")],
+      start: caret(0, den(1)),
+      steps: [press("Backspace", { selection: caret(2, num(1)) })],
+    },
+    {
+      name: "Delete at the end of a numerator moves to the start of the denominator",
+      expression: "a (b)/(cd) e",
+      root: [...chars("a"), frac("b", "cd"), ...chars("e")],
+      start: caret(1, num(1)),
+      steps: [press("Delete", { selection: caret(0, den(1)) })],
+    },
+    {
+      name: "Backspace at the start of a non-empty numerator moves out before the fraction",
+      expression: "a (b)/(c) e",
+      root: [...chars("a"), frac("b", "c"), ...chars("e")],
+      start: caret(0, num(1)),
+      steps: [press("Backspace", { selection: caret(1) })],
+    },
+    {
+      name: "Delete at the end of a non-empty denominator moves out after the fraction",
+      expression: "a (b)/(c) e",
+      root: [...chars("a"), frac("b", "c"), ...chars("e")],
+      start: caret(1, den(1)),
+      steps: [press("Delete", { selection: caret(2) })],
+    },
+    {
+      name: "Backspace in an empty numerator over a non-empty denominator moves out before the fraction",
+      expression: "a ()/(c)",
+      root: [...chars("a"), frac("", "c")],
+      start: caret(0, num(1)),
+      steps: [press("Backspace", { selection: caret(1) })],
+    },
+    {
+      name: "Backspace at the start of a slot steps back through a fraction and out of it",
+      expression: "(a)/(b)",
+      root: [frac("a", "b")],
+      start: caret(1),
+      steps: [
+        press("Backspace", { selection: caret(1, den(0)) }),
+        press("Backspace", {
+          root: [frac("a", "")],
+          selection: caret(0, den(0)),
+        }),
+        press("Backspace", { selection: caret(1, num(0)) }),
+        press("Backspace", {
+          root: [frac("", "")],
+          selection: caret(0, num(0)),
+        }),
+        press("Backspace", { root: [], selection: caret(0) }),
+      ],
+    },
+    {
+      name: "In delete mode, Backspace at the start of a denominator unwraps the fraction",
+      expression: "a (bc)/(d) e",
+      root: [...chars("a"), frac("bc", "d"), ...chars("e")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, den(1)),
+      steps: [
+        press("Backspace", { root: chars("abcde"), selection: caret(3) }),
+      ],
+    },
+    {
+      name: "In delete mode, Backspace at the start of a numerator unwraps the fraction",
+      expression: "a (bc)/(d) e",
+      root: [...chars("a"), frac("bc", "d"), ...chars("e")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, num(1)),
+      steps: [
+        press("Backspace", { root: chars("abcde"), selection: caret(1) }),
+      ],
+    },
+    {
+      name: "In delete mode, Delete at the end of a numerator unwraps the fraction",
+      expression: "a (bc)/(d) e",
+      root: [...chars("a"), frac("bc", "d"), ...chars("e")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(2, num(1)),
+      steps: [press("Delete", { root: chars("abcde"), selection: caret(3) })],
+    },
+    {
+      name: "In delete mode, Delete at the end of a denominator unwraps the fraction",
+      expression: "a (b)/(cd) e",
+      root: [...chars("a"), frac("b", "cd"), ...chars("e")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(2, den(1)),
+      steps: [press("Delete", { root: chars("abcde"), selection: caret(4) })],
+    },
+    {
+      name: "Delete in a fraction whose slots are all empty deletes it",
+      expression: "a ()/() e",
+      root: [...chars("a"), frac("", ""), ...chars("e")],
+      start: caret(0, den(1)),
+      steps: [press("Delete", { root: chars("ae"), selection: caret(1) })],
+    },
+    {
+      name: "In delete mode, Backspace in a fraction whose slots are all empty deletes it",
+      expression: "a ()/() e",
+      root: [...chars("a"), frac("", ""), ...chars("e")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, den(1)),
+      steps: [press("Backspace", { root: chars("ae"), selection: caret(1) })],
+    },
+  ]),
+  ...editingGroup("Optional slots", [
+    {
+      name: "Backspace in an empty superscript removes it and keeps the subscript",
+      expression: "x^()_(1)",
+      root: [...chars("x"), scripts("", "1")],
+      start: caret(0, sup(1)),
+      steps: [
+        press("Backspace", {
+          root: [...chars("x"), scripts(null, "1")],
+          selection: caret(1),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in the only script, when it's empty, removes the subsup",
+      expression: "x^()",
+      root: [...chars("x"), scripts("", null)],
+      start: caret(0, sup(1)),
+      steps: [press("Backspace", { root: chars("x"), selection: caret(1) })],
+    },
+    {
+      name: "Backspace removes empty scripts one at a time, then the subsup",
+      expression: "x^()_()",
+      root: [...chars("x"), scripts("", "")],
+      start: caret(0, sub(1)),
+      steps: [
+        press("Backspace", {
+          root: [...chars("x"), scripts("", null)],
+          selection: caret(0, sup(1)),
+        }),
+        press("Backspace", { root: chars("x"), selection: caret(1) }),
+      ],
+    },
+    {
+      name: "Backspace in an empty subscript removes it and moves to the end of the superscript",
+      expression: "x^(2)_()",
+      root: [...chars("x"), scripts("2", "")],
+      start: caret(0, sub(1)),
+      steps: [
+        press("Backspace", {
+          root: [...chars("x"), scripts("2", null)],
+          selection: caret(1, sup(1)),
+        }),
+      ],
+    },
+    {
+      name: "Delete in an empty superscript removes it and moves to the start of the subscript",
+      expression: "x^()_(1)",
+      root: [...chars("x"), scripts("", "1")],
+      start: caret(0, sup(1)),
+      steps: [
+        press("Delete", {
+          root: [...chars("x"), scripts(null, "1")],
+          selection: caret(0, sub(1)),
+        }),
+      ],
+    },
+    {
+      name: "Delete in an empty subscript removes it and moves out after the subsup",
+      expression: "x^(2)_() y",
+      root: [...chars("x"), scripts("2", ""), ...chars("y")],
+      start: caret(0, sub(1)),
+      steps: [
+        press("Delete", {
+          root: [...chars("x"), scripts("2", null), ...chars("y")],
+          selection: caret(2),
+        }),
+      ],
+    },
+    {
+      name: "In delete mode, Backspace in an empty superscript removes it rather than unwrapping",
+      expression: "x^()_(1)",
+      root: [...chars("x"), scripts("", "1")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, sup(1)),
+      steps: [
+        press("Backspace", {
+          root: [...chars("x"), scripts(null, "1")],
+          selection: caret(1),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in an empty radical index removes it",
+      expression: "a root(())(b)",
+      root: [...chars("a"), root("", "b")],
+      start: caret(0, inSlot(1, "index")),
+      steps: [
+        press("Backspace", {
+          root: [...chars("a"), root(null, "b")],
+          selection: caret(1),
+        }),
+      ],
+    },
+    {
+      name: "In delete mode, Delete in an empty radical index removes it and moves into the radicand",
+      expression: "root(())(b)",
+      root: [root("", "b")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, inSlot(0, "index")),
+      steps: [
+        press("Delete", {
+          root: [root(null, "b")],
+          selection: caret(0, inSlot(0, "radicand")),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in an empty upper limit of a sum removes just that limit",
+      expression: "sum_()^() a",
+      root: [bead(sum, {}, { upper: [], lower: [] }), ...chars("a")],
+      start: caret(0, inSlot(0, "upper")),
+      steps: [
+        press("Backspace", {
+          root: [bead(sum, {}, { lower: [] }), ...chars("a")],
+          selection: caret(0),
+        }),
+      ],
+    },
+  ]),
+  ...editingGroup("Slot-array items", [
+    {
+      name: "Backspace removes empty matrix rows down to the minimum, then the matrix",
+      expression: "[ a ; ; ]",
+      root: [mat(["a"], [""], [""])],
+      start: caret(0, cell(0, 2, 0)),
+      steps: [
+        press("Backspace", {
+          root: [mat(["a"], [""])],
+          selection: caret(0, cell(0, 1, 0)),
+        }),
+        press("Backspace", {
+          root: [mat(["a"])],
+          selection: caret(1, cell(0, 0, 0)),
+        }),
+        press("Backspace", {
+          root: [mat([""])],
+          selection: caret(0, cell(0, 0, 0)),
+        }),
+        press("Backspace", { root: [], selection: caret(0) }),
+      ],
+    },
+    {
+      name: "Backspace in an empty matrix row moves to the end of the cell before it",
+      expression: "[ a b ; ]",
+      root: [mat(["a", "b"], ["", ""])],
+      start: caret(0, cell(0, 1, 1)),
+      steps: [
+        press("Backspace", {
+          root: [mat(["a", "b"])],
+          selection: caret(1, cell(0, 0, 1)),
+        }),
+      ],
+    },
+    {
+      name: "Delete in an empty first matrix row moves to the start of the next row",
+      expression: "[ ; c d ]",
+      root: [mat(["", ""], ["c", "d"])],
+      start: caret(0, cell(0, 0, 1)),
+      steps: [
+        press("Delete", {
+          root: [mat(["c", "d"])],
+          selection: caret(0, cell(0, 0, 0)),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in an empty matrix column removes it",
+      expression: "[ a , ; c , ]",
+      root: [mat(["a", ""], ["c", ""])],
+      start: caret(0, cell(0, 0, 1)),
+      steps: [
+        press("Backspace", {
+          root: [mat(["a"], ["c"])],
+          selection: caret(1, cell(0, 0, 0)),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in an empty cell of a non-empty row and column moves to the cell before it",
+      expression: "[ a , ; c d ]",
+      root: [mat(["a", ""], ["c", "d"])],
+      start: caret(0, cell(0, 0, 1)),
+      steps: [press("Backspace", { selection: caret(1, cell(0, 0, 0)) })],
+    },
+    {
+      name: "In delete mode, Backspace in an empty matrix row removes it rather than unwrapping",
+      expression: "[ a ; ]",
+      root: [mat(["a"], [""])],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, cell(0, 1, 0)),
+      steps: [
+        press("Backspace", {
+          root: [mat(["a"])],
+          selection: caret(1, cell(0, 0, 0)),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in an empty piecewise case removes it",
+      expression: "{ x , a ; , }",
+      root: [cases(["x", "a"], ["", ""])],
+      start: caret(0, inItem(0, "cases", 1, "value")),
+      steps: [
+        press("Backspace", {
+          root: [cases(["x", "a"])],
+          selection: caret(1, inItem(0, "cases", 0, "condition")),
+        }),
+      ],
+    },
+    {
+      name: "Delete in an empty last equation of a system removes it and moves out after the system",
+      expression: "{ a ; }",
+      root: [equations("a", "")],
+      start: caret(0, inItem(0, "equations", 1, "equation")),
+      steps: [press("Delete", { root: [equations("a")], selection: caret(1) })],
+    },
+    {
+      name: "Backspace in a system's only equation, when it's empty, deletes the system",
+      expression: "a { }",
+      root: [...chars("a"), equations("")],
+      start: caret(0, inItem(1, "equations", 0, "equation")),
+      steps: [press("Backspace", { root: chars("a"), selection: caret(1) })],
+    },
+    {
+      name: "In delete mode, Delete in an empty equation of a system removes it",
+      expression: "{ ; b }",
+      root: [equations("", "b")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, inItem(0, "equations", 0, "equation")),
+      steps: [
+        press("Delete", {
+          root: [equations("b")],
+          selection: caret(0, inItem(0, "equations", 0, "equation")),
+        }),
+      ],
+    },
+    {
+      name: "Backspace in an empty optional condition removes it before the case",
+      expression: "{ x , ; y , }",
+      root: [
+        bead(
+          piecewiseOptionalCond,
+          { separator: "," },
+          {
+            cases: [
+              { value: chars("x"), condition: [] },
+              { value: chars("y"), condition: [] },
+            ],
+          },
+        ),
+      ],
+      start: caret(0, inItem(0, "cases", 1, "condition")),
+      steps: [
+        press("Backspace", {
+          root: [
+            bead(
+              piecewiseOptionalCond,
+              { separator: "," },
+              {
+                cases: [
+                  { value: chars("x"), condition: [] },
+                  { value: chars("y"), condition: null },
+                ],
+              },
+            ),
+          ],
+          selection: caret(1, inItem(0, "cases", 1, "value")),
+        }),
+      ],
+    },
+  ]),
+  ...editingGroup("Unwrapping", [
+    {
+      name: "In delete mode, Backspace at the start of a matrix cell spills every cell in reading order",
+      expression: "x [ a b ; c d ]",
+      root: [...chars("x"), mat(["a", "b"], ["c", "d"])],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, cell(1, 1, 0)),
+      steps: [
+        press("Backspace", { root: chars("xabcd"), selection: caret(3) }),
+      ],
+    },
+    {
+      name: "In delete mode, unwrapping keeps beads nested in the slots",
+      expression: "((a)/(b))/(c) d",
+      root: [
+        bead(
+          fraction,
+          {},
+          { numerator: [frac("a", "b")], denominator: chars("c") },
+        ),
+        ...chars("d"),
+      ],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, den(0)),
+      steps: [
+        press("Backspace", {
+          root: [frac("a", "b"), ...chars("cd")],
+          selection: caret(1),
+        }),
+      ],
+    },
+    {
+      name: "In delete mode, Backspace at the start of a superscript unwraps the subsup",
+      expression: "x^(2)_(1)",
+      root: [...chars("x"), scripts("2", "1")],
+      options: { backspaceAndDelete: "delete" },
+      start: caret(0, sup(1)),
+      steps: [press("Backspace", { root: chars("x21"), selection: caret(1) })],
+    },
+  ]),
+]);
