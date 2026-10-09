@@ -1,4 +1,5 @@
 import type { EditingDraft, EditingScenario } from "./scenario.js";
+import { fractionScenarios } from "./fraction.js";
 import { typingScenarios } from "./typing.js";
 
 export * from "./scenario.js";
@@ -9,6 +10,8 @@ export * from "./scenario.js";
 const drafts: EditingDraft[] = [
   // Typing characters.
   ...typingScenarios,
+  // Making fractions with `/`.
+  ...fractionScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(

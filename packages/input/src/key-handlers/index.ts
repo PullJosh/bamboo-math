@@ -1,4 +1,5 @@
 import type { KeyHandler } from "../key-handler.js";
+import { slashFraction } from "./fraction.js";
 import { moveKeyHandlers } from "./move.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
 import { tabKeyHandler } from "./tab.js";
@@ -16,6 +17,8 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   tabKeyHandler,
   // Growing slot arrays with Enter, `;` and `,`.
   ...slotArrayKeyHandlers,
+  // `/` makes a fraction.
+  slashFraction(),
   // Typing characters, ending with the catch-all `typeCharacter`.
   ...typeKeyHandlers,
 ];
