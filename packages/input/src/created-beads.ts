@@ -49,6 +49,9 @@ export function checkCreatedBeads(
   kind: "key handler" | "shorthand",
 ): void {
   if (before === after) return;
+  // Counting per bead type has a blind spot: an edit that deletes one bead
+  // and creates another of the same type leaves the count unchanged, so the
+  // created bead goes unnoticed even if its type isn't declared.
   const was = countBeads(before);
   const declared = new Set(maker.beadTypes.map((type) => type.name));
   for (const [type, count] of countBeads(after)) {
