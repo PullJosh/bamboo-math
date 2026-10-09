@@ -3,6 +3,7 @@ import {
   bead,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineInputConfig,
   colArray,
   defineBeadType,
   fraction,
@@ -17,11 +18,11 @@ import {
 } from "../index.js";
 import { caret, chars, inCell, inItem, inSlot } from "../fixtures/index.js";
 
-const config: InputConfig = {
+const config = defineInputConfig({
   beadTypes: defaultBeadTypes,
   keyHandlers: defaultKeyHandlers,
   shorthands: [],
-};
+});
 
 const noHistory = { undo: [], redo: [] };
 

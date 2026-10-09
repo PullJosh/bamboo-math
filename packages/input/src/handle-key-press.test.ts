@@ -1,15 +1,19 @@
 import { describe, expect, test } from "vitest";
 import {
+  char,
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
   defineBeadType,
+  defineInputConfig,
   defineKeyHandler,
+  defineShorthand,
   fraction,
   handleKeyPress,
   type InputConfig,
   type InputOptions,
   type KeyHandler,
+  type Shorthand,
 } from "./index.js";
 import { caret, chars } from "./fixtures/index.js";
 
@@ -118,6 +122,22 @@ describe("handleKeyPress", () => {
     );
   });
 
+  test("a key handler builds its edit with the edit helpers it's given", () => {
+    const bang = defineKeyHandler({
+      name: "bang",
+      keys: "!",
+      beadTypes: [char],
+      handle: (_press, state, { config, edit }) =>
+        edit.insert(state, chars("!!"), config),
+    });
+    const config = configWith([bang]);
+    const at1 = { ...xy, selection: caret(1) };
+    expect(handleKeyPress(at1, { key: "!" }, config)).toMatchObject({
+      root: chars("x!!y"),
+      selection: caret(3),
+    });
+  });
+
   describe("keys", () => {
     const toEnd = (keys: string | string[]) =>
       defineKeyHandler({
@@ -220,5 +240,49 @@ describe("config validation", () => {
     });
     const config = configWith([makesFractions, ...defaultKeyHandlers]);
     expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toBeDefined();
+  });
+
+  test("throws on two key handlers with the same name", () => {
+    const again = defineKeyHandler({
+      name: "undo",
+      keys: "u",
+      beadTypes: [],
+      handle: () => undefined,
+    });
+    const config = configWith([again, ...defaultKeyHandlers]);
+    expect(() => handleKeyPress(xy, { key: "ArrowRight" }, config)).toThrow(
+      /key handlers are named "undo"/,
+    );
+  });
+});
+
+describe("defining a config", () => {
+  const shorthand = (name: string, match: string) =>
+    defineShorthand({ name, match, replace: "∞", beadTypes: [char] });
+  const withShorthands = (...shorthands: Shorthand[]): InputConfig => ({
+    beadTypes: defaultBeadTypes,
+    keyHandlers: defaultKeyHandlers,
+    shorthands,
+  });
+
+  test("throws as the config is defined, before any key press", () => {
+    const shorthands = [shorthand("inf", "inf"), shorthand("long", "infinity")];
+    expect(() => defineInputConfig(withShorthands(...shorthands))).toThrow(
+      /"inf".*"long"/,
+    );
+  });
+
+  test("gives back a config that handles key presses", () => {
+    const config = defineInputConfig(configWith(defaultKeyHandlers));
+    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toMatchObject({
+      selection: caret(1),
+    });
+  });
+
+  test("throws on two shorthands with the same name", () => {
+    const shorthands = [shorthand("inf", "inf"), shorthand("inf", "oo")];
+    expect(() => defineInputConfig(withShorthands(...shorthands))).toThrow(
+      /shorthands are named "inf"/,
+    );
   });
 });

@@ -180,7 +180,7 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       ],
     },
     {
-      name: "Typing on after undoing a shorthand doesn't fire it again",
+      name: "Typing on after undoing a shorthand doesn't fire it again, and is an undo step of its own",
       expression: "",
       root: [],
       options,
@@ -190,6 +190,7 @@ export const shorthandScenarios = editingGroup("Shorthands", [
         press("i", { root: chars("π"), selection: caret(1) }),
         press(undo, { root: chars("pi"), selection: caret(2) }),
         press("n", { root: chars("pin"), selection: caret(3) }),
+        press(undo, { root: chars("pi"), selection: caret(2) }),
         press(undo, { root: [], selection: caret(0) }),
       ],
     },

@@ -1,5 +1,6 @@
 import { checkCreatedBeads } from "./created-beads.js";
 import { checkConfig, isMac, type InputConfig } from "./config.js";
+import { editHelpers } from "./edit-helpers.js";
 import { isInHistory, record } from "./history.js";
 import type { EditResult, KeyHandlerContext } from "./key-handler.js";
 import { matchesKeys, type KeyPress } from "./key-press.js";
@@ -13,10 +14,9 @@ import type { InputState } from "./state.js";
  * that DOM code knows whether to call `preventDefault`. When the edit's
  * shorthand setting is on and it inserted a bead just before the caret, the
  * shorthand it completes, if any, is then replaced, as an undo step of its
- * own. Throws if the config is invalid (see `InputConfig`): two bead types
- * share a name, a key handler or shorthand declares a bead type that isn't in
- * the config, or one shorthand is a prefix of another. Also throws if an edit
- * or shorthand creates a bead of a bead type it didn't declare.
+ * own. Throws if the config is invalid (see `defineInputConfig`, which checks
+ * a config as it's built). Also throws if an edit or shorthand creates a bead
+ * of a bead type it didn't declare.
  */
 export function handleKeyPress(
   state: InputState,
@@ -25,7 +25,7 @@ export function handleKeyPress(
 ): InputState | undefined {
   checkConfig(config);
   const mac = isMac(config);
-  const ctx: KeyHandlerContext = { config };
+  const ctx: KeyHandlerContext = { config, edit: editHelpers };
   for (const handler of config.keyHandlers) {
     if (handler.keys && !handler.keys.some((k) => matchesKeys(press, k, mac))) {
       continue;

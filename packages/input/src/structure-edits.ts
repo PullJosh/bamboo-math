@@ -1,14 +1,16 @@
 import type { NavigationConfig } from "./config.js";
-import { caretAt, updateStrand } from "./edit.js";
-import type { LayoutNode, SlotArrayItem, SlotNode } from "./layout.js";
-import { beadType, navTree, type NavNode, type NavSlot } from "./nav-tree.js";
+import { caretAt, setSlot, updateBead, updateStrand } from "./edit.js";
+import { findSlotNode } from "./layout.js";
+import { beadType, navTree, type NavNode } from "./nav-tree.js";
 import {
+  locateSlot,
   sameAddress,
   samePath,
   strandAt,
   type PathStep,
   type Position,
   type SlotAddress,
+  type SlotLocation,
 } from "./position.js";
 import type { Selection } from "./selection.js";
 import type { Snapshot } from "./state.js";
@@ -18,105 +20,55 @@ import type { Bead, Strand } from "./strand.js";
 // an optional slot or a slot-array item. Like the other edit helpers, each
 // takes a state and returns a new one.
 
+/** A present slot of a bead: where it is in the bead, and its strand. */
+export interface PresentSlot {
+  address: SlotAddress;
+  strand: Strand;
+}
+
 /** A bead's present slots, in reading order. */
-export function presentSlots(bead: Bead, config: NavigationConfig): NavSlot[] {
-  const leaves = (node: NavNode): NavSlot[] =>
-    node.kind === "slot" ? [node] : node.children.flatMap(leaves);
-  const tree = navTree(beadType(bead, config).layout, bead.slots);
-  return leaves(tree).filter((slot) => slot.strand !== null);
+export function presentSlots(
+  bead: Bead,
+  config: NavigationConfig,
+): PresentSlot[] {
+  const leaves = (node: NavNode): PresentSlot[] => {
+    if (node.kind !== "slot") return node.children.flatMap(leaves);
+    const { address, strand } = node;
+    return strand ? [{ address, strand }] : [];
+  };
+  return leaves(navTree(beadType(bead, config).layout, bead.slots));
 }
 
 /** Which way an edit leans: back toward the start, or forward toward the end. */
 export type EditDirection = "backward" | "forward";
 
-/** The slot node with the given name in a layout, outside its slot arrays. */
-function findSlotNode(
-  node: LayoutNode,
-  address: SlotAddress,
-): SlotNode | undefined {
-  switch (node.kind) {
-    case "slot":
-      return !("array" in address) && node.name === address.slot
-        ? node
-        : undefined;
-    case "row":
-    case "col":
-      for (const child of node.children) {
-        const found = findSlotNode(child, address);
-        if (found) return found;
-      }
-      return undefined;
-    default:
-      if (!("array" in address) || node.name !== address.array) {
-        return undefined;
-      }
-      return findSlotNode(node.template, { slot: address.slot });
-  }
-}
-
-/** A copy of the bead with the slot at `address` holding `strand`. */
-function withSlot(
-  bead: Bead,
-  address: SlotAddress,
-  strand: Strand | null,
-): Bead {
-  if (!("array" in address)) {
-    return { ...bead, slots: { ...bead.slots, [address.slot]: strand } };
-  }
-  const setIn = (item: SlotArrayItem) => ({ ...item, [address.slot]: strand });
-  const contents =
-    "item" in address
-      ? (bead.slots[address.array] as SlotArrayItem[]).map((item, i) =>
-          i === address.item ? setIn(item) : item,
-        )
-      : (bead.slots[address.array] as SlotArrayItem[][]).map((r, i) =>
-          i === address.row
-            ? r.map((item, j) => (j === address.col ? setIn(item) : item))
-            : r,
-        );
-  return { ...bead, slots: { ...bead.slots, [address.array]: contents } };
-}
-
-/** The path to the bead a slot path leads into, and the slot's address. */
-function splitSlotPath(slotPath: readonly PathStep[]) {
-  const step = slotPath.at(-1);
-  if (!step) throw new Error("The path leads to the root strand, not a slot.");
-  const { bead: index, ...address } = step;
-  return {
-    outer: slotPath.slice(0, -1),
-    index,
-    address: address as SlotAddress,
-  };
-}
-
 /**
  * The caret after a slot of a bead is removed: at the near end of the
  * nearest slot that's left in the given direction, in reading order, or else
- * beside the bead on that side. `survivor` gives the address a slot of the
+ * beside the bead on that side. `removed` is the slot, as it was before, and
+ * `after` the contents afterwards. `survivor` gives the address a slot of the
  * bead has afterwards, or `undefined` for a slot that was removed.
  */
 export function caretAfterRemoving(
-  before: Bead,
+  removed: SlotLocation,
   after: Strand,
-  outer: readonly PathStep[],
-  index: number,
-  from: SlotAddress,
   survivor: (address: SlotAddress) => SlotAddress | undefined,
   direction: EditDirection,
   config: NavigationConfig,
 ): Selection {
+  const { path, index, bead, address: from } = removed;
   const forward = direction === "forward";
-  const slots = presentSlots(before, config);
+  const slots = presentSlots(bead, config);
   const at = slots.findIndex((slot) => sameAddress(slot.address, from));
   const toward = forward ? slots.slice(at + 1) : slots.slice(0, at).reverse();
   for (const slot of toward) {
     const address = survivor(slot.address);
     if (!address) continue;
-    const path = [...outer, { bead: index, ...address } as PathStep];
-    const gap = forward ? 0 : strandAt(after, path).length;
-    return caretAt({ path, gap });
+    const inside = [...path, { bead: index, ...address } as PathStep];
+    const gap = forward ? 0 : strandAt(after, inside).length;
+    return caretAt({ path: inside, gap });
   }
-  return caretAt({ path: [...outer], gap: forward ? index + 1 : index });
+  return caretAt({ path, gap: forward ? index + 1 : index });
 }
 
 /**
@@ -131,21 +83,17 @@ export function removeOptionalSlot<S extends Snapshot>(
   direction: EditDirection,
   config: NavigationConfig,
 ): S | undefined {
-  const { outer, index, address } = splitSlotPath(slotPath);
-  const target = strandAt(state.root, outer)[index];
-  if (!target) throw new Error(`The path has no bead at index ${index}.`);
-  const node = findSlotNode(beadType(target, config).layout, address);
+  const slot = locateSlot(state.root, slotPath);
+  if (!slot) return undefined;
+  const { path, index, bead, address } = slot;
+  const node = findSlotNode(beadType(bead, config).layout, address);
   if (!node?.optional) return undefined;
-  const updated = withSlot(target, address, null);
-  const root = updateStrand(state.root, outer, (strand) =>
-    strand.map((b, i) => (i === index ? updated : b)),
+  const root = updateBead(state.root, path, index, (b) =>
+    setSlot(b, address, null),
   );
   const selection = caretAfterRemoving(
-    target,
+    slot,
     root,
-    outer,
-    index,
-    address,
     (other) => (sameAddress(other, address) ? undefined : other),
     direction,
     config,
@@ -168,7 +116,7 @@ export function unwrap<S extends Snapshot>(
   const target = strandAt(state.root, path)[index];
   if (!target) throw new Error(`The path has no bead at index ${index}.`);
   const slots = presentSlots(target, config);
-  const spilled = slots.flatMap((slot) => slot.strand!);
+  const spilled = slots.flatMap((slot) => slot.strand);
   const root = updateStrand(state.root, path, (strand) => [
     ...strand.slice(0, index),
     ...spilled,
@@ -179,7 +127,7 @@ export function unwrap<S extends Snapshot>(
   let offset = index;
   const offsets = slots.map((slot) => {
     const start = offset;
-    offset += slot.strand!.length;
+    offset += slot.strand.length;
     return { address: slot.address, start };
   });
   const shift = spilled.length - 1;

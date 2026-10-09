@@ -3,6 +3,7 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineInputConfig,
   handleKeyPress,
   typeKey,
   type InputConfig,
@@ -18,12 +19,12 @@ function configWith(
   keyHandlers: readonly KeyHandler[],
   platform: "mac" | "other",
 ): InputConfig {
-  return {
+  return defineInputConfig({
     beadTypes: defaultBeadTypes,
     keyHandlers,
     shorthands: [],
     options: { platform },
-  };
+  });
 }
 
 const ab = { ...createState(chars("ab")), selection: caret(1) };

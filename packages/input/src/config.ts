@@ -67,20 +67,24 @@ export type NavigationConfig = Pick<InputConfig, "beadTypes" | "options">;
 const checked = new WeakSet<InputConfig>();
 
 /**
- * Throws if two bead types share a name, if a key handler or shorthand
- * declares a bead type that isn't in the config, or if one string or
- * bead-list shorthand is a prefix of another. Each config object is checked
- * once.
+ * Checks a config and gives it back, so that a mistake in it throws where the
+ * config is built rather than at the first key press. `handleKeyPress` checks
+ * every config too, but each config object is only checked once. Throws if
+ * two bead types, two key handlers or two shorthands share a name, if a key
+ * handler or shorthand declares a bead type that isn't in the config, or if
+ * one string or bead-list shorthand is a prefix of another.
  */
+export function defineInputConfig<C extends InputConfig>(config: C): C {
+  checkConfig(config);
+  return config;
+}
+
+/** Throws if the config is invalid (see `defineInputConfig`). */
 export function checkConfig(config: InputConfig): void {
   if (checked.has(config)) return;
-  const names = new Set<string>();
-  for (const type of config.beadTypes) {
-    if (names.has(type.name)) {
-      throw new Error(`Two bead types are named "${type.name}".`);
-    }
-    names.add(type.name);
-  }
+  checkUniqueNames("bead types", config.beadTypes);
+  checkUniqueNames("key handlers", config.keyHandlers);
+  checkUniqueNames("shorthands", config.shorthands);
   const makers = [
     ...config.keyHandlers.map((m) => ["key handler", m] as const),
     ...config.shorthands.map((m) => ["shorthand", m] as const),
@@ -96,6 +100,17 @@ export function checkConfig(config: InputConfig): void {
   }
   checkShorthandPrefixes(config.shorthands);
   checked.add(config);
+}
+
+function checkUniqueNames(
+  kind: string,
+  list: readonly { name: string }[],
+): void {
+  const names = new Set<string>();
+  for (const { name } of list) {
+    if (names.has(name)) throw new Error(`Two ${kind} are named "${name}".`);
+    names.add(name);
+  }
 }
 
 /** Whether key presses come from a Mac, by the option or else detected. */

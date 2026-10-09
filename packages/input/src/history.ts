@@ -6,14 +6,16 @@ import type { Strand } from "./strand.js";
 
 /**
  * The history after an edit from `before` to `after`, recorded according to
- * the edit's undo setting.
+ * the edit's undo setting. An edit that records nothing still ends a run of
+ * typing, so that typing after a move, an undo or a redo starts a new undo
+ * step even when it lands back where the typing left off.
  */
 export function record(
   before: InputState,
   after: InputState,
   undo: UndoSetting,
 ): History {
-  if (undo === "none") return after.history;
+  if (undo === "none") return endTyping(after.history);
   const { history } = before;
   const typed = snapshotOf(after);
   const last = history.undo.at(-1);
@@ -33,6 +35,17 @@ export function record(
     ...(undo === "merge-typing" && { typed }),
   };
   return { undo: [...history.undo, step], redo: [] };
+}
+
+/**
+ * The history with its run of typing ended: the latest undo step no longer
+ * holds where typing left off, so nothing merges into it.
+ */
+function endTyping(history: History): History {
+  const last = history.undo.at(-1);
+  if (!last?.typed) return history;
+  const { typed: _typed, ...step } = last;
+  return { ...history, undo: [...history.undo.slice(0, -1), step] };
 }
 
 /**

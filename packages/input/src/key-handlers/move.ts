@@ -1,5 +1,5 @@
 import { defineKeyHandler } from "../key-handler.js";
-import { moveSelection, type MoveKey } from "../selection.js";
+import type { MoveKey } from "../selection.js";
 
 /**
  * A key handler that moves the selection for one move key, and extends it
@@ -11,8 +11,8 @@ function moveKey(key: MoveKey) {
     keys: [key, `Shift+${key}`],
     beadTypes: [],
     undo: "none",
-    handle: (press, state, { config }) =>
-      moveSelection(state, { key, shift: press.shift }, config),
+    handle: (press, state, { config, edit }) =>
+      edit.moveSelection(state, { key, shift: press.shift }, config),
   });
 }
 

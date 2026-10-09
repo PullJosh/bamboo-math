@@ -1,3 +1,4 @@
+import { caretAt } from "./edit.js";
 import type { Selection } from "./selection.js";
 import type { Strand } from "./strand.js";
 
@@ -9,8 +10,10 @@ export interface Snapshot {
 
 /**
  * What one undo takes back: the contents and selection from before it. When
- * the undo step is a run of typing, `typed` holds the contents and selection
- * the typing left, so that typing on from exactly there merges into it.
+ * the undo step is a run of typing that hasn't ended, `typed` holds the
+ * contents and selection the typing left, so that typing on from exactly
+ * there merges into it. Any other handled key press ends the run, removing
+ * `typed`.
  */
 export interface UndoStep extends Snapshot {
   typed?: Snapshot;
@@ -35,10 +38,9 @@ export interface InputState extends Snapshot {
  * empty history.
  */
 export function createState(root: Strand): InputState {
-  const start = { path: [], gap: 0 };
   return {
     root,
-    selection: { anchor: start, head: { ...start, path: [] } },
+    selection: caretAt({ path: [], gap: 0 }),
     history: { undo: [], redo: [] },
   };
 }

@@ -19,7 +19,11 @@ export {
   sum,
   system,
 } from "./bead-types.js";
-export { type InputConfig, type InputOptions } from "./config.js";
+export {
+  defineInputConfig,
+  type InputConfig,
+  type InputOptions,
+} from "./config.js";
 export { handleKeyPress } from "./handle-key-press.js";
 export {
   defineKeyHandler,
@@ -31,7 +35,8 @@ export {
 export { defaultKeyHandlers } from "./key-handlers/index.js";
 export { typeCharacter, typeKey } from "./key-handlers/type.js";
 export { redo, undo } from "./key-handlers/undo.js";
-export { deleteRange, insert } from "./edit.js";
+export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
+export { type EditHelpers } from "./edit-helpers.js";
 export { wrap } from "./wrap.js";
 export {
   defaultNumerator,
@@ -53,7 +58,17 @@ export {
   type Snapshot,
   type UndoStep,
 } from "./state.js";
-export { type PathStep, type Position, type SlotAddress } from "./position.js";
+export {
+  locateSlot,
+  sameAddress,
+  samePath,
+  samePosition,
+  strandAt,
+  type PathStep,
+  type Position,
+  type SlotAddress,
+  type SlotLocation,
+} from "./position.js";
 export {
   rangeOf,
   sameRange,
@@ -66,14 +81,17 @@ export { moveSelection, type MoveKey, type Selection } from "./selection.js";
 export { addOptionalSlot } from "./add-optional-slot.js";
 export {
   addSlotArrayItem,
+  inSameItem,
   removeSlotArrayItem,
   type SlotArrayGrowth,
   type SlotArrayRemoval,
 } from "./slot-arrays.js";
 export {
+  presentSlots,
   removeOptionalSlot,
   unwrap,
   type EditDirection,
+  type PresentSlot,
 } from "./structure-edits.js";
 export {
   col,

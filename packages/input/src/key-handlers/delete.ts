@@ -1,30 +1,13 @@
-import { caretAt, deleteRange } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
-import { sameAddress, strandAt, type PathStep } from "../position.js";
-import { rangeOf } from "../range.js";
-import type { InputState } from "../state.js";
 import {
-  presentSlots,
-  removeOptionalSlot,
-  unwrap,
-} from "../structure-edits.js";
-import { subsup } from "../bead-types.js";
-import { inSameItem, removeSlotArrayItem } from "../slot-arrays.js";
-
-/** Deletes the bead at `index` in the strand at `path`. */
-function deleteBead(
-  state: InputState,
-  path: PathStep[],
-  index: number,
-): InputState {
-  return deleteRange(state, {
-    kind: "strand",
-    path,
-    start: index,
-    end: index + 1,
-    direction: "ltr",
-  });
-}
+  locateSlot,
+  sameAddress,
+  strandAt,
+  type PathStep,
+} from "../position.js";
+import { rangeOf } from "../range.js";
+import { inSameItem } from "../slot-arrays.js";
+import { presentSlots, type PresentSlot } from "../structure-edits.js";
 
 /**
  * Backspace, or Delete, which mirrors it in the forward direction. See the
@@ -36,61 +19,65 @@ function deleteKey(key: "Backspace" | "Delete") {
     name: `delete:${key}`,
     keys: key,
     beadTypes: [],
-    handle: (_press, state, { config }) => {
+    handle: (_press, state, { config, edit }) => {
       const range = rangeOf(state.root, state.selection, config);
       if (range.kind === "slots" || range.start !== range.end) {
-        return deleteRange(state, range);
+        return edit.deleteRange(state, range);
       }
       const mode = config.options?.backspaceAndDelete ?? "move";
+      const direction = forward ? "forward" : "backward";
       const { path, gap } = state.selection.head;
       const strand = strandAt(state.root, path);
+      /** Deletes the bead at `index` in the strand at `beadPath`. */
+      const deleteBead = (beadPath: PathStep[], index: number) =>
+        edit.deleteRange(state, {
+          kind: "strand",
+          path: beadPath,
+          start: index,
+          end: index + 1,
+          direction: "ltr",
+        });
+      /** A caret at the near end of a slot of the bead at `index`. */
+      const enter = (beadPath: PathStep[], index: number, slot: PresentSlot) =>
+        edit.caretAt({
+          path: [...beadPath, { bead: index, ...slot.address } as PathStep],
+          gap: forward ? 0 : slot.strand.length,
+        });
 
       // Beside a bead.
       const index = forward ? gap : gap - 1;
       const beside = strand[index];
       if (beside) {
         const slots = presentSlots(beside, config);
-        if (mode === "delete" || slots.every((s) => s.strand!.length === 0)) {
-          return deleteBead(state, path, index);
+        if (mode === "delete" || slots.every((s) => s.strand.length === 0)) {
+          return deleteBead(path, index);
         }
         const slot = forward ? slots[0]! : slots.at(-1)!;
-        const step = { bead: index, ...slot.address } as PathStep;
-        return {
-          ...state,
-          selection: caretAt({
-            path: [...path, step],
-            gap: forward ? 0 : slot.strand!.length,
-          }),
-        };
+        return { ...state, selection: enter(path, index, slot) };
       }
 
       // At the edge of a slot.
-      const step = path.at(-1);
-      if (!step) return undefined;
-      const outer = path.slice(0, -1);
-      const direction = forward ? "forward" : "backward";
-      if (strand.length === 0) {
-        const removed = removeOptionalSlot(state, path, direction, config);
-        if (removed) {
-          // A subsup with neither script left has nothing to show.
-          const left = strandAt(removed.root, outer)[step.bead]!;
-          const empty = presentSlots(left, config).length === 0;
-          return empty && left.type === subsup.name
-            ? deleteBead(removed, outer, step.bead)
-            : removed;
-        }
-      }
-      const bead = strandAt(state.root, outer)[step.bead]!;
+      const location = locateSlot(state.root, path);
+      if (!location) return undefined;
+      const { path: outer, index: at, bead, address } = location;
       const slots = presentSlots(bead, config);
-      const { bead: _bead, ...address } = step;
+      // A bead whose slots are all empty goes, rather than one slot at a
+      // time.
+      if (slots.every((s) => s.strand.length === 0)) {
+        return deleteBead(outer, at);
+      }
+      if (strand.length === 0) {
+        const removed = edit.removeOptionalSlot(state, path, direction, config);
+        if (removed) return removed;
+      }
       for (const removal of ["item", "row", "col"] as const) {
         const item = slots.filter((s) =>
           inSameItem(address, s.address, removal),
         );
-        if (item.length === 0 || item.some((s) => s.strand!.length > 0)) {
+        if (item.length === 0 || item.some((s) => s.strand.length > 0)) {
           continue;
         }
-        const removed = removeSlotArrayItem(
+        const removed = edit.removeSlotArrayItem(
           state,
           path,
           removal,
@@ -99,23 +86,17 @@ function deleteKey(key: "Backspace" | "Delete") {
         );
         if (removed) return removed;
       }
-      if (slots.every((s) => s.strand!.length === 0)) {
-        return deleteBead(state, outer, step.bead);
-      }
-      if (mode === "delete") return unwrap(state, outer, step.bead, config);
-      const at = slots.findIndex((s) => sameAddress(s.address, address));
-      const next = slots[forward ? at + 1 : at - 1];
+      if (mode === "delete") return edit.unwrap(state, outer, at, config);
+      const current = slots.findIndex((s) => sameAddress(s.address, address));
+      const next = slots[forward ? current + 1 : current - 1];
       if (!next) {
-        const outside = forward ? step.bead + 1 : step.bead;
-        return { ...state, selection: caretAt({ path: outer, gap: outside }) };
+        const outside = forward ? at + 1 : at;
+        return {
+          ...state,
+          selection: edit.caretAt({ path: outer, gap: outside }),
+        };
       }
-      return {
-        ...state,
-        selection: caretAt({
-          path: [...outer, { bead: step.bead, ...next.address } as PathStep],
-          gap: forward ? 0 : next.strand!.length,
-        }),
-      };
+      return { ...state, selection: enter(outer, at, next) };
     },
   });
 }
