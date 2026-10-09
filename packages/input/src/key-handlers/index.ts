@@ -1,5 +1,7 @@
 import type { KeyHandler } from "../key-handler.js";
 import { moveKeyHandlers } from "./move.js";
+import { slotArrayKeyHandlers } from "./slot-arrays.js";
+import { tabKeyHandler } from "./tab.js";
 import { typeKeyHandlers } from "./type.js";
 
 // The built-in key handlers, one module per group. Each group is spread in
@@ -10,6 +12,10 @@ import { typeKeyHandlers } from "./type.js";
 export const defaultKeyHandlers: readonly KeyHandler[] = [
   // Moving the selection.
   ...moveKeyHandlers,
+  // Tab and Shift+Tab between slots.
+  tabKeyHandler,
+  // Growing slot arrays with Enter, `;` and `,`.
+  ...slotArrayKeyHandlers,
   // Typing characters, ending with the catch-all `typeCharacter`.
   ...typeKeyHandlers,
 ];
