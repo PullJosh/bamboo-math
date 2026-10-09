@@ -167,7 +167,7 @@ function slotRangeOf(
         ? { horizontal: childA <= childB ? "ltr" : "rtl" }
         : { vertical: childA <= childB ? "ttb" : "btt" };
   }
-  const slots = covered.flatMap(presentSlots);
+  const slots = covered.flatMap(presentAddresses);
   return { kind: "slots", path, bead: index, slots, direction };
 }
 
@@ -178,9 +178,9 @@ function between(a: number, b: number): number[] {
 }
 
 /** The addresses of a node's present slots, depth first. */
-function presentSlots(node: NavNode): SlotAddress[] {
+function presentAddresses(node: NavNode): SlotAddress[] {
   if (node.kind === "slot") return node.strand ? [node.address] : [];
-  return node.children.flatMap(presentSlots);
+  return node.children.flatMap(presentAddresses);
 }
 
 /** Whether two ranges cover the same things in the same direction. */

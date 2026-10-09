@@ -1,3 +1,4 @@
+import type { SlotAddress } from "./position.js";
 import type { Strand } from "./strand.js";
 
 /** A single slot, which may be optional. */
@@ -332,4 +333,52 @@ function fill(
 
 function times<T>(count: number, make: () => T): T[] {
   return Array.from({ length: count }, make);
+}
+
+/**
+ * The slot node at `address` in a layout: one of its own slots, or a slot of
+ * the template of the slot array the address names.
+ */
+export function findSlotNode(
+  node: LayoutNode,
+  address: SlotAddress,
+): SlotNode | undefined {
+  switch (node.kind) {
+    case "slot":
+      return !("array" in address) && node.name === address.slot
+        ? node
+        : undefined;
+    case "row":
+    case "col":
+      for (const child of node.children) {
+        const found = findSlotNode(child, address);
+        if (found) return found;
+      }
+      return undefined;
+    default:
+      if (!("array" in address) || node.name !== address.array) {
+        return undefined;
+      }
+      return findSlotNode(node.template, { slot: address.slot });
+  }
+}
+
+/** The slot array with the given name in a layout. */
+export function findArray(
+  node: LayoutNode,
+  name: string,
+): RowArrayNode | ColArrayNode | GridNode | undefined {
+  switch (node.kind) {
+    case "slot":
+      return undefined;
+    case "row":
+    case "col":
+      for (const child of node.children) {
+        const found = findArray(child, name);
+        if (found) return found;
+      }
+      return undefined;
+    default:
+      return node.name === name ? node : undefined;
+  }
 }

@@ -1,3 +1,4 @@
+import { caretAt } from "./edit.js";
 import type { Selection } from "./selection.js";
 import type { Strand } from "./strand.js";
 
@@ -37,10 +38,9 @@ export interface InputState extends Snapshot {
  * empty history.
  */
 export function createState(root: Strand): InputState {
-  const start = { path: [], gap: 0 };
   return {
     root,
-    selection: { anchor: start, head: { ...start, path: [] } },
+    selection: caretAt({ path: [], gap: 0 }),
     history: { undo: [], redo: [] },
   };
 }
