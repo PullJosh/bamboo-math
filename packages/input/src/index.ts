@@ -40,7 +40,12 @@ export {
   type NumeratorRule,
 } from "./key-handlers/fraction.js";
 export { type KeyPress } from "./key-press.js";
-export { type Shorthand } from "./shorthand.js";
+export {
+  defineShorthand,
+  type Shorthand,
+  type ShorthandMatch,
+} from "./shorthand.js";
+export { defaultShorthands } from "./default-shorthands.js";
 export {
   createState,
   type History,

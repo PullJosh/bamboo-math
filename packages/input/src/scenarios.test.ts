@@ -3,6 +3,7 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defaultShorthands,
   handleKeyPress,
   rangeOf,
   type InputConfig,
@@ -19,7 +20,7 @@ import {
 } from "./fixtures/index.js";
 
 // Runs every scenario in the fixtures, movement and editing, through
-// `handleKeyPress` with the built-in key handlers.
+// `handleKeyPress` with the built-in key handlers and shorthands.
 
 const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
 
@@ -27,7 +28,7 @@ function configWith(options?: InputOptions): InputConfig {
   return {
     beadTypes,
     keyHandlers: defaultKeyHandlers,
-    shorthands: [],
+    shorthands: defaultShorthands,
     options,
   };
 }

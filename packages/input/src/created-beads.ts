@@ -1,4 +1,5 @@
 import type { KeyHandler } from "./key-handler.js";
+import type { Shorthand } from "./shorthand.js";
 import type { Bead, Strand } from "./strand.js";
 
 /** How many beads of each bead type, by name, are anywhere in the contents. */
@@ -36,22 +37,24 @@ function isBead(value: unknown): value is Bead {
 }
 
 /**
- * Throws if an edit created a bead whose bead type the key handler that made
- * it didn't declare. Beads are plain data with no identity, so a bead counts
- * as created when the edit leaves more beads of its type than there were.
+ * Throws if an edit created a bead whose bead type the key handler or
+ * shorthand that made it didn't declare. Beads are plain data with no
+ * identity, so a bead counts as created when the edit leaves more beads of
+ * its type than there were.
  */
 export function checkCreatedBeads(
   before: Strand,
   after: Strand,
-  handler: KeyHandler,
+  maker: KeyHandler | Shorthand,
+  kind: "key handler" | "shorthand",
 ): void {
   if (before === after) return;
   const was = countBeads(before);
-  const declared = new Set(handler.beadTypes.map((type) => type.name));
+  const declared = new Set(maker.beadTypes.map((type) => type.name));
   for (const [type, count] of countBeads(after)) {
     if (count > (was.get(type) ?? 0) && !declared.has(type)) {
       throw new Error(
-        `The key handler "${handler.name}" created a bead of the bead type "${type}", which it doesn't declare.`,
+        `The ${kind} "${maker.name}" created a bead of the bead type "${type}", which it doesn't declare.`,
       );
     }
   }

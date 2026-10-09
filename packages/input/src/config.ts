@@ -1,6 +1,6 @@
 import type { BeadType } from "./bead-type.js";
 import type { KeyHandler } from "./key-handler.js";
-import type { Shorthand } from "./shorthand.js";
+import { checkShorthandPrefixes, type Shorthand } from "./shorthand.js";
 
 /**
  * Editing options chosen by the input author. They apply to every bead type
@@ -67,8 +67,10 @@ export type NavigationConfig = Pick<InputConfig, "beadTypes" | "options">;
 const checked = new WeakSet<InputConfig>();
 
 /**
- * Throws if two bead types share a name, or if a key handler declares a bead
- * type that isn't in the config. Each config object is checked once.
+ * Throws if two bead types share a name, if a key handler or shorthand
+ * declares a bead type that isn't in the config, or if one string or
+ * bead-list shorthand is a prefix of another. Each config object is checked
+ * once.
  */
 export function checkConfig(config: InputConfig): void {
   if (checked.has(config)) return;
@@ -79,15 +81,20 @@ export function checkConfig(config: InputConfig): void {
     }
     names.add(type.name);
   }
-  for (const handler of config.keyHandlers) {
-    for (const type of handler.beadTypes) {
+  const makers = [
+    ...config.keyHandlers.map((m) => ["key handler", m] as const),
+    ...config.shorthands.map((m) => ["shorthand", m] as const),
+  ];
+  for (const [kind, maker] of makers) {
+    for (const type of maker.beadTypes) {
       if (!config.beadTypes.includes(type)) {
         throw new Error(
-          `The key handler "${handler.name}" declares the bead type "${type.name}", which isn't in the config's bead types.`,
+          `The ${kind} "${maker.name}" declares the bead type "${type.name}", which isn't in the config's bead types.`,
         );
       }
     }
   }
+  checkShorthandPrefixes(config.shorthands);
   checked.add(config);
 }
 
