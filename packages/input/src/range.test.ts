@@ -1,28 +1,31 @@
 import { describe, expect, test } from "vitest";
 import { bead } from "./bead-type.js";
 import {
+  defaultBeadTypes,
+  fraction,
+  matrix,
+  piecewise,
+  radical,
+  subsup,
+} from "./bead-types.js";
+import {
   at,
-  beadTypes,
   caret,
   chars,
-  fraction,
+  customBeadTypes,
   inCell,
   inItem,
   longDivision,
-  piecewise,
   prescript,
   tuple,
-  subsup,
   inSlot,
-  matrix,
-  radical,
   range,
   select,
   slotRange,
 } from "./fixtures/index.js";
 import { rangeOf } from "./range.js";
 
-const config = { beadTypes };
+const config = { beadTypes: [...defaultBeadTypes, ...customBeadTypes] };
 
 describe("rangeOf", () => {
   test("a collapsed selection has an empty range, left to right", () => {

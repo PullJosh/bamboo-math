@@ -1,6 +1,7 @@
 <script lang="ts">
   import { moveSelection, type Selection } from "@math-libraries/input";
-  import { beadTypes, caret, examples } from "@math-libraries/input/fixtures";
+  import { caret, examples } from "@math-libraries/input/fixtures";
+  import { beadTypes } from "./bead-types.js";
   import EditingOptions from "./EditingOptions.svelte";
   import { isForPage, isMoveKey } from "./keys.js";
   import Stage from "./Stage.svelte";

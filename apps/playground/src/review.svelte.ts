@@ -3,11 +3,8 @@ import {
   type KeyPress,
   type Selection,
 } from "@math-libraries/input";
-import {
-  beadTypes,
-  scenarios,
-  type Scenario,
-} from "@math-libraries/input/fixtures";
+import { scenarios, type Scenario } from "@math-libraries/input/fixtures";
+import { beadTypes } from "./bead-types.js";
 import { tick } from "svelte";
 import { commentsOf, saved, statusOf, type Mark } from "./store.svelte.js";
 

@@ -5,7 +5,7 @@
     type Selection,
     type Strand,
   } from "@math-libraries/input";
-  import { beadTypes } from "@math-libraries/input/fixtures";
+  import { beadTypes } from "./bead-types.js";
   import { formatRange, formatSelection, renderInput } from "./render.js";
   import { saved } from "./store.svelte.js";
 
