@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { moveSelection, type Selection } from "@math-libraries/input";
+  import { handleKeyPress, type Selection } from "@math-libraries/input";
   import { caret, examples } from "@math-libraries/input/fixtures";
-  import { beadTypes } from "./bead-types.js";
+  import { inputConfig } from "./config.js";
   import EditingOptions from "./EditingOptions.svelte";
-  import { isForPage, isMoveKey } from "./keys.js";
+  import { isForInput, keyPressOf } from "./keys.js";
   import Stage from "./Stage.svelte";
   import { saved } from "./store.svelte.js";
 
@@ -11,13 +11,15 @@
   const example = $derived(examples[saved.example] ?? examples[0]);
 
   function onkeydown(event: KeyboardEvent): void {
-    if (!isForPage(event) || !isMoveKey(event.key)) return;
-    event.preventDefault();
-    selection = moveSelection(
+    if (!isForInput(event)) return;
+    const next = handleKeyPress(
       { root: example.root, selection },
-      { key: event.key, shift: event.shiftKey },
-      { beadTypes, options: saved.playOptions },
-    ).selection;
+      keyPressOf(event),
+      inputConfig(saved.playOptions),
+    );
+    if (!next) return;
+    event.preventDefault();
+    selection = next.selection;
   }
 </script>
 

@@ -1,0 +1,12 @@
+import type { KeyHandler } from "../key-handler.js";
+import { moveKeyHandlers } from "./move.js";
+
+// The built-in key handlers, one module per group. Each group is spread in
+// on its own line, in order of precedence: earlier key handlers see a key
+// press first, and the catch-all that types characters goes last.
+
+/** The built-in key handlers, in order. */
+export const defaultKeyHandlers: readonly KeyHandler[] = [
+  // Moving the selection.
+  ...moveKeyHandlers,
+];

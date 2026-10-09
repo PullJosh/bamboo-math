@@ -1,0 +1,93 @@
+/**
+ * One press of a key, physical or on-screen, with the modifiers held. Plain
+ * data, never a DOM event (ADR 0009).
+ */
+export interface KeyPress {
+  /** The key, named as in `KeyboardEvent.key`, such as `"a"` or `"ArrowLeft"`. */
+  key: string;
+  shift?: boolean;
+  ctrl?: boolean;
+  alt?: boolean;
+  /** Cmd on a Mac, the Windows key elsewhere. */
+  meta?: boolean;
+}
+
+type Modifier = "shift" | "ctrl" | "alt" | "meta";
+
+/** A parsed entry of a key handler's `keys`. */
+interface KeyPattern {
+  key: string;
+  modifiers: Set<Modifier>;
+}
+
+/**
+ * Parses keys such as `"/"`, `"Shift+ArrowLeft"` or `"Mod+Shift+z"`. The key
+ * comes last; before it, any of `Shift`, `Ctrl`, `Alt`, `Meta` and `Mod`,
+ * where `Mod` is Meta on a Mac and Ctrl elsewhere. Throws on an unknown
+ * modifier.
+ */
+function parse(keys: string, mac: boolean): KeyPattern {
+  // Split on "+" that joins parts, so that "+" and "Ctrl++" name the + key.
+  const parts = keys.length > 1 ? keys.split(/\+(?!$)/) : [keys];
+  const key = parts.pop()!;
+  const modifiers = new Set<Modifier>();
+  for (const part of parts) {
+    const name = part.toLowerCase();
+    if (name === "mod") modifiers.add(mac ? "meta" : "ctrl");
+    else if (
+      name === "shift" ||
+      name === "ctrl" ||
+      name === "alt" ||
+      name === "meta"
+    ) {
+      modifiers.add(name);
+    } else {
+      throw new Error(`Unknown modifier "${part}" in the keys "${keys}".`);
+    }
+  }
+  return { key, modifiers };
+}
+
+/**
+ * Whether a key press matches keys written as for `parse`. The key must be
+ * the same, ignoring case for letters, and exactly the modifiers written must
+ * be held, except that a single-character key written without Ctrl, Meta or
+ * Mod ignores modifiers that only change which character is typed: Shift,
+ * Alt (Option on a Mac), and Ctrl together with Alt, which is AltGr on
+ * Windows. So `"^"` matches Shift+^, while `"Mod+z"` doesn't match
+ * Mod+Shift+z.
+ */
+export function matchesKeys(
+  press: KeyPress,
+  keys: string,
+  mac: boolean,
+): boolean {
+  const pattern = parse(keys, mac);
+  if (pattern.key.toLowerCase() !== press.key.toLowerCase()) return false;
+  const held = {
+    shift: press.shift ?? false,
+    ctrl: press.ctrl ?? false,
+    alt: press.alt ?? false,
+    meta: press.meta ?? false,
+  };
+  // Keys that type a character, rather than shortcuts written with Ctrl or
+  // Meta, tolerate the modifiers that pick the character.
+  const character =
+    [...press.key].length === 1 &&
+    !pattern.modifiers.has("ctrl") &&
+    !pattern.modifiers.has("meta");
+  const altGr = held.ctrl && held.alt;
+  for (const modifier of ["shift", "ctrl", "alt", "meta"] as const) {
+    if (pattern.modifiers.has(modifier)) {
+      if (!held[modifier]) return false;
+      continue;
+    }
+    if (!held[modifier]) continue;
+    const typesCharacter =
+      modifier === "shift" ||
+      modifier === "alt" ||
+      (modifier === "ctrl" && altGr);
+    if (!(character && typesCharacter)) return false;
+  }
+  return true;
+}

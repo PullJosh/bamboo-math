@@ -13,70 +13,12 @@ import {
   customBeadTypes,
   examples,
   inSlot,
-  scenarios,
   select,
-  type Scenario,
 } from "./fixtures/index.js";
 
 const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
 
-interface ScenarioTree {
-  scenarios: Scenario[];
-  groups: Map<string, ScenarioTree>;
-}
-
-/** Nests the scenarios by their groups, keeping their order. */
-function nest(scenarios: Scenario[]): ScenarioTree {
-  const tree: ScenarioTree = { scenarios: [], groups: new Map() };
-  for (const scenario of scenarios) {
-    let node = tree;
-    for (const name of scenario.groups) {
-      if (!node.groups.has(name)) {
-        node.groups.set(name, { scenarios: [], groups: new Map() });
-      }
-      node = node.groups.get(name)!;
-    }
-    node.scenarios.push(scenario);
-  }
-  return tree;
-}
-
-function run(tree: ScenarioTree): void {
-  for (const [name, inner] of tree.groups) describe(name, () => run(inner));
-  for (const scenario of tree.scenarios) {
-    test(scenario.name, () => {
-      const config = { beadTypes, options: scenario.options };
-      let selection: Selection = scenario.start;
-      for (const [
-        i,
-        { key, shift, expected, range },
-      ] of scenario.steps.entries()) {
-        selection = moveSelection(
-          { root: scenario.root, selection },
-          { key, shift },
-          config,
-        ).selection;
-        const press = `${shift ? "Shift+" : ""}${key}`;
-        expect(selection, `step ${i + 1}, ${press}`).toEqual(expected);
-        if (range) {
-          expect(
-            rangeOf(scenario.root, selection, config),
-            `range after step ${i + 1}, ${press}`,
-          ).toEqual(range);
-        }
-      }
-    });
-  }
-}
-
 describe("moveSelection", () => {
-  run(nest(scenarios));
-
-  test("scenarios have unique ids", () => {
-    const ids = scenarios.map((s) => s.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
   test("Up and Down return the contents unchanged", () => {
     const root = [
       bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
