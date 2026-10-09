@@ -10,7 +10,7 @@ import type { Bead, Strand } from "./strand.js";
 // a state and returns a new one, sharing whatever didn't change.
 
 /** A selection that's just a caret at `position`. */
-function caretAt(position: Position): Selection {
+export function caretAt(position: Position): Selection {
   return {
     anchor: position,
     head: { path: [...position.path], gap: position.gap },
