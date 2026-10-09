@@ -1,7 +1,7 @@
 import { bead } from "../../bead-type.js";
 import { fraction } from "../../bead-types.js";
 import { chars } from "../bead-types.js";
-import { at, caret, select } from "../scenarios.js";
+import { at, caret, inSlot, select } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";
 
 // These scenarios set the platform to "other", so that `Mod` means Ctrl
@@ -37,6 +37,40 @@ export const undoScenarios = editingGroup("Undo", [
       press("ArrowLeft", { selection: caret(1) }),
       press("c", { root: chars("acb"), selection: caret(2) }),
       press(undo, { root: chars("ab"), selection: caret(1) }),
+      press(undo, { root: [], selection: caret(0) }),
+    ],
+  },
+  {
+    name: "Moving the caret away and back still ends a run of typing",
+    expression: "",
+    root: [],
+    options,
+    start: caret(0),
+    steps: [
+      press("a", { root: chars("a"), selection: caret(1) }),
+      press("b", { root: chars("ab"), selection: caret(2) }),
+      press("ArrowLeft", { selection: caret(1) }),
+      press("ArrowRight", { selection: caret(2) }),
+      press("c", { root: chars("abc"), selection: caret(3) }),
+      press(undo, { root: chars("ab"), selection: caret(2) }),
+      press(undo, { root: [], selection: caret(0) }),
+    ],
+  },
+  {
+    name: "Typing after an undo starts a new undo step",
+    expression: "",
+    root: [],
+    options,
+    start: caret(0),
+    steps: [
+      press("a", { root: chars("a"), selection: caret(1) }),
+      press("/", {
+        root: [bead(fraction, {}, { numerator: chars("a") })],
+        selection: caret(0, inSlot(0, "denominator")),
+      }),
+      press(undo, { root: chars("a"), selection: caret(1) }),
+      press("b", { root: chars("ab"), selection: caret(2) }),
+      press(undo, { root: chars("a"), selection: caret(1) }),
       press(undo, { root: [], selection: caret(0) }),
     ],
   },

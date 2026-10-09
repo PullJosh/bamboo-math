@@ -16,10 +16,11 @@ export interface KeyHandlerContext {
  * - `"merge-typing"`: the edit is typing. It merges into the latest undo step
  *   if that step was typing too and nothing has changed since, as when
  *   another character is typed straight after; otherwise it starts a new
- *   undo step. Moving the selection in between ends the run of typing.
+ *   undo step. Any other key press handled in between, even a move that
+ *   comes back to the same place, ends the run of typing.
  * - `"none"`: nothing is recorded, and the history is whatever the edit's
- *   state holds. Moves use it, and so do undo and redo, which change the
- *   history themselves.
+ *   state holds, except that a run of typing ends. Moves use it, and so do
+ *   undo and redo, which change the history themselves.
  *
  * Any edit that is recorded clears what there was to redo.
  */

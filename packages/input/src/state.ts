@@ -9,8 +9,10 @@ export interface Snapshot {
 
 /**
  * What one undo takes back: the contents and selection from before it. When
- * the undo step is a run of typing, `typed` holds the contents and selection
- * the typing left, so that typing on from exactly there merges into it.
+ * the undo step is a run of typing that hasn't ended, `typed` holds the
+ * contents and selection the typing left, so that typing on from exactly
+ * there merges into it. Any other handled key press ends the run, removing
+ * `typed`.
  */
 export interface UndoStep extends Snapshot {
   typed?: Snapshot;
