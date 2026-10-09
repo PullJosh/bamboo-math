@@ -8,7 +8,6 @@ import {
   removeOptionalSlot,
   unwrap,
 } from "../structure-edits.js";
-import { subsup } from "../bead-types.js";
 import { inSameItem, removeSlotArrayItem } from "../slot-arrays.js";
 
 /** Deletes the bead at `index` in the strand at `path`. */
@@ -69,19 +68,17 @@ function deleteKey(key: "Backspace" | "Delete") {
       if (!step) return undefined;
       const outer = path.slice(0, -1);
       const direction = forward ? "forward" : "backward";
-      if (strand.length === 0) {
-        const removed = removeOptionalSlot(state, path, direction, config);
-        if (removed) {
-          // A subsup with neither script left has nothing to show.
-          const left = strandAt(removed.root, outer)[step.bead]!;
-          const empty = presentSlots(left, config).length === 0;
-          return empty && left.type === subsup.name
-            ? deleteBead(removed, outer, step.bead)
-            : removed;
-        }
-      }
       const bead = strandAt(state.root, outer)[step.bead]!;
       const slots = presentSlots(bead, config);
+      // A bead whose slots are all empty goes, rather than one slot at a
+      // time.
+      if (slots.every((s) => s.strand!.length === 0)) {
+        return deleteBead(state, outer, step.bead);
+      }
+      if (strand.length === 0) {
+        const removed = removeOptionalSlot(state, path, direction, config);
+        if (removed) return removed;
+      }
       const { bead: _bead, ...address } = step;
       for (const removal of ["item", "row", "col"] as const) {
         const item = slots.filter((s) =>
@@ -98,9 +95,6 @@ function deleteKey(key: "Backspace" | "Delete") {
           config,
         );
         if (removed) return removed;
-      }
-      if (slots.every((s) => s.strand!.length === 0)) {
-        return deleteBead(state, outer, step.bead);
       }
       if (mode === "delete") return unwrap(state, outer, step.bead, config);
       const at = slots.findIndex((s) => sameAddress(s.address, address));

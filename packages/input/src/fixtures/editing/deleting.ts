@@ -319,17 +319,11 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       steps: [press("Backspace", { root: chars("x"), selection: caret(1) })],
     },
     {
-      name: "Backspace removes empty scripts one at a time, then the subsup",
+      name: "Backspace in a subsup whose scripts are both empty deletes it",
       expression: "x^()_()",
       root: [...chars("x"), scripts("", "")],
       start: caret(0, sub(1)),
-      steps: [
-        press("Backspace", {
-          root: [...chars("x"), scripts("", null)],
-          selection: caret(0, sup(1)),
-        }),
-        press("Backspace", { root: chars("x"), selection: caret(1) }),
-      ],
+      steps: [press("Backspace", { root: chars("x"), selection: caret(1) })],
     },
     {
       name: "Backspace in an empty subscript removes it and moves to the end of the superscript",
@@ -407,15 +401,29 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
     },
     {
       name: "Backspace in an empty upper limit of a sum removes just that limit",
-      expression: "sum_()^() a",
-      root: [bead(sum, {}, { upper: [], lower: [] }), ...chars("a")],
+      expression: "sum_(i)^() a",
+      root: [bead(sum, {}, { upper: [], lower: chars("i") }), ...chars("a")],
       start: caret(0, inSlot(0, "upper")),
       steps: [
         press("Backspace", {
-          root: [bead(sum, {}, { lower: [] }), ...chars("a")],
+          root: [bead(sum, {}, { lower: chars("i") }), ...chars("a")],
           selection: caret(0),
         }),
       ],
+    },
+    {
+      name: "Backspace in a sum whose limits are both empty deletes the sum",
+      expression: "sum_()^() a",
+      root: [bead(sum, {}, { upper: [], lower: [] }), ...chars("a")],
+      start: caret(0, inSlot(0, "upper")),
+      steps: [press("Backspace", { root: chars("a"), selection: caret(0) })],
+    },
+    {
+      name: "Backspace in an empty index of an empty radical deletes the radical",
+      expression: "a root(())()",
+      root: [...chars("a"), root("", "")],
+      start: caret(0, inSlot(1, "index")),
+      steps: [press("Backspace", { root: chars("a"), selection: caret(1) })],
     },
   ]),
   ...editingGroup("Slot-array items", [
