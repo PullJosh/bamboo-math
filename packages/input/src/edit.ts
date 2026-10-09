@@ -18,7 +18,7 @@ function caretAt(position: Position): Selection {
 }
 
 /** The contents with the strand at `path` replaced by `update(strand)`. */
-function updateStrand(
+export function updateStrand(
   root: Strand,
   path: readonly PathStep[],
   update: (strand: Strand) => Strand,
