@@ -32,6 +32,13 @@ export { defaultKeyHandlers } from "./key-handlers/index.js";
 export { typeCharacter, typeKey } from "./key-handlers/type.js";
 export { redo, undo } from "./key-handlers/undo.js";
 export { deleteRange, insert } from "./edit.js";
+export { wrap } from "./wrap.js";
+export {
+  defaultNumerator,
+  numeratorOperators,
+  slashFraction,
+  type NumeratorRule,
+} from "./key-handlers/fraction.js";
 export { type KeyPress } from "./key-press.js";
 export { type Shorthand } from "./shorthand.js";
 export {
@@ -51,6 +58,7 @@ export {
   type StrandRange,
 } from "./range.js";
 export { moveSelection, type MoveKey, type Selection } from "./selection.js";
+export { addOptionalSlot } from "./add-optional-slot.js";
 export { addSlotArrayItem, type SlotArrayGrowth } from "./slot-arrays.js";
 export {
   col,
