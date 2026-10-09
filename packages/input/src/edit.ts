@@ -3,7 +3,7 @@ import type { SlotArrayItem, SlotContents } from "./layout.js";
 import type { PathStep, Position } from "./position.js";
 import { rangeOf, type Range } from "./range.js";
 import type { Selection } from "./selection.js";
-import type { InputState } from "./state.js";
+import type { Snapshot } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
 // Edit helpers: pure functions that key handlers build edits from. Each takes
@@ -78,13 +78,17 @@ function updateSlot(
  * becomes a caret where the range started: at its start gap, or at the start
  * of its first slot.
  */
-export function deleteRange(state: InputState, range: Range): InputState {
+export function deleteRange<S extends Snapshot>(state: S, range: Range): S {
   if (range.kind === "strand") {
     const root = updateStrand(state.root, range.path, (strand) => [
       ...strand.slice(0, range.start),
       ...strand.slice(range.end),
     ]);
-    return { root, selection: caretAt({ path: range.path, gap: range.start }) };
+    return {
+      ...state,
+      root,
+      selection: caretAt({ path: range.path, gap: range.start }),
+    };
   }
   let root = state.root;
   for (const address of range.slots) {
@@ -92,18 +96,22 @@ export function deleteRange(state: InputState, range: Range): InputState {
     root = updateStrand(root, [...range.path, step], () => []);
   }
   const first = { bead: range.bead, ...range.slots[0] } as PathStep;
-  return { root, selection: caretAt({ path: [...range.path, first], gap: 0 }) };
+  return {
+    ...state,
+    root,
+    selection: caretAt({ path: [...range.path, first], gap: 0 }),
+  };
 }
 
 /**
  * Inserts beads at the selection, replacing what its range covers (see
  * `deleteRange`), and leaves a caret just after them.
  */
-export function insert(
-  state: InputState,
+export function insert<S extends Snapshot>(
+  state: S,
   beads: readonly Bead[],
   config: NavigationConfig,
-): InputState {
+): S {
   // A caret's range is empty, so deleting it changes nothing.
   const cleared = deleteRange(
     state,
@@ -115,5 +123,9 @@ export function insert(
     ...beads,
     ...strand.slice(gap),
   ]);
-  return { root, selection: caretAt({ path, gap: gap + beads.length }) };
+  return {
+    ...state,
+    root,
+    selection: caretAt({ path, gap: gap + beads.length }),
+  };
 }

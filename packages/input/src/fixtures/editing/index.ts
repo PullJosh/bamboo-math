@@ -1,5 +1,6 @@
 import type { EditingDraft, EditingScenario } from "./scenario.js";
 import { typingScenarios } from "./typing.js";
+import { undoScenarios } from "./undo.js";
 
 export * from "./scenario.js";
 
@@ -9,6 +10,8 @@ export * from "./scenario.js";
 const drafts: EditingDraft[] = [
   // Typing characters.
   ...typingScenarios,
+  // Undo and redo.
+  ...undoScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(
