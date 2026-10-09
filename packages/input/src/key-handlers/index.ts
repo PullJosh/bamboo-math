@@ -1,5 +1,6 @@
 import type { KeyHandler } from "../key-handler.js";
 import { moveKeyHandlers } from "./move.js";
+import { tabKeyHandler } from "./tab.js";
 
 // The built-in key handlers, one module per group. Each group is spread in
 // on its own line, in order of precedence: earlier key handlers see a key
@@ -9,4 +10,6 @@ import { moveKeyHandlers } from "./move.js";
 export const defaultKeyHandlers: readonly KeyHandler[] = [
   // Moving the selection.
   ...moveKeyHandlers,
+  // Tab and Shift+Tab between slots.
+  tabKeyHandler,
 ];
