@@ -181,7 +181,7 @@ describe("growing slot arrays", () => {
         selection: caret(0, inItem(0, "lines", 1, "line")),
       };
       for (const key of ["Enter", ";"]) {
-        expect(handleKeyPress(state, { key }, limited), key).toBe(undefined);
+        expectLeftAlone(state, key, limited);
       }
     });
 
@@ -191,7 +191,7 @@ describe("growing slot arrays", () => {
         selection: caret(0, inCell(0, "cells", 0, 0, "entry")),
       };
       for (const key of ["Enter", ";", ","]) {
-        expect(handleKeyPress(state, { key }, limited), key).toBe(undefined);
+        expectLeftAlone(state, key, limited);
       }
     });
   });
@@ -200,7 +200,7 @@ describe("growing slot arrays", () => {
     test("in the root strand", () => {
       const state: InputState = { root: chars("xy"), selection: caret(1) };
       for (const key of ["Enter", ";", ","]) {
-        expect(handleKeyPress(state, { key }, config), key).toBe(undefined);
+        expectLeftAlone(state, key, config);
       }
     });
 
@@ -214,7 +214,7 @@ describe("growing slot arrays", () => {
         ),
       };
       for (const key of ["Enter", ";", ","]) {
-        expect(handleKeyPress(state, { key }, config), key).toBe(undefined);
+        expectLeftAlone(state, key, config);
       }
     });
 
@@ -227,11 +227,32 @@ describe("growing slot arrays", () => {
         root: [bead(piecewise, { separator: "," })],
         selection: caret(0, inItem(0, "cases", 0, "condition")),
       };
-      expect(handleKeyPress(inSystem, { key: "," }, config)).toBe(undefined);
-      expect(handleKeyPress(inPiecewise, { key: "," }, config)).toBe(undefined);
+      expectLeftAlone(inSystem, ",", config);
+      expectLeftAlone(inPiecewise, ",", config);
     });
   });
 });
+
+/**
+ * Expects a press of `key` to go on to the other key handlers, as if the
+ * slot array key handlers weren't there: Enter does nothing, and `;` and
+ * `,` type themselves.
+ */
+function expectLeftAlone(
+  state: InputState,
+  key: string,
+  config: InputConfig,
+): void {
+  const without: InputConfig = {
+    ...config,
+    keyHandlers: config.keyHandlers.filter(
+      (h) => !h.name.startsWith("slotArrays:"),
+    ),
+  };
+  expect(handleKeyPress(state, { key }, config), key).toEqual(
+    handleKeyPress(state, { key }, without),
+  );
+}
 
 function matrixOf(rows: string[][]) {
   return bead(

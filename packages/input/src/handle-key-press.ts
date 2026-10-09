@@ -1,3 +1,4 @@
+import { checkCreatedBeads } from "./created-beads.js";
 import { checkConfig, isMac, type InputConfig } from "./config.js";
 import type { KeyHandlerContext } from "./key-handler.js";
 import { matchesKeys, type KeyPress } from "./key-press.js";
@@ -9,6 +10,8 @@ import type { InputState } from "./state.js";
  * every one ignores it, so that DOM code knows whether to call
  * `preventDefault`. Throws if the config is invalid: two bead types share a
  * name, or a key handler declares a bead type that isn't in the config.
+ * Also throws if the edit creates a bead of a bead type that its key handler
+ * didn't declare.
  */
 export function handleKeyPress(
   state: InputState,
@@ -23,7 +26,9 @@ export function handleKeyPress(
       continue;
     }
     const result = handler.handle(press, state, ctx);
-    if (result !== undefined) return result;
+    if (result === undefined) continue;
+    checkCreatedBeads(state.root, result.root, handler);
+    return result;
   }
   return undefined;
 }

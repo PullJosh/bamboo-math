@@ -27,6 +27,8 @@ export {
   type KeyHandlerContext,
 } from "./key-handler.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
+export { typeCharacter, typeKey } from "./key-handlers/type.js";
+export { deleteRange, insert } from "./edit.js";
 export { type KeyPress } from "./key-press.js";
 export { type Shorthand } from "./shorthand.js";
 export { createState, type InputState } from "./state.js";

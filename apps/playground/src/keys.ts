@@ -1,26 +1,38 @@
-import type { KeyPress, MoveKey } from "@math-libraries/input";
+import type { KeyPress } from "@math-libraries/input";
 
-const moveKeys = new Set<string>([
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-]);
-
-export function isMoveKey(key: string): key is MoveKey {
-  return moveKeys.has(key);
-}
-
-export const keyGlyphs: Record<string, string> = {
+const keyGlyphs: Record<string, string> = {
   ArrowLeft: "←",
   ArrowRight: "→",
   ArrowUp: "↑",
   ArrowDown: "↓",
   Home: "Home",
   End: "End",
+  " ": "Space",
 };
+
+/** A key press as it's drawn on a keycap, as in "⌃⌥@" or "⇧←". */
+export function keyGlyph(press: KeyPress): string {
+  const modifiers =
+    (press.ctrl ? "⌃" : "") +
+    (press.alt ? "⌥" : "") +
+    (press.shift ? "⇧" : "") +
+    (press.meta ? "⌘" : "");
+  return modifiers + (keyGlyphs[press.key] ?? press.key);
+}
+
+const modifierKeys = new Set([
+  "Shift",
+  "Control",
+  "Alt",
+  "AltGraph",
+  "Meta",
+  "CapsLock",
+]);
+
+/** Whether a key is a modifier on its own, which doesn't press anything. */
+export function isModifierKey(key: string): boolean {
+  return modifierKeys.has(key);
+}
 
 /**
  * Whether a key press is meant for the input on the page: not typed into a

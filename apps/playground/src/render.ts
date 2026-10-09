@@ -429,3 +429,33 @@ export function formatStep(selection: Selection, range?: Range): string {
   const written = formatSelection(selection);
   return range ? `${written}, ${formatRange(range)}` : written;
 }
+
+/**
+ * Writes contents out on one line: a char as its value, and any other bead
+ * as its bead type's name and its present slots, as in
+ * `fraction{numerator: 2x, denominator: y}`.
+ */
+export function formatContents(strand: Strand): string {
+  return strand.map(formatBead).join("");
+}
+
+function formatBead(bead: Bead): string {
+  if (bead.type === "char") return String(bead.properties.value);
+  const slots = Object.entries(bead.slots)
+    .filter(([, contents]) => contents !== null)
+    .map(([name, contents]) => `${name}: ${formatSlotContents(contents)}`);
+  return `${bead.type}{${slots.join(", ")}}`;
+}
+
+/** A slot's strand, or a slot array's items, or one item or row of them. */
+function formatSlotContents(contents: unknown): string {
+  if (!Array.isArray(contents)) {
+    const slots = Object.entries(contents as SlotArrayItem)
+      .filter(([, strand]) => strand)
+      .map(([name, strand]) => `${name}: ${formatContents(strand!)}`);
+    return `{${slots.join(", ")}}`;
+  }
+  const strand = contents.length > 0 && "type" in contents[0];
+  if (strand) return formatContents(contents as Strand);
+  return `[${contents.map(formatSlotContents).join(", ")}]`;
+}

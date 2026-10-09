@@ -1,10 +1,10 @@
 import {
   handleKeyPress,
+  type InputState,
   type KeyPress,
-  type Selection,
 } from "@math-libraries/input";
-import { scenarios, type Scenario } from "@math-libraries/input/fixtures";
 import { inputConfig } from "./config.js";
+import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";
 import { tick } from "svelte";
 import { commentsOf, saved, statusOf, type Mark } from "./store.svelte.js";
 
@@ -19,30 +19,37 @@ export function currentIndex(): number {
   return scenarios.indexOf(currentScenario());
 }
 
-/** Following the current scenario: the selection and how each press went. */
+function startOf(scenario: Scenario): InputState {
+  return { root: scenario.root, selection: scenario.start };
+}
+
+/** Following the current scenario: the state and how each press went. */
 class Run {
-  selection: Selection = $state.raw(currentScenario().start);
+  state: InputState = $state.raw(startOf(currentScenario()));
   /** The index of the next step to press. */
   step = $state(0);
-  /** For each step pressed, the selection it actually led to. */
-  actual: Selection[] = $state.raw([]);
+  /** For each step pressed, the state it actually led to. */
+  actual: InputState[] = $state.raw([]);
   /** Why the last key press was ignored, if it was. */
   hint = $state("");
 
   reset(): void {
-    this.selection = currentScenario().start;
+    this.state = startOf(currentScenario());
     this.step = 0;
     this.actual = [];
     this.hint = "";
   }
 
+  /** Whether the input would take a key press in the current state. */
+  handles(keyPress: KeyPress): boolean {
+    const config = inputConfig(currentScenario().options);
+    return handleKeyPress(this.state, keyPress, config) !== undefined;
+  }
+
   press(keyPress: KeyPress): void {
-    const scenario = currentScenario();
-    const state = { root: scenario.root, selection: this.selection };
-    this.selection = (
-      handleKeyPress(state, keyPress, inputConfig(scenario.options)) ?? state
-    ).selection;
-    this.actual = [...this.actual, this.selection];
+    const config = inputConfig(currentScenario().options);
+    this.state = handleKeyPress(this.state, keyPress, config) ?? this.state;
+    this.actual = [...this.actual, this.state];
     this.step++;
     this.hint = "";
   }
