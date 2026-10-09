@@ -23,20 +23,23 @@ function configWith(
 const xy = createState(chars("xy"));
 
 describe("handleKeyPress", () => {
-  test("createState puts the caret at the start of the root strand", () => {
+  test("createState puts the caret at the start of the root strand, with empty history", () => {
     expect(createState(chars("xy"))).toEqual({
       root: chars("xy"),
       selection: caret(0),
+      history: { undo: [], redo: [] },
     });
   });
 
   test("moves the selection with the built-in key handlers", () => {
     const config = configWith(defaultKeyHandlers);
-    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toEqual({
+    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toMatchObject({
       root: chars("xy"),
       selection: caret(1),
     });
-    expect(handleKeyPress(xy, { key: "End", shift: true }, config)).toEqual({
+    expect(
+      handleKeyPress(xy, { key: "End", shift: true }, config),
+    ).toMatchObject({
       root: chars("xy"),
       selection: { anchor: caret(0).anchor, head: caret(2).head },
     });

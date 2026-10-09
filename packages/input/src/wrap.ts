@@ -1,6 +1,6 @@
 import { caretAt, updateStrand } from "./edit.js";
 import type { StrandRange } from "./range.js";
-import type { InputState } from "./state.js";
+import type { Snapshot } from "./state.js";
 import type { Bead } from "./strand.js";
 
 /**
@@ -9,13 +9,13 @@ import type { Bead } from "./strand.js";
  * selection becomes a caret at the end of the slot `caretIn`, which defaults
  * to `slot`. Both must be single slots of `wrapper`, not slot arrays.
  */
-export function wrap(
-  state: InputState,
+export function wrap<S extends Snapshot>(
+  state: S,
   range: StrandRange,
   wrapper: Bead,
   slot: string,
   caretIn: string = slot,
-): InputState {
+): S {
   for (const name of [slot, caretIn]) {
     if (!Array.isArray(wrapper.slots[name])) {
       throw new Error(`A ${wrapper.type} bead has no slot named "${name}".`);
@@ -38,5 +38,5 @@ export function wrap(
   });
   const gap = (wrapped!.slots[caretIn] as Bead[]).length;
   const path = [...range.path, { bead: range.start, slot: caretIn }];
-  return { root, selection: caretAt({ path, gap }) };
+  return { ...state, root, selection: caretAt({ path, gap }) };
 }

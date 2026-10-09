@@ -22,7 +22,7 @@ import {
   type SlotAddress,
 } from "./position.js";
 import { rangeOf, sameCoverage, type Range } from "./range.js";
-import type { InputState } from "./state.js";
+import type { Snapshot } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
@@ -46,17 +46,17 @@ export type MoveKey =
  * into the contents, or if the move meets a bead whose type isn't among the
  * given bead types.
  */
-export function moveSelection(
-  state: InputState,
+export function moveSelection<S extends Snapshot>(
+  state: S,
   press: { key: MoveKey; shift?: boolean },
   config: NavigationConfig,
-): InputState {
+): S {
   const { root, selection } = state;
   checkPosition(root, selection.anchor);
   checkPosition(root, selection.head);
   if (press.shift) {
     const head = extend(root, selection, press.key, config);
-    return { root, selection: { anchor: selection.anchor, head } };
+    return { ...state, root, selection: { anchor: selection.anchor, head } };
   }
   const { key } = press;
   if (
@@ -66,10 +66,10 @@ export function moveSelection(
     // Left and Right collapse a selection to the edges of its range, the way
     // they do in a text field.
     const edge = rangeEdge(root, rangeOf(root, selection, config), key);
-    return { root, selection: { anchor: edge, head: edge } };
+    return { ...state, root, selection: { anchor: edge, head: edge } };
   }
   const head = moveHead(root, selection.head, key, config);
-  return { root, selection: { anchor: head, head } };
+  return { ...state, root, selection: { anchor: head, head } };
 }
 
 /**

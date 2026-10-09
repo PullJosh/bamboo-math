@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
+  createState,
   defaultBeadTypes,
   defaultKeyHandlers,
   fraction,
@@ -31,12 +32,16 @@ const denominator = inSlot(1, "denominator");
 const sup = inSlot(4, "sup");
 
 function press(selection: Selection, shift = false): InputState | undefined {
-  return handleKeyPress({ root, selection }, { key: "Tab", shift }, config);
+  return handleKeyPress(
+    { ...createState(root), selection },
+    { key: "Tab", shift },
+    config,
+  );
 }
 
 describe("Tab", () => {
   test("in a numerator moves to the start of the denominator", () => {
-    expect(press(caret(1, numerator))).toEqual({
+    expect(press(caret(1, numerator))).toMatchObject({
       root,
       selection: caret(0, denominator),
     });
@@ -72,8 +77,11 @@ describe("Tab", () => {
     const cell = (row: number, col: number) =>
       inCell(0, "cells", row, col, "entry");
     const tab = (selection: Selection) =>
-      handleKeyPress({ root: grid, selection }, { key: "Tab" }, config)
-        ?.selection;
+      handleKeyPress(
+        { ...createState(grid), selection },
+        { key: "Tab" },
+        config,
+      )?.selection;
     expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(0, 1)));
     expect(tab(caret(0, cell(0, 1)))).toEqual(caret(0, cell(1, 0)));
   });
@@ -82,8 +90,11 @@ describe("Tab", () => {
     const nested = [bead(subsup, {}, { sup: [bead(fraction), ...chars("z")] })];
     const outer = inSlot(0, "sup");
     const tab = (selection: Selection, shift = false) =>
-      handleKeyPress({ root: nested, selection }, { key: "Tab", shift }, config)
-        ?.selection;
+      handleKeyPress(
+        { ...createState(nested), selection },
+        { key: "Tab", shift },
+        config,
+      )?.selection;
     expect(tab(caret(0, outer))).toEqual(
       caret(0, outer, inSlot(0, "numerator")),
     );
@@ -101,7 +112,7 @@ describe("Tab", () => {
 
 describe("Shift+Tab", () => {
   test("in a denominator moves to the start of the numerator", () => {
-    expect(press(caret(1, denominator), true)).toEqual({
+    expect(press(caret(1, denominator), true)).toMatchObject({
       root,
       selection: caret(0, numerator),
     });

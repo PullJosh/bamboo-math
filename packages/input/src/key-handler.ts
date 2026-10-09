@@ -10,6 +10,29 @@ export interface KeyHandlerContext {
 }
 
 /**
+ * How an edit is recorded in the undo history:
+ *
+ * - `"own-step"`: the edit is an undo step of its own.
+ * - `"merge-typing"`: the edit is typing. It merges into the latest undo step
+ *   if that step was typing too and nothing has changed since, as when
+ *   another character is typed straight after; otherwise it starts a new
+ *   undo step. Moving the selection in between ends the run of typing.
+ * - `"none"`: nothing is recorded, and the history is whatever the edit's
+ *   state holds. Moves use it, and so do undo and redo, which change the
+ *   history themselves.
+ *
+ * Any edit that is recorded clears what there was to redo.
+ */
+export type UndoSetting = "merge-typing" | "own-step" | "none";
+
+/** An edit, with settings that override the key handler's for this edit. */
+export interface EditResult {
+  state: InputState;
+  /** Overrides the key handler's `undo` for this edit. */
+  undo?: UndoSetting;
+}
+
+/**
  * A definition that looks at a key press and either ignores it or makes an
  * edit. An input has an ordered list of key handlers, and the first one that
  * doesn't ignore a key press handles it.
@@ -28,27 +51,35 @@ export interface KeyHandler {
   keys?: readonly string[];
   /** The bead types the key handler may create. Each must be in the config. */
   beadTypes: readonly BeadType[];
+  /** How the key handler's edits are recorded in the undo history. */
+  undo: UndoSetting;
   /**
-   * Makes an edit in response to a key press, returning the new state, or
-   * returns `undefined` to ignore the press.
+   * Makes an edit in response to a key press, returning the new state, or an
+   * `EditResult` to override the key handler's settings for this one edit.
+   * Returns `undefined` to ignore the press.
    */
   handle(
     press: KeyPress,
     state: InputState,
     ctx: KeyHandlerContext,
-  ): InputState | undefined;
+  ): InputState | EditResult | undefined;
 }
 
-/** Defines a key handler. `keys` may be a single string or a list. */
+/**
+ * Defines a key handler. `keys` may be a single string or a list, and `undo`
+ * defaults to `"own-step"`.
+ */
 export function defineKeyHandler(definition: {
   name: string;
   keys?: string | readonly string[];
   beadTypes: readonly BeadType[];
+  undo?: UndoSetting;
   handle: KeyHandler["handle"];
 }): KeyHandler {
-  const { keys } = definition;
+  const { keys, undo = "own-step" } = definition;
   return {
     ...definition,
     keys: typeof keys === "string" ? [keys] : keys,
+    undo,
   };
 }
