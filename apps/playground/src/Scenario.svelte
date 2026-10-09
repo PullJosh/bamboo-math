@@ -1,6 +1,7 @@
 <script lang="ts">
   import { rangeOf, sameRange } from "@math-libraries/input";
-  import { beadTypes, scenarios } from "@math-libraries/input/fixtures";
+  import { scenarios } from "@math-libraries/input/fixtures";
+  import { beadTypes } from "./bead-types.js";
   import EditingOptions from "./EditingOptions.svelte";
   import { keyGlyphs } from "./keys.js";
   import { formatSelection, formatStep, sameSelection } from "./render.js";

@@ -6,6 +6,19 @@ export {
   type BeadType,
   type PropertiesSchema,
 } from "./bead-type.js";
+export {
+  char,
+  defaultBeadTypes,
+  fraction,
+  integral,
+  limit,
+  matrix,
+  piecewise,
+  radical,
+  subsup,
+  sum,
+  system,
+} from "./bead-types.js";
 export { type InputConfig, type InputOptions } from "./config.js";
 export { type PathStep, type Position, type SlotAddress } from "./position.js";
 export {

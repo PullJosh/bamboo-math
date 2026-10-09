@@ -1,71 +1,16 @@
 import { z } from "zod";
 import { bead, defineBeadType } from "../bead-type.js";
-import {
-  col,
-  colArray,
-  grid,
-  optional,
-  row,
-  rowArray,
-  slot,
-} from "../layout.js";
+import { char } from "../bead-types.js";
+import { col, colArray, optional, row, rowArray, slot } from "../layout.js";
 import type { Bead } from "../strand.js";
 
-// Example bead types for the playground and tests. They are not a standard
-// bead set.
-
-export const char = defineBeadType({
-  name: "char",
-  properties: z.object({ value: z.string() }),
-});
-
-export const fraction = defineBeadType({
-  name: "fraction",
-  layout: col(slot("numerator"), slot("denominator")),
-});
-
-export const subsup = defineBeadType({
-  name: "subsup",
-  layout: col(optional("sup"), optional("sub")),
-});
-
-export const radical = defineBeadType({
-  name: "radical",
-  layout: row(optional("index"), slot("radicand")),
-});
-
-export const matrix = defineBeadType({
-  name: "matrix",
-  layout: grid("cells", slot("entry")),
-});
-
-export const sum = defineBeadType({
-  name: "sum",
-  layout: col(optional("upper"), optional("lower")),
-});
-
-export const integral = defineBeadType({
-  name: "integral",
-  layout: col(optional("upper"), optional("lower")),
-});
-
-export const limit = defineBeadType({
-  name: "limit",
-  layout: col(optional("upper"), optional("lower")),
-});
+// Custom bead types for the playground and tests, mixed with the built-ins
+// the way an input author would. They are not a standard bead set.
 
 export const accent = defineBeadType({
   name: "accent",
   properties: z.object({ style: z.enum(["hat", "tilde", "bar"]) }),
   layout: slot("base"),
-});
-
-export const piecewise = defineBeadType({
-  name: "piecewise",
-  properties: z.object({
-    separator: z.enum([",", ";", "space", "if"]),
-  }),
-  layout: colArray("cases", row(slot("value"), slot("condition"))),
 });
 
 /** A piecewise function whose cases may leave out the condition, as in "otherwise". */
@@ -75,11 +20,6 @@ export const piecewiseOptionalCond = defineBeadType({
     separator: z.enum([",", ";", "space", "if"]),
   }),
   layout: colArray("cases", row(slot("value"), optional("condition"))),
-});
-
-export const system = defineBeadType({
-  name: "system",
-  layout: colArray("equations", slot("equation")),
 });
 
 /** Scripts before a base, as in ¹⁴₆C. */
@@ -100,19 +40,10 @@ export const longDivision = defineBeadType({
   layout: col(slot("quotient"), row(slot("divisor"), slot("dividend"))),
 });
 
-export const beadTypes = [
-  char,
-  fraction,
-  subsup,
-  radical,
-  matrix,
-  sum,
-  integral,
-  limit,
+/** The bead types the fixtures add to the built-ins. */
+export const customBeadTypes = [
   accent,
-  piecewise,
   piecewiseOptionalCond,
-  system,
   prescript,
   tuple,
   longDivision,

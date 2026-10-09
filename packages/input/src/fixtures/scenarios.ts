@@ -10,18 +10,20 @@ import type {
 import type { MoveKey, Selection } from "../selection.js";
 import type { Strand } from "../strand.js";
 import {
-  accent,
-  chars,
   fraction,
-  longDivision,
   matrix,
   piecewise,
-  piecewiseOptionalCond,
-  prescript,
   radical,
   subsup,
   sum,
   system,
+} from "../bead-types.js";
+import {
+  accent,
+  chars,
+  longDivision,
+  piecewiseOptionalCond,
+  prescript,
   tuple,
 } from "./bead-types.js";
 

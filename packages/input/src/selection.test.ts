@@ -5,19 +5,20 @@ import type { SlotArrayItem } from "./layout.js";
 import { samePosition, type PathStep, type Position } from "./position.js";
 import type { Strand } from "./strand.js";
 import { moveSelection, type Selection } from "./selection.js";
+import { defaultBeadTypes, fraction, subsup } from "./bead-types.js";
 import {
   at,
-  beadTypes,
   caret,
   chars,
+  customBeadTypes,
   examples,
-  fraction,
   inSlot,
   scenarios,
   select,
-  subsup,
   type Scenario,
 } from "./fixtures/index.js";
+
+const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
 
 interface ScenarioTree {
   scenarios: Scenario[];
