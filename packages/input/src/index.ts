@@ -49,6 +49,7 @@ export {
   type StrandRange,
 } from "./range.js";
 export { moveSelection, type MoveKey, type Selection } from "./selection.js";
+export { addOptionalSlot } from "./add-optional-slot.js";
 export { addSlotArrayItem, type SlotArrayGrowth } from "./slot-arrays.js";
 export {
   col,
