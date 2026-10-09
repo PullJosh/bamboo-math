@@ -10,8 +10,9 @@ import {
   type TemplateNode,
 } from "./layout.js";
 import { beadType } from "./nav-tree.js";
-import { strandAt, type PathStep } from "./position.js";
-import type { InputState } from "./state.js";
+import { strandAt, type PathStep, type SlotAddress } from "./position.js";
+import type { InputState, Snapshot } from "./state.js";
+import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
@@ -85,6 +86,112 @@ export function addSlotArrayItem(
     root: replaceBead(state.root, beadPath, step.bead, updated),
     selection: { anchor: position, head: { ...position } },
   };
+}
+
+/**
+ * Which slot-array item to remove: `"item"` for an item of a row or column
+ * slot array, and `"row"` or `"col"` for a row or column of a grid.
+ */
+export type SlotArrayRemoval = SlotArrayGrowth;
+
+/**
+ * Whether a slot address is in the item, grid row or grid column of a slot
+ * array that `address` is in.
+ */
+export function inSameItem(
+  address: SlotAddress,
+  other: SlotAddress,
+  removal: SlotArrayRemoval,
+): boolean {
+  if (!("array" in address) || !("array" in other)) return false;
+  if (address.array !== other.array) return false;
+  if ("item" in address) {
+    return removal === "item" && "item" in other && other.item === address.item;
+  }
+  if (!("row" in other)) return false;
+  if (removal === "row") return other.row === address.row;
+  if (removal === "col") return other.col === address.col;
+  return false;
+}
+
+/**
+ * Removes the item of a slot array that holds the slot `slotPath` leads to,
+ * contents and all: for a grid, the row or column holding it. Puts the caret
+ * at the near end of the nearest slot left in the given direction, in reading
+ * order, or else beside the bead. Returns `undefined` if the slot isn't in a
+ * slot array that has items of that kind, or if the slot array is already at
+ * its minimum.
+ */
+export function removeSlotArrayItem<S extends Snapshot>(
+  state: S,
+  slotPath: readonly PathStep[],
+  removal: SlotArrayRemoval,
+  direction: EditDirection,
+  config: NavigationConfig,
+): S | undefined {
+  const step = slotPath.at(-1);
+  if (!step || !("array" in step)) return undefined;
+  const beadPath = slotPath.slice(0, -1);
+  const target = strandAt(state.root, beadPath)[step.bead];
+  if (!target) return undefined;
+  const array = findArray(beadType(target, config).layout, step.array);
+  if (!array) return undefined;
+  const contents = target.slots[step.array];
+
+  let slots: SlotContents;
+  // The index along the removed axis that each later item shifts down from.
+  let removed: number;
+  let shift: (address: SlotAddress) => SlotAddress;
+  if (array.kind === "grid" && "row" in step) {
+    const rows = contents as SlotArrayItem[][];
+    if (removal === "row") {
+      if (rows.length <= array.minRows) return undefined;
+      removed = step.row;
+      slots = rows.filter((_, r) => r !== removed);
+      shift = (a) =>
+        "row" in a && a.row > removed ? { ...a, row: a.row - 1 } : a;
+    } else if (removal === "col") {
+      if (rows[0]!.length <= array.minCols) return undefined;
+      removed = step.col;
+      slots = rows.map((r) => r.filter((_, c) => c !== removed));
+      shift = (a) =>
+        "col" in a && a.col > removed ? { ...a, col: a.col - 1 } : a;
+    } else {
+      return undefined;
+    }
+  } else if (array.kind !== "grid" && "item" in step && removal === "item") {
+    const items = contents as SlotArrayItem[];
+    if (items.length <= array.min) return undefined;
+    removed = step.item;
+    slots = items.filter((_, i) => i !== removed);
+    shift = (a) =>
+      "item" in a && a.item > removed ? { ...a, item: a.item - 1 } : a;
+  } else {
+    return undefined;
+  }
+
+  const { bead: _bead, ...address } = step;
+  const updated: Bead = {
+    ...target,
+    slots: { ...target.slots, [step.array]: slots },
+  };
+  const root = replaceBead(state.root, beadPath, step.bead, updated);
+  const selection = caretAfterRemoving(
+    target,
+    root,
+    beadPath,
+    step.bead,
+    address,
+    (other) =>
+      inSameItem(address, other, removal)
+        ? undefined
+        : "array" in other && other.array === step.array
+          ? shift(other)
+          : other,
+    direction,
+    config,
+  );
+  return { ...state, root, selection };
 }
 
 type SlotContents = Bead["slots"][string];

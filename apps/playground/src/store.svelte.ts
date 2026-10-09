@@ -1,4 +1,4 @@
-import type { KeyPress } from "@math-libraries/input";
+import type { InputOptions, KeyPress } from "@math-libraries/input";
 import { formatContents, formatStep } from "./render.js";
 import type { ReviewScenario as Scenario } from "./scenarios.js";
 
@@ -6,6 +6,9 @@ import type { ReviewScenario as Scenario } from "./scenarios.js";
 
 /** The editing options the playground has a switch for: the on/off ones. */
 export type SwitchedOption = "leftRightThroughColumns" | "upDownToEdges";
+
+/** What Backspace and Delete do, the playground's one non-switch option. */
+export type BackspaceMode = NonNullable<InputOptions["backspaceAndDelete"]>;
 
 export type Mark = "good" | "bad";
 
@@ -16,7 +19,9 @@ export interface Saved {
   scenarioId: string | null;
   example: number;
   /** The editing options free play uses. */
-  playOptions: Record<SwitchedOption, boolean>;
+  playOptions: Record<SwitchedOption, boolean> & {
+    backspaceAndDelete: BackspaceMode;
+  };
   debug: {
     beads: boolean;
     slots: boolean;
@@ -37,7 +42,11 @@ const KEY = "caret-playground:v1";
 const defaults: Saved = {
   scenarioId: null,
   example: 0,
-  playOptions: { leftRightThroughColumns: false, upDownToEdges: false },
+  playOptions: {
+    leftRightThroughColumns: false,
+    upDownToEdges: false,
+    backspaceAndDelete: "move",
+  },
   debug: {
     beads: true,
     slots: true,

@@ -1,4 +1,5 @@
 import type { KeyHandler } from "../key-handler.js";
+import { deleteKeyHandlers } from "./delete.js";
 import { slashFraction } from "./fraction.js";
 import { moveKeyHandlers } from "./move.js";
 import { scriptKeyHandlers } from "./scripts.js";
@@ -25,6 +26,8 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   slashFraction(),
   // ^ and _ for superscripts and subscripts.
   ...scriptKeyHandlers,
+  // Backspace and Delete.
+  ...deleteKeyHandlers,
   // Typing characters, ending with the catch-all `typeCharacter`.
   ...typeKeyHandlers,
 ];
