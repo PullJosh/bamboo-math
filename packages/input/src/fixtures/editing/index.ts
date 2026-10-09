@@ -1,6 +1,9 @@
 import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
+import { fractionScenarios } from "./fraction.js";
+import { scriptScenarios } from "./scripts.js";
 import { typingScenarios } from "./typing.js";
+import { undoScenarios } from "./undo.js";
 
 export * from "./scenario.js";
 
@@ -10,8 +13,14 @@ export * from "./scenario.js";
 const drafts: EditingDraft[] = [
   // Typing characters.
   ...typingScenarios,
+  // Making fractions with `/`.
+  ...fractionScenarios,
+  // ^ and _ for superscripts and subscripts.
+  ...scriptScenarios,
   // Backspace and Delete.
   ...deletingScenarios,
+  // Undo and redo.
+  ...undoScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(

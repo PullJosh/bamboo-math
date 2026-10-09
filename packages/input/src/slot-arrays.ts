@@ -11,7 +11,7 @@ import {
 } from "./layout.js";
 import { beadType } from "./nav-tree.js";
 import { strandAt, type PathStep, type SlotAddress } from "./position.js";
-import type { InputState } from "./state.js";
+import type { InputState, Snapshot } from "./state.js";
 import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -122,13 +122,13 @@ export function inSameItem(
  * slot array that has items of that kind, or if the slot array is already at
  * its minimum.
  */
-export function removeSlotArrayItem(
-  state: InputState,
+export function removeSlotArrayItem<S extends Snapshot>(
+  state: S,
   slotPath: readonly PathStep[],
   removal: SlotArrayRemoval,
   direction: EditDirection,
   config: NavigationConfig,
-): InputState | undefined {
+): S | undefined {
   const step = slotPath.at(-1);
   if (!step || !("array" in step)) return undefined;
   const beadPath = slotPath.slice(0, -1);

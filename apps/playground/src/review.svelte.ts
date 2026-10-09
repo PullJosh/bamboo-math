@@ -1,4 +1,5 @@
 import {
+  createState,
   handleKeyPress,
   type InputState,
   type KeyPress,
@@ -20,7 +21,7 @@ export function currentIndex(): number {
 }
 
 function startOf(scenario: Scenario): InputState {
-  return { root: scenario.root, selection: scenario.start };
+  return { ...createState(scenario.root), selection: scenario.start };
 }
 
 /** Following the current scenario: the state and how each press went. */

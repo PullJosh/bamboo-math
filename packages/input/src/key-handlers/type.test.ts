@@ -51,7 +51,7 @@ describe("typing", () => {
       [typeKey("-", "−"), ...defaultKeyHandlers],
       "other",
     );
-    expect(handleKeyPress(ab, { key: "-" }, config)).toEqual({
+    expect(handleKeyPress(ab, { key: "-" }, config)).toMatchObject({
       root: chars("a−b"),
       selection: caret(2),
     });

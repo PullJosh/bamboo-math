@@ -11,7 +11,7 @@ import {
   type SlotAddress,
 } from "./position.js";
 import type { Selection } from "./selection.js";
-import type { InputState } from "./state.js";
+import type { Snapshot } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
 // Edit helpers that change a bead's structure: unwrapping it, and removing
@@ -125,12 +125,12 @@ export function caretAfterRemoving(
  * direction, or else beside the bead. Returns `undefined` if the slot isn't
  * optional.
  */
-export function removeOptionalSlot(
-  state: InputState,
+export function removeOptionalSlot<S extends Snapshot>(
+  state: S,
   slotPath: readonly PathStep[],
   direction: EditDirection,
   config: NavigationConfig,
-): InputState | undefined {
+): S | undefined {
   const { outer, index, address } = splitSlotPath(slotPath);
   const target = strandAt(state.root, outer)[index];
   if (!target) throw new Error(`The path has no bead at index ${index}.`);
@@ -159,12 +159,12 @@ export function removeOptionalSlot(
  * selection keeps its place in the contents, so a caret at the start of a
  * slot ends up just before what that slot held.
  */
-export function unwrap(
-  state: InputState,
+export function unwrap<S extends Snapshot>(
+  state: S,
   path: readonly PathStep[],
   index: number,
   config: NavigationConfig,
-): InputState {
+): S {
   const target = strandAt(state.root, path)[index];
   if (!target) throw new Error(`The path has no bead at index ${index}.`);
   const slots = presentSlots(target, config);

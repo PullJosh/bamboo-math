@@ -24,14 +24,30 @@ export { handleKeyPress } from "./handle-key-press.js";
 export {
   defineKeyHandler,
   type KeyHandler,
+  type EditResult,
   type KeyHandlerContext,
+  type UndoSetting,
 } from "./key-handler.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
 export { typeCharacter, typeKey } from "./key-handlers/type.js";
+export { redo, undo } from "./key-handlers/undo.js";
 export { deleteRange, insert } from "./edit.js";
+export { wrap } from "./wrap.js";
+export {
+  defaultNumerator,
+  numeratorOperators,
+  slashFraction,
+  type NumeratorRule,
+} from "./key-handlers/fraction.js";
 export { type KeyPress } from "./key-press.js";
 export { type Shorthand } from "./shorthand.js";
-export { createState, type InputState } from "./state.js";
+export {
+  createState,
+  type History,
+  type InputState,
+  type Snapshot,
+  type UndoStep,
+} from "./state.js";
 export { type PathStep, type Position, type SlotAddress } from "./position.js";
 export {
   rangeOf,
@@ -42,6 +58,7 @@ export {
   type StrandRange,
 } from "./range.js";
 export { moveSelection, type MoveKey, type Selection } from "./selection.js";
+export { addOptionalSlot } from "./add-optional-slot.js";
 export {
   addSlotArrayItem,
   removeSlotArrayItem,

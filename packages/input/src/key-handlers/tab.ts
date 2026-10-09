@@ -109,6 +109,7 @@ export const tabKeyHandler = defineKeyHandler({
   name: "tab",
   keys: ["Tab", "Shift+Tab"],
   beadTypes: [],
+  undo: "none",
   handle: (press, state, { config }) => {
     const { head } = state.selection;
     const marks = walk(state.root, [], head, config);
@@ -122,7 +123,7 @@ export const tabKeyHandler = defineKeyHandler({
     if (target?.kind !== "slot") return undefined;
     const position = { path: target.path, gap: 0 };
     return {
-      root: state.root,
+      ...state,
       selection: { anchor: position, head: { ...position } },
     };
   },

@@ -10,6 +10,7 @@ function moveKey(key: MoveKey) {
     name: `move:${key}`,
     keys: [key, `Shift+${key}`],
     beadTypes: [],
+    undo: "none",
     handle: (press, state, { config }) =>
       moveSelection(state, { key, shift: press.shift }, config),
   });

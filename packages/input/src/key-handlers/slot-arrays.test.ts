@@ -23,9 +23,12 @@ const config: InputConfig = {
   shorthands: [],
 };
 
+const noHistory = { undo: [], redo: [] };
+
 describe("growing slot arrays", () => {
   test("Enter in a system adds an equation after the current one", () => {
     const state: InputState = {
+      history: noHistory,
       root: [
         bead(
           system,
@@ -35,7 +38,7 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inItem(0, "equations", 0, "equation")),
     };
-    expect(handleKeyPress(state, { key: "Enter" }, config)).toEqual({
+    expect(handleKeyPress(state, { key: "Enter" }, config)).toMatchObject({
       root: [
         bead(
           system,
@@ -55,6 +58,7 @@ describe("growing slot arrays", () => {
 
   test("; in a piecewise condition adds a case after the current one", () => {
     const state: InputState = {
+      history: noHistory,
       root: [
         bead(
           piecewise,
@@ -64,7 +68,7 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inItem(0, "cases", 0, "condition")),
     };
-    expect(handleKeyPress(state, { key: ";" }, config)).toEqual({
+    expect(handleKeyPress(state, { key: ";" }, config)).toMatchObject({
       root: [
         bead(
           piecewise,
@@ -83,6 +87,7 @@ describe("growing slot arrays", () => {
 
   test("Enter in a matrix cell adds a row after the current one, with the caret at its start", () => {
     const state: InputState = {
+      history: noHistory,
       root: [
         bead(
           matrix,
@@ -97,7 +102,7 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inCell(0, "cells", 0, 1, "entry")),
     };
-    expect(handleKeyPress(state, { key: "Enter" }, config)).toEqual({
+    expect(handleKeyPress(state, { key: "Enter" }, config)).toMatchObject({
       root: [
         bead(
           matrix,
@@ -117,6 +122,7 @@ describe("growing slot arrays", () => {
 
   test(", in a matrix cell adds a column after the current one, with the caret in the same row", () => {
     const state: InputState = {
+      history: noHistory,
       root: [
         matrixOf([
           ["a", "b"],
@@ -125,7 +131,7 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inCell(0, "cells", 1, 0, "entry")),
     };
-    expect(handleKeyPress(state, { key: "," }, config)).toEqual({
+    expect(handleKeyPress(state, { key: "," }, config)).toMatchObject({
       root: [
         matrixOf([
           ["a", "", "b"],
@@ -138,6 +144,7 @@ describe("growing slot arrays", () => {
 
   test("Enter in a matrix nested inside a fraction adds a row", () => {
     const state: InputState = {
+      history: noHistory,
       root: [
         ...chars("y"),
         bead(fraction, {}, { numerator: [matrixOf([["a"]])] }),
@@ -148,7 +155,7 @@ describe("growing slot arrays", () => {
         inCell(0, "cells", 0, 0, "entry"),
       ),
     };
-    expect(handleKeyPress(state, { key: "Enter" }, config)).toEqual({
+    expect(handleKeyPress(state, { key: "Enter" }, config)).toMatchObject({
       root: [
         ...chars("y"),
         bead(fraction, {}, { numerator: [matrixOf([["a"], [""]])] }),
@@ -177,6 +184,7 @@ describe("growing slot arrays", () => {
 
     test("a column slot array", () => {
       const state: InputState = {
+        history: noHistory,
         root: [bead(twoLines, {}, { lines: [{}, {}] })],
         selection: caret(0, inItem(0, "lines", 1, "line")),
       };
@@ -187,6 +195,7 @@ describe("growing slot arrays", () => {
 
     test("a grid's rows and columns", () => {
       const state: InputState = {
+        history: noHistory,
         root: [bead(smallMatrix)],
         selection: caret(0, inCell(0, "cells", 0, 0, "entry")),
       };
@@ -198,7 +207,11 @@ describe("growing slot arrays", () => {
 
   describe("outside slot arrays, Enter, ; and , are left to other key handlers", () => {
     test("in the root strand", () => {
-      const state: InputState = { root: chars("xy"), selection: caret(1) };
+      const state: InputState = {
+        root: chars("xy"),
+        selection: caret(1),
+        history: noHistory,
+      };
       for (const key of ["Enter", ";", ","]) {
         expectLeftAlone(state, key, config);
       }
@@ -206,6 +219,7 @@ describe("growing slot arrays", () => {
 
     test("in a fraction inside a matrix cell", () => {
       const state: InputState = {
+        history: noHistory,
         root: [bead(matrix, {}, { cells: [[{ entry: [bead(fraction)] }]] })],
         selection: caret(
           0,
@@ -220,10 +234,12 @@ describe("growing slot arrays", () => {
 
     test(", in a system or piecewise function", () => {
       const inSystem: InputState = {
+        history: noHistory,
         root: [bead(system)],
         selection: caret(0, inItem(0, "equations", 0, "equation")),
       };
       const inPiecewise: InputState = {
+        history: noHistory,
         root: [bead(piecewise, { separator: "," })],
         selection: caret(0, inItem(0, "cases", 0, "condition")),
       };
