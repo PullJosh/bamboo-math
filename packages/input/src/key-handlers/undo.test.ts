@@ -5,6 +5,7 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineInputConfig,
   defineKeyHandler,
   handleKeyPress,
   insert,
@@ -19,12 +20,12 @@ import { caret, chars } from "../fixtures/index.js";
 // behaviour is in the editing scenarios.
 
 function configWith(keyHandlers: readonly KeyHandler[]): InputConfig {
-  return {
+  return defineInputConfig({
     beadTypes: defaultBeadTypes,
     keyHandlers: [...keyHandlers, ...defaultKeyHandlers],
     shorthands: [],
     options: { platform: "other" },
-  };
+  });
 }
 
 const undo: KeyPress = { key: "z", ctrl: true };

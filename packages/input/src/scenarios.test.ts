@@ -3,6 +3,7 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineInputConfig,
   defaultShorthands,
   handleKeyPress,
   rangeOf,
@@ -25,12 +26,12 @@ import {
 const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
 
 function configWith(options?: InputOptions): InputConfig {
-  return {
+  return defineInputConfig({
     beadTypes,
     keyHandlers: defaultKeyHandlers,
     shorthands: defaultShorthands,
     options,
-  };
+  });
 }
 
 interface ScenarioTree<T> {

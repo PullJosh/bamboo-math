@@ -3,19 +3,19 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineInputConfig,
   handleKeyPress,
-  type InputConfig,
   type InputState,
 } from "../index.js";
 import { caret, chars } from "../fixtures/index.js";
 
 describe.each(["move", "delete"] as const)("In %s mode", (mode) => {
-  const config: InputConfig = {
+  const config = defineInputConfig({
     beadTypes: defaultBeadTypes,
     keyHandlers: defaultKeyHandlers,
     shorthands: [],
     options: { backspaceAndDelete: mode },
-  };
+  });
   const at = (gap: number): InputState => ({
     ...createState(chars("ab")),
     selection: caret(gap),

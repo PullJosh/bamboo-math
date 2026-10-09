@@ -13,10 +13,9 @@ import type { InputState } from "./state.js";
  * that DOM code knows whether to call `preventDefault`. When the edit's
  * shorthand setting is on and it inserted a bead just before the caret, the
  * shorthand it completes, if any, is then replaced, as an undo step of its
- * own. Throws if the config is invalid (see `InputConfig`): two bead types
- * share a name, a key handler or shorthand declares a bead type that isn't in
- * the config, or one shorthand is a prefix of another. Also throws if an edit
- * or shorthand creates a bead of a bead type it didn't declare.
+ * own. Throws if the config is invalid (see `defineInputConfig`, which checks
+ * a config as it's built). Also throws if an edit or shorthand creates a bead
+ * of a bead type it didn't declare.
  */
 export function handleKeyPress(
   state: InputState,

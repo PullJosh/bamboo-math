@@ -19,7 +19,11 @@ export {
   sum,
   system,
 } from "./bead-types.js";
-export { type InputConfig, type InputOptions } from "./config.js";
+export {
+  defineInputConfig,
+  type InputConfig,
+  type InputOptions,
+} from "./config.js";
 export { handleKeyPress } from "./handle-key-press.js";
 export {
   defineKeyHandler,

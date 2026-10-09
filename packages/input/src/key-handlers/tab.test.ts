@@ -4,21 +4,21 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineInputConfig,
   fraction,
   handleKeyPress,
   matrix,
   subsup,
-  type InputConfig,
   type InputState,
   type Selection,
 } from "../index.js";
 import { at, caret, chars, inCell, inSlot, select } from "../fixtures/index.js";
 
-const config: InputConfig = {
+const config = defineInputConfig({
   beadTypes: defaultBeadTypes,
   keyHandlers: defaultKeyHandlers,
   shorthands: [],
-};
+});
 
 // a, a fraction x/y, b, then x with a superscript 2: "a x/y b x²".
 const root = [
