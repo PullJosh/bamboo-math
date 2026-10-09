@@ -50,7 +50,7 @@
     <h2>{example.name}</h2>
     <p class="intro">
       Type to add characters. Arrow keys, Home and End move the caret. Hold
-      Shift to select.
+      Shift to select. Backspace and Delete follow the editing option below.
     </p>
     <Stage
       root={input.root}
@@ -62,6 +62,7 @@
       <EditingOptions
         options={saved.playOptions}
         onchange={(name, on) => (saved.playOptions[name] = on)}
+        onmodechange={(mode) => (saved.playOptions.backspaceAndDelete = mode)}
       />
     </div>
   </main>

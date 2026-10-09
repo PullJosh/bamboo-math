@@ -27,6 +27,16 @@ export interface InputOptions {
    * `"other"` where there isn't.
    */
   platform?: "mac" | "other";
+  /**
+   * What Backspace and Delete do beside a bead and at the edge of a slot.
+   * With `"move"`, the default, they move the caret: into the bead's nearest
+   * slot, to the neighbouring slot, or out beside the bead. With `"delete"`,
+   * they delete the bead beside the caret, and unwrap the bead from the edge
+   * of any of its slots, keeping its slots' contents in reading order. Either
+   * way, they delete a bead whose slots are all empty, and remove an empty
+   * optional slot or slot-array item.
+   */
+  backspaceAndDelete?: "move" | "delete";
 }
 
 /**

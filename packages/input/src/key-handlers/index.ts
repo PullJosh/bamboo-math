@@ -1,4 +1,5 @@
 import type { KeyHandler } from "../key-handler.js";
+import { deleteKeyHandlers } from "./delete.js";
 import { moveKeyHandlers } from "./move.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
 import { tabKeyHandler } from "./tab.js";
@@ -16,6 +17,8 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   tabKeyHandler,
   // Growing slot arrays with Enter, `;` and `,`.
   ...slotArrayKeyHandlers,
+  // Backspace and Delete.
+  ...deleteKeyHandlers,
   // Typing characters, ending with the catch-all `typeCharacter`.
   ...typeKeyHandlers,
 ];

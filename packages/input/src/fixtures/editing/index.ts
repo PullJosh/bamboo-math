@@ -1,3 +1,4 @@
+import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
 import { typingScenarios } from "./typing.js";
 
@@ -9,6 +10,8 @@ export * from "./scenario.js";
 const drafts: EditingDraft[] = [
   // Typing characters.
   ...typingScenarios,
+  // Backspace and Delete.
+  ...deletingScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(
