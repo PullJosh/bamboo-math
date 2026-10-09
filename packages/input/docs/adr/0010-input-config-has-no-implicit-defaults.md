@@ -1,0 +1,11 @@
+# The input config has no implicit defaults
+
+- **Status:** Accepted
+- **Date:** 2026-10-09
+
+An input's bead types, key handlers and shorthands are all required in its config. The package exports its built-ins as arrays (`defaultBeadTypes`, `defaultKeyHandlers`, `defaultShorthands`), and the input author spreads them in explicitly. If a missing field meant "use the defaults", passing just your own bead types would silently drop the built-in fraction. The built-in `/` key handler would still be present and still create fractions, and the config would then throw for a reason the input author never chose. With every field required, the config always lists everything in the input, and built-ins have no advantage over the input author's own definitions.
+
+## Consequences
+
+- Even the simplest input's config names three arrays.
+- Adding a built-in to a default array changes every input that spreads it in. That's intended, and an input author who wants a fixed set lists the definitions one by one.

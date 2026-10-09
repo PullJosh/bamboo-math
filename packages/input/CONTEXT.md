@@ -90,3 +90,23 @@ _Avoid_: Cursor, insertion point
 
 **Reading order**:
 The order of positions in an input: by bead, then by the order a bead's slots appear in its layout, then by gap.
+
+**Key press**:
+One press of a key on a keyboard, physical or on-screen, with the modifiers held.
+_Avoid_: Keyboard event, keystroke
+
+**Edit**:
+One change to an input's contents, its selection, or both. Moving the selection is an edit too.
+_Avoid_: Command, action, operation, transaction
+
+**Key handler**:
+A definition that looks at a key press and either ignores it or makes an edit. An input has an ordered list of key handlers, and the first one that doesn't ignore a key press handles it.
+_Avoid_: Keybinding, command, shortcut
+
+**Shorthand**:
+A run of beads, usually characters, that, as soon as the user finishes typing it, is replaced with something else, such as "sqrt" becoming a radical. Undoing the replacement brings back what the user typed.
+_Avoid_: Input pattern, autoreplacement, macro, input rule
+
+**Undo step**:
+What one undo takes back, restoring the contents and selection from before it: one edit, or several consecutive typed characters together. Moving the selection is not an undo step, but it ends a run of typing. Replacing a shorthand is always an undo step of its own.
+_Avoid_: History entry, checkpoint
