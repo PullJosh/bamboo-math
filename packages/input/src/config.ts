@@ -1,4 +1,6 @@
 import type { BeadType } from "./bead-type.js";
+import type { KeyHandler } from "./key-handler.js";
+import type { Shorthand } from "./shorthand.js";
 
 /**
  * Editing options chosen by the input author. They apply to every bead type
@@ -18,10 +20,76 @@ export interface InputOptions {
    * default.
    */
   upDownToEdges?: boolean;
+  /**
+   * The platform key presses come from, which decides what `Mod` means in a
+   * key handler's keys: Meta (Cmd) on `"mac"` and Ctrl on `"other"`. By
+   * default, it's detected from `navigator` where there is one, and is
+   * `"other"` where there isn't.
+   */
+  platform?: "mac" | "other";
 }
 
+/**
+ * Everything in an input: its bead types, key handlers and shorthands, and
+ * its editing options. The three lists are required, with no implicit
+ * defaults (ADR 0010): spread in `defaultBeadTypes`, `defaultKeyHandlers`
+ * and `defaultShorthands` to use the built-ins.
+ */
 export interface InputConfig {
   /** The input's bead types. Beads refer to them by name. */
   beadTypes: readonly BeadType[];
+  /**
+   * The input's key handlers, in order: the first that doesn't ignore a key
+   * press handles it.
+   */
+  keyHandlers: readonly KeyHandler[];
+  /** The input's shorthands. */
+  shorthands: readonly Shorthand[];
   options?: InputOptions;
+}
+
+/**
+ * What reading the contents and moving the selection need from a config:
+ * the bead types and editing options.
+ */
+export type NavigationConfig = Pick<InputConfig, "beadTypes" | "options">;
+
+const checked = new WeakSet<InputConfig>();
+
+/**
+ * Throws if two bead types share a name, or if a key handler declares a bead
+ * type that isn't in the config. Each config object is checked once.
+ */
+export function checkConfig(config: InputConfig): void {
+  if (checked.has(config)) return;
+  const names = new Set<string>();
+  for (const type of config.beadTypes) {
+    if (names.has(type.name)) {
+      throw new Error(`Two bead types are named "${type.name}".`);
+    }
+    names.add(type.name);
+  }
+  for (const handler of config.keyHandlers) {
+    for (const type of handler.beadTypes) {
+      if (!config.beadTypes.includes(type)) {
+        throw new Error(
+          `The key handler "${handler.name}" declares the bead type "${type.name}", which isn't in the config's bead types.`,
+        );
+      }
+    }
+  }
+  checked.add(config);
+}
+
+/** Whether key presses come from a Mac, by the option or else detected. */
+export function isMac(config: InputConfig): boolean {
+  const platform = config.options?.platform;
+  if (platform) return platform === "mac";
+  const nav = (
+    globalThis as {
+      navigator?: { platform?: string; userAgentData?: { platform?: string } };
+    }
+  ).navigator;
+  const name = nav?.userAgentData?.platform ?? nav?.platform ?? "";
+  return /mac|iphone|ipad|ipod/i.test(name);
 }

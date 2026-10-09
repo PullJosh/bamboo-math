@@ -1,8 +1,10 @@
-import type { InputOptions } from "@math-libraries/input";
 import type { Scenario } from "@math-libraries/input/fixtures";
 import { formatStep } from "./render.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
+
+/** The editing options the playground has a switch for: the on/off ones. */
+export type SwitchedOption = "leftRightThroughColumns" | "upDownToEdges";
 
 export type Mark = "good" | "bad";
 
@@ -13,7 +15,7 @@ export interface Saved {
   scenarioId: string | null;
   example: number;
   /** The editing options free play uses. */
-  playOptions: Required<InputOptions>;
+  playOptions: Record<SwitchedOption, boolean>;
   debug: {
     beads: boolean;
     slots: boolean;

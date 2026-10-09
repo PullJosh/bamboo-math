@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { InputOptions } from "@math-libraries/input";
+  import type { SwitchedOption } from "./store.svelte.js";
 
   // The input author's editing options. With `onchange`, a switch for each
   // one; without, just the ones that are set, since the rest are off.
@@ -9,13 +10,10 @@
     onchange,
   }: {
     options: InputOptions;
-    onchange?: (name: keyof InputOptions, on: boolean) => void;
+    onchange?: (name: SwitchedOption, on: boolean) => void;
   } = $props();
 
-  const names: (keyof InputOptions)[] = [
-    "leftRightThroughColumns",
-    "upDownToEdges",
-  ];
+  const names: SwitchedOption[] = ["leftRightThroughColumns", "upDownToEdges"];
   const shown = $derived(
     onchange ? names : names.filter((name) => options[name] !== undefined),
   );

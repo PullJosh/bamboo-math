@@ -20,6 +20,16 @@ export {
   system,
 } from "./bead-types.js";
 export { type InputConfig, type InputOptions } from "./config.js";
+export { handleKeyPress } from "./handle-key-press.js";
+export {
+  defineKeyHandler,
+  type KeyHandler,
+  type KeyHandlerContext,
+} from "./key-handler.js";
+export { defaultKeyHandlers } from "./key-handlers/index.js";
+export { type KeyPress } from "./key-press.js";
+export { type Shorthand } from "./shorthand.js";
+export { createState, type InputState } from "./state.js";
 export { type PathStep, type Position, type SlotAddress } from "./position.js";
 export {
   rangeOf,
@@ -29,13 +39,7 @@ export {
   type SlotRangeDirection,
   type StrandRange,
 } from "./range.js";
-export {
-  moveSelection,
-  type InputState,
-  type KeyPress,
-  type MoveKey,
-  type Selection,
-} from "./selection.js";
+export { moveSelection, type MoveKey, type Selection } from "./selection.js";
 export {
   col,
   colArray,

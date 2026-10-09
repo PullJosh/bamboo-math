@@ -1,4 +1,4 @@
-import type { InputConfig } from "./config.js";
+import type { NavigationConfig } from "./config.js";
 import {
   beadType,
   isPresent,
@@ -22,6 +22,7 @@ import {
   type SlotAddress,
 } from "./position.js";
 import { rangeOf, sameCoverage, type Range } from "./range.js";
+import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
@@ -35,35 +36,20 @@ export interface Selection {
   head: Position;
 }
 
-/** An input's contents and its selection. */
-export interface InputState {
-  root: Strand;
-  selection: Selection;
-}
-
 /** The keys that move the selection, named as in `KeyboardEvent.key`. */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /**
- * A press of a move key. An object so that more modifiers can be added
- * later.
- */
-export interface KeyPress {
-  key: MoveKey;
-  /** Whether Shift is held, which extends the selection. */
-  shift?: boolean;
-}
-
-/**
- * Moves the selection in response to a key press. Contents are returned
- * unchanged. Throws if the anchor or head doesn't point into the contents, or
- * if the move meets a bead whose type isn't among the given bead types.
+ * Moves the selection as a move key would, extending it if `shift` is set.
+ * Contents are returned unchanged. Throws if the anchor or head doesn't point
+ * into the contents, or if the move meets a bead whose type isn't among the
+ * given bead types.
  */
 export function moveSelection(
   state: InputState,
-  press: KeyPress,
-  config: InputConfig,
+  press: { key: MoveKey; shift?: boolean },
+  config: NavigationConfig,
 ): InputState {
   const { root, selection } = state;
   checkPosition(root, selection.anchor);
@@ -121,7 +107,7 @@ function extend(
   root: Strand,
   selection: Selection,
   key: MoveKey,
-  config: InputConfig,
+  config: NavigationConfig,
 ): Position {
   const { anchor, head } = selection;
   const covered = rangeOf(root, selection, config);
@@ -179,7 +165,7 @@ function nextSlotAcross(
   depth: number,
   direction: 1 | -1,
   anchor: Position,
-  config: InputConfig,
+  config: NavigationConfig,
 ): Position | undefined {
   const outer = at.path.slice(0, depth);
   const { bead: index, ...address } = at.path[depth];
@@ -217,7 +203,7 @@ function moveHead(
   root: Strand,
   head: Position,
   key: MoveKey,
-  config: InputConfig,
+  config: NavigationConfig,
 ): Position {
   switch (key) {
     case "ArrowLeft":
@@ -255,7 +241,7 @@ function moveHorizontally(
   root: Strand,
   from: Position,
   direction: 1 | -1,
-  config: InputConfig,
+  config: NavigationConfig,
   anchor?: Position,
 ): Position {
   const strand = strandAt(root, from.path);
@@ -289,7 +275,7 @@ function leave(
   root: Strand,
   path: readonly PathStep[],
   direction: 1 | -1,
-  config: InputConfig,
+  config: NavigationConfig,
 ): Position {
   const { outer, index, trail } = enclosingGroups(root, path, config);
   const through = throughColumns(config);
@@ -325,7 +311,7 @@ function moveVertically(
   root: Strand,
   from: Position,
   direction: 1 | -1,
-  config: InputConfig,
+  config: NavigationConfig,
   anchor?: Position,
 ): Position {
   const geo = geometry(config);
@@ -381,7 +367,7 @@ function keepsToAnchor(
   depth: number,
   landing: NavNode,
   direction: 1 | -1,
-  config: InputConfig,
+  config: NavigationConfig,
 ): boolean {
   const { path } = position;
   let strand = root;
@@ -472,7 +458,7 @@ function nearest(candidates: readonly Candidate[], x: number): Position {
  * narrower children centered. A grid's columns line up, each as wide as its
  * widest cell, with cells centered in them.
  */
-function geometry(config: InputConfig) {
+function geometry(config: NavigationConfig) {
   const treeOf = (bead: Bead) =>
     navTree(beadType(bead, config).layout, bead.slots);
 
@@ -640,7 +626,7 @@ function sum(values: readonly number[]): number {
 function enclosingGroups(
   root: Strand,
   path: readonly PathStep[],
-  config: InputConfig,
+  config: NavigationConfig,
 ): {
   /** The path to the strand holding the bead. */
   outer: PathStep[];
@@ -707,6 +693,6 @@ function nextPresent(
   return undefined;
 }
 
-function throughColumns(config: InputConfig): boolean {
+function throughColumns(config: NavigationConfig): boolean {
   return config.options?.leftRightThroughColumns ?? false;
 }

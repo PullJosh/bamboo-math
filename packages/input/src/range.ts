@@ -1,4 +1,4 @@
-import type { InputConfig } from "./config.js";
+import type { NavigationConfig } from "./config.js";
 import {
   beadType,
   navTree,
@@ -69,7 +69,7 @@ export interface SlotRangeDirection {
 export function rangeOf(
   root: Strand,
   selection: Selection,
-  config: InputConfig,
+  config: NavigationConfig,
 ): Range {
   const { anchor, head } = selection;
   checkPosition(root, anchor);
@@ -127,7 +127,7 @@ function slotRangeOf(
   path: PathStep[],
   a: PathStep,
   b: PathStep,
-  config: InputConfig,
+  config: NavigationConfig,
 ): SlotRange {
   const { bead: index, ...addressA } = a;
   const { bead: _index, ...addressB } = b;

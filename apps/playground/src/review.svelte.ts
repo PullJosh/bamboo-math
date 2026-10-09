@@ -1,10 +1,10 @@
 import {
-  moveSelection,
+  handleKeyPress,
   type KeyPress,
   type Selection,
 } from "@math-libraries/input";
 import { scenarios, type Scenario } from "@math-libraries/input/fixtures";
-import { beadTypes } from "./bead-types.js";
+import { inputConfig } from "./config.js";
 import { tick } from "svelte";
 import { commentsOf, saved, statusOf, type Mark } from "./store.svelte.js";
 
@@ -38,10 +38,9 @@ class Run {
 
   press(keyPress: KeyPress): void {
     const scenario = currentScenario();
-    this.selection = moveSelection(
-      { root: scenario.root, selection: this.selection },
-      keyPress,
-      { beadTypes, options: scenario.options },
+    const state = { root: scenario.root, selection: this.selection };
+    this.selection = (
+      handleKeyPress(state, keyPress, inputConfig(scenario.options)) ?? state
     ).selection;
     this.actual = [...this.actual, this.selection];
     this.step++;
