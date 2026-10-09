@@ -1,10 +1,14 @@
 <script lang="ts">
   import { rangeOf, sameRange } from "@math-libraries/input";
-  import { scenarios } from "@math-libraries/input/fixtures";
   import { beadTypes } from "./bead-types.js";
   import EditingOptions from "./EditingOptions.svelte";
-  import { keyGlyphs } from "./keys.js";
-  import { formatSelection, formatStep, sameSelection } from "./render.js";
+  import { keyGlyph } from "./keys.js";
+  import {
+    formatContents,
+    formatSelection,
+    formatStep,
+    sameSelection,
+  } from "./render.js";
   import {
     currentIndex,
     currentScenario,
@@ -13,6 +17,7 @@
     setComment,
     step,
   } from "./review.svelte.js";
+  import { scenarios } from "./scenarios.js";
   import Stage from "./Stage.svelte";
   import { keyName, saved } from "./store.svelte.js";
 
@@ -26,14 +31,19 @@
     const actual = run.actual[i];
     if (!actual) return null;
     const expected = scenario.steps[i];
-    const range = rangeOf(scenario.root, actual, {
+    const range = rangeOf(actual.root, actual.selection, {
       beadTypes,
       options: scenario.options,
     });
     const differs =
-      !sameSelection(actual, expected.expected) ||
-      (expected.range !== undefined && !sameRange(range, expected.range));
-    return differs ? formatStep(actual, expected.range && range) : null;
+      !sameSelection(actual.selection, expected.selection) ||
+      (expected.range !== undefined && !sameRange(range, expected.range)) ||
+      JSON.stringify(actual.root) !== JSON.stringify(expected.root);
+    if (!differs) return null;
+    const got = formatStep(actual.selection, expected.range && range);
+    return scenario.kind === "editing"
+      ? `${formatContents(actual.root)} with ${got}`
+      : got;
   }
 </script>
 
@@ -70,8 +80,8 @@
 <div class="scenario-body">
   <div>
     <Stage
-      root={scenario.root}
-      selection={run.selection}
+      root={run.state.root}
+      selection={run.state.selection}
       options={scenario.options}
     />
 
@@ -81,8 +91,19 @@
       {:else if done}
         All steps done. Does it feel right?
       {:else}
-        Press <kbd>{(next.shift ? "⇧" : "") + keyGlyphs[next.key]}</kbd>
-        {keyName(next.key, next.shift)}
+        Press <kbd>{keyGlyph(next.press)}</kbd>
+        {keyName(next.press)}
+        {#if scenario.kind === "editing"}
+          <!-- Some presses, such as AltGr on a Mac or an emoji, can't be typed everywhere. -->
+          <button
+            type="button"
+            class="quiet"
+            title="Send the key press without typing it"
+            onclick={() => run.press(next.press)}
+          >
+            Send it
+          </button>
+        {/if}
       {/if}
     </div>
 
@@ -116,7 +137,7 @@
         <span class="detail">{formatSelection(scenario.start)}</span>
       </div>
     </li>
-    {#each scenario.steps as { key, shift, expected, range }, i (i)}
+    {#each scenario.steps as { press, root, selection, range }, i (i)}
       {@const state =
         i < run.step ? "done" : i === run.step ? "current" : "pending"}
       {@const got = mismatch(i)}
@@ -125,9 +146,15 @@
           <span class="check">
             {state === "done" ? "✓" : state === "current" ? "▶" : "○"}
           </span>
-          <kbd>{(shift ? "⇧" : "") + keyGlyphs[key]}</kbd>
-          <span>{keyName(key, shift)}</span>
-          <span class="detail">expects {formatStep(expected, range)}</span>
+          <kbd>{keyGlyph(press)}</kbd>
+          <span>{keyName(press)}</span>
+          <span class="detail">
+            expects
+            {#if scenario.kind === "editing"}
+              <code>{formatContents(root)}</code> with
+            {/if}
+            {formatStep(selection, range)}
+          </span>
         </div>
         {#if got}
           <div class="mismatch">Differs from the test: got {got}</div>

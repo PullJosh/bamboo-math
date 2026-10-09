@@ -1,5 +1,6 @@
-import type { Scenario } from "@math-libraries/input/fixtures";
-import { formatStep } from "./render.js";
+import type { KeyPress } from "@math-libraries/input";
+import { formatContents, formatStep } from "./render.js";
+import type { ReviewScenario as Scenario } from "./scenarios.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
 
@@ -111,11 +112,22 @@ const keyNames: Record<string, string> = {
   ArrowDown: "Down",
   Home: "Home",
   End: "End",
+  " ": "Space",
 };
 
-/** A key press written out, as in "Shift+Left". */
-export function keyName(key: string, shift = false): string {
-  return `${shift ? "Shift+" : ""}${keyNames[key] ?? key}`;
+const modifierNames = [
+  ["ctrl", "Ctrl"],
+  ["alt", "Alt"],
+  ["shift", "Shift"],
+  ["meta", "Meta"],
+] as const;
+
+/** A key press written out, as in "Shift+Left" or "Ctrl+Alt+@". */
+export function keyName(press: KeyPress): string {
+  const modifiers = modifierNames
+    .filter(([m]) => press[m])
+    .map(([, name]) => `${name}+`);
+  return modifiers.join("") + (keyNames[press.key] ?? press.key);
 }
 
 /** A markdown report of the marks and comments, for pasting to an agent. */
@@ -130,7 +142,7 @@ export function exportReport(saved: Saved, scenarios: Scenario[]): string {
     "",
     `Reviewed ${good + bad.length} of ${scenarios.length} scenarios by hand in the playground: ${good} feel right, ${bad.length} feel wrong.`,
     "",
-    "Scenarios are defined in `packages/input/src/fixtures/scenarios.ts` and run as tests by `packages/input/src/selection.test.ts`. Selections below are written with that file's helpers. Each step is a key press and the selection the scenario expects after it.",
+    "Movement scenarios are defined in `packages/input/src/fixtures/scenarios.ts`, and editing scenarios in `packages/input/src/fixtures/editing/`. Both run as tests in `packages/input/src/scenarios.test.ts`. Selections below are written with the fixtures' helpers. Each step is a key press and the selection the scenario expects after it, and for an editing scenario the contents too.",
   ];
   const section = (title: string, list: Scenario[], allSteps: boolean) => {
     if (list.length === 0) return;
@@ -151,8 +163,11 @@ export function exportReport(saved: Saved, scenarios: Scenario[]): string {
         const comment = comments.get(i);
         if (!allSteps && !comment) return;
         lines.push(
-          `- Step ${i + 1}: ${keyName(step.key, step.shift)} → \`${formatStep(step.expected, step.range)}\``,
+          `- Step ${i + 1}: ${keyName(step.press)} → \`${formatStep(step.selection, step.range)}\``,
         );
+        if (s.kind === "editing") {
+          lines.push(`  - Contents: \`${formatContents(step.root)}\``);
+        }
         if (comment)
           lines.push(`  - Comment: ${comment.replace(/\n/g, "\n    ")}`);
       });

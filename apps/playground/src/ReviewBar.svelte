@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { scenarios, type Scenario } from "@math-libraries/input/fixtures";
+  import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";
   import { goTo } from "./review.svelte.js";
   import { commentCount, exportReport, saved } from "./store.svelte.js";
 
