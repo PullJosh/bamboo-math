@@ -256,6 +256,29 @@ describe("which edits trigger shorthands", () => {
     );
   });
 
+  test("Backspace leaving a match before the caret doesn't trigger it", () => {
+    const state = pressAll(
+      createState(chars("pix")),
+      ["End", "Backspace"],
+      configWith([pi]),
+    );
+    expect(state).toMatchObject({ root: chars("pi"), selection: caret(2) });
+  });
+
+  test("Delete unwrapping a bead around a match doesn't trigger it", () => {
+    const config: InputConfig = {
+      ...configWith([pi]),
+      options: { platform: "other", backspaceAndDelete: "delete" },
+    };
+    const root = [bead(radical, {}, { radicand: chars("pi") })];
+    const state = pressAll(
+      { ...createState(root), selection: caret(2, inSlot(0, "radicand")) },
+      ["Delete"],
+      config,
+    );
+    expect(state).toMatchObject({ root: chars("pi"), selection: caret(2) });
+  });
+
   test("moving the caret to just after a match doesn't trigger it", () => {
     const state = pressAll(
       { ...createState(chars("pi")), selection: caret(1) },
