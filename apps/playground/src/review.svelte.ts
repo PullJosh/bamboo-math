@@ -4,6 +4,7 @@ import {
   type InputState,
   type KeyPress,
 } from "@math-libraries/input";
+import type { Input } from "@math-libraries/input/dom";
 import { inputConfig } from "./config.js";
 import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";
 import { tick } from "svelte";
@@ -33,6 +34,8 @@ class Run {
   actual: InputState[] = $state.raw([]);
   /** Why the last key press was ignored, if it was. */
   hint = $state("");
+  /** The input showing the state, once it's mounted. */
+  input: Input | undefined = $state.raw();
 
   reset(): void {
     this.state = startOf(currentScenario());

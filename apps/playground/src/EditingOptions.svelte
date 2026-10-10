@@ -35,10 +35,7 @@
           <input
             type="checkbox"
             checked={value ?? false}
-            onchange={(event) => {
-              onchange(name, event.currentTarget.checked);
-              event.currentTarget.blur();
-            }}
+            onchange={(event) => onchange(name, event.currentTarget.checked)}
           />
           <code>{name}</code>
         </label>
@@ -56,10 +53,8 @@
           <code>backspaceAndDelete</code>
           <select
             value={mode}
-            onchange={(event) => {
-              onmodechange(event.currentTarget.value as BackspaceMode);
-              event.currentTarget.blur();
-            }}
+            onchange={(event) =>
+              onmodechange(event.currentTarget.value as BackspaceMode)}
           >
             {#each modes as option (option)}
               <option value={option}>{option}</option>
