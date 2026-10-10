@@ -9,6 +9,7 @@ export interface Framework {
 export const frameworks: Framework[] = [
   { id: "svelte", label: "Svelte" },
   { id: "react", label: "React" },
+  { id: "vanilla", label: "Vanilla" },
 ];
 
 /** The Examples page that mounts the input with a framework. */
