@@ -6,6 +6,10 @@ Customizable math inputs for the browser. The contents of an input are modeled a
 
 ### Contents
 
+**Input**:
+The thing on a page that a user types math into. It has contents, a selection and an undo history.
+_Avoid_: Editor, field, widget
+
 **Strand**:
 An ordered list of beads.
 _Avoid_: Row, sequence, list, expression
@@ -33,6 +37,10 @@ _Avoid_: Slot list, repeated slot
 **Layout**:
 The logical arrangement of a bead type's slots and slot arrays into rows, columns, and grids. Editing behavior such as keyboard navigation is derived from it; it does not describe how the bead is drawn.
 _Avoid_: Template, structure
+
+**Bead renderer**:
+The definition of how the beads of one bead type are drawn on a page, given only the bead. It places each of the bead's slots but never draws what's around the bead, such as the caret.
+_Avoid_: View, template, component, node view
 
 ### People
 
