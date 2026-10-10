@@ -3,25 +3,30 @@ import type { MoveKey } from "../selection.js";
 
 /**
  * A key handler that moves the selection for one move key, and extends it
- * with Shift. Named `"move:<key>"`.
+ * with Shift.
  */
 function moveKey(key: MoveKey) {
   return defineKeyHandler({
-    name: `move:${key}`,
     keys: [key, `Shift+${key}`],
-    beadTypes: [],
     undo: "none",
     handle: (press, state, { config, edit }) =>
       edit.moveSelection(state, { key, shift: press.shift }, config),
   });
 }
 
+export const moveLeft = moveKey("ArrowLeft");
+export const moveRight = moveKey("ArrowRight");
+export const moveUp = moveKey("ArrowUp");
+export const moveDown = moveKey("ArrowDown");
+export const moveHome = moveKey("Home");
+export const moveEnd = moveKey("End");
+
 /** The arrow keys, Home and End, with and without Shift. */
 export const moveKeyHandlers = [
-  moveKey("ArrowLeft"),
-  moveKey("ArrowRight"),
-  moveKey("ArrowUp"),
-  moveKey("ArrowDown"),
-  moveKey("Home"),
-  moveKey("End"),
+  moveLeft,
+  moveRight,
+  moveUp,
+  moveDown,
+  moveHome,
+  moveEnd,
 ];

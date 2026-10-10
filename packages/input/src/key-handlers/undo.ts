@@ -30,9 +30,7 @@ function travel(state: InputState, from: keyof History): InputState {
  * still takes the press, when there is nothing to undo.
  */
 export const undo = defineKeyHandler({
-  name: "undo",
   keys: "Mod+z",
-  beadTypes: [],
   undo: "none",
   handle: (_press, state) => travel(state, "undo"),
 });
@@ -43,9 +41,7 @@ export const undo = defineKeyHandler({
  * there is nothing to redo.
  */
 export const redo = defineKeyHandler({
-  name: "redo",
   keys: ["Mod+Shift+z", "Ctrl+y"],
-  beadTypes: [],
   undo: "none",
   handle: (_press, state) => travel(state, "redo"),
 });

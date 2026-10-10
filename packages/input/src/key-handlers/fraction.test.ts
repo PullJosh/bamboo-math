@@ -6,6 +6,7 @@ import {
   defaultKeyHandlers,
   fraction,
   handleKeyPress,
+  defineSlashFraction,
   slashFraction,
   type InputConfig,
   type NumeratorRule,
@@ -26,8 +27,8 @@ describe("slashFraction", () => {
     const config: InputConfig = {
       beadTypes: defaultBeadTypes,
       keyHandlers: [
-        slashFraction({ numerator: lastBead }),
-        ...defaultKeyHandlers.filter((h) => h.name !== "slashFraction"),
+        defineSlashFraction({ numerator: lastBead }),
+        ...defaultKeyHandlers.filter((h) => h !== slashFraction),
       ],
       shorthands: [],
     };

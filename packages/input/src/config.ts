@@ -1,6 +1,11 @@
 import type { BeadType } from "./bead-type.js";
 import type { KeyHandler } from "./key-handler.js";
-import { checkShorthandPrefixes, type Shorthand } from "./shorthand.js";
+import { checkKnownBeadTypes } from "./known-bead-types.js";
+import {
+  checkShorthandPrefixes,
+  exactBeads,
+  type Shorthand,
+} from "./shorthand.js";
 
 /**
  * Editing options chosen by the input author. They apply to every bead type
@@ -70,9 +75,11 @@ const checked = new WeakSet<InputConfig>();
  * Checks a config and gives it back, so that a mistake in it throws where the
  * config is built rather than at the first key press. `handleKeyPress` checks
  * every config too, but each config object is only checked once. Throws if
- * two bead types, two key handlers or two shorthands share a name, if a key
- * handler or shorthand declares a bead type that isn't in the config, or if
- * one string or bead-list shorthand is a prefix of another.
+ * two bead types share a name, if the same key handler or shorthand is listed
+ * twice, if one string or bead-list shorthand is a prefix of another, or if
+ * one would replace its match with a bead whose bead type isn't in the
+ * config. Key handlers and shorthands that match with a function can only be
+ * checked for that as they make their edits (ADR 0011).
  */
 export function defineInputConfig<C extends InputConfig>(config: C): C {
   checkConfig(config);
@@ -82,34 +89,26 @@ export function defineInputConfig<C extends InputConfig>(config: C): C {
 /** Throws if the config is invalid (see `defineInputConfig`). */
 export function checkConfig(config: InputConfig): void {
   if (checked.has(config)) return;
-  checkUniqueNames("bead types", config.beadTypes);
-  checkUniqueNames("key handlers", config.keyHandlers);
-  checkUniqueNames("shorthands", config.shorthands);
-  const makers = [
-    ...config.keyHandlers.map((m) => ["key handler", m] as const),
-    ...config.shorthands.map((m) => ["shorthand", m] as const),
-  ];
-  for (const [kind, maker] of makers) {
-    for (const type of maker.beadTypes) {
-      if (!config.beadTypes.includes(type)) {
-        throw new Error(
-          `The ${kind} "${maker.name}" declares the bead type "${type.name}", which isn't in the config's bead types.`,
-        );
-      }
+  const names = new Set<string>();
+  for (const { name } of config.beadTypes) {
+    if (names.has(name)) throw new Error(`Two bead types are named "${name}".`);
+    names.add(name);
+  }
+  checkListedOnce("key handler", config.keyHandlers);
+  checkListedOnce("shorthand", config.shorthands);
+  checkShorthandPrefixes(config.shorthands);
+  for (const shorthand of config.shorthands) {
+    // A string or bead-list shorthand's details are always `true`.
+    if (exactBeads(shorthand)) {
+      checkKnownBeadTypes(shorthand.replace(true), config.beadTypes);
     }
   }
-  checkShorthandPrefixes(config.shorthands);
   checked.add(config);
 }
 
-function checkUniqueNames(
-  kind: string,
-  list: readonly { name: string }[],
-): void {
-  const names = new Set<string>();
-  for (const { name } of list) {
-    if (names.has(name)) throw new Error(`Two ${kind} are named "${name}".`);
-    names.add(name);
+function checkListedOnce(kind: string, list: readonly object[]): void {
+  if (new Set(list).size !== list.length) {
+    throw new Error(`The same ${kind} is listed twice.`);
   }
 }
 

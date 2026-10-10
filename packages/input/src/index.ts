@@ -33,13 +33,44 @@ export {
   type UndoSetting,
 } from "./key-handler.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
-export { typeCharacter, typeKey } from "./key-handlers/type.js";
-export { redo, undo } from "./key-handlers/undo.js";
+export {
+  moveDown,
+  moveEnd,
+  moveHome,
+  moveKeyHandlers,
+  moveLeft,
+  moveRight,
+  moveUp,
+} from "./key-handlers/move.js";
+export {
+  backspace,
+  deleteKeyHandlers,
+  forwardDelete,
+} from "./key-handlers/delete.js";
+export {
+  scriptKeyHandlers,
+  subscript,
+  superscript,
+} from "./key-handlers/scripts.js";
+export {
+  addColumn,
+  addRow,
+  slotArrayKeyHandlers,
+} from "./key-handlers/slot-arrays.js";
+export { tabKeyHandler } from "./key-handlers/tab.js";
+export {
+  asteriskDot,
+  typeCharacter,
+  typeKey,
+  typeKeyHandlers,
+} from "./key-handlers/type.js";
+export { redo, undo, undoKeyHandlers } from "./key-handlers/undo.js";
 export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
 export { type EditHelpers } from "./edit-helpers.js";
 export { wrap } from "./wrap.js";
 export {
   defaultNumerator,
+  defineSlashFraction,
   numeratorOperators,
   slashFraction,
   type NumeratorRule,

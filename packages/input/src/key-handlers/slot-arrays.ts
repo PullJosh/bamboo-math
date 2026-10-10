@@ -5,10 +5,8 @@ import { defineKeyHandler } from "../key-handler.js";
  * current one, such as a case of a piecewise function or an equation of a
  * system, and in a grid adds a row, such as a matrix row.
  */
-const addRow = defineKeyHandler({
-  name: "slotArrays:addRow",
+export const addRow = defineKeyHandler({
   keys: ["Enter", ";"],
-  beadTypes: [],
   handle: (_press, state, { config, edit }) => {
     const { path } = state.selection.head;
     const inGrid = path.length > 0 && "row" in path.at(-1)!;
@@ -17,10 +15,8 @@ const addRow = defineKeyHandler({
 });
 
 /** `,` in a cell of a grid, such as a matrix, adds a column after it. */
-const addColumn = defineKeyHandler({
-  name: "slotArrays:addColumn",
+export const addColumn = defineKeyHandler({
   keys: ",",
-  beadTypes: [],
   handle: (_press, state, { config, edit }) =>
     edit.addSlotArrayItem(state, state.selection.head.path, "col", config),
 });

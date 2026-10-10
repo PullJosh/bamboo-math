@@ -6,7 +6,7 @@ import { rangeOf } from "../range.js";
 
 /**
  * A key handler that puts the caret in a script of a subsup: `"sup"` for `^`
- * or `"sub"` for `_`. Named `"scripts:<key>"`.
+ * or `"sub"` for `_`.
  *
  * - With a subsup just before the caret (or else just after it), it moves into
  *   that subsup's script, adding the script if it's missing, so `x_1^2` is one
@@ -18,9 +18,7 @@ import { rangeOf } from "../range.js";
  */
 function scriptKey(key: string, script: "sup" | "sub") {
   return defineKeyHandler({
-    name: `scripts:${key}`,
     keys: key,
-    beadTypes: [subsup],
     handle(_press, state, { config, edit }) {
       const range = rangeOf(state.root, state.selection, config);
       const { path } = range;
@@ -56,5 +54,8 @@ function scriptKey(key: string, script: "sup" | "sub") {
   });
 }
 
+export const superscript = scriptKey("^", "sup");
+export const subscript = scriptKey("_", "sub");
+
 /** `^` for a superscript and `_` for a subscript. */
-export const scriptKeyHandlers = [scriptKey("^", "sup"), scriptKey("_", "sub")];
+export const scriptKeyHandlers = [superscript, subscript];

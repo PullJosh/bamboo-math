@@ -46,9 +46,7 @@ function holds(path: readonly PathStep[], position: Position): boolean {
  * out of the input and keyboard users are never trapped in it.
  */
 export const tabKeyHandler = defineKeyHandler({
-  name: "tab",
   keys: ["Tab", "Shift+Tab"],
-  beadTypes: [],
   undo: "none",
   handle: (press, state, { config, edit }) => {
     const { head } = state.selection;

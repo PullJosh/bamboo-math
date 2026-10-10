@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  asteriskDot,
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
@@ -58,13 +59,9 @@ describe("typing", () => {
     });
   });
 
-  test("a typeKey remap is named after its key", () => {
-    expect(typeKey("-", "−").name).toBe("typeKey:-");
-  });
-
-  test("removing the built-in * remap by name types * as itself", () => {
+  test("removing the built-in * remap types * as itself", () => {
     const config = configWith(
-      defaultKeyHandlers.filter((h) => h.name !== "typeKey:*"),
+      defaultKeyHandlers.filter((h) => h !== asteriskDot),
       "other",
     );
     expect(handleKeyPress(ab, { key: "*", shift: true }, config)?.root).toEqual(

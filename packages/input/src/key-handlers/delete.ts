@@ -16,9 +16,7 @@ import { presentSlots, type PresentSlot } from "../structure-edits.js";
 function deleteKey(key: "Backspace" | "Delete") {
   const forward = key === "Delete";
   return defineKeyHandler({
-    name: `delete:${key}`,
     keys: key,
-    beadTypes: [],
     handle: (_press, state, { config, edit }) => {
       const range = rangeOf(state.root, state.selection, config);
       if (range.kind === "slots" || range.start !== range.end) {
@@ -101,5 +99,8 @@ function deleteKey(key: "Backspace" | "Delete") {
   });
 }
 
+export const backspace = deleteKey("Backspace");
+export const forwardDelete = deleteKey("Delete");
+
 /** Backspace and Delete. */
-export const deleteKeyHandlers = [deleteKey("Backspace"), deleteKey("Delete")];
+export const deleteKeyHandlers = [backspace, forwardDelete];

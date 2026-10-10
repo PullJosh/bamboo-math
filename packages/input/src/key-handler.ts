@@ -1,4 +1,3 @@
-import type { BeadType } from "./bead-type.js";
 import type { InputConfig } from "./config.js";
 import type { EditHelpers } from "./edit-helpers.js";
 import type { KeyPress } from "./key-press.js";
@@ -44,11 +43,10 @@ export interface EditResult {
 /**
  * A definition that looks at a key press and either ignores it or makes an
  * edit. An input has an ordered list of key handlers, and the first one that
- * doesn't ignore a key press handles it.
+ * doesn't ignore a key press handles it. Key handlers have no names: to
+ * remove a built-in, filter it out by reference.
  */
 export interface KeyHandler {
-  /** Unique among the input's key handlers. Filter by it to remove one. */
-  name: string;
   /**
    * The keys the key handler listens to, such as `"/"` or `"Mod+z"`, where
    * `Mod` is Meta on a Mac and Ctrl elsewhere. Exactly the modifiers written
@@ -58,8 +56,6 @@ export interface KeyHandler {
    * omitted, the key handler sees every key press.
    */
   keys?: readonly string[];
-  /** The bead types the key handler may create. Each must be in the config. */
-  beadTypes: readonly BeadType[];
   /** How the key handler's edits are recorded in the undo history. */
   undo: UndoSetting;
   /**
@@ -86,9 +82,7 @@ export interface KeyHandler {
  * defaults to `"own-step"`.
  */
 export function defineKeyHandler(definition: {
-  name: string;
   keys?: string | readonly string[];
-  beadTypes: readonly BeadType[];
   undo?: UndoSetting;
   shorthands?: boolean;
   handle: KeyHandler["handle"];

@@ -1,4 +1,4 @@
-import { bead, type BeadType } from "./bead-type.js";
+import { bead } from "./bead-type.js";
 import { char } from "./bead-types.js";
 import { caretAt, updateStrand } from "./edit.js";
 import { samePosition, strandAt, type Position } from "./position.js";
@@ -28,20 +28,13 @@ export type ShorthandMatch<Details = true> =
 
 /**
  * A run of beads that, as soon as the user finishes typing it, is replaced
- * with something else. Make one with `defineShorthand`.
+ * with something else. Make one with `defineShorthand`. Shorthands have no
+ * names: to remove a built-in, filter it out by its `match`, as in
+ * `defaultShorthands.filter((s) => s.match !== "pi")`.
  */
 export interface Shorthand {
-  /** Unique among the input's shorthands. Filter by it to remove one. */
-  name: string;
-  /** The bead types the shorthand may create. Each must be in the config. */
-  beadTypes: readonly BeadType[];
-  /**
-   * What the shorthand matches. A string or a list of beads, normalized to
-   * the exact beads to match.
-   */
-  match:
-    | { beads: readonly Bead[] }
-    | { length: number; test(beads: readonly Bead[]): unknown };
+  /** What the shorthand matches, as it was defined. */
+  match: ShorthandMatch<unknown>;
   /** The beads that replace a match, given its details. */
   replace(details: unknown): readonly Bead[];
   /**
@@ -62,22 +55,13 @@ export interface Shorthand {
  * when omitted.
  */
 export function defineShorthand<Details = true>(definition: {
-  name: string;
   match: ShorthandMatch<Details>;
   replace: string | readonly Bead[] | ((details: Details) => readonly Bead[]);
   caret?: Position;
-  beadTypes: readonly BeadType[];
 }): Shorthand {
-  const { name, match, replace, caret, beadTypes } = definition;
+  const { match, replace, caret } = definition;
   return {
-    name,
-    beadTypes,
-    match:
-      typeof match === "string"
-        ? { beads: charsOf(match) }
-        : "test" in match
-          ? match
-          : { beads: match },
+    match,
     replace:
       typeof replace === "string"
         ? () => charsOf(replace)
@@ -90,6 +74,31 @@ export function defineShorthand<Details = true>(definition: {
 
 function charsOf(text: string): Bead[] {
   return [...text].map((value) => bead(char, { value }));
+}
+
+/**
+ * The exact beads a string or bead-list shorthand matches, or `undefined`
+ * for one that matches with a function.
+ */
+export function exactBeads(shorthand: Shorthand): readonly Bead[] | undefined {
+  const { match } = shorthand;
+  if (typeof match !== "string") return "test" in match ? undefined : match;
+  let beads = matchedChars.get(shorthand);
+  if (!beads) matchedChars.set(shorthand, (beads = charsOf(match)));
+  return beads;
+}
+
+/** The chars each string shorthand matches, made once. */
+const matchedChars = new WeakMap<Shorthand, readonly Bead[]>();
+
+/** How a shorthand reads in an error message. */
+function describe(shorthand: Shorthand): string {
+  const { match } = shorthand;
+  return typeof match === "string"
+    ? `the shorthand "${match}"`
+    : "test" in match
+      ? "a shorthand"
+      : `the shorthand ${JSON.stringify(match)}`;
 }
 
 /** Whether two values are deeply equal, as plain data. */
@@ -121,22 +130,24 @@ function startsWith(beads: readonly Bead[], prefix: readonly Bead[]): boolean {
  * same), since the shorter could never fire (ADR 0008).
  */
 export function checkShorthandPrefixes(shorthands: readonly Shorthand[]): void {
-  const exact = shorthands.filter((s) => "beads" in s.match);
+  const exact = shorthands.flatMap((shorthand) => {
+    const beads = exactBeads(shorthand);
+    return beads ? [{ shorthand, beads }] : [];
+  });
   for (const [i, a] of exact.entries()) {
     for (const b of exact.slice(i + 1)) {
-      const [short, long] =
-        beadsOf(a).length <= beadsOf(b).length ? [a, b] : [b, a];
-      if (startsWith(beadsOf(long), beadsOf(short))) {
+      const [short, long] = a.beads.length <= b.beads.length ? [a, b] : [b, a];
+      if (startsWith(long.beads, short.beads)) {
         throw new Error(
-          `The shorthand "${short.name}" is a prefix of the shorthand "${long.name}", so it could never fire.`,
+          `${capitalize(describe(short.shorthand))} is a prefix of ${describe(long.shorthand)}, so it could never fire.`,
         );
       }
     }
   }
 }
 
-function beadsOf(shorthand: Shorthand): readonly Bead[] {
-  return (shorthand.match as { beads: readonly Bead[] }).beads;
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** A shorthand completed at the caret: what it replaces, and its details. */
@@ -161,7 +172,7 @@ function completedAt(
   for (const shorthand of shorthands) {
     const completed = complete(shorthand, before);
     if (!completed) continue;
-    if ("beads" in shorthand.match && heldBack(completed, before, shorthands)) {
+    if (exactBeads(shorthand) && heldBack(completed, before, shorthands)) {
       continue;
     }
     if (!best || completed.length > best.length) best = completed;
@@ -173,17 +184,18 @@ function complete(
   shorthand: Shorthand,
   before: readonly Bead[],
 ): Completed | undefined {
+  const beads = exactBeads(shorthand);
   const { match } = shorthand;
-  const length = "beads" in match ? match.beads.length : match.length;
+  const length = beads?.length ?? (match as { length: number }).length;
   if (length === 0 || length > before.length) return undefined;
   const run = before.slice(before.length - length);
-  if ("beads" in match) {
-    return startsWith(run, match.beads)
-      ? { shorthand, length, details: true }
-      : undefined;
+  if (typeof match !== "string" && "test" in match) {
+    const details = match.test(run);
+    return details ? { shorthand, length, details } : undefined;
   }
-  const details = match.test(run);
-  return details ? { shorthand, length, details } : undefined;
+  return startsWith(run, beads!)
+    ? { shorthand, length, details: true }
+    : undefined;
 }
 
 function heldBack(
@@ -192,8 +204,8 @@ function heldBack(
   shorthands: readonly Shorthand[],
 ): boolean {
   return shorthands.some((other) => {
-    if (!("beads" in other.match)) return false;
-    const longer = other.match.beads;
+    const longer = exactBeads(other);
+    if (!longer) return false;
     for (let k = completed.length + 1; k < longer.length; k++) {
       if (k > before.length) return false;
       if (startsWith(longer, before.slice(before.length - k))) return true;
