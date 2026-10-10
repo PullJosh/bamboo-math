@@ -1,0 +1,328 @@
+import {
+  char,
+  defaultKeyHandlers,
+  defineInputConfig,
+  type InputConfig,
+  type InputState,
+  type Strand,
+} from "@math-libraries/input";
+import {
+  defaultRenderers,
+  defineRenderer,
+  h,
+  type Input,
+} from "@math-libraries/input/dom";
+import { chars } from "@math-libraries/input/fixtures";
+import { act, createRef, StrictMode, useState, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+import { MathInput } from "../src/index.js";
+
+// React only flushes updates inside `act` when it knows it's in a test.
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const config: InputConfig = defineInputConfig({
+  beadTypes: [char],
+  keyHandlers: defaultKeyHandlers,
+  shorthands: [],
+});
+
+let root: Root | undefined;
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  document.body.replaceChildren();
+});
+
+/** Renders `node` between two text fields. */
+function render(node: ReactNode) {
+  const before = document.createElement("input");
+  const target = document.createElement("div");
+  const after = document.createElement("input");
+  document.body.append(before, target, after);
+  root = createRoot(target);
+  act(() => root!.render(node));
+  return {
+    before,
+    after,
+    get element() {
+      return target.querySelector<HTMLElement>("[data-math-input]")!;
+    },
+    rerender: (next: ReactNode) => act(() => root!.render(next)),
+  };
+}
+
+/** Types into the input after the text field before it, flushing React. */
+async function type(before: HTMLElement, keys: string) {
+  before.focus();
+  await act(() => userEvent.keyboard(keys));
+}
+
+/** The characters of a strand of char beads, as text. */
+const text = (strand: Strand) =>
+  strand.map((bead) => bead.properties.value).join("");
+
+describe("controlled value", () => {
+  test("typing calls onChange with the new state", async () => {
+    const changes: InputState[] = [];
+    const { before } = render(
+      <MathInput
+        value={chars("x")}
+        onChange={(state) => changes.push(state)}
+        config={config}
+        renderers={defaultRenderers}
+      />,
+    );
+
+    await type(before, "{Tab}a");
+
+    expect(changes.map((state) => text(state.root))).toEqual(["xa"]);
+  });
+
+  test("a value fed back from onChange keeps the selection", async () => {
+    let shown: Strand = chars("x");
+    function Controlled() {
+      const [value, setValue] = useState(() => chars("x"));
+      shown = value;
+      return (
+        <MathInput
+          value={value}
+          onChange={(state) => setValue(state.root)}
+          config={config}
+          renderers={defaultRenderers}
+        />
+      );
+    }
+    const { before } = render(<Controlled />);
+
+    await type(before, "{Tab}ab{ArrowLeft}c");
+
+    expect(text(shown)).toBe("xacb");
+  });
+
+  test("a new value replaces the contents, with the caret at the end", async () => {
+    const changes: InputState[] = [];
+    const props = {
+      onChange: (state: InputState) => changes.push(state),
+      config,
+      renderers: defaultRenderers,
+    };
+    const { before, element, rerender } = render(
+      <MathInput value={chars("x")} {...props} />,
+    );
+
+    rerender(<MathInput value={chars("yz")} {...props} />);
+
+    expect(element.querySelector("[data-root]")!.textContent).toBe("yz");
+    expect(changes).toEqual([]);
+    await type(before, "{Tab}{ArrowLeft}w");
+    expect(text(changes.at(-1)!.root)).toBe("ywz");
+  });
+});
+
+describe("uncontrolled defaultValue", () => {
+  test("the input starts with defaultValue and keeps its own contents", async () => {
+    const changes: InputState[] = [];
+    const props = {
+      onChange: (state: InputState) => changes.push(state),
+      config,
+      renderers: defaultRenderers,
+    };
+    const { before, element, rerender } = render(
+      <MathInput defaultValue={chars("x")} {...props} />,
+    );
+
+    await type(before, "{Tab}ab{ArrowLeft}c");
+    rerender(<MathInput defaultValue={chars("q")} {...props} />);
+
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xacb");
+    expect(text(changes.at(-1)!.root)).toBe("xacb");
+  });
+
+  test("with neither value nor defaultValue, the input starts empty", () => {
+    const { element } = render(
+      <MathInput config={config} renderers={defaultRenderers} />,
+    );
+
+    expect(element.querySelector("[data-root]")!.textContent).toBe("");
+  });
+});
+
+describe("ref", () => {
+  test("an object ref gives the core input", () => {
+    const ref = createRef<Input>();
+    const { before, element } = render(
+      <MathInput
+        ref={ref}
+        defaultValue={chars("ab")}
+        config={config}
+        renderers={defaultRenderers}
+      />,
+    );
+
+    expect(ref.current?.element).toBe(element);
+    expect(text(ref.current!.value)).toBe("ab");
+    before.focus();
+    ref.current!.focus();
+    expect(element.contains(document.activeElement)).toBe(true);
+  });
+
+  test("a callback ref gives the core input, and null once unmounted", () => {
+    const inputs: (Input | null)[] = [];
+    const { element } = render(
+      <MathInput
+        ref={(input) => {
+          inputs.push(input);
+        }}
+        config={config}
+        renderers={defaultRenderers}
+      />,
+    );
+
+    expect(inputs.map((input) => input?.element)).toEqual([element]);
+    act(() => root!.unmount());
+    root = undefined;
+    expect(inputs.at(-1)).toBe(null);
+  });
+});
+
+describe("element", () => {
+  test("the input is mounted in a span by default", () => {
+    const { element } = render(
+      <MathInput config={config} renderers={defaultRenderers} />,
+    );
+
+    expect(element.tagName).toBe("SPAN");
+  });
+
+  test("element='div' mounts it in a div", () => {
+    const { element } = render(
+      <MathInput element="div" config={config} renderers={defaultRenderers} />,
+    );
+
+    expect(element.tagName).toBe("DIV");
+  });
+
+  test("changing the element mounts the input again, keeping its state", async () => {
+    const ref = createRef<Input>();
+    const props = {
+      ref,
+      defaultValue: chars("ab"),
+      config,
+      renderers: defaultRenderers,
+    };
+    const { before, rerender } = render(<MathInput {...props} />);
+    await type(before, "{Tab}{ArrowLeft}");
+
+    rerender(<MathInput element="div" {...props} />);
+
+    const element = document.querySelector<HTMLElement>("[data-math-input]")!;
+    expect(element.tagName).toBe("DIV");
+    expect(document.querySelectorAll("[data-math-input]")).toHaveLength(1);
+    expect(ref.current?.element).toBe(element);
+    ref.current!.focus();
+    await act(() => userEvent.keyboard("c"));
+    expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
+  });
+});
+
+describe("attributes", () => {
+  test("other attributes go on the element", () => {
+    const { element } = render(
+      <MathInput
+        className="answer"
+        style={{ color: "red" }}
+        id="q1"
+        data-question="1"
+        config={config}
+        renderers={defaultRenderers}
+      />,
+    );
+
+    expect(element.className).toBe("answer");
+    expect(element.style.color).toBe("red");
+    expect(element.id).toBe("q1");
+    expect(element.dataset.question).toBe("1");
+  });
+
+  test("aria-label becomes the input's label", async () => {
+    const { before, element } = render(
+      <MathInput
+        aria-label="Answer"
+        config={config}
+        renderers={defaultRenderers}
+      />,
+    );
+
+    await type(before, "{Tab}");
+
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Answer");
+    expect(element.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
+describe("config and renderers", () => {
+  test("changing the config takes effect, keeping the selection", async () => {
+    const ref = createRef<Input>();
+    const props = {
+      ref,
+      defaultValue: chars("ab"),
+      renderers: defaultRenderers,
+    };
+    const { before, element, rerender } = render(
+      <MathInput config={config} {...props} />,
+    );
+    await type(before, "{Tab}{ArrowLeft}");
+
+    const next = defineInputConfig({
+      beadTypes: [char],
+      keyHandlers: defaultKeyHandlers,
+      shorthands: [],
+      options: { backspaceAndDelete: "delete" },
+    });
+    rerender(<MathInput config={next} {...props} />);
+    await act(() => userEvent.keyboard("c"));
+
+    expect(ref.current!.config).toBe(next);
+    expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
+  });
+
+  test("changing the renderers redraws the input", () => {
+    const props = { defaultValue: chars("a"), config };
+    const { element, rerender } = render(
+      <MathInput renderers={defaultRenderers} {...props} />,
+    );
+
+    const renderers = {
+      ...defaultRenderers,
+      char: defineRenderer(char, (bead) =>
+        h("b", { class: "my-char" }, bead.properties.value),
+      ),
+    };
+    rerender(<MathInput renderers={renderers} {...props} />);
+
+    expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+});
+
+test("in StrictMode, one input is mounted and can be edited", async () => {
+  const { before, element } = render(
+    <StrictMode>
+      <MathInput
+        defaultValue={chars("x")}
+        config={config}
+        renderers={defaultRenderers}
+      />
+    </StrictMode>,
+  );
+
+  await type(before, "{Tab}ab{ArrowLeft}c");
+
+  expect(document.querySelectorAll("[data-math-input]")).toHaveLength(1);
+  expect(element.querySelectorAll("textarea")).toHaveLength(1);
+  expect(element.querySelector("[data-root]")!.textContent).toBe("xacb");
+});
