@@ -64,6 +64,22 @@ export const structureShorthands: readonly Shorthand[] = [
       gap: 0,
     },
   }),
+  defineShorthand({
+    match: "[]",
+    replace: () => [
+      bead(
+        matrix,
+        {},
+        {
+          cells: [[{ entry: [] }]],
+        },
+      ),
+    ],
+    caret: {
+      path: [{ bead: 0, array: "cells", row: 0, col: 0, slot: "entry" }],
+      gap: 0,
+    },
+  }),
 ];
 
 const lowercaseGreek = {
