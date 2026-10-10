@@ -3,6 +3,7 @@ import { deleteKeyHandlers } from "./delete.js";
 import { slashFraction } from "./fraction.js";
 import { moveKeyHandlers } from "./move.js";
 import { scriptKeyHandlers } from "./scripts.js";
+import { selectAll } from "./select-all.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
 import { tabKeyHandler } from "./tab.js";
 import { typeKeyHandlers } from "./type.js";
@@ -18,6 +19,8 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   ...moveKeyHandlers,
   // Undo and redo.
   ...undoKeyHandlers,
+  // Mod+A selects everything.
+  selectAll,
   // Tab and Shift+Tab between slots.
   tabKeyHandler,
   // Growing slot arrays with Enter, `;` and `,`.

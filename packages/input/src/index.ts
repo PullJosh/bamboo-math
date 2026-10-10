@@ -65,6 +65,7 @@ export {
   typeKeyHandlers,
 } from "./key-handlers/type.js";
 export { redo, undo, undoKeyHandlers } from "./key-handlers/undo.js";
+export { selectAll } from "./key-handlers/select-all.js";
 export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
 export { type EditHelpers } from "./edit-helpers.js";
 export { wrap } from "./wrap.js";

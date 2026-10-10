@@ -2,6 +2,7 @@ import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
 import { fractionScenarios } from "./fraction.js";
 import { scriptScenarios } from "./scripts.js";
+import { selectingScenarios } from "./selecting.js";
 import { shorthandScenarios } from "./shorthands.js";
 import { typingScenarios } from "./typing.js";
 import { undoScenarios } from "./undo.js";
@@ -24,6 +25,8 @@ const drafts: EditingDraft[] = [
   ...undoScenarios,
   // Shorthands, such as "sqrt" and "pi".
   ...shorthandScenarios,
+  // Mod+A.
+  ...selectingScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(
