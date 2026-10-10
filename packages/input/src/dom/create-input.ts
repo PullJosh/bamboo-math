@@ -1,4 +1,4 @@
-import { checkConfig, type InputConfig } from "../config.js";
+import { checkConfig, isMac, type InputConfig } from "../config.js";
 import { caretAt } from "../edit.js";
 import { handleKeyPress } from "../handle-key-press.js";
 import type { KeyPress } from "../key-press.js";
@@ -6,7 +6,14 @@ import { checkKnownBeadTypes } from "../known-bead-types.js";
 import { checkPosition } from "../position.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
-import { Drawer, mark, placeCaret, type StrandView } from "./draw.js";
+import { rangeOf } from "../range.js";
+import {
+  Drawer,
+  mark,
+  placeCaret,
+  rangeElements,
+  type StrandView,
+} from "./draw.js";
 import type { BeadRenderers } from "./renderer.js";
 
 /** What `createInput` takes. */
@@ -59,9 +66,10 @@ export interface Input {
 /**
  * Mounts an input into `element`, which it marks with `data-math-input`, and
  * returns it. A hidden textarea inside the element holds focus (ADR 0013),
- * and key presses on it go to `handleKeyPress`. Throws if the config is
- * invalid, if a bead type in it has no bead renderer, or if a bead renderer
- * is listed under another bead type's name.
+ * and key presses on it, copy, cut and paste among them, go to
+ * `handleKeyPress`. Throws if the config is invalid, if a bead type in it has
+ * no bead renderer, or if a bead renderer is listed under another bead type's
+ * name.
  */
 export function createInput(
   element: HTMLElement,
@@ -109,10 +117,13 @@ export function createInput(
 
   let root: StrandView = { element: contents, beads: [] };
   let drawer = new Drawer(config, renderers);
+  /** The elements marked with `data-in-range`. */
+  let inRange: Element[] = [];
 
   /** Draws the state, from scratch if `fresh`. */
   const draw = (fresh: boolean) => {
     caret.remove();
+    for (const covered of inRange) mark(covered, "data-in-range", false);
     if (fresh) {
       contents.replaceChildren();
       root = { element: contents, beads: [] };
@@ -120,24 +131,69 @@ export function createInput(
     }
     drawer.drawStrand(root, state.root);
     placeCaret(root, caret, state.selection.head);
+    inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
+    for (const covered of inRange) mark(covered, "data-in-range", true);
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.isComposing) return;
-    const press: KeyPress = {
-      key: event.key,
-      shift: event.shiftKey,
-      ctrl: event.ctrlKey,
-      alt: event.altKey,
-      meta: event.metaKey,
-    };
+  /**
+   * Passes the press to `handleKeyPress` and, if a key handler takes it,
+   * cancels the event, applies the edit and returns it.
+   */
+  const apply = (event: Event, press: KeyPress) => {
     const handled = handleKeyPress(state, press, config);
-    if (!handled) return;
+    if (!handled) return undefined;
     event.preventDefault();
     state = handled.state;
     draw(false);
     caret.scrollIntoView({ block: "nearest", inline: "nearest" });
     onChange?.(state);
+    return handled;
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.isComposing) return;
+    apply(event, {
+      key: event.key,
+      shift: event.shiftKey,
+      ctrl: event.ctrlKey,
+      alt: event.altKey,
+      meta: event.metaKey,
+    });
+  };
+  // Copy, cut and paste become Mod+C, Mod+X and Mod+V presses carrying the
+  // clipboard (ADR 0009), whether they came from the keys or the Edit menu.
+  const onClipboard = (event: ClipboardEvent) => {
+    const data = event.clipboardData;
+    if (!data) return;
+    const key = { copy: "c", cut: "x", paste: "v" }[event.type]!;
+    const clipboard: Record<string, string> = {};
+    if (event.type === "paste") {
+      for (const type of data.types) {
+        if (type !== "Files") clipboard[type] = data.getData(type);
+      }
+    }
+    const mod = isMac(config) ? { meta: true } : { ctrl: true };
+    const handled = apply(event, { key, ...mod, clipboard });
+    for (const [type, content] of Object.entries(handled?.clipboard ?? {})) {
+      data.setData(type, content);
+    }
+    // The placeholder is never the user's, so it's never copied.
+    if (event.type !== "paste") event.preventDefault();
+  };
+  // Keep a selected placeholder in the textarea, so that Safari enables copy
+  // and cut (ADR 0013), and clear whatever the browser types into it.
+  const selectPlaceholder = () => {
+    if (textarea.value !== placeholder) textarea.value = placeholder;
+    if (
+      textarea.selectionStart !== 0 ||
+      textarea.selectionEnd !== placeholder.length
+    ) {
+      textarea.setSelectionRange(0, placeholder.length);
+    }
+  };
+  // WebKit puts the caret at the start of a textarea after Tab focuses it.
+  const onSelectionChange = () => {
+    if (document.activeElement === textarea) selectPlaceholder();
   };
   // A press on the drawn contents focuses the textarea, not the contents.
   const onMouseDown = (event: MouseEvent) => {
@@ -149,7 +205,14 @@ export function createInput(
   draw(true);
   element.setAttribute("data-math-input", "");
   element.append(textarea, contents);
+  selectPlaceholder();
   textarea.addEventListener("keydown", onKeyDown);
+  for (const type of clipboardEvents) {
+    textarea.addEventListener(type, onClipboard);
+  }
+  textarea.addEventListener("focus", selectPlaceholder);
+  textarea.addEventListener("input", selectPlaceholder);
+  document.addEventListener("selectionchange", onSelectionChange);
   element.addEventListener("mousedown", onMouseDown);
 
   return {
@@ -200,6 +263,12 @@ export function createInput(
     },
     destroy() {
       textarea.removeEventListener("keydown", onKeyDown);
+      for (const type of clipboardEvents) {
+        textarea.removeEventListener(type, onClipboard);
+      }
+      textarea.removeEventListener("focus", selectPlaceholder);
+      textarea.removeEventListener("input", selectPlaceholder);
+      document.removeEventListener("selectionchange", onSelectionChange);
       element.removeEventListener("mousedown", onMouseDown);
       textarea.remove();
       contents.remove();
@@ -207,6 +276,11 @@ export function createInput(
     },
   };
 }
+
+/** The text the hidden textarea keeps selected (ADR 0013). */
+const placeholder = "_";
+
+const clipboardEvents = ["copy", "cut", "paste"] as const;
 
 /** A state holding `root`, with the caret at its end and no history. */
 function stateHolding(root: Strand): InputState {
