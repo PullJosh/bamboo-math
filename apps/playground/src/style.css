@@ -172,15 +172,16 @@ kbd {
   background: none;
   color: var(--muted);
   padding: 9px 18px 10px;
+  text-decoration: none;
 }
 
-.tab:hover:not([aria-selected="true"]) {
+.tab:hover:not([aria-current="page"]) {
   color: var(--text);
   background: var(--empty);
   border-color: transparent;
 }
 
-.tab[aria-selected="true"] {
+.tab[aria-current="page"] {
   background: var(--panel);
   border-color: var(--line);
   color: var(--text);
@@ -188,7 +189,7 @@ kbd {
 }
 
 /* Some tabs have no bar under the tabs; the open tab joins the page itself. */
-.top[data-flush="true"] .tab[aria-selected="true"] {
+.top[data-flush="true"] .tab[aria-current="page"] {
   background: var(--bg);
 }
 
