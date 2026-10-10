@@ -17,7 +17,7 @@
    * text box for the input.
    */
   function isForReview(event: KeyboardEvent): boolean {
-    if (isForInput(event)) {
+    if (isInInput(event)) {
       event.stopPropagation();
       return true;
     }
@@ -29,7 +29,8 @@
     return true;
   }
 
-  function isForInput(event: Event): boolean {
+  /** Whether an event is aimed at the input, at its hidden textarea. */
+  function isInInput(event: Event): boolean {
     return run.input?.element.contains(event.target as Node) ?? false;
   }
 
@@ -55,7 +56,7 @@
 
   // Copy, cut and paste never reach the input either.
   function onclipboard(event: ClipboardEvent): void {
-    if (!isForInput(event)) return;
+    if (!isInInput(event)) return;
     event.stopPropagation();
     event.preventDefault();
   }
