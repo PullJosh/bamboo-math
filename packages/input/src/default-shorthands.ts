@@ -1,5 +1,5 @@
 import { bead } from "./bead-type.js";
-import { char, integral, limit, radical, sum } from "./bead-types.js";
+import { char, integral, limit, matrix, radical, sum } from "./bead-types.js";
 import { defineShorthand, type Shorthand } from "./shorthand.js";
 
 // The package's built-in shorthands, defined with the same public
@@ -17,7 +17,7 @@ function symbol(text: string, value: string): Shorthand {
 /** A caret at the start of a slot of the first bead of the replacement. */
 const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
 
-/** Shorthands for structures: roots, sums, integrals and limits. */
+/** Shorthands for structures: roots, sums, integrals, limits and matrices. */
 export const structureShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "sqrt",
@@ -47,6 +47,22 @@ export const structureShorthands: readonly Shorthand[] = [
     match: "lim",
     replace: [bead(limit, {}, { lower: [] })],
     caret: inFirst("lower"),
+  }),
+  defineShorthand({
+    match: "matrix",
+    replace: () => [
+      bead(
+        matrix,
+        {},
+        {
+          cells: [0, 1].map(() => [0, 1].map(() => ({ entry: [] }))),
+        },
+      ),
+    ],
+    caret: {
+      path: [{ bead: 0, array: "cells", row: 0, col: 0, slot: "entry" }],
+      gap: 0,
+    },
   }),
 ];
 

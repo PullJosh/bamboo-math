@@ -1,12 +1,18 @@
 import { bead } from "../../bead-type.js";
-import { integral, limit, radical, sum } from "../../bead-types.js";
+import { integral, limit, matrix, radical, sum } from "../../bead-types.js";
 import type { Bead } from "../../strand.js";
 import { chars } from "../bead-types.js";
-import { caret, inSlot } from "../scenarios.js";
+import { caret, inCell, inSlot } from "../scenarios.js";
 import { editingGroup, press, type EditingStep } from "./scenario.js";
 
 const undo = { key: "z", mod: true };
 const redo = { key: "Z", mod: true, shift: true };
+
+const emptyMatrix = bead(
+  matrix,
+  {},
+  { cells: [0, 1].map(() => [0, 1].map(() => ({ entry: [] }))) },
+);
 
 /**
  * Steps that type `text` one character at a time after `before`, at the end
@@ -106,6 +112,19 @@ export const shorthandScenarios = editingGroup("Shorthands", [
         press("m", {
           root: [bead(limit, {}, { lower: [] })],
           selection: caret(0, inSlot(0, "lower")),
+        }),
+      ],
+    },
+    {
+      name: '"matrix" becomes an empty 2×2 matrix with the caret in the top left',
+      expression: "",
+      root: [],
+      start: caret(0),
+      steps: [
+        ...typeOut("matri"),
+        press("x", {
+          root: [emptyMatrix],
+          selection: caret(0, inCell(0, "cells", 0, 0, "entry")),
         }),
       ],
     },
