@@ -1,0 +1,71 @@
+---
+// Every page: the header with the package picker, the package's tabs and,
+// for the input package, the settings. The tab itself fills the slot.
+import Settings from "../Settings.svelte";
+import { packages, pageHref } from "../packages.js";
+import "../style.css";
+
+interface Props {
+  packageId: string;
+  tabId: string;
+}
+
+const { packageId, tabId } = Astro.props;
+const pkg = packages.find((p) => p.id === packageId)!;
+const tab = pkg.tabs.find((t) => t.id === tabId)!;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pkg.name} · playground</title>
+  </head>
+  <body>
+    <header class="top" data-flush={String(tab.flush)}>
+      <select class="package-picker" aria-label="Package" autocomplete="off">
+        {packages.map((p) => (
+          <option
+            value={pageHref(p.id, p.tabs[0]!.id)}
+            selected={p.id === pkg.id}
+          >
+            {p.name}
+          </option>
+        ))}
+      </select>
+      <nav class="tabs" aria-label="Tabs">
+        {pkg.tabs.map((t) => (
+          <a
+            class="tab"
+            href={pageHref(pkg.id, t.id)}
+            aria-current={t.id === tab.id ? "page" : undefined}
+          >
+            {t.label}
+          </a>
+        ))}
+      </nav>
+      {pkg.id === "input" && <Settings client:only="svelte" />}
+    </header>
+
+    <slot />
+
+    <script>
+      const picker =
+        document.querySelector<HTMLSelectElement>(".package-picker")!;
+      picker.addEventListener("change", () => {
+        location.href = picker.value;
+      });
+
+      // Buttons keep focus after a click; drop it so Space and Enter don't
+      // re-trigger them while the reviewer is using the keyboard.
+      document.addEventListener("click", (event) => {
+        const target = event.target as HTMLElement;
+        const active = document.activeElement;
+        if (target.closest("button") && active instanceof HTMLButtonElement) {
+          active.blur();
+        }
+      });
+    </script>
+  </body>
+</html>

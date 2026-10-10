@@ -4,25 +4,31 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vitest run --dir src && svelte-check && vite build",
-    "preview": "vite preview",
-    "typecheck": "svelte-check",
+    "dev": "astro dev",
+    "build": "vitest run --dir src && astro check && svelte-check && astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check && svelte-check",
     "test": "vitest run --dir src"
   },
   "dependencies": {
+    "@astrojs/react": "^7.0.1",
+    "@astrojs/svelte": "^9.0.1",
     "@math-libraries/compute": "workspace:*",
     "@math-libraries/input": "workspace:*",
     "@math-libraries/structs": "workspace:*",
+    "astro": "^7.3.8",
     "katex": "^0.19.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "svelte": "^5.57.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "svelte": "^5.57.1",
+    "@astrojs/check": "^0.9.10",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "svelte-check": "^4.7.6",
     "typescript": "^6.0.3",
-    "vite": "^8.3.0",
     "vitest": "^5.0.3"
   }
 }
