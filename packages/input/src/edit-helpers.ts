@@ -1,4 +1,5 @@
 import { addOptionalSlot } from "./add-optional-slot.js";
+import { pasteClipboard } from "./clipboard.js";
 import { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
 import { moveSelection } from "./selection.js";
 import { addSlotArrayItem, removeSlotArrayItem } from "./slot-arrays.js";
@@ -13,6 +14,7 @@ import { wrap } from "./wrap.js";
 export const editHelpers = {
   insert,
   deleteRange,
+  pasteClipboard,
   wrap,
   unwrap,
   addSlotArrayItem,

@@ -96,7 +96,7 @@ _Avoid_: Cursor, insertion point
 The order of positions in an input: by bead, then by the order a bead's slots appear in its layout, then by gap.
 
 **Key press**:
-One press of a key on a keyboard, physical or on-screen, with the modifiers held.
+One press of a key on a keyboard, physical or on-screen, with the modifiers held. A copy, cut or paste is the key press of Mod+C, Mod+X or Mod+V, and it comes with the clipboard.
 _Avoid_: Keyboard event, keystroke
 
 **Edit**:

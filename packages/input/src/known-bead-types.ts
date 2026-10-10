@@ -1,7 +1,7 @@
 import type { BeadType } from "./bead-type.js";
 import type { Bead } from "./strand.js";
 
-/** The names of every bead type used anywhere in the contents. */
+/** The names of every bead type used anywhere in the beads. */
 function typesIn(beads: readonly Bead[]): Set<string> {
   const types = new Set<string>();
   const visit = (value: unknown): void => {
@@ -30,20 +30,30 @@ function isBead(value: object): value is { type: string; slots: object } {
 }
 
 /**
- * Throws if the contents hold a bead whose bead type isn't among
- * `beadTypes`, as when a key handler or shorthand creates a bead of a bead
- * type the input doesn't have (ADR 0011).
+ * The name of a bead type used in the beads, however deeply, that isn't
+ * among `beadTypes`, or `undefined` if there's none.
+ */
+export function unknownBeadType(
+  beads: readonly Bead[],
+  beadTypes: readonly BeadType[],
+): string | undefined {
+  const known = new Set(beadTypes.map((type) => type.name));
+  return [...typesIn(beads)].find((type) => !known.has(type));
+}
+
+/**
+ * Throws if the beads hold a bead whose bead type isn't among `beadTypes`, as
+ * when a key handler or shorthand creates a bead of a bead type the input
+ * doesn't have (ADR 0011).
  */
 export function checkKnownBeadTypes(
-  contents: readonly Bead[],
+  beads: readonly Bead[],
   beadTypes: readonly BeadType[],
 ): void {
-  const known = new Set(beadTypes.map((type) => type.name));
-  for (const type of typesIn(contents)) {
-    if (!known.has(type)) {
-      throw new Error(
-        `The bead type "${type}" isn't in the config's bead types.`,
-      );
-    }
+  const type = unknownBeadType(beads, beadTypes);
+  if (type !== undefined) {
+    throw new Error(
+      `The bead type "${type}" isn't in the config's bead types.`,
+    );
   }
 }

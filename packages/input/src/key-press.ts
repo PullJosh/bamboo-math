@@ -1,3 +1,5 @@
+import type { ClipboardContent } from "./clipboard.js";
+
 /**
  * One press of a key, physical or on-screen, with the modifiers held. Plain
  * data, never a DOM event (ADR 0009).
@@ -10,6 +12,12 @@ export interface KeyPress {
   alt?: boolean;
   /** Cmd on a Mac, the Windows key elsewhere. */
   meta?: boolean;
+  /**
+   * The clipboard, when the press comes with access to it, as from a copy,
+   * cut or paste event: what it holds, for a paste, or nothing, for a copy or
+   * cut, whose edit can put content on it (ADR 0009).
+   */
+  clipboard?: ClipboardContent;
 }
 
 type Modifier = "shift" | "ctrl" | "alt" | "meta";

@@ -35,13 +35,13 @@ export function isModifierKey(key: string): boolean {
 }
 
 /**
- * Whether a key press is meant for the input on the page: not typed into a
- * text box or dialog. Escape leaves a text box.
+ * Whether a key press, or a copy, cut or paste, is meant for the input on the
+ * page: not typed into a text box or dialog. Escape leaves a text box.
  */
-export function isForInput(event: KeyboardEvent): boolean {
+export function isForInput(event: KeyboardEvent | ClipboardEvent): boolean {
   const target = event.target as HTMLElement;
   if (target.closest("textarea, input, select, dialog")) {
-    if (event.key === "Escape") target.blur();
+    if ("key" in event && event.key === "Escape") target.blur();
     return false;
   }
   return true;
@@ -76,3 +76,21 @@ export const platform: "mac" | "other" = /mac|iphone|ipad|ipod/i.test(
 )
   ? "mac"
   : "other";
+
+const clipboardKeys = { copy: "c", cut: "x", paste: "v" } as const;
+
+/**
+ * The key press a copy, cut or paste event makes, as key handlers take it:
+ * Mod+C, Mod+X or Mod+V, with the clipboard. A paste brings what the
+ * clipboard holds; a copy or cut brings it empty, for the edit to fill.
+ */
+export function keyPressOfClipboard(event: ClipboardEvent): KeyPress {
+  const type = event.type as keyof typeof clipboardKeys;
+  const data = event.clipboardData;
+  const clipboard =
+    type === "paste" && data
+      ? Object.fromEntries(data.types.map((t) => [t, data.getData(t)]))
+      : {};
+  const mod = platform === "mac" ? { meta: true } : { ctrl: true };
+  return { key: clipboardKeys[type], ...mod, clipboard };
+}

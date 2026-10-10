@@ -36,7 +36,7 @@ function press(selection: Selection, shift = false): InputState | undefined {
     { ...createState(root), selection },
     { key: "Tab", shift },
     config,
-  );
+  )?.state;
 }
 
 describe("Tab", () => {
@@ -81,7 +81,7 @@ describe("Tab", () => {
         { ...createState(grid), selection },
         { key: "Tab" },
         config,
-      )?.selection;
+      )?.state.selection;
     expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(0, 1)));
     expect(tab(caret(0, cell(0, 1)))).toEqual(caret(0, cell(1, 0)));
   });
@@ -94,7 +94,7 @@ describe("Tab", () => {
         { ...createState(nested), selection },
         { key: "Tab", shift },
         config,
-      )?.selection;
+      )?.state.selection;
     expect(tab(caret(0, outer))).toEqual(
       caret(0, outer, inSlot(0, "numerator")),
     );

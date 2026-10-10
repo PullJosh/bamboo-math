@@ -40,12 +40,14 @@ describe("handleKeyPress", () => {
 
   test("moves the selection with the built-in key handlers", () => {
     const config = configWith(defaultKeyHandlers);
-    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toMatchObject({
+    expect(
+      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state,
+    ).toMatchObject({
       root: chars("xy"),
       selection: caret(1),
     });
     expect(
-      handleKeyPress(xy, { key: "End", shift: true }, config),
+      handleKeyPress(xy, { key: "End", shift: true }, config)?.state,
     ).toMatchObject({
       root: chars("xy"),
       selection: { anchor: caret(0).anchor, head: caret(2).head },
@@ -77,10 +79,10 @@ describe("handleKeyPress", () => {
     });
     const config = configWith([toEnd, ...defaultKeyHandlers]);
     expect(
-      handleKeyPress(xy, { key: "ArrowRight" }, config)?.selection,
+      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state.selection,
     ).toEqual(caret(2));
     // Other keys still reach the built-ins.
-    expect(handleKeyPress(xy, { key: "End" }, config)?.selection).toEqual(
+    expect(handleKeyPress(xy, { key: "End" }, config)?.state.selection).toEqual(
       caret(2),
     );
   });
@@ -91,7 +93,7 @@ describe("handleKeyPress", () => {
     });
     const config = configWith([never, ...defaultKeyHandlers]);
     expect(
-      handleKeyPress(xy, { key: "ArrowRight" }, config)?.selection,
+      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state.selection,
     ).toEqual(caret(1));
   });
 
@@ -114,7 +116,7 @@ describe("handleKeyPress", () => {
       defaultKeyHandlers.filter((h) => h !== moveRight),
     );
     expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toBe(undefined);
-    expect(handleKeyPress(xy, { key: "End" }, config)?.selection).toEqual(
+    expect(handleKeyPress(xy, { key: "End" }, config)?.state.selection).toEqual(
       caret(2),
     );
   });
@@ -127,7 +129,7 @@ describe("handleKeyPress", () => {
     });
     const config = configWith([bang]);
     const at1 = { ...xy, selection: caret(1) };
-    expect(handleKeyPress(at1, { key: "!" }, config)).toMatchObject({
+    expect(handleKeyPress(at1, { key: "!" }, config)?.state).toMatchObject({
       root: chars("x!!y"),
       selection: caret(3),
     });
@@ -249,7 +251,9 @@ describe("defining a config", () => {
 
   test("gives back a config that handles key presses", () => {
     const config = defineInputConfig(configWith(defaultKeyHandlers));
-    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toMatchObject({
+    expect(
+      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state,
+    ).toMatchObject({
       selection: caret(1),
     });
   });

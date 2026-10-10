@@ -53,7 +53,7 @@ describe("typing", () => {
       [typeKey("-", "−"), ...defaultKeyHandlers],
       "other",
     );
-    expect(handleKeyPress(ab, { key: "-" }, config)).toMatchObject({
+    expect(handleKeyPress(ab, { key: "-" }, config)?.state).toMatchObject({
       root: chars("a−b"),
       selection: caret(2),
     });
@@ -64,8 +64,8 @@ describe("typing", () => {
       defaultKeyHandlers.filter((h) => h !== asteriskDot),
       "other",
     );
-    expect(handleKeyPress(ab, { key: "*", shift: true }, config)?.root).toEqual(
-      chars("a*b"),
-    );
+    expect(
+      handleKeyPress(ab, { key: "*", shift: true }, config)?.state.root,
+    ).toEqual(chars("a*b"));
   });
 });
