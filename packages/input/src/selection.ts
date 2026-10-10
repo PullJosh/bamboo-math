@@ -263,21 +263,24 @@ function moveHorizontally(
     // At an edge of the input.
     return from;
   }
-  return leave(root, from.path, direction, config);
+  return leave(root, from.path, direction, config, anchor !== undefined);
 }
 
 /**
  * Moves out past the edge of the strand at `path`, trying each group that
  * encloses its slot, innermost first, as if moving from that group as a
- * whole. If none can take the move, it goes to the gap beside the bead.
+ * whole. If none can take the move, it goes to the gap beside the bead. A
+ * Shift move leaves the anchor's slot, so it lands at the far edge of the
+ * next one (ADR 0006).
  */
 function leave(
   root: Strand,
   path: readonly PathStep[],
   direction: 1 | -1,
   config: NavigationConfig,
+  shift = false,
 ): Position {
-  const { outer, index, trail } = enclosingGroups(root, path, config);
+  const { outer, index, address, trail } = enclosingGroups(root, path, config);
   const through = throughColumns(config);
   for (let i = trail.length - 1; i >= 0; i--) {
     const { group, child } = trail[i];
@@ -286,7 +289,10 @@ function leave(
     // way a row's are from left to right.
     if (group.kind === "col" && !through) continue;
     const target = nextPresent(group.children, child, direction);
-    if (target) return enter(outer, index, target, direction, through);
+    if (target) {
+      const toward = shift ? address : undefined;
+      return enter(outer, index, target, direction, through, toward);
+    }
   }
   return { path: outer, gap: direction === 1 ? index + 1 : index };
 }
@@ -649,7 +655,8 @@ function enclosingGroups(
  * chosen recursively down `node`, a present part of the bead's layout. The
  * move comes from the left (direction 1) or the right (-1). Given the anchor's
  * slot `toward`, a column that holds it is entered at the child holding it,
- * keeping to the anchor's row (ADR 0006).
+ * keeping to the anchor's row, and a slot other than the anchor's is entered
+ * at its far edge (ADR 0006).
  */
 function enter(
   path: readonly PathStep[],
@@ -675,9 +682,12 @@ function enter(
     const start = from === 1 ? -1 : node.children.length;
     node = nextPresent(node.children, start, from)!;
   }
+  // A Shift move lands at the far edge of a slot other than the anchor's,
+  // where the gap doesn't change the range (ADR 0006).
+  const far = toward !== undefined && !sameAddress(node.address, toward);
   return {
     path: [...path, { bead: index, ...node.address }],
-    gap: direction === 1 ? 0 : node.strand!.length,
+    gap: (direction === 1) !== far ? 0 : node.strand!.length,
   };
 }
 
