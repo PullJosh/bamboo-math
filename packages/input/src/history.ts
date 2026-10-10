@@ -2,7 +2,6 @@ import type { UndoSetting } from "./key-handler.js";
 import { samePosition } from "./position.js";
 import type { Selection } from "./selection.js";
 import type { History, InputState, Snapshot } from "./state.js";
-import type { Strand } from "./strand.js";
 
 /**
  * The history after an edit from `before` to `after`, recorded according to
@@ -46,16 +45,6 @@ function endTyping(history: History): History {
   if (!last?.typed) return history;
   const { typed: _typed, ...step } = last;
   return { ...history, undo: [...history.undo.slice(0, -1), step] };
-}
-
-/**
- * Whether `root` is, by identity, contents the history recorded, which an
- * undo or redo brings back.
- */
-export function isInHistory(root: Strand, history: History): boolean {
-  return [...history.undo, ...history.redo].some(
-    (step) => step.root === root || step.typed?.root === root,
-  );
 }
 
 function snapshotOf({ root, selection }: Snapshot): Snapshot {

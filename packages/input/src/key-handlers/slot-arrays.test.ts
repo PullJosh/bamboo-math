@@ -11,6 +11,7 @@ import {
   handleKeyPress,
   matrix,
   slot,
+  slotArrayKeyHandlers,
   piecewise,
   system,
   type InputConfig,
@@ -263,7 +264,7 @@ function expectLeftAlone(
   const without: InputConfig = {
     ...config,
     keyHandlers: config.keyHandlers.filter(
-      (h) => !h.name.startsWith("slotArrays:"),
+      (h) => !slotArrayKeyHandlers.includes(h),
     ),
   };
   expect(handleKeyPress(state, { key }, config), key).toEqual(

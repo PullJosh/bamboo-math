@@ -51,9 +51,7 @@ function pressAll(
 describe("undo settings", () => {
   test("a key handler's edits are their own undo step by default", () => {
     const typeTwo = defineKeyHandler({
-      name: "typeTwo",
       keys: "#",
-      beadTypes: [char],
       handle: (_press, state, { config }) => insert(state, chars("##"), config),
     });
     const config = configWith([typeTwo]);
@@ -72,9 +70,7 @@ describe("undo settings", () => {
   test("a key handler's undo setting can be overridden for one edit", () => {
     // Types the key, but only an "!" is recorded, as an undo step of its own.
     const loud = defineKeyHandler({
-      name: "loud",
       keys: ["!", "?"],
-      beadTypes: [char],
       undo: "none",
       handle: (press, state, { config }) => {
         const next = insert(state, [bead(char, { value: press.key })], config);
@@ -93,9 +89,7 @@ describe("undo settings", () => {
 
   test("an override to merge-typing merges into a run of typing", () => {
     const typeX = defineKeyHandler({
-      name: "typeX",
       keys: "#",
-      beadTypes: [char],
       handle: (_press, state, { config }) => ({
         state: insert(state, chars("x"), config),
         undo: "merge-typing",

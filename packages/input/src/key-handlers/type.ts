@@ -27,13 +27,11 @@ function typeChar(
 
 /**
  * A key handler that types the char `value` when `key` is pressed, in place
- * of whatever the key would type. Named `"typeKey:<key>"`.
+ * of whatever the key would type.
  */
 export function typeKey(key: string, value: string) {
   return defineKeyHandler({
-    name: `typeKey:${key}`,
     keys: key,
-    beadTypes: [char],
     undo: "merge-typing",
     handle: (_press, state, ctx) => typeChar(state, value, ctx),
   });
@@ -52,8 +50,6 @@ function isGrapheme(text: string): boolean {
  * is a single character other than Space and it isn't a shortcut.
  */
 export const typeCharacter = defineKeyHandler({
-  name: "typeCharacter",
-  beadTypes: [char],
   undo: "merge-typing",
   handle(press, state, ctx) {
     const { key } = press;
@@ -65,5 +61,8 @@ export const typeCharacter = defineKeyHandler({
   },
 });
 
+/** `*` types a multiplication dot, ⋅. */
+export const asteriskDot = typeKey("*", "⋅");
+
 /** The built-in key handlers that type characters, catch-all last. */
-export const typeKeyHandlers = [typeKey("*", "⋅"), typeCharacter];
+export const typeKeyHandlers = [asteriskDot, typeCharacter];

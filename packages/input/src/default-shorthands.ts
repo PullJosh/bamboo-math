@@ -9,10 +9,8 @@ import { defineShorthand, type Shorthand } from "./shorthand.js";
 /** A shorthand that types `value` in place of the characters `text`. */
 function symbol(text: string, value: string): Shorthand {
   return defineShorthand({
-    name: text,
     match: text,
     replace: value,
-    beadTypes: [char],
   });
 }
 
@@ -22,45 +20,33 @@ const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
 /** Shorthands for structures: roots, sums, integrals and limits. */
 export const structureShorthands: readonly Shorthand[] = [
   defineShorthand({
-    name: "sqrt",
     match: "sqrt",
     replace: [bead(radical)],
     caret: inFirst("radicand"),
-    beadTypes: [radical],
   }),
   defineShorthand({
-    name: "cbrt",
     match: "cbrt",
     replace: () => [bead(radical, {}, { index: [bead(char, { value: "3" })] })],
     caret: inFirst("radicand"),
-    beadTypes: [radical, char],
   }),
   defineShorthand({
-    name: "root",
     match: "root",
     replace: [bead(radical, {}, { index: [] })],
     caret: inFirst("index"),
-    beadTypes: [radical],
   }),
   defineShorthand({
-    name: "sum",
     match: "sum",
     replace: [bead(sum, {}, { upper: [], lower: [] })],
     caret: inFirst("lower"),
-    beadTypes: [sum],
   }),
   defineShorthand({
-    name: "int",
     match: "int",
     replace: [bead(integral)],
-    beadTypes: [integral],
   }),
   defineShorthand({
-    name: "lim",
     match: "lim",
     replace: [bead(limit, {}, { lower: [] })],
     caret: inFirst("lower"),
-    beadTypes: [limit],
   }),
 ];
 

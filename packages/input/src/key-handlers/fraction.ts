@@ -78,14 +78,13 @@ function groupStart(strand: Strand, close: number): number {
  * A key handler for `/` that makes a fraction. With a selection, the
  * selection becomes the numerator; otherwise `numerator` decides what does.
  * The caret lands in the denominator, or in the numerator when it's empty.
+ * The built-in is `slashFraction`, made with the default numerator rule.
  */
-export function slashFraction({
+export function defineSlashFraction({
   numerator = defaultNumerator,
 }: { numerator?: NumeratorRule } = {}) {
   return defineKeyHandler({
-    name: "slashFraction",
     keys: "/",
-    beadTypes: [fraction],
     handle(_press, current, { config, edit }) {
       let state = current;
       let range = rangeOf(state.root, state.selection, config);
@@ -110,3 +109,6 @@ export function slashFraction({
     },
   });
 }
+
+/** The built-in `/` key handler, with the default numerator rule. */
+export const slashFraction = defineSlashFraction();

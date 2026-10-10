@@ -5,6 +5,7 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defaultShorthands,
   defineKeyHandler,
   defineShorthand,
   fraction,
@@ -18,6 +19,7 @@ import {
   type KeyHandler,
   type KeyPress,
   type Shorthand,
+  typeCharacter,
 } from "./index.js";
 import { caret, chars, inSlot } from "./fixtures/index.js";
 
@@ -61,10 +63,8 @@ const typing = (text: string) => [...text];
 describe("string shorthands", () => {
   test("a string shorthand is replaced as soon as it's typed", () => {
     const pi = defineShorthand({
-      name: "pi",
       match: "pi",
       replace: "π",
-      beadTypes: [char],
     });
     const state = pressAll(createState([]), typing("2pi"), configWith([pi]));
     expect(state).toMatchObject({ root: chars("2π"), selection: caret(2) });
@@ -72,11 +72,9 @@ describe("string shorthands", () => {
 
   test("the caret lands where the shorthand says, within the replacement", () => {
     const rt = defineShorthand({
-      name: "rt",
       match: "rt",
       replace: [bead(radical)],
       caret: { path: [{ bead: 0, slot: "radicand" }], gap: 0 },
-      beadTypes: [radical],
     });
     const state = pressAll(createState([]), typing("xrt"), configWith([rt]));
     expect(state).toMatchObject({
@@ -94,16 +92,12 @@ describe("bead-list shorthands", () => {
       { numerator: chars("1"), denominator: chars("2") },
     );
     const typeHalf = defineKeyHandler({
-      name: "typeHalf",
       keys: "!",
-      beadTypes: [fraction, char],
       handle: (_press, state, { config }) => insert(state, [half], config),
     });
     const halfSign = defineShorthand({
-      name: "half",
       match: [...chars("x"), half],
       replace: "x½",
-      beadTypes: [char],
     });
     const config = configWith([halfSign], [typeHalf]);
     const state = pressAll(createState([]), ["y", "!", "x", "!"], config);
@@ -120,7 +114,6 @@ describe("function shorthands", () => {
   const isDigit = (b: Bead) =>
     b.type === "char" && /^[0-9]$/.test(b.properties.value as string);
   const letterDigit = defineShorthand({
-    name: "letterDigit",
     match: {
       length: 2,
       test: ([letter, digit]) =>
@@ -130,7 +123,6 @@ describe("function shorthands", () => {
       letter!,
       bead(subsup, {}, { sub: [digit!] }),
     ],
-    beadTypes: [subsup],
   });
 
   test("a function match passes its details to the replacement", () => {
@@ -147,10 +139,8 @@ describe("function shorthands", () => {
 
   test("a function match is never held back, nor collides with others", () => {
     const x2 = defineShorthand({
-      name: "x2",
       match: "x2y",
       replace: "!",
-      beadTypes: [char],
     });
     const state = pressAll(
       createState([]),
@@ -166,10 +156,8 @@ describe("function shorthands", () => {
   test("of shorthands completing at once, the longest wins, then the first", () => {
     const make = (name: string, length: number) =>
       defineShorthand({
-        name,
         match: { length, test: () => true },
         replace: name,
-        beadTypes: [char],
       });
     const config = configWith([make("A", 1), make("B", 2), make("C", 2)]);
     expect(pressAll(createState([]), typing("xy"), config).root).toEqual(
@@ -180,16 +168,12 @@ describe("function shorthands", () => {
 
 describe("holding back", () => {
   const psi = defineShorthand({
-    name: "psi",
     match: "psi",
     replace: "ψ",
-    beadTypes: [char],
   });
   const epsilon = defineShorthand({
-    name: "epsilon",
     match: "epsilon",
     replace: "ε",
-    beadTypes: [char],
   });
   const config = configWith([psi, epsilon]);
 
@@ -208,10 +192,8 @@ describe("holding back", () => {
 
 describe("which edits trigger shorthands", () => {
   const pi = defineShorthand({
-    name: "pi",
     match: "pi",
     replace: "π",
-    beadTypes: [char],
   });
   const typeQuietly = (settings: {
     shorthands?: boolean;
@@ -219,9 +201,7 @@ describe("which edits trigger shorthands", () => {
     override?: boolean;
   }) =>
     defineKeyHandler({
-      name: "typeQuietly",
       keys: "i",
-      beadTypes: [char],
       undo: settings.undo,
       shorthands: settings.shorthands,
       handle: (press, state, { config }) => {
@@ -287,34 +267,18 @@ describe("which edits trigger shorthands", () => {
     );
     expect(state).toMatchObject({ root: chars("pi"), selection: caret(2) });
   });
-
-  test("a shorthand creating a bead it didn't declare throws", () => {
-    const sloppy = defineShorthand({
-      name: "sloppy",
-      match: "rt",
-      replace: [bead(radical)],
-      beadTypes: [],
-    });
-    expect(() =>
-      pressAll(createState([]), typing("rt"), configWith([sloppy])),
-    ).toThrow(/shorthand "sloppy".*"radical"/);
-  });
 });
 
 describe("config validation", () => {
   const inf = defineShorthand({
-    name: "inf",
     match: "inf",
     replace: "∞",
-    beadTypes: [char],
   });
 
   test("a shorthand that's a prefix of another throws", () => {
     const infinity = defineShorthand({
-      name: "infinity",
       match: "infinity",
       replace: "∞",
-      beadTypes: [char],
     });
     expect(() =>
       handleKeyPress(
@@ -325,23 +289,47 @@ describe("config validation", () => {
     ).toThrow(/"inf".*"infinity"/);
   });
 
-  test("a shorthand declaring a bead type that isn't in the config throws", () => {
+  test("a string shorthand replacing its match with an unknown bead type throws", () => {
     const config: InputConfig = {
       beadTypes: [char],
-      keyHandlers: defaultKeyHandlers.filter((h) =>
-        h.beadTypes.every((type) => type === char),
-      ),
+      keyHandlers: [typeCharacter],
+      shorthands: [
+        defineShorthand({ match: "sqrt", replace: [bead(radical)] }),
+      ],
+    };
+    expect(() => handleKeyPress(createState([]), { key: "x" }, config)).toThrow(
+      /bead type "radical" isn't in the config/,
+    );
+  });
+
+  test("a shorthand matching with a function is checked as it fires", () => {
+    const config: InputConfig = {
+      beadTypes: [char],
+      keyHandlers: [typeCharacter],
       shorthands: [
         defineShorthand({
-          name: "sqrt",
-          match: "sqrt",
-          replace: [bead(radical)],
-          beadTypes: [radical],
+          match: { length: 1, test: ([b]) => b?.type === "char" },
+          replace: () => [bead(radical)],
         }),
       ],
     };
     expect(() => handleKeyPress(createState([]), { key: "x" }, config)).toThrow(
-      /"sqrt".*"radical"/,
+      /bead type "radical" isn't in the config/,
+    );
+  });
+
+  test("the same shorthand listed twice throws", () => {
+    expect(() =>
+      handleKeyPress(createState([]), { key: "x" }, configWith([inf, inf])),
+    ).toThrow(/same shorthand is listed twice/);
+  });
+
+  test("a built-in shorthand is removed by filtering out its match", () => {
+    const config = configWith(
+      defaultShorthands.filter((s) => s.match !== "pi"),
+    );
+    expect(pressAll(createState([]), typing("pi"), config).root).toEqual(
+      chars("pi"),
     );
   });
 });

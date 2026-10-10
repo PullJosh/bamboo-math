@@ -1,9 +1,9 @@
-import { checkCreatedBeads } from "./created-beads.js";
 import { checkConfig, isMac, type InputConfig } from "./config.js";
 import { editHelpers } from "./edit-helpers.js";
-import { isInHistory, record } from "./history.js";
+import { record } from "./history.js";
 import type { EditResult, KeyHandlerContext } from "./key-handler.js";
 import { matchesKeys, type KeyPress } from "./key-press.js";
+import { checkKnownBeadTypes } from "./known-bead-types.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import type { InputState } from "./state.js";
 
@@ -15,8 +15,8 @@ import type { InputState } from "./state.js";
  * shorthand setting is on and it inserted a bead just before the caret, the
  * shorthand it completes, if any, is then replaced, as an undo step of its
  * own. Throws if the config is invalid (see `defineInputConfig`, which checks
- * a config as it's built). Also throws if an edit or shorthand creates a bead
- * of a bead type it didn't declare.
+ * a config as it's built). Also throws if an edit or shorthand leaves a bead
+ * whose bead type isn't in the config.
  */
 export function handleKeyPress(
   state: InputState,
@@ -34,15 +34,8 @@ export function handleKeyPress(
     if (result === undefined) continue;
     const edit: EditResult = "state" in result ? result : { state: result };
     const after = edit.state;
-    // Undo and redo bring back contents the history recorded, which can hold
-    // more beads of a type than the contents they replace (undoing a delete,
-    // say) without the key handler creating any. Contents that are, by
-    // identity, ones in the history were already in the input, so they're
-    // exempt. A key handler can only pass this by restoring the history's own
-    // contents, so undo and redo stay ordinary key handlers with no special
-    // treatment here.
-    if (!isInHistory(after.root, state.history)) {
-      checkCreatedBeads(state.root, after.root, handler, "key handler");
+    if (after.root !== state.root) {
+      checkKnownBeadTypes(after.root, config.beadTypes);
     }
     const undo = edit.undo ?? handler.undo;
     const edited = { ...after, history: record(state, after, undo) };
@@ -62,6 +55,6 @@ function replaceShorthand(state: InputState, config: InputConfig): InputState {
   const fired = applyShorthands(state, config.shorthands);
   if (!fired) return state;
   const after = fired.state;
-  checkCreatedBeads(state.root, after.root, fired.shorthand, "shorthand");
+  checkKnownBeadTypes(after.root, config.beadTypes);
   return { ...after, history: record(state, after, "own-step") };
 }

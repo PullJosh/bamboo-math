@@ -23,7 +23,7 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   // Growing slot arrays with Enter, `;` and `,`.
   ...slotArrayKeyHandlers,
   // `/` makes a fraction.
-  slashFraction(),
+  slashFraction,
   // ^ and _ for superscripts and subscripts.
   ...scriptKeyHandlers,
   // Backspace and Delete.
