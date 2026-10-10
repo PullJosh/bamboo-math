@@ -6,7 +6,14 @@ import { checkKnownBeadTypes } from "../known-bead-types.js";
 import { checkPosition } from "../position.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
-import { Drawer, mark, placeCaret, type StrandView } from "./draw.js";
+import { rangeOf } from "../range.js";
+import {
+  Drawer,
+  mark,
+  placeCaret,
+  rangeElements,
+  type StrandView,
+} from "./draw.js";
 import type { BeadRenderers } from "./renderer.js";
 
 /** What `createInput` takes. */
@@ -109,10 +116,13 @@ export function createInput(
 
   let root: StrandView = { element: contents, beads: [] };
   let drawer = new Drawer(config, renderers);
+  /** The elements marked with `data-in-range`. */
+  let inRange: Element[] = [];
 
   /** Draws the state, from scratch if `fresh`. */
   const draw = (fresh: boolean) => {
     caret.remove();
+    for (const covered of inRange) mark(covered, "data-in-range", false);
     if (fresh) {
       contents.replaceChildren();
       root = { element: contents, beads: [] };
@@ -120,6 +130,8 @@ export function createInput(
     }
     drawer.drawStrand(root, state.root);
     placeCaret(root, caret, state.selection.head);
+    inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
+    for (const covered of inRange) mark(covered, "data-in-range", true);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
