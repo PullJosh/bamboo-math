@@ -9,6 +9,7 @@ import {
   defineBeadType,
   defineInputConfig,
   fraction,
+  matrix,
   optional,
   row,
   rowArray,
@@ -21,6 +22,7 @@ import {
   h,
   slot,
 } from "./index.js";
+import "./base.css";
 
 const config = defineInputConfig({
   beadTypes: [char, fraction],
@@ -340,6 +342,216 @@ describe("changing config and renderers", () => {
     expect(drawn(element)).toBe(
       '<span data-caret=""></span><b data-bead="char">a</b>',
     );
+  });
+});
+
+/**
+ * What has `data-in-range`, in document order: each bead as its type and
+ * text, each slot as its address.
+ */
+function marked(element: HTMLElement) {
+  return [...element.querySelectorAll("[data-in-range]")].map((covered) =>
+    covered.hasAttribute("data-slot")
+      ? `slot ${covered.getAttribute("data-slot")}`
+      : `${covered.getAttribute("data-bead")} ${covered.textContent}`,
+  );
+}
+
+const c = bead(char, { value: "c" });
+
+describe("range", () => {
+  test("Shift+Arrow marks exactly the beads of a strand range in the root strand", async () => {
+    const { element, input } = mount({ value: [a, b, c] });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+    expect(marked(element)).toEqual(["char b", "char c"]);
+  });
+
+  test("Shift+Arrow marks exactly the beads of a strand range in a nested strand", async () => {
+    const { element, input } = mount({
+      state: {
+        root: [a, bead(fraction, {}, { numerator: [a, b, c] })],
+        selection: caretAt({ path: [{ bead: 1, slot: "numerator" }], gap: 1 }),
+        history: { undo: [], redo: [] },
+      },
+    });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(marked(element)).toEqual(["char b"]);
+    // Out of the numerator, the range covers the fraction in the root strand.
+    await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
+    expect(marked(element)).toEqual(["fraction abc"]);
+  });
+
+  test("a selection across cells of a matrix marks exactly the cells of the slot range", async () => {
+    const matrixRenderer = defineRenderer(matrix, (bead) =>
+      h(
+        "span",
+        ...Array.from({ length: bead.slots.cells.rows }, (_, row) =>
+          h(
+            "span",
+            ...Array.from({ length: bead.slots.cells.cols }, (_, col) =>
+              slot({ array: "cells", row, col, slot: "entry" }),
+            ),
+          ),
+        ),
+      ),
+    );
+    const cell = (entry: typeof a) => ({ entry: [entry] });
+    const inCell = (row: number, col: number) => [
+      { bead: 0, array: "cells", row, col, slot: "entry" },
+    ];
+    const { element, input } = mount({
+      config: { ...config, beadTypes: [char, fraction, matrix] },
+      renderers: { ...defaultRenderers, matrix: matrixRenderer },
+      state: {
+        root: [
+          bead(
+            matrix,
+            {},
+            {
+              cells: [
+                [cell(a), cell(b), cell(c)],
+                [cell(a), cell(b), cell(c)],
+                [cell(a), cell(b), cell(c)],
+              ],
+            },
+          ),
+        ],
+        selection: caretAt({ path: inCell(0, 0), gap: 0 }),
+        history: { undo: [], redo: [] },
+      },
+    });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
+    expect(marked(element)).toEqual([
+      "slot cells[0,0].entry",
+      "slot cells[0,1].entry",
+    ]);
+    // A block of cells, set from code.
+    input.state = {
+      ...input.state,
+      selection: {
+        anchor: { path: inCell(0, 1), gap: 0 },
+        head: { path: inCell(1, 2), gap: 1 },
+      },
+    };
+    expect(marked(element)).toEqual([
+      "slot cells[0,1].entry",
+      "slot cells[0,2].entry",
+      "slot cells[1,1].entry",
+      "slot cells[1,2].entry",
+    ]);
+  });
+
+  test("the base CSS gives the range a background, dimmed when the input doesn't have focus", async () => {
+    const { element, input } = mount({ value: [a, b] });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    const background = (bead: Element) =>
+      getComputedStyle(bead).backgroundColor;
+    const [unmarked, covered] = element.querySelectorAll("[data-bead]");
+    const focused = background(covered);
+    expect(focused).not.toBe(background(unmarked));
+    input.blur();
+    const dimmed = background(covered);
+    expect(dimmed).not.toBe(focused);
+    expect(dimmed).not.toBe(background(unmarked));
+  });
+
+  test("collapsing the selection removes every mark", async () => {
+    const { element, input } = mount({ value: [a, b, c] });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(marked(element)).toEqual([]);
+  });
+});
+
+describe("scrolling", () => {
+  /**
+   * Whether the caret is within the part of the element its contents show
+   * in, inside its borders and scrollbars.
+   */
+  function caretVisible(element: HTMLElement) {
+    const caret = element
+      .querySelector("[data-caret]")!
+      .getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const left = box.left + element.clientLeft;
+    const top = box.top + element.clientTop;
+    return (
+      caret.left >= left - 1 &&
+      caret.right <= left + element.clientWidth + 1 &&
+      caret.top >= top - 1 &&
+      caret.bottom <= top + element.clientHeight + 1
+    );
+  }
+
+  test("in an input narrower than its contents, the caret stays in view at either end", async () => {
+    const { element, input } = mount();
+    Object.assign(element.style, {
+      width: "4em",
+      overflowX: "auto",
+      whiteSpace: "nowrap",
+    });
+    input.focus();
+    await userEvent.keyboard("abcabcabcabcabcabcabc");
+    expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
+    const scrolled = element.scrollLeft;
+    expect(scrolled).toBeGreaterThan(0);
+    expect(caretVisible(element)).toBe(true);
+    await userEvent.keyboard("{Home}");
+    expect(element.scrollLeft).toBeLessThan(scrolled);
+    expect(caretVisible(element)).toBe(true);
+    await userEvent.keyboard("{End}");
+    expect(caretVisible(element)).toBe(true);
+  });
+
+  test("in an input shorter than its contents, the caret stays in view at either end", async () => {
+    // A fraction drawn as a stack, so that nested fractions are tall.
+    const stacked = defineRenderer(fraction, () =>
+      h(
+        "span",
+        { style: "display: inline-block; vertical-align: middle" },
+        slot("numerator", { style: "display: block" }),
+        slot("denominator", { style: "display: block" }),
+      ),
+    );
+    const { element, input } = mount({
+      renderers: { ...defaultRenderers, fraction: stacked },
+      value: [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [
+              bead(fraction, {}, { numerator: [a], denominator: [b] }),
+            ],
+            denominator: [c],
+          },
+        ),
+      ],
+    });
+    Object.assign(element.style, { height: "2.5em", overflowY: "auto" });
+    input.focus();
+    // Into the inner numerator, at the top.
+    await userEvent.keyboard("{Home}{ArrowRight}{ArrowRight}");
+    expect(element.scrollHeight).toBeGreaterThan(element.clientHeight);
+    expect(caretVisible(element)).toBe(true);
+    // Down to the outer denominator, at the bottom.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(caretStrand(element)?.textContent).toBe("c");
+    expect(caretVisible(element)).toBe(true);
+    const scrolled = element.scrollTop;
+    expect(scrolled).toBeGreaterThan(0);
+    // And back up to the top.
+    await userEvent.keyboard(
+      "{ArrowUp}{ArrowUp}{Home}{ArrowRight}{ArrowRight}",
+    );
+    expect(caretStrand(element)?.textContent).toBe("a");
+    expect(element.scrollTop).toBeLessThan(scrolled);
+    expect(caretVisible(element)).toBe(true);
   });
 });
 

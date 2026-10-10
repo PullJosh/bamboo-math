@@ -1,7 +1,8 @@
 /*
  * The base styles for inputs from `@math-libraries/input/dom`: the caret,
- * placeholders for empty slots, and the focus ring. Everything is scoped to
- * `[data-math-input]`, and only the input's own data attributes are used.
+ * placeholders for empty slots, the range, and the focus ring. Everything is
+ * scoped to `[data-math-input]`, and only the input's own data attributes are
+ * used.
  */
 
 [data-math-input] {
@@ -42,6 +43,18 @@ div[data-math-input] {
   50% {
     visibility: hidden;
   }
+}
+
+/*
+ * Each bead a strand range covers, and each slot a slot range covers, gets a
+ * background, dimmed while the input doesn't have focus.
+ */
+[data-math-input] [data-in-range] {
+  background-color: color-mix(in srgb, Highlight 40%, transparent);
+}
+
+[data-math-input]:not(:focus-within) [data-in-range] {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 /* An empty slot shows a box where the user can type. */

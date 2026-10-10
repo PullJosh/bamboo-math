@@ -7,6 +7,7 @@ import {
   type Position,
   type SlotAddress,
 } from "../position.js";
+import type { Range } from "../range.js";
 import type { Bead, Strand } from "../strand.js";
 import { presentSlots } from "../structure-edits.js";
 import type {
@@ -230,6 +231,19 @@ export function strandViewAt(
     view = view.beads[bead]!.slots.get(addressKey(address))!;
   }
   return view;
+}
+
+/**
+ * The elements a range covers: each bead of a strand range, or each slot of
+ * a slot range. A collapsed range covers none.
+ */
+export function rangeElements(root: StrandView, range: Range): Element[] {
+  const view = strandViewAt(root, range.path);
+  if (range.kind === "strand") {
+    return view.beads.slice(range.start, range.end).map((b) => b.element);
+  }
+  const { slots } = view.beads[range.bead]!;
+  return range.slots.map((address) => slots.get(addressKey(address))!.element);
 }
 
 /** Puts the caret element at a position's gap. */
