@@ -9,11 +9,11 @@ import type { BackspaceMode, SwitchedOption } from "./store.svelte.js";
 // localStorage, so they survive reloads and switching framework.
 
 /** The editing options the Examples tab has controls for. */
-export type PlayOptions = Record<SwitchedOption, boolean> & {
+export type ExamplesEditingOptions = Record<SwitchedOption, boolean> & {
   backspaceAndDelete: BackspaceMode;
 };
 
-const defaultOptions: PlayOptions = {
+const defaultOptions: ExamplesEditingOptions = {
   leftRightThroughColumns: false,
   upDownToEdges: false,
   backspaceAndDelete: "move",
@@ -30,7 +30,7 @@ function json<T>(initial: T, read: (parsed: unknown) => T = (v) => v as T) {
         return initial;
       }
     },
-    // Each tab of the browser keeps its own, as the other saved settings do.
+    // Each browser tab keeps its own, as with everything the playground saves.
     listen: false,
   };
 }
@@ -43,7 +43,7 @@ export const exampleIndex = persistentAtom<number>(
 );
 
 /** The editing options the input uses. */
-export const editingOptions = persistentAtom<PlayOptions>(
+export const editingOptions = persistentAtom<ExamplesEditingOptions>(
   "caret-playground:editing-options",
   defaultOptions,
   json(defaultOptions, (v) => ({ ...defaultOptions, ...(v as object) })),

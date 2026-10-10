@@ -45,7 +45,9 @@
   // The root strand the input last reported, and what `value` read as just
   // after. Svelte may hand it back wrapped in a `$state` proxy (a prop that
   // isn't bound, or bound to deep state), which is never the root strand
-  // itself. Either one coming back as `value` is the same value.
+  // itself. Either one coming back as `value` is the same value. The core's
+  // own rule can't stand in for this: unwrapping a proxy copies the strand,
+  // and an input mounted again in a new element hasn't reported anything.
   let reported: Strand | undefined;
   let reportedAs: Strand | undefined;
 
@@ -60,7 +62,6 @@
         config,
         renderers,
         ...(core ? { state: core.state } : { value: unwrap(value) }),
-        // The label is read once, when the input is mounted.
         label: label ?? undefined,
         onChange: (state) => {
           reported = state.root;
@@ -75,9 +76,8 @@
     return () => mounted.destroy();
   });
 
-  // The core ignores the root strand it last reported, so a value bound back
-  // to it keeps the selection and undo history. A new one, unwrapped from any
-  // proxy, replaces the contents.
+  // A value bound back to the reported root strand keeps the selection and
+  // undo history. A new one, unwrapped from any proxy, replaces the contents.
   $effect(() => {
     if (!core || value === undefined) return;
     if (value === reported || value === reportedAs) return;
@@ -95,6 +95,10 @@
 
   $effect(() => {
     if (core && core.renderers !== renderers) core.renderers = renderers;
+  });
+
+  $effect(() => {
+    if (core) core.label = label ?? undefined;
   });
 </script>
 

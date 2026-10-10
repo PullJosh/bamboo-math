@@ -4,7 +4,8 @@
  *
  * Marks that aren't text, such as the fraction bar, the radical sign and
  * delimiters, are drawn in `--math-input-mark-color`. Inside the range it
- * becomes `--math-input-range-mark-color`, `Highlight` unless set.
+ * becomes `--math-input-range-mark-color`, `Highlight` unless set,
+ * dimmed toward the text colour while the input doesn't have focus.
  */
 
 [data-math-input] {
@@ -13,6 +14,15 @@
 
 [data-math-input] [data-in-range] {
   --math-input-mark-color: var(--math-input-range-mark-color, Highlight);
+}
+
+/* Dimmed while the input doesn't have focus, as the range's background is. */
+[data-math-input]:not(:focus-within) [data-in-range] {
+  --math-input-mark-color: color-mix(
+    in srgb,
+    var(--math-input-range-mark-color, Highlight) 40%,
+    currentColor
+  );
 }
 
 /* Beads and slots line up on their centres, as typeset math does. */

@@ -73,6 +73,7 @@ function sameKeys(a: object, b: object): boolean {
       (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k],
   );
 }
+
 /** Writes a step's selection, and its range when there is one to check. */
 export function formatStep(selection: Selection, range?: Range): string {
   const written = formatSelection(selection);

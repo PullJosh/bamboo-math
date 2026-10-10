@@ -20,26 +20,26 @@ import type {
 } from "./renderer.js";
 
 // Draws an input's contents into an element from its bead renderers, keeping
-// a view of what it drew so that the next draw only redraws beads whose
+// a record of what it drew so that the next draw only redraws beads whose
 // shape changed, and so that positions can be mapped to elements.
 
-/** A strand as drawn: its element, and a view of each of its beads. */
-export interface StrandView {
+/** A strand as drawn: its element, and each of its beads as drawn. */
+export interface DrawnStrand {
   element: HTMLElement;
-  beads: BeadView[];
+  beads: DrawnBead[];
 }
 
 /**
  * A bead as drawn: the bead last drawn into it, what its bead renderer was
- * given, its root element, and a view of each present slot, by slot address
+ * given, its root element, and each present slot as drawn, by slot address
  * key (see `addressKey`).
  */
-export interface BeadView {
+export interface DrawnBead {
   bead: Bead;
   rendered: RenderedBead;
   shape: string;
   element: Element;
-  slots: Map<string, StrandView>;
+  slots: Map<string, DrawnStrand>;
 }
 
 /** A key for a slot address, the same for addresses that name the same slot. */
@@ -62,19 +62,19 @@ export class Drawer {
     private renderers: BeadRenderers,
   ) {}
 
-  /** Draws `strand` into the strand view, redrawing only what changed. */
-  drawStrand(view: StrandView, strand: Strand): void {
-    const old = view.beads;
-    const used = new Set<BeadView>();
+  /** Draws `strand` over the drawn strand, redrawing only what changed. */
+  drawStrand(drawn: DrawnStrand, strand: Strand): void {
+    const old = drawn.beads;
+    const used = new Set<DrawnBead>();
     // Beads that are the same object are drawn as they were.
-    const next: (BeadView | undefined)[] = strand.map((bead) => {
+    const next: (DrawnBead | undefined)[] = strand.map((bead) => {
       const same = old.find((v) => v.bead === bead && !used.has(v));
       if (same) used.add(same);
       return same;
     });
     // Otherwise, the bead at the same index is kept if only what its slots
     // hold changed, and its slots are drawn again.
-    const views = strand.map((bead, index) => {
+    const beads = strand.map((bead, index) => {
       const found = next[index];
       if (found) return found;
       const rendered = this.renderedBead(bead);
@@ -94,13 +94,13 @@ export class Drawer {
       }
       return this.drawBead(bead, rendered, shape);
     });
-    for (const view of old) if (!used.has(view)) view.element.remove();
-    const element = view.element;
-    views.forEach((bead, index) => {
+    for (const bead of old) if (!used.has(bead)) bead.element.remove();
+    const element = drawn.element;
+    beads.forEach((bead, index) => {
       const at = element.children[index];
       if (at !== bead.element) element.insertBefore(bead.element, at ?? null);
     });
-    view.beads = views;
+    drawn.beads = beads;
     mark(element, "data-empty", strand.length === 0);
   }
 
@@ -155,7 +155,7 @@ export class Drawer {
     const present = new Set(
       presentSlots(bead, this.config).map((s) => addressKey(s.address)),
     );
-    const slots = new Map<string, StrandView>();
+    const slots = new Map<string, DrawnStrand>();
     const build = (child: Child): Node | undefined => {
       if (typeof child === "string") return document.createTextNode(child);
       if (child.kind === "slot") {
@@ -188,15 +188,15 @@ export class Drawer {
       }
     }
     element.setAttribute("data-bead", bead.type);
-    const view: BeadView = { bead, rendered, shape, element, slots };
-    this.drawSlots(view);
-    return view;
+    const drawn: DrawnBead = { bead, rendered, shape, element, slots };
+    this.drawSlots(drawn);
+    return drawn;
   }
 
   /** Draws each present slot's strand into its slot element. */
-  private drawSlots(view: BeadView): void {
-    for (const slot of presentSlots(view.bead, this.config)) {
-      this.drawStrand(view.slots.get(addressKey(slot.address))!, slot.strand);
+  private drawSlots(drawn: DrawnBead): void {
+    for (const slot of presentSlots(drawn.bead, this.config)) {
+      this.drawStrand(drawn.slots.get(addressKey(slot.address))!, slot.strand);
     }
   }
 }
@@ -221,37 +221,37 @@ function setAttributes(element: Element, attributes: Attributes): void {
   }
 }
 
-/** The view of the strand a path leads to. */
-export function strandViewAt(
-  root: StrandView,
+/** The drawn strand a path leads to. */
+export function drawnStrandAt(
+  root: DrawnStrand,
   path: readonly PathStep[],
-): StrandView {
-  let view = root;
+): DrawnStrand {
+  let drawn = root;
   for (const { bead, ...address } of path) {
-    view = view.beads[bead]!.slots.get(addressKey(address))!;
+    drawn = drawn.beads[bead]!.slots.get(addressKey(address))!;
   }
-  return view;
+  return drawn;
 }
 
 /**
  * The elements a range covers: each bead of a strand range, or each slot of
  * a slot range. A collapsed range covers none.
  */
-export function rangeElements(root: StrandView, range: Range): Element[] {
-  const view = strandViewAt(root, range.path);
+export function rangeElements(root: DrawnStrand, range: Range): Element[] {
+  const drawn = drawnStrandAt(root, range.path);
   if (range.kind === "strand") {
-    return view.beads.slice(range.start, range.end).map((b) => b.element);
+    return drawn.beads.slice(range.start, range.end).map((b) => b.element);
   }
-  const { slots } = view.beads[range.bead]!;
+  const { slots } = drawn.beads[range.bead]!;
   return range.slots.map((address) => slots.get(addressKey(address))!.element);
 }
 
 /** Puts the caret element at a position's gap. */
 export function placeCaret(
-  root: StrandView,
+  root: DrawnStrand,
   caret: Element,
   head: Position,
 ): void {
-  const view = strandViewAt(root, head.path);
-  view.element.insertBefore(caret, view.beads[head.gap]?.element ?? null);
+  const drawn = drawnStrandAt(root, head.path);
+  drawn.element.insertBefore(caret, drawn.beads[head.gap]?.element ?? null);
 }

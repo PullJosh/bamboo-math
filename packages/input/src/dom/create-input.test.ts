@@ -151,6 +151,18 @@ describe("focus", () => {
       }
     }
   });
+
+  test("setting the label relabels the textarea, keeping focus", () => {
+    const { element, input } = mount({ label: "Answer" });
+    const textarea = element.querySelector("textarea")!;
+    input.focus();
+    input.label = "Final answer";
+    expect(input.label).toBe("Final answer");
+    expect(textarea.getAttribute("aria-label")).toBe("Final answer");
+    expect(document.activeElement).toBe(textarea);
+    input.label = undefined;
+    expect(textarea.hasAttribute("aria-label")).toBe(false);
+  });
 });
 
 /** The drawn contents, as HTML. */
@@ -270,13 +282,41 @@ describe("drawing", () => {
 });
 
 describe("state and value", () => {
-  test("setting the value to the root strand it holds does nothing", async () => {
-    const { input } = mount();
+  test("setting the value to the root strand last reported does nothing", async () => {
+    const onChange = vi.fn();
+    const { input } = mount({ onChange });
     input.focus();
     await userEvent.keyboard("ab{ArrowLeft}");
     const state = input.state;
-    input.value = input.value;
+    input.value = onChange.mock.lastCall![0].root;
     expect(input.state).toBe(state);
+  });
+
+  test("the root strand last reported does nothing even after the state was set from code", async () => {
+    const onChange = vi.fn();
+    const { input } = mount({ onChange });
+    input.focus();
+    await userEvent.keyboard("ab");
+    const state = createState([c]);
+    input.state = state;
+    input.value = onChange.mock.lastCall![0].root;
+    expect(input.state).toBe(state);
+  });
+
+  test("setting the value to a root strand that wasn't reported replaces the contents, even if the input holds it", () => {
+    const { input } = mount();
+    const root = [a, b];
+    input.state = {
+      root,
+      selection: caretAt({ path: [], gap: 0 }),
+      history: { undo: [createState([a])], redo: [] },
+    };
+    input.value = root;
+    expect(input.state).toEqual({
+      root,
+      selection: caretAt({ path: [], gap: 2 }),
+      history: { undo: [], redo: [] },
+    });
   });
 
   test("setting another value replaces the contents, puts the caret at the end and clears the history, without onChange", async () => {

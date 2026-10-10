@@ -10,7 +10,13 @@ import {
   sum,
   system,
 } from "../bead-types.js";
-import { defineRenderer, h, slot } from "./renderer.js";
+import {
+  defineRenderer,
+  h,
+  slot,
+  type ElementDescription,
+  type SlotAddressOf,
+} from "./renderer.js";
 
 // The built-in bead renderers, defined with the same public `defineRenderer`,
 // `h` and `slot` bead type authors use. Their classes are styled by
@@ -88,8 +94,18 @@ export const matrixRenderer = defineRenderer(matrix, (bead) => {
   );
 });
 
-/** A big operator's sign, with its upper limit above and lower one below. */
-function bigOperator(name: string, sign: string) {
+/** The built-in bead types drawn as a sign with limits above and below. */
+type BigOperator = typeof sum | typeof integral | typeof limit;
+
+/**
+ * A big operator's sign, with its upper limit above and lower one below. Slot
+ * names are checked against the big operators' layout, as `defineRenderer`
+ * checks them.
+ */
+function bigOperator(
+  name: BigOperator["name"],
+  sign: string,
+): ElementDescription<SlotAddressOf<BigOperator["layout"]>> {
   return h(
     "span",
     { class: `math-${name}` },
