@@ -1,3 +1,4 @@
+import type { ClipboardContent } from "./clipboard.js";
 import type { InputConfig } from "./config.js";
 import type { EditHelpers } from "./edit-helpers.js";
 import type { KeyPress } from "./key-press.js";
@@ -38,6 +39,8 @@ export interface EditResult {
   undo?: UndoSetting;
   /** Overrides the key handler's `shorthands` for this edit. */
   shorthands?: boolean;
+  /** Content for whatever owns the DOM to put on the clipboard. */
+  clipboard?: ClipboardContent;
 }
 
 /**

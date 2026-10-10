@@ -43,7 +43,7 @@ function pressAll(
       config,
     );
     expect(next, JSON.stringify(p)).toBeDefined();
-    state = next!;
+    state = next!.state;
   }
   return state;
 }

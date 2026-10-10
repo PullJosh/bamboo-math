@@ -24,7 +24,20 @@ export {
   type InputConfig,
   type InputOptions,
 } from "./config.js";
-export { handleKeyPress } from "./handle-key-press.js";
+export { handleKeyPress, type HandledKeyPress } from "./handle-key-press.js";
+export {
+  beadsMimeType,
+  clipboardOf,
+  pasteClipboard,
+  type Block,
+  type ClipboardContent,
+} from "./clipboard.js";
+export {
+  clipboardKeyHandlers,
+  copy,
+  cut,
+  paste,
+} from "./key-handlers/clipboard.js";
 export {
   defineKeyHandler,
   type KeyHandler,

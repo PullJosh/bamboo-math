@@ -49,7 +49,8 @@ class Run {
 
   press(keyPress: KeyPress): void {
     const config = inputConfig(currentScenario().options);
-    this.state = handleKeyPress(this.state, keyPress, config) ?? this.state;
+    this.state =
+      handleKeyPress(this.state, keyPress, config)?.state ?? this.state;
     this.actual = [...this.actual, this.state];
     this.step++;
     this.hint = "";

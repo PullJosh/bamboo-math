@@ -1,0 +1,340 @@
+import { bead } from "./bead-type.js";
+import { char } from "./bead-types.js";
+import type { NavigationConfig } from "./config.js";
+import { insert, setSlot, updateBead } from "./edit.js";
+import { fillSlots, findArray, type SlotArrayItem } from "./layout.js";
+import { unknownBeadType } from "./known-bead-types.js";
+import { beadType } from "./nav-tree.js";
+import {
+  slotStrand,
+  strandAt,
+  type PathStep,
+  type SlotAddress,
+} from "./position.js";
+import { rangeOf, type SlotRange } from "./range.js";
+import type { Snapshot } from "./state.js";
+import type { Bead, Strand } from "./strand.js";
+
+/**
+ * What the clipboard holds, or what to put on it: strings by MIME type, as in
+ * `DataTransfer`. The input reads and writes `text/plain` and
+ * `beadsMimeType`.
+ */
+export type ClipboardContent = Readonly<Record<string, string>>;
+
+/** The MIME type the input copies beads as, so they paste back losslessly. */
+export const beadsMimeType = "application/x-math-beads+json";
+
+/**
+ * The slots a slot range covers, with their contents and their arrangement,
+ * as copied out of a bead. Plain data.
+ */
+export interface Block {
+  /** The bead type of the bead the block was copied from. */
+  type: string;
+  /** That bead's properties, for a new bead made from the block. */
+  properties: Record<string, unknown>;
+  /**
+   * The covered slots, in reading order. In a slot array, items, rows and
+   * columns are counted from the block's first, so the block can be pasted
+   * starting anywhere.
+   */
+  slots: { address: SlotAddress; strand: Strand }[];
+}
+
+/** What the input puts on the clipboard under `beadsMimeType`. */
+type Copied = { beads: Bead[] } | { block: Block };
+
+/**
+ * What copying the selection puts on the clipboard: what its range covers, as
+ * beads or a block under `beadsMimeType`, and as `text/plain`, which holds
+ * only the chars that aren't inside other beads. `undefined` when the
+ * selection is just a caret.
+ */
+export function clipboardOf(
+  state: Snapshot,
+  config: NavigationConfig,
+): ClipboardContent | undefined {
+  const range = rangeOf(state.root, state.selection, config);
+  let copied: Copied;
+  let text: string;
+  if (range.kind === "strand") {
+    if (range.start === range.end) return undefined;
+    const beads = strandAt(state.root, range.path).slice(
+      range.start,
+      range.end,
+    );
+    copied = { beads };
+    text = textOf(beads);
+  } else {
+    const block = blockOf(state.root, range);
+    copied = { block };
+    text = block.slots.map((slot) => textOf(slot.strand)).join(" ");
+  }
+  return { [beadsMimeType]: JSON.stringify(copied), "text/plain": text };
+}
+
+function textOf(beads: readonly Bead[]): string {
+  return beads
+    .filter((b) => b.type === char.name)
+    .map((b) => b.properties.value)
+    .join("");
+}
+
+/** Where a block's first slot lands in a slot array. */
+interface Origin {
+  row: number;
+  col: number;
+  item: number;
+}
+
+function blockOf(root: Strand, range: SlotRange): Block {
+  const source = strandAt(root, range.path)[range.bead];
+  const least = (key: keyof Origin) =>
+    Math.min(
+      ...range.slots.map((a) => (a as Partial<Origin>)[key] ?? Infinity),
+    );
+  const origin = { row: least("row"), col: least("col"), item: least("item") };
+  return {
+    type: source.type,
+    properties: source.properties,
+    slots: range.slots.map((address) => ({
+      address: moved(address, origin, -1),
+      strand: slotStrand(source, address)!,
+    })),
+  };
+}
+
+/** The address moved by `origin`, forward (1) or back (-1). */
+function moved(
+  address: SlotAddress,
+  origin: Origin,
+  sign: 1 | -1,
+): SlotAddress {
+  if ("row" in address) {
+    return {
+      ...address,
+      row: address.row + sign * origin.row,
+      col: address.col + sign * origin.col,
+    };
+  }
+  if ("item" in address) {
+    return { ...address, item: address.item + sign * origin.item };
+  }
+  return address;
+}
+
+/**
+ * Pastes clipboard content at the selection. Beads the input copied are
+ * inserted as `insert` does. A block overwrites whole slots of the nearest
+ * bead of its bead type that holds the selection, starting at the slot the
+ * head is in, or the first slot of a slot range, and the bead's slot arrays
+ * grow to fit as far as their maximums allow. Elsewhere, a block from a slot
+ * array becomes a new bead of its type. Plain text is inserted as chars, one
+ * per character, leaving out whitespace. Returns `undefined` when there's
+ * nothing to paste, or a block that can't be pasted here.
+ */
+export function pasteClipboard<S extends Snapshot>(
+  state: S,
+  content: ClipboardContent,
+  config: NavigationConfig,
+): S | undefined {
+  const copied = parse(content[beadsMimeType], config);
+  if (copied && "block" in copied) {
+    return pasteBlock(state, copied.block, config);
+  }
+  const beads = copied?.beads ?? charsOf(content["text/plain"] ?? "");
+  if (beads.length === 0) return undefined;
+  return insert(state, beads, config);
+}
+
+/**
+ * Copied beads or a block, or `undefined` if `json` isn't something the input
+ * copied or holds a bead type the input doesn't have.
+ */
+function parse(
+  json: string | undefined,
+  config: NavigationConfig,
+): Copied | undefined {
+  if (json === undefined) return undefined;
+  let copied: unknown;
+  try {
+    copied = JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+  if (typeof copied !== "object" || copied === null) return undefined;
+  if ("beads" in copied && Array.isArray(copied.beads)) {
+    const beads = copied.beads as Bead[];
+    if (unknownBeadType(beads, config.beadTypes) === undefined) {
+      return { beads };
+    }
+  }
+  const block = (copied as { block?: Block }).block;
+  if (
+    typeof block?.type === "string" &&
+    Array.isArray(block.slots) &&
+    block.slots.every((slot) => Array.isArray(slot?.strand))
+  ) {
+    const beads = [
+      { type: block.type, properties: {}, slots: {} },
+      ...block.slots.flatMap((slot) => slot.strand),
+    ];
+    if (unknownBeadType(beads, config.beadTypes) === undefined) {
+      return { block };
+    }
+  }
+  return undefined;
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function charsOf(text: string): Bead[] {
+  return [...graphemes.segment(text)]
+    .map(({ segment }) => segment)
+    .filter((segment) => !/^\s+$/.test(segment))
+    .map((value) => bead(char, { value }));
+}
+
+function pasteBlock<S extends Snapshot>(
+  state: S,
+  block: Block,
+  config: NavigationConfig,
+): S | undefined {
+  const range = rangeOf(state.root, state.selection, config);
+  const path =
+    range.kind === "strand"
+      ? range.path
+      : [...range.path, { bead: range.bead, ...range.slots[0] } as PathStep];
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const outer = path.slice(0, depth);
+    const { bead: index, ...address } = path[depth];
+    if (strandAt(state.root, outer)[index].type !== block.type) continue;
+    return overwrite(
+      state,
+      outer,
+      index,
+      block,
+      originOf(address as Partial<Origin>),
+      config,
+    );
+  }
+  // Outside any bead of its type, a block from a slot array becomes a new
+  // bead, which starts at its minimum size. A block of fixed slots, even ones
+  // within a single item, pastes only into a bead of its type.
+  const items = new Set(
+    block.slots.map(({ address }) =>
+      "row" in address
+        ? `${address.row},${address.col}`
+        : "item" in address
+          ? `${address.item}`
+          : "",
+    ),
+  );
+  if (items.size < 2) return undefined;
+  const type = config.beadTypes.find((t) => t.name === block.type)!;
+  const fresh: Bead = {
+    type: block.type,
+    properties: block.properties,
+    slots: fillSlots(type.layout, {}),
+  };
+  const inserted = insert(state, [fresh], config);
+  const { path: at, gap } = inserted.selection.head;
+  return overwrite(inserted, at, gap - 1, block, originOf({}), config);
+}
+
+function originOf(address: Partial<Origin>): Origin {
+  return {
+    row: address.row ?? 0,
+    col: address.col ?? 0,
+    item: address.item ?? 0,
+  };
+}
+
+/**
+ * Writes a block into the bead at `index` in the strand at `path`, starting
+ * at `origin`, and selects the slots written: from the start of the first to
+ * the end of the last. Slots past a slot array's maximum are left out, and
+ * `undefined` is returned if that leaves none.
+ */
+function overwrite<S extends Snapshot>(
+  state: S,
+  path: PathStep[],
+  index: number,
+  block: Block,
+  origin: Origin,
+  config: NavigationConfig,
+): S | undefined {
+  const written: { address: SlotAddress; length: number }[] = [];
+  const root = updateBead(state.root, path, index, (target) => {
+    for (const slot of block.slots) {
+      const address = moved(slot.address, origin, 1);
+      const grown = growTo(target, address, config);
+      if (!grown) continue;
+      target = setSlot(grown, address, slot.strand);
+      written.push({ address, length: slot.strand.length });
+    }
+    return target;
+  });
+  const first = written[0];
+  const last = written.at(-1);
+  if (!first || !last) return undefined;
+  const into = (address: SlotAddress) => [
+    ...path,
+    { bead: index, ...address } as PathStep,
+  ];
+  return {
+    ...state,
+    root,
+    selection: {
+      anchor: { path: into(first.address), gap: 0 },
+      head: { path: into(last.address), gap: last.length },
+    },
+  };
+}
+
+/**
+ * The bead with its slot array grown, with empty items, rows or columns, so
+ * that it has a slot at `address`, or `undefined` if that would take it past
+ * its maximum.
+ */
+function growTo(
+  target: Bead,
+  address: SlotAddress,
+  config: NavigationConfig,
+): Bead | undefined {
+  if (!("array" in address)) return target;
+  const array = findArray(beadType(target, config).layout, address.array);
+  if (!array) return undefined;
+  const blank = () => fillSlots(array.template, {}) as SlotArrayItem;
+  const contents = target.slots[address.array];
+  if (array.kind === "grid" && "row" in address) {
+    if (array.maxRows !== null && address.row >= array.maxRows)
+      return undefined;
+    if (array.maxCols !== null && address.col >= array.maxCols)
+      return undefined;
+    let rows = contents as SlotArrayItem[][];
+    const cols = Math.max(rows[0]?.length ?? 0, address.col + 1);
+    rows = rows.map((r) => [
+      ...r,
+      ...Array.from({ length: cols - r.length }, blank),
+    ]);
+    while (rows.length <= address.row) {
+      rows = [...rows, Array.from({ length: cols }, blank)];
+    }
+    return { ...target, slots: { ...target.slots, [address.array]: rows } };
+  }
+  if (array.kind !== "grid" && "item" in address) {
+    if (array.max !== null && address.item >= array.max) return undefined;
+    const items = contents as SlotArrayItem[];
+    const added = Array.from(
+      { length: Math.max(0, address.item + 1 - items.length) },
+      blank,
+    );
+    return {
+      ...target,
+      slots: { ...target.slots, [address.array]: [...items, ...added] },
+    };
+  }
+  return undefined;
+}

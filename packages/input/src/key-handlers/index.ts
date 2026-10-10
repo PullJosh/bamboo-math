@@ -1,4 +1,5 @@
 import type { KeyHandler } from "../key-handler.js";
+import { clipboardKeyHandlers } from "./clipboard.js";
 import { deleteKeyHandlers } from "./delete.js";
 import { slashFraction } from "./fraction.js";
 import { moveKeyHandlers } from "./move.js";
@@ -21,6 +22,8 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   ...undoKeyHandlers,
   // Mod+A selects everything.
   selectAll,
+  // Copy, cut and paste.
+  ...clipboardKeyHandlers,
   // Tab and Shift+Tab between slots.
   tabKeyHandler,
   // Growing slot arrays with Enter, `;` and `,`.

@@ -78,7 +78,7 @@ function checkMovement(scenario: Scenario): void {
     const press = `${shift ? "Shift+" : ""}${key}`;
     const next = handleKeyPress(state, { key, shift }, config);
     expect(next, `step ${i + 1}, ${press} is handled`).toBeDefined();
-    state = next!;
+    state = next!.state;
     expect(state.root, `step ${i + 1}, ${press}`).toEqual(scenario.root);
     expect(state.selection, `step ${i + 1}, ${press}`).toEqual(expected);
     if (range) {
@@ -126,7 +126,7 @@ function checkEditingOn(
     const next = handleKeyPress(state, press, config);
     expect(next, `${label} is handled`).toBeDefined();
     const root = step.root ?? state.root;
-    state = next!;
+    state = next!.state;
     expect(state.root, `${label}, contents`).toEqual(root);
     expect(state.selection, `${label}, selection`).toEqual(step.selection);
   }

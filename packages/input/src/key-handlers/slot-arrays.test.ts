@@ -40,7 +40,9 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inItem(0, "equations", 0, "equation")),
     };
-    expect(handleKeyPress(state, { key: "Enter" }, config)).toMatchObject({
+    expect(
+      handleKeyPress(state, { key: "Enter" }, config)?.state,
+    ).toMatchObject({
       root: [
         bead(
           system,
@@ -70,7 +72,7 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inItem(0, "cases", 0, "condition")),
     };
-    expect(handleKeyPress(state, { key: ";" }, config)).toMatchObject({
+    expect(handleKeyPress(state, { key: ";" }, config)?.state).toMatchObject({
       root: [
         bead(
           piecewise,
@@ -104,7 +106,9 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inCell(0, "cells", 0, 1, "entry")),
     };
-    expect(handleKeyPress(state, { key: "Enter" }, config)).toMatchObject({
+    expect(
+      handleKeyPress(state, { key: "Enter" }, config)?.state,
+    ).toMatchObject({
       root: [
         bead(
           matrix,
@@ -133,7 +137,7 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inCell(0, "cells", 1, 0, "entry")),
     };
-    expect(handleKeyPress(state, { key: "," }, config)).toMatchObject({
+    expect(handleKeyPress(state, { key: "," }, config)?.state).toMatchObject({
       root: [
         matrixOf([
           ["a", "", "b"],
@@ -157,7 +161,9 @@ describe("growing slot arrays", () => {
         inCell(0, "cells", 0, 0, "entry"),
       ),
     };
-    expect(handleKeyPress(state, { key: "Enter" }, config)).toMatchObject({
+    expect(
+      handleKeyPress(state, { key: "Enter" }, config)?.state,
+    ).toMatchObject({
       root: [
         ...chars("y"),
         bead(fraction, {}, { numerator: [matrixOf([["a"], [""]])] }),

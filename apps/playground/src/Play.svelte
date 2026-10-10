@@ -3,7 +3,7 @@
   import { examples } from "@math-libraries/input/fixtures";
   import { inputConfig } from "./config.js";
   import EditingOptions from "./EditingOptions.svelte";
-  import { isForInput, keyPressOf } from "./keys.js";
+  import { isForInput, keyPressOf, keyPressOfClipboard } from "./keys.js";
   import Stage from "./Stage.svelte";
   import { saved } from "./store.svelte.js";
 
@@ -23,11 +23,33 @@
     );
     if (!next) return;
     event.preventDefault();
-    input = next;
+    input = next.state;
+  }
+
+  // A plain Mod+C, Mod+X or Mod+V keydown goes unhandled, so the browser
+  // fires one of these, which comes with the clipboard.
+  function onclipboard(event: ClipboardEvent): void {
+    if (!isForInput(event)) return;
+    const next = handleKeyPress(
+      input,
+      keyPressOfClipboard(event),
+      inputConfig(saved.playOptions),
+    );
+    if (!next) return;
+    event.preventDefault();
+    input = next.state;
+    for (const [type, value] of Object.entries(next.clipboard ?? {})) {
+      event.clipboardData?.setData(type, value);
+    }
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+  {onkeydown}
+  oncopy={onclipboard}
+  oncut={onclipboard}
+  onpaste={onclipboard}
+/>
 
 <div class="layout">
   <aside class="sidebar">
@@ -50,7 +72,8 @@
     <h2>{example.name}</h2>
     <p class="intro">
       Type to add characters. Arrow keys, Home and End move the caret. Hold
-      Shift to select. Backspace and Delete follow the editing option below.
+      Shift to select, or press Mod+A to select everything. Copy, cut and paste
+      work as usual. Backspace and Delete follow the editing option below.
     </p>
     <Stage
       root={input.root}
