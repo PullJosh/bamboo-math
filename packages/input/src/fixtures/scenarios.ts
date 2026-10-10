@@ -2280,7 +2280,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(
             at(1, inSlot(1, "numerator")),
-            at(0, inSlot(1, "denominator")),
+            at(1, inSlot(1, "denominator")),
           ),
           slotRange({ vertical: "ttb" }, [
             inSlot(1, "numerator"),
@@ -2642,7 +2642,7 @@ const drafts: Draft[] = [
         shiftLeft(
           select(
             at(0, inCell(0, "cells", 1, 1, "entry")),
-            at(1, inCell(0, "cells", 1, 2, "entry")),
+            at(0, inCell(0, "cells", 1, 2, "entry")),
           ),
           slotRange({ horizontal: "ltr", vertical: "ttb" }, [
             inCell(0, "cells", 1, 1, "entry"),
@@ -2705,7 +2705,7 @@ const drafts: Draft[] = [
       start: select(at(0, inSlot(0, "index")), at(1)),
       steps: [
         shiftLeft(
-          select(at(0, inSlot(0, "index")), at(1, inSlot(0, "radicand"))),
+          select(at(0, inSlot(0, "index")), at(0, inSlot(0, "radicand"))),
           slotRange({ horizontal: "ltr" }, [
             inSlot(0, "index"),
             inSlot(0, "radicand"),
@@ -2739,7 +2739,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(
             at(0, inCell(0, "cells", 0, 0, "entry")),
-            at(0, inCell(0, "cells", 0, 1, "entry")),
+            at(1, inCell(0, "cells", 0, 1, "entry")),
           ),
           slotRange({ horizontal: "ltr", vertical: "ttb" }, [
             inCell(0, "cells", 0, 0, "entry"),
@@ -2749,7 +2749,7 @@ const drafts: Draft[] = [
         shiftDown(
           select(
             at(0, inCell(0, "cells", 0, 0, "entry")),
-            at(0, inCell(0, "cells", 1, 1, "entry")),
+            at(1, inCell(0, "cells", 1, 1, "entry")),
           ),
           slotRange({ horizontal: "ltr", vertical: "ttb" }, [
             inCell(0, "cells", 0, 0, "entry"),
@@ -2761,7 +2761,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(
             at(0, inCell(0, "cells", 0, 0, "entry")),
-            at(0, inCell(0, "cells", 1, 2, "entry")),
+            at(1, inCell(0, "cells", 1, 2, "entry")),
           ),
           slotRange({ horizontal: "ltr", vertical: "ttb" }, [
             inCell(0, "cells", 0, 0, "entry"),
@@ -2775,7 +2775,7 @@ const drafts: Draft[] = [
         shiftLeft(
           select(
             at(0, inCell(0, "cells", 0, 0, "entry")),
-            at(1, inCell(0, "cells", 1, 1, "entry")),
+            at(0, inCell(0, "cells", 1, 1, "entry")),
           ),
           slotRange({ horizontal: "ltr", vertical: "ttb" }, [
             inCell(0, "cells", 0, 0, "entry"),
@@ -2787,7 +2787,7 @@ const drafts: Draft[] = [
         shiftUp(
           select(
             at(0, inCell(0, "cells", 0, 0, "entry")),
-            at(1, inCell(0, "cells", 0, 1, "entry")),
+            at(0, inCell(0, "cells", 0, 1, "entry")),
           ),
           slotRange({ horizontal: "ltr", vertical: "ttb" }, [
             inCell(0, "cells", 0, 0, "entry"),
@@ -2849,7 +2849,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(
             at(1, inItem(0, "entries", 0, "entry")),
-            at(0, inItem(0, "entries", 1, "entry")),
+            at(1, inItem(0, "entries", 1, "entry")),
           ),
           slotRange({ horizontal: "ltr" }, [
             inItem(0, "entries", 0, "entry"),
@@ -2859,7 +2859,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(
             at(1, inItem(0, "entries", 0, "entry")),
-            at(0, inItem(0, "entries", 2, "entry")),
+            at(1, inItem(0, "entries", 2, "entry")),
           ),
           slotRange({ horizontal: "ltr" }, [
             inItem(0, "entries", 0, "entry"),
