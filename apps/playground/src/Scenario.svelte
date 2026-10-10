@@ -1,6 +1,10 @@
 <script lang="ts">
+  import "@math-libraries/input/dom/base.css";
+  import "@math-libraries/input/dom/renderers.css";
   import { rangeOf, sameRange } from "@math-libraries/input";
+  import { MathInput } from "@math-libraries/input-svelte";
   import { beadTypes } from "./bead-types.js";
+  import { inputConfig } from "./config.js";
   import EditingOptions from "./EditingOptions.svelte";
   import { keyGlyph } from "./keys.js";
   import {
@@ -8,7 +12,7 @@
     formatSelection,
     formatStep,
     sameSelection,
-  } from "./render.js";
+  } from "./format.js";
   import {
     currentIndex,
     currentScenario,
@@ -17,14 +21,21 @@
     setComment,
     step,
   } from "./review.svelte.js";
+  import "./renderers.css";
+  import { renderers } from "./renderers.js";
   import { scenarios } from "./scenarios.js";
-  import Stage from "./Stage.svelte";
   import { keyName, saved } from "./store.svelte.js";
 
   const scenario = $derived(currentScenario());
   const done = $derived(run.step >= scenario.steps.length);
   const markValue = $derived(saved.marks[scenario.id]);
   const next = $derived(scenario.steps[run.step]);
+  const config = $derived(inputConfig(scenario.options));
+
+  // The input only shows the state the scenario runner is at.
+  $effect(() => {
+    if (run.input) run.input.state = run.state;
+  });
 
   /** How step `i` went, if it differs from what the scenario expects. */
   function mismatch(i: number): string | null {
@@ -79,10 +90,13 @@
 
 <div class="scenario-body">
   <div>
-    <Stage
-      root={run.state.root}
-      selection={run.state.selection}
-      options={scenario.options}
+    <MathInput
+      bind:input={run.input}
+      {config}
+      {renderers}
+      element="div"
+      class="review-input"
+      aria-label="Scenario"
     />
 
     <div class={["prompt", { wrong: run.hint, done: !run.hint && done }]}>

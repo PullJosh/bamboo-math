@@ -1,5 +1,5 @@
 import type { InputOptions, KeyPress } from "@math-libraries/input";
-import { formatContents, formatStep } from "./render.js";
+import { formatContents, formatStep } from "./format.js";
 import type { ReviewScenario as Scenario } from "./scenarios.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
@@ -17,14 +17,6 @@ export type Status = Mark | "unreviewed";
 
 export interface Saved {
   scenarioId: string | null;
-  debug: {
-    beads: boolean;
-    slots: boolean;
-    absent: boolean;
-    labels: boolean;
-    anchor: boolean;
-    readout: boolean;
-  };
   /** Which scenarios the list shows. No statuses means every status. */
   filter: { statuses: Status[]; comments: boolean };
   marks: Record<string, Mark>;
@@ -36,14 +28,6 @@ const KEY = "caret-playground:v1";
 
 const defaults: Saved = {
   scenarioId: null,
-  debug: {
-    beads: true,
-    slots: true,
-    absent: true,
-    labels: true,
-    anchor: true,
-    readout: true,
-  },
   filter: { statuses: [], comments: false },
   marks: {},
   comments: {},
@@ -55,14 +39,14 @@ function load(): Saved {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Saved>;
       // Which tab is open now lives in the URL, and the Examples tab keeps
-      // its own settings (see examples-store.ts); older saves stored them here.
-      for (const key of ["mode", "example", "playOptions"]) {
+      // its own settings (see examples-store.ts); older saves stored them
+      // here, and the debug overlays the playground no longer has.
+      for (const key of ["mode", "example", "playOptions", "debug"]) {
         delete (parsed as Record<string, unknown>)[key];
       }
       return {
         ...defaults,
         ...parsed,
-        debug: { ...defaults.debug, ...parsed.debug },
         filter: { ...defaults.filter, ...parsed.filter },
       };
     }

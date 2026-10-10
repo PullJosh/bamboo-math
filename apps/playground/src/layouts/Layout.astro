@@ -1,7 +1,6 @@
 ---
-// Every page: the header with the package picker, the package's tabs and,
-// for the input package, the settings. The tab itself fills the slot.
-import Settings from "../Settings.svelte";
+// Every page: the header with the package picker and the package's tabs.
+// The tab itself fills the slot.
 import { packages, pageHref } from "../packages.js";
 import "../style.css";
 
@@ -45,9 +44,6 @@ const tab = pkg.tabs.find((t) => t.id === tabId)!;
           </a>
         ))}
       </nav>
-      {pkg.id === "input" && tab.id === "review" && (
-        <Settings client:only="svelte" />
-      )}
     </header>
 
     <slot />
@@ -57,16 +53,6 @@ const tab = pkg.tabs.find((t) => t.id === tabId)!;
         document.querySelector<HTMLSelectElement>(".package-picker")!;
       picker.addEventListener("change", () => {
         location.href = picker.value;
-      });
-
-      // Buttons keep focus after a click; drop it so Space and Enter don't
-      // re-trigger them while the reviewer is using the keyboard.
-      document.addEventListener("click", (event) => {
-        const target = event.target as HTMLElement;
-        const active = document.activeElement;
-        if (target.closest("button") && active instanceof HTMLButtonElement) {
-          active.blur();
-        }
       });
     </script>
   </body>
