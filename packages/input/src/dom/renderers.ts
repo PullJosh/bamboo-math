@@ -1,8 +1,20 @@
-import { char, fraction } from "../bead-types.js";
+import {
+  char,
+  fraction,
+  integral,
+  limit,
+  matrix,
+  piecewise,
+  radical,
+  subsup,
+  sum,
+  system,
+} from "../bead-types.js";
 import { defineRenderer, h, slot } from "./renderer.js";
 
-// The built-in bead renderers, defined with the same public `defineRenderer`
-// bead type authors use.
+// The built-in bead renderers, defined with the same public `defineRenderer`,
+// `h` and `slot` bead type authors use. Their classes are styled by
+// `renderers.css`.
 
 /** Draws a character as text. */
 export const charRenderer = defineRenderer(char, (bead) =>
@@ -19,8 +31,143 @@ export const fractionRenderer = defineRenderer(fraction, () =>
   ),
 );
 
+/**
+ * Draws a superscript over a subscript. A subsup with only one of them gets a
+ * class saying which, so it can sit higher or lower.
+ */
+export const subsupRenderer = defineRenderer(subsup, (bead) => {
+  const { sup, sub } = bead.slots;
+  const only = sup && !sub ? " math-subsup-sup-only" : "";
+  const onlySub = sub && !sup ? " math-subsup-sub-only" : "";
+  return h(
+    "span",
+    { class: `math-subsup${only}${onlySub}` },
+    slot("sup", { class: "math-subsup-sup" }),
+    slot("sub", { class: "math-subsup-sub" }),
+  );
+});
+
+/** Draws a radical sign over the radicand, with the index before it. */
+export const radicalRenderer = defineRenderer(radical, () =>
+  h(
+    "span",
+    { class: "math-radical" },
+    slot("index", { class: "math-radical-index" }),
+    h("span", { class: "math-radical-sign" }, "√"),
+    slot("radicand", { class: "math-radical-radicand" }),
+  ),
+);
+
+/** Draws a grid of entries between square brackets. */
+export const matrixRenderer = defineRenderer(matrix, (bead) => {
+  const { rows, cols } = bead.slots.cells;
+  const entries = Array.from({ length: rows * cols }, (_, i) =>
+    slot(
+      {
+        array: "cells",
+        row: Math.floor(i / cols),
+        col: i % cols,
+        slot: "entry",
+      },
+      { class: "math-matrix-entry" },
+    ),
+  );
+  return h(
+    "span",
+    { class: "math-matrix" },
+    h("span", { class: "math-matrix-bracket math-matrix-bracket-left" }),
+    h(
+      "span",
+      {
+        class: "math-matrix-cells",
+        style: `grid-template-columns: repeat(${cols}, auto)`,
+      },
+      ...entries,
+    ),
+    h("span", { class: "math-matrix-bracket math-matrix-bracket-right" }),
+  );
+});
+
+/** A big operator's sign, with its upper limit above and lower one below. */
+function bigOperator(name: string, sign: string) {
+  return h(
+    "span",
+    { class: `math-${name}` },
+    slot("upper", { class: `math-${name}-upper` }),
+    h("span", { class: `math-${name}-sign` }, sign),
+    slot("lower", { class: `math-${name}-lower` }),
+  );
+}
+
+/** Draws a summation sign with its limits above and below. */
+export const sumRenderer = defineRenderer(sum, () => bigOperator("sum", "∑"));
+
+/** Draws an integral sign with its limits above and below. */
+export const integralRenderer = defineRenderer(integral, () =>
+  bigOperator("integral", "∫"),
+);
+
+/** Draws "lim" with what's above and below it. */
+export const limitRenderer = defineRenderer(limit, () =>
+  bigOperator("limit", "lim"),
+);
+
+const piecewiseSeparators = { ",": ",", ";": ";", space: "", if: "if" };
+
+/**
+ * Draws a brace before a column of cases, each a value, the separator, and a
+ * condition.
+ */
+export const piecewiseRenderer = defineRenderer(piecewise, (bead) => {
+  const separator = piecewiseSeparators[bead.properties.separator];
+  const cases = Array.from({ length: bead.slots.cases }, (_, item) => [
+    slot(
+      { array: "cases", item, slot: "value" },
+      { class: "math-piecewise-value" },
+    ),
+    h("span", { class: "math-piecewise-separator" }, separator),
+    slot(
+      { array: "cases", item, slot: "condition" },
+      { class: "math-piecewise-condition" },
+    ),
+  ]).flat();
+  return h(
+    "span",
+    { class: "math-piecewise" },
+    h("span", { class: "math-piecewise-brace" }),
+    h("span", { class: "math-piecewise-cases" }, ...cases),
+  );
+});
+
+/** Draws a brace before a column of equations. */
+export const systemRenderer = defineRenderer(system, (bead) =>
+  h(
+    "span",
+    { class: "math-system" },
+    h("span", { class: "math-system-brace" }),
+    h(
+      "span",
+      { class: "math-system-equations" },
+      ...Array.from({ length: bead.slots.equations }, (_, item) =>
+        slot(
+          { array: "equations", item, slot: "equation" },
+          { class: "math-system-equation" },
+        ),
+      ),
+    ),
+  ),
+);
+
 /** Every built-in bead renderer, keyed by bead type name. */
 export const defaultRenderers = {
   char: charRenderer,
   fraction: fractionRenderer,
+  subsup: subsupRenderer,
+  radical: radicalRenderer,
+  matrix: matrixRenderer,
+  sum: sumRenderer,
+  integral: integralRenderer,
+  limit: limitRenderer,
+  piecewise: piecewiseRenderer,
+  system: systemRenderer,
 } as const;

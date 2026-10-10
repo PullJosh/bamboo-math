@@ -26,4 +26,12 @@ export {
   charRenderer,
   defaultRenderers,
   fractionRenderer,
+  integralRenderer,
+  limitRenderer,
+  matrixRenderer,
+  piecewiseRenderer,
+  radicalRenderer,
+  subsupRenderer,
+  sumRenderer,
+  systemRenderer,
 } from "./renderers.js";
