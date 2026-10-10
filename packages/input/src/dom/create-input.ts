@@ -12,7 +12,7 @@ import {
   mark,
   placeCaret,
   rangeElements,
-  type StrandView,
+  type DrawnStrand,
 } from "./draw.js";
 import type { BeadRenderers } from "./renderer.js";
 
@@ -48,15 +48,18 @@ export interface Input {
   /** The input's contents, selection and undo history. */
   state: InputState;
   /**
-   * The input's root strand. Setting it to the root strand it already holds
-   * does nothing. Setting anything else replaces the contents, puts the caret
-   * at the end, and clears the undo history.
+   * The input's root strand. Setting it to the root strand last reported to
+   * `onChange` does nothing, so a value bound back to it keeps the selection
+   * and undo history. Setting anything else replaces the contents, puts the
+   * caret at the end, and clears the undo history.
    */
   value: Strand;
   /** Setting it redraws everything, keeping the selection. */
   config: InputConfig;
   /** Setting them redraws everything, keeping the selection. */
   renderers: BeadRenderers;
+  /** The input's accessible label. */
+  label: string | undefined;
   focus(): void;
   blur(): void;
   /** Removes every listener and everything the input added to the page. */
@@ -88,9 +91,11 @@ export function createInput(
 
   const textarea = document.createElement("textarea");
   textarea.setAttribute("aria-roledescription", "math input");
-  if (options.label !== undefined) {
-    textarea.setAttribute("aria-label", options.label);
-  }
+  const setLabel = (next: string | undefined) => {
+    if (next === undefined) textarea.removeAttribute("aria-label");
+    else textarea.setAttribute("aria-label", next);
+  };
+  setLabel(options.label);
   textarea.setAttribute("autocapitalize", "off");
   textarea.setAttribute("autocomplete", "off");
   textarea.setAttribute("autocorrect", "off");
@@ -115,10 +120,12 @@ export function createInput(
   const caret = document.createElement("span");
   caret.setAttribute("data-caret", "");
 
-  let root: StrandView = { element: contents, beads: [] };
+  let root: DrawnStrand = { element: contents, beads: [] };
   let drawer = new Drawer(config, renderers);
   /** The elements marked with `data-in-range`. */
   let inRange: Element[] = [];
+  /** The root strand last passed to `onChange`. */
+  let reported: Strand | undefined;
 
   /** Draws the state, from scratch if `fresh`. */
   const draw = (fresh: boolean) => {
@@ -135,6 +142,13 @@ export function createInput(
     for (const covered of inRange) mark(covered, "data-in-range", true);
   };
 
+  /** Replaces the state from code, without `onChange`. */
+  const replaceState = (next: InputState) => {
+    checkState(next, config);
+    state = next;
+    draw(false);
+  };
+
   /**
    * Passes the press to `handleKeyPress` and, if a key handler takes it,
    * cancels the event, applies the edit and returns it.
@@ -146,6 +160,7 @@ export function createInput(
     state = handled.state;
     draw(false);
     caret.scrollIntoView({ block: "nearest", inline: "nearest" });
+    reported = state.root;
     onChange?.(state);
     return handled;
   };
@@ -223,19 +238,13 @@ export function createInput(
       return state;
     },
     set state(next) {
-      checkState(next, config);
-      state = next;
-      draw(false);
+      replaceState(next);
     },
     get value() {
       return state.root;
     },
     set value(next) {
-      if (next === state.root) return;
-      const replaced = stateHolding(next);
-      checkState(replaced, config);
-      state = replaced;
-      draw(false);
+      if (next !== reported) replaceState(stateHolding(next));
     },
     get config() {
       return config;
@@ -254,6 +263,12 @@ export function createInput(
       checkRenderers(config, next);
       renderers = next;
       draw(true);
+    },
+    get label() {
+      return textarea.getAttribute("aria-label") ?? undefined;
+    },
+    set label(next) {
+      setLabel(next);
     },
     focus() {
       textarea.focus();

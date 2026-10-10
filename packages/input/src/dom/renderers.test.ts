@@ -299,16 +299,22 @@ describe("renderers.css", () => {
   ];
 
   test.each(marks)(
-    "$name changes colour when its bead is in the range",
+    "$name changes colour when its bead is in the range, dimmed without focus",
     ({ value, mark, property }) => {
-      const { element } = mount(value);
+      const { element, input } = mount(value);
       element.style.color = "rgb(0, 0, 0)";
       const markElement = element.querySelector(mark)!;
       const colour = () =>
         getComputedStyle(markElement).getPropertyValue(property);
       expect(colour()).toBe("rgb(0, 0, 0)");
       element.querySelector("[data-bead]")!.setAttribute("data-in-range", "");
-      expect(colour()).not.toBe("rgb(0, 0, 0)");
+      input.focus();
+      const focused = colour();
+      expect(focused).not.toBe("rgb(0, 0, 0)");
+      input.blur();
+      const dimmed = colour();
+      expect(dimmed).not.toBe(focused);
+      expect(dimmed).not.toBe("rgb(0, 0, 0)");
     },
   );
 });

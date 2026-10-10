@@ -11,6 +11,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
   type HTMLAttributes,
   type Ref,
 } from "react";
@@ -55,6 +56,8 @@ export function MathInput({
   // another element.
   const kept = useRef<InputState | null>(null);
   const latestOnChange = useRef(onChange);
+  // Counts the edits the user makes, so that each one renders again.
+  const [edits, setEdits] = useState(0);
 
   useLayoutEffect(() => {
     latestOnChange.current = onChange;
@@ -70,9 +73,11 @@ export function MathInput({
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
-      // The label is read once, when the input is mounted.
       label,
-      onChange: (state) => latestOnChange.current?.(state),
+      onChange: (state) => {
+        latestOnChange.current?.(state);
+        setEdits((count) => count + 1);
+      },
     });
     core.current = mounted;
     return () => {
@@ -84,11 +89,13 @@ export function MathInput({
 
   useImperativeHandle(ref, () => core.current!, [Element]);
 
-  // The core ignores the root strand it last reported, so a value fed back
-  // from `onChange` keeps the selection and undo history.
+  // After every edit, and whenever `value` changes, the input shows `value`, as
+  // React's own controlled inputs do. The core ignores the root strand it last
+  // reported, so a value fed back from `onChange` keeps the selection and undo
+  // history, while an edit the parent didn't accept is reverted.
   useLayoutEffect(() => {
     if (value !== undefined) core.current!.value = value;
-  }, [value]);
+  }, [value, edits]);
 
   useLayoutEffect(() => {
     if (core.current!.config !== config) core.current!.config = config;
@@ -99,6 +106,10 @@ export function MathInput({
       core.current!.renderers = renderers;
     }
   }, [renderers]);
+
+  useLayoutEffect(() => {
+    core.current!.label = label;
+  }, [label]);
 
   return <Element ref={mountedIn} {...attributes} />;
 }

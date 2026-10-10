@@ -38,9 +38,10 @@ function load(): Saved {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Saved>;
-      // Which tab is open now lives in the URL, and the Examples tab keeps
-      // its own settings (see examples-store.ts); older saves stored them
-      // here, and the debug overlays the playground no longer has.
+      // Older saves stored which tab was open, which now lives in the URL;
+      // the Examples tab's example and editing options, which it now keeps
+      // itself (see examples-store.ts); and the debug overlays the playground
+      // no longer has.
       for (const key of ["mode", "example", "playOptions", "debug"]) {
         delete (parsed as Record<string, unknown>)[key];
       }

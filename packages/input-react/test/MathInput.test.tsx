@@ -104,6 +104,43 @@ describe("controlled value", () => {
     expect(text(shown)).toBe("xacb");
   });
 
+  test("an edit the parent doesn't accept is reverted to the value", async () => {
+    const changes: InputState[] = [];
+    const { before, element } = render(
+      <MathInput
+        value={chars("x")}
+        onChange={(state) => changes.push(state)}
+        config={config}
+        renderers={defaultRenderers}
+      />,
+    );
+
+    await type(before, "{Tab}a");
+
+    expect(text(changes.at(-1)!.root)).toBe("xa");
+    expect(element.querySelector("[data-root]")!.textContent).toBe("x");
+  });
+
+  test("an edit is reverted when the parent renders again with the old value", async () => {
+    const value = chars("x");
+    function Rejecting() {
+      const [, setEdits] = useState(0);
+      return (
+        <MathInput
+          value={value}
+          onChange={() => setEdits((edits) => edits + 1)}
+          config={config}
+          renderers={defaultRenderers}
+        />
+      );
+    }
+    const { before, element } = render(<Rejecting />);
+
+    await type(before, "{Tab}a");
+
+    expect(element.querySelector("[data-root]")!.textContent).toBe("x");
+  });
+
   test("a new value replaces the contents, with the caret at the end", async () => {
     const changes: InputState[] = [];
     const props = {
@@ -261,6 +298,19 @@ describe("attributes", () => {
     await type(before, "{Tab}");
 
     expect(document.activeElement!.getAttribute("aria-label")).toBe("Answer");
+    expect(element.hasAttribute("aria-label")).toBe(false);
+  });
+
+  test("changing aria-label relabels the input", () => {
+    const props = { config, renderers: defaultRenderers };
+    const { element, rerender } = render(
+      <MathInput aria-label="Answer" {...props} />,
+    );
+
+    rerender(<MathInput aria-label="Final answer" {...props} />);
+
+    const textarea = element.querySelector("textarea")!;
+    expect(textarea.getAttribute("aria-label")).toBe("Final answer");
     expect(element.hasAttribute("aria-label")).toBe(false);
   });
 });

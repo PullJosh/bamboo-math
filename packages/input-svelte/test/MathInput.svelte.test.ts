@@ -286,6 +286,24 @@ describe("attributes", () => {
 
     expect(document.activeElement!.getAttribute("aria-label")).toBe("Answer");
   });
+
+  test("changing aria-label relabels the input", () => {
+    const label = bound("Answer");
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      get "aria-label"() {
+        return label.current;
+      },
+    });
+
+    label.current = "Final answer";
+    flushSync();
+
+    const textarea = element.querySelector("textarea")!;
+    expect(textarea.getAttribute("aria-label")).toBe("Final answer");
+    expect(element.hasAttribute("aria-label")).toBe(false);
+  });
 });
 
 test("onchange is called with the state after each edit the user makes", async () => {

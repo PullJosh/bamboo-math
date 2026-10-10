@@ -36,9 +36,7 @@ import Layout from "../../../layouts/Layout.astro";
     try {
       input = create();
     } catch (error) {
-      // Saved contents the input can't hold, say from an older playground.
-      console.error(error);
-      startOver();
+      startOverAfter(error);
       input = create();
     }
 
@@ -47,8 +45,7 @@ import Layout from "../../../layouts/Layout.astro";
         // Does nothing when it's the root strand the input just reported.
         input.value = value as Strand;
       } catch (error) {
-        console.error(error);
-        startOver();
+        startOverAfter(error);
       }
     });
     const stopOptions = editingOptions.listen((options) => {
@@ -60,6 +57,15 @@ import Layout from "../../../layouts/Layout.astro";
       stopOptions();
       input.destroy();
     };
+  }
+
+  /**
+   * Logs why the input can't hold the saved contents, say ones from an older
+   * playground, and loads the chosen example's contents instead.
+   */
+  function startOverAfter(error: unknown): void {
+    console.error(error);
+    startOver();
   }
 
   function create(): Input {
