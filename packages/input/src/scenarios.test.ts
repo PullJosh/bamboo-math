@@ -15,6 +15,7 @@ import {
 import {
   customBeadTypes,
   editingScenarios,
+  keyPressOn,
   scenarios,
   type EditingScenario,
   type Scenario,
@@ -99,15 +100,30 @@ function describePress(press: KeyPress): string {
   );
 }
 
+/**
+ * Runs an editing scenario on the platform its options set, or else on each
+ * platform, so that steps written with `mod` are checked as both Cmd and Ctrl.
+ */
 function checkEditing(scenario: EditingScenario): void {
-  const config = configWith(scenario.options);
+  const pinned = scenario.options?.platform;
+  for (const platform of pinned ? [pinned] : (["mac", "other"] as const)) {
+    checkEditingOn(scenario, platform);
+  }
+}
+
+function checkEditingOn(
+  scenario: EditingScenario,
+  platform: "mac" | "other",
+): void {
+  const config = configWith({ ...scenario.options, platform });
   let state: InputState = {
     ...createState(scenario.root),
     selection: scenario.start,
   };
   for (const [i, step] of scenario.steps.entries()) {
-    const label = `step ${i + 1}, ${describePress(step.press)}`;
-    const next = handleKeyPress(state, step.press, config);
+    const press = keyPressOn(step.press, platform);
+    const label = `on ${platform}, step ${i + 1}, ${describePress(press)}`;
+    const next = handleKeyPress(state, press, config);
     expect(next, `${label} is handled`).toBeDefined();
     const root = step.root ?? state.root;
     state = next!;

@@ -8,7 +8,9 @@ import type {
 import {
   editingScenarios,
   scenarios as movementScenarios,
+  keyPressOn,
 } from "@math-libraries/input/fixtures";
+import { platform } from "./keys.js";
 
 // Every scenario the review page steps through, movement and editing, in one
 // shape: each step is a key press and the contents and selection it should
@@ -53,18 +55,34 @@ export const scenarios: ReviewScenario[] = [
       kind: "editing",
       steps: steps.map((step) => {
         root = step.root ?? root;
-        return { press: step.press, root, selection: step.selection };
+        return {
+          press: keyPressOn(step.press, s.options?.platform ?? platform),
+          root,
+          selection: step.selection,
+        };
       }),
     };
   }),
 ];
 
-/** Whether two key presses are the same key with the same modifiers. */
+/**
+ * Whether a key press is the one a step asks for. A key that types a
+ * character ignores Shift, since it picks the character: ( is Shift+9 on most
+ * keyboards, whether or not a scenario writes the Shift. A shortcut, with Ctrl
+ * or Meta, checks Shift but not the letter's case, which Shift changes with
+ * Ctrl but not with Cmd on a Mac.
+ */
 export function samePress(a: KeyPress, b: KeyPress): boolean {
+  const shortcut = (b.ctrl ?? false) || (b.meta ?? false);
+  const character = [...b.key].length === 1 && !shortcut;
+  const sameKey = shortcut
+    ? a.key.toLowerCase() === b.key.toLowerCase()
+    : a.key === b.key;
   return (
-    a.key === b.key &&
+    sameKey &&
     (["shift", "ctrl", "alt", "meta"] as const).every(
-      (m) => (a[m] ?? false) === (b[m] ?? false),
+      (m) =>
+        (m === "shift" && character) || (a[m] ?? false) === (b[m] ?? false),
     )
   );
 }

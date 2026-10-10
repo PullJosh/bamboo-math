@@ -5,11 +5,8 @@ import { chars } from "../bead-types.js";
 import { caret, inSlot } from "../scenarios.js";
 import { editingGroup, press, type EditingStep } from "./scenario.js";
 
-// These scenarios set the platform to "other", so that undo is Ctrl+Z and
-// redo Ctrl+Y wherever they run.
-const options = { platform: "other" } as const;
-const undo = { key: "z", ctrl: true };
-const redo = { key: "y", ctrl: true };
+const undo = { key: "z", mod: true };
+const redo = { key: "Z", mod: true, shift: true };
 
 /**
  * Steps that type `text` one character at a time after `before`, at the end
@@ -28,7 +25,6 @@ function becomes(text: string, root: Bead[], name?: string) {
     name: name ?? `"${text}" becomes ${describe(root)}`,
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       ...typeOut(text.slice(0, -1)),
@@ -47,7 +43,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: '"sqrt" becomes a square root as "t" is typed, with the caret in the radicand',
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: [
         ...typeOut("sqr"),
@@ -65,7 +60,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: '"cbrt" becomes a cube root',
       expression: "2",
       root: chars("2"),
-      options,
       start: caret(1),
       steps: [
         ...typeOut("cbr", chars("2")),
@@ -79,7 +73,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: '"root" becomes a root with the caret in its empty index',
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: [
         ...typeOut("roo"),
@@ -93,7 +86,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: '"sum" becomes a summation with empty limits, the caret in the lower',
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: [
         ...typeOut("su"),
@@ -108,7 +100,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: '"lim" becomes a limit with the caret below it',
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: [
         ...typeOut("li"),
@@ -140,7 +131,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: '"psi" held back while "epsilon" was possible never fires later',
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: typeOut("epsix"),
     },
@@ -162,7 +152,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: "Undo after a shorthand gives back what was typed, then the typing",
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: [
         ...typeOut("sqr"),
@@ -183,7 +172,6 @@ export const shorthandScenarios = editingGroup("Shorthands", [
       name: "Typing on after undoing a shorthand doesn't fire it again, and is an undo step of its own",
       expression: "",
       root: [],
-      options,
       start: caret(0),
       steps: [
         ...typeOut("p"),

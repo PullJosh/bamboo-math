@@ -3,9 +3,28 @@ import type { KeyPress } from "../../key-press.js";
 import type { Selection } from "../../selection.js";
 import type { Strand } from "../../strand.js";
 
+/**
+ * A key press as a scenario writes it: a `KeyPress`, or one with `mod` held,
+ * which is Meta (Cmd) on a Mac and Ctrl elsewhere, as `Mod` is in a key
+ * handler's keys. `keyPressOn` turns it into the press for one platform.
+ */
+export interface StepPress extends KeyPress {
+  mod?: boolean;
+}
+
+/** The key press a step makes on a platform, with `mod` made Meta or Ctrl. */
+export function keyPressOn(
+  press: StepPress,
+  platform: NonNullable<InputOptions["platform"]>,
+): KeyPress {
+  const { mod, ...rest } = press;
+  if (!mod) return rest;
+  return platform === "mac" ? { ...rest, meta: true } : { ...rest, ctrl: true };
+}
+
 /** A key press and the contents and selection it should lead to. */
 export interface EditingStep {
-  press: KeyPress;
+  press: StepPress;
   /** The contents after the press. Omitted when the press leaves them alone. */
   root?: Strand;
   selection: Selection;
@@ -15,7 +34,8 @@ export interface EditingStep {
  * An edit to check: contents, a starting selection, and a chain of key
  * presses, each with the contents and selection it should lead to. Every
  * press must be handled. Run as a test through `handleKeyPress` with the
- * built-in key handlers, and in the playground as a demo to follow by hand.
+ * built-in key handlers, on each platform unless the options set one, and in
+ * the playground as a demo to follow by hand.
  */
 export interface EditingScenario {
   /** Unique: the groups and name joined. */
@@ -49,7 +69,7 @@ export function editingGroup(
  * and what it should lead to.
  */
 export function press(
-  key: string | KeyPress,
+  key: string | StepPress,
   expected: { root?: Strand; selection: Selection },
 ): EditingStep {
   return { press: typeof key === "string" ? { key } : key, ...expected };

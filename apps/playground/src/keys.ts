@@ -65,3 +65,14 @@ export function keyPressOf(event: KeyboardEvent): KeyPress {
     meta: event.metaKey,
   };
 }
+
+/**
+ * The platform this page runs on, detected as the input detects it when its
+ * options don't set one.
+ */
+export const platform: "mac" | "other" = /mac|iphone|ipad|ipod/i.test(
+  (navigator as { userAgentData?: { platform?: string } }).userAgentData
+    ?.platform ?? navigator.platform,
+)
+  ? "mac"
+  : "other";

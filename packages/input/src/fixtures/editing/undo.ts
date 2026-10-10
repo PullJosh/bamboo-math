@@ -4,11 +4,9 @@ import { chars } from "../bead-types.js";
 import { at, caret, inSlot, select } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";
 
-// These scenarios set the platform to "other", so that `Mod` means Ctrl
-// wherever they run: undo is Ctrl+Z, and redo Ctrl+Shift+Z or Ctrl+Y.
-const options = { platform: "other" } as const;
-const undo = { key: "z", ctrl: true };
-const redo = { key: "Z", ctrl: true, shift: true };
+// Undo is Mod+Z, and redo Mod+Shift+Z or Ctrl+Y, on either platform.
+const undo = { key: "z", mod: true };
+const redo = { key: "Z", mod: true, shift: true };
 const redoY = { key: "y", ctrl: true };
 
 export const undoScenarios = editingGroup("Undo", [
@@ -16,7 +14,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "A run of typing undoes in one step",
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       press("x", { root: chars("x"), selection: caret(1) }),
@@ -29,7 +26,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "Moving the caret ends a run of typing, and isn't undone itself",
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       press("a", { root: chars("a"), selection: caret(1) }),
@@ -44,7 +40,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "Moving the caret away and back still ends a run of typing",
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       press("a", { root: chars("a"), selection: caret(1) }),
@@ -60,7 +55,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "Typing after an undo starts a new undo step",
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       press("a", { root: chars("a"), selection: caret(1) }),
@@ -78,7 +72,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "Undo with only moves since the start does nothing",
     expression: "xy",
     root: chars("xy"),
-    options,
     start: caret(0),
     steps: [
       press("ArrowRight", { selection: caret(1) }),
@@ -90,7 +83,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "Typing over a selection is its own undo step, which brings the selection back",
     expression: "abc",
     root: chars("abc"),
-    options,
     start: select(at(1), at(3)),
     steps: [
       press("x", { root: chars("ax"), selection: caret(2) }),
@@ -103,7 +95,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "Redo brings back what undo took back",
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       press("a", { root: chars("a"), selection: caret(1) }),
@@ -119,7 +110,6 @@ export const undoScenarios = editingGroup("Undo", [
     name: "A new edit clears redo",
     expression: "",
     root: [],
-    options,
     start: caret(0),
     steps: [
       press("a", { root: chars("a"), selection: caret(1) }),
@@ -138,7 +128,6 @@ export const undoScenarios = editingGroup("Undo", [
     root: [
       bead(fraction, {}, { numerator: chars("x"), denominator: chars("y") }),
     ],
-    options,
     start: select(at(0), at(1)),
     steps: [
       press("z", { root: chars("z"), selection: caret(1) }),
