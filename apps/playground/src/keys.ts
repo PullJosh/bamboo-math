@@ -76,21 +76,3 @@ export const platform: "mac" | "other" = /mac|iphone|ipad|ipod/i.test(
 )
   ? "mac"
   : "other";
-
-const clipboardKeys = { copy: "c", cut: "x", paste: "v" } as const;
-
-/**
- * The key press a copy, cut or paste event makes, as key handlers take it:
- * Mod+C, Mod+X or Mod+V, with the clipboard. A paste brings what the
- * clipboard holds; a copy or cut brings it empty, for the edit to fill.
- */
-export function keyPressOfClipboard(event: ClipboardEvent): KeyPress {
-  const type = event.type as keyof typeof clipboardKeys;
-  const data = event.clipboardData;
-  const clipboard =
-    type === "paste" && data
-      ? Object.fromEntries(data.types.map((t) => [t, data.getData(t)]))
-      : {};
-  const mod = platform === "mac" ? { meta: true } : { ctrl: true };
-  return { key: clipboardKeys[type], ...mod, clipboard };
-}

@@ -42,10 +42,12 @@
   let mountedIn: HTMLElement | undefined = $state();
   let core: Input | undefined = $state.raw();
 
-  // What `value` read as just after the input last reported a root strand.
-  // Svelte may hand it back wrapped in a `$state` proxy (a prop that isn't
-  // bound, or bound to deep state), which is never the root strand itself.
+  // The root strand the input last reported, and what `value` read as just
+  // after. Svelte may hand it back wrapped in a `$state` proxy (a prop that
+  // isn't bound, or bound to deep state), which is never the root strand
+  // itself. Either one coming back as `value` is the same value.
   let reported: Strand | undefined;
+  let reportedAs: Strand | undefined;
 
   // Mounts the input, and mounts it again with the same state if the element
   // is replaced.
@@ -53,7 +55,7 @@
     if (!mountedIn) return;
     const target = mountedIn;
     const mounted = untrack(() => {
-      if (!core) reported = value;
+      if (!core) reported = reportedAs = value;
       return createInput(target, {
         config,
         renderers,
@@ -61,8 +63,9 @@
         // The label is read once, when the input is mounted.
         label: label ?? undefined,
         onChange: (state) => {
+          reported = state.root;
           value = state.root;
-          reported = untrack(() => value);
+          reportedAs = untrack(() => value);
           onchange?.(state);
         },
       });
@@ -76,7 +79,8 @@
   // to it keeps the selection and undo history. A new one, unwrapped from any
   // proxy, replaces the contents.
   $effect(() => {
-    if (!core || value === undefined || value === reported) return;
+    if (!core || value === undefined) return;
+    if (value === reported || value === reportedAs) return;
     core.value = unwrap(value)!;
   });
 

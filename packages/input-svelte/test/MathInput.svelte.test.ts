@@ -175,6 +175,23 @@ describe("bind:value", () => {
 
     expect(element.querySelector("[data-root]")!.textContent).toBe("xacb");
   });
+
+  test("a value fed back from onchange keeps the selection", async () => {
+    const value = bound(chars("x"));
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      get value() {
+        return value.current;
+      },
+      onchange: (state: InputState) => (value.current = state.root),
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab{ArrowLeft}c");
+
+    expect(text(value.current)).toBe("xacb");
+  });
 });
 
 test("bind:input gives the core input", () => {

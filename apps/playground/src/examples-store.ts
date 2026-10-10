@@ -1,0 +1,71 @@
+import type { Strand } from "@math-libraries/input";
+import { examples } from "@math-libraries/input/fixtures";
+import { persistentAtom } from "@nanostores/persistent";
+import type { BackspaceMode, SwitchedOption } from "./store.svelte.js";
+
+// What the Examples tab's islands share, whatever the framework: the chosen
+// example, the editing options and the input's contents. They're nanostores,
+// so islands of any framework can read and set them, and they're kept in
+// localStorage, so they survive reloads and switching framework.
+
+/** The editing options the Examples tab has controls for. */
+export type PlayOptions = Record<SwitchedOption, boolean> & {
+  backspaceAndDelete: BackspaceMode;
+};
+
+const defaultOptions: PlayOptions = {
+  leftRightThroughColumns: false,
+  upDownToEdges: false,
+  backspaceAndDelete: "move",
+};
+
+/** A JSON encoder that falls back to `initial` for anything unreadable. */
+function json<T>(initial: T, read: (parsed: unknown) => T = (v) => v as T) {
+  return {
+    encode: JSON.stringify,
+    decode: (raw: string): T => {
+      try {
+        return read(JSON.parse(raw));
+      } catch {
+        return initial;
+      }
+    },
+    // Each tab of the browser keeps its own, as the other saved settings do.
+    listen: false,
+  };
+}
+
+/** The index of the chosen example in the fixtures' `examples`. */
+export const exampleIndex = persistentAtom<number>(
+  "caret-playground:example",
+  0,
+  json(0, (v) => (typeof v === "number" && examples[v] ? v : 0)),
+);
+
+/** The editing options the input uses. */
+export const editingOptions = persistentAtom<PlayOptions>(
+  "caret-playground:editing-options",
+  defaultOptions,
+  json(defaultOptions, (v) => ({ ...defaultOptions, ...(v as object) })),
+);
+
+/** The input's contents, as it last reported them. */
+export const contents = persistentAtom<Strand>(
+  "caret-playground:contents",
+  examples[exampleIndex.get()]!.root,
+  json(examples[0]!.root, (v) => {
+    if (!Array.isArray(v)) throw new Error("Not a strand.");
+    return v as Strand;
+  }),
+);
+
+/** Chooses an example and loads its contents into the input. */
+export function chooseExample(index: number): void {
+  exampleIndex.set(index);
+  startOver();
+}
+
+/** Loads the chosen example's contents into the input again. */
+export function startOver(): void {
+  contents.set(examples[exampleIndex.get()]!.root);
+}
