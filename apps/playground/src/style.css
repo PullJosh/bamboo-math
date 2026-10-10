@@ -464,6 +464,81 @@ main {
   flex: 1;
 }
 
+/* --- Input examples ------------------------------------------------------ */
+
+/*
+ * The controls island draws the sidebar and the header; the input's island
+ * sits in the main panel below the header.
+ */
+.examples-layout {
+  grid-template-rows: auto 1fr;
+}
+
+.examples-layout .sidebar {
+  grid-row: 1 / span 2;
+}
+
+.examples-head {
+  padding: 20px 24px 0;
+  min-width: 0;
+}
+
+.examples-head .controls {
+  margin-bottom: 0;
+}
+
+main.examples-stage {
+  padding-top: 0;
+}
+
+@media (max-width: 760px) {
+  .examples-layout .sidebar {
+    grid-row: auto;
+  }
+  .examples-head {
+    padding: 16px 16px 0;
+  }
+}
+
+.framework-picker {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.framework-picker a {
+  padding: 3px 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.framework-picker a + a {
+  border-left: 1px solid var(--line);
+}
+
+.framework-picker a:hover:not([aria-current="page"]) {
+  color: var(--text);
+  background: var(--empty);
+}
+
+.framework-picker a[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  color: var(--text);
+  font-weight: 600;
+}
+
+.example-input[data-math-input] {
+  margin: 16px 0 6px;
+  padding: 36px 24px;
+  background: var(--panel);
+  border-radius: 10px;
+  overflow-x: auto;
+  font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", serif;
+  font-size: 44px;
+  line-height: 1.1;
+}
+
 /* --- Main panel ---------------------------------------------------------- */
 
 .title-row {

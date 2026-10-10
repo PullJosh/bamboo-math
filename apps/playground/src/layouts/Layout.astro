@@ -45,7 +45,9 @@ const tab = pkg.tabs.find((t) => t.id === tabId)!;
           </a>
         ))}
       </nav>
-      {pkg.id === "input" && <Settings client:only="svelte" />}
+      {pkg.id === "input" && tab.id === "review" && (
+        <Settings client:only="svelte" />
+      )}
     </header>
 
     <slot />

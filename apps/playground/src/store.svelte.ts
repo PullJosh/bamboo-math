@@ -17,11 +17,6 @@ export type Status = Mark | "unreviewed";
 
 export interface Saved {
   scenarioId: string | null;
-  example: number;
-  /** The editing options free play uses. */
-  playOptions: Record<SwitchedOption, boolean> & {
-    backspaceAndDelete: BackspaceMode;
-  };
   debug: {
     beads: boolean;
     slots: boolean;
@@ -41,12 +36,6 @@ const KEY = "caret-playground:v1";
 
 const defaults: Saved = {
   scenarioId: null,
-  example: 0,
-  playOptions: {
-    leftRightThroughColumns: false,
-    upDownToEdges: false,
-    backspaceAndDelete: "move",
-  },
   debug: {
     beads: true,
     slots: true,
@@ -65,13 +54,15 @@ function load(): Saved {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Saved>;
-      // Which tab is open now lives in the URL; older saves stored it here.
-      delete (parsed as Record<string, unknown>).mode;
+      // Which tab is open now lives in the URL, and the Examples tab keeps
+      // its own settings (see examples-store.ts); older saves stored them here.
+      for (const key of ["mode", "example", "playOptions"]) {
+        delete (parsed as Record<string, unknown>)[key];
+      }
       return {
         ...defaults,
         ...parsed,
         debug: { ...defaults.debug, ...parsed.debug },
-        playOptions: { ...defaults.playOptions, ...parsed.playOptions },
         filter: { ...defaults.filter, ...parsed.filter },
       };
     }

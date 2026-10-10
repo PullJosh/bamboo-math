@@ -1,0 +1,57 @@
+/*
+ * Styles for the bead renderers of the fixtures' custom bead types, in
+ * `renderers.ts`. Like the built-in ones, they're scoped to inputs, and marks
+ * that aren't text use `--math-input-mark-color`.
+ */
+
+/* Accent: the mark over the base. */
+[data-math-input] .fixture-accent {
+  flex-direction: column;
+}
+
+[data-math-input] .fixture-accent-mark {
+  color: var(--math-input-mark-color);
+  font-size: 0.7em;
+  line-height: 0.5;
+}
+
+/* Prescript: the scripts, superscript over subscript, before the base. */
+[data-math-input] .fixture-prescript-scripts {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4em;
+  font-size: 0.7em;
+}
+
+/* Tuple: entries between parentheses, separated by commas. */
+[data-math-input] .fixture-tuple-paren {
+  color: var(--math-input-mark-color);
+}
+
+[data-math-input] .fixture-tuple-comma {
+  margin-right: 0.2em;
+}
+
+/* Long division: the quotient over the dividend, the divisor to its left. */
+[data-math-input] .fixture-long-division-grid {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+}
+
+[data-math-input] .fixture-long-division-quotient,
+[data-math-input] .fixture-long-division-divisor {
+  justify-self: end;
+}
+
+[data-math-input] .fixture-long-division-divisor {
+  padding-right: 0.15em;
+}
+
+[data-math-input] .fixture-long-division-dividend {
+  padding: 0.05em 0.1em 0 0.2em;
+  border-top: 0.08em solid var(--math-input-mark-color);
+  border-left: 0.08em solid var(--math-input-mark-color);
+  border-top-left-radius: 0.4em;
+}
