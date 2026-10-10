@@ -4,7 +4,7 @@
   import { sections } from "./examples.js";
 </script>
 
-<ExamplesPage packageId="structs" {sections}>
+<ExamplesPage {sections}>
   {#snippet card(example)}
     <Card {example} />
   {/snippet}
