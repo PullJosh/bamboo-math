@@ -1,7 +1,10 @@
+import { defaultBeadTypes } from "../bead-types.js";
 import { beadsMimeType } from "../clipboard.js";
 import { checkConfig, isMac, type InputConfig } from "../config.js";
+import { defaultShorthands } from "../default-shorthands.js";
 import { caretAt } from "../edit.js";
 import { handleKeyPress } from "../handle-key-press.js";
+import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
 import { checkPosition } from "../position.js";
@@ -16,15 +19,21 @@ import {
   type DrawnStrand,
 } from "./draw.js";
 import type { BeadRenderers } from "./renderer.js";
+import { defaultRenderers } from "./renderers.js";
 
 /** What `createInput` takes. */
 export interface CreateInputOptions {
-  config: InputConfig;
+  /**
+   * The input's config. Bead types, key handlers and shorthands left out are
+   * `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands`.
+   */
+  config?: Partial<InputConfig>;
   /**
    * The bead renderers, keyed by bead type name. Every bead type in the
-   * config needs one: spread in `defaultRenderers` for the built-ins.
+   * config needs one: spread in `defaultRenderers` for the built-ins. By
+   * default, `defaultRenderers`.
    */
-  renderers: BeadRenderers;
+  renderers?: BeadRenderers;
   /**
    * The initial contents, as a root strand. Give this or `state`; with
    * neither, the input starts empty.
@@ -68,22 +77,28 @@ export interface Input {
 }
 
 /**
- * Mounts an input into `element`, which it marks with `data-math-input`, and
- * returns it. A hidden textarea inside the element holds focus (ADR 0013),
- * and key presses on it, copy, cut and paste among them, go to
- * `handleKeyPress`. Throws if the config is invalid, if a bead type in it has
- * no bead renderer, or if a bead renderer is listed under another bead type's
- * name.
+ * Mounts an input into `target`, an element or a selector for the first
+ * element that matches it, and returns it. The element is marked with
+ * `data-math-input`. A hidden textarea inside the element holds focus (ADR
+ * 0013), and key presses on it, copy, cut and paste among them, go to
+ * `handleKeyPress`. Throws if no element matches the selector, if the config
+ * is invalid, if a bead type in it has no bead renderer, or if a bead
+ * renderer is listed under another bead type's name.
  */
 export function createInput(
-  element: HTMLElement,
-  options: CreateInputOptions,
+  target: HTMLElement | string,
+  options: CreateInputOptions = {},
 ): Input {
+  const element =
+    typeof target === "string"
+      ? document.querySelector<HTMLElement>(target)
+      : target;
+  if (!element) throw new Error(`No element matches "${target}".`);
   if (element.hasAttribute("data-math-input")) {
     throw new Error("An input is already mounted in this element.");
   }
-  let config = options.config;
-  let renderers = options.renderers;
+  let config = withDefaults(options.config ?? {});
+  let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
   checkConfig(config);
   checkRenderers(config, renderers);
   let state = options.state ?? stateHolding(options.value ?? []);
@@ -295,6 +310,21 @@ export function createInput(
       contents.remove();
       element.removeAttribute("data-math-input");
     },
+  };
+}
+
+/**
+ * The config with the default bead types, key handlers and shorthands in
+ * place of any left out. A config with all three is given back as it is.
+ */
+function withDefaults(config: Partial<InputConfig>): InputConfig {
+  const { beadTypes, keyHandlers, shorthands } = config;
+  if (beadTypes && keyHandlers && shorthands) return config as InputConfig;
+  return {
+    ...config,
+    beadTypes: beadTypes ?? defaultBeadTypes,
+    keyHandlers: keyHandlers ?? defaultKeyHandlers,
+    shorthands: shorthands ?? defaultShorthands,
   };
 }
 
