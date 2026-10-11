@@ -39,9 +39,13 @@ jobs:
 
       - run: pnpm format:check
       - run: pnpm typecheck
+      # The packages without browser tests run first, on their own, so that
+      # compute's timed property tests don't compete with the browsers.
+      - run: pnpm test --filter='!@math-libraries/input*'
+
       # Browsers run headed under a virtual display, since headless Firefox has
       # its own clipboard that drops custom types, unlike Firefox on a desktop.
-      - run: xvfb-run --auto-servernum pnpm test
+      - run: xvfb-run --auto-servernum pnpm test --filter='@math-libraries/input*'
         env:
           BROWSER_HEADED: "1"
       - run: pnpm build
