@@ -20,7 +20,9 @@ export default defineConfig({
           include: ["src/dom/**/*.test.ts"],
           browser: {
             enabled: true,
-            headless: true,
+            // CI sets BROWSER_HEADED and runs the tests under a virtual display,
+            // since headless Firefox has its own clipboard that drops custom types.
+            headless: !process.env.BROWSER_HEADED,
             provider: playwright(),
             instances: [
               { browser: "chromium" },

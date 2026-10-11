@@ -39,5 +39,9 @@ jobs:
 
       - run: pnpm format:check
       - run: pnpm typecheck
-      - run: pnpm test
+      # Browsers run headed under a virtual display, since headless Firefox has
+      # its own clipboard that drops custom types, unlike Firefox on a desktop.
+      - run: xvfb-run --auto-servernum pnpm test
+        env:
+          BROWSER_HEADED: "1"
       - run: pnpm build
