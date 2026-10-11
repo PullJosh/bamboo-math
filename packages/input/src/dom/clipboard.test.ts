@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
   bead,
+  beadsMimeType,
   createState,
   defaultKeyHandlers,
   defineInputConfig,
@@ -49,6 +50,22 @@ function mount(root: Bead[], selection: Selection) {
   return { field, element, input, onChange };
 }
 
+/**
+ * What each paste event carried, by type, so that a failed paste says what
+ * the browser actually put on the clipboard.
+ */
+function recordPastes() {
+  const pastes: Record<string, string | undefined>[] = [];
+  const record = (event: ClipboardEvent) => {
+    const data = event.clipboardData;
+    const types = [...(data?.types ?? []), beadsMimeType, "text/plain"];
+    pastes.push(Object.fromEntries(types.map((t) => [t, data?.getData(t)])));
+  };
+  document.addEventListener("paste", record, true);
+  cleanups.push(() => document.removeEventListener("paste", record, true));
+  return () => `pastes: ${JSON.stringify(pastes)}`;
+}
+
 describe("copy and paste", () => {
   test("copying a range and pasting it elsewhere in the input reproduces the beads", async () => {
     const { input, onChange } = mount(chars("ab"), select(at(0), at(2)));
@@ -71,13 +88,14 @@ describe("copy and paste", () => {
       [half, bead(fraction)],
       select(at(0, inSlot(0, "numerator")), at(0, inSlot(0, "denominator"))),
     );
+    const pastes = recordPastes();
     await userEvent.copy();
     input.state = {
       ...input.state,
       selection: caret(0, inSlot(1, "numerator")),
     };
     await userEvent.paste();
-    expect(input.value).toEqual([half, half]);
+    expect(input.value, pastes()).toEqual([half, half]);
   });
 });
 
@@ -96,13 +114,14 @@ describe("cut", () => {
 describe("pasting from outside", () => {
   test("plain text copied from a text field is inserted as chars", async () => {
     const { field, input } = mount(chars("x"), caret(1));
+    const pastes = recordPastes();
     field.value = "1 + 2";
     field.focus();
     field.select();
     await userEvent.copy();
     input.focus();
     await userEvent.paste();
-    expect(input.value).toEqual(chars("x1+2"));
+    expect(input.value, pastes()).toEqual(chars("x1+2"));
   });
 });
 

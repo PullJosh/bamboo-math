@@ -1,3 +1,4 @@
+import { beadsMimeType } from "../clipboard.js";
 import { checkConfig, isMac, type InputConfig } from "../config.js";
 import { caretAt } from "../edit.js";
 import { handleKeyPress } from "../handle-key-press.js";
@@ -183,8 +184,13 @@ export function createInput(
     const key = { copy: "c", cut: "x", paste: "v" }[event.type]!;
     const clipboard: Record<string, string> = {};
     if (event.type === "paste") {
-      for (const type of data.types) {
-        if (type !== "Files") clipboard[type] = data.getData(type);
+      // Ask for the input's own types by name too: on Linux, browsers don't
+      // always list them in `types` under exactly these names.
+      const types = new Set([...data.types, beadsMimeType, "text/plain"]);
+      for (const type of types) {
+        if (type === "Files") continue;
+        const content = data.getData(type);
+        if (content) clipboard[type] = content;
       }
     }
     const mod = isMac(config) ? { meta: true } : { ctrl: true };
