@@ -122,3 +122,9 @@ _Avoid_: Input pattern, autoreplacement, macro, input rule
 **Undo step**:
 What one undo takes back, restoring the contents and selection from before it: one edit, or several consecutive typed characters together. Moving the selection is not an undo step, but it ends a run of typing. Replacing a shorthand is always an undo step of its own.
 _Avoid_: History entry, checkpoint
+
+### Screen readers
+
+**Announcement**:
+What the input tells the user's screen reader to say, such as "fraction, in denominator" after the user types a slash.
+_Avoid_: Readout, notification, alert
