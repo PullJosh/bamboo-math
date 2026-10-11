@@ -9,7 +9,7 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["svelte", "node"]
+    "types": ["svelte"]
   },
   "include": ["src", "test", "vitest.config.ts", "svelte.config.js"]
 }

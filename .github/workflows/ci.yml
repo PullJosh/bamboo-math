@@ -43,8 +43,9 @@ jobs:
       # compute's timed property tests don't compete with the browsers.
       - run: pnpm test --filter='!@math-libraries/input*'
 
-      # Browsers run headed under a virtual display, since headless Firefox has
-      # its own clipboard that drops custom types, unlike Firefox on a desktop.
+      # The input's Firefox tests run in a window on a virtual display, since
+      # headless Firefox has its own clipboard that drops custom types, unlike
+      # Firefox on a desktop.
       - run: xvfb-run --auto-servernum pnpm test --filter='@math-libraries/input*'
         env:
           BROWSER_HEADED: "1"
