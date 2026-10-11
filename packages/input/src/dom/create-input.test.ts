@@ -4,7 +4,9 @@ import {
   bead,
   char,
   createState,
+  defaultBeadTypes,
   defaultKeyHandlers,
+  defaultShorthands,
   caretAt,
   defineBeadType,
   defineInputConfig,
@@ -356,6 +358,68 @@ describe("state and value", () => {
     expect(
       element.querySelector("[data-root]")?.hasAttribute("data-empty"),
     ).toBe(true);
+  });
+});
+
+describe("defaults", () => {
+  /** An element with an input mounted in it from just `options`. */
+  function mountWith(options?: Parameters<typeof createInput>[1]) {
+    const element = document.createElement("span");
+    document.body.append(element);
+    const input = createInput(element, options);
+    cleanups.push(() => {
+      input.destroy();
+      element.remove();
+    });
+    return input;
+  }
+
+  test("with no options, the input has the default config and renderers", () => {
+    const input = mountWith();
+    expect(input.config).toEqual({
+      beadTypes: defaultBeadTypes,
+      keyHandlers: defaultKeyHandlers,
+      shorthands: defaultShorthands,
+    });
+    expect(input.renderers).toBe(defaultRenderers);
+  });
+
+  test("bead types, key handlers and shorthands left out of the config are the defaults", () => {
+    const options = { upDownToEdges: true };
+    const input = mountWith({ config: { shorthands: [], options } });
+    expect(input.config).toEqual({
+      beadTypes: defaultBeadTypes,
+      keyHandlers: defaultKeyHandlers,
+      shorthands: [],
+      options,
+    });
+  });
+
+  test("a config with all three lists is used as it is", () => {
+    expect(mountWith({ config }).config).toBe(config);
+  });
+});
+
+describe("selector", () => {
+  test("a selector mounts the input in the first element that matches it", () => {
+    const first = document.createElement("span");
+    first.className = "math";
+    const second = document.createElement("span");
+    second.className = "math";
+    document.body.append(first, second);
+    const input = createInput(".math");
+    cleanups.push(() => {
+      input.destroy();
+      first.remove();
+      second.remove();
+    });
+    expect(input.element).toBe(first);
+    expect(first.hasAttribute("data-math-input")).toBe(true);
+    expect(second.hasAttribute("data-math-input")).toBe(false);
+  });
+
+  test("a selector no element matches throws, naming the selector", () => {
+    expect(() => createInput("#nowhere")).toThrow(/"#nowhere"/);
   });
 });
 
