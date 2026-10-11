@@ -31,6 +31,12 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      # The input packages' DOM tests run in real browsers through Vitest
+      # browser mode, so they need Playwright's browsers and their system
+      # dependencies.
+      - run: pnpm --filter @math-libraries/input exec playwright install --with-deps chromium firefox webkit
+
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
