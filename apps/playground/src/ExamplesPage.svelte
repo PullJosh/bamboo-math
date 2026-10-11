@@ -1,8 +1,7 @@
 <script lang="ts" generics="Example extends { title: string }">
   // A package's Examples tab: an index of sections beside their cards, with a
-  // filter, kept in sync with the URL as the page scrolls.
+  // filter, kept in sync with the URL's fragment as the page scrolls.
   import { onMount, tick, type Snippet } from "svelte";
-  import { hrefOf, replaceRoute, route } from "./route.svelte.js";
 
   interface Section {
     id: string;
@@ -12,14 +11,26 @@
   }
 
   let {
-    packageId,
     sections,
     card,
   }: {
-    packageId: string;
     sections: Section[];
     card: Snippet<[Example]>;
   } = $props();
+
+  /** The section the URL's fragment names, if any. */
+  const sectionOfHash = () => location.hash.replace(/^#/, "") || null;
+
+  let shownSection: string | null = $state(sectionOfHash());
+
+  /**
+   * Names a section in the URL in place, adding no history entry and firing
+   * no `hashchange`, for when the page itself moved (say, by scrolling).
+   */
+  function replaceSection(id: string | null): void {
+    shownSection = id;
+    history.replaceState(null, "", id ? `#${id}` : location.pathname);
+  }
 
   let filter = $state("");
 
@@ -59,7 +70,7 @@
   // Scroll to the section the URL names, on load and when a link is followed.
   // scrollIntoView would scroll both the pane and the page.
   async function scrollToSection(): Promise<void> {
-    const id = route.section;
+    const id = shownSection;
     if (!id || !main) return;
     await tick();
     const target = document.getElementById(`section-${id}`);
@@ -86,8 +97,8 @@
     }
   }
 
-  // While scrolling, the section at the top of the view becomes the route.
-  // Replacing the route doesn't fire hashchange, so this doesn't scroll back.
+  // While scrolling, the section at the top of the view goes in the URL.
+  // Replacing it doesn't fire hashchange, so this doesn't scroll back.
   let frame = 0;
   function onscroll(): void {
     cancelAnimationFrame(frame);
@@ -110,15 +121,18 @@
       // Short sections at the end may never reach the top.
       if (atBottom) current = elements.at(-1);
       const id = current?.id.replace(/^section-/, "") ?? null;
-      if (id === route.section) return;
-      replaceRoute({ section: id });
+      if (id === shownSection) return;
+      replaceSection(id);
       if (id) revealLink(id);
     });
   }
 
   onMount(() => {
     void scrollToSection();
-    const onhashchange = () => void scrollToSection();
+    const onhashchange = () => {
+      shownSection = sectionOfHash();
+      void scrollToSection();
+    };
     window.addEventListener("hashchange", onhashchange);
     window.addEventListener("scroll", onscroll, { passive: true });
     return () => {
@@ -145,15 +159,11 @@
         {@const match = visible.find((s) => s.id === section.id)}
         <li>
           <a
-            href={hrefOf({
-              package: packageId,
-              tab: "examples",
-              section: section.id,
-            })}
+            href="#{section.id}"
             data-section={section.id}
-            class:current={route.section === section.id}
+            class:current={shownSection === section.id}
             class:empty={!match}
-            aria-current={route.section === section.id ? "location" : undefined}
+            aria-current={shownSection === section.id ? "location" : undefined}
           >
             {section.title}
             <span>{match?.examples.length ?? 0}</span>

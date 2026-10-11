@@ -25,7 +25,9 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**"],
+      "env": ["BROWSER_HEADED"],
+      "passThroughEnv": ["DISPLAY", "XAUTHORITY"]
     },
     "clean": {
       "cache": false

@@ -1,0 +1,167 @@
+/*
+ * Styles for the built-in bead renderers from `@math-libraries/input/dom`.
+ * Everything is scoped to `[data-math-input]`.
+ *
+ * Marks that aren't text, such as the fraction bar, the radical sign and
+ * delimiters, are drawn in `--math-input-mark-color`. Inside the range it
+ * becomes `--math-input-range-mark-color`, `Highlight` unless set,
+ * dimmed toward the text colour while the input doesn't have focus.
+ */
+
+[data-math-input] {
+  --math-input-mark-color: currentColor;
+}
+
+[data-math-input] [data-in-range] {
+  --math-input-mark-color: var(--math-input-range-mark-color, Highlight);
+}
+
+/* Dimmed while the input doesn't have focus, as the range's background is. */
+[data-math-input]:not(:focus-within) [data-in-range] {
+  --math-input-mark-color: color-mix(
+    in srgb,
+    var(--math-input-range-mark-color, Highlight) 40%,
+    currentColor
+  );
+}
+
+/* Beads and slots line up on their centres, as typeset math does. */
+[data-math-input] [data-bead]:not([data-bead="char"]),
+[data-math-input] [data-bead] [data-slot] {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* Fraction: the numerator over the denominator, with a bar between them. */
+[data-math-input] .math-fraction {
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0 0.1em;
+  font-size: 0.9em;
+}
+
+[data-math-input] .math-fraction-numerator,
+[data-math-input] .math-fraction-denominator {
+  justify-content: center;
+  padding: 0 0.1em;
+}
+
+[data-math-input] .math-fraction-numerator {
+  border-bottom: 0.08em solid var(--math-input-mark-color);
+  padding-bottom: 0.05em;
+}
+
+[data-math-input] .math-fraction-denominator {
+  padding-top: 0.05em;
+}
+
+/* Subsup: the superscript over the subscript, in a smaller size. */
+[data-math-input] .math-subsup {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4em;
+  font-size: 0.7em;
+}
+
+[data-math-input] .math-subsup.math-subsup-sup-only {
+  vertical-align: 0.8em;
+}
+
+[data-math-input] .math-subsup.math-subsup-sub-only {
+  vertical-align: -0.5em;
+}
+
+/* Radical: the index, the sign, then the radicand under a bar. */
+[data-math-input] .math-radical-index {
+  align-self: flex-start;
+  margin-right: -0.3em;
+  font-size: 0.55em;
+}
+
+[data-math-input] .math-radical-sign {
+  color: var(--math-input-mark-color);
+  font-size: 1.15em;
+}
+
+[data-math-input] .math-radical-radicand {
+  align-self: stretch;
+  padding: 0.08em 0.1em 0;
+  border-top: 0.08em solid var(--math-input-mark-color);
+}
+
+/* Matrix: a grid of entries between square brackets. */
+[data-math-input] .math-matrix-cells {
+  display: inline-grid;
+  gap: 0.2em 0.7em;
+  align-items: center;
+  justify-items: center;
+  margin: 0 0.15em;
+}
+
+[data-math-input] .math-matrix-bracket {
+  align-self: stretch;
+  width: 0.25em;
+  border: 0.1em solid var(--math-input-mark-color);
+}
+
+[data-math-input] .math-matrix-bracket-left {
+  border-right: none;
+}
+
+[data-math-input] .math-matrix-bracket-right {
+  border-left: none;
+}
+
+/* Sum, integral and limit: a sign with its limits above and below. */
+[data-math-input] .math-sum,
+[data-math-input] .math-integral,
+[data-math-input] .math-limit {
+  flex-direction: column;
+  margin: 0 0.1em;
+}
+
+[data-math-input] .math-sum-upper,
+[data-math-input] .math-sum-lower,
+[data-math-input] .math-integral-upper,
+[data-math-input] .math-integral-lower,
+[data-math-input] .math-limit-upper,
+[data-math-input] .math-limit-lower {
+  font-size: 0.6em;
+}
+
+[data-math-input] .math-sum-sign,
+[data-math-input] .math-integral-sign {
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+/* Piecewise and system: a brace before a column of lines. */
+[data-math-input] .math-piecewise-brace,
+[data-math-input] .math-system-brace {
+  align-self: stretch;
+  width: 0.25em;
+  margin-right: 0.2em;
+  border: 0.1em solid var(--math-input-mark-color);
+  border-right: none;
+  border-radius: 0.3em 0 0 0.3em;
+}
+
+[data-math-input] .math-piecewise-cases {
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  gap: 0.15em 0.4em;
+  align-items: center;
+  justify-items: start;
+}
+
+[data-math-input] .math-piecewise-separator {
+  font-size: 0.8em;
+}
+
+[data-math-input] .math-system-equations {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15em;
+}

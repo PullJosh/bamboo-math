@@ -1,0 +1,611 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import {
+  bead,
+  char,
+  createState,
+  defaultKeyHandlers,
+  caretAt,
+  defineBeadType,
+  defineInputConfig,
+  fraction,
+  matrix,
+  optional,
+  row,
+  rowArray,
+  slot as layoutSlot,
+} from "../index.js";
+import {
+  createInput,
+  defaultRenderers,
+  defineRenderer,
+  h,
+  slot,
+} from "./index.js";
+import "./base.css";
+
+const config = defineInputConfig({
+  beadTypes: [char, fraction],
+  keyHandlers: defaultKeyHandlers,
+  shorthands: [],
+});
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+/**
+ * A text field, then an element with an input mounted in it, then another
+ * text field. Text fields rather than buttons, since WebKit leaves buttons
+ * out of the tab order, as Safari does by default.
+ */
+function mount(options: Partial<Parameters<typeof createInput>[1]> = {}) {
+  const before = document.createElement("input");
+  before.ariaLabel = "before";
+  const element = document.createElement("span");
+  const after = document.createElement("input");
+  after.ariaLabel = "after";
+  document.body.append(before, element, after);
+  const input = createInput(element, {
+    config,
+    renderers: defaultRenderers,
+    ...options,
+  });
+  cleanups.push(() => {
+    input.destroy();
+    before.remove();
+    element.remove();
+    after.remove();
+  });
+  return { before, element, after, input };
+}
+
+describe("focus and typing", () => {
+  test("Tab from the element before focuses the input, and typing edits it", async () => {
+    const onChange = vi.fn();
+    const { before, element, input } = mount({ onChange });
+    before.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(element.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.tagName).toBe("TEXTAREA");
+    await userEvent.keyboard("ab");
+    expect(input.value).toEqual([
+      { type: "char", properties: { value: "a" }, slots: {} },
+      { type: "char", properties: { value: "b" }, slots: {} },
+    ]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(input.state);
+  });
+});
+
+const a = bead(char, { value: "a" });
+const b = bead(char, { value: "b" });
+
+/** The slot element the caret is in, or the root strand's element. */
+function caretStrand(element: HTMLElement) {
+  return element.querySelector("[data-caret]")?.parentElement;
+}
+
+describe("Tab", () => {
+  test("moves between a fraction's slots, then out to the next element", async () => {
+    const { before, element, after } = mount({
+      state: createState([a, bead(fraction)]),
+    });
+    before.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(caretStrand(element)?.hasAttribute("data-root")).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("numerator");
+    await userEvent.keyboard("{Tab}");
+    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("denominator");
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(after);
+  });
+
+  test("Shift+Tab does the same backwards", async () => {
+    const { before, element, after } = mount({ value: [a, bead(fraction)] });
+    after.focus();
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(element.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("denominator");
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("numerator");
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement).toBe(before);
+  });
+});
+
+describe("focus", () => {
+  test("key presses while another element has focus never change the input", async () => {
+    const onChange = vi.fn();
+    const { before, input } = mount({ onChange });
+    before.focus();
+    await userEvent.keyboard("ab/");
+    expect(input.value).toEqual([]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("focus() and blur() move focus to the input and away from it", () => {
+    const { before, element, input } = mount();
+    before.focus();
+    input.focus();
+    expect(element.contains(document.activeElement)).toBe(true);
+    expect(element.matches(":focus-within")).toBe(true);
+    expect(before.matches(":focus")).toBe(false);
+    input.blur();
+    expect(element.matches(":focus-within")).toBe(false);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test("the textarea is labelled, and the drawn contents are hidden from assistive technology", () => {
+    const { element } = mount({ label: "Answer" });
+    const textarea = element.querySelector("textarea")!;
+    expect(textarea.getAttribute("aria-label")).toBe("Answer");
+    expect(textarea.getAttribute("aria-roledescription")).toBe("math input");
+    expect(element.hasAttribute("data-math-input")).toBe(true);
+    for (const child of element.children) {
+      if (child !== textarea) {
+        expect(child.getAttribute("aria-hidden")).toBe("true");
+      }
+    }
+  });
+
+  test("setting the label relabels the textarea, keeping focus", () => {
+    const { element, input } = mount({ label: "Answer" });
+    const textarea = element.querySelector("textarea")!;
+    input.focus();
+    input.label = "Final answer";
+    expect(input.label).toBe("Final answer");
+    expect(textarea.getAttribute("aria-label")).toBe("Final answer");
+    expect(document.activeElement).toBe(textarea);
+    input.label = undefined;
+    expect(textarea.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
+/** The drawn contents, as HTML. */
+function drawn(element: HTMLElement) {
+  return element.querySelector("[data-root]")!.innerHTML;
+}
+
+describe("drawing", () => {
+  test("char and fraction are drawn by their bead renderers, with the caret at the head's gap and empty slots marked", () => {
+    const { element } = mount({
+      value: [bead(fraction, {}, { numerator: [a] })],
+    });
+    expect(drawn(element)).toBe(
+      '<span class="math-fraction" data-bead="fraction">' +
+        '<span class="math-fraction-numerator" data-slot="numerator">' +
+        '<span class="math-char" data-bead="char">a</span>' +
+        "</span>" +
+        '<span class="math-fraction-denominator" data-slot="denominator" data-empty="">' +
+        "</span>" +
+        "</span>" +
+        '<span data-caret=""></span>',
+    );
+  });
+
+  test("typing inside a bead doesn't redraw it", async () => {
+    const { element, input } = mount({
+      state: {
+        root: [bead(fraction)],
+        selection: caretAt({ path: [{ bead: 0, slot: "numerator" }], gap: 0 }),
+        history: { undo: [], redo: [] },
+      },
+    });
+    const drawnFraction = element.querySelector('[data-bead="fraction"]');
+    input.focus();
+    await userEvent.keyboard("x");
+    expect(element.querySelector('[data-bead="fraction"]')).toBe(drawnFraction);
+    expect(element.querySelector('[data-slot="numerator"]')?.textContent).toBe(
+      "x",
+    );
+  });
+
+  test("a bead renderer's slot attributes go on the slot, and an absent optional slot draws nothing", () => {
+    const noted = defineBeadType({
+      name: "noted",
+      layout: row(layoutSlot("body"), optional("note")),
+    });
+    const notedRenderer = defineRenderer(noted, () =>
+      h(
+        "span",
+        { class: "noted" },
+        h("span", { class: "body-wrap" }, slot("body", { title: "b" })),
+        slot("note"),
+      ),
+    );
+    const { element } = mount({
+      config: { ...config, beadTypes: [char, fraction, noted] },
+      renderers: { ...defaultRenderers, noted: notedRenderer },
+      value: [bead(noted)],
+    });
+    expect(drawn(element)).toBe(
+      '<span class="noted" data-bead="noted">' +
+        '<span class="body-wrap">' +
+        '<span title="b" data-slot="body" data-empty=""></span>' +
+        "</span>" +
+        "</span>" +
+        '<span data-caret=""></span>',
+    );
+  });
+
+  test("bead renderers are type-checked against their bead type", () => {
+    // @ts-expect-error: a fraction has no slot "numeratr".
+    defineRenderer(fraction, () => h("span", slot("numeratr")));
+    // @ts-expect-error: a char has no property "val".
+    defineRenderer(char, (bead) => h("span", bead.properties.val));
+    // A slot array's slots are placed by their address.
+    const vector = defineBeadType({
+      name: "vector",
+      layout: rowArray("entries", layoutSlot("entry")),
+    });
+    defineRenderer(vector, (bead) =>
+      h(
+        "span",
+        ...Array.from({ length: bead.slots.entries }, (_, item) =>
+          slot({ array: "entries", item, slot: "entry" }),
+        ),
+      ),
+    );
+    defineRenderer(vector, () =>
+      // @ts-expect-error: the entries array's slot is "entry".
+      h("span", slot({ array: "entries", item: 0, slot: "entri" })),
+    );
+  });
+
+  test("a missing bead renderer throws, naming the bead type", () => {
+    expect(() => mount({ renderers: { char: defaultRenderers.char } })).toThrow(
+      /"fraction"/,
+    );
+  });
+
+  test("a bead renderer listed under another bead type's name throws", () => {
+    expect(() =>
+      mount({
+        renderers: {
+          char: defaultRenderers.char,
+          fraction: defaultRenderers.char,
+        },
+      }),
+    ).toThrow(/"fraction"/);
+  });
+
+  test("setting renderers that are missing one throws", () => {
+    const { input } = mount();
+    expect(() => {
+      input.renderers = { char: defaultRenderers.char };
+    }).toThrow(/"fraction"/);
+  });
+});
+
+describe("state and value", () => {
+  test("setting the value to the root strand last reported does nothing", async () => {
+    const onChange = vi.fn();
+    const { input } = mount({ onChange });
+    input.focus();
+    await userEvent.keyboard("ab{ArrowLeft}");
+    const state = input.state;
+    input.value = onChange.mock.lastCall![0].root;
+    expect(input.state).toBe(state);
+  });
+
+  test("the root strand last reported does nothing even after the state was set from code", async () => {
+    const onChange = vi.fn();
+    const { input } = mount({ onChange });
+    input.focus();
+    await userEvent.keyboard("ab");
+    const state = createState([c]);
+    input.state = state;
+    input.value = onChange.mock.lastCall![0].root;
+    expect(input.state).toBe(state);
+  });
+
+  test("setting the value to a root strand that wasn't reported replaces the contents, even if the input holds it", () => {
+    const { input } = mount();
+    const root = [a, b];
+    input.state = {
+      root,
+      selection: caretAt({ path: [], gap: 0 }),
+      history: { undo: [createState([a])], redo: [] },
+    };
+    input.value = root;
+    expect(input.state).toEqual({
+      root,
+      selection: caretAt({ path: [], gap: 2 }),
+      history: { undo: [], redo: [] },
+    });
+  });
+
+  test("setting another value replaces the contents, puts the caret at the end and clears the history, without onChange", async () => {
+    const onChange = vi.fn();
+    const { element, input } = mount({ onChange });
+    input.focus();
+    await userEvent.keyboard("a");
+    onChange.mockClear();
+    input.value = [b, a];
+    expect(input.state).toEqual({
+      root: [b, a],
+      selection: caretAt({ path: [], gap: 2 }),
+      history: { undo: [], redo: [] },
+    });
+    expect(element.querySelector("[data-root]")?.textContent).toBe("ba");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("setting the state replaces it, without onChange", () => {
+    const onChange = vi.fn();
+    const { element, input } = mount({ onChange });
+    const state = createState([a, b]);
+    input.state = state;
+    expect(input.state).toBe(state);
+    expect(input.value).toBe(state.root);
+    expect(drawn(element)).toBe(
+      '<span data-caret=""></span>' +
+        '<span class="math-char" data-bead="char">a</span>' +
+        '<span class="math-char" data-bead="char">b</span>',
+    );
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("with no value or state, the input starts empty", () => {
+    const { element, input } = mount();
+    expect(input.state).toEqual(createState([]));
+    expect(
+      element.querySelector("[data-root]")?.hasAttribute("data-empty"),
+    ).toBe(true);
+  });
+});
+
+describe("changing config and renderers", () => {
+  test("setting the config redraws and keeps the selection", async () => {
+    const { input } = mount({ value: [a, b] });
+    input.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    const selection = input.state.selection;
+    input.config = { ...config, options: { backspaceAndDelete: "delete" } };
+    expect(input.state.selection).toBe(selection);
+    await userEvent.keyboard("{Backspace}");
+    expect(input.value).toEqual([b]);
+  });
+
+  test("setting the renderers redraws and keeps the selection", () => {
+    const { element, input } = mount({ state: createState([a]) });
+    const selection = input.state.selection;
+    input.renderers = {
+      ...defaultRenderers,
+      char: defineRenderer(char, (bead) => h("b", bead.properties.value)),
+    };
+    expect(input.state.selection).toBe(selection);
+    expect(drawn(element)).toBe(
+      '<span data-caret=""></span><b data-bead="char">a</b>',
+    );
+  });
+});
+
+/**
+ * What has `data-in-range`, in document order: each bead as its type and
+ * text, each slot as its address.
+ */
+function marked(element: HTMLElement) {
+  return [...element.querySelectorAll("[data-in-range]")].map((covered) =>
+    covered.hasAttribute("data-slot")
+      ? `slot ${covered.getAttribute("data-slot")}`
+      : `${covered.getAttribute("data-bead")} ${covered.textContent}`,
+  );
+}
+
+const c = bead(char, { value: "c" });
+
+describe("range", () => {
+  test("Shift+Arrow marks exactly the beads of a strand range in the root strand", async () => {
+    const { element, input } = mount({ value: [a, b, c] });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+    expect(marked(element)).toEqual(["char b", "char c"]);
+  });
+
+  test("Shift+Arrow marks exactly the beads of a strand range in a nested strand", async () => {
+    const { element, input } = mount({
+      state: {
+        root: [a, bead(fraction, {}, { numerator: [a, b, c] })],
+        selection: caretAt({ path: [{ bead: 1, slot: "numerator" }], gap: 1 }),
+        history: { undo: [], redo: [] },
+      },
+    });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(marked(element)).toEqual(["char b"]);
+    // Out of the numerator, the range covers the fraction in the root strand.
+    await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
+    expect(marked(element)).toEqual(["fraction abc"]);
+  });
+
+  test("a selection across cells of a matrix marks exactly the cells of the slot range", async () => {
+    const matrixRenderer = defineRenderer(matrix, (bead) =>
+      h(
+        "span",
+        ...Array.from({ length: bead.slots.cells.rows }, (_, row) =>
+          h(
+            "span",
+            ...Array.from({ length: bead.slots.cells.cols }, (_, col) =>
+              slot({ array: "cells", row, col, slot: "entry" }),
+            ),
+          ),
+        ),
+      ),
+    );
+    const cell = (entry: typeof a) => ({ entry: [entry] });
+    const inCell = (row: number, col: number) => [
+      { bead: 0, array: "cells", row, col, slot: "entry" },
+    ];
+    const { element, input } = mount({
+      config: { ...config, beadTypes: [char, fraction, matrix] },
+      renderers: { ...defaultRenderers, matrix: matrixRenderer },
+      state: {
+        root: [
+          bead(
+            matrix,
+            {},
+            {
+              cells: [
+                [cell(a), cell(b), cell(c)],
+                [cell(a), cell(b), cell(c)],
+                [cell(a), cell(b), cell(c)],
+              ],
+            },
+          ),
+        ],
+        selection: caretAt({ path: inCell(0, 0), gap: 0 }),
+        history: { undo: [], redo: [] },
+      },
+    });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{ArrowRight}{/Shift}");
+    expect(marked(element)).toEqual([
+      "slot cells[0,0].entry",
+      "slot cells[0,1].entry",
+    ]);
+    // A block of cells, set from code.
+    input.state = {
+      ...input.state,
+      selection: {
+        anchor: { path: inCell(0, 1), gap: 0 },
+        head: { path: inCell(1, 2), gap: 1 },
+      },
+    };
+    expect(marked(element)).toEqual([
+      "slot cells[0,1].entry",
+      "slot cells[0,2].entry",
+      "slot cells[1,1].entry",
+      "slot cells[1,2].entry",
+    ]);
+  });
+
+  test("the base CSS gives the range a background, dimmed when the input doesn't have focus", async () => {
+    const { element, input } = mount({ value: [a, b] });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    const background = (bead: Element) =>
+      getComputedStyle(bead).backgroundColor;
+    const [unmarked, covered] = element.querySelectorAll("[data-bead]");
+    const focused = background(covered);
+    expect(focused).not.toBe(background(unmarked));
+    input.blur();
+    const dimmed = background(covered);
+    expect(dimmed).not.toBe(focused);
+    expect(dimmed).not.toBe(background(unmarked));
+  });
+
+  test("collapsing the selection removes every mark", async () => {
+    const { element, input } = mount({ value: [a, b, c] });
+    input.focus();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(marked(element)).toEqual([]);
+  });
+});
+
+describe("scrolling", () => {
+  /**
+   * Whether the caret is within the part of the element its contents show
+   * in, inside its borders and scrollbars.
+   */
+  function caretVisible(element: HTMLElement) {
+    const caret = element
+      .querySelector("[data-caret]")!
+      .getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const left = box.left + element.clientLeft;
+    const top = box.top + element.clientTop;
+    return (
+      caret.left >= left - 1 &&
+      caret.right <= left + element.clientWidth + 1 &&
+      caret.top >= top - 1 &&
+      caret.bottom <= top + element.clientHeight + 1
+    );
+  }
+
+  test("in an input narrower than its contents, the caret stays in view at either end", async () => {
+    const { element, input } = mount();
+    Object.assign(element.style, {
+      width: "4em",
+      overflowX: "auto",
+      whiteSpace: "nowrap",
+    });
+    input.focus();
+    await userEvent.keyboard("abcabcabcabcabcabcabc");
+    expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
+    const scrolled = element.scrollLeft;
+    expect(scrolled).toBeGreaterThan(0);
+    expect(caretVisible(element)).toBe(true);
+    await userEvent.keyboard("{Home}");
+    expect(element.scrollLeft).toBeLessThan(scrolled);
+    expect(caretVisible(element)).toBe(true);
+    await userEvent.keyboard("{End}");
+    expect(caretVisible(element)).toBe(true);
+  });
+
+  test("in an input shorter than its contents, the caret stays in view at either end", async () => {
+    // A fraction drawn as a stack, so that nested fractions are tall.
+    const stacked = defineRenderer(fraction, () =>
+      h(
+        "span",
+        { style: "display: inline-block; vertical-align: middle" },
+        slot("numerator", { style: "display: block" }),
+        slot("denominator", { style: "display: block" }),
+      ),
+    );
+    const { element, input } = mount({
+      renderers: { ...defaultRenderers, fraction: stacked },
+      value: [
+        bead(
+          fraction,
+          {},
+          {
+            numerator: [
+              bead(fraction, {}, { numerator: [a], denominator: [b] }),
+            ],
+            denominator: [c],
+          },
+        ),
+      ],
+    });
+    Object.assign(element.style, { height: "2.5em", overflowY: "auto" });
+    input.focus();
+    // Into the inner numerator, at the top.
+    await userEvent.keyboard("{Home}{ArrowRight}{ArrowRight}");
+    expect(element.scrollHeight).toBeGreaterThan(element.clientHeight);
+    expect(caretVisible(element)).toBe(true);
+    // Down to the outer denominator, at the bottom.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(caretStrand(element)?.textContent).toBe("c");
+    expect(caretVisible(element)).toBe(true);
+    const scrolled = element.scrollTop;
+    expect(scrolled).toBeGreaterThan(0);
+    // And back up to the top.
+    await userEvent.keyboard(
+      "{ArrowUp}{ArrowUp}{Home}{ArrowRight}{ArrowRight}",
+    );
+    expect(caretStrand(element)?.textContent).toBe("a");
+    expect(element.scrollTop).toBeLessThan(scrolled);
+    expect(caretVisible(element)).toBe(true);
+  });
+});
+
+describe("destroy", () => {
+  test("leaves the element with none of the input's children, attributes or listeners", () => {
+    const { element, input } = mount({ value: [a, bead(fraction)] });
+    input.destroy();
+    expect(element.childNodes).toHaveLength(0);
+    expect(element.attributes).toHaveLength(0);
+    const press = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+    });
+    element.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(false);
+  });
+});

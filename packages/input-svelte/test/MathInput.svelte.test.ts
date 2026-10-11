@@ -1,0 +1,379 @@
+import {
+  char,
+  defaultKeyHandlers,
+  defineInputConfig,
+  type InputConfig,
+  type InputState,
+  type Strand,
+} from "@math-libraries/input";
+import {
+  defaultRenderers,
+  defineRenderer,
+  h,
+  type BeadRenderers,
+  type Input,
+} from "@math-libraries/input/dom";
+import { chars } from "@math-libraries/input/fixtures";
+import { flushSync, mount, unmount } from "svelte";
+import { afterEach, describe, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+import MathInput from "../src/MathInput.svelte";
+
+const config: InputConfig = defineInputConfig({
+  beadTypes: [char],
+  keyHandlers: defaultKeyHandlers,
+  shorthands: [],
+});
+
+let cleanup: (() => void) | undefined;
+
+afterEach(() => {
+  cleanup?.();
+  cleanup = undefined;
+  document.body.replaceChildren();
+});
+
+/** Mounts `MathInput` with the given props, between two text fields. */
+function render(props: Record<string, unknown>) {
+  const before = document.createElement("input");
+  const target = document.createElement("div");
+  const after = document.createElement("input");
+  document.body.append(before, target, after);
+  const component = mount(MathInput, {
+    target,
+    props: props as never,
+  });
+  flushSync();
+  cleanup = () => unmount(component);
+  const element = target.querySelector<HTMLElement>("[data-math-input]")!;
+  return { before, after, element };
+}
+
+/**
+ * A value to bind a prop to. A getter and a setter for it in the props are
+ * what `bind:value={value.current}` compiles to.
+ */
+function bound<T>(initial: T): { current: T } {
+  let current = $state.raw(initial);
+  return {
+    get current() {
+      return current;
+    },
+    set current(next) {
+      current = next;
+    },
+  };
+}
+
+/** Like `bound`, but held in deep `$state`, which wraps it in a proxy. */
+function deeplyBound<T>(initial: T): { current: T } {
+  let current = $state(initial);
+  return {
+    get current() {
+      return current;
+    },
+    set current(next) {
+      current = next;
+    },
+  };
+}
+
+/** The characters of a strand of char beads, as text. */
+const text = (strand: Strand) =>
+  strand.map((bead) => bead.properties.value).join("");
+
+describe("bind:value", () => {
+  test("typing into the input updates the bound value", async () => {
+    const value = bound(chars("x"));
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab");
+
+    expect(text(value.current)).toBe("xab");
+  });
+
+  test("setting the bound value replaces the contents", async () => {
+    const value = bound(chars("x"));
+    const { before, element } = render({
+      config,
+      renderers: defaultRenderers,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+
+    value.current = chars("yz");
+    flushSync();
+
+    expect(element.querySelector("[data-root]")!.textContent).toBe("yz");
+    before.focus();
+    await userEvent.keyboard("{Tab}{ArrowLeft}w");
+    expect(text(value.current)).toBe("ywz");
+  });
+
+  test("the value the input reports, bound back to it, keeps the selection", async () => {
+    const value = bound(chars("x"));
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab{ArrowLeft}c");
+
+    expect(text(value.current)).toBe("xacb");
+  });
+
+  test("a value bound to deep state keeps the selection too", async () => {
+    // Deep `$state` wraps the reported root strand in a proxy.
+    const value = deeplyBound(chars("x"));
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab{ArrowLeft}c");
+
+    expect(text(value.current)).toBe("xacb");
+  });
+
+  test("a value that isn't bound keeps the selection", async () => {
+    const { before, element } = render({
+      config,
+      renderers: defaultRenderers,
+      value: chars("x"),
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab{ArrowLeft}c");
+
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xacb");
+  });
+
+  test("a value fed back from onchange keeps the selection", async () => {
+    const value = bound(chars("x"));
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      get value() {
+        return value.current;
+      },
+      onchange: (state: InputState) => (value.current = state.root),
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab{ArrowLeft}c");
+
+    expect(text(value.current)).toBe("xacb");
+  });
+});
+
+test("bind:input gives the core input", () => {
+  const input = bound<Input | undefined>(undefined);
+  const { before, element } = render({
+    config,
+    renderers: defaultRenderers,
+    value: chars("ab"),
+    get input() {
+      return input.current;
+    },
+    set input(next) {
+      input.current = next;
+    },
+  });
+
+  expect(input.current?.element).toBe(element);
+  expect(text(input.current!.value)).toBe("ab");
+  before.focus();
+  input.current!.focus();
+  expect(element.contains(document.activeElement)).toBe(true);
+});
+
+describe("element", () => {
+  test("the input is mounted in a span by default", () => {
+    const { element } = render({ config, renderers: defaultRenderers });
+
+    expect(element.tagName).toBe("SPAN");
+  });
+
+  test("element: 'div' mounts it in a div", () => {
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      element: "div",
+    });
+
+    expect(element.tagName).toBe("DIV");
+  });
+
+  test("changing the element mounts the input again, keeping its state", async () => {
+    const tag = bound<"span" | "div">("span");
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      value: chars("ab"),
+      get element() {
+        return tag.current;
+      },
+    });
+    before.focus();
+    await userEvent.keyboard("{Tab}{ArrowLeft}");
+
+    tag.current = "div";
+    flushSync();
+
+    const element = document.querySelector<HTMLElement>("[data-math-input]")!;
+    expect(element.tagName).toBe("DIV");
+    expect(document.querySelectorAll("[data-math-input]")).toHaveLength(1);
+    element.querySelector("textarea")!.focus();
+    await userEvent.keyboard("c");
+    expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
+  });
+});
+
+describe("attributes", () => {
+  test("other attributes go on the element", () => {
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      class: "answer",
+      style: "color: red",
+      id: "q1",
+      "data-question": "1",
+    });
+
+    expect(element.className).toBe("answer");
+    expect(element.style.color).toBe("red");
+    expect(element.id).toBe("q1");
+    expect(element.dataset.question).toBe("1");
+  });
+
+  test("aria-label becomes the input's label", async () => {
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      "aria-label": "Answer",
+    });
+
+    before.focus();
+    await userEvent.keyboard("{Tab}");
+
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Answer");
+  });
+
+  test("changing aria-label relabels the input", () => {
+    const label = bound("Answer");
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      get "aria-label"() {
+        return label.current;
+      },
+    });
+
+    label.current = "Final answer";
+    flushSync();
+
+    const textarea = element.querySelector("textarea")!;
+    expect(textarea.getAttribute("aria-label")).toBe("Final answer");
+    expect(element.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
+test("onchange is called with the state after each edit the user makes", async () => {
+  const changes: InputState[] = [];
+  const { before } = render({
+    config,
+    renderers: defaultRenderers,
+    value: chars("x"),
+    onchange: (state: InputState) => changes.push(state),
+  });
+
+  before.focus();
+  await userEvent.keyboard("{Tab}a{ArrowLeft}");
+
+  expect(changes.map((state) => text(state.root))).toEqual(["xa", "xa"]);
+  expect(changes[1]!.selection.head).toEqual({ path: [], gap: 1 });
+});
+
+describe("config and renderers", () => {
+  test("changing the config takes effect, keeping the selection", async () => {
+    const current = bound(config);
+    const input = bound<Input | undefined>(undefined);
+    const { before, element } = render({
+      get config() {
+        return current.current;
+      },
+      renderers: defaultRenderers,
+      value: chars("ab"),
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    before.focus();
+    await userEvent.keyboard("{Tab}{ArrowLeft}");
+
+    const next = defineInputConfig({
+      beadTypes: [char],
+      keyHandlers: defaultKeyHandlers,
+      shorthands: [],
+      options: { backspaceAndDelete: "delete" },
+    });
+    current.current = next;
+    flushSync();
+    await userEvent.keyboard("c");
+
+    expect(input.current!.config).toBe(next);
+    expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
+  });
+
+  test("changing the renderers redraws the input", () => {
+    const current = bound<BeadRenderers>(defaultRenderers);
+    const { element } = render({
+      config,
+      get renderers() {
+        return current.current;
+      },
+      value: chars("a"),
+    });
+
+    current.current = {
+      ...defaultRenderers,
+      char: defineRenderer(char, (bead) =>
+        h("b", { class: "my-char" }, bead.properties.value),
+      ),
+    };
+    flushSync();
+
+    expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+});

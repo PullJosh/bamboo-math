@@ -10,6 +10,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./dom": {
+      "types": "./dist/dom/index.d.ts",
+      "default": "./dist/dom/index.js"
+    },
+    "./dom/base.css": "./dist/dom/base.css",
+    "./dom/renderers.css": "./dist/dom/renderers.css",
     "./fixtures": {
       "types": "./dist/fixtures/index.d.ts",
       "default": "./dist/fixtures/index.js"
@@ -19,13 +25,16 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json --watch",
+    "build": "tsc -p tsconfig.build.json && pnpm copy-css",
+    "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
+    "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist",
-    "test": "vitest run --dir src"
+    "test": "vitest run"
   },
   "devDependencies": {
+    "@vitest/browser-playwright": "5.0.3",
+    "playwright": "1.64.0",
     "typescript": "^6.0.3",
     "vitest": "^5.0.3",
     "zod": "^4.6.5"

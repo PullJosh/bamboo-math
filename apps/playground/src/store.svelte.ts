@@ -1,5 +1,5 @@
 import type { InputOptions, KeyPress } from "@math-libraries/input";
-import { formatContents, formatStep } from "./render.js";
+import { formatContents, formatStep } from "./format.js";
 import type { ReviewScenario as Scenario } from "./scenarios.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
@@ -17,19 +17,6 @@ export type Status = Mark | "unreviewed";
 
 export interface Saved {
   scenarioId: string | null;
-  example: number;
-  /** The editing options free play uses. */
-  playOptions: Record<SwitchedOption, boolean> & {
-    backspaceAndDelete: BackspaceMode;
-  };
-  debug: {
-    beads: boolean;
-    slots: boolean;
-    absent: boolean;
-    labels: boolean;
-    anchor: boolean;
-    readout: boolean;
-  };
   /** Which scenarios the list shows. No statuses means every status. */
   filter: { statuses: Status[]; comments: boolean };
   marks: Record<string, Mark>;
@@ -41,20 +28,6 @@ const KEY = "caret-playground:v1";
 
 const defaults: Saved = {
   scenarioId: null,
-  example: 0,
-  playOptions: {
-    leftRightThroughColumns: false,
-    upDownToEdges: false,
-    backspaceAndDelete: "move",
-  },
-  debug: {
-    beads: true,
-    slots: true,
-    absent: true,
-    labels: true,
-    anchor: true,
-    readout: true,
-  },
   filter: { statuses: [], comments: false },
   marks: {},
   comments: {},
@@ -65,13 +38,16 @@ function load(): Saved {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Saved>;
-      // Which tab is open now lives in the URL; older saves stored it here.
-      delete (parsed as Record<string, unknown>).mode;
+      // Older saves stored which tab was open, which now lives in the URL;
+      // the Examples tab's example and editing options, which it now keeps
+      // itself (see examples-store.ts); and the debug overlays the playground
+      // no longer has.
+      for (const key of ["mode", "example", "playOptions", "debug"]) {
+        delete (parsed as Record<string, unknown>)[key];
+      }
       return {
         ...defaults,
         ...parsed,
-        debug: { ...defaults.debug, ...parsed.debug },
-        playOptions: { ...defaults.playOptions, ...parsed.playOptions },
         filter: { ...defaults.filter, ...parsed.filter },
       };
     }

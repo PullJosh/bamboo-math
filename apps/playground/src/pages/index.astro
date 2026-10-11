@@ -1,0 +1,19 @@
+---
+// The playground used to be one page with hash routes such as
+// `#/structs/examples/sets`. This sends those links, and the bare root, to
+// the page they now name.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>playground</title>
+    <script>
+      import { pageOfHash } from "../packages.js";
+
+      location.replace(pageOfHash(location.hash));
+    </script>
+  </head>
+  <body></body>
+</html>

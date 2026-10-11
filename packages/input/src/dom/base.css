@@ -1,0 +1,75 @@
+/*
+ * The base styles for inputs from `@math-libraries/input/dom`: the caret,
+ * placeholders for empty slots, the range, and the focus ring. Everything is
+ * scoped to `[data-math-input]`, and only the input's own data attributes are
+ * used.
+ */
+
+[data-math-input] {
+  position: relative;
+  display: inline-block;
+  padding: 0.125em 0.25em;
+  border-radius: 0.25em;
+  outline: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  cursor: text;
+}
+
+div[data-math-input] {
+  display: block;
+}
+
+[data-math-input]:focus-within {
+  outline: 2px solid Highlight;
+  outline: 2px solid -webkit-focus-ring-color;
+}
+
+/* The caret, a thin line at the head, blinking while the input has focus. */
+[data-math-input] [data-caret] {
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  margin-right: -1px;
+  border-left: 1px solid currentColor;
+  vertical-align: text-bottom;
+  visibility: hidden;
+}
+
+[data-math-input]:focus-within [data-caret] {
+  visibility: visible;
+  animation: math-input-blink 1s step-end infinite;
+}
+
+@keyframes math-input-blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+/*
+ * Each bead a strand range covers, and each slot a slot range covers, gets a
+ * background, dimmed while the input doesn't have focus.
+ */
+[data-math-input] [data-in-range] {
+  background-color: color-mix(in srgb, Highlight 40%, transparent);
+}
+
+[data-math-input]:not(:focus-within) [data-in-range] {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* An empty slot shows a box where the user can type. */
+[data-math-input] [data-slot][data-empty] {
+  display: inline-block;
+  min-width: 0.6em;
+  min-height: 1em;
+  vertical-align: text-bottom;
+  outline: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+  outline-offset: -1px;
+}
+
+/* The root strand, when empty, keeps a line's height. */
+[data-math-input] [data-root][data-empty] {
+  display: inline-block;
+  min-width: 1px;
+  min-height: 1.2em;
+}
