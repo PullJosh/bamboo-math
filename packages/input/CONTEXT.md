@@ -35,7 +35,7 @@ A named, repeating group of slots within a bead, such as the cells of a matrix o
 _Avoid_: Slot list, repeated slot
 
 **Layout**:
-The logical arrangement of a bead type's slots and slot arrays into rows, columns, and grids. Editing behavior such as keyboard navigation is derived from it; it does not describe how the bead is drawn.
+The logical arrangement of a bead type's slots and slot arrays into rows, columns, and grids, and the order they are read in. Editing behavior such as keyboard navigation is derived from it; it does not describe how the bead is drawn.
 _Avoid_: Template, structure
 
 **Bead renderer**:
@@ -63,7 +63,7 @@ A way of editing an input's contents. Caret editing works like editing text with
 _Avoid_: Interaction mode
 
 **Editing option**:
-A choice the input author makes about how editing behaves, such as whether Left and Right move through columns. It applies to every bead type in the input.
+A choice the input author makes about how editing behaves, such as whether Left and Right follow the layout or reading order. It applies to every bead type in the input.
 _Avoid_: Setting, config, preference
 
 **Position**:
@@ -101,7 +101,8 @@ What the user sees at the head of a selection. A selection whose anchor and head
 _Avoid_: Cursor, insertion point
 
 **Reading order**:
-The order of positions in an input: by bead, then by the order a bead's slots appear in its layout, then by gap.
+The order of positions in an input when its math is written out on one line, the way it is spoken or typed: by bead, then by the order a bead's slots are read, then by gap. A bead's slots aren't always read in the order they're arranged: an integral's lower limit is read before the upper limit above it.
+_Avoid_: Layout order, visual order
 
 **Key press**:
 One press of a key on a keyboard, physical or on-screen, with the modifiers held. A copy, cut or paste is the key press of Mod+C, Mod+X or Mod+V, and it comes with the clipboard.

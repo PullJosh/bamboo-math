@@ -13,6 +13,6 @@ ADR 0005 keeps the head out of beads off the anchor's path, but that alone still
 
 ## Consequences
 
-- `leftRightThroughColumns` doesn't apply while the head is in a slot other than the anchor's. Moving through columns would make a grid's rectangle jump to full width at the end of a row, and Shift+Up and Shift+Down already move vertically.
+- `leftRightThroughColumns` doesn't apply while the head is in a slot other than the anchor's. (ADR 0014 replaced it with `arrowMovementStyle: "reading-order"`, which keeps the same exception.) Moving through columns would make a grid's rectangle jump to full width at the end of a row, and Shift+Up and Shift+Down already move vertically.
 - Shift moves and plain moves can leave the head in different slots, not just different gaps.
 - Shift+Left and Shift+Right put the caret at the far edge of a slot other than the anchor's: the end going right, the start going left. Its gap there doesn't change the range, and at the near edge the caret looked as if it trailed one slot behind. In the anchor's own slot the gap does change the range, so the near edge stays.
