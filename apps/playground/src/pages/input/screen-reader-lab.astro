@@ -1,0 +1,277 @@
+---
+// A rough lab for trying the input with real screen readers: it sends stand-in
+// announcements by a switchable method and logs each one, with a plain
+// textarea beside the input to compare against native behavior.
+import Layout from "../../layouts/Layout.astro";
+import { methods } from "../../lab/announcer.js";
+import "@math-libraries/input/dom/base.css";
+import "@math-libraries/input/dom/renderers.css";
+---
+
+<Layout packageId="input" tabId="screen-reader-lab">
+  <main class="lab">
+    <section class="controls">
+      <fieldset>
+        <legend>How announcements are sent</legend>
+        {methods.map((method) => (
+          <label>
+            <input type="radio" name="method" value={method.id} />
+            {method.label}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        <input type="checkbox" id="stand-ins" checked />
+        Announce edits in the input (rough stand-ins)
+      </label>
+    </section>
+
+    <section class="fields">
+      <div id="lab-input"></div>
+      <label class="compare">
+        Plain textarea, for comparison
+        <textarea rows="2"></textarea>
+      </label>
+      <div class="manual">
+        <label>
+          Announcement text
+          <input id="manual-text" value="fraction, in denominator" />
+        </label>
+        <button id="manual-send" type="button">
+          Send in 2 seconds
+        </button>
+      </div>
+    </section>
+
+    <section class="log-panel">
+      <div class="log-head">
+        <h2>Announcement log</h2>
+        <button id="clear-log" type="button">
+          Clear log
+        </button>
+      </div>
+      <!-- Hidden from screen readers, so reading it never mixes with what's
+      being tested. -->
+      <ol id="log" aria-hidden="true"></ol>
+    </section>
+
+    <div id="live-regions"></div>
+  </main>
+</Layout>
+
+<style>
+  .lab {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  #lab-input {
+    padding: 8px;
+    font-size: 1.5rem;
+    font-family: "CMU Serif", serif;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .compare,
+  .manual label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .manual {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .log-panel {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  #log {
+    flex: 1;
+    overflow: auto;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: ui-monospace, monospace;
+  }
+  #log :global(li) {
+    padding: 4px 0;
+    border-top: 1px solid var(--line);
+  }
+  #log :global(.meta) {
+    color: var(--muted);
+  }
+  #log :global(.failed) {
+    color: var(--bad);
+  }
+  :global(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (max-width: 700px) {
+    .lab {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .log-panel {
+      grid-column: 1;
+      grid-row: auto;
+      min-height: 300px;
+    }
+  }
+</style>
+
+<script>
+  import { createInput } from "@math-libraries/input/dom";
+  import type { InputState } from "@math-libraries/input";
+  import {
+    createAnnouncer,
+    methods,
+    type Method,
+    type Sent,
+  } from "../../lab/announcer.js";
+  import { standInAnnouncement } from "../../lab/stand-in-announcements.js";
+
+  const methodKey = "screen-reader-lab:method";
+  const load = (): Method => {
+    try {
+      const saved = localStorage.getItem(methodKey);
+      if (methods.some((m) => m.id === saved)) return saved as Method;
+    } catch {}
+    return "live-assertive";
+  };
+  let method = load();
+  for (const radio of document.querySelectorAll<HTMLInputElement>(
+    'input[name="method"]',
+  )) {
+    radio.checked = radio.value === method;
+    radio.addEventListener("change", () => {
+      method = radio.value as Method;
+      try {
+        localStorage.setItem(methodKey, method);
+      } catch {}
+    });
+  }
+
+  const log = document.querySelector<HTMLOListElement>("#log")!;
+  const logSent = (sent: Sent) => {
+    const item = document.createElement("li");
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = `${sent.time.toLocaleTimeString()} · ${sent.method}`;
+    const text = document.createElement("div");
+    text.textContent = sent.text;
+    item.append(meta, text);
+    if (sent.failed) {
+      const failed = document.createElement("div");
+      failed.className = "failed";
+      failed.textContent = `Not sent: ${sent.failed}`;
+      item.append(failed);
+    }
+    log.prepend(item);
+  };
+  document.querySelector("#clear-log")!.addEventListener("click", () => {
+    log.replaceChildren();
+  });
+
+  const input = createInput("#lab-input", {
+    label: "Lab input",
+    onChange: (after) => announceEdit(after),
+  });
+  const textarea = input.element.querySelector("textarea")!;
+  const announcer = createAnnouncer(
+    document.querySelector<HTMLElement>("#live-regions")!,
+    () => textarea,
+    logSent,
+  );
+
+  // The key press behind the edit `onChange` reports, recorded before the
+  // input handles it, with the state from before it.
+  let pressed:
+    | { key: string; shift: boolean; ctrlOrMeta: boolean; before: InputState }
+    | undefined;
+  input.element.addEventListener(
+    "keydown",
+    (event) => {
+      pressed = {
+        key: event.key,
+        shift: event.shiftKey,
+        ctrlOrMeta: event.ctrlKey || event.metaKey,
+        before: input.state,
+      };
+    },
+    { capture: true },
+  );
+  for (const type of ["copy", "cut", "paste"]) {
+    input.element.addEventListener(
+      type,
+      () => {
+        pressed = {
+          key: type,
+          shift: false,
+          ctrlOrMeta: false,
+          before: input.state,
+        };
+      },
+      { capture: true },
+    );
+  }
+
+  const standIns = document.querySelector<HTMLInputElement>("#stand-ins")!;
+  function announceEdit(after: InputState) {
+    if (!pressed || !standIns.checked) return;
+    const { before, ...press } = pressed;
+    pressed = undefined;
+    announcer.announce(standInAnnouncement(before, after, press), method);
+  }
+
+  const manualText = document.querySelector<HTMLInputElement>("#manual-text")!;
+  document.querySelector("#manual-send")!.addEventListener("click", () => {
+    const text = manualText.value;
+    setTimeout(() => announcer.announce(text, method), 2000);
+  });
+</script>

@@ -23,6 +23,7 @@ export const packages: Package[] = [
       { id: "examples", label: "Examples", flush: true },
       { id: "review", label: "Review scenarios", flush: false },
       { id: "minimal", label: "Minimal", flush: true },
+      { id: "screen-reader-lab", label: "Screen reader lab", flush: false },
     ],
   },
   {
