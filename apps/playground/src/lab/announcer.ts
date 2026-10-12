@@ -7,6 +7,15 @@ export const methods = [
   { id: "live-polite", label: "Live region (polite)" },
   { id: "notify-high", label: 'ariaNotify (priority "high")' },
   { id: "notify-normal", label: 'ariaNotify (priority "normal")' },
+  // PROTOTYPE (ticket #73): the methods below are being compared there.
+  {
+    id: "live-suffix",
+    label: "Live region (assertive), repeats made different",
+  },
+  {
+    id: "platform",
+    label: "By platform: ariaNotify, or a live region in Safari",
+  },
   { id: "none", label: "None (silent)" },
 ] as const;
 
@@ -54,9 +63,26 @@ export function createAnnouncer(
 
   let pending: ReturnType<typeof setTimeout> | undefined;
 
-  const send = (text: string, method: Method) => {
-    const sent: Sent = { time: new Date(), method, text };
-    if (method === "live-assertive" || method === "live-polite") {
+  let suffix = false;
+  const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(
+    navigator.userAgent,
+  );
+
+  const send = (text: string, chosen: Method) => {
+    const sent: Sent = { time: new Date(), method: chosen, text };
+    let method = chosen;
+    if (method === "platform") {
+      const canNotify =
+        typeof (notifyOn() as Notifiable).ariaNotify === "function";
+      method = canNotify && !isSafari ? "notify-high" : "live-assertive";
+      sent.text = `${text}  [${method}]`;
+    }
+    if (method === "live-suffix") {
+      // A no-break space on every other message, so a repeat still differs.
+      suffix = !suffix;
+      const region = regions.assertive[0]!;
+      region.textContent = suffix ? `${text} ` : text;
+    } else if (method === "live-assertive" || method === "live-polite") {
       const politeness = method === "live-assertive" ? "assertive" : "polite";
       const pair = regions[politeness];
       turn[politeness] = 1 - turn[politeness];
