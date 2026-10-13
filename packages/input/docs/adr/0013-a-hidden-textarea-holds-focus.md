@@ -9,6 +9,6 @@ We chose this over making the drawn element focusable with `tabindex="0"` becaus
 
 ## Consequences
 
-- The input keeps a selected placeholder text in the textarea, so that Safari enables copy and cut.
+- The input keeps a placeholder text in the textarea. It was first kept selected so that Safari would enable copy and cut, but Safari turned out to enable them without a selection. What the placeholder is, and the fact that it isn't selected, are set by ADR 0015, because screen readers read it.
 - For now, key presses are read from `keydown` alone. Reading text from `input` and composition events, which phones and IMEs need, has a place to go but isn't done yet.
 - Accessibility attributes such as the label go on the textarea, not on the element the input is mounted in.
