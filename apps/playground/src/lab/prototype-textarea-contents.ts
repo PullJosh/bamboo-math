@@ -14,6 +14,10 @@ export const holdsChoices = [
   { id: "underscore", label: "Selected “_” (today)" },
   { id: "space", label: "Selected space" },
   { id: "nbsp", label: "Selected no-break space" },
+  { id: "zwsp", label: "Selected zero-width space (U+200B)" },
+  { id: "wj", label: "Selected word joiner (U+2060)" },
+  { id: "shy", label: "Selected soft hyphen (U+00AD)" },
+  { id: "newline", label: "Selected newline" },
   { id: "empty", label: "Nothing (breaks copy in Safari)" },
   { id: "linear-all", label: "The whole math as one line, caret synced" },
   {
@@ -58,6 +62,14 @@ export function heldFor(
       return selected(" ");
     case "nbsp":
       return selected(" ");
+    case "zwsp":
+      return selected("​");
+    case "wj":
+      return selected("⁠");
+    case "shy":
+      return selected("­");
+    case "newline":
+      return selected("\n");
     case "empty":
       return { value: "", start: 0, end: 0 };
     case "announcement":
