@@ -4,6 +4,11 @@
 // textarea beside the input to compare against native behavior.
 import Layout from "../../layouts/Layout.astro";
 import { methods } from "../../lab/announcer.js";
+import {
+  delayChoices,
+  echoChoices,
+  holdsChoices,
+} from "../../lab/prototype-textarea-contents.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
 ---
@@ -15,8 +20,37 @@ import "@math-libraries/input/dom/renderers.css";
         <legend>How announcements are sent</legend>
         {methods.map((method) => (
           <label>
-            <input type="radio" name="method" value={method.id} />
+            <input type="radio" name="via" value={method.id} />
             {method.label}
+          </label>
+        ))}
+      </fieldset>
+      <!-- PROTOTYPE (ticket #73): the two switches below, and keeping all
+      three in the URL, compare what the hidden textarea holds. -->
+      <fieldset>
+        <legend>What the hidden textarea holds</legend>
+        {holdsChoices.map((choice) => (
+          <label>
+            <input type="radio" name="holds" value={choice.id} />
+            {choice.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Announce typed characters</legend>
+        {echoChoices.map((choice) => (
+          <label>
+            <input type="radio" name="echo" value={choice.id} />
+            {choice.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Delay announcements</legend>
+        {delayChoices.map((choice) => (
+          <label>
+            <input type="radio" name="delay" value={choice.id} />
+            {choice.label}
           </label>
         ))}
       </fieldset>
@@ -24,6 +58,9 @@ import "@math-libraries/input/dom/renderers.css";
         <input type="checkbox" id="stand-ins" checked />
         Announce edits in the input (rough stand-ins)
       </label>
+      <p class="held" aria-hidden="true">
+        Textarea now: <code id="held"></code>
+      </p>
     </section>
 
     <section class="fields">
@@ -127,6 +164,15 @@ import "@math-libraries/input/dom/renderers.css";
     margin: 0;
     font-size: 1rem;
   }
+  .held {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+  }
+  .held code {
+    white-space: pre-wrap;
+    color: var(--text, inherit);
+  }
   #log {
     flex: 1;
     overflow: auto;
@@ -175,27 +221,55 @@ import "@math-libraries/input/dom/renderers.css";
     type Sent,
   } from "../../lab/announcer.js";
   import { standInAnnouncement } from "../../lab/stand-in-announcements.js";
+  import {
+    delayChoices,
+    echoChoices,
+    heldFor,
+    holdsChoices,
+    type Delay,
+    type Echo,
+    type Holds,
+  } from "../../lab/prototype-textarea-contents.js";
 
-  const methodKey = "screen-reader-lab:method";
-  const load = (): Method => {
-    try {
-      const saved = localStorage.getItem(methodKey);
-      if (methods.some((m) => m.id === saved)) return saved as Method;
-    } catch {}
-    return "live-assertive";
+  // PROTOTYPE (ticket #73): every switch is kept in the URL, so a
+  // combination can be shared and survives a reload.
+  const params = new URLSearchParams(location.search);
+  const choose = <T extends string>(
+    name: string,
+    ids: readonly { id: T }[],
+    fallback: T,
+    onChange: (next: T) => void,
+  ): T => {
+    const given = params.get(name);
+    const current = ids.some((c) => c.id === given) ? (given as T) : fallback;
+    for (const radio of document.querySelectorAll<HTMLInputElement>(
+      `input[name="${name}"]`,
+    )) {
+      radio.checked = radio.value === current;
+      radio.addEventListener("change", () => {
+        params.set(name, radio.value);
+        history.replaceState(null, "", `?${params}`);
+        onChange(radio.value as T);
+      });
+    }
+    return current;
   };
-  let method = load();
-  for (const radio of document.querySelectorAll<HTMLInputElement>(
-    'input[name="method"]',
-  )) {
-    radio.checked = radio.value === method;
-    radio.addEventListener("change", () => {
-      method = radio.value as Method;
-      try {
-        localStorage.setItem(methodKey, method);
-      } catch {}
-    });
-  }
+  let method = choose<Method>("via", methods, "live-assertive", (next) => {
+    method = next;
+  });
+  let holds = choose<Holds>("holds", holdsChoices, "underscore", (next) => {
+    holds = next;
+    resync();
+  });
+  let echo = choose<Echo>("echo", echoChoices, "always", (next) => {
+    echo = next;
+  });
+  let delay = choose<Delay>("delay", delayChoices, "0", (next) => {
+    delay = next;
+  });
+  const isWindows = /windows/i.test(navigator.userAgent);
+  let latestAnnouncement = " ";
+  const heldReadout = document.querySelector<HTMLElement>("#held")!;
 
   const log = document.querySelector<HTMLOListElement>("#log")!;
   const logSent = (sent: Sent) => {
@@ -221,7 +295,20 @@ import "@math-libraries/input/dom/renderers.css";
   const input = createInput("#lab-input", {
     label: "Lab input",
     onChange: (after) => announceEdit(after),
+    prototypeTextarea: (state) => {
+      const held = heldFor(holds, state, latestAnnouncement);
+      const { value, start, end } = held;
+      heldReadout.textContent =
+        start === end
+          ? `${value.slice(0, start)}|${value.slice(start)}`
+          : `${value.slice(0, start)}[${value.slice(start, end)}]${value.slice(end)}`;
+      return held;
+    },
   });
+  /** Puts what the textarea should hold into it now. */
+  function resync() {
+    input.state = input.state;
+  }
   const textarea = input.element.querySelector("textarea")!;
   const announcer = createAnnouncer(
     document.querySelector<HTMLElement>("#live-regions")!,
@@ -266,8 +353,24 @@ import "@math-libraries/input/dom/renderers.css";
     if (!pressed || !standIns.checked) return;
     const { before, ...press } = pressed;
     pressed = undefined;
-    announcer.announce(standInAnnouncement(before, after, press), method);
+    const typed =
+      press.key.length === 1 &&
+      !press.ctrlOrMeta &&
+      before.root !== after.root &&
+      after.selection.head.path.length === before.selection.head.path.length;
+    if (typed && (echo === "never" || (echo === "not-windows" && isWindows))) {
+      return;
+    }
+    const text = standInAnnouncement(before, after, press);
+    if (holds === "announcement") {
+      latestAnnouncement = text;
+      resync();
+    }
+    // Only the latest of the presses inside the delay is announced.
+    clearTimeout(delayed);
+    delayed = setTimeout(() => announcer.announce(text, method), Number(delay));
   }
+  let delayed: ReturnType<typeof setTimeout> | undefined;
 
   const manualText = document.querySelector<HTMLInputElement>("#manual-text")!;
   document.querySelector("#manual-send")!.addEventListener("click", () => {

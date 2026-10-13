@@ -49,6 +49,15 @@ export interface CreateInputOptions {
   onChange?: (state: InputState) => void;
   /** The input's accessible label. */
   label?: string;
+  /**
+   * PROTOTYPE (ticket #73, never merged): what the hidden textarea holds for
+   * a state, and what's selected in it. Called after every draw and whenever
+   * the browser changes the textarea. Returning `undefined` keeps the
+   * selected placeholder.
+   */
+  prototypeTextarea?: (
+    state: InputState,
+  ) => { value: string; start: number; end: number } | undefined;
 }
 
 /** An input mounted in an element (see `createInput`). */
@@ -156,6 +165,7 @@ export function createInput(
     placeCaret(root, caret, state.selection.head);
     inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
     for (const covered of inRange) mark(covered, "data-in-range", true);
+    if (options.prototypeTextarea) selectPlaceholder();
   };
 
   /** Replaces the state from code, without `onChange`. */
@@ -219,12 +229,17 @@ export function createInput(
   // Keep a selected placeholder in the textarea, so that Safari enables copy
   // and cut (ADR 0013), and clear whatever the browser types into it.
   const selectPlaceholder = () => {
-    if (textarea.value !== placeholder) textarea.value = placeholder;
+    const held = options.prototypeTextarea?.(state) ?? {
+      value: placeholder,
+      start: 0,
+      end: placeholder.length,
+    };
+    if (textarea.value !== held.value) textarea.value = held.value;
     if (
-      textarea.selectionStart !== 0 ||
-      textarea.selectionEnd !== placeholder.length
+      textarea.selectionStart !== held.start ||
+      textarea.selectionEnd !== held.end
     ) {
-      textarea.setSelectionRange(0, placeholder.length);
+      textarea.setSelectionRange(held.start, held.end);
     }
   };
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
