@@ -7,7 +7,6 @@ export const methods = [
   { id: "live-polite", label: "Live region (polite)" },
   { id: "notify-high", label: 'ariaNotify (priority "high")' },
   { id: "notify-normal", label: 'ariaNotify (priority "normal")' },
-  // PROTOTYPE (ticket #73): the methods below are being compared there.
   {
     id: "live-suffix",
     label: "Live region (assertive), repeats made different",

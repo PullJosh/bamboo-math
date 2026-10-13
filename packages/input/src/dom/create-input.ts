@@ -50,12 +50,13 @@ export interface CreateInputOptions {
   /** The input's accessible label. */
   label?: string;
   /**
-   * PROTOTYPE (ticket #73, never merged): what the hidden textarea holds for
-   * a state, and what's selected in it. Called after every draw and whenever
-   * the browser changes the textarea. Returning `undefined` keeps the
-   * selected placeholder.
+   * Unstable, for the playground's screen reader lab only: may change or go
+   * away without notice. What the hidden textarea holds for a state, and
+   * what's selected in it, overriding the placeholder (ADR 0015). Called
+   * after every draw and whenever the browser changes the textarea.
+   * Returning `undefined` keeps the placeholder.
    */
-  prototypeTextarea?: (
+  unstable_textareaContents?: (
     state: InputState,
   ) => { value: string; start: number; end: number } | undefined;
 }
@@ -165,7 +166,7 @@ export function createInput(
     placeCaret(root, caret, state.selection.head);
     inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
     for (const covered of inRange) mark(covered, "data-in-range", true);
-    if (options.prototypeTextarea) selectPlaceholder();
+    if (options.unstable_textareaContents) selectPlaceholder();
   };
 
   /** Replaces the state from code, without `onChange`. */
@@ -229,7 +230,7 @@ export function createInput(
   // Keep a selected placeholder in the textarea, so that Safari enables copy
   // and cut (ADR 0013), and clear whatever the browser types into it.
   const selectPlaceholder = () => {
-    const held = options.prototypeTextarea?.(state) ?? {
+    const held = options.unstable_textareaContents?.(state) ?? {
       value: placeholder,
       start: 0,
       end: placeholder.length,

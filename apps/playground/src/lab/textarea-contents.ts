@@ -1,6 +1,6 @@
-// PROTOTYPE (ticket #73, never merged): the choices for what the input's
-// hidden textarea holds, so the screen reader lab can compare them by ear.
-// Each choice gives the textarea's value and selection for a state.
+// The choices for what the input's hidden textarea holds, so the screen reader
+// lab can compare them by ear (see ADR 0015 in the input package for the one
+// chosen). Each choice gives the textarea's value and selection for a state.
 
 import {
   strandAt,
