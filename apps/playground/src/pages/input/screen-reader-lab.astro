@@ -5,6 +5,7 @@
 import Layout from "../../layouts/Layout.astro";
 import { methods } from "../../lab/announcer.js";
 import {
+  delayChoices,
   echoChoices,
   holdsChoices,
 } from "../../lab/prototype-textarea-contents.js";
@@ -19,7 +20,7 @@ import "@math-libraries/input/dom/renderers.css";
         <legend>How announcements are sent</legend>
         {methods.map((method) => (
           <label>
-            <input type="radio" name="method" value={method.id} />
+            <input type="radio" name="via" value={method.id} />
             {method.label}
           </label>
         ))}
@@ -40,6 +41,15 @@ import "@math-libraries/input/dom/renderers.css";
         {echoChoices.map((choice) => (
           <label>
             <input type="radio" name="echo" value={choice.id} />
+            {choice.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Delay announcements</legend>
+        {delayChoices.map((choice) => (
+          <label>
+            <input type="radio" name="delay" value={choice.id} />
             {choice.label}
           </label>
         ))}
@@ -212,9 +222,11 @@ import "@math-libraries/input/dom/renderers.css";
   } from "../../lab/announcer.js";
   import { standInAnnouncement } from "../../lab/stand-in-announcements.js";
   import {
+    delayChoices,
     echoChoices,
     heldFor,
     holdsChoices,
+    type Delay,
     type Echo,
     type Holds,
   } from "../../lab/prototype-textarea-contents.js";
@@ -251,6 +263,9 @@ import "@math-libraries/input/dom/renderers.css";
   });
   let echo = choose<Echo>("echo", echoChoices, "always", (next) => {
     echo = next;
+  });
+  let delay = choose<Delay>("delay", delayChoices, "0", (next) => {
+    delay = next;
   });
   const isWindows = /windows/i.test(navigator.userAgent);
   let latestAnnouncement = " ";
@@ -351,8 +366,11 @@ import "@math-libraries/input/dom/renderers.css";
       latestAnnouncement = text;
       resync();
     }
-    announcer.announce(text, method);
+    // Only the latest of the presses inside the delay is announced.
+    clearTimeout(delayed);
+    delayed = setTimeout(() => announcer.announce(text, method), Number(delay));
   }
+  let delayed: ReturnType<typeof setTimeout> | undefined;
 
   const manualText = document.querySelector<HTMLInputElement>("#manual-text")!;
   document.querySelector("#manual-send")!.addEventListener("click", () => {

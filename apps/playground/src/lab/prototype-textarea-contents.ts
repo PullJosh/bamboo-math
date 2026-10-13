@@ -18,6 +18,8 @@ export const holdsChoices = [
   { id: "wj", label: "Selected word joiner (U+2060)" },
   { id: "shy", label: "Selected soft hyphen (U+00AD)" },
   { id: "newline", label: "Selected newline" },
+  { id: "zwsp-caret", label: "Zero-width space, caret after it, unselected" },
+  { id: "shy-caret", label: "Soft hyphen, caret after it, unselected" },
   { id: "empty", label: "Nothing (breaks copy in Safari)" },
   { id: "linear-all", label: "The whole math as one line, caret synced" },
   {
@@ -36,6 +38,15 @@ export const echoChoices = [
 ] as const;
 
 export type Echo = (typeof echoChoices)[number]["id"];
+
+export const delayChoices = [
+  { id: "0", label: "None" },
+  { id: "75", label: "75 ms" },
+  { id: "150", label: "150 ms" },
+  { id: "250", label: "250 ms" },
+] as const;
+
+export type Delay = (typeof delayChoices)[number]["id"];
 
 export interface Held {
   value: string;
@@ -70,6 +81,10 @@ export function heldFor(
       return selected("­");
     case "newline":
       return selected("\n");
+    case "zwsp-caret":
+      return { value: "​", start: 1, end: 1 };
+    case "shy-caret":
+      return { value: "­", start: 1, end: 1 };
     case "empty":
       return { value: "", start: 0, end: 0 };
     case "announcement":
