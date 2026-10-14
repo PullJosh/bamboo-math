@@ -127,5 +127,9 @@ _Avoid_: History entry, checkpoint
 ### Screen readers
 
 **Announcement**:
-What the input tells the user's screen reader to say, such as "fraction, in denominator" after the user types a slash.
+What the input tells the user's screen reader to say, such as "fraction, denominator, blank" after the user types a slash.
 _Avoid_: Readout, notification, alert
+
+**Verbosity**:
+How much an announcement, or a reading of the whole input, says: verbose, brief or superbrief, following MathSpeak's levels.
+_Avoid_: Detail level, speech level
