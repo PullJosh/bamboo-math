@@ -130,6 +130,14 @@ _Avoid_: History entry, checkpoint
 What the input tells the user's screen reader to say, such as "fraction, denominator, blank" after the user types a slash.
 _Avoid_: Readout, notification, alert
 
+**Bead reader**:
+The definition of how the beads of one bead type are read, in speech and in braille, given only the bead and where it sits: its spoken names and its slots' names, and the words or braille cells around its slots. It reads one bead on its own; runs of beads are left to run readers.
+_Avoid_: Speaker, describer, speech rule
+
+**Run reader**:
+A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents.
+_Avoid_: Run rule, heuristic, speech rule
+
 **Verbosity**:
 How much an announcement, or a reading of the whole input, says: verbose, brief or superbrief, following MathSpeak's levels.
 _Avoid_: Detail level, speech level
