@@ -1,6 +1,6 @@
 # Input
 
-Customizable math inputs for the browser. The contents of an input are modeled as nested sequences of typed items that a user edits with a caret or by selecting beads.
+Customizable math inputs for the browser. The contents of an input are modeled as nested sequences of typed items that a user edits with a caret.
 
 ## Language
 
@@ -58,9 +58,9 @@ _Avoid_: End user, student, editor
 
 ### Editing
 
-**Editing mode**:
-A way of editing an input's contents. Caret editing works like editing text with a caret between beads; structural editing selects one bead at a time and moves through the nesting of beads.
-_Avoid_: Interaction mode
+**Caret editing**:
+The input's only way of editing its contents, like editing text with a caret between beads. There is no separate structural editing mode that selects one bead at a time and moves through the nesting of beads (ADR 0017).
+_Avoid_: Editing mode, interaction mode, structural editing
 
 **Editing option**:
 A choice the input author makes about how editing behaves, such as whether Left and Right follow the layout or reading order. It applies to every bead type in the input.
