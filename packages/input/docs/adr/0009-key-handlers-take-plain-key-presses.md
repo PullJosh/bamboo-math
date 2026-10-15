@@ -3,10 +3,13 @@
 - **Status:** Accepted
 - **Date:** 2026-10-09
 - **Amended:** 2026-10-09, key presses can carry the clipboard, and edits can put content on it
+- **Amended:** 2026-10-15, key presses carry the physical key as `code`
 
 A key handler receives a key press: plain data with the key, named as in `KeyboardEvent.key`, and whether Shift, Ctrl, Alt and Meta are held. It never receives a `KeyboardEvent`. Whatever owns the DOM turns events into key presses and calls `preventDefault` only when a key handler took the press. This keeps the package headless and every key handler testable with plain data, as moving the selection already is. It also lets an on-screen keyboard drive the same key handlers as a physical one, and keeps the door open to reimplementing the library in other languages (ADR 0001).
 
 The clipboard follows the same rule. A browser only hands over what the clipboard holds in a `paste` event, and only lets a page write to it freely in a `copy` or `cut` event, never in the `keydown` before them. So copy, cut and paste are key handlers like any other, for Mod+C, Mod+X and Mod+V, but they only take a key press that carries a `clipboard`: what it holds, by MIME type, for a paste, or nothing, for a copy or cut. An edit can return content for the clipboard, and `handleKeyPress` hands it back beside the new state. Whatever owns the DOM leaves a Mod+C, Mod+X or Mod+V keydown alone, since no key handler takes it, turns the event the browser then fires into the matching key press with the clipboard, and writes out the content the edit returns.
+
+A key press also carries `code`, the physical key, named as in `KeyboardEvent.code`. Review commands use Alt+Shift+letter, which is Option+Shift+letter on a Mac, and Option turns `key` into another character (Option+Shift+R gives "‰"). Matching the letter needs the physical key. On layouts other than US QWERTY, those letters follow the key's position, not its label.
 
 ## Considered options
 
@@ -15,7 +18,7 @@ The clipboard follows the same rule. A browser only hands over what the clipboar
 
 ## Consequences
 
-- A key handler can't read anything else on the event, such as `code`, `repeat` or `isComposing`. If one needs it, the key press gains a field.
+- A key handler can't read anything else on the event, such as `repeat` or `isComposing`. If one needs it, the key press gains a field.
 - Key handlers write platform-neutral shortcuts with `Mod`, which means Cmd on a Mac and Ctrl elsewhere. Matching `Mod` needs to know the platform.
 - `handleKeyPress` returns the state inside a result, `{ state, clipboard }`, rather than the state itself.
 - Copying from the Edit menu works too, since it fires the same events as the keys.

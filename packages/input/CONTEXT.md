@@ -138,6 +138,10 @@ _Avoid_: Speaker, describer, speech rule
 A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents.
 _Avoid_: Run rule, heuristic, speech rule
 
+**Review command**:
+A key handler that reads part of the input to the user without editing it, such as read all or where am I.
+_Avoid_: Speak command, read command
+
 **Verbosity**:
 How much an announcement, or a reading of the whole input, says: verbose, brief or superbrief, following MathSpeak's levels.
 _Avoid_: Detail level, speech level
