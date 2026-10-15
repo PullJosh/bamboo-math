@@ -63,8 +63,16 @@ The input's only way of editing its contents, like editing text with a caret bet
 _Avoid_: Editing mode, interaction mode, structural editing
 
 **Editing option**:
-A choice the input author makes about how editing behaves, such as whether Left and Right follow the layout or reading order. It applies to every bead type in the input.
-_Avoid_: Setting, config, preference
+A choice the input author makes about how editing behaves, such as whether Backspace moves or deletes. It applies to every bead type in the input. Some choices are user preferences instead.
+_Avoid_: Setting, config
+
+**User preference**:
+A choice the user can make for themselves while using the input, such as verbosity or whether Left and Right follow the layout or reading order. The input author may set its starting value and narrow which values the user can choose from; with only one value left, the user can't change it.
+_Avoid_: Setting, user option, editing option
+
+**Preference store**:
+Where the current value of one user preference lives, outside the input: it can be read, changed and watched for changes, by the input and by anything else on the page. Inputs that share a preference store share that preference.
+_Avoid_: Preference handler, settings store, provider
 
 **Position**:
 A gap before, between, or after the beads of one strand, anywhere in the input.
