@@ -59,6 +59,18 @@ export interface CreateInputOptions {
   unstable_textareaContents?: (
     state: InputState,
   ) => { value: string; start: number; end: number } | undefined;
+  /**
+   * Unstable, for the playground's screen reader lab only: may change or go
+   * away without notice. Moves and sizes the hidden textarea (ADR 0013),
+   * overriding its 1px box at the input's top left. Called after every draw
+   * and whenever the textarea gains focus, with the element the input is
+   * mounted in and the drawn caret.
+   */
+  unstable_placeTextarea?: (parts: {
+    element: HTMLElement;
+    textarea: HTMLTextAreaElement;
+    caret: HTMLElement;
+  }) => void;
 }
 
 /** An input mounted in an element (see `createInput`). */
@@ -167,6 +179,11 @@ export function createInput(
     inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
     for (const covered of inRange) mark(covered, "data-in-range", true);
     if (options.unstable_textareaContents) selectPlaceholder();
+    placeTextarea();
+  };
+  const placeTextarea = () => {
+    if (!element.contains(caret)) return;
+    options.unstable_placeTextarea?.({ element, textarea, caret });
   };
 
   /** Replaces the state from code, without `onChange`. */
@@ -258,11 +275,13 @@ export function createInput(
   element.setAttribute("data-math-input", "");
   element.append(textarea, contents);
   selectPlaceholder();
+  placeTextarea();
   textarea.addEventListener("keydown", onKeyDown);
   for (const type of clipboardEvents) {
     textarea.addEventListener(type, onClipboard);
   }
   textarea.addEventListener("focus", selectPlaceholder);
+  textarea.addEventListener("focus", placeTextarea);
   textarea.addEventListener("input", selectPlaceholder);
   document.addEventListener("selectionchange", onSelectionChange);
   element.addEventListener("mousedown", onMouseDown);
@@ -319,6 +338,7 @@ export function createInput(
         textarea.removeEventListener(type, onClipboard);
       }
       textarea.removeEventListener("focus", selectPlaceholder);
+      textarea.removeEventListener("focus", placeTextarea);
       textarea.removeEventListener("input", selectPlaceholder);
       document.removeEventListener("selectionchange", onSelectionChange);
       element.removeEventListener("mousedown", onMouseDown);

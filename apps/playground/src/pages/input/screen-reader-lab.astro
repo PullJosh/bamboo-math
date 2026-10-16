@@ -9,6 +9,11 @@ import {
   echoChoices,
   holdsChoices,
 } from "../../lab/textarea-contents.js";
+import {
+  hideChoices,
+  placeChoices,
+  pointerChoices,
+} from "../../lab/textarea-placement.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
 ---
@@ -52,12 +57,46 @@ import "@math-libraries/input/dom/renderers.css";
           </label>
         ))}
       </fieldset>
+      <fieldset>
+        <legend>Where the hidden textarea sits</legend>
+        {placeChoices.map((choice) => (
+          <label>
+            <input type="radio" name="place" value={choice.id} />
+            {choice.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>How the hidden textarea is hidden</legend>
+        {hideChoices.map((choice) => (
+          <label>
+            <input type="radio" name="hide" value={choice.id} />
+            {choice.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>The hidden textarea's pointer-events</legend>
+        {pointerChoices.map((choice) => (
+          <label>
+            <input type="radio" name="pointer" value={choice.id} />
+            {choice.label}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        <input type="checkbox" id="show-textarea" />
+        Show the hidden textarea's box
+      </label>
       <label>
         <input type="checkbox" id="stand-ins" checked />
         Announce edits in the input (rough stand-ins)
       </label>
       <p class="held" aria-hidden="true">
         Textarea now: <code id="held"></code>
+      </p>
+      <p class="held" aria-hidden="true">
+        Textarea box: <code id="box"></code>
       </p>
     </section>
 
@@ -122,6 +161,12 @@ import "@math-libraries/input/dom/renderers.css";
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+  /* Keeps the drawn math above a textarea that covers the input, so clicks
+  land on the math. */
+  #lab-input :global([data-root]) {
+    position: relative;
+    z-index: 1;
   }
   #lab-input {
     padding: 8px;
@@ -228,6 +273,13 @@ import "@math-libraries/input/dom/renderers.css";
     type Echo,
     type Holds,
   } from "../../lab/textarea-contents.js";
+  import {
+    hideChoices,
+    placeChoices,
+    placeTextarea,
+    pointerChoices,
+    type Placement,
+  } from "../../lab/textarea-placement.js";
 
   // Every switch is kept in the URL, so a combination can be shared and
   // survives a reload.
@@ -265,6 +317,32 @@ import "@math-libraries/input/dom/renderers.css";
   let delay = choose<Delay>("delay", delayChoices, "0", (next) => {
     delay = next;
   });
+  const showTextarea =
+    document.querySelector<HTMLInputElement>("#show-textarea")!;
+  showTextarea.checked = params.get("show") === "1";
+  const placement: Placement = {
+    place: choose("place", placeChoices, "corner", (next) => {
+      placement.place = next;
+      resync();
+    }),
+    hide: choose("hide", hideChoices, "opacity", (next) => {
+      placement.hide = next;
+      resync();
+    }),
+    pointer: choose("pointer", pointerChoices, "none", (next) => {
+      placement.pointer = next;
+      resync();
+    }),
+    show: showTextarea.checked,
+  };
+  showTextarea.addEventListener("change", () => {
+    placement.show = showTextarea.checked;
+    if (placement.show) params.set("show", "1");
+    else params.delete("show");
+    history.replaceState(null, "", `?${params}`);
+    resync();
+  });
+  const boxReadout = document.querySelector<HTMLElement>("#box")!;
   const isWindows = /windows/i.test(navigator.userAgent);
   let latestAnnouncement = " ";
   const heldReadout = document.querySelector<HTMLElement>("#held")!;
@@ -302,7 +380,18 @@ import "@math-libraries/input/dom/renderers.css";
           : `${value.slice(0, start)}[${value.slice(start, end)}]${value.slice(end)}`;
       return held;
     },
+    unstable_placeTextarea: (parts) => {
+      const box = placeTextarea(placement, parts);
+      const round = (n: number) => Math.round(n);
+      boxReadout.textContent =
+        `${round(box.width)}×${round(box.height)} at ` +
+        `(${round(box.left)}, ${round(box.top)}), ` +
+        `own caret padded (${round(box.paddingLeft)}, ${round(box.paddingTop)})`;
+    },
   });
+  // Fonts loading and the page resizing move the drawn caret.
+  new ResizeObserver(() => resync()).observe(input.element);
+  document.fonts.ready.then(() => resync());
   /** Puts what the textarea should hold into it now. */
   function resync() {
     input.state = input.state;
