@@ -20,6 +20,6 @@ Preference stores are the core package's contract, aimed at the vanilla case. Th
 ## Consequences
 
 - Arrow movement, Backspace and Delete, and Up and Down to the edges leave the editing options. Moving the selection and editing read them from the preferences.
-- Key handlers need to read the current preferences and change them, so the user can cycle verbosity with Alt/Option+Shift+V. How they do it is part of the redesign of key handlers to perform actions.
+- Key handlers need to read the current preferences and change them, so the user can cycle verbosity with Alt/Option+Shift+V. They do it with the transaction's `preferences.get`, `set` and `allowed` (ADR 0019).
 - `platform` leaves the editing options too. It isn't a choice about editing but a fact about where key presses come from: whatever owns the DOM detects it and passes it in beside the config, and tests pass it explicitly.
 - Preferences persist per site, not across sites, which a page can't do. An input author who wants them to follow the user across devices gives stores backed by the user's account.

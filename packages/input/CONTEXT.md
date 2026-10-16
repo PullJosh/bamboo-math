@@ -67,7 +67,7 @@ A choice the input author makes about how editing behaves, such as whether Backs
 _Avoid_: Setting, config
 
 **User preference**:
-A choice the user can make for themselves while using the input, such as verbosity or whether Left and Right follow the layout or reading order. The input author may set its starting value and narrow which values the user can choose from; with only one value left, the user can't change it.
+A choice the user can make for themselves while using the input, such as verbosity or whether Left and Right follow the layout or reading order. The input author may set its starting value and narrow which values the user can choose from; with only one value left, the user can't change it. Changing one is not an edit, and is never undone.
 _Avoid_: Setting, user option, editing option
 
 **Preference store**:
@@ -118,10 +118,18 @@ _Avoid_: Keyboard event, keystroke
 
 **Edit**:
 One change to an input's contents, its selection, or both. Moving the selection is an edit too.
-_Avoid_: Command, action, operation, transaction
+_Avoid_: Command, operation
+
+**Transaction**:
+Everything one key press, or one direct request from code on the page, does to an input: its edits, its announcement, changes to user preferences and content for the clipboard, applied together when it ends. Every edit happens in a transaction; an input author replacing the whole contents from code, as with a controlled value, is not an edit.
+_Avoid_: Batch, command, update
+
+**Action**:
+One thing a transaction does, such as inserting beads, announcing or changing a user preference. Actions exist only inside a transaction, never on the input itself.
+_Avoid_: Command, operation, edit helper
 
 **Key handler**:
-A definition that looks at a key press and either ignores it or makes an edit. An input has an ordered list of key handlers, and the first one that doesn't ignore a key press handles it.
+A definition that looks at a key press and either ignores it or takes it, taking actions in the key press's transaction. A key press whose key handler takes no action is ignored. An input has an ordered list of key handlers, and the first one that doesn't ignore a key press handles it.
 _Avoid_: Keybinding, command, shortcut
 
 **Shorthand**:
@@ -129,13 +137,13 @@ A run of beads, usually characters, that, as soon as the user finishes typing it
 _Avoid_: Input pattern, autoreplacement, macro, input rule
 
 **Undo step**:
-What one undo takes back, restoring the contents and selection from before it: one edit, or several consecutive typed characters together. Moving the selection is not an undo step, but it ends a run of typing. Replacing a shorthand is always an undo step of its own.
+What one undo takes back, restoring the contents and selection from before it: one transaction that changed the contents, or several consecutive typed characters together. Moving the selection is not an undo step, but it ends a run of typing. Replacing a shorthand is always an undo step of its own.
 _Avoid_: History entry, checkpoint
 
 ### Screen readers
 
 **Announcement**:
-What the input tells the user's screen reader to say, such as "fraction, denominator, blank" after the user types a slash.
+What the input tells the user's screen reader to say, such as "fraction, denominator, blank" after the user types a slash. Every edit has a default announcement worked out from what it changed; a key handler can make its own announcement instead, with or without an edit.
 _Avoid_: Readout, notification, alert
 
 **Bead reader**:
