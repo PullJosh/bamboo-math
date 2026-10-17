@@ -61,6 +61,18 @@ export interface CreateInputOptions {
   ) => { value: string; start: number; end: number } | undefined;
   /**
    * Unstable, for the playground's screen reader lab only: may change or go
+   * away without notice. Called when something other than the input moves
+   * the selection in the textarea while it holds what
+   * `unstable_textareaContents` gave, such as a braille display's routing
+   * key. Returning a state applies it as an edit, with `onChange`; returning
+   * `undefined` puts the textarea's selection back.
+   */
+  unstable_textareaSelected?: (
+    state: InputState,
+    selected: { start: number; end: number },
+  ) => InputState | undefined;
+  /**
+   * Unstable, for the playground's screen reader lab only: may change or go
    * away without notice. Moves and sizes the hidden textarea (ADR 0013),
    * overriding its 1px box at the input's top left. Called after every draw
    * and whenever the textarea gains focus, with the element the input is
@@ -261,8 +273,37 @@ export function createInput(
     }
   };
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
+  // That move comes just after focus, so it's never taken as the user's.
+  let focusedAt = 0;
+  const onFocus = () => {
+    focusedAt = performance.now();
+  };
   const onSelectionChange = () => {
-    if (document.activeElement === textarea) selectPlaceholder();
+    if (document.activeElement !== textarea) return;
+    const selected = options.unstable_textareaSelected;
+    const held = options.unstable_textareaContents?.(state);
+    if (
+      selected &&
+      held &&
+      performance.now() - focusedAt > 200 &&
+      textarea.value === held.value &&
+      (textarea.selectionStart !== held.start ||
+        textarea.selectionEnd !== held.end)
+    ) {
+      const next = selected(state, {
+        start: textarea.selectionStart,
+        end: textarea.selectionEnd,
+      });
+      if (next) {
+        checkState(next, config);
+        state = next;
+        draw(false);
+        reported = state.root;
+        onChange?.(state);
+        return;
+      }
+    }
+    selectPlaceholder();
   };
   // A press on the drawn contents focuses the textarea, not the contents.
   const onMouseDown = (event: MouseEvent) => {
@@ -280,6 +321,7 @@ export function createInput(
   for (const type of clipboardEvents) {
     textarea.addEventListener(type, onClipboard);
   }
+  textarea.addEventListener("focus", onFocus);
   textarea.addEventListener("focus", selectPlaceholder);
   textarea.addEventListener("focus", placeTextarea);
   textarea.addEventListener("input", selectPlaceholder);
@@ -337,6 +379,7 @@ export function createInput(
       for (const type of clipboardEvents) {
         textarea.removeEventListener(type, onClipboard);
       }
+      textarea.removeEventListener("focus", onFocus);
       textarea.removeEventListener("focus", selectPlaceholder);
       textarea.removeEventListener("focus", placeTextarea);
       textarea.removeEventListener("input", selectPlaceholder);

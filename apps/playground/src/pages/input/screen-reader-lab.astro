@@ -18,6 +18,12 @@ import {
   placeChoices,
   pointerChoices,
 } from "../../lab/textarea-placement.js";
+import {
+  brailleChoices,
+  cellsChoices,
+  gridChoices,
+  integralChoices,
+} from "../../lab/braille.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
 
@@ -70,6 +76,30 @@ const settings: {
     choices: pointerChoices,
     chosen: "auto",
   },
+  {
+    name: "braille",
+    label: "Braille mode: the textarea holds the math in",
+    choices: brailleChoices,
+    chosen: "off",
+  },
+  {
+    name: "cells",
+    label: "Braille is written as",
+    choices: cellsChoices,
+    chosen: "ascii",
+  },
+  {
+    name: "grid",
+    label: "Braille grids on one line",
+    choices: gridChoices,
+    chosen: "rows",
+  },
+  {
+    name: "integral",
+    label: "Braille integral limits",
+    choices: integralChoices,
+    chosen: "scripts",
+  },
 ];
 ---
 
@@ -84,6 +114,10 @@ const settings: {
       </label>
       <p class="readout" aria-hidden="true">
         Textarea holds <code id="held"></code> · box <code id="box"></code>
+      </p>
+      <p class="readout" aria-hidden="true" id="braille-readout" hidden>
+        Braille <code id="braille-cells"></code> · ASCII
+        <code id="braille-ascii"></code>
       </p>
     </section>
 
@@ -263,6 +297,22 @@ const settings: {
     type Sent,
   } from "../../lab/announcer.js";
   import { standInAnnouncement } from "../../lab/stand-in-announcements.js";
+  import { caretAt } from "@math-libraries/input";
+  import {
+    brailleChoices,
+    brailleOf,
+    cellAt,
+    cellsChoices,
+    gridChoices,
+    integralChoices,
+    routeTo,
+    toBrailleAscii,
+    type BrailleCode,
+    type Brailled,
+    type Cells,
+    type Grid,
+    type IntegralForm,
+  } from "../../lab/braille.js";
   import {
     delayChoices,
     echoChoices,
@@ -350,6 +400,53 @@ const settings: {
     );
     resync();
   });
+  let braille = choose<BrailleCode>("braille", brailleChoices, (next) => {
+    braille = next;
+    resync();
+  });
+  let cells = choose<Cells>("cells", cellsChoices, (next) => {
+    cells = next;
+    resync();
+  });
+  let grid = choose<Grid>("grid", gridChoices, (next) => {
+    grid = next;
+    resync();
+  });
+  let integral = choose<IntegralForm>("integral", integralChoices, (next) => {
+    integral = next;
+    resync();
+  });
+  const brailleReadout =
+    document.querySelector<HTMLElement>("#braille-readout")!;
+  const brailleCells = document.querySelector<HTMLElement>("#braille-cells")!;
+  const brailleAscii = document.querySelector<HTMLElement>("#braille-ascii")!;
+  /** The braille for the state last put in the textarea, for routing. */
+  let brailled: Brailled | undefined;
+  /**
+   * In braille mode, the math as braille, with the selection on the cells
+   * from the anchor's cell to the head's.
+   */
+  const brailleHeld = (state: InputState) => {
+    brailleReadout.hidden = braille === "off";
+    if (braille === "off") {
+      brailled = undefined;
+      return undefined;
+    }
+    brailled = brailleOf(state.root, { code: braille, grid, integral });
+    const head = cellAt(brailled, state.selection.head);
+    const anchor = cellAt(brailled, state.selection.anchor);
+    const start = Math.min(head, anchor);
+    const end = Math.max(head, anchor);
+    const all = brailled.cells;
+    brailleCells.textContent =
+      start === end
+        ? `${all.slice(0, start)}|${all.slice(start)}`
+        : `${all.slice(0, start)}[${all.slice(start, end)}]${all.slice(end)}`;
+    brailleAscii.textContent = toBrailleAscii(all);
+    // An empty input still holds one character, so Safari's copy works.
+    const value = (cells === "ascii" ? toBrailleAscii(all) : all) || "​";
+    return { value, start, end };
+  };
   const boxReadout = document.querySelector<HTMLElement>("#box")!;
   const isWindows = /windows/i.test(navigator.userAgent);
   let latestAnnouncement = " ";
@@ -382,13 +479,27 @@ const settings: {
     label: "Lab input",
     onChange: (after) => announceEdit(after),
     unstable_textareaContents: (state) => {
-      const held = heldFor(holds, state, latestAnnouncement);
+      const held =
+        brailleHeld(state) ?? heldFor(holds, state, latestAnnouncement);
       const { value, start, end } = held;
       heldReadout.textContent =
         start === end
           ? `${value.slice(0, start)}|${value.slice(start)}`
           : `${value.slice(0, start)}[${value.slice(start, end)}]${value.slice(end)}`;
       return held;
+    },
+    // A braille display's routing key moves the textarea's caret: put the
+    // input's caret at the position that cell belongs to.
+    unstable_textareaSelected: (state, selected) => {
+      if (!brailled) return undefined;
+      const position = routeTo(brailled, selected.start);
+      pressed = {
+        key: "route",
+        shift: false,
+        ctrlOrMeta: false,
+        before: state,
+      };
+      return { ...state, selection: caretAt(position) };
     },
     unstable_placeTextarea: (parts) => {
       const box = placeTextarea(placement, parts);
