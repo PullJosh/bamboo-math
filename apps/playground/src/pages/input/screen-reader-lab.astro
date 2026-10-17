@@ -23,6 +23,7 @@ import {
   cellsChoices,
   gridChoices,
   integralChoices,
+  lookChoices,
 } from "../../lab/braille.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
@@ -87,6 +88,12 @@ const settings: {
     label: "Braille is written as",
     choices: cellsChoices,
     chosen: "ascii",
+  },
+  {
+    name: "look",
+    label: "In braille mode, the input shows",
+    choices: lookChoices,
+    chosen: "braille",
   },
   {
     name: "grid",
@@ -215,6 +222,27 @@ const settings: {
     position: relative;
     z-index: 1;
   }
+  /* In braille mode the input shows its braille, and the drawn math only in
+  a tooltip on hover, hidden from screen readers like the rest of it. */
+  #lab-input:global(.shows-braille) {
+    min-height: 2.5em;
+  }
+  #lab-input:global(.shows-braille) :global([data-root]) {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 0;
+    padding: 12px 12px 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+    white-space: nowrap;
+    visibility: hidden;
+    z-index: 3;
+  }
+  #lab-input:global(.shows-braille:hover) :global([data-root]) {
+    visibility: visible;
+  }
   #lab-input {
     padding: 8px;
     font-size: 1.5rem;
@@ -305,6 +333,7 @@ const settings: {
     cellsChoices,
     gridChoices,
     integralChoices,
+    lookChoices,
     routeTo,
     toBrailleAscii,
     type BrailleCode,
@@ -312,6 +341,7 @@ const settings: {
     type Cells,
     type Grid,
     type IntegralForm,
+    type Look,
   } from "../../lab/braille.js";
   import {
     delayChoices,
@@ -416,6 +446,11 @@ const settings: {
     integral = next;
     resync();
   });
+  let look = choose<Look>("look", lookChoices, (next) => {
+    look = next;
+    resync();
+  });
+  const labInput = document.querySelector<HTMLElement>("#lab-input")!;
   const brailleReadout =
     document.querySelector<HTMLElement>("#braille-readout")!;
   const brailleCells = document.querySelector<HTMLElement>("#braille-cells")!;
@@ -428,6 +463,10 @@ const settings: {
    */
   const brailleHeld = (state: InputState) => {
     brailleReadout.hidden = braille === "off";
+    labInput.classList.toggle(
+      "shows-braille",
+      braille !== "off" && look === "braille",
+    );
     if (braille === "off") {
       brailled = undefined;
       return undefined;
@@ -503,6 +542,27 @@ const settings: {
     },
     unstable_placeTextarea: (parts) => {
       const box = placeTextarea(placement, parts);
+      // Showing its braille, the textarea is the visible field itself, so
+      // clicking a cell puts the caret there as routing does.
+      if (labInput.classList.contains("shows-braille")) {
+        Object.assign(parts.textarea.style, {
+          left: "0",
+          top: "0",
+          width: "100%",
+          height: "100%",
+          padding: "0 8px",
+          fontSize: "inherit",
+          fontFamily: "inherit",
+          // One line as tall as the input, so a click anywhere lands on it.
+          lineHeight: `${parts.element.clientHeight}px`,
+          opacity: "1",
+          color: "",
+          background: "transparent",
+          caretColor: "",
+          zIndex: "2",
+          pointerEvents: "auto",
+        });
+      }
       const round = (n: number) => Math.round(n);
       boxReadout.textContent =
         `${round(box.width)}×${round(box.height)} at ` +

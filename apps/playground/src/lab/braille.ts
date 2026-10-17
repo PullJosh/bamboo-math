@@ -35,6 +35,16 @@ export const cellsChoices = [
 
 export type Cells = (typeof cellsChoices)[number]["id"];
 
+export const lookChoices = [
+  {
+    id: "braille",
+    label: "Its braille, with the drawn math on hover (Desmos)",
+  },
+  { id: "math", label: "The drawn math" },
+] as const;
+
+export type Look = (typeof lookChoices)[number]["id"];
+
 export const gridChoices = [
   { id: "rows", label: "Each row in its own brackets (6-dot)" },
   { id: "eight-dot", label: "Rows split by ⣍, MathCAT's (8-dot)" },
