@@ -23,3 +23,7 @@ Preference stores are the core package's contract, aimed at the vanilla case. Th
 - Key handlers need to read the current preferences and change them, so the user can cycle verbosity with Alt/Option+Shift+V. They do it with the transaction's `preferences.get`, `set` and `allowed` (ADR 0019).
 - `platform` leaves the editing options too. It isn't a choice about editing but a fact about where key presses come from: whatever owns the DOM detects it and passes it in beside the config, and tests pass it explicitly.
 - Preferences persist per site, not across sites, which a page can't do. An input author who wants them to follow the user across devices gives stores backed by the user's account.
+
+## Amendment (2026-10-17): no braille code preference in the first version
+
+Braille has left the first version of screen reader support (see the amendment to ADR 0016), so braille code is not a user preference yet. The first version has four: verbosity, arrow movement, Backspace and Delete, and Up and Down to the edges. How braille is chosen, likely as a flat editing mode with a code, belongs to the separate effort on flat formats. The example of a braille code taken from a signed-in user's account still shows why each preference has its own store.

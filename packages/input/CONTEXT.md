@@ -147,7 +147,7 @@ What the input tells the user's screen reader to say, such as "fraction, denomin
 _Avoid_: Readout, notification, alert
 
 **Bead reader**:
-The definition of how the beads of one bead type are read, in speech and in braille, given only the bead and where it sits: its spoken names and its slots' names, and the words or braille cells around its slots. It reads one bead on its own; runs of beads are left to run readers.
+The definition of how the beads of one bead type are read aloud, given only the bead and where it sits: its spoken names, its slots' names, and the words around its slots. It reads one bead on its own; runs of beads are left to run readers.
 _Avoid_: Speaker, describer, speech rule
 
 **Run reader**:
