@@ -294,6 +294,12 @@ main {
   .top {
     flex-wrap: wrap;
   }
+  .tabs {
+    min-width: 0;
+  }
+  .tab {
+    padding: 9px 10px 10px;
+  }
   .layout {
     grid-template-columns: 1fr;
   }

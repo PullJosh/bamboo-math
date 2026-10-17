@@ -1,7 +1,11 @@
 ---
 // A rough lab for trying the input with real screen readers: it sends stand-in
 // announcements by a switchable method and logs each one, with a plain
-// textarea beside the input to compare against native behavior.
+// textarea beside the input to compare against native behavior. Every
+// setting starts at the choice made so far and is kept in the URL.
+//
+// The page scrolls as one plain document, with no scrolling panes inside it,
+// so screen readers and magnifiers never have to track nested scrolling.
 import Layout from "../../layouts/Layout.astro";
 import { methods } from "../../lab/announcer.js";
 import {
@@ -16,96 +20,103 @@ import {
 } from "../../lab/textarea-placement.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
+
+/** Each setting: its URL parameter, its label, its choices, the one chosen. */
+const settings: {
+  name: string;
+  label: string;
+  choices: readonly { id: string; label: string }[];
+  chosen: string;
+}[] = [
+  {
+    name: "via",
+    label: "Announcements are sent by",
+    choices: methods,
+    chosen: "live-suffix",
+  },
+  {
+    name: "holds",
+    label: "The hidden textarea holds",
+    choices: holdsChoices,
+    chosen: "zwsp-caret",
+  },
+  {
+    name: "echo",
+    label: "Announce typed characters",
+    choices: echoChoices,
+    chosen: "not-windows",
+  },
+  {
+    name: "delay",
+    label: "Delay announcements",
+    choices: delayChoices,
+    chosen: "0",
+  },
+  {
+    name: "place",
+    label: "The hidden textarea sits",
+    choices: placeChoices,
+    chosen: "cover-caret",
+  },
+  {
+    name: "hide",
+    label: "The hidden textarea is hidden with",
+    choices: hideChoices,
+    chosen: "opacity",
+  },
+  {
+    name: "pointer",
+    label: "The hidden textarea's pointer-events",
+    choices: pointerChoices,
+    chosen: "auto",
+  },
+];
 ---
 
 <Layout packageId="input" tabId="screen-reader-lab">
   <main class="lab">
-    <section class="controls">
-      <fieldset>
-        <legend>How announcements are sent</legend>
-        {methods.map((method) => (
-          <label>
-            <input type="radio" name="via" value={method.id} />
-            {method.label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>What the hidden textarea holds</legend>
-        {holdsChoices.map((choice) => (
-          <label>
-            <input type="radio" name="holds" value={choice.id} />
-            {choice.label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>Announce typed characters</legend>
-        {echoChoices.map((choice) => (
-          <label>
-            <input type="radio" name="echo" value={choice.id} />
-            {choice.label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>Delay announcements</legend>
-        {delayChoices.map((choice) => (
-          <label>
-            <input type="radio" name="delay" value={choice.id} />
-            {choice.label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>Where the hidden textarea sits</legend>
-        {placeChoices.map((choice) => (
-          <label>
-            <input type="radio" name="place" value={choice.id} />
-            {choice.label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>How the hidden textarea is hidden</legend>
-        {hideChoices.map((choice) => (
-          <label>
-            <input type="radio" name="hide" value={choice.id} />
-            {choice.label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>The hidden textarea's pointer-events</legend>
-        {pointerChoices.map((choice) => (
-          <label>
-            <input type="radio" name="pointer" value={choice.id} />
-            {choice.label}
-          </label>
-        ))}
-      </fieldset>
-      <label>
-        <input type="checkbox" id="show-textarea" />
-        Show the hidden textarea's box
-      </label>
-      <label>
-        <input type="checkbox" id="stand-ins" checked />
-        Announce edits in the input (rough stand-ins)
-      </label>
-      <p class="held" aria-hidden="true">
-        Textarea now: <code id="held"></code>
-      </p>
-      <p class="held" aria-hidden="true">
-        Textarea box: <code id="box"></code>
-      </p>
-    </section>
-
-    <section class="fields">
+    <section class="under-test" aria-labelledby="under-test-heading">
+      <h2 id="under-test-heading">Try it</h2>
       <div id="lab-input"></div>
       <label class="compare">
         Plain textarea, for comparison
         <textarea rows="2"></textarea>
       </label>
+      <p class="readout" aria-hidden="true">
+        Textarea holds <code id="held"></code> · box <code id="box"></code>
+      </p>
+    </section>
+
+    <section class="setup" aria-labelledby="setup-heading">
+      <div class="section-head">
+        <h2 id="setup-heading">Setup</h2>
+        <a href="?">Reset to the chosen setup</a>
+      </div>
+      <div class="settings">
+        {settings.map((setting) => (
+          <label>
+            {setting.label}
+            <select name={setting.name} data-chosen={setting.chosen}>
+              {setting.choices.map((choice) => (
+                <option value={choice.id}>
+                  {choice.label}
+                  {choice.id === setting.chosen ? " (chosen)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <div class="checks">
+        <label>
+          <input type="checkbox" id="stand-ins" checked />
+          Announce edits in the input (rough stand-ins)
+        </label>
+        <label>
+          <input type="checkbox" id="show-textarea" />
+          Show the hidden textarea's box
+        </label>
+      </div>
       <div class="manual">
         <label>
           Announcement text
@@ -117,9 +128,9 @@ import "@math-libraries/input/dom/renderers.css";
       </div>
     </section>
 
-    <section class="log-panel">
-      <div class="log-head">
-        <h2>Announcement log</h2>
+    <section class="log-panel" aria-labelledby="log-heading">
+      <div class="section-head">
+        <h2 id="log-heading">Announcement log</h2>
         <button id="clear-log" type="button">
           Clear log
         </button>
@@ -134,33 +145,35 @@ import "@math-libraries/input/dom/renderers.css";
 </Layout>
 
 <style>
+  /* One plain scrolling document instead of the layout's fixed-height panes. */
+  :global(body) {
+    height: auto;
+    min-height: 100vh;
+  }
   .lab {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    gap: 16px;
+    overflow: visible;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
     padding: 16px;
-  }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    align-items: flex-start;
-  }
-  fieldset {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 24px;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  h2 {
     margin: 0;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    font-size: 1rem;
   }
-  .fields {
+  .section-head {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
   }
   /* Keeps the drawn math above a textarea that covers the input, so clicks
   land on the math. */
@@ -177,49 +190,46 @@ import "@math-libraries/input/dom/renderers.css";
     border-radius: 6px;
   }
   .compare,
+  .settings label,
   .manual label {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
-  .manual {
-    display: flex;
-    gap: 8px;
-    align-items: flex-end;
+  .compare textarea,
+  select,
+  .manual input {
+    font: inherit;
   }
-  .log-panel {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 8px 12px;
-  }
-  .log-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-  }
-  .held {
-    flex-basis: 100%;
+  .readout {
     margin: 0;
     color: var(--muted);
   }
-  .held code {
+  .readout code {
     white-space: pre-wrap;
     color: var(--text, inherit);
   }
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 12px 16px;
+  }
+  select {
+    max-width: 100%;
+  }
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .manual {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+  }
   #log {
-    flex: 1;
-    overflow: auto;
-    margin: 8px 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
     font-family: ui-monospace, monospace;
@@ -242,18 +252,7 @@ import "@math-libraries/input/dom/renderers.css";
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  @media (max-width: 700px) {
-    .lab {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .log-panel {
-      grid-column: 1;
-      grid-row: auto;
-      min-height: 300px;
-    }
-  }
 </style>
-
 <script>
   import { createInput } from "@math-libraries/input/dom";
   import type { InputState } from "@math-libraries/input";
@@ -281,55 +280,60 @@ import "@math-libraries/input/dom/renderers.css";
     type Placement,
   } from "../../lab/textarea-placement.js";
 
-  // Every switch is kept in the URL, so a combination can be shared and
-  // survives a reload.
+  // Every setting is kept in the URL, so a combination can be shared and
+  // survives a reload. A setting missing from the URL is the chosen one.
   const params = new URLSearchParams(location.search);
   const choose = <T extends string>(
     name: string,
     ids: readonly { id: T }[],
-    fallback: T,
     onChange: (next: T) => void,
   ): T => {
+    const select = document.querySelector<HTMLSelectElement>(
+      `select[name="${name}"]`,
+    )!;
     const given = params.get(name);
-    const current = ids.some((c) => c.id === given) ? (given as T) : fallback;
-    for (const radio of document.querySelectorAll<HTMLInputElement>(
-      `input[name="${name}"]`,
-    )) {
-      radio.checked = radio.value === current;
-      radio.addEventListener("change", () => {
-        params.set(name, radio.value);
-        history.replaceState(null, "", `?${params}`);
-        onChange(radio.value as T);
-      });
-    }
+    const current = ids.some((c) => c.id === given)
+      ? (given as T)
+      : (select.dataset.chosen as T);
+    select.value = current;
+    select.addEventListener("change", () => {
+      if (select.value === select.dataset.chosen) params.delete(name);
+      else params.set(name, select.value);
+      history.replaceState(
+        null,
+        "",
+        params.size ? `?${params}` : location.pathname,
+      );
+      onChange(select.value as T);
+    });
     return current;
   };
-  let method = choose<Method>("via", methods, "live-assertive", (next) => {
+  let method = choose<Method>("via", methods, (next) => {
     method = next;
   });
-  let holds = choose<Holds>("holds", holdsChoices, "underscore", (next) => {
+  let holds = choose<Holds>("holds", holdsChoices, (next) => {
     holds = next;
     resync();
   });
-  let echo = choose<Echo>("echo", echoChoices, "always", (next) => {
+  let echo = choose<Echo>("echo", echoChoices, (next) => {
     echo = next;
   });
-  let delay = choose<Delay>("delay", delayChoices, "0", (next) => {
+  let delay = choose<Delay>("delay", delayChoices, (next) => {
     delay = next;
   });
   const showTextarea =
     document.querySelector<HTMLInputElement>("#show-textarea")!;
   showTextarea.checked = params.get("show") === "1";
   const placement: Placement = {
-    place: choose("place", placeChoices, "corner", (next) => {
+    place: choose("place", placeChoices, (next) => {
       placement.place = next;
       resync();
     }),
-    hide: choose("hide", hideChoices, "opacity", (next) => {
+    hide: choose("hide", hideChoices, (next) => {
       placement.hide = next;
       resync();
     }),
-    pointer: choose("pointer", pointerChoices, "none", (next) => {
+    pointer: choose("pointer", pointerChoices, (next) => {
       placement.pointer = next;
       resync();
     }),
@@ -339,7 +343,11 @@ import "@math-libraries/input/dom/renderers.css";
     placement.show = showTextarea.checked;
     if (placement.show) params.set("show", "1");
     else params.delete("show");
-    history.replaceState(null, "", `?${params}`);
+    history.replaceState(
+      null,
+      "",
+      params.size ? `?${params}` : location.pathname,
+    );
     resync();
   });
   const boxReadout = document.querySelector<HTMLElement>("#box")!;
@@ -363,6 +371,8 @@ import "@math-libraries/input/dom/renderers.css";
       item.append(failed);
     }
     log.prepend(item);
+    // Keep the page short: only the latest announcements are kept.
+    while (log.children.length > 50) log.lastElementChild!.remove();
   };
   document.querySelector("#clear-log")!.addEventListener("click", () => {
     log.replaceChildren();
