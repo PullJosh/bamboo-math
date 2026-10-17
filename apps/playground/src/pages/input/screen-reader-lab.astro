@@ -7,7 +7,7 @@
 // The page scrolls as one plain document, with no scrolling panes inside it,
 // so screen readers and magnifiers never have to track nested scrolling.
 import Layout from "../../layouts/Layout.astro";
-import { methods } from "../../lab/announcer.js";
+import { methods, regionsChoices } from "../../lab/announcer.js";
 import {
   delayChoices,
   echoChoices,
@@ -58,6 +58,12 @@ const settings: {
     label: "Delay announcements",
     choices: delayChoices,
     chosen: "0",
+  },
+  {
+    name: "regions",
+    label: "The live regions sit",
+    choices: regionsChoices,
+    chosen: "main-end",
   },
   {
     name: "place",
@@ -320,8 +326,10 @@ const settings: {
   import type { InputState } from "@math-libraries/input";
   import {
     createAnnouncer,
+    regionsChoices,
     methods,
     type Method,
+    type Regions,
     type Sent,
   } from "../../lab/announcer.js";
   import { standInAnnouncement } from "../../lab/stand-in-announcements.js";
@@ -578,11 +586,15 @@ const settings: {
     input.state = input.state;
   }
   const textarea = input.element.querySelector("textarea")!;
-  const announcer = createAnnouncer(
-    document.querySelector<HTMLElement>("#live-regions")!,
-    () => textarea,
-    logSent,
-  );
+  const regionsBox = document.querySelector<HTMLElement>("#live-regions")!;
+  const announcer = createAnnouncer(regionsBox, () => textarea, logSent);
+  // Moving the box moves the regions inside it.
+  const placeRegions = (where: Regions) => {
+    if (where === "body") document.body.append(regionsBox);
+    else if (where === "in-input") input.element.append(regionsBox);
+    else document.querySelector("main")!.append(regionsBox);
+  };
+  placeRegions(choose<Regions>("regions", regionsChoices, placeRegions));
 
   // The key press behind the edit `onChange` reports, recorded before the
   // input handles it, with the state from before it.

@@ -20,6 +20,21 @@ export const methods = [
 
 export type Method = (typeof methods)[number]["id"];
 
+/**
+ * Where the live regions sit. ChromeVox reads a live region with the context
+ * around it, so at the end of `<main>` it adds "main end" to every message.
+ */
+export const regionsChoices = [
+  {
+    id: "main-end",
+    label: "At the end of <main> (today; ChromeVox adds “main end”)",
+  },
+  { id: "body", label: "At the end of <body>, outside every landmark" },
+  { id: "in-input", label: "Inside the input, beside the hidden textarea" },
+] as const;
+
+export type Regions = (typeof regionsChoices)[number]["id"];
+
 export interface Sent {
   time: Date;
   method: Method;
