@@ -161,3 +161,13 @@ _Avoid_: Speak command, read command
 **Verbosity**:
 How much an announcement, or a reading of the whole input, says: verbose, brief or superbrief, following MathSpeak's levels.
 _Avoid_: Detail level, speech level
+
+### Flat formats
+
+**Flat format**:
+A way of writing a strand as one line of text, such as Nemeth, UEB, plain text (`x^2`) or a LaTeX subset, together with how that text is parsed back into beads. Parsing gives only beads, the same structure a user could type, never mathematical meaning. The built-in flat formats are not special: an input author can add their own, such as Typst.
+_Avoid_: Serializer, codec, notation, syntax
+
+**Flat editing mode**:
+A way of editing an input in which the user edits the text of one flat format directly, and the input's contents are parsed from that text. While it lasts, the text is the source and the beads follow it.
+_Avoid_: Text mode, source mode, braille mode
