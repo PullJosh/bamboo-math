@@ -134,7 +134,9 @@ const settings: {
         <textarea rows="2"></textarea>
       </label>
       <p class="readout" aria-hidden="true">
-        Textarea holds <code id="held"></code> · box <code id="box"></code>
+        Last swipe <code id="swipe">none</code> · Events{" "}
+        <code id="swipe-events"></code> · Textarea holds <code id="held"></code>{" "}
+        · box <code id="box"></code>
       </p>
       <div class="samples" aria-label="Contrast samples" role="group">
         <div id="sample-range"></div>
@@ -390,6 +392,8 @@ const settings: {
     echoChoices,
     heldFor,
     holdsChoices,
+    isPadded,
+    padding,
     type Delay,
     type Echo,
     type Holds,
@@ -596,6 +600,7 @@ const settings: {
   const isWindows = /windows/i.test(navigator.userAgent);
   let latestAnnouncement = " ";
   const heldReadout = document.querySelector<HTMLElement>("#held")!;
+  const swipeReadout = document.querySelector<HTMLElement>("#swipe")!;
 
   const log = document.querySelector<HTMLOListElement>("#log")!;
   const logSent = (sent: Sent) => {
@@ -636,6 +641,10 @@ const settings: {
     // A braille display's routing key moves the textarea's caret: put the
     // input's caret at the position that cell belongs to.
     unstable_textareaSelected: (state, selected) => {
+      if (!brailled && isPadded(holds)) {
+        swiped(selected);
+        return undefined;
+      }
       if (!brailled) return undefined;
       const position = routeTo(brailled, selected.start);
       pressed = {
@@ -736,6 +745,77 @@ const settings: {
       { capture: true },
     );
   }
+
+  // PROTOTYPE (#114): a rotor swipe moved the padded textarea's caret. Moving
+  // it left or right becomes an arrow press; moving one end of a selection
+  // away from the middle becomes a Shift+arrow press, so the input's own key
+  // handlers do the moving and the stand-ins announce it. The input puts the
+  // caret back in the middle afterwards.
+  function swiped(selected: { start: number; end: number }) {
+    const { start, end } = selected;
+    let key: string | undefined;
+    let shift = false;
+    if (start === end) {
+      if (start < padding) key = "ArrowLeft";
+      if (start > padding) key = "ArrowRight";
+    } else {
+      shift = true;
+      if (start < padding) key = "ArrowLeft";
+      else if (end > padding) key = "ArrowRight";
+    }
+    swipeReadout.textContent = `${start}–${end} → ${key ? (shift ? "Shift+" : "") + key : "nothing"}`;
+    if (!key) return;
+    const press = key;
+    queueMicrotask(() =>
+      textarea.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: press,
+          code: press,
+          shiftKey: shift,
+          bubbles: true,
+          cancelable: true,
+        }),
+      ),
+    );
+  }
+
+  // PROTOTYPE (#114) diagnostics: what the textarea's real selection does
+  // while VoiceOver swipes, by event and by polling, in case no event fires.
+  const eventsReadout = document.querySelector<HTMLElement>("#swipe-events")!;
+  const seen: string[] = [];
+  const note = (what: string) => {
+    const active =
+      document.activeElement === textarea ? "focused" : "unfocused";
+    seen.unshift(
+      `${what} ${textarea.selectionStart}–${textarea.selectionEnd} ${active}`,
+    );
+    seen.length = Math.min(seen.length, 8);
+    eventsReadout.textContent = seen.join(" | ");
+  };
+  for (const type of [
+    "select",
+    "input",
+    "beforeinput",
+    "keydown",
+    "focus",
+    "blur",
+  ]) {
+    textarea.addEventListener(type, () => note(type));
+  }
+  document.addEventListener("selectionchange", () => note("selectionchange"));
+  // iOS VoiceOver moves the selection without firing `selectionchange`, so
+  // the input never hears of it: polling is what catches a swipe.
+  let polled = "";
+  setInterval(() => {
+    const now = `${textarea.selectionStart}–${textarea.selectionEnd}`;
+    if (now !== polled) note("poll");
+    polled = now;
+    if (!isPadded(holds) || document.activeElement !== textarea) return;
+    const { selectionStart: start, selectionEnd: end } = textarea;
+    if (start === padding && end === padding) return;
+    swiped({ start, end });
+    textarea.setSelectionRange(padding, padding);
+  }, 100);
 
   const standIns = document.querySelector<HTMLInputElement>("#stand-ins")!;
   function announceEdit(after: InputState) {

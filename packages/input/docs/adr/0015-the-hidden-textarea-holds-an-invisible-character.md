@@ -24,3 +24,16 @@ The input announces typed characters itself only when the platform isn't Windows
 - What the textarea holds is free for another use, such as braille text in a braille mode, as Desmos does.
 - The input has to tell whether it's running on Windows.
 - Not yet checked: VoiceOver on iOS, ChromeVox and TalkBack.
+
+## Amendment (2026-10-19): spare characters for touch screen readers
+
+With VoiceOver on iOS and no hardware keyboard, the only way to move the caret is a rotor swipe up or down, by character or by word. The swipe moves through the textarea's own text, which with a single zero-width space is nothing, so the caret never moved. The textarea now holds **four zero-width spaces with the caret between the second and third**. A swipe moves the textarea's caret off the middle. The input turns a move left into the Left arrow's caret move and a move right into the Right arrow's, so it's announced like any other caret move, including "start" and "end" at the edges. Then it puts the textarea's caret back in the middle. In the screen reader lab, VoiceOver on iOS played its click, then spoke the announcement, with nothing read for the spare characters and nothing doubled. Rotor moves by word act the same as by character: one bead per swipe.
+
+Safari on iOS fires no `selectionchange` when VoiceOver moves the textarea's caret, so the input checks the textarea's selection itself, by polling, while the textarea has focus.
+
+VoiceOver on iOS offers no text selection on the rotor, so selecting by touch isn't supported; it needs a hardware keyboard.
+
+### Consequences
+
+- Not yet checked: whether the spare characters change anything on NVDA, JAWS, Narrator, VoiceOver on macOS or ChromeVox, and TalkBack is untested.
+- Tapping on the drawn math to place the caret wasn't tried.

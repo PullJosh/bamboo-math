@@ -27,7 +27,24 @@ export const holdsChoices = [
     label: "The caret's strand as one line, caret synced",
   },
   { id: "announcement", label: "The latest announcement" },
+  {
+    id: "pad-zwsp",
+    label: "Zero-width spaces either side, swipes move the caret",
+  },
+  { id: "pad-wj", label: "Word joiners either side, swipes move the caret" },
+  {
+    id: "pad-nbsp",
+    label: "No-break spaces either side, swipes move the caret",
+  },
 ] as const;
+
+/**
+ * Padded choices hold spare characters either side of the caret, so a touch
+ * screen reader's rotor swipes have something to move through. The lab turns
+ * each move into an arrow press and puts the caret back in the middle.
+ */
+export const padding = 2;
+export const isPadded = (holds: Holds) => holds.startsWith("pad-");
 
 export type Holds = (typeof holdsChoices)[number]["id"];
 
@@ -58,6 +75,12 @@ const selected = (value: string): Held => ({
   value,
   start: 0,
   end: value.length,
+});
+
+const padded = (char: string): Held => ({
+  value: char.repeat(padding * 2),
+  start: padding,
+  end: padding,
 });
 
 /** What the textarea holds for `state` under `holds`. */
@@ -93,6 +116,12 @@ export function heldFor(
         start: latestAnnouncement.length,
         end: latestAnnouncement.length,
       };
+    case "pad-zwsp":
+      return padded("\u200B");
+    case "pad-wj":
+      return padded("\u2060");
+    case "pad-nbsp":
+      return padded("\u00A0");
     case "linear-all":
       return linearHeld(state, []);
     case "linear-strand":
