@@ -7,18 +7,19 @@ import { defineKeyHandler } from "../key-handler.js";
  */
 export const addRow = defineKeyHandler({
   keys: ["Enter", ";"],
-  handle: (_press, state, { config, edit }) => {
-    const { path } = state.selection.head;
+  handle: (_press, tx) => {
+    const { path } = tx.state.selection.head;
     const inGrid = path.length > 0 && "row" in path.at(-1)!;
-    return edit.addSlotArrayItem(state, path, inGrid ? "row" : "item", config);
+    tx.addSlotArrayItem(path, inGrid ? "row" : "item");
   },
 });
 
 /** `,` in a cell of a grid, such as a matrix, adds a column after it. */
 export const addColumn = defineKeyHandler({
   keys: ",",
-  handle: (_press, state, { config, edit }) =>
-    edit.addSlotArrayItem(state, state.selection.head.path, "col", config),
+  handle: (_press, tx) => {
+    tx.addSlotArrayItem(tx.state.selection.head.path, "col");
+  },
 });
 
 /** The key handlers that grow slot arrays. */

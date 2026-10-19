@@ -8,9 +8,7 @@ import type { MoveKey } from "../selection.js";
 function moveKey(key: MoveKey) {
   return defineKeyHandler({
     keys: [key, `Shift+${key}`],
-    undo: "none",
-    handle: (press, state, { config, edit }) =>
-      edit.moveSelection(state, { key, shift: press.shift }, config),
+    handle: (press, tx) => tx.move(key, { shift: press.shift }),
   });
 }
 

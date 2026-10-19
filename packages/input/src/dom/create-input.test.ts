@@ -94,9 +94,9 @@ describe("key presses", () => {
         keyHandlers: [
           defineKeyHandler({
             keys: "Alt+Shift+KeyR",
-            handle: (press, state) => {
+            handle: (press, tx) => {
               presses.push(press);
-              return state;
+              tx.select(tx.state.selection);
             },
           }),
         ],
@@ -395,6 +395,51 @@ describe("state and value", () => {
     expect(
       element.querySelector("[data-root]")?.hasAttribute("data-empty"),
     ).toBe(true);
+  });
+});
+
+describe("act", () => {
+  test("takes actions as the user would: it redraws, calls onChange and is undone with Mod+Z", async () => {
+    const onChange = vi.fn();
+    const { element, input } = mount({ onChange, value: [a] });
+    input.act((tx) => tx.insert([b]));
+    expect(input.value).toEqual([a, b]);
+    expect(element.querySelector("[data-root]")?.textContent).toBe("ab");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(input.state);
+    input.focus();
+    await userEvent.keyboard("{Control>}z{/Control}{Meta>}z{/Meta}");
+    expect(input.value).toEqual([a]);
+  });
+
+  test("taking no action changes nothing and calls no onChange", () => {
+    const onChange = vi.fn();
+    const { input } = mount({ onChange, value: [a] });
+    const state = input.state;
+    input.act(() => {});
+    expect(input.state).toBe(state);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("a throw leaves the state and history untouched, and calls no onChange", () => {
+    const onChange = vi.fn();
+    const { element, input } = mount({ onChange, value: [a] });
+    const state = input.state;
+    expect(() =>
+      input.act((tx) => {
+        tx.insert([b]);
+        throw new Error("failed");
+      }),
+    ).toThrow("failed");
+    expect(input.state).toBe(state);
+    expect(element.querySelector("[data-root]")?.textContent).toBe("a");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("setClipboard throws", () => {
+    const { input } = mount();
+    expect(() =>
+      input.act((tx) => tx.setClipboard({ "text/plain": "x" })),
+    ).toThrow(/can't write to the clipboard/);
   });
 });
 

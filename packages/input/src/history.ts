@@ -1,25 +1,35 @@
-import type { UndoSetting } from "./key-handler.js";
 import { samePosition } from "./position.js";
 import type { Selection } from "./selection.js";
 import type { History, InputState, Snapshot } from "./state.js";
 
 /**
- * The history after an edit from `before` to `after`, recorded according to
- * the edit's undo setting. An edit that records nothing still ends a run of
- * typing, so that typing after a move, an undo or a redo starts a new undo
- * step even when it lands back where the typing left off.
+ * How a change to the contents is recorded in the undo history:
+ *
+ * - `"own-step"`: the change is an undo step of its own.
+ * - `"merge-typing"`: the change is typing. It merges into the latest undo
+ *   step if that step was typing too and nothing has changed since, as when
+ *   another character is typed straight after; otherwise it starts a new
+ *   undo step.
+ *
+ * Internal: a transaction works out which from the actions it took.
+ */
+export type StepKind = "merge-typing" | "own-step";
+
+/**
+ * The history after a change to the contents from `before` to `after`,
+ * recorded as `kind`. Any change that is recorded clears what there was to
+ * redo.
  */
 export function record(
   before: InputState,
   after: InputState,
-  undo: UndoSetting,
+  kind: StepKind,
 ): History {
-  if (undo === "none") return endTyping(after.history);
   const { history } = before;
   const typed = snapshotOf(after);
   const last = history.undo.at(-1);
   if (
-    undo === "merge-typing" &&
+    kind === "merge-typing" &&
     last?.typed &&
     sameSnapshot(last.typed, before)
   ) {
@@ -31,20 +41,46 @@ export function record(
   }
   const step = {
     ...snapshotOf(before),
-    ...(undo === "merge-typing" && { typed }),
+    ...(kind === "merge-typing" && { typed }),
   };
   return { undo: [...history.undo, step], redo: [] };
 }
 
 /**
  * The history with its run of typing ended: the latest undo step no longer
- * holds where typing left off, so nothing merges into it.
+ * holds where typing left off, so nothing merges into it. A transaction that
+ * records nothing still ends a run of typing, so that typing after a move, an
+ * undo or a redo starts a new undo step even when it lands back where the
+ * typing left off.
  */
-function endTyping(history: History): History {
+export function endTyping(history: History): History {
   const last = history.undo.at(-1);
   if (!last?.typed) return history;
   const { typed: _typed, ...step } = last;
   return { ...history, undo: [...history.undo.slice(0, -1), step] };
+}
+
+/**
+ * Brings back the contents and selection of the latest step on one stack of
+ * the history, keeping the state it leaves on the other stack, so that undo
+ * and redo take each other back. The state as it was, with nothing to bring
+ * back.
+ */
+export function travel(state: InputState, from: keyof History): InputState {
+  const { undo, redo } = state.history;
+  const [source, target] = from === "undo" ? [undo, redo] : [redo, undo];
+  const step = source.at(-1);
+  if (!step) return state;
+  const taken = source.slice(0, -1);
+  const kept = [...target, { root: state.root, selection: state.selection }];
+  return {
+    root: step.root,
+    selection: step.selection,
+    history:
+      from === "undo"
+        ? { undo: taken, redo: kept }
+        : { undo: kept, redo: taken },
+  };
 }
 
 function snapshotOf({ root, selection }: Snapshot): Snapshot {

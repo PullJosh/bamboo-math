@@ -24,7 +24,16 @@ export {
   type InputConfig,
   type InputOptions,
 } from "./config.js";
-export { handleKeyPress, type HandledKeyPress } from "./handle-key-press.js";
+export {
+  act,
+  handleKeyPress,
+  type HandledKeyPress,
+} from "./handle-key-press.js";
+export {
+  type InsertOptions,
+  type Transaction,
+  type TransactionResult,
+} from "./transaction.js";
 export {
   beadsMimeType,
   clipboardOf,
@@ -38,13 +47,7 @@ export {
   cut,
   paste,
 } from "./key-handlers/clipboard.js";
-export {
-  defineKeyHandler,
-  type KeyHandler,
-  type EditResult,
-  type KeyHandlerContext,
-  type UndoSetting,
-} from "./key-handler.js";
+export { defineKeyHandler, type KeyHandler } from "./key-handler.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
 export {
   moveDown,
@@ -80,7 +83,6 @@ export {
 export { redo, undo, undoKeyHandlers } from "./key-handlers/undo.js";
 export { selectAll } from "./key-handlers/select-all.js";
 export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
-export { type EditHelpers } from "./edit-helpers.js";
 export { wrap } from "./wrap.js";
 export {
   defaultNumerator,

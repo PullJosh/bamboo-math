@@ -6,12 +6,9 @@ import { defineKeyHandler } from "../key-handler.js";
  */
 export const selectAll = defineKeyHandler({
   keys: "Mod+a",
-  undo: "none",
-  handle: (_press, state) => ({
-    ...state,
-    selection: {
+  handle: (_press, tx) =>
+    tx.select({
       anchor: { path: [], gap: 0 },
-      head: { path: [], gap: state.root.length },
-    },
-  }),
+      head: { path: [], gap: tx.state.root.length },
+    }),
 });

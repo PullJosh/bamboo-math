@@ -1,34 +1,31 @@
-import type { ClipboardContent } from "./clipboard.js";
 import { checkConfig, isMac, type InputConfig } from "./config.js";
-import { editHelpers } from "./edit-helpers.js";
-import { record } from "./history.js";
-import type { EditResult, KeyHandlerContext } from "./key-handler.js";
 import { matchesKeys, type KeyPress } from "./key-press.js";
-import { checkKnownBeadTypes } from "./known-bead-types.js";
-import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import type { InputState } from "./state.js";
+import {
+  runTransaction,
+  type Transaction,
+  type TransactionResult,
+} from "./transaction.js";
 
 /**
- * A key press a key handler took: the state after it, and any content for the
- * clipboard.
+ * A key press a key handler took: the state after it, with its edit recorded
+ * in the undo history, what to announce, and any content for the clipboard.
+ * Plain data, for whatever owns the DOM to apply.
  */
-export interface HandledKeyPress {
-  state: InputState;
-  /** Content for whatever owns the DOM to put on the clipboard. */
-  clipboard?: ClipboardContent;
-}
+export type HandledKeyPress = TransactionResult;
 
 /**
- * Handles a key press: calls the config's key handlers in order, and returns
- * the state from the first that doesn't ignore the press, with the edit
- * recorded in its undo history, and any content the edit puts on the
- * clipboard. Returns `undefined` if every key handler ignores the press, so
- * that DOM code knows whether to call `preventDefault`. When the edit's
- * shorthand setting is on and it inserted a bead just before the caret, the
- * shorthand it completes, if any, is then replaced, as an undo step of its
- * own. Throws if the config is invalid (see `defineInputConfig`, which checks
- * a config as it's built). Also throws if an edit or shorthand leaves a bead
- * whose bead type isn't in the config.
+ * Handles a key press: calls the config's key handlers in order, each with a
+ * transaction (ADR 0019), and returns what the first that takes an action
+ * did. Returns `undefined` if every key handler ignores the press, so that
+ * DOM code knows whether to call `preventDefault`. When an insert asked for
+ * shorthands, the shorthand completed at the caret, if any, is replaced once
+ * the transaction ends, as an undo step of its own.
+ *
+ * Throws, and nothing is applied, if a key handler, an action or a shorthand
+ * throws, as when an edit leaves a bead whose bead type isn't in the config.
+ * Also throws if the config is invalid (see `defineInputConfig`, which checks
+ * a config as it's built).
  */
 export function handleKeyPress(
   state: InputState,
@@ -37,41 +34,30 @@ export function handleKeyPress(
 ): HandledKeyPress | undefined {
   checkConfig(config);
   const mac = isMac(config);
-  const ctx: KeyHandlerContext = { config, edit: editHelpers };
   for (const handler of config.keyHandlers) {
     if (handler.keys && !handler.keys.some((k) => matchesKeys(press, k, mac))) {
       continue;
     }
-    const result = handler.handle(press, state, ctx);
-    if (result === undefined) continue;
-    const edit: EditResult = "state" in result ? result : { state: result };
-    const after = edit.state;
-    if (after.root !== state.root) {
-      checkKnownBeadTypes(after.root, config.beadTypes);
-    }
-    const undo = edit.undo ?? handler.undo;
-    const edited = { ...after, history: record(state, after, undo) };
-    const shorthands = edit.shorthands ?? handler.shorthands ?? undo !== "none";
-    const next =
-      shorthands && insertedBeforeCaret(state.root, edited)
-        ? replaceShorthand(edited, config)
-        : edited;
-    return edit.clipboard
-      ? { state: next, clipboard: edit.clipboard }
-      : { state: next };
+    const handled = runTransaction(state, config, press, (tx) =>
+      handler.handle(press, tx),
+    );
+    if (handled) return handled;
   }
   return undefined;
 }
 
 /**
- * The state with the shorthand that fires at the caret replaced, as an undo
- * step of its own after the edit that completed it, so that undoing it brings
- * back what the user typed. The state as it was if none fires.
+ * Takes actions on a state as the user would, in a transaction without a key
+ * press: what `input.act` runs. Its edits are undo steps and shorthands
+ * apply, as for a key press, but it can't put content on the clipboard.
+ * Returns what to apply, or `undefined` if `body` took no action. Throws, and
+ * nothing is applied, if `body`, an action or a shorthand throws.
  */
-function replaceShorthand(state: InputState, config: InputConfig): InputState {
-  const fired = applyShorthands(state, config.shorthands);
-  if (!fired) return state;
-  const after = fired.state;
-  checkKnownBeadTypes(after.root, config.beadTypes);
-  return { ...after, history: record(state, after, "own-step") };
+export function act(
+  state: InputState,
+  config: InputConfig,
+  body: (tx: Transaction) => void,
+): TransactionResult | undefined {
+  checkConfig(config);
+  return runTransaction(state, config, undefined, body);
 }
