@@ -6,6 +6,8 @@
  */
 
 [data-math-input] {
+  --math-input-caret-color: currentColor;
+  --math-input-caret-width: 1px;
   position: relative;
   display: inline-block;
   padding: 0.125em 0.25em;
@@ -23,15 +25,27 @@ div[data-math-input] {
   outline: 2px solid -webkit-focus-ring-color;
 }
 
-/* The caret, a thin line at the head, blinking while the input has focus. */
+/*
+ * The caret, a thin line at the head, blinking while the input has focus. It
+ * takes no width at all: its line is drawn by an absolutely placed
+ * pseudo-element, so a border and a negative margin can't round to a hair
+ * wider than the line has room for (which wrapped a matrix to the next line
+ * under Windows display scaling).
+ */
 [data-math-input] [data-caret] {
+  position: relative;
   display: inline-block;
   width: 0;
   height: 1.2em;
-  margin-right: -1px;
-  border-left: 1px solid currentColor;
   vertical-align: text-bottom;
   visibility: hidden;
+}
+
+[data-math-input] [data-caret]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: var(--math-input-caret-width) solid var(--math-input-caret-color);
 }
 
 [data-math-input]:focus-within [data-caret] {
