@@ -25,8 +25,10 @@ import {
   integralChoices,
   lookChoices,
 } from "../../lab/braille.js";
+import { contrastChoices } from "../../lab/contrast.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
+import "../../lab/contrast.css";
 
 /** Each setting: its URL parameter, its label, its choices, the one chosen. */
 const settings: {
@@ -113,6 +115,12 @@ const settings: {
     choices: integralChoices,
     chosen: "scripts",
   },
+  {
+    name: "contrast",
+    label: "In contrast modes, the input draws with",
+    choices: contrastChoices,
+    chosen: "today",
+  },
 ];
 ---
 
@@ -127,6 +135,13 @@ const settings: {
       </label>
       <p class="readout" aria-hidden="true">
         Textarea holds <code id="held"></code> · box <code id="box"></code>
+      </p>
+      <div class="samples" aria-label="Contrast samples" role="group">
+        <div id="sample-range"></div>
+        <div id="sample-empty"></div>
+      </div>
+      <p class="readout" aria-hidden="true">
+        Contrast <code id="contrast-media"></code>
       </p>
       <p class="readout" aria-hidden="true" id="braille-readout" hidden>
         Braille <code id="braille-cells"></code> · ASCII
@@ -249,7 +264,13 @@ const settings: {
   #lab-input:global(.shows-braille:hover) :global([data-root]) {
     visibility: visible;
   }
-  #lab-input {
+  .samples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  #lab-input,
+  .samples > div {
     padding: 8px;
     font-size: 1.5rem;
     font-family: "CMU Serif", serif;
@@ -333,7 +354,20 @@ const settings: {
     type Sent,
   } from "../../lab/announcer.js";
   import { standInAnnouncement } from "../../lab/stand-in-announcements.js";
-  import { caretAt } from "@math-libraries/input";
+  import {
+    bead,
+    caretAt,
+    char,
+    fraction,
+    matrix,
+    radical,
+  } from "@math-libraries/input";
+  import {
+    contrastChoices,
+    contrastMedia,
+    watchContrastMedia,
+    type Contrast,
+  } from "../../lab/contrast.js";
   import {
     brailleChoices,
     brailleOf,
@@ -458,6 +492,70 @@ const settings: {
     look = next;
     resync();
   });
+  // Contrast: the styles hang off `<main>`, so they reach every input here.
+  const main = document.querySelector<HTMLElement>("main")!;
+  main.dataset.contrast = choose<Contrast>(
+    "contrast",
+    contrastChoices,
+    (next) => {
+      main.dataset.contrast = next;
+    },
+  );
+  const contrastReadout =
+    document.querySelector<HTMLElement>("#contrast-media")!;
+  const showContrastMedia = () => {
+    contrastReadout.textContent = contrastMedia();
+  };
+  showContrastMedia();
+  watchContrastMedia(showContrastMedia);
+  const chars = (text: string) =>
+    [...text].map((value) => bead(char, { value }));
+  // Two more inputs to look at: one with a range over a radical, which shows
+  // the blurred range until it's focused, and one full of empty slots.
+  const rangeRoot = [
+    ...chars("x="),
+    bead(
+      fraction,
+      {},
+      {
+        numerator: [
+          ...chars("-b+"),
+          bead(radical, {}, { radicand: chars("b-4ac") }),
+        ],
+        denominator: chars("2a"),
+      },
+    ),
+  ];
+  createInput("#sample-range", {
+    label: "Contrast sample with a range",
+    state: {
+      root: rangeRoot,
+      selection: {
+        anchor: { path: [{ bead: 2, slot: "numerator" }], gap: 2 },
+        head: { path: [{ bead: 2, slot: "numerator" }], gap: 4 },
+      },
+      history: { undo: [], redo: [] },
+    },
+  });
+  createInput("#sample-empty", {
+    label: "Contrast sample with empty slots",
+    value: [
+      bead(fraction, {}, { numerator: chars("1"), denominator: [] }),
+      ...chars("+"),
+      bead(radical, {}, { radicand: [] }),
+      bead(
+        matrix,
+        {},
+        {
+          cells: [
+            [{ entry: [] }, { entry: [] }],
+            [{ entry: [] }, { entry: [] }],
+          ],
+        },
+      ),
+    ],
+  });
+
   const labInput = document.querySelector<HTMLElement>("#lab-input")!;
   const brailleReadout =
     document.querySelector<HTMLElement>("#braille-readout")!;

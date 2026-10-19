@@ -1,0 +1,162 @@
+/*
+ * Prototype: the contrast choices in `contrast.ts`, each scoped to a
+ * `data-contrast` value on the screen reader lab's `<main>`. "today" adds
+ * nothing to the input's own base.css and renderers.css.
+ *
+ * In forced-colors mode the browser replaces `color`, `background-color`,
+ * `border-color`, `outline-color` and friends with the theme's colors, keeping
+ * only plain system colors an author wrote (and a background's alpha), and
+ * drops `box-shadow`. So `color-mix(…, transparent)` backgrounds, as the range
+ * uses today, turn into an almost transparent Canvas.
+ */
+
+/*
+ * "system": every color the input draws comes from a custom property, so
+ * authors theme it the way they already theme marks. In forced-colors mode
+ * each one is a plain system color; with `prefers-contrast: more` the mixes
+ * get stronger.
+ */
+[data-contrast="system"] [data-math-input] {
+  --math-input-outline-color: color-mix(in srgb, currentColor 30%, transparent);
+  --math-input-focus-color: Highlight;
+  --math-input-caret-color: currentColor;
+  --math-input-caret-width: 1px;
+  --math-input-range-color: color-mix(in srgb, Highlight 40%, transparent);
+  --math-input-range-text-color: inherit;
+  --math-input-blurred-range-color: color-mix(
+    in srgb,
+    currentColor 12%,
+    transparent
+  );
+  --math-input-blurred-range-text-color: inherit;
+  --math-input-placeholder-color: color-mix(
+    in srgb,
+    currentColor 40%,
+    transparent
+  );
+  outline-color: var(--math-input-outline-color);
+}
+
+[data-contrast="system"] [data-math-input]:focus-within {
+  outline-color: var(--math-input-focus-color);
+}
+
+[data-contrast="system"] [data-math-input] [data-caret] {
+  border-left: var(--math-input-caret-width) solid var(--math-input-caret-color);
+  margin-right: calc(-1 * var(--math-input-caret-width));
+}
+
+[data-contrast="system"] [data-math-input] [data-in-range] {
+  background-color: var(--math-input-range-color);
+  color: var(--math-input-range-text-color);
+}
+
+[data-contrast="system"] [data-math-input]:not(:focus-within) [data-in-range] {
+  background-color: var(--math-input-blurred-range-color);
+  color: var(--math-input-blurred-range-text-color);
+}
+
+[data-contrast="system"] [data-math-input] [data-slot][data-empty] {
+  outline-color: var(--math-input-placeholder-color);
+}
+
+@media (prefers-contrast: more) {
+  [data-contrast="system"] [data-math-input] {
+    --math-input-outline-color: currentColor;
+    --math-input-caret-width: 2px;
+    --math-input-range-color: Highlight;
+    --math-input-range-text-color: HighlightText;
+    --math-input-range-mark-color: HighlightText;
+    --math-input-blurred-range-color: color-mix(
+      in srgb,
+      currentColor 30%,
+      transparent
+    );
+    --math-input-placeholder-color: currentColor;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-contrast="system"] [data-math-input] {
+    --math-input-outline-color: CanvasText;
+    --math-input-focus-color: Highlight;
+    --math-input-caret-color: CanvasText;
+    --math-input-caret-width: 2px;
+    --math-input-range-color: Highlight;
+    --math-input-range-text-color: HighlightText;
+    --math-input-range-mark-color: HighlightText;
+    --math-input-blurred-range-color: GrayText;
+    --math-input-blurred-range-text-color: Canvas;
+    --math-input-placeholder-color: CanvasText;
+  }
+
+  [data-contrast="system"] [data-math-input]:focus-within {
+    outline-width: 3px;
+    outline-offset: 1px;
+  }
+
+  /* Marks in the blurred range sit on GrayText, so they follow its text. */
+  [data-contrast="system"]
+    [data-math-input]:not(:focus-within)
+    [data-in-range] {
+    --math-input-mark-color: Canvas;
+  }
+
+  /* The caret on the range's Highlight would be CanvasText on Highlight. */
+  [data-contrast="system"] [data-math-input] [data-in-range] [data-caret] {
+    --math-input-caret-color: HighlightText;
+  }
+}
+
+/*
+ * "shapes": nothing depends on a fill. The range is a band of lines above and
+ * below the beads it covers, the caret is 2px, empty slots are solid boxes and
+ * the focus outline is thick and offset, in every mode. Borders and outlines
+ * survive forced colors, as CanvasText unless a system color is written.
+ */
+[data-contrast="shapes"] [data-math-input] {
+  outline: 1px solid currentColor;
+}
+
+[data-contrast="shapes"] [data-math-input]:focus-within {
+  outline: 3px solid Highlight;
+  outline-offset: 2px;
+}
+
+[data-contrast="shapes"] [data-math-input] [data-caret] {
+  border-left-width: 2px;
+  margin-right: -2px;
+}
+
+[data-contrast="shapes"] [data-math-input] [data-in-range],
+[data-contrast="shapes"] [data-math-input]:not(:focus-within) [data-in-range] {
+  background-color: transparent;
+  border-block: 2px solid Highlight;
+  margin-block: -2px;
+}
+
+[data-contrast="shapes"] [data-math-input]:not(:focus-within) [data-in-range] {
+  border-block-style: dashed;
+  border-block-color: currentColor;
+}
+
+/* A range inside a range would draw its lines twice. */
+[data-contrast="shapes"] [data-math-input] [data-in-range] [data-in-range] {
+  border-block: none;
+  margin-block: 0;
+}
+
+[data-contrast="shapes"] [data-math-input] [data-slot][data-empty] {
+  outline: 1.5px solid currentColor;
+  outline-offset: -1.5px;
+}
+
+/*
+ * "adjust-none": the input opts out of forced colors and keeps drawing with
+ * its own colors on its own background, as some math and chart widgets do.
+ */
+[data-contrast="adjust-none"] [data-math-input] {
+  forced-color-adjust: none;
+  background: white;
+  color: black;
+}
