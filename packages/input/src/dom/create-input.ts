@@ -55,7 +55,9 @@ export interface CreateInputOptions {
    * away without notice. What the hidden textarea holds for a state, and
    * what's selected in it, overriding the placeholder (ADR 0015). Called
    * after every draw and whenever the browser changes the textarea.
-   * Returning `undefined` keeps the placeholder.
+   * Returning `undefined` keeps the placeholder. While it gives contents,
+   * moves of the textarea's caret go to `unstable_textareaSelected` instead
+   * of being taken as rotor swipes, and clicks on the textarea reach it.
    */
   unstable_textareaContents?: (
     state: InputState,
@@ -75,9 +77,10 @@ export interface CreateInputOptions {
   /**
    * Unstable, for the playground's screen reader lab only: may change or go
    * away without notice. Moves and sizes the hidden textarea (ADR 0013),
-   * overriding its 1px box at the input's top left. Called after every draw
-   * and whenever the textarea gains focus, with the element the input is
-   * mounted in and the drawn caret.
+   * in place of covering the input with its caret at the drawn caret (ADR
+   * 0020). Called after every draw, whenever the textarea gains focus, and
+   * whenever the input is resized or scrolled, with the element the input
+   * is mounted in and the drawn caret.
    */
   unstable_placeTextarea?: (parts: {
     element: HTMLElement;
@@ -162,22 +165,29 @@ export function createInput(
   textarea.setAttribute("autocorrect", "off");
   textarea.setAttribute("spellcheck", "false");
   textarea.setAttribute("data-math-input-focus", "");
+  // It covers the input, under the drawn contents, so a screen reader's
+  // focus outline goes around the input, and its own caret sits at the drawn
+  // caret, so a magnifier follows that (ADR 0020).
   Object.assign(textarea.style, {
     position: "absolute",
-    width: "1px",
-    height: "1px",
+    boxSizing: "border-box",
     padding: "0",
     border: "0",
     margin: "0",
     opacity: "0",
     overflow: "hidden",
     resize: "none",
-    pointerEvents: "none",
+    whiteSpace: "pre",
+    lineHeight: "1",
+    pointerEvents: "auto",
   });
 
   const contents = document.createElement("span");
   contents.setAttribute("aria-hidden", "true");
   contents.setAttribute("data-root", "");
+  // Positioned, so that it's drawn above the textarea and clicks on the math
+  // land on the math.
+  contents.style.position = "relative";
   const caret = document.createElement("span");
   caret.setAttribute("data-caret", "");
 
@@ -206,7 +216,11 @@ export function createInput(
   };
   const placeTextarea = () => {
     if (!element.contains(caret)) return;
-    options.unstable_placeTextarea?.({ element, textarea, caret });
+    if (options.unstable_placeTextarea) {
+      options.unstable_placeTextarea({ element, textarea, caret });
+      return;
+    }
+    coverInput(element, textarea, caret);
   };
 
   /** Replaces the state from code, without `onChange`. */
@@ -226,12 +240,12 @@ export function createInput(
 
   /**
    * Passes the press to `handleKeyPress` and, if a key handler takes it,
-   * cancels the event, applies the edit and returns it.
+   * cancels the event, if any, applies the edit and returns it.
    */
-  const apply = (event: Event, press: KeyPress) => {
+  const apply = (event: Event | undefined, press: KeyPress) => {
     const handled = handleKeyPress(state, press, config);
     if (!handled) return undefined;
-    event.preventDefault();
+    event?.preventDefault();
     applyEdit(handled);
     caret.scrollIntoView({ block: "nearest", inline: "nearest" });
     return handled;
@@ -274,14 +288,10 @@ export function createInput(
       data.setData(type, content);
     }
   };
-  // Keep a selected placeholder in the textarea, so that Safari enables copy
-  // and cut (ADR 0013), and clear whatever the browser types into it.
+  // Keep the placeholder in the textarea, with its caret in the middle, and
+  // clear whatever the browser types into it (ADR 0015).
   const selectPlaceholder = () => {
-    const held = options.unstable_textareaContents?.(state) ?? {
-      value: placeholder,
-      start: 0,
-      end: placeholder.length,
-    };
+    const held = options.unstable_textareaContents?.(state) ?? centered;
     if (textarea.value !== held.value) textarea.value = held.value;
     if (
       textarea.selectionStart !== held.start ||
@@ -293,17 +303,44 @@ export function createInput(
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
   // That move comes just after focus, so it's never taken as the user's.
   let focusedAt = 0;
+  // Safari on iOS fires no `selectionchange` when VoiceOver moves the
+  // textarea's caret, so while it has focus its selection is also polled
+  // (ADR 0015).
+  let polling: ReturnType<typeof setInterval> | undefined;
   const onFocus = () => {
     focusedAt = performance.now();
+    clearInterval(polling);
+    polling = setInterval(onSelectionChange, 100);
+  };
+  const onBlur = () => {
+    clearInterval(polling);
+    polling = undefined;
   };
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
+    const settled = performance.now() - focusedAt > 200;
     const selected = options.unstable_textareaSelected;
     const held = options.unstable_textareaContents?.(state);
+    if (!held) {
+      const { selectionStart: start, selectionEnd: end } = textarea;
+      const moved =
+        settled &&
+        textarea.value === placeholder &&
+        start === end &&
+        start !== middle;
+      selectPlaceholder();
+      // A rotor swipe moved the textarea's caret off the middle: it moves the
+      // input's caret as Left or Right does, and is announced like it. A
+      // selection is just put back, since there's no selecting by touch.
+      if (moved) {
+        const key = start < middle ? "ArrowLeft" : "ArrowRight";
+        apply(undefined, { key, code: key });
+      }
+      return;
+    }
     if (
       selected &&
-      held &&
-      performance.now() - focusedAt > 200 &&
+      settled &&
       textarea.value === held.value &&
       (textarea.selectionStart !== held.start ||
         textarea.selectionEnd !== held.end)
@@ -323,9 +360,10 @@ export function createInput(
     }
     selectPlaceholder();
   };
-  // A press on the drawn contents focuses the textarea, not the contents.
+  // A press on the drawn contents, or on the textarea under them, focuses
+  // the textarea without moving its caret, which would be taken as a swipe.
   const onMouseDown = (event: MouseEvent) => {
-    if (event.target === textarea) return;
+    if (event.target === textarea && options.unstable_textareaContents) return;
     event.preventDefault();
     textarea.focus();
   };
@@ -340,11 +378,15 @@ export function createInput(
     textarea.addEventListener(type, onClipboard);
   }
   textarea.addEventListener("focus", onFocus);
+  textarea.addEventListener("blur", onBlur);
   textarea.addEventListener("focus", selectPlaceholder);
   textarea.addEventListener("focus", placeTextarea);
   textarea.addEventListener("input", selectPlaceholder);
   document.addEventListener("selectionchange", onSelectionChange);
   element.addEventListener("mousedown", onMouseDown);
+  element.addEventListener("scroll", placeTextarea);
+  const resized = new ResizeObserver(placeTextarea);
+  resized.observe(element);
 
   return {
     get element() {
@@ -402,16 +444,52 @@ export function createInput(
         textarea.removeEventListener(type, onClipboard);
       }
       textarea.removeEventListener("focus", onFocus);
+      textarea.removeEventListener("blur", onBlur);
+      onBlur();
       textarea.removeEventListener("focus", selectPlaceholder);
       textarea.removeEventListener("focus", placeTextarea);
       textarea.removeEventListener("input", selectPlaceholder);
       document.removeEventListener("selectionchange", onSelectionChange);
       element.removeEventListener("mousedown", onMouseDown);
+      element.removeEventListener("scroll", placeTextarea);
+      resized.disconnect();
       textarea.remove();
       contents.remove();
       element.removeAttribute("data-math-input");
     },
   };
+}
+
+/**
+ * Makes the textarea cover the element's padding box, where it shows when
+ * scrolled, and moves its own caret onto the drawn caret with its padding,
+ * as tall as the drawn caret through its font size (ADR 0020). The text
+ * before its caret is zero-width spaces, which take no width.
+ */
+function coverInput(
+  element: HTMLElement,
+  textarea: HTMLTextAreaElement,
+  caret: HTMLElement,
+): void {
+  // Absolute positions are measured from the padding box, inside the border,
+  // and scroll with the contents.
+  const outer = element.getBoundingClientRect();
+  const drawn = caret.getBoundingClientRect();
+  const width = element.clientWidth;
+  const height = element.clientHeight;
+  const x = drawn.left - (outer.left + element.clientLeft);
+  const y = drawn.top - (outer.top + element.clientTop);
+  const clamp = (value: number, max: number) =>
+    `${Math.max(0, Math.min(value, max))}px`;
+  Object.assign(textarea.style, {
+    left: `${element.scrollLeft}px`,
+    top: `${element.scrollTop}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+    paddingLeft: clamp(x, width),
+    paddingTop: clamp(y, height - drawn.height),
+    fontSize: `${drawn.height}px`,
+  });
 }
 
 /**
@@ -429,8 +507,15 @@ function withDefaults(config: Partial<InputConfig>): InputConfig {
   };
 }
 
-/** The text the hidden textarea keeps selected (ADR 0013). */
-const placeholder = "_";
+/**
+ * What the hidden textarea holds (ADR 0015): four zero-width spaces, which
+ * screen readers don't read, with the caret between the second and third, so
+ * a touch screen reader's rotor swipe has something to move the caret
+ * through either way.
+ */
+const placeholder = "\u200B".repeat(4);
+const middle = placeholder.length / 2;
+const centered = { value: placeholder, start: middle, end: middle };
 
 const clipboardEvents = ["copy", "cut", "paste"] as const;
 
