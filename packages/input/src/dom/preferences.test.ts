@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { defaultReaders, defaultRunReaders } from "../index.js";
 import { userEvent } from "vitest/browser";
 import {
   bead,
@@ -45,12 +46,14 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function mount(options: CreateInputOptions = {}) {
+function mount(options: Partial<CreateInputOptions> = {}) {
   const element = document.createElement("span");
   document.body.append(element);
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     ...options,
   });
   cleanups.push(() => {

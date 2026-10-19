@@ -1,18 +1,17 @@
 // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
-import {
-  defaultRunReaders,
-  type BeadReaders,
-  type InputConfig,
-  type InputState,
-  type Platform,
-  type PreferenceName,
-  type PreferenceOptions,
-  type Preferences,
-  type PreferenceStore,
-  type RunReader,
-  type Strand,
+import type {
+  BeadReaders,
+  InputConfig,
+  InputState,
+  Platform,
+  PreferenceName,
+  PreferenceOptions,
+  Preferences,
+  PreferenceStore,
+  RunReader,
+  Strand,
 } from "@math-libraries/input";
 import {
   createInput,
@@ -51,8 +50,11 @@ export interface MathInputProps extends Omit<
    * `defaultReaders` for the built-ins.
    */
   readers: BeadReaders;
-  /** Run readers, in priority order. By default, `defaultRunReaders`. */
-  runReaders?: readonly RunReader[];
+  /**
+   * Run readers, in priority order: `defaultRunReaders` for the built-ins,
+   * or `[]` for none.
+   */
+  runReaders: readonly RunReader[];
   /**
    * User preferences to control, like `value`: the input uses the value
    * given for each one listed, and a change the user makes goes only to
@@ -91,7 +93,7 @@ export function MathInput({
   config,
   renderers,
   readers,
-  runReaders = defaultRunReaders,
+  runReaders,
   preferences,
   onPreferenceChange,
   preferenceOptions,

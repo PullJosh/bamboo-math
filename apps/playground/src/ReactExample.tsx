@@ -9,7 +9,7 @@ import { Component, useMemo, type ReactNode } from "react";
 import { inputConfig } from "./config.js";
 import { contents, editingOptions, startOver } from "./examples-store.js";
 import "./renderers.css";
-import { readers } from "./readers.js";
+import { readers, runReaders } from "./readers.js";
 import { renderers } from "./renderers.js";
 
 export default function ReactExample() {
@@ -39,6 +39,7 @@ function Example() {
       }}
       renderers={renderers}
       readers={readers}
+      runReaders={runReaders}
       element="div"
       className="example-input"
       aria-label="Example"

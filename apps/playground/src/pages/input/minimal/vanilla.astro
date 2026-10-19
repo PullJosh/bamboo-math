@@ -18,6 +18,10 @@ import "@math-libraries/input/dom/renderers.css";
 </style>
 
 <script>
+  import { defaultReaders, defaultRunReaders } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
-  const input = createInput("#my-input");
+  const input = createInput("#my-input", {
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
+  });
 </script>

@@ -8,7 +8,7 @@
   import { inputConfig } from "./config.js";
   import { contents, editingOptions, startOver } from "./examples-store.js";
   import "./renderers.css";
-  import { readers } from "./readers.js";
+  import { readers, runReaders } from "./readers.js";
   import { renderers } from "./renderers.js";
 
   const config = inputConfig();
@@ -36,6 +36,7 @@
     }}
     {renderers}
     {readers}
+    {runReaders}
     element="div"
     class="example-input"
     aria-label="Example"

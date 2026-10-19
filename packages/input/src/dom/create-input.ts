@@ -23,8 +23,6 @@ import {
   type Preferences,
 } from "../preferences.js";
 import { checkReaders, type BeadReaders, type RunReader } from "../reading.js";
-import { defaultReaders } from "../readers.js";
-import { defaultRunReaders } from "../run-readers.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -56,14 +54,16 @@ export interface CreateInputOptions {
   /**
    * The bead readers, keyed by bead type name, which say how beads are read
    * aloud (ADR 0016). Every bead type in the config needs one: spread in
-   * `defaultReaders` for the built-ins. By default, `defaultReaders`.
+   * `defaultReaders` for the built-ins. Required, even when only the
+   * built-ins are used (ADR 0016).
    */
-  readers?: BeadReaders;
+  readers: BeadReaders;
   /**
    * Run readers, in priority order, which read runs of beads, such as
-   * digits, as one (ADR 0016). By default, `defaultRunReaders`.
+   * digits, as one (ADR 0016): `defaultRunReaders` for the built-ins, or `[]`
+   * for none. Required, even when only the built-ins are used.
    */
-  runReaders?: readonly RunReader[];
+  runReaders: readonly RunReader[];
   /**
    * The initial contents, as a root strand. Give this or `state`; with
    * neither, the input starts empty.
@@ -191,13 +191,14 @@ export interface Input {
  * element that matches it, and returns it. The element is marked with
  * `data-math-input`. A hidden textarea inside the element holds focus (ADR
  * 0013), and key presses on it, copy, cut and paste among them, go to
- * `handleKeyPress`. Throws if no element matches the selector, if the config
+ * `handleKeyPress`. Throws if no element matches the selector, if `readers` or `runReaders`
+ * is missing, if the config
  * is invalid, if a bead type in it has no bead renderer or bead reader, or
  * if a bead renderer or bead reader is listed under another bead type's name.
  */
 export function createInput(
   target: HTMLElement | string,
-  options: CreateInputOptions = {},
+  options: CreateInputOptions,
 ): Input {
   const element =
     typeof target === "string"
@@ -209,9 +210,20 @@ export function createInput(
   }
   let config = withDefaults(options.config ?? {});
   let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
-  let readers: BeadReaders = options.readers ?? defaultReaders;
-  let runReaders: readonly RunReader[] =
-    options.runReaders ?? defaultRunReaders;
+  // No defaults, even for the built-ins (ADR 0016), and a clear error for
+  // callers without type checking.
+  if (!options.readers) {
+    throw new Error(
+      "An input needs bead readers: pass `readers`, such as `defaultReaders`.",
+    );
+  }
+  if (!options.runReaders) {
+    throw new Error(
+      "An input needs run readers: pass `runReaders`, such as `defaultRunReaders`, or `[]` for none.",
+    );
+  }
+  let readers: BeadReaders = options.readers;
+  let runReaders: readonly RunReader[] = options.runReaders;
   checkConfig(config);
   checkRenderers(config, renderers);
   checkReaders(config, readers);

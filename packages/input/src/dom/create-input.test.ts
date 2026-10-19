@@ -27,6 +27,7 @@ import {
 import {
   createInput,
   defaultRenderers,
+  type CreateInputOptions,
   defineRenderer,
   h,
   slot,
@@ -59,6 +60,8 @@ function mount(options: Partial<Parameters<typeof createInput>[1]> = {}) {
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     ...options,
   });
   cleanups.push(() => {
@@ -510,12 +513,18 @@ describe("bead readers", () => {
   });
 });
 
+/** The readers every input must be given (ADR 0016). */
+const builtInReaders = {
+  readers: defaultReaders,
+  runReaders: defaultRunReaders,
+};
+
 describe("defaults", () => {
-  /** An element with an input mounted in it from just `options`. */
-  function mountWith(options?: Parameters<typeof createInput>[1]) {
+  /** An element with an input mounted in it from the readers and `options`. */
+  function mountWith(options: Partial<CreateInputOptions> = {}) {
     const element = document.createElement("span");
     document.body.append(element);
-    const input = createInput(element, options);
+    const input = createInput(element, { ...builtInReaders, ...options });
     cleanups.push(() => {
       input.destroy();
       element.remove();
@@ -523,7 +532,7 @@ describe("defaults", () => {
     return input;
   }
 
-  test("with no options, the input has the default config, renderers and readers", () => {
+  test("with only readers, the input has the default config and renderers", () => {
     const input = mountWith();
     expect(input.config).toEqual({
       beadTypes: defaultBeadTypes,
@@ -533,6 +542,20 @@ describe("defaults", () => {
     expect(input.renderers).toBe(defaultRenderers);
     expect(input.readers).toBe(defaultReaders);
     expect(input.runReaders).toBe(defaultRunReaders);
+  });
+
+  test("readers and run readers have no defaults: leaving one out throws", () => {
+    const element = document.createElement("span");
+    document.body.append(element);
+    cleanups.push(() => element.remove());
+    expect(() =>
+      // @ts-expect-error: readers are required.
+      createInput(element, { runReaders: defaultRunReaders }),
+    ).toThrow(/`readers`/);
+    expect(() =>
+      // @ts-expect-error: run readers are required.
+      createInput(element, { readers: defaultReaders }),
+    ).toThrow(/`runReaders`/);
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {
@@ -556,7 +579,7 @@ describe("selector", () => {
     const second = document.createElement("span");
     second.className = "math";
     document.body.append(first, second);
-    const input = createInput(".math");
+    const input = createInput(".math", builtInReaders);
     cleanups.push(() => {
       input.destroy();
       first.remove();
@@ -568,7 +591,7 @@ describe("selector", () => {
   });
 
   test("a selector no element matches throws, naming the selector", () => {
-    expect(() => createInput("#nowhere")).toThrow(/"#nowhere"/);
+    expect(() => createInput("#nowhere", builtInReaders)).toThrow(/"#nowhere"/);
   });
 });
 

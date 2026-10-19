@@ -1,4 +1,8 @@
-import { defaultReaders, defineReader } from "@math-libraries/input";
+import {
+  defaultReaders,
+  defaultRunReaders,
+  defineReader,
+} from "@math-libraries/input";
 import {
   accent,
   longDivision,
@@ -48,3 +52,6 @@ export const readers = {
     },
   }),
 };
+
+/** The playground's run readers: the built-ins. */
+export const runReaders = defaultRunReaders;

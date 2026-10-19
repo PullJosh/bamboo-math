@@ -95,6 +95,7 @@ describe("bind:value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -115,6 +116,7 @@ describe("bind:value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -138,6 +140,7 @@ describe("bind:value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -159,6 +162,7 @@ describe("bind:value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -178,6 +182,7 @@ describe("bind:value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("x"),
     });
 
@@ -193,6 +198,7 @@ describe("bind:value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -212,6 +218,7 @@ test("bind:input gives the core input", () => {
     config,
     renderers: defaultRenderers,
     readers: defaultReaders,
+    runReaders: defaultRunReaders,
     value: chars("ab"),
     get input() {
       return input.current;
@@ -235,6 +242,7 @@ test("act on the bound input takes actions as the user would, updating the bound
     config,
     renderers: defaultRenderers,
     readers: defaultReaders,
+    runReaders: defaultRunReaders,
     get value() {
       return value.current;
     },
@@ -265,6 +273,7 @@ describe("element", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     });
 
     expect(element.tagName).toBe("SPAN");
@@ -275,6 +284,7 @@ describe("element", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       element: "div",
     });
 
@@ -287,6 +297,7 @@ describe("element", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("ab"),
       get element() {
         return tag.current;
@@ -313,6 +324,7 @@ describe("attributes", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       class: "answer",
       style: "color: red",
       id: "q1",
@@ -330,6 +342,7 @@ describe("attributes", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       "aria-label": "Answer",
     });
 
@@ -345,6 +358,7 @@ describe("attributes", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get "aria-label"() {
         return label.current;
       },
@@ -365,6 +379,7 @@ test("onchange is called with the state after each edit the user makes", async (
     config,
     renderers: defaultRenderers,
     readers: defaultReaders,
+    runReaders: defaultRunReaders,
     value: chars("x"),
     onchange: (state: InputState) => changes.push(state),
   });
@@ -386,6 +401,7 @@ describe("config and renderers", () => {
       },
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("ab"),
       get input() {
         return input.current;
@@ -415,6 +431,7 @@ describe("config and renderers", () => {
     const { element } = render({
       config,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get renderers() {
         return current.current;
       },
@@ -435,7 +452,7 @@ describe("config and renderers", () => {
   test("readers and run readers go to the core input, and changing them updates it", () => {
     const runReaders: RunReader[] = [{ read: () => undefined }];
     const readers = bound<BeadReaders>(defaultReaders);
-    const runs = bound<readonly RunReader[] | undefined>(runReaders);
+    const runs = bound<readonly RunReader[]>(defaultRunReaders);
     const input = bound<Input | undefined>(undefined);
     render({
       config,
@@ -454,14 +471,14 @@ describe("config and renderers", () => {
       },
     });
     expect(input.current!.readers).toBe(defaultReaders);
-    expect(input.current!.runReaders).toBe(runReaders);
+    expect(input.current!.runReaders).toBe(defaultRunReaders);
 
     const next = { char: charReader };
     readers.current = next;
-    runs.current = undefined;
+    runs.current = runReaders;
     flushSync();
     expect(input.current!.readers).toBe(next);
-    expect(input.current!.runReaders).toBe(defaultRunReaders);
+    expect(input.current!.runReaders).toBe(runReaders);
   });
 });
 
@@ -485,6 +502,7 @@ describe("preferences", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get preferences() {
         return preferences.current;
       },
@@ -521,6 +539,7 @@ describe("preferences", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get preferences() {
         return preferences.current;
       },
@@ -550,6 +569,7 @@ describe("preferences", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("ab"),
       preferenceOptions: { verbosity: { start: "superbrief" } },
       platform: "mac",

@@ -80,6 +80,7 @@ describe("controlled value", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -100,6 +101,7 @@ describe("controlled value", () => {
           config={config}
           renderers={defaultRenderers}
           readers={defaultReaders}
+          runReaders={defaultRunReaders}
         />
       );
     }
@@ -119,6 +121,7 @@ describe("controlled value", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -139,6 +142,7 @@ describe("controlled value", () => {
           config={config}
           renderers={defaultRenderers}
           readers={defaultReaders}
+          runReaders={defaultRunReaders}
         />
       );
     }
@@ -156,6 +160,7 @@ describe("controlled value", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, element, rerender } = render(
       <MathInput value={chars("x")} {...props} />,
@@ -178,6 +183,7 @@ describe("uncontrolled defaultValue", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, element, rerender } = render(
       <MathInput defaultValue={chars("x")} {...props} />,
@@ -196,6 +202,7 @@ describe("uncontrolled defaultValue", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -213,6 +220,7 @@ describe("ref", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -233,6 +241,7 @@ describe("ref", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -258,6 +267,7 @@ describe("act", () => {
           config={config}
           renderers={defaultRenderers}
           readers={defaultReaders}
+          runReaders={defaultRunReaders}
         />
       );
     }
@@ -280,6 +290,7 @@ describe("element", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -293,6 +304,7 @@ describe("element", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -307,6 +319,7 @@ describe("element", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, rerender } = render(<MathInput {...props} />);
     await type(before, "{Tab}{ArrowLeft}");
@@ -334,6 +347,7 @@ describe("attributes", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -350,6 +364,7 @@ describe("attributes", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -364,6 +379,7 @@ describe("attributes", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { element, rerender } = render(
       <MathInput aria-label="Answer" {...props} />,
@@ -385,6 +401,7 @@ describe("config and renderers", () => {
       defaultValue: chars("ab"),
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, element, rerender } = render(
       <MathInput config={config} {...props} />,
@@ -404,7 +421,12 @@ describe("config and renderers", () => {
   });
 
   test("changing the renderers redraws the input", () => {
-    const props = { defaultValue: chars("a"), config, readers: defaultReaders };
+    const props = {
+      defaultValue: chars("a"),
+      config,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    };
     const { element, rerender } = render(
       <MathInput renderers={defaultRenderers} {...props} />,
     );
@@ -425,15 +447,21 @@ describe("config and renderers", () => {
     const runReaders: RunReader[] = [{ read: () => undefined }];
     const props = { ref, config, renderers: defaultRenderers };
     const { rerender } = render(
-      <MathInput readers={defaultReaders} runReaders={runReaders} {...props} />,
+      <MathInput
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+        {...props}
+      />,
     );
     expect(ref.current!.readers).toBe(defaultReaders);
-    expect(ref.current!.runReaders).toBe(runReaders);
+    expect(ref.current!.runReaders).toBe(defaultRunReaders);
 
     const readers = { char: charReader };
-    rerender(<MathInput readers={readers} {...props} />);
+    rerender(
+      <MathInput readers={readers} runReaders={runReaders} {...props} />,
+    );
     expect(ref.current!.readers).toBe(readers);
-    expect(ref.current!.runReaders).toBe(defaultRunReaders);
+    expect(ref.current!.runReaders).toBe(runReaders);
   });
 });
 
@@ -457,6 +485,7 @@ describe("preferences", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       onPreferenceChange: (name: string, value: unknown) =>
         heard.push([name, value]),
     };
@@ -488,6 +517,7 @@ describe("preferences", () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
         preferences={{ verbosity: "brief" }}
         onPreferenceChange={(name, value) => heard.push([name, value])}
       />,
@@ -510,6 +540,7 @@ describe("preferences", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { rerender } = render(
       <MathInput
@@ -538,6 +569,7 @@ describe("preferences", () => {
       config,
       renderers: defaultRenderers,
       readers: defaultReaders,
+      runReaders: defaultRunReaders,
       defaultValue: chars("ab"),
     };
     const { before, rerender } = render(
@@ -563,6 +595,7 @@ test("in StrictMode, one input is mounted and can be edited", async () => {
         config={config}
         renderers={defaultRenderers}
         readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />
     </StrictMode>,
   );

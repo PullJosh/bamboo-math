@@ -2,18 +2,17 @@
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
-  import {
-    defaultRunReaders,
-    type BeadReaders,
-    type InputConfig,
-    type InputState,
-    type Platform,
-    type PreferenceName,
-    type PreferenceOptions,
-    type Preferences,
-    type PreferenceStore,
-    type RunReader,
-    type Strand,
+  import type {
+    BeadReaders,
+    InputConfig,
+    InputState,
+    Platform,
+    PreferenceName,
+    PreferenceOptions,
+    Preferences,
+    PreferenceStore,
+    RunReader,
+    Strand,
   } from "@math-libraries/input";
   import {
     createInput,
@@ -38,8 +37,11 @@
      * in `defaultReaders` for the built-ins.
      */
     readers: BeadReaders;
-    /** Run readers, in priority order. By default, `defaultRunReaders`. */
-    runReaders?: readonly RunReader[];
+    /**
+     * Run readers, in priority order: `defaultRunReaders` for the built-ins,
+     * or `[]` for none.
+     */
+    runReaders: readonly RunReader[];
     /** Called with the new state after every edit the user makes. */
     onchange?: (state: InputState) => void;
     /**
@@ -78,7 +80,7 @@
     config,
     renderers,
     readers,
-    runReaders = defaultRunReaders,
+    runReaders,
     onchange,
     preferences = $bindable(),
     onpreferencechange,
