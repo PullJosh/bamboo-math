@@ -120,6 +120,10 @@ _Avoid_: Layout order, visual order
 One press of a key on a keyboard, physical or on-screen, with the modifiers held. A copy, cut or paste is the key press of Mod+C, Mod+X or Mod+V, and it comes with the clipboard.
 _Avoid_: Keyboard event, keystroke
 
+**Key entry**:
+One of the keys a key handler listens to, such as Mod+Z, or Alt+Shift+KeyR by the physical key. It can name other keys for a Mac, as the chunk keys do: Ctrl+Right elsewhere, Option+Right on a Mac.
+_Avoid_: Keybinding, hotkey
+
 **Edit**:
 One change to an input's contents, its selection, or both. Moving the selection is an edit too.
 _Avoid_: Command, operation
