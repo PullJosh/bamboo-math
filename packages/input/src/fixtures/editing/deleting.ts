@@ -227,7 +227,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "In delete mode, Backspace after a fraction deletes it",
+      name: "In delete mode, Backspace after a fraction deletes it, reading it whole",
       expression: "a (b)/(c)",
       root: [...chars("a"), frac("b", "c")],
       preferences: { backspaceAndDelete: "delete" },
@@ -236,7 +236,11 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
         press("Backspace", {
           root: chars("a"),
           selection: caret(1),
-          announcement: { verbose: "fraction deleted", brief: "fraction" },
+          announcement: {
+            verbose: "StartFraction b Over c EndFraction deleted",
+            brief: "StartFrac b Over c EndFrac",
+            superbrief: "Frac b Over c EndFrac",
+          },
         }),
       ],
     },

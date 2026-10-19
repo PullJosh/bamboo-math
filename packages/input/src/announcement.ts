@@ -280,7 +280,7 @@ class Words {
       if (!collapsed(before)) return this.deleted(this.selected());
       const change = diff(before.root, after.root, this.input.config);
       return this.deleted(
-        this.named(change.from, change.start, change.fromEnd),
+        this.named(change.from, change.start, change.fromEnd, true),
       );
     }
     return undefined;
@@ -338,11 +338,24 @@ class Words {
 
   /**
    * Beads read aloud, except that a single bead with slots is only named
-   * ("fraction").
+   * ("fraction"), or, with `onlyEmpty`, only when its slots are all empty.
    */
-  private named(strand: Strand, start: number, end: number): string {
+  private named(
+    strand: Strand,
+    start: number,
+    end: number,
+    onlyEmpty = false,
+  ): string {
     const bead = strand[start];
-    if (end - start === 1 && bead && bead.type !== "char") {
+    const empty =
+      bead &&
+      presentSlots(bead, this.input.config).every((s) => s.strand.length === 0);
+    if (
+      end - start === 1 &&
+      bead &&
+      bead.type !== "char" &&
+      (!onlyEmpty || empty)
+    ) {
       return this.input.readers[bead.type]!.name;
     }
     return this.read(strand, start, end);
