@@ -68,7 +68,8 @@ describe("handleKeyPress", () => {
   });
 
   test("moves keys ignore presses with modifiers other than Shift", () => {
-    const config = configWith(defaultKeyHandlers);
+    // Without the chunk keys, which take Ctrl+Right.
+    const config = configWith([moveRight]);
     for (const mod of ["ctrl", "alt", "meta"]) {
       expect(
         handleKeyPress(xy, { key: "ArrowRight", [mod]: true }, config, {

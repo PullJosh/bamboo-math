@@ -76,6 +76,7 @@ export {
   moveRight,
   moveUp,
 } from "./key-handlers/move.js";
+export { chunkKeyHandlers, moveByChunk } from "./key-handlers/chunk.js";
 export {
   backspace,
   deleteKeyHandlers,

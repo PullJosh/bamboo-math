@@ -1,0 +1,178 @@
+import { bead } from "../../bead-type.js";
+import { fraction } from "../../bead-types.js";
+import { chars } from "../bead-types.js";
+import { at, caret, inSlot, select } from "../scenarios.js";
+import { editingGroup, press, type StepPress } from "./scenario.js";
+
+// The chunk keys (ADR 0017): Ctrl+Left/Right, or Option+Left/Right on a Mac,
+// move past one chunk, a bead or a run that a run reader reads as one, and
+// announce it whole.
+
+const chunkRight: StepPress = { key: "ArrowRight", chunk: true };
+const chunkLeft: StepPress = { key: "ArrowLeft", chunk: true };
+
+/** A fraction with the given numerator and denominator. */
+function frac(numerator: string, denominator: string) {
+  return bead(
+    fraction,
+    {},
+    { numerator: chars(numerator), denominator: chars(denominator) },
+  );
+}
+
+const moving = editingGroup("Moving", [
+  {
+    name: "Moving by chunk crosses a number whole and reads it",
+    expression: "120+x",
+    root: chars("120+x"),
+    start: caret(0),
+    steps: [
+      press(chunkRight, { selection: caret(3), announcement: "120" }),
+      press(chunkRight, { selection: caret(4), announcement: "plus" }),
+      press(chunkLeft, { selection: caret(3), announcement: "plus" }),
+      press(chunkLeft, { selection: caret(0), announcement: "120" }),
+    ],
+  },
+  {
+    name: "Moving by chunk crosses a structure whole and reads it at the verbosity",
+    expression: "(7)/(x+4)=0",
+    root: [frac("7", "x+4"), ...chars("=0")],
+    start: caret(0),
+    steps: [
+      press(chunkRight, {
+        selection: caret(1),
+        announcement: {
+          verbose: "StartFraction 7 Over x plus 4 EndFraction",
+          brief: "StartFrac 7 Over x plus 4 EndFrac",
+          superbrief: "Frac 7 Over x plus 4 EndFrac",
+        },
+      }),
+      press(chunkRight, { selection: caret(2), announcement: "equals" }),
+      press(chunkLeft, { selection: caret(1), announcement: "equals" }),
+      press(chunkLeft, {
+        selection: caret(0),
+        announcement: {
+          verbose: "StartFraction 7 Over x plus 4 EndFraction",
+          brief: "StartFrac 7 Over x plus 4 EndFrac",
+          superbrief: "Frac 7 Over x plus 4 EndFrac",
+        },
+      }),
+    ],
+  },
+  {
+    name: "Moving by chunk crosses a function name whole",
+    expression: "sinx",
+    root: chars("sinx"),
+    start: caret(0),
+    steps: [
+      press(chunkRight, { selection: caret(3), announcement: "sine" }),
+      press(chunkRight, { selection: caret(4), announcement: "x" }),
+    ],
+  },
+  {
+    name: "Moving by chunk crosses a mixed number whole",
+    expression: "3(5)/(8)",
+    root: [...chars("3"), frac("5", "8")],
+    start: caret(0),
+    steps: [
+      press(chunkRight, {
+        selection: caret(2),
+        announcement: "3 and five eighths",
+      }),
+    ],
+  },
+  {
+    name: "A negative sign is a chunk of its own",
+    expression: "-3",
+    root: chars("-3"),
+    start: caret(0),
+    steps: [
+      press(chunkRight, { selection: caret(1), announcement: "negative" }),
+      press(chunkRight, { selection: caret(2), announcement: "3" }),
+    ],
+  },
+  {
+    name: "From the middle of a run, moving by chunk stops at its edge and reads only what it crossed",
+    expression: "1203",
+    root: chars("1203"),
+    start: caret(1),
+    steps: [
+      press(chunkRight, { selection: caret(4), announcement: "203" }),
+      press(chunkLeft, { selection: caret(0), announcement: "1203" }),
+    ],
+  },
+  {
+    name: "From the middle of a function name, moving by chunk reads the letters crossed",
+    expression: "sinx",
+    root: chars("sinx"),
+    start: caret(1),
+    steps: [press(chunkRight, { selection: caret(3), announcement: "i n" })],
+  },
+  {
+    name: "At a strand's edge, moving by chunk does what Left or Right does",
+    expression: "(7)/(x)",
+    root: [frac("7", "x")],
+    start: caret(0, inSlot(0, "numerator")),
+    steps: [
+      press(chunkLeft, {
+        selection: caret(0),
+        announcement: { verbose: "out of fraction", superbrief: "out" },
+      }),
+      press(chunkRight, {
+        selection: caret(1),
+        announcement: {
+          verbose: "StartFraction 7 Over x EndFraction",
+          brief: "StartFrac 7 Over x EndFrac",
+          superbrief: "Frac 7 Over x EndFrac",
+        },
+      }),
+      press(chunkRight, { selection: caret(1), announcement: "end" }),
+      press(chunkLeft, {
+        selection: caret(0),
+        announcement: {
+          verbose: "StartFraction 7 Over x EndFraction",
+          brief: "StartFrac 7 Over x EndFrac",
+          superbrief: "Frac 7 Over x EndFrac",
+        },
+      }),
+      press(chunkLeft, { selection: caret(0), announcement: "start" }),
+    ],
+  },
+  {
+    name: "At the end of a slot, moving by chunk leaves the bead as Right does",
+    expression: "(7)/(x)",
+    root: [frac("7", "x")],
+    start: caret(1, inSlot(0, "numerator")),
+    steps: [
+      press(chunkRight, {
+        selection: caret(1),
+        announcement: { verbose: "out of fraction", superbrief: "out" },
+      }),
+    ],
+  },
+  {
+    name: "At the end of a slot, moving by chunk goes on to the next slot in reading order",
+    expression: "(7)/(x)",
+    root: [frac("7", "x")],
+    preferences: { arrowMovementStyle: "reading-order" },
+    start: caret(1, inSlot(0, "numerator")),
+    steps: [
+      press(chunkRight, {
+        selection: caret(0, inSlot(0, "denominator")),
+        announcement: { verbose: "denominator", superbrief: "den" },
+      }),
+    ],
+  },
+  {
+    name: "With a range selected, moving by chunk collapses it as Left or Right does",
+    expression: "abc",
+    root: chars("abc"),
+    start: select(at(0), at(2)),
+    steps: [
+      press(chunkRight, { selection: caret(2) }),
+      press(chunkRight, { selection: caret(3), announcement: "c" }),
+    ],
+  },
+]);
+
+export const chunkScenarios = editingGroup("Chunk keys", [...moving]);
