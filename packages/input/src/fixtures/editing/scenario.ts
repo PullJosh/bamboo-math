@@ -8,17 +8,27 @@ import type { Strand } from "../../strand.js";
 /**
  * A key press as a scenario writes it: a `KeyPress`, or one with `mod` held,
  * which is Meta (Cmd) on a Mac and Ctrl elsewhere, as `Mod` is in a key
- * handler's keys. `keyPressOn` turns it into the press for one platform.
+ * handler's keys, or with `chunk` held, the platform's modifier for moving by
+ * word that the chunk keys use: Option on a Mac and Ctrl elsewhere.
+ * `keyPressOn` turns it into the press for one platform.
  */
 export interface StepPress extends KeyPress {
   mod?: boolean;
+  chunk?: boolean;
 }
 
-/** The key press a step makes on a platform, with `mod` made Meta or Ctrl. */
+/**
+ * The key press a step makes on a platform, with `mod` made Meta or Ctrl, and
+ * `chunk` Alt or Ctrl.
+ */
 export function keyPressOn(press: StepPress, platform: Platform): KeyPress {
-  const { mod, ...rest } = press;
-  if (!mod) return rest;
-  return platform === "mac" ? { ...rest, meta: true } : { ...rest, ctrl: true };
+  const { mod, chunk, ...rest } = press;
+  const mac = platform === "mac";
+  return {
+    ...rest,
+    ...(mod && (mac ? { meta: true } : { ctrl: true })),
+    ...(chunk && (mac ? { alt: true } : { ctrl: true })),
+  };
 }
 
 /** A key press and the contents and selection it should lead to. */

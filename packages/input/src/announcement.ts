@@ -2,6 +2,7 @@ import type { NavigationConfig } from "./config.js";
 import { findArray, type LayoutNode } from "./layout.js";
 import { beadType } from "./nav-tree.js";
 import {
+  samePath,
   samePosition,
   sharedDepth,
   strandAt,
@@ -80,10 +81,19 @@ export function defaultAnnouncement(
     return words.move(before.selection.head, after.selection.head, last.key);
   }
   if (last?.action === "select") {
+    const from = before.selection.head;
     const to = after.selection.head;
-    if (samePosition(before.selection.head, to) || to.path.length === 0) {
-      return undefined;
+    if (samePosition(from, to)) return undefined;
+    // Within one strand, as the chunk keys move, what the caret crossed.
+    if (samePath(from.path, to.path)) {
+      const strand = strandAt(after.root, to.path);
+      return words.read(
+        strand,
+        Math.min(from.gap, to.gap),
+        Math.max(from.gap, to.gap),
+      );
     }
+    if (to.path.length === 0) return undefined;
     return words.jump(to);
   }
   return undefined;
@@ -112,10 +122,11 @@ export class Words {
    */
   read(strand: Strand, start: number, end: number): string {
     const { readers, runReaders } = this.input;
-    return readAloud(strand.slice(start, end), this.input.config, {
+    const slice = strand.slice(start, end);
+    return readAloud(slice, this.input.config, {
       readers,
       runReaders: runReaders.map((runReader) =>
-        within(runReader, strand, start),
+        within(runReader, strand, slice, start),
       ),
       verbosity: this.verbosity,
     });
@@ -264,17 +275,20 @@ export class Words {
 }
 
 /**
- * A run reader that reads within a whole strand: given a slice of it from
- * `offset`, it reads at the same place in the whole strand, taking only runs
- * that end within the slice.
+ * A run reader that reads within a whole strand: given `slice`, the part of
+ * it from `offset`, it reads at the same place in the whole strand, taking
+ * only runs that end within the slice. The strands inside the slice's beads
+ * are read as they are.
  */
 function within(
   runReader: RunReader,
   strand: Strand,
+  slice: Strand,
   offset: number,
 ): RunReader {
   return {
-    read(slice, start, context) {
+    read(read, start, context) {
+      if (read !== slice) return runReader.read(read, start, context);
       const run = runReader.read(strand, offset + start, context);
       return run && start + run.length <= slice.length ? run : undefined;
     },
