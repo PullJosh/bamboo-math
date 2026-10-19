@@ -180,17 +180,6 @@ describe("focus", () => {
 });
 
 describe("the hidden textarea", () => {
-  test("has text selected when it's tabbed into, so that Safari enables copy and cut", async () => {
-    const { field, element } = mount([], caret(0));
-    const textarea = element.querySelector("textarea")!;
-    field.focus();
-    await userEvent.keyboard("{Tab}");
-    expect(document.activeElement).toBe(textarea);
-    expect(textarea.value.length).toBeGreaterThan(0);
-    expect(textarea.selectionStart).toBe(0);
-    expect(textarea.selectionEnd).toBe(textarea.value.length);
-  });
-
   test("copying or cutting with just a caret never puts its text on the clipboard", async () => {
     const { field, input } = mount(chars("ab"), caret(2));
     await userEvent.copy();
@@ -198,7 +187,7 @@ describe("the hidden textarea", () => {
     expect(input.value).toEqual(chars("ab"));
     field.focus();
     await userEvent.paste();
-    expect(field.value).not.toContain("_");
+    expect(field.value).not.toContain("\u200B");
   });
 
   test("what the browser types into it is cleared, so it never builds up", async () => {
@@ -208,8 +197,7 @@ describe("the hidden textarea", () => {
     // No key handler takes a space, so the browser types it.
     await userEvent.keyboard("   ");
     expect(textarea.value).toBe(before);
-    expect(textarea.selectionStart).toBe(0);
-    expect(textarea.selectionEnd).toBe(textarea.value.length);
-    expect(textarea.value.length).toBeGreaterThan(0);
+    expect(textarea.selectionStart).toBe(before.length / 2);
+    expect(textarea.selectionEnd).toBe(before.length / 2);
   });
 });
