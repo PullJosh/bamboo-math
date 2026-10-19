@@ -1,4 +1,4 @@
-import type { KeyPress } from "./key-press.js";
+import type { KeyEntry, KeyPress } from "./key-press.js";
 import type { Transaction } from "./transaction.js";
 
 /**
@@ -13,10 +13,13 @@ export interface KeyHandler {
    * `Mod` is Meta on a Mac and Ctrl elsewhere. Exactly the modifiers written
    * must be held, except that a single-character key written without Ctrl,
    * Meta or Mod also matches with modifiers that only change the character
-   * typed (Shift, Alt, AltGr). Letters match either case. When
-   * omitted, the key handler sees every key press.
+   * typed (Shift, Alt, AltGr). Letters match either case. A key can also be
+   * the physical key, named as in `KeyboardEvent.code`, as in
+   * `"Alt+Shift+KeyR"`, and an entry can give other keys for a Mac, as in
+   * `{ key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" }`. When omitted, the
+   * key handler sees every key press.
    */
-  keys?: readonly string[];
+  keys?: readonly KeyEntry[];
   /**
    * Responds to a key press by taking actions in the transaction, such as
    * `tx.insert(…)` or `tx.select(…)` (ADR 0019). Taking no action ignores the
@@ -26,14 +29,20 @@ export interface KeyHandler {
   handle(press: KeyPress, tx: Transaction): void;
 }
 
-/** Defines a key handler. `keys` may be a single string or a list. */
+function isEntryList(
+  keys: KeyEntry | readonly KeyEntry[],
+): keys is readonly KeyEntry[] {
+  return Array.isArray(keys);
+}
+
+/** Defines a key handler. `keys` may be a single key entry or a list. */
 export function defineKeyHandler(definition: {
-  keys?: string | readonly string[];
+  keys?: KeyEntry | readonly KeyEntry[];
   handle: KeyHandler["handle"];
 }): KeyHandler {
   const { keys, handle } = definition;
   return {
-    keys: typeof keys === "string" ? [keys] : keys,
+    keys: keys === undefined || isEntryList(keys) ? keys : [keys],
     handle,
   };
 }

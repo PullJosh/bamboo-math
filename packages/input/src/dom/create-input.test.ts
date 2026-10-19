@@ -10,6 +10,7 @@ import {
   caretAt,
   defineBeadType,
   defineInputConfig,
+  defineKeyHandler,
   fraction,
   matrix,
   optional,
@@ -83,6 +84,42 @@ describe("focus and typing", () => {
 
 const a = bead(char, { value: "a" });
 const b = bead(char, { value: "b" });
+
+describe("key presses", () => {
+  test("a key press carries the physical key from the keydown", () => {
+    const presses: unknown[] = [];
+    const { element } = mount({
+      config: defineInputConfig({
+        beadTypes: [char],
+        keyHandlers: [
+          defineKeyHandler({
+            keys: "Alt+Shift+KeyR",
+            handle: (press, state) => {
+              presses.push(press);
+              return state;
+            },
+          }),
+        ],
+        shorthands: [],
+        options: { platform: "mac" },
+      }),
+    });
+    // Option+Shift+R on a Mac types "‰".
+    const keydown = new KeyboardEvent("keydown", {
+      key: "‰",
+      code: "KeyR",
+      altKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    element.querySelector("textarea")!.dispatchEvent(keydown);
+    expect(presses).toEqual([
+      expect.objectContaining({ key: "‰", code: "KeyR" }),
+    ]);
+    expect(keydown.defaultPrevented).toBe(true);
+  });
+});
 
 /** The slot element the caret is in, or the root strand's element. */
 function caretStrand(element: HTMLElement) {

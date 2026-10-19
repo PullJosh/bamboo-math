@@ -5,7 +5,8 @@
  * Marks that aren't text, such as the fraction bar, the radical sign and
  * delimiters, are drawn in `--math-input-mark-color`. Inside the range it
  * becomes `--math-input-range-mark-color`, `Highlight` unless set,
- * dimmed toward the text colour while the input doesn't have focus.
+ * dimmed toward the text colour while the input doesn't have focus. In the
+ * contrast modes it follows the range's text instead (see below).
  */
 
 [data-math-input] {
@@ -23,6 +24,31 @@
     var(--math-input-range-mark-color, Highlight) 40%,
     currentColor
   );
+}
+
+/*
+ * With `prefers-contrast: more`, marks in the range keep the text colour, as
+ * the range's text does (see base.css): the range is solid Highlight then.
+ */
+@media (prefers-contrast: more) {
+  [data-math-input] {
+    --math-input-range-mark-color: currentColor;
+  }
+}
+
+/*
+ * In forced-colors mode, marks in the range are HighlightText on its
+ * Highlight fill, and Canvas on the GrayText fill it has without focus, as
+ * the range's text is (see base.css).
+ */
+@media (forced-colors: active) {
+  [data-math-input] {
+    --math-input-range-mark-color: HighlightText;
+  }
+
+  [data-math-input]:not(:focus-within) [data-in-range] {
+    --math-input-mark-color: Canvas;
+  }
 }
 
 /* Beads and slots line up on their centres, as typeset math does. */

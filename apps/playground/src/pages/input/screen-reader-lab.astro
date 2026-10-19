@@ -25,10 +25,8 @@ import {
   integralChoices,
   lookChoices,
 } from "../../lab/braille.js";
-import { contrastChoices } from "../../lab/contrast.js";
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/renderers.css";
-import "../../lab/contrast.css";
 
 /** Each setting: its URL parameter, its label, its choices, the one chosen. */
 const settings: {
@@ -114,12 +112,6 @@ const settings: {
     label: "Braille integral limits",
     choices: integralChoices,
     chosen: "scripts",
-  },
-  {
-    name: "contrast",
-    label: "In contrast modes, the input draws with",
-    choices: contrastChoices,
-    chosen: "today",
   },
 ];
 ---
@@ -364,12 +356,7 @@ const settings: {
     matrix,
     radical,
   } from "@math-libraries/input";
-  import {
-    contrastChoices,
-    contrastMedia,
-    watchContrastMedia,
-    type Contrast,
-  } from "../../lab/contrast.js";
+  import { contrastMedia, watchContrastMedia } from "../../lab/contrast.js";
   import {
     brailleChoices,
     brailleOf,
@@ -496,15 +483,8 @@ const settings: {
     look = next;
     resync();
   });
-  // Contrast: the styles hang off `<main>`, so they reach every input here.
-  const main = document.querySelector<HTMLElement>("main")!;
-  main.dataset.contrast = choose<Contrast>(
-    "contrast",
-    contrastChoices,
-    (next) => {
-      main.dataset.contrast = next;
-    },
-  );
+  // Which contrast media queries match, to check the input's own
+  // contrast-mode styles against.
   const contrastReadout =
     document.querySelector<HTMLElement>("#contrast-media")!;
   const showContrastMedia = () => {

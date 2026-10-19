@@ -241,6 +241,7 @@ export function createInput(
     if (event.isComposing) return;
     apply(event, {
       key: event.key,
+      code: event.code,
       shift: event.shiftKey,
       ctrl: event.ctrlKey,
       alt: event.altKey,
