@@ -590,11 +590,22 @@ const settings: {
   const announcer = createAnnouncer(regionsBox, () => textarea, logSent);
   // Moving the box moves the regions inside it.
   const placeRegions = (where: Regions) => {
+    regions = where;
     if (where === "body") document.body.append(regionsBox);
     else if (where === "in-input") input.element.append(regionsBox);
     else document.querySelector("main")!.append(regionsBox);
   };
+  let regions: Regions = "main-end";
   placeRegions(choose<Regions>("regions", regionsChoices, placeRegions));
+  // Inside the input, the regions are emptied whenever focus enters or leaves
+  // it, so an old message is never read as part of the input.
+  for (const type of ["focus", "blur"]) {
+    textarea.addEventListener(type, () => {
+      if (regions !== "in-input") return;
+      clearTimeout(delayed);
+      announcer.clear();
+    });
+  }
 
   // The key press behind the edit `onChange` reports, recorded before the
   // input handles it, with the state from before it.

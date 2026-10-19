@@ -30,7 +30,11 @@ export const regionsChoices = [
     label: "At the end of <main> (today; ChromeVox adds “main end”)",
   },
   { id: "body", label: "At the end of <body>, outside every landmark" },
-  { id: "in-input", label: "Inside the input, beside the hidden textarea" },
+  {
+    id: "in-input",
+    label:
+      "Inside the input, beside the hidden textarea, emptied on focus and blur",
+  },
 ] as const;
 
 export type Regions = (typeof regionsChoices)[number]["id"];
@@ -49,6 +53,8 @@ export interface Announcer {
    * hasn't gone out yet, so only the latest of a burst is spoken.
    */
   announce(text: string, method: Method): void;
+  /** Empties every live region and drops a message not yet sent. */
+  clear(): void;
 }
 
 type Notifiable = HTMLElement & {
@@ -120,6 +126,12 @@ export function createAnnouncer(
     announce(text, method) {
       clearTimeout(pending);
       pending = setTimeout(() => send(text, method), 0);
+    },
+    clear() {
+      clearTimeout(pending);
+      for (const region of [...regions.assertive, ...regions.polite]) {
+        region.textContent = "";
+      }
     },
   };
 }
