@@ -6,6 +6,8 @@ import {
   whereAmI,
   type ReviewOptions,
 } from "../review.js";
+import { preferenceValues } from "../preferences.js";
+import { reviewSection } from "../shortcuts.js";
 import type { Transaction } from "../transaction.js";
 
 // The review commands (#76): key handlers that change nothing and announce
@@ -19,6 +21,7 @@ function reviewOptions(tx: Transaction): ReviewOptions {
 
 /** Alt+Shift+R (Option+Shift+R on a Mac) reads the whole expression. */
 export const readAllCommand = defineKeyHandler({
+  help: { name: "read all", section: reviewSection },
   keys: "Alt+Shift+KeyR",
   handle: (_press, tx) =>
     tx.announce(readAll(tx.state, tx.config, reviewOptions(tx))),
@@ -29,6 +32,7 @@ export const readAllCommand = defineKeyHandler({
  * it's in, then its neighbors.
  */
 export const whereAmICommand = defineKeyHandler({
+  help: { name: "where am I", section: reviewSection },
   keys: "Alt+Shift+KeyW",
   handle: (_press, tx) =>
     tx.announce(whereAmI(tx.state, tx.config, reviewOptions(tx))),
@@ -40,6 +44,7 @@ export const whereAmICommand = defineKeyHandler({
  * are selected.
  */
 export const readSlotCommand = defineKeyHandler({
+  help: { name: "read slot", section: reviewSection },
   keys: "Alt+Shift+KeyC",
   handle: (_press, tx) =>
     tx.announce(readCurrentSlot(tx.state, tx.config, reviewOptions(tx))),
@@ -50,15 +55,40 @@ export const readSlotCommand = defineKeyHandler({
  * says "nothing selected".
  */
 export const readSelectionCommand = defineKeyHandler({
+  help: { name: "read selection", section: reviewSection },
   keys: "Alt+Shift+KeyE",
   handle: (_press, tx) =>
     tx.announce(readSelection(tx.state, tx.config, reviewOptions(tx))),
 });
 
-/** The review commands, in order. */
+/**
+ * Alt+Shift+V (Option+Shift+V on a Mac) changes the verbosity user
+ * preference to the next value the input allows, from verbose to brief to
+ * superbrief and round again, and announces the new value. With only one
+ * value allowed, it takes no action, so the key press goes on to the next
+ * key handler.
+ */
+export const cycleVerbosity = defineKeyHandler({
+  help: { name: "cycle verbosity", section: "Preferences" },
+  keys: "Alt+Shift+KeyV",
+  handle: (_press, tx) => {
+    const allowed = tx.preferences.allowed("verbosity");
+    const values = preferenceValues.verbosity.filter((value) =>
+      allowed.includes(value),
+    );
+    if (values.length < 2) return;
+    const current = values.indexOf(tx.preferences.get("verbosity"));
+    const next = values[(current + 1) % values.length]!;
+    tx.preferences.set("verbosity", next);
+    tx.announce(next);
+  },
+});
+
+/** The review commands and cycling verbosity, in order. */
 export const reviewKeyHandlers: readonly KeyHandler[] = [
   readAllCommand,
   whereAmICommand,
   readSlotCommand,
   readSelectionCommand,
+  cycleVerbosity,
 ];
