@@ -18,6 +18,7 @@ import {
   type Verbosity,
 } from "./reading.js";
 import type { MoveKey } from "./selection.js";
+import { selectionAnnouncement } from "./selection-announcement.js";
 import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -70,7 +71,9 @@ export function defaultAnnouncement(
   if (shorthand) return words.shorthand(shorthand);
   // Edits and selections are announced by rules of their own.
   if (before.root !== after.root) return undefined;
-  if (!collapsed(before) || !collapsed(after)) return undefined;
+  if (!collapsed(before) || !collapsed(after)) {
+    return selectionAnnouncement(input, words);
+  }
   const last = actions.at(-1);
   if (last?.action === "move") {
     if (last.shift) return undefined;
@@ -91,7 +94,7 @@ function collapsed(state: InputState): boolean {
 }
 
 /** The words announcements are made of, at one verbosity. */
-class Words {
+export class Words {
   private readonly root: Strand;
   constructor(private readonly input: AnnouncementInput) {
     this.root = input.after.root;

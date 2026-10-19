@@ -30,10 +30,11 @@ import {
 /**
  * What a step announces with the fixtures' bead readers: one string said the
  * same at every verbosity, or one for each, where a verbosity left out says
- * what the one more verbose says. Hand-written, from the wording in #74.
+ * what the one more verbose says, or `null` when the step says nothing.
+ * Hand-written, from the wording in #74.
  */
 export type ExpectedAnnouncement =
-  string | { verbose: string; brief?: string; superbrief?: string };
+  string | { verbose: string; brief?: string; superbrief?: string } | null;
 
 /** A key press and the selection it should lead to. */
 export interface ScenarioStep {
@@ -147,10 +148,11 @@ const step =
     ...checks: (Range | ExpectedAnnouncement)[]
   ): ScenarioStep => {
     const range = checks.find(
-      (c): c is Range => typeof c === "object" && "kind" in c,
+      (c): c is Range => typeof c === "object" && c !== null && "kind" in c,
     );
     const announcement = checks.find(
-      (c): c is ExpectedAnnouncement => typeof c === "string" || !("kind" in c),
+      (c): c is ExpectedAnnouncement =>
+        c === null || typeof c === "string" || !("kind" in c),
     );
     return {
       key,
@@ -159,14 +161,22 @@ const step =
       ...(announcement !== undefined && { announcement }),
     };
   };
-/** A step with Shift held, which always checks the range. */
+/**
+ * A step with Shift held, which always checks the range, and what the step
+ * announces when given.
+ */
 const shiftStep =
   (key: MoveKey) =>
-  (expected: Selection, range: Range): ScenarioStep => ({
+  (
+    expected: Selection,
+    range: Range,
+    announcement?: ExpectedAnnouncement,
+  ): ScenarioStep => ({
     key,
     shift: true,
     expected,
     range,
+    ...(announcement !== undefined && { announcement }),
   });
 const left = step("ArrowLeft");
 const right = step("ArrowRight");
@@ -1577,10 +1587,15 @@ const drafts: Draft[] = [
               inSlot(1, "sub"),
               inSlot(1, "sup"),
             ]),
+            {
+              verbose: "subscript and superscript selected",
+              superbrief: "sub and sup selected",
+            },
           ),
           shiftRight(
             select(at(1, inSlot(1, "sub")), at(2)),
             range(1, 2, "ltr"),
+            "script selected",
           ),
         ],
       },
@@ -1601,8 +1616,16 @@ const drafts: Draft[] = [
               inSlot(1, "sub"),
               inSlot(1, "sup"),
             ]),
+            {
+              verbose: "subscript and superscript selected",
+              superbrief: "sub and sup selected",
+            },
           ),
-          shiftLeft(select(at(0, inSlot(1, "sup")), at(1)), range(1, 2, "rtl")),
+          shiftLeft(
+            select(at(0, inSlot(1, "sup")), at(1)),
+            range(1, 2, "rtl"),
+            "script selected",
+          ),
         ],
       },
       {
@@ -1634,6 +1657,7 @@ const drafts: Draft[] = [
               inCell(0, "cells", 1, 0, "entry"),
               inCell(0, "cells", 1, 1, "entry"),
             ]),
+            "rows 1 to 2, columns 1 to 2 selected",
           ),
           shiftRight(
             select(
@@ -1644,10 +1668,12 @@ const drafts: Draft[] = [
               inCell(0, "cells", 0, 1, "entry"),
               inCell(0, "cells", 1, 1, "entry"),
             ]),
+            "column 1 unselected",
           ),
           shiftRight(
             select(at(1, inCell(0, "cells", 0, 1, "entry")), at(1)),
             range(0, 1, "ltr"),
+            "matrix selected",
           ),
         ],
       },
@@ -1664,6 +1690,7 @@ const drafts: Draft[] = [
           shiftRight(
             select(at(1, inSlot(1, "sub")), at(2)),
             range(1, 2, "ltr"),
+            "script selected",
           ),
         ],
       },
@@ -2721,8 +2748,8 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(0),
       steps: [
-        shiftRight(select(at(0), at(1)), range(0, 1, "ltr")),
-        shiftRight(select(at(0), at(2)), range(0, 2, "ltr")),
+        shiftRight(select(at(0), at(1)), range(0, 1, "ltr"), "x selected"),
+        shiftRight(select(at(0), at(2)), range(0, 2, "ltr"), "y selected"),
       ],
     },
     {
@@ -2731,8 +2758,8 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(3),
       steps: [
-        shiftLeft(select(at(3), at(2)), range(2, 3, "rtl")),
-        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl")),
+        shiftLeft(select(at(3), at(2)), range(2, 3, "rtl"), "z selected"),
+        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl"), "y selected"),
       ],
     },
     {
@@ -2741,9 +2768,9 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(0),
       steps: [
-        shiftRight(select(at(0), at(1)), range(0, 1, "ltr")),
-        shiftRight(select(at(0), at(2)), range(0, 2, "ltr")),
-        shiftLeft(select(at(0), at(1)), range(0, 1, "ltr")),
+        shiftRight(select(at(0), at(1)), range(0, 1, "ltr"), "x selected"),
+        shiftRight(select(at(0), at(2)), range(0, 2, "ltr"), "y selected"),
+        shiftLeft(select(at(0), at(1)), range(0, 1, "ltr"), "y unselected"),
       ],
     },
     {
@@ -2752,11 +2779,11 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(1),
       steps: [
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftLeft(caret(1), range(1, 1, "ltr")),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
-        shiftRight(caret(1), range(1, 1, "ltr")),
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
+        shiftLeft(caret(1), range(1, 1, "ltr"), "y unselected"),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "x selected"),
+        shiftRight(caret(1), range(1, 1, "ltr"), "x unselected"),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
       ],
     },
     {
@@ -2765,11 +2792,11 @@ const drafts: Draft[] = [
       root: chars("xy"),
       start: caret(1),
       steps: [
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftLeft(caret(1), range(1, 1, "ltr")),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), null),
+        shiftLeft(caret(1), range(1, 1, "ltr"), "y unselected"),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "x selected"),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), null),
       ],
     },
   ]),
@@ -2785,8 +2812,12 @@ const drafts: Draft[] = [
       ],
       start: caret(1),
       steps: [
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftRight(select(at(1), at(3)), range(1, 3, "ltr")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), {
+          verbose: "StartFraction a Over b EndFraction selected",
+          brief: "StartFrac a Over b EndFrac selected",
+          superbrief: "Frac a Over b EndFrac selected",
+        }),
+        shiftRight(select(at(1), at(3)), range(1, 3, "ltr"), "y selected"),
       ],
     },
     {
@@ -2799,8 +2830,11 @@ const drafts: Draft[] = [
       ],
       start: caret(2),
       steps: [
-        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl")),
-        shiftLeft(select(at(2), at(0)), range(0, 2, "rtl")),
+        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"), {
+          verbose: "StartRoot a b EndRoot selected",
+          superbrief: "Root a b EndRoot selected",
+        }),
+        shiftLeft(select(at(2), at(0)), range(0, 2, "rtl"), "x selected"),
       ],
     },
     {
@@ -2816,7 +2850,14 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(1),
-      steps: [shiftRight(select(at(1), at(2)), range(1, 2, "ltr"))],
+      steps: [
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), {
+          verbose:
+            "Start 1 By 2 Matrix 1st Row 1st Column a 2nd Column b EndMatrix selected",
+          superbrief:
+            "1 By 2 Matrix 1st Row 1st Column a 2nd Column b EndMatrix selected",
+        }),
+      ],
     },
     {
       name: "steps over a bead nested in the anchor's own slot",
@@ -2839,18 +2880,28 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(0, "numerator")), at(2, inSlot(0, "numerator"))),
           range(1, 2, "ltr", inSlot(0, "numerator")),
+          {
+            verbose: "StartRoot b EndRoot selected",
+            superbrief: "Root b EndRoot selected",
+          },
         ),
         shiftRight(
           select(at(1, inSlot(0, "numerator")), at(3, inSlot(0, "numerator"))),
           range(1, 3, "ltr", inSlot(0, "numerator")),
+          "c selected",
         ),
         shiftLeft(
           select(at(1, inSlot(0, "numerator")), at(2, inSlot(0, "numerator"))),
           range(1, 2, "ltr", inSlot(0, "numerator")),
+          "c unselected",
         ),
         shiftLeft(
           caret(1, inSlot(0, "numerator")),
           range(1, 1, "ltr", inSlot(0, "numerator")),
+          {
+            verbose: "StartRoot b EndRoot unselected",
+            superbrief: "Root b EndRoot unselected",
+          },
         ),
       ],
     },
@@ -2864,7 +2915,13 @@ const drafts: Draft[] = [
       ],
       preferences: readingOrder,
       start: caret(2),
-      steps: [shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"))],
+      steps: [
+        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"), {
+          verbose: "StartFraction a Over b EndFraction selected",
+          brief: "StartFrac a Over b EndFrac selected",
+          superbrief: "Frac a Over b EndFrac selected",
+        }),
+      ],
     },
   ]),
 
@@ -2882,14 +2939,17 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2, inSlot(1, "numerator"))),
           range(1, 2, "ltr", inSlot(1, "numerator")),
+          "b selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
+          "fraction selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -2906,10 +2966,12 @@ const drafts: Draft[] = [
         shiftLeft(
           select(at(0, inSlot(1, "numerator")), at(1)),
           range(1, 2, "rtl"),
+          "fraction selected",
         ),
         shiftLeft(
           select(at(0, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          "x selected",
         ),
       ],
     },
@@ -2934,6 +2996,7 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand"), inSlot(1, "sup")),
           ),
           range(0, 1, "rtl", inSlot(1, "radicand"), inSlot(1, "sup")),
+          "c selected",
         ),
         shiftLeft(
           select(
@@ -2941,6 +3004,7 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "radicand")),
           ),
           range(1, 2, "rtl", inSlot(1, "radicand")),
+          "script selected",
         ),
         shiftLeft(
           select(
@@ -2948,14 +3012,17 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand")),
           ),
           range(0, 2, "rtl", inSlot(1, "radicand")),
+          "a selected",
         ),
         shiftLeft(
           select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(1)),
           range(1, 2, "rtl"),
+          "root selected",
         ),
         shiftLeft(
           select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(0)),
           range(0, 2, "rtl"),
+          "x selected",
         ),
       ],
     },
@@ -2977,6 +3044,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(1)),
           range(1, 2, "rtl"),
+          "x unselected",
         ),
         shiftRight(
           select(
@@ -2984,6 +3052,10 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand")),
           ),
           range(0, 2, "rtl", inSlot(1, "radicand")),
+          {
+            verbose: "root unselected, a Superscript c d selected",
+            brief: "root unselected, a Sup c d selected",
+          },
         ),
         shiftRight(
           select(
@@ -2991,6 +3063,7 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "radicand")),
           ),
           range(1, 2, "rtl", inSlot(1, "radicand")),
+          "a unselected",
         ),
         shiftRight(
           select(
@@ -2998,10 +3071,12 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand"), inSlot(1, "sup")),
           ),
           range(0, 1, "rtl", inSlot(1, "radicand"), inSlot(1, "sup")),
+          "script unselected, c selected",
         ),
         shiftRight(
           caret(1, inSlot(1, "radicand"), inSlot(1, "sup")),
           range(1, 1, "ltr", inSlot(1, "radicand"), inSlot(1, "sup")),
+          "c unselected",
         ),
       ],
     },
@@ -3025,14 +3100,20 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
+          "fraction selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -3062,10 +3143,18 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftUp(
           caret(1, inSlot(1, "numerator")),
           range(1, 1, "ltr", inSlot(1, "numerator")),
+          {
+            verbose: "numerator and denominator unselected",
+            superbrief: "num and den unselected",
+          },
         ),
       ],
     },
@@ -3092,6 +3181,10 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
       ],
     },
@@ -3123,6 +3216,7 @@ const drafts: Draft[] = [
             inCell(1, "cells", 0, 0, "entry"),
             inCell(1, "cells", 1, 0, "entry"),
           ]),
+          "rows 1 to 2, column 1 selected",
         ),
       ],
     },
@@ -3154,6 +3248,7 @@ const drafts: Draft[] = [
             inCell(1, "cells", 0, 1, "entry"),
             inCell(1, "cells", 1, 1, "entry"),
           ]),
+          "rows 1 to 2, column 2 selected",
         ),
       ],
     },
@@ -3185,6 +3280,7 @@ const drafts: Draft[] = [
             inItem(0, "cases", 1, "value"),
             inItem(0, "cases", 1, "condition"),
           ]),
+          "cases 1 to 2 selected",
         ),
       ],
     },
@@ -3217,6 +3313,10 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
       ],
     },
@@ -3246,6 +3346,10 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftUp(
           select(
@@ -3253,6 +3357,7 @@ const drafts: Draft[] = [
             at(2, inSlot(1, "numerator")),
           ),
           range(1, 2, "ltr", inSlot(1, "numerator")),
+          "squared selected",
         ),
       ],
     },
@@ -3261,7 +3366,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"))],
+      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"), null)],
     },
     {
       name: "Shift+Down and Shift+Up go to the edges of the input when Up and Down go to the edges",
@@ -3270,8 +3375,12 @@ const drafts: Draft[] = [
       preferences: { upDownToEdges: true },
       start: caret(1),
       steps: [
-        shiftDown(select(at(1), at(3)), range(1, 3, "ltr")),
-        shiftUp(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftDown(select(at(1), at(3)), range(1, 3, "ltr"), "y z selected"),
+        shiftUp(
+          select(at(1), at(0)),
+          range(0, 1, "rtl"),
+          "y z unselected, x selected",
+        ),
       ],
     },
   ]),
@@ -3300,14 +3409,20 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
+          "fraction selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -3331,10 +3446,12 @@ const drafts: Draft[] = [
         shiftLeft(
           select(at(1, inSlot(1, "numerator")), at(1)),
           range(1, 2, "rtl"),
+          "fraction selected",
         ),
         shiftLeft(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          "x selected",
         ),
       ],
     },
@@ -3358,6 +3475,7 @@ const drafts: Draft[] = [
             at(2, inSlot(1, "denominator")),
           ),
           range(1, 2, "ltr", inSlot(1, "denominator")),
+          "fraction unselected, d selected",
         ),
       ],
     },
@@ -3387,6 +3505,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 1, "entry"),
             inCell(0, "cells", 1, 2, "entry"),
           ]),
+          "matrix unselected, row 2, columns 2 to 3 selected",
         ),
       ],
     },
@@ -3431,6 +3550,7 @@ const drafts: Draft[] = [
             ],
             inSlot(0, "denominator"),
           ),
+          "rows 1 to 2, column 2 selected",
         ),
       ],
     },
@@ -3449,6 +3569,7 @@ const drafts: Draft[] = [
             inSlot(0, "index"),
             inSlot(0, "radicand"),
           ]),
+          "root unselected, index and radicand selected",
         ),
       ],
     },
@@ -3474,6 +3595,7 @@ const drafts: Draft[] = [
             at(1, inCell(0, "cells", 0, 0, "entry")),
           ),
           range(0, 1, "ltr", inCell(0, "cells", 0, 0, "entry")),
+          "a selected",
         ),
         shiftRight(
           select(
@@ -3484,6 +3606,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 0, 0, "entry"),
             inCell(0, "cells", 0, 1, "entry"),
           ]),
+          "row 1, columns 1 to 2 selected",
         ),
         shiftDown(
           select(
@@ -3496,6 +3619,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 0, "entry"),
             inCell(0, "cells", 1, 1, "entry"),
           ]),
+          "row 2 selected",
         ),
         shiftRight(
           select(
@@ -3510,6 +3634,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 1, "entry"),
             inCell(0, "cells", 1, 2, "entry"),
           ]),
+          "column 3 selected",
         ),
         shiftLeft(
           select(
@@ -3522,6 +3647,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 0, "entry"),
             inCell(0, "cells", 1, 1, "entry"),
           ]),
+          "column 3 unselected",
         ),
         shiftUp(
           select(
@@ -3532,6 +3658,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 0, 0, "entry"),
             inCell(0, "cells", 0, 1, "entry"),
           ]),
+          "row 2 unselected",
         ),
         shiftLeft(
           select(
@@ -3539,6 +3666,7 @@ const drafts: Draft[] = [
             at(1, inCell(0, "cells", 0, 0, "entry")),
           ),
           range(0, 1, "ltr", inCell(0, "cells", 0, 0, "entry")),
+          "a selected",
         ),
       ],
     },
@@ -3565,10 +3693,12 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(0, inCell(0, "cells", 0, 0, "entry")), at(1)),
           range(0, 1, "ltr"),
+          "matrix selected",
         ),
         shiftRight(
           select(at(0, inCell(0, "cells", 0, 0, "entry")), at(2)),
           range(0, 2, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -3594,6 +3724,7 @@ const drafts: Draft[] = [
             inItem(0, "entries", 0, "entry"),
             inItem(0, "entries", 1, "entry"),
           ]),
+          "entries 1 to 2 selected",
         ),
         shiftRight(
           select(
@@ -3605,14 +3736,17 @@ const drafts: Draft[] = [
             inItem(0, "entries", 1, "entry"),
             inItem(0, "entries", 2, "entry"),
           ]),
+          "entry 3 selected",
         ),
         shiftRight(
           select(at(1, inItem(0, "entries", 0, "entry")), at(1)),
           range(0, 1, "ltr"),
+          "tuple selected",
         ),
         shiftRight(
           select(at(1, inItem(0, "entries", 0, "entry")), at(2)),
           range(0, 2, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -3637,10 +3771,12 @@ const drafts: Draft[] = [
             inItem(0, "equations", 0, "equation"),
             inItem(0, "equations", 1, "equation"),
           ]),
+          "rows 1 to 2 selected",
         ),
         shiftRight(
           select(at(1, inItem(0, "equations", 0, "equation")), at(1)),
           range(0, 1, "ltr"),
+          "system selected",
         ),
       ],
     },
@@ -3664,10 +3800,12 @@ const drafts: Draft[] = [
         shiftEnd(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
         shiftHome(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          { verbose: "y unselected, x selected", brief: "selected to start" },
         ),
       ],
     },
@@ -3703,10 +3841,12 @@ const drafts: Draft[] = [
             at(2, inSlot(0, "numerator")),
           ),
           range(1, 2, "ltr", inSlot(0, "numerator")),
+          { verbose: "fraction selected", brief: "selected to end" },
         ),
         shiftEnd(
           select(at(0, inSlot(0, "numerator"), inSlot(1, "numerator")), at(2)),
           range(0, 2, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
       ],
     },
@@ -3738,6 +3878,7 @@ const drafts: Draft[] = [
         shiftEnd(
           select(at(0, inSlot(0, "numerator"), inSlot(1, "radicand")), at(2)),
           range(0, 2, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
       ],
     },
@@ -3754,10 +3895,12 @@ const drafts: Draft[] = [
         shiftEnd(
           select(at(1, inSlot(1, "numerator")), at(2, inSlot(1, "numerator"))),
           range(1, 2, "ltr", inSlot(1, "numerator")),
+          { verbose: "b selected", brief: "selected to end" },
         ),
         shiftEnd(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
       ],
     },
@@ -3774,10 +3917,12 @@ const drafts: Draft[] = [
         shiftHome(
           select(at(1, inSlot(1, "numerator")), at(0, inSlot(1, "numerator"))),
           range(0, 1, "rtl", inSlot(1, "numerator")),
+          { verbose: "a selected", brief: "selected to start" },
         ),
         shiftHome(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          { verbose: "x, fraction selected", brief: "selected to start" },
         ),
       ],
     },
@@ -3787,8 +3932,14 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(1),
       steps: [
-        shiftEnd(select(at(1), at(3)), range(1, 3, "ltr")),
-        shiftHome(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"), {
+          verbose: "y z selected",
+          brief: "selected to end",
+        }),
+        shiftHome(select(at(1), at(0)), range(0, 1, "rtl"), {
+          verbose: "y z unselected, x selected",
+          brief: "selected to start",
+        }),
       ],
     },
     {
@@ -3796,7 +3947,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(1), at(3)),
-      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"))],
+      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"), null)],
     },
   ]),
 
@@ -3936,10 +4087,12 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(1)),
           range(1, 2, "rtl"),
+          "x unselected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(0, inSlot(1, "numerator"))),
           range(0, 1, "rtl", inSlot(1, "numerator")),
+          "fraction unselected, a selected",
         ),
       ],
     },
