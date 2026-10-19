@@ -253,8 +253,47 @@ describe("script levels", () => {
 
   test("a fraction inside a script is read at the script's level", () => {
     expect(
-      readScripts([...chars("x"), sup([frac(chars("1"), chars("2"))])]),
-    ).toBe("x Superscript StartFraction 1 Over 2 EndFraction");
+      readScripts([...chars("x"), sup([frac(chars("1"), chars("y"))])]),
+    ).toBe("x Superscript StartFraction 1 Over y EndFraction");
+  });
+
+  test("a cell marker drops the level at the cell's end, with no Baseline", () => {
+    const pair = defineBeadType({
+      name: "pair",
+      layout: row(slot("left"), slot("right")),
+    });
+    const pairReader = defineReader(pair, {
+      name: "pair",
+      slots: { left: { name: "left" }, right: { name: "right" } },
+      speech: () => [
+        "Start",
+        readSlot("left", { cell: true }),
+        "Next",
+        readSlot("right", { cell: true }),
+        "End",
+      ],
+    });
+    const contents = [
+      bead(
+        pair,
+        {},
+        {
+          left: [...chars("x"), sup(chars("a"))],
+          right: [...chars("y"), sub(chars("b"))],
+        },
+      ),
+      ...chars("+1"),
+    ];
+    expect(
+      readAloud(
+        contents,
+        { beadTypes: [char, fraction, scripts, pair] },
+        {
+          readers: { ...readers, scripts: scriptsReader, pair: pairReader },
+          verbosity: "verbose",
+        },
+      ),
+    ).toBe("Start x Superscript a Next y Subscript b End plus 1");
   });
 });
 
@@ -442,11 +481,11 @@ describe("bead readers", () => {
 
   test("the default readers read chars and fractions", () => {
     expect(
-      readAloud([frac(chars("1"), chars("2"))], config, {
+      readAloud([frac(chars("1"), chars("y"))], config, {
         readers: defaultReaders,
         verbosity: "brief",
       }),
-    ).toBe("StartFrac 1 Over 2 EndFrac");
+    ).toBe("StartFrac 1 Over y EndFrac");
   });
 
   test("run readers, in order, take runs of beads before bead readers do", () => {

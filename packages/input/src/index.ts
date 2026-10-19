@@ -185,8 +185,16 @@ export {
   charReader,
   defaultReaders,
   fractionReader,
+  integralReader,
+  limitReader,
+  matrixReader,
+  piecewiseReader,
+  radicalReader,
   speakCharacter,
+  subsupReader,
+  sumReader,
   symbolNames,
+  systemReader,
 } from "./readers.js";
 export {
   col,
