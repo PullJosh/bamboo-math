@@ -169,11 +169,13 @@ export {
   nestingDepth,
   ordinal,
   readAloud,
+  readRunBead,
   readSlot,
   type BeadReader,
   type BeadReaders,
   type ReadAloudOptions,
   type ReadingContext,
+  type RunBeadMarker,
   type RunReader,
   type RunReading,
   type ScriptLevel,
@@ -196,6 +198,16 @@ export {
   symbolNames,
   systemReader,
 } from "./readers.js";
+export {
+  chunkBoundary,
+  defaultFunctionNameReader,
+  defaultFunctionNames,
+  defaultRunReaders,
+  defineFunctionNames,
+  mixedNumberReader,
+  negativeReader,
+  numberReader,
+} from "./run-readers.js";
 export {
   col,
   colArray,
