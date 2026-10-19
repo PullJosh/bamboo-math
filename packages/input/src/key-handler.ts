@@ -1,7 +1,7 @@
 import type { ClipboardContent } from "./clipboard.js";
 import type { InputConfig } from "./config.js";
 import type { EditHelpers } from "./edit-helpers.js";
-import type { KeyPress } from "./key-press.js";
+import type { KeyEntry, KeyPress } from "./key-press.js";
 import type { InputState } from "./state.js";
 
 /** What a key handler's `handle` gets besides the key press and state. */
@@ -55,10 +55,13 @@ export interface KeyHandler {
    * `Mod` is Meta on a Mac and Ctrl elsewhere. Exactly the modifiers written
    * must be held, except that a single-character key written without Ctrl,
    * Meta or Mod also matches with modifiers that only change the character
-   * typed (Shift, Alt, AltGr). Letters match either case. When
-   * omitted, the key handler sees every key press.
+   * typed (Shift, Alt, AltGr). Letters match either case. A key can also be
+   * the physical key, named as in `KeyboardEvent.code`, as in
+   * `"Alt+Shift+KeyR"`, and an entry can give other keys for a Mac, as in
+   * `{ key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" }`. When omitted, the
+   * key handler sees every key press.
    */
-  keys?: readonly string[];
+  keys?: readonly KeyEntry[];
   /** How the key handler's edits are recorded in the undo history. */
   undo: UndoSetting;
   /**
@@ -80,12 +83,18 @@ export interface KeyHandler {
   ): InputState | EditResult | undefined;
 }
 
+function isEntryList(
+  keys: KeyEntry | readonly KeyEntry[],
+): keys is readonly KeyEntry[] {
+  return Array.isArray(keys);
+}
+
 /**
- * Defines a key handler. `keys` may be a single string or a list, and `undo`
+ * Defines a key handler. `keys` may be a single key entry or a list, and `undo`
  * defaults to `"own-step"`.
  */
 export function defineKeyHandler(definition: {
-  keys?: string | readonly string[];
+  keys?: KeyEntry | readonly KeyEntry[];
   undo?: UndoSetting;
   shorthands?: boolean;
   handle: KeyHandler["handle"];
@@ -93,7 +102,7 @@ export function defineKeyHandler(definition: {
   const { keys, undo = "own-step" } = definition;
   return {
     ...definition,
-    keys: typeof keys === "string" ? [keys] : keys,
+    keys: keys === undefined || isEntryList(keys) ? keys : [keys],
     undo,
   };
 }
