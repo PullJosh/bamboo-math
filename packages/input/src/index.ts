@@ -191,6 +191,7 @@ export {
   symbolNames,
 } from "./readers.js";
 export {
+  chunkBoundary,
   defaultFunctionNameReader,
   defaultFunctionNames,
   defaultRunReaders,

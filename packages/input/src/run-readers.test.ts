@@ -3,6 +3,7 @@ import {
   bead,
   char,
   charReader,
+  chunkBoundary,
   defaultFunctionNameReader,
   defaultFunctionNames,
   defaultRunReaders,
@@ -15,6 +16,7 @@ import {
   numberReader,
   readAloud,
   type Bead,
+  type EditDirection,
   type RunReader,
   type Strand,
   type Verbosity,
@@ -232,6 +234,83 @@ describe("partial runs", () => {
     );
     expect(read(mixed.slice(0, 2))).toBe("12");
     expect(read(mixed.slice(2))).toBe("StartFraction 5 Over 8 EndFraction");
+  });
+});
+
+describe("chunk boundaries", () => {
+  // A chunk is one bead, or a run a run reader reads as one (ADR 0017).
+  // Each case lists every offset's next boundary forward and backward;
+  // undefined is the strand's edge.
+  function boundaries(contents: Strand, direction: EditDirection) {
+    return Array.from({ length: contents.length + 1 }, (_, offset) =>
+      chunkBoundary(contents, offset, direction, defaultRunReaders),
+    );
+  }
+
+  test("a number is one chunk; from inside it, the stop is its edge", () => {
+    // 3 1 2 + x
+    const contents = chars("312+x");
+    expect(boundaries(contents, "forward")).toEqual([3, 3, 3, 4, 5, undefined]);
+    expect(boundaries(contents, "backward")).toEqual([
+      undefined,
+      0,
+      0,
+      0,
+      3,
+      4,
+    ]);
+  });
+
+  test("a function name is one chunk, and the letters around it are each one", () => {
+    // x s i n y
+    const contents = chars("xsiny");
+    expect(boundaries(contents, "forward")).toEqual([1, 4, 4, 4, 5, undefined]);
+    expect(boundaries(contents, "backward")).toEqual([
+      undefined,
+      0,
+      1,
+      1,
+      1,
+      4,
+    ]);
+  });
+
+  test("plain beads are each one chunk", () => {
+    const contents = [...chars("a+"), frac(chars("12"), chars("x"))];
+    expect(boundaries(contents, "forward")).toEqual([1, 2, 3, undefined]);
+    expect(boundaries(contents, "backward")).toEqual([undefined, 0, 1, 2]);
+  });
+
+  test("a negative sign and the number after it are two chunks", () => {
+    expect(boundaries(chars("-3.5"), "forward")).toEqual([
+      1,
+      4,
+      4,
+      4,
+      undefined,
+    ]);
+    expect(boundaries(chars("-3.5"), "backward")).toEqual([
+      undefined,
+      0,
+      1,
+      1,
+      1,
+    ]);
+  });
+
+  test("a mixed number is one chunk", () => {
+    const contents = [
+      ...chars("3"),
+      frac(chars("5"), chars("8")),
+      ...chars("x"),
+    ];
+    expect(boundaries(contents, "forward")).toEqual([2, 2, 3, undefined]);
+    expect(boundaries(contents, "backward")).toEqual([undefined, 0, 0, 2]);
+  });
+
+  test("chunks follow the run readers given", () => {
+    expect(chunkBoundary(chars("312"), 0, "forward", [])).toBe(1);
+    expect(chunkBoundary(chars("sin"), 3, "backward", [])).toBe(2);
   });
 });
 
