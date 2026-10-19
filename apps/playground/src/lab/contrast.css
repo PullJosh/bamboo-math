@@ -41,9 +41,23 @@
   outline-color: var(--math-input-focus-color);
 }
 
+/*
+ * The caret takes no width at all: its line is drawn by an absolutely placed
+ * pseudo-element, so a border and a negative margin can't round to a hair
+ * wider than the line has room for (which wrapped the line on Windows with
+ * display scaling).
+ */
 [data-contrast="system"] [data-math-input] [data-caret] {
+  position: relative;
+  border-left: none;
+  margin-right: 0;
+}
+
+[data-contrast="system"] [data-math-input] [data-caret]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
   border-left: var(--math-input-caret-width) solid var(--math-input-caret-color);
-  margin-right: calc(-1 * var(--math-input-caret-width));
 }
 
 [data-contrast="system"] [data-math-input] [data-in-range] {
@@ -64,9 +78,12 @@
   [data-contrast="system"] [data-math-input] {
     --math-input-outline-color: currentColor;
     --math-input-caret-width: 2px;
+    /*
+     * Text keeps its own color on the range: macOS keeps HighlightText black
+     * even in dark mode, where Highlight is dark.
+     */
     --math-input-range-color: Highlight;
-    --math-input-range-text-color: HighlightText;
-    --math-input-range-mark-color: HighlightText;
+    --math-input-range-mark-color: currentColor;
     --math-input-blurred-range-color: color-mix(
       in srgb,
       currentColor 30%,
@@ -95,6 +112,22 @@
     outline-offset: 1px;
   }
 
+  /*
+   * The range opts out of forced colors: otherwise the browser paints a
+   * Canvas backplate behind each run of text, hiding the Highlight fill
+   * everywhere but the gaps. Everything in it is a system color already.
+   */
+  [data-contrast="system"] [data-math-input] [data-in-range] {
+    forced-color-adjust: none;
+    --math-input-placeholder-color: HighlightText;
+  }
+
+  [data-contrast="system"]
+    [data-math-input]:not(:focus-within)
+    [data-in-range] {
+    --math-input-placeholder-color: Canvas;
+  }
+
   /* Marks in the blurred range sit on GrayText, so they follow its text. */
   [data-contrast="system"]
     [data-math-input]:not(:focus-within)
@@ -106,49 +139,6 @@
   [data-contrast="system"] [data-math-input] [data-in-range] [data-caret] {
     --math-input-caret-color: HighlightText;
   }
-}
-
-/*
- * "shapes": nothing depends on a fill. The range is a band of lines above and
- * below the beads it covers, the caret is 2px, empty slots are solid boxes and
- * the focus outline is thick and offset, in every mode. Borders and outlines
- * survive forced colors, as CanvasText unless a system color is written.
- */
-[data-contrast="shapes"] [data-math-input] {
-  outline: 1px solid currentColor;
-}
-
-[data-contrast="shapes"] [data-math-input]:focus-within {
-  outline: 3px solid Highlight;
-  outline-offset: 2px;
-}
-
-[data-contrast="shapes"] [data-math-input] [data-caret] {
-  border-left-width: 2px;
-  margin-right: -2px;
-}
-
-[data-contrast="shapes"] [data-math-input] [data-in-range],
-[data-contrast="shapes"] [data-math-input]:not(:focus-within) [data-in-range] {
-  background-color: transparent;
-  border-block: 2px solid Highlight;
-  margin-block: -2px;
-}
-
-[data-contrast="shapes"] [data-math-input]:not(:focus-within) [data-in-range] {
-  border-block-style: dashed;
-  border-block-color: currentColor;
-}
-
-/* A range inside a range would draw its lines twice. */
-[data-contrast="shapes"] [data-math-input] [data-in-range] [data-in-range] {
-  border-block: none;
-  margin-block: 0;
-}
-
-[data-contrast="shapes"] [data-math-input] [data-slot][data-empty] {
-  outline: 1.5px solid currentColor;
-  outline-offset: -1.5px;
 }
 
 /*

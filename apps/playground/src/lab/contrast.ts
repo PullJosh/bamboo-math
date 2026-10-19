@@ -11,7 +11,6 @@ export const contrastChoices = [
     id: "system",
     label: "System colors and stronger mixes, through custom properties",
   },
-  { id: "shapes", label: "Shapes instead of fills, in every mode" },
   { id: "adjust-none", label: "forced-color-adjust: none (keep our colors)" },
 ] as const;
 
