@@ -215,6 +215,36 @@ test("bind:input gives the core input", () => {
   expect(element.contains(document.activeElement)).toBe(true);
 });
 
+test("act on the bound input takes actions as the user would, updating the bound value", () => {
+  const input = bound<Input | undefined>(undefined);
+  const value = bound(chars("x"));
+  const { element } = render({
+    config,
+    renderers: defaultRenderers,
+    get value() {
+      return value.current;
+    },
+    set value(next) {
+      value.current = next;
+    },
+    get input() {
+      return input.current;
+    },
+    set input(next) {
+      input.current = next;
+    },
+  });
+
+  input.current!.act((tx) => tx.insert(chars("yz")));
+  flushSync();
+
+  expect(text(value.current)).toBe("xyz");
+  expect(element.querySelector("[data-root]")!.textContent).toBe("xyz");
+  expect(() =>
+    input.current!.act((tx) => tx.setClipboard({ "text/plain": "x" })),
+  ).toThrow(/can't write to the clipboard/);
+});
+
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
     const { element } = render({ config, renderers: defaultRenderers });

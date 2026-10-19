@@ -1,3 +1,4 @@
+import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
 import {
   locateSlot,
@@ -17,10 +18,12 @@ function deleteKey(key: "Backspace" | "Delete") {
   const forward = key === "Delete";
   return defineKeyHandler({
     keys: key,
-    handle: (_press, state, { config, edit }) => {
+    handle: (_press, tx) => {
+      const { state, config } = tx;
       const range = rangeOf(state.root, state.selection, config);
       if (range.kind === "slots" || range.start !== range.end) {
-        return edit.deleteRange(state, range);
+        tx.delete(range);
+        return;
       }
       const mode = config.options?.backspaceAndDelete ?? "move";
       const direction = forward ? "forward" : "backward";
@@ -28,19 +31,21 @@ function deleteKey(key: "Backspace" | "Delete") {
       const strand = strandAt(state.root, path);
       /** Deletes the bead at `index` in the strand at `beadPath`. */
       const deleteBead = (beadPath: PathStep[], index: number) =>
-        edit.deleteRange(state, {
+        tx.delete({
           kind: "strand",
           path: beadPath,
           start: index,
           end: index + 1,
           direction: "ltr",
         });
-      /** A caret at the near end of a slot of the bead at `index`. */
+      /** Puts a caret at the near end of a slot of the bead at `index`. */
       const enter = (beadPath: PathStep[], index: number, slot: PresentSlot) =>
-        edit.caretAt({
-          path: [...beadPath, { bead: index, ...slot.address } as PathStep],
-          gap: forward ? 0 : slot.strand.length,
-        });
+        tx.select(
+          caretAt({
+            path: [...beadPath, { bead: index, ...slot.address } as PathStep],
+            gap: forward ? 0 : slot.strand.length,
+          }),
+        );
 
       // Beside a bead.
       const index = forward ? gap : gap - 1;
@@ -48,25 +53,26 @@ function deleteKey(key: "Backspace" | "Delete") {
       if (beside) {
         const slots = presentSlots(beside, config);
         if (mode === "delete" || slots.every((s) => s.strand.length === 0)) {
-          return deleteBead(path, index);
+          deleteBead(path, index);
+          return;
         }
-        const slot = forward ? slots[0]! : slots.at(-1)!;
-        return { ...state, selection: enter(path, index, slot) };
+        enter(path, index, forward ? slots[0]! : slots.at(-1)!);
+        return;
       }
 
       // At the edge of a slot.
       const location = locateSlot(state.root, path);
-      if (!location) return undefined;
+      if (!location) return;
       const { path: outer, index: at, bead, address } = location;
       const slots = presentSlots(bead, config);
       // A bead whose slots are all empty goes, rather than one slot at a
       // time.
       if (slots.every((s) => s.strand.length === 0)) {
-        return deleteBead(outer, at);
+        deleteBead(outer, at);
+        return;
       }
-      if (strand.length === 0) {
-        const removed = edit.removeOptionalSlot(state, path, direction, config);
-        if (removed) return removed;
+      if (strand.length === 0 && tx.removeOptionalSlot(path, direction)) {
+        return;
       }
       for (const removal of ["item", "row", "col"] as const) {
         const item = slots.filter((s) =>
@@ -75,26 +81,20 @@ function deleteKey(key: "Backspace" | "Delete") {
         if (item.length === 0 || item.some((s) => s.strand.length > 0)) {
           continue;
         }
-        const removed = edit.removeSlotArrayItem(
-          state,
-          path,
-          removal,
-          direction,
-          config,
-        );
-        if (removed) return removed;
+        if (tx.removeSlotArrayItem(path, removal, direction)) return;
       }
-      if (mode === "delete") return edit.unwrap(state, outer, at, config);
+      if (mode === "delete") {
+        tx.unwrap(outer, at);
+        return;
+      }
       const current = slots.findIndex((s) => sameAddress(s.address, address));
       const next = slots[forward ? current + 1 : current - 1];
       if (!next) {
         const outside = forward ? at + 1 : at;
-        return {
-          ...state,
-          selection: edit.caretAt({ path: outer, gap: outside }),
-        };
+        tx.select(caretAt({ path: outer, gap: outside }));
+        return;
       }
-      return { ...state, selection: enter(outer, at, next) };
+      enter(outer, at, next);
     },
   });
 }
