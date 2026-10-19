@@ -1,3 +1,4 @@
+import { chunkScenarios } from "./chunks.js";
 import { clipboardScenarios } from "./clipboard.js";
 import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
@@ -31,6 +32,8 @@ const drafts: EditingDraft[] = [
   ...selectingScenarios,
   // Tab and Shift+Tab.
   ...tabScenarios,
+  // The chunk keys: moving, selecting and deleting by chunk.
+  ...chunkScenarios,
   // Copy, cut and paste.
   ...clipboardScenarios,
 ];
