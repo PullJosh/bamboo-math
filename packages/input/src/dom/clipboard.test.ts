@@ -6,6 +6,7 @@ import {
   createState,
   defaultKeyHandlers,
   defineInputConfig,
+  defineKeyHandler,
   char,
   fraction,
   type Bead,
@@ -108,6 +109,43 @@ describe("cut", () => {
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.paste();
     expect(input.value).toEqual(chars("cab"));
+  });
+});
+
+describe("a key handler that throws", () => {
+  test("leaves the state, the history and the clipboard untouched", async () => {
+    const { input, onChange } = mount(chars("ab"), select(at(0), at(2)));
+    await userEvent.copy();
+    const failingCut = defineKeyHandler({
+      keys: "Mod+x",
+      handle: (press, tx) => {
+        if (!press.clipboard) return;
+        tx.setClipboard({ "text/plain": "lost" });
+        tx.delete();
+        throw new Error("cut failed");
+      },
+    });
+    input.config = {
+      ...config,
+      keyHandlers: [failingCut, ...config.keyHandlers],
+    };
+    const state = input.state;
+    onChange.mockClear();
+    // The error is thrown in the event listener, so it reaches the window.
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    cleanups.push(() => window.removeEventListener("error", onError));
+    await userEvent.cut();
+    expect(errors).toEqual([expect.stringContaining("cut failed")]);
+    expect(input.state).toBe(state);
+    expect(onChange).not.toHaveBeenCalled();
+    input.state = { ...state, selection: caret(2) };
+    await userEvent.paste();
+    expect(input.value).toEqual(chars("abab"));
   });
 });
 

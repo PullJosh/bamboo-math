@@ -10,7 +10,6 @@ import {
   defineShorthand,
   fraction,
   handleKeyPress,
-  insert,
   radical,
   subsup,
   type Bead,
@@ -93,7 +92,7 @@ describe("bead-list shorthands", () => {
     );
     const typeHalf = defineKeyHandler({
       keys: "!",
-      handle: (_press, state, { config }) => insert(state, [half], config),
+      handle: (_press, tx) => tx.insert([half], { applyShorthands: true }),
     });
     const halfSign = defineShorthand({
       match: [...chars("x"), half],
@@ -195,45 +194,40 @@ describe("which edits trigger shorthands", () => {
     match: "pi",
     replace: "π",
   });
-  const typeQuietly = (settings: {
-    shorthands?: boolean;
-    undo?: "none";
-    override?: boolean;
-  }) =>
+  /** Types "i" with the given insert options. */
+  const typeI = (options: { applyShorthands?: boolean }) =>
     defineKeyHandler({
       keys: "i",
-      undo: settings.undo,
-      shorthands: settings.shorthands,
-      handle: (press, state, { config }) => {
-        const next = insert(state, [bead(char, { value: "i" })], config);
-        return settings.override === undefined
-          ? next
-          : { state: next, shorthands: settings.override };
-      },
+      handle: (_press, tx) => tx.insert([bead(char, { value: "i" })], options),
     });
 
-  test("a key handler can turn shorthands off for its edits", () => {
-    const config = configWith([pi], [typeQuietly({ shorthands: false })]);
+  test("an insert that doesn't ask for shorthands doesn't trigger them", () => {
+    const config = configWith([pi], [typeI({})]);
     expect(pressAll(createState([]), typing("pi"), config).root).toEqual(
       chars("pi"),
     );
   });
 
-  test("an edit that records no undo step doesn't trigger shorthands", () => {
-    const config = configWith([pi], [typeQuietly({ undo: "none" })]);
-    expect(pressAll(createState([]), typing("pi"), config).root).toEqual(
-      chars("pi"),
-    );
-  });
-
-  test("one edit can override its key handler's shorthand setting", () => {
-    const config = configWith(
-      [pi],
-      [typeQuietly({ undo: "none", override: true })],
-    );
+  test("an insert that asks for shorthands triggers them", () => {
+    const config = configWith([pi], [typeI({ applyShorthands: true })]);
     expect(pressAll(createState([]), typing("pi"), config).root).toEqual(
       chars("π"),
     );
+  });
+
+  test("shorthands are checked once the transaction ends, not after the insert", () => {
+    const seen: unknown[] = [];
+    const typeThenLook = defineKeyHandler({
+      keys: "i",
+      handle: (_press, tx) => {
+        tx.insert([bead(char, { value: "i" })], { applyShorthands: true });
+        seen.push(tx.state.root);
+      },
+    });
+    const config = configWith([pi], [typeThenLook]);
+    const state = pressAll(createState([]), typing("pi"), config);
+    expect(state.root).toEqual(chars("π"));
+    expect(seen).toEqual([chars("pi")]);
   });
 
   test("Backspace leaving a match before the caret doesn't trigger it", () => {

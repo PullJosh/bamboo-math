@@ -15,6 +15,7 @@ import {
   undo,
   type InputConfig,
   type InputOptions,
+  type KeyEntry,
   type KeyHandler,
   type Shorthand,
 } from "./index.js";
@@ -75,7 +76,7 @@ describe("handleKeyPress", () => {
   test("a key handler placed before the built-ins overrides a move", () => {
     const toEnd = defineKeyHandler({
       keys: "ArrowRight",
-      handle: (_press, state) => ({ ...state, selection: caret(2) }),
+      handle: (_press, tx) => tx.select(caret(2)),
     });
     const config = configWith([toEnd, ...defaultKeyHandlers]);
     expect(
@@ -87,9 +88,9 @@ describe("handleKeyPress", () => {
     );
   });
 
-  test("a key handler that ignores a press passes it on", () => {
+  test("a key handler that takes no action passes the press on", () => {
     const never = defineKeyHandler({
-      handle: () => undefined,
+      handle: () => {},
     });
     const config = configWith([never, ...defaultKeyHandlers]);
     expect(
@@ -102,7 +103,6 @@ describe("handleKeyPress", () => {
     const spy = defineKeyHandler({
       handle: (press) => {
         seen.push(press.key);
-        return undefined;
       },
     });
     const config = configWith([spy]);
@@ -121,11 +121,10 @@ describe("handleKeyPress", () => {
     );
   });
 
-  test("a key handler builds its edit with the edit helpers it's given", () => {
+  test("a key handler edits with the actions of its transaction", () => {
     const bang = defineKeyHandler({
       keys: "!",
-      handle: (_press, state, { config, edit }) =>
-        edit.insert(state, chars("!!"), config),
+      handle: (_press, tx) => tx.insert(chars("!!")),
     });
     const config = configWith([bang]);
     const at1 = { ...xy, selection: caret(1) };
@@ -136,13 +135,13 @@ describe("handleKeyPress", () => {
   });
 
   describe("keys", () => {
-    const toEnd = (keys: string | string[]) =>
+    const toEnd = (keys: KeyEntry | KeyEntry[]) =>
       defineKeyHandler({
         keys,
-        handle: (_press, state) => ({ ...state, selection: caret(2) }),
+        handle: (_press, tx) => tx.select(caret(2)),
       });
     const handled = (
-      keys: string | string[],
+      keys: KeyEntry | KeyEntry[],
       press: Parameters<typeof handleKeyPress>[1],
       options?: InputOptions,
     ) =>
@@ -193,6 +192,57 @@ describe("handleKeyPress", () => {
       expect(handled("+", { key: "+", shift: true })).toBe(true);
       expect(handled("Ctrl++", { key: "+", ctrl: true })).toBe(true);
     });
+
+    test("a key can be the physical key, named as in KeyboardEvent.code", () => {
+      const mac = { platform: "mac" } as const;
+      // Option turns R into "‰" on a Mac, so only the physical key matches.
+      const optionShiftR = { key: "‰", code: "KeyR", alt: true, shift: true };
+      expect(handled("Alt+Shift+KeyR", optionShiftR, mac)).toBe(true);
+      expect(handled("Alt+Shift+r", optionShiftR, mac)).toBe(false);
+      const altShiftR = { key: "R", code: "KeyR", alt: true, shift: true };
+      expect(handled("Alt+Shift+KeyR", altShiftR)).toBe(true);
+    });
+
+    describe("a key entry with keys for a Mac", () => {
+      const byWord = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
+      const ctrlRight = { key: "ArrowRight", ctrl: true };
+      const altRight = { key: "ArrowRight", alt: true };
+
+      test("uses mac on a Mac", () => {
+        const mac = { platform: "mac" } as const;
+        expect(handled(byWord, altRight, mac)).toBe(true);
+        expect(handled(byWord, ctrlRight, mac)).toBe(false);
+      });
+
+      test("uses key elsewhere", () => {
+        const other = { platform: "other" } as const;
+        expect(handled(byWord, ctrlRight, other)).toBe(true);
+        expect(handled(byWord, altRight, other)).toBe(false);
+      });
+
+      test("uses key on a Mac when it has no mac", () => {
+        const mac = { platform: "mac" } as const;
+        expect(handled({ key: "Ctrl+ArrowRight" }, ctrlRight, mac)).toBe(true);
+      });
+
+      test("can be listed with key strings", () => {
+        const other = { platform: "other" } as const;
+        expect(handled(["Tab", byWord], ctrlRight, other)).toBe(true);
+        expect(handled(["Tab", byWord], { key: "Tab" }, other)).toBe(true);
+      });
+    });
+
+    test("a physical key matches with exactly the modifiers written", () => {
+      const mac = { platform: "mac" } as const;
+      expect(
+        handled("Alt+Shift+KeyR", { key: "®", code: "KeyR", alt: true }, mac),
+      ).toBe(false);
+      expect(handled("KeyR", { key: "R", code: "KeyR", shift: true })).toBe(
+        false,
+      );
+      expect(handled("KeyR", { key: "r", code: "KeyR" })).toBe(true);
+      expect(handled("KeyR", { key: "r" })).toBe(false);
+    });
   });
 });
 
@@ -212,8 +262,7 @@ describe("config validation", () => {
   test("throws on an edit that creates a bead of a bead type missing from the config", () => {
     const makesFractions = defineKeyHandler({
       keys: "/",
-      handle: (_press, state, { config, edit }) =>
-        edit.insert(state, [bead(fraction)], config),
+      handle: (_press, tx) => tx.insert([bead(fraction)]),
     });
     const config: InputConfig = {
       beadTypes: defaultBeadTypes.filter((t) => t !== fraction),

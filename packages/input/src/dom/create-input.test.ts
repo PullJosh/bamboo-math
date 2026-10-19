@@ -10,6 +10,7 @@ import {
   caretAt,
   defineBeadType,
   defineInputConfig,
+  defineKeyHandler,
   fraction,
   matrix,
   optional,
@@ -83,6 +84,42 @@ describe("focus and typing", () => {
 
 const a = bead(char, { value: "a" });
 const b = bead(char, { value: "b" });
+
+describe("key presses", () => {
+  test("a key press carries the physical key from the keydown", () => {
+    const presses: unknown[] = [];
+    const { element } = mount({
+      config: defineInputConfig({
+        beadTypes: [char],
+        keyHandlers: [
+          defineKeyHandler({
+            keys: "Alt+Shift+KeyR",
+            handle: (press, tx) => {
+              presses.push(press);
+              tx.select(tx.state.selection);
+            },
+          }),
+        ],
+        shorthands: [],
+        options: { platform: "mac" },
+      }),
+    });
+    // Option+Shift+R on a Mac types "‰".
+    const keydown = new KeyboardEvent("keydown", {
+      key: "‰",
+      code: "KeyR",
+      altKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    element.querySelector("textarea")!.dispatchEvent(keydown);
+    expect(presses).toEqual([
+      expect.objectContaining({ key: "‰", code: "KeyR" }),
+    ]);
+    expect(keydown.defaultPrevented).toBe(true);
+  });
+});
 
 /** The slot element the caret is in, or the root strand's element. */
 function caretStrand(element: HTMLElement) {
@@ -358,6 +395,51 @@ describe("state and value", () => {
     expect(
       element.querySelector("[data-root]")?.hasAttribute("data-empty"),
     ).toBe(true);
+  });
+});
+
+describe("act", () => {
+  test("takes actions as the user would: it redraws, calls onChange and is undone with Mod+Z", async () => {
+    const onChange = vi.fn();
+    const { element, input } = mount({ onChange, value: [a] });
+    input.act((tx) => tx.insert([b]));
+    expect(input.value).toEqual([a, b]);
+    expect(element.querySelector("[data-root]")?.textContent).toBe("ab");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(input.state);
+    input.focus();
+    await userEvent.keyboard("{Control>}z{/Control}{Meta>}z{/Meta}");
+    expect(input.value).toEqual([a]);
+  });
+
+  test("taking no action changes nothing and calls no onChange", () => {
+    const onChange = vi.fn();
+    const { input } = mount({ onChange, value: [a] });
+    const state = input.state;
+    input.act(() => {});
+    expect(input.state).toBe(state);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("a throw leaves the state and history untouched, and calls no onChange", () => {
+    const onChange = vi.fn();
+    const { element, input } = mount({ onChange, value: [a] });
+    const state = input.state;
+    expect(() =>
+      input.act((tx) => {
+        tx.insert([b]);
+        throw new Error("failed");
+      }),
+    ).toThrow("failed");
+    expect(input.state).toBe(state);
+    expect(element.querySelector("[data-root]")?.textContent).toBe("a");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("setClipboard throws", () => {
+    const { input } = mount();
+    expect(() =>
+      input.act((tx) => tx.setClipboard({ "text/plain": "x" })),
+    ).toThrow(/can't write to the clipboard/);
   });
 });
 

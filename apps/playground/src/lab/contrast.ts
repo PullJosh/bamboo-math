@@ -1,20 +1,7 @@
-// The choices for how the input draws in forced-colors modes (Windows contrast
-// themes) and with `prefers-contrast: more`, so the screen reader lab can
-// compare which keep the caret, the range, empty slots and the focus outline
-// visible (see "Prototype: the input in forced-colors and high-contrast modes"
-// on the issue tracker). Each choice is a `data-contrast` value on the lab's
-// `<main>`, styled in `contrast.css`.
-
-export const contrastChoices = [
-  { id: "today", label: "Nothing extra (today)" },
-  {
-    id: "system",
-    label: "System colors and stronger mixes, through custom properties",
-  },
-  { id: "adjust-none", label: "forced-color-adjust: none (keep our colors)" },
-] as const;
-
-export type Contrast = (typeof contrastChoices)[number]["id"];
+// A readout of the contrast media queries, so the screen reader lab shows
+// which of the input's contrast-mode styles (in its base.css and
+// renderers.css) should apply: forced-colors modes (Windows contrast themes)
+// and `prefers-contrast: more`.
 
 /** What the page's contrast media queries match right now. */
 export function contrastMedia(): string {

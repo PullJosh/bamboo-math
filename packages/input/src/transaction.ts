@@ -1,0 +1,358 @@
+import { addOptionalSlot } from "./add-optional-slot.js";
+import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
+import type { InputConfig } from "./config.js";
+import { deleteRange, insert } from "./edit.js";
+import { endTyping, record, travel } from "./history.js";
+import type { KeyPress } from "./key-press.js";
+import { unknownBeadType } from "./known-bead-types.js";
+import { checkPosition, samePosition, type PathStep } from "./position.js";
+import { rangeOf, type Range, type StrandRange } from "./range.js";
+import { moveSelection, type MoveKey, type Selection } from "./selection.js";
+import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
+import {
+  addSlotArrayItem,
+  removeSlotArrayItem,
+  type SlotArrayGrowth,
+  type SlotArrayRemoval,
+} from "./slot-arrays.js";
+import type { InputState, Snapshot } from "./state.js";
+import type { Bead } from "./strand.js";
+import {
+  removeOptionalSlot,
+  unwrap,
+  type EditDirection,
+} from "./structure-edits.js";
+import { wrap } from "./wrap.js";
+
+/** Options for `tx.insert`. Both are off by default. */
+export interface InsertOptions {
+  /**
+   * Whether the insert is typing: as the transaction's only edit, at a
+   * caret, it merges into a run of typing for undo.
+   */
+  mergeTyping?: boolean;
+  /**
+   * Whether shorthands are checked at the caret once the transaction ends.
+   * Replacing one is an undo step of its own, after the transaction's.
+   */
+  applyShorthands?: boolean;
+}
+
+/**
+ * Everything one key press, or one call to `act`, does to an input (ADR
+ * 0019). Each action runs one of the exported pure helpers on a draft, and
+ * `state` always shows the draft as it stands, so a later action builds on
+ * an earlier one. Nothing is applied until the transaction ends, and nothing
+ * at all if anything in it throws.
+ *
+ * A transaction that changes the contents is one undo step. One that changes
+ * only the selection records nothing, but ends a run of typing. One that
+ * takes no action ignores the key press.
+ */
+export interface Transaction {
+  /** The draft: the state as the actions so far have left it. */
+  readonly state: InputState;
+  /** The input's config. */
+  readonly config: InputConfig;
+  /**
+   * Inserts beads at the selection, replacing what its range covers, and
+   * leaves a caret just after them (see `insert`).
+   */
+  insert(beads: readonly Bead[], options?: InsertOptions): void;
+  /**
+   * Deletes what a range covers, by default the selection's (see
+   * `deleteRange`).
+   */
+  delete(range?: Range): void;
+  /** Sets the selection. Throws if it doesn't point into the contents. */
+  select(selection: Selection): void;
+  /** Moves the selection as a move key would (see `moveSelection`). */
+  move(key: MoveKey, options?: { shift?: boolean }): void;
+  /** Wraps the beads a strand range covers in a new bead (see `wrap`). */
+  wrap(range: StrandRange, wrapper: Bead, slot: string, caretIn?: string): void;
+  /** Unwraps the bead at `index` in the strand at `path` (see `unwrap`). */
+  unwrap(path: readonly PathStep[], index: number): void;
+  /**
+   * Adds an item to a slot array (see `addSlotArrayItem`). Returns `false`,
+   * taking no action, when the slot array can't grow that way.
+   */
+  addSlotArrayItem(
+    slotPath: readonly PathStep[],
+    growth: SlotArrayGrowth,
+  ): boolean;
+  /**
+   * Removes an item of a slot array (see `removeSlotArrayItem`). Returns
+   * `false`, taking no action, when there's no such item to remove.
+   */
+  removeSlotArrayItem(
+    slotPath: readonly PathStep[],
+    removal: SlotArrayRemoval,
+    direction: EditDirection,
+  ): boolean;
+  /**
+   * Adds an optional slot (see `addOptionalSlot`). Returns `false`, taking no
+   * action, when there's no optional slot there.
+   */
+  addOptionalSlot(slotPath: readonly PathStep[]): boolean;
+  /**
+   * Removes an optional slot (see `removeOptionalSlot`). Returns `false`,
+   * taking no action, when the slot isn't optional.
+   */
+  removeOptionalSlot(
+    slotPath: readonly PathStep[],
+    direction: EditDirection,
+  ): boolean;
+  /**
+   * Pastes clipboard content at the selection (see `pasteClipboard`).
+   * Returns `false`, taking no action, when there's nothing to paste here.
+   */
+  paste(clipboard: ClipboardContent): boolean;
+  /**
+   * Replaces the contents and selection, for edits no other action covers,
+   * such as a custom bead type's.
+   */
+  replace(snapshot: Snapshot): void;
+  /**
+   * Brings back the contents and selection from before the latest undo step.
+   * Takes the press even when there is nothing to undo.
+   */
+  undo(): void;
+  /**
+   * Brings back what the latest undo took back. Takes the press even when
+   * there is nothing to redo.
+   */
+  redo(): void;
+  /**
+   * Puts content on the clipboard. Only works when the key press came with
+   * the clipboard, from a copy or cut event (ADR 0009); throws anywhere else,
+   * including in `act`.
+   */
+  setClipboard(content: ClipboardContent): void;
+  /**
+   * Has the screen reader say `text`, in place of the default announcement.
+   * Several are said in order.
+   */
+  announce(text: string): void;
+}
+
+/**
+ * What a transaction that took an action leaves, as plain data for whatever
+ * owns the DOM to apply: the new state, with the edit recorded in its undo
+ * history, what to announce, and any content for the clipboard.
+ */
+export interface TransactionResult {
+  state: InputState;
+  /** What the transaction announced, its announcements in order. */
+  announcement?: string;
+  /** Content for whatever owns the DOM to put on the clipboard. */
+  clipboard?: ClipboardContent;
+}
+
+/**
+ * Runs `body` as a transaction on `state`, for a key press or, with no
+ * press, for `act`. Returns what to apply, or `undefined` if `body` took no
+ * action. Throws, applying nothing, if `body`, an action or a shorthand
+ * throws.
+ */
+export function runTransaction(
+  state: InputState,
+  config: InputConfig,
+  press: KeyPress | undefined,
+  body: (tx: Transaction) => void,
+): TransactionResult | undefined {
+  let draft = state;
+  /** The draft as the last undo or redo left it, or the start. */
+  let stepStart = state;
+  /** The actions since `stepStart` that changed the contents. */
+  let edits = 0;
+  /** Whether the latest of those was a `mergeTyping` insert at a caret. */
+  let typing = false;
+  let taken = false;
+  let shorthands = false;
+  let ended = false;
+  const announcements: string[] = [];
+  let clipboard: ClipboardContent | undefined;
+
+  /** Throws if the transaction has ended. */
+  const open = (name: string): void => {
+    if (!ended) return;
+    throw new Error(
+      `tx.${name} was called after its transaction ended. Take every action before the key handler returns; to act on the input later, call input.act.`,
+    );
+  };
+  /** Runs one action on the draft, checking what it leaves. */
+  const action = (name: string, run: () => void): void => {
+    open(name);
+    const before = draft;
+    run();
+    taken = true;
+    if (draft.root === before.root) return;
+    const unknown = unknownBeadType(draft.root, config.beadTypes);
+    if (unknown !== undefined) {
+      throw new Error(
+        `tx.${name} left a bead whose bead type "${unknown}" isn't in the config's bead types. Add the bead type to the config's beadTypes, or don't make beads of it.`,
+      );
+    }
+    edits++;
+  };
+  /** Runs a helper that may find nothing to do, taking no action then. */
+  const maybe = (name: string, run: () => InputState | undefined): boolean => {
+    open(name);
+    const next = run();
+    if (!next) return false;
+    edit(name, () => next);
+    return true;
+  };
+  const edit = (name: string, run: () => InputState) =>
+    action(name, () => {
+      typing = false;
+      draft = run();
+    });
+  /** Records the contents' changes since `stepStart` as an undo step. */
+  const recorded = (): InputState => {
+    if (draft.root === stepStart.root) {
+      return { ...draft, history: endTyping(draft.history) };
+    }
+    const kind = edits === 1 && typing ? "merge-typing" : "own-step";
+    return { ...draft, history: record(stepStart, draft, kind) };
+  };
+  /** Undoes or redoes, starting a new undo step from where it lands. */
+  const travelTo = (from: "undo" | "redo") => {
+    action(from, () => {
+      draft = travel(recorded(), from);
+      stepStart = draft;
+    });
+    // Counted after the action, which counts the undo itself as an edit.
+    edits = 0;
+    typing = false;
+  };
+
+  const tx: Transaction = {
+    get state() {
+      return draft;
+    },
+    config,
+    insert(beads, options = {}) {
+      action("insert", () => {
+        const { anchor, head } = draft.selection;
+        draft = insert(draft, beads, config);
+        typing = !!options.mergeTyping && samePosition(anchor, head);
+        if (options.applyShorthands) shorthands = true;
+      });
+    },
+    delete(range) {
+      edit("delete", () =>
+        deleteRange(
+          draft,
+          range ?? rangeOf(draft.root, draft.selection, config),
+        ),
+      );
+    },
+    select(selection) {
+      action("select", () => {
+        checkPosition(draft.root, selection.anchor);
+        checkPosition(draft.root, selection.head);
+        draft = { ...draft, selection };
+      });
+    },
+    move(key, options = {}) {
+      action("move", () => {
+        draft = moveSelection(draft, { key, shift: options.shift }, config);
+      });
+    },
+    wrap(range, wrapper, slot, caretIn) {
+      edit("wrap", () => wrap(draft, range, wrapper, slot, caretIn));
+    },
+    unwrap(path, index) {
+      edit("unwrap", () => unwrap(draft, path, index, config));
+    },
+    addSlotArrayItem(slotPath, growth) {
+      return maybe("addSlotArrayItem", () =>
+        addSlotArrayItem(draft, slotPath, growth, config),
+      );
+    },
+    removeSlotArrayItem(slotPath, removal, direction) {
+      return maybe("removeSlotArrayItem", () =>
+        removeSlotArrayItem(draft, slotPath, removal, direction, config),
+      );
+    },
+    addOptionalSlot(slotPath) {
+      return maybe("addOptionalSlot", () =>
+        addOptionalSlot(draft, slotPath, config),
+      );
+    },
+    removeOptionalSlot(slotPath, direction) {
+      return maybe("removeOptionalSlot", () =>
+        removeOptionalSlot(draft, slotPath, direction, config),
+      );
+    },
+    paste(content) {
+      return maybe("paste", () => pasteClipboard(draft, content, config));
+    },
+    replace({ root, selection }) {
+      edit("replace", () => {
+        checkPosition(root, selection.anchor);
+        checkPosition(root, selection.head);
+        return { ...draft, root, selection };
+      });
+    },
+    undo() {
+      travelTo("undo");
+    },
+    redo() {
+      travelTo("redo");
+    },
+    setClipboard(content) {
+      action("setClipboard", () => {
+        if (!press?.clipboard) {
+          throw new Error(
+            press
+              ? `tx.setClipboard was called for a key press that didn't come with the clipboard. Only a copy or cut event can write to it (ADR 0009): check press.clipboard before calling setClipboard, and take no action without it, so that the browser fires the copy or cut event.`
+              : `tx.setClipboard was called in input.act, which can't write to the clipboard: browsers only let a page write to it in a copy or cut event. Copy from a key handler for Mod+C or Mod+X instead.`,
+          );
+        }
+        clipboard = content;
+      });
+    },
+    announce(text) {
+      action("announce", () => {
+        announcements.push(text);
+      });
+    },
+  };
+
+  try {
+    body(tx);
+  } finally {
+    ended = true;
+  }
+  if (!taken) return undefined;
+  let next = recorded();
+  if (shorthands && insertedBeforeCaret(state.root, next)) {
+    next = replaceShorthand(next, config);
+  }
+  return {
+    state: next,
+    ...(announcements.length > 0 && { announcement: announcements.join(" ") }),
+    ...(clipboard && { clipboard }),
+  };
+}
+
+/**
+ * The state with the shorthand that fires at the caret replaced, as an undo
+ * step of its own after the transaction that completed it, so that undoing
+ * it brings back what the user typed (ADR 0008). The state as it was if none
+ * fires.
+ */
+function replaceShorthand(state: InputState, config: InputConfig): InputState {
+  const fired = applyShorthands(state, config.shorthands);
+  if (!fired) return state;
+  const after = fired.state;
+  const unknown = unknownBeadType(after.root, config.beadTypes);
+  if (unknown !== undefined) {
+    throw new Error(
+      `A shorthand replaced its match with a bead whose bead type "${unknown}" isn't in the config's bead types. Add the bead type to the config's beadTypes, or remove the shorthand.`,
+    );
+  }
+  return { ...after, history: record(state, after, "own-step") };
+}

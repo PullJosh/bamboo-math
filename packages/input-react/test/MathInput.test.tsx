@@ -227,6 +227,35 @@ describe("ref", () => {
   });
 });
 
+describe("act", () => {
+  test("act on the ref takes actions as the user would, through onChange", () => {
+    const ref = createRef<Input>();
+    let shown: Strand = chars("x");
+    function Controlled() {
+      const [value, setValue] = useState(() => chars("x"));
+      shown = value;
+      return (
+        <MathInput
+          ref={ref}
+          value={value}
+          onChange={(state) => setValue(state.root)}
+          config={config}
+          renderers={defaultRenderers}
+        />
+      );
+    }
+    const { element } = render(<Controlled />);
+
+    act(() => ref.current!.act((tx) => tx.insert(chars("yz"))));
+
+    expect(text(shown)).toBe("xyz");
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xyz");
+    expect(() =>
+      ref.current!.act((tx) => tx.setClipboard({ "text/plain": "x" })),
+    ).toThrow(/can't write to the clipboard/);
+  });
+});
+
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
     const { element } = render(

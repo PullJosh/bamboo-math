@@ -3,13 +3,14 @@ import { beadsMimeType } from "../clipboard.js";
 import { checkConfig, isMac, type InputConfig } from "../config.js";
 import { defaultShorthands } from "../default-shorthands.js";
 import { caretAt } from "../edit.js";
-import { handleKeyPress } from "../handle-key-press.js";
+import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
 import { checkPosition } from "../position.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
+import type { Transaction, TransactionResult } from "../transaction.js";
 import { rangeOf } from "../range.js";
 import {
   Drawer,
@@ -42,9 +43,9 @@ export interface CreateInputOptions {
   /** The whole initial state: contents, selection and undo history. */
   state?: InputState;
   /**
-   * Called with the new state after every edit made by a key press,
-   * including edits that only move the selection. Never called for changes
-   * made from code.
+   * Called with the new state after every edit made by a key press or
+   * `act`, including edits that only move the selection. Never called when
+   * the state or value is replaced from code.
    */
   onChange?: (state: InputState) => void;
   /** The input's accessible label. */
@@ -104,6 +105,16 @@ export interface Input {
   renderers: BeadRenderers;
   /** The input's accessible label. */
   label: string | undefined;
+  /**
+   * Takes actions on the input as the user would, from code on the page,
+   * such as a button that inserts a fraction: `input.act((tx) => …)` runs
+   * the same kind of transaction as a key handler, without a key press (ADR
+   * 0019). Its edits are undo steps, shorthands apply, and `onChange` is
+   * called, but `tx.setClipboard` throws. Taking no action changes nothing.
+   * If `body`, an action or a shorthand throws, nothing is applied and the
+   * error is thrown on.
+   */
+  act(body: (tx: Transaction) => void): void;
   focus(): void;
   blur(): void;
   /** Removes every listener and everything the input added to the page. */
@@ -205,6 +216,14 @@ export function createInput(
     draw(false);
   };
 
+  /** Applies what a transaction did, as an edit, with `onChange`. */
+  const applyEdit = (handled: TransactionResult) => {
+    state = handled.state;
+    draw(false);
+    reported = state.root;
+    onChange?.(state);
+  };
+
   /**
    * Passes the press to `handleKeyPress` and, if a key handler takes it,
    * cancels the event, applies the edit and returns it.
@@ -213,11 +232,8 @@ export function createInput(
     const handled = handleKeyPress(state, press, config);
     if (!handled) return undefined;
     event.preventDefault();
-    state = handled.state;
-    draw(false);
+    applyEdit(handled);
     caret.scrollIntoView({ block: "nearest", inline: "nearest" });
-    reported = state.root;
-    onChange?.(state);
     return handled;
   };
 
@@ -225,6 +241,7 @@ export function createInput(
     if (event.isComposing) return;
     apply(event, {
       key: event.key,
+      code: event.code,
       shift: event.shiftKey,
       ctrl: event.ctrlKey,
       alt: event.altKey,
@@ -249,12 +266,13 @@ export function createInput(
       }
     }
     const mod = isMac(config) ? { meta: true } : { ctrl: true };
+    // The placeholder is never the user's, so it's never copied, even when a
+    // key handler throws.
+    if (event.type !== "paste") event.preventDefault();
     const handled = apply(event, { key, ...mod, clipboard });
     for (const [type, content] of Object.entries(handled?.clipboard ?? {})) {
       data.setData(type, content);
     }
-    // The placeholder is never the user's, so it's never copied.
-    if (event.type !== "paste") event.preventDefault();
   };
   // Keep a selected placeholder in the textarea, so that Safari enables copy
   // and cut (ADR 0013), and clear whatever the browser types into it.
@@ -367,6 +385,10 @@ export function createInput(
     },
     set label(next) {
       setLabel(next);
+    },
+    act(body) {
+      const handled = act(state, config, body);
+      if (handled) applyEdit(handled);
     },
     focus() {
       textarea.focus();
