@@ -10,6 +10,7 @@ import {
   type InputConfig,
   type InputState,
   type KeyPress,
+  type Platform,
   type Verbosity,
 } from "./index.js";
 import {
@@ -138,10 +139,7 @@ function checkEditing(scenario: EditingScenario): void {
   }
 }
 
-function checkEditingOn(
-  scenario: EditingScenario,
-  platform: "mac" | "other",
-): void {
+function checkEditingOn(scenario: EditingScenario, platform: Platform): void {
   const context = {
     platform,
     preferences: scenario.preferences,

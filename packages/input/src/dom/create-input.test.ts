@@ -194,7 +194,7 @@ describe("focus", () => {
     expect(textarea.getAttribute("aria-roledescription")).toBe("math input");
     expect(element.hasAttribute("data-math-input")).toBe(true);
     for (const child of element.children) {
-      if (child !== textarea) {
+      if (child !== textarea && !child.hasAttribute("aria-live")) {
         expect(child.getAttribute("aria-hidden")).toBe("true");
       }
     }
@@ -529,6 +529,9 @@ describe("bead readers", () => {
       readers: { ...defaultReaders, char: listening("first") },
     });
     input.focus();
+    // Focus reads the whole expression.
+    expect(heard).toEqual(["first a", "first b"]);
+    heard.length = 0;
     await userEvent.keyboard("{ArrowLeft}");
     expect(heard).toEqual(["first b"]);
 

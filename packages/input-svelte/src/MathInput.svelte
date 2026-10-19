@@ -69,6 +69,12 @@
      * default, detected.
      */
     platform?: Platform;
+    /**
+     * Takes the text of each announcement in place of the input's own live
+     * region, which then isn't created (ADR 0021). Only the latest message
+     * of a burst reaches it.
+     */
+    announce?: (message: string) => void;
     /** The core input, for `bind:input`. */
     input?: Input;
     /** The element the input is mounted in. */
@@ -86,6 +92,7 @@
     onpreferencechange,
     preferenceOptions,
     platform,
+    announce,
     input = $bindable(),
     element = "span",
     "aria-label": label,
@@ -144,11 +151,16 @@
   let reported: Strand | undefined;
   let reportedAs: Strand | undefined;
 
+  // Whether there's a live region is decided when the input is mounted, so
+  // it's mounted again when `announce` comes or goes.
+  const announcing = $derived(announce !== undefined);
+
   // Mounts the input, and mounts it again with the same state if the element
-  // is replaced.
+  // is replaced or `announce` comes or goes.
   $effect(() => {
     if (!mountedIn) return;
     const target = mountedIn;
+    const withAnnounce = announcing;
     const mounted = untrack(() => {
       if (!core) reported = reportedAs = value;
       return createInput(target, {
@@ -161,6 +173,10 @@
         ...(platform && { platform }),
         preferenceOptions: options,
         onPreferenceChange: preferenceChanged,
+        // The latest function given is called.
+        ...(withAnnounce && {
+          announce: (message: string) => announce?.(message),
+        }),
         onChange: (state) => {
           reported = state.root;
           value = state.root;

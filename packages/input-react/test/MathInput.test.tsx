@@ -283,6 +283,49 @@ describe("act", () => {
   });
 });
 
+describe("announce", () => {
+  /** Long enough for the latest message of a burst to be sent. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  test("without it, the input announces through its own live region", () => {
+    const { element } = render(
+      <MathInput
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+      />,
+    );
+    expect(element.querySelector("[aria-live]")).not.toBeNull();
+  });
+
+  test("announce takes the latest message of a burst, and no live region is created", async () => {
+    const ref = createRef<Input>();
+    const heard: string[] = [];
+    const first = (message: string) => heard.push(`first: ${message}`);
+    const second = (message: string) => heard.push(`second: ${message}`);
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    };
+    const { element, rerender } = render(
+      <MathInput announce={first} {...props} />,
+    );
+    expect(element.querySelector("[aria-live]")).toBeNull();
+    act(() => ref.current!.act((tx) => tx.announce("one")));
+    act(() => ref.current!.act((tx) => tx.announce("two")));
+    await settled();
+    // The latest function given is called.
+    rerender(<MathInput announce={second} {...props} />);
+    act(() => ref.current!.act((tx) => tx.announce("three")));
+    await settled();
+    expect(heard).toEqual(["first: two", "second: three"]);
+  });
+});
+
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
     const { element } = render(
