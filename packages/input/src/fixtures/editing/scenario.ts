@@ -2,6 +2,7 @@ import type { Platform } from "../../config.js";
 import type { KeyPress } from "../../key-press.js";
 import type { Preferences } from "../../preferences.js";
 import type { Selection } from "../../selection.js";
+import type { ExpectedAnnouncement } from "../scenarios.js";
 import type { Strand } from "../../strand.js";
 
 /**
@@ -26,6 +27,8 @@ export interface EditingStep {
   /** The contents after the press. Omitted when the press leaves them alone. */
   root?: Strand;
   selection: Selection;
+  /** What the press announces, when checked. */
+  announcement?: ExpectedAnnouncement;
 }
 
 /**
@@ -71,7 +74,11 @@ export function editingGroup(
  */
 export function press(
   key: string | StepPress,
-  expected: { root?: Strand; selection: Selection },
+  expected: {
+    root?: Strand;
+    selection: Selection;
+    announcement?: ExpectedAnnouncement;
+  },
 ): EditingStep {
   return { press: typeof key === "string" ? { key } : key, ...expected };
 }

@@ -10,10 +10,13 @@ import {
   type InputConfig,
   type InputState,
   type KeyPress,
+  type Verbosity,
 } from "./index.js";
 import {
   customBeadTypes,
   editingScenarios,
+  fixtureReading,
+  type ExpectedAnnouncement,
   keyPressOn,
   scenarios,
   type EditingScenario,
@@ -64,17 +67,42 @@ function run<T extends { groups: string[]; name: string }>(
   }
 }
 
+const verbosities = ["verbose", "brief", "superbrief"] as const;
+
+/** What an expected announcement says at a verbosity. */
+function expectedAt(
+  expected: ExpectedAnnouncement,
+  verbosity: Verbosity,
+): string {
+  if (typeof expected === "string") return expected;
+  const { verbose, brief = verbose, superbrief = brief } = expected;
+  return { verbose, brief, superbrief }[verbosity];
+}
+
 function checkMovement(scenario: Scenario): void {
   const context = {
     platform: "other",
     preferences: scenario.preferences,
+    reading: fixtureReading,
   } as const;
   let state: InputState = {
     ...createState(scenario.root),
     selection: scenario.start,
   };
-  for (const [i, { key, shift, expected, range }] of scenario.steps.entries()) {
+  for (const [i, step] of scenario.steps.entries()) {
+    const { key, shift, expected, range, announcement } = step;
     const press = `${shift ? "Shift+" : ""}${key}`;
+    if (announcement !== undefined) {
+      for (const verbosity of verbosities) {
+        const said = handleKeyPress(state, { key, shift }, config, {
+          ...context,
+          preferences: { ...context.preferences, verbosity },
+        })?.announcement;
+        expect(said, `step ${i + 1}, ${press}, ${verbosity}`).toBe(
+          expectedAt(announcement, verbosity),
+        );
+      }
+    }
     const next = handleKeyPress(state, { key, shift }, config, context);
     expect(next, `step ${i + 1}, ${press} is handled`).toBeDefined();
     state = next!.state;
@@ -114,7 +142,11 @@ function checkEditingOn(
   scenario: EditingScenario,
   platform: "mac" | "other",
 ): void {
-  const context = { platform, preferences: scenario.preferences };
+  const context = {
+    platform,
+    preferences: scenario.preferences,
+    reading: fixtureReading,
+  };
   let state: InputState = {
     ...createState(scenario.root),
     selection: scenario.start,
@@ -122,6 +154,17 @@ function checkEditingOn(
   for (const [i, step] of scenario.steps.entries()) {
     const press = keyPressOn(step.press, platform);
     const label = `on ${platform}, step ${i + 1}, ${describePress(press)}`;
+    if (step.announcement !== undefined) {
+      for (const verbosity of verbosities) {
+        const said = handleKeyPress(state, press, config, {
+          ...context,
+          preferences: { ...context.preferences, verbosity },
+        })?.announcement;
+        expect(said, `${label}, ${verbosity}`).toBe(
+          expectedAt(step.announcement, verbosity),
+        );
+      }
+    }
     const next = handleKeyPress(state, press, config, context);
     expect(next, `${label} is handled`).toBeDefined();
     const root = step.root ?? state.root;

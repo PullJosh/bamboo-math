@@ -24,6 +24,7 @@ export {
   type AllowedPreferences,
   type InputConfig,
   type InputContext,
+  type InputReading,
   type Platform,
 } from "./config.js";
 export {

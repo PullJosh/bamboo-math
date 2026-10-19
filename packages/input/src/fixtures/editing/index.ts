@@ -4,6 +4,7 @@ import { fractionScenarios } from "./fraction.js";
 import { scriptScenarios } from "./scripts.js";
 import { selectingScenarios } from "./selecting.js";
 import { shorthandScenarios } from "./shorthands.js";
+import { tabScenarios } from "./tab.js";
 import { typingScenarios } from "./typing.js";
 import { undoScenarios } from "./undo.js";
 
@@ -27,6 +28,8 @@ const drafts: EditingDraft[] = [
   ...shorthandScenarios,
   // Mod+A.
   ...selectingScenarios,
+  // Tab and Shift+Tab.
+  ...tabScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(

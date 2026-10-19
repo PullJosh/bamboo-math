@@ -1,6 +1,7 @@
 import type { BeadType } from "./bead-type.js";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
+import type { BeadReaders, RunReader } from "./reading.js";
 import { checkKnownBeadTypes } from "./known-bead-types.js";
 import {
   checkShorthandPrefixes,
@@ -33,6 +34,25 @@ export interface InputContext {
    * allows them all.
    */
   allowedPreferences?: AllowedPreferences;
+  /**
+   * What the input reads aloud with. With it, a transaction that announces
+   * nothing gets a default announcement, worked out from the states before
+   * and after it, at the current verbosity. Without it, there's no default
+   * announcement.
+   */
+  reading?: InputReading;
+}
+
+/**
+ * The bead readers and run readers an input reads aloud with (ADR 0016).
+ * Both are named explicitly, with no implicit defaults (ADR 0010): spread in
+ * `defaultReaders` and `defaultRunReaders` to use the built-ins.
+ */
+export interface InputReading {
+  /** A bead reader for every bead type in the config, keyed by its name. */
+  readers: BeadReaders;
+  /** Run readers, in priority order. */
+  runReaders: readonly RunReader[];
 }
 
 /** The values an input allows for each user preference. */

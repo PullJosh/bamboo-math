@@ -1,7 +1,12 @@
 import { bead } from "./bead-type.js";
 import { char } from "./bead-types.js";
 import { caretAt, updateStrand } from "./edit.js";
-import { samePosition, strandAt, type Position } from "./position.js";
+import {
+  samePosition,
+  strandAt,
+  type PathStep,
+  type Position,
+} from "./position.js";
 import type { Snapshot } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -215,13 +220,20 @@ function heldBack(
 }
 
 /**
- * The state with the shorthand that fires at its caret replaced, and the
- * shorthand that fired, or `undefined` if none does.
+ * The state with the shorthand that fires at its caret replaced, the
+ * shorthand that fired, and where its replacement is: the beads from `start`
+ * in the strand at `path`. `undefined` if none fires.
  */
 export function applyShorthands<S extends Snapshot>(
   state: S,
   shorthands: readonly Shorthand[],
-): { state: S; shorthand: Shorthand } | undefined {
+):
+  | {
+      state: S;
+      shorthand: Shorthand;
+      replaced: { path: PathStep[]; start: number; length: number };
+    }
+  | undefined {
   const { anchor, head } = state.selection;
   if (!samePosition(anchor, head)) return undefined;
   const { path, gap } = head;
@@ -249,6 +261,7 @@ export function applyShorthands<S extends Snapshot>(
   return {
     state: { ...state, root, selection: caretAt(position) },
     shorthand,
+    replaced: { path: [...path], start, length: replacement.length },
   };
 }
 
