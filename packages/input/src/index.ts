@@ -38,7 +38,6 @@ export {
   type PreferenceOptions,
   type Preferences,
   type PreferenceStore,
-  type Verbosity,
 } from "./preferences.js";
 export {
   act,
@@ -169,11 +168,13 @@ export {
   nestingDepth,
   ordinal,
   readAloud,
+  readRunBead,
   readSlot,
   type BeadReader,
   type BeadReaders,
   type ReadAloudOptions,
   type ReadingContext,
+  type RunBeadMarker,
   type RunReader,
   type RunReading,
   type ScriptLevel,
@@ -189,6 +190,15 @@ export {
   speakCharacter,
   symbolNames,
 } from "./readers.js";
+export {
+  defaultFunctionNameReader,
+  defaultFunctionNames,
+  defaultRunReaders,
+  defineFunctionNames,
+  mixedNumberReader,
+  negativeReader,
+  numberReader,
+} from "./run-readers.js";
 export {
   col,
   colArray,
