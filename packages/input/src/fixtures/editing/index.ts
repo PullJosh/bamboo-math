@@ -1,3 +1,4 @@
+import { clipboardScenarios } from "./clipboard.js";
 import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
 import { fractionScenarios } from "./fraction.js";
@@ -30,6 +31,8 @@ const drafts: EditingDraft[] = [
   ...selectingScenarios,
   // Tab and Shift+Tab.
   ...tabScenarios,
+  // Copy, cut and paste.
+  ...clipboardScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(

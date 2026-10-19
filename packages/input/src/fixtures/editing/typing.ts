@@ -167,6 +167,35 @@ export const typingScenarios = editingGroup("Typing", [
       ],
     },
   ]),
+  ...editingGroup("Building structure", [
+    {
+      name: "A comma in a matrix cell adds a column, said on every platform",
+      expression: "[ a b ; c d ]",
+      root: [matrix2("a", "b", "c", "d")],
+      start: caret(1, cell(0, 1)),
+      steps: [
+        press(",", {
+          root: [
+            bead(
+              matrix,
+              {},
+              {
+                cells: [
+                  [{ entry: chars("a") }, { entry: chars("b") }, { entry: [] }],
+                  [{ entry: chars("c") }, { entry: chars("d") }, { entry: [] }],
+                ],
+              },
+            ),
+          ],
+          selection: caret(0, cell(0, 2)),
+          announcement: {
+            verbose: "matrix, row 1, column 3, blank",
+            brief: "row 1, column 3, blank",
+          },
+        }),
+      ],
+    },
+  ]),
   ...editingGroup("Over a selection", [
     {
       name: "Typing over a strand range replaces the beads it covers",

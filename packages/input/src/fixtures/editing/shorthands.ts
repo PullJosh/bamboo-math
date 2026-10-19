@@ -204,12 +204,25 @@ export const shorthandScenarios = editingGroup("Shorthands", [
           root: [bead(radical)],
           selection: caret(0, inSlot(0, "radicand")),
         }),
-        press(undo, { root: chars("sqrt"), selection: caret(4) }),
-        press(undo, { root: [], selection: caret(0) }),
-        press(redo, { root: chars("sqrt"), selection: caret(4) }),
+        press(undo, {
+          root: chars("sqrt"),
+          selection: caret(4),
+          announcement: { verbose: "undo root, s q r t", brief: "undo" },
+        }),
+        press(undo, {
+          root: [],
+          selection: caret(0),
+          announcement: { verbose: "undo typing s q r t", brief: "undo" },
+        }),
+        press(redo, {
+          root: chars("sqrt"),
+          selection: caret(4),
+          announcement: { verbose: "redo typing s q r t", brief: "redo" },
+        }),
         press(redo, {
           root: [bead(radical)],
           selection: caret(0, inSlot(0, "radicand")),
+          announcement: { verbose: "redo root, s q r t", brief: "redo" },
         }),
       ],
     },
