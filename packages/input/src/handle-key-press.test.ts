@@ -14,18 +14,15 @@ import {
   moveRight,
   undo,
   type InputConfig,
-  type InputOptions,
+  type InputContext,
   type KeyEntry,
   type KeyHandler,
   type Shorthand,
 } from "./index.js";
 import { caret, chars } from "./fixtures/index.js";
 
-function configWith(
-  keyHandlers: readonly KeyHandler[],
-  options?: InputOptions,
-): InputConfig {
-  return { beadTypes: defaultBeadTypes, keyHandlers, shorthands: [], options };
+function configWith(keyHandlers: readonly KeyHandler[]): InputConfig {
+  return { beadTypes: defaultBeadTypes, keyHandlers, shorthands: [] };
 }
 
 const xy = createState(chars("xy"));
@@ -42,13 +39,16 @@ describe("handleKeyPress", () => {
   test("moves the selection with the built-in key handlers", () => {
     const config = configWith(defaultKeyHandlers);
     expect(
-      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state,
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
+        ?.state,
     ).toMatchObject({
       root: chars("xy"),
       selection: caret(1),
     });
     expect(
-      handleKeyPress(xy, { key: "End", shift: true }, config)?.state,
+      handleKeyPress(xy, { key: "End", shift: true }, config, {
+        platform: "other",
+      })?.state,
     ).toMatchObject({
       root: chars("xy"),
       selection: { anchor: caret(0).anchor, head: caret(2).head },
@@ -57,17 +57,23 @@ describe("handleKeyPress", () => {
 
   test("returns undefined for a key press no key handler takes", () => {
     const config = configWith(defaultKeyHandlers);
-    expect(handleKeyPress(xy, { key: "r", ctrl: true }, config)).toBe(
-      undefined,
-    );
-    expect(handleKeyPress(xy, { key: "F5" }, config)).toBe(undefined);
+    expect(
+      handleKeyPress(xy, { key: "r", ctrl: true }, config, {
+        platform: "other",
+      }),
+    ).toBe(undefined);
+    expect(
+      handleKeyPress(xy, { key: "F5" }, config, { platform: "other" }),
+    ).toBe(undefined);
   });
 
   test("moves keys ignore presses with modifiers other than Shift", () => {
     const config = configWith(defaultKeyHandlers);
     for (const mod of ["ctrl", "alt", "meta"]) {
       expect(
-        handleKeyPress(xy, { key: "ArrowRight", [mod]: true }, config),
+        handleKeyPress(xy, { key: "ArrowRight", [mod]: true }, config, {
+          platform: "other",
+        }),
         mod,
       ).toBe(undefined);
     }
@@ -80,12 +86,14 @@ describe("handleKeyPress", () => {
     });
     const config = configWith([toEnd, ...defaultKeyHandlers]);
     expect(
-      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state.selection,
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
+        ?.state.selection,
     ).toEqual(caret(2));
     // Other keys still reach the built-ins.
-    expect(handleKeyPress(xy, { key: "End" }, config)?.state.selection).toEqual(
-      caret(2),
-    );
+    expect(
+      handleKeyPress(xy, { key: "End" }, config, { platform: "other" })?.state
+        .selection,
+    ).toEqual(caret(2));
   });
 
   test("a key handler that takes no action passes the press on", () => {
@@ -94,7 +102,8 @@ describe("handleKeyPress", () => {
     });
     const config = configWith([never, ...defaultKeyHandlers]);
     expect(
-      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state.selection,
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
+        ?.state.selection,
     ).toEqual(caret(1));
   });
 
@@ -106,8 +115,10 @@ describe("handleKeyPress", () => {
       },
     });
     const config = configWith([spy]);
-    handleKeyPress(xy, { key: "q" }, config);
-    handleKeyPress(xy, { key: "Enter", ctrl: true }, config);
+    handleKeyPress(xy, { key: "q" }, config, { platform: "other" });
+    handleKeyPress(xy, { key: "Enter", ctrl: true }, config, {
+      platform: "other",
+    });
     expect(seen).toEqual(["q", "Enter"]);
   });
 
@@ -115,10 +126,13 @@ describe("handleKeyPress", () => {
     const config = configWith(
       defaultKeyHandlers.filter((h) => h !== moveRight),
     );
-    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toBe(undefined);
-    expect(handleKeyPress(xy, { key: "End" }, config)?.state.selection).toEqual(
-      caret(2),
-    );
+    expect(
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
+    ).toBe(undefined);
+    expect(
+      handleKeyPress(xy, { key: "End" }, config, { platform: "other" })?.state
+        .selection,
+    ).toEqual(caret(2));
   });
 
   test("a key handler edits with the actions of its transaction", () => {
@@ -128,7 +142,9 @@ describe("handleKeyPress", () => {
     });
     const config = configWith([bang]);
     const at1 = { ...xy, selection: caret(1) };
-    expect(handleKeyPress(at1, { key: "!" }, config)?.state).toMatchObject({
+    expect(
+      handleKeyPress(at1, { key: "!" }, config, { platform: "other" })?.state,
+    ).toMatchObject({
       root: chars("x!!y"),
       selection: caret(3),
     });
@@ -143,9 +159,9 @@ describe("handleKeyPress", () => {
     const handled = (
       keys: KeyEntry | KeyEntry[],
       press: Parameters<typeof handleKeyPress>[1],
-      options?: InputOptions,
+      context: InputContext = { platform: "other" },
     ) =>
-      handleKeyPress(xy, press, configWith([toEnd(keys)], options)) !==
+      handleKeyPress(xy, press, configWith([toEnd(keys)]), context) !==
       undefined;
 
     test("Mod is Meta on a Mac", () => {
@@ -254,9 +270,9 @@ describe("config validation", () => {
       keyHandlers: defaultKeyHandlers,
       shorthands: [],
     };
-    expect(() => handleKeyPress(xy, { key: "ArrowRight" }, config)).toThrow(
-      /"fraction"/,
-    );
+    expect(() =>
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
+    ).toThrow(/"fraction"/);
   });
 
   test("throws on an edit that creates a bead of a bead type missing from the config", () => {
@@ -269,17 +285,19 @@ describe("config validation", () => {
       keyHandlers: [makesFractions, ...defaultKeyHandlers],
       shorthands: [],
     };
-    expect(handleKeyPress(xy, { key: "ArrowRight" }, config)).toBeDefined();
-    expect(() => handleKeyPress(xy, { key: "/" }, config)).toThrow(
-      /bead type "fraction" isn't in the config/,
-    );
+    expect(
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
+    ).toBeDefined();
+    expect(() =>
+      handleKeyPress(xy, { key: "/" }, config, { platform: "other" }),
+    ).toThrow(/bead type "fraction" isn't in the config/);
   });
 
   test("throws on the same key handler listed twice", () => {
     const config = configWith([undo, ...defaultKeyHandlers]);
-    expect(() => handleKeyPress(xy, { key: "ArrowRight" }, config)).toThrow(
-      /same key handler is listed twice/,
-    );
+    expect(() =>
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
+    ).toThrow(/same key handler is listed twice/);
   });
 });
 
@@ -301,7 +319,8 @@ describe("defining a config", () => {
   test("gives back a config that handles key presses", () => {
     const config = defineInputConfig(configWith(defaultKeyHandlers));
     expect(
-      handleKeyPress(xy, { key: "ArrowRight" }, config)?.state,
+      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
+        ?.state,
     ).toMatchObject({
       selection: caret(1),
     });

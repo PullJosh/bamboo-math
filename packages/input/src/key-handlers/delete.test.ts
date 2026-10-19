@@ -14,23 +14,32 @@ describe.each(["move", "delete"] as const)("In %s mode", (mode) => {
     beadTypes: defaultBeadTypes,
     keyHandlers: defaultKeyHandlers,
     shorthands: [],
-    options: { backspaceAndDelete: mode },
   });
+  const context = {
+    platform: "other",
+    preferences: { backspaceAndDelete: mode },
+  } as const;
   const at = (gap: number): InputState => ({
     ...createState(chars("ab")),
     selection: caret(gap),
   });
 
   test("Backspace at the start of the input is ignored", () => {
-    expect(handleKeyPress(at(0), { key: "Backspace" }, config)).toBe(undefined);
+    expect(handleKeyPress(at(0), { key: "Backspace" }, config, context)).toBe(
+      undefined,
+    );
   });
 
   test("Delete at the end of the input is ignored", () => {
-    expect(handleKeyPress(at(2), { key: "Delete" }, config)).toBe(undefined);
+    expect(handleKeyPress(at(2), { key: "Delete" }, config, context)).toBe(
+      undefined,
+    );
   });
 
   test("Backspace in an empty input is ignored", () => {
     const empty = createState([]);
-    expect(handleKeyPress(empty, { key: "Backspace" }, config)).toBe(undefined);
+    expect(handleKeyPress(empty, { key: "Backspace" }, config, context)).toBe(
+      undefined,
+    );
   });
 });

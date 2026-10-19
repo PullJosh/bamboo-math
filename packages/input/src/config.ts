@@ -1,4 +1,5 @@
 import type { BeadType } from "./bead-type.js";
+import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
 import { checkKnownBeadTypes } from "./known-bead-types.js";
 import {
@@ -7,53 +8,41 @@ import {
   type Shorthand,
 } from "./shorthand.js";
 
-/**
- * Editing options chosen by the input author. They apply to every bead type
- * in the input.
- */
-export interface InputOptions {
-  /**
-   * What Left and Right follow (ADR 0014). With `"layout"`, the default,
-   * they follow rows: past the edge of a slot they go to the next present
-   * slot along the row that holds it, or else out beside the bead, and they
-   * enter a column at its first present child. With `"reading-order"`, they
-   * walk every position in reading order: past the edge of a slot they go to
-   * the next present slot in reading order, and they enter a bead at its
-   * first slot in reading order, or its last from the right. Shift+Left and
-   * Shift+Right follow reading order out of the anchor's slot, then go along
-   * rows while the head is in another slot of the bead (ADR 0006). Up and
-   * Down are spatial either way, and either way Left and Right collapse a
-   * slot range to its first or last slot in reading order.
-   */
-  arrowMovementStyle?: "layout" | "reading-order";
-  /**
-   * Whether Up and Down that no column takes move to the start and end of
-   * the root strand. Otherwise, they leave the head where it is. Off by
-   * default.
-   */
-  upDownToEdges?: boolean;
-  /**
-   * The platform key presses come from, which decides what `Mod` means in a
-   * key handler's keys: Meta (Cmd) on `"mac"` and Ctrl on `"other"`. By
-   * default, it's detected from `navigator` where there is one, and is
-   * `"other"` where there isn't.
-   */
-  platform?: "mac" | "other";
-  /**
-   * What Backspace and Delete do beside a bead and at the edge of a slot.
-   * With `"move"`, the default, they move the caret: into the bead's nearest
-   * slot, to the neighbouring slot, or out beside the bead. With `"delete"`,
-   * they delete the bead beside the caret, and unwrap the bead from the edge
-   * of any of its slots, keeping its slots' contents in reading order. Either
-   * way, they delete a bead whose slots are all empty, and remove an empty
-   * optional slot or slot-array item.
-   */
-  backspaceAndDelete?: "move" | "delete";
-}
+/** The platform key presses come from: a Mac, or anything else. */
+export type Platform = "mac" | "other";
 
 /**
- * Everything in an input: its bead types, key handlers and shorthands, and
- * its editing options. The three lists are required, with no implicit
+ * What key presses and `act` need beside the config: where key presses come
+ * from and the current user preferences, as plain data. Whatever owns the DOM
+ * detects the platform and reads the preference stores (ADR 0018); tests pass
+ * them explicitly.
+ */
+export interface InputContext {
+  /**
+   * The platform key presses come from, which decides what `Mod` means in a
+   * key handler's keys: Meta (Cmd) on `"mac"` and Ctrl on `"other"`.
+   */
+  platform: Platform;
+  /**
+   * The value the input uses for each user preference. One left out is its
+   * built-in default (see `defaultPreferences`).
+   */
+  preferences?: Partial<Preferences>;
+  /**
+   * The values the input allows for each user preference. One left out
+   * allows them all.
+   */
+  allowedPreferences?: AllowedPreferences;
+}
+
+/** The values an input allows for each user preference. */
+export type AllowedPreferences = {
+  [K in PreferenceName]?: readonly Preferences[K][];
+};
+
+/**
+ * Everything in an input: its bead types, key handlers and shorthands. The
+ * three lists are required, with no implicit
  * defaults (ADR 0010): spread in `defaultBeadTypes`, `defaultKeyHandlers`
  * and `defaultShorthands` to use the built-ins.
  */
@@ -67,14 +56,13 @@ export interface InputConfig {
   keyHandlers: readonly KeyHandler[];
   /** The input's shorthands. */
   shorthands: readonly Shorthand[];
-  options?: InputOptions;
 }
 
 /**
- * What reading the contents and moving the selection need from a config:
- * the bead types and editing options.
+ * What reading the contents and moving the selection need from a config: the
+ * bead types.
  */
-export type NavigationConfig = Pick<InputConfig, "beadTypes" | "options">;
+export type NavigationConfig = Pick<InputConfig, "beadTypes">;
 
 const checked = new WeakSet<InputConfig>();
 
@@ -119,15 +107,16 @@ function checkListedOnce(kind: string, list: readonly object[]): void {
   }
 }
 
-/** Whether key presses come from a Mac, by the option or else detected. */
-export function isMac(config: InputConfig): boolean {
-  const platform = config.options?.platform;
-  if (platform) return platform === "mac";
+/**
+ * The platform this page runs on, detected from `navigator`, or `"other"`
+ * where there's none.
+ */
+export function detectPlatform(): Platform {
   const nav = (
     globalThis as {
       navigator?: { platform?: string; userAgentData?: { platform?: string } };
     }
   ).navigator;
   const name = nav?.userAgentData?.platform ?? nav?.platform ?? "";
-  return /mac|iphone|ipad|ipod/i.test(name);
+  return /mac|iphone|ipad|ipod/i.test(name) ? "mac" : "other";
 }

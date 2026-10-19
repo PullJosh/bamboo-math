@@ -39,6 +39,7 @@ function press(selection: Selection, shift = false): InputState | undefined {
     { ...createState(root), selection },
     { key: "Tab", shift },
     config,
+    { platform: "other" },
   )?.state;
 }
 
@@ -84,6 +85,7 @@ describe("Tab", () => {
         { ...createState(grid), selection },
         { key: "Tab" },
         config,
+        { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(0, 1)));
     expect(tab(caret(0, cell(0, 1)))).toEqual(caret(0, cell(1, 0)));
@@ -96,6 +98,7 @@ describe("Tab", () => {
         { ...createState(scripts), selection },
         { key: "Tab", shift },
         config,
+        { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0))).toEqual(caret(0, inSlot(0, "sub")));
     expect(tab(caret(0, inSlot(0, "sub")))).toEqual(caret(0, inSlot(0, "sup")));
@@ -132,6 +135,7 @@ describe("Tab", () => {
           ...config,
           beadTypes: [...defaultBeadTypes, table],
         }),
+        { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(1, 0)));
     expect(tab(caret(0, cell(1, 0)))).toEqual(caret(0, cell(0, 1)));
@@ -145,6 +149,7 @@ describe("Tab", () => {
         { ...createState(nested), selection },
         { key: "Tab", shift },
         config,
+        { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0, outer))).toEqual(
       caret(0, outer, inSlot(0, "numerator")),

@@ -1,10 +1,16 @@
 import { addOptionalSlot } from "./add-optional-slot.js";
 import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
-import type { InputConfig } from "./config.js";
+import type { InputConfig, InputContext } from "./config.js";
 import { deleteRange, insert } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
 import { unknownBeadType } from "./known-bead-types.js";
+import {
+  preferenceValues,
+  resolvePreference,
+  type PreferenceName,
+  type Preferences,
+} from "./preferences.js";
 import { checkPosition, samePosition, type PathStep } from "./position.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
@@ -39,6 +45,24 @@ export interface InsertOptions {
 }
 
 /**
+ * The user preferences as a transaction sees them (ADR 0018): the current
+ * values, as the transaction's actions have left them, and the values the
+ * input allows.
+ */
+export interface TransactionPreferences {
+  /** The value the input uses for a preference. */
+  get<K extends PreferenceName>(name: K): Preferences[K];
+  /**
+   * Changes a preference. It isn't an edit and is never undone. Whatever
+   * owns the DOM writes it to the preference store once the transaction
+   * ends. Throws if the input doesn't allow the value.
+   */
+  set<K extends PreferenceName>(name: K, value: Preferences[K]): void;
+  /** The values the input allows for a preference. */
+  allowed<K extends PreferenceName>(name: K): readonly Preferences[K][];
+}
+
+/**
  * Everything one key press, or one call to `act`, does to an input (ADR
  * 0019). Each action runs one of the exported pure helpers on a draft, and
  * `state` always shows the draft as it stands, so a later action builds on
@@ -54,6 +78,8 @@ export interface Transaction {
   readonly state: InputState;
   /** The input's config. */
   readonly config: InputConfig;
+  /** The user preferences: read them, and change them as an action. */
+  readonly preferences: TransactionPreferences;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -138,12 +164,18 @@ export interface Transaction {
 /**
  * What a transaction that took an action leaves, as plain data for whatever
  * owns the DOM to apply: the new state, with the edit recorded in its undo
- * history, what to announce, and any content for the clipboard.
+ * history, what to announce, the user preferences it changed, and any content
+ * for the clipboard.
  */
 export interface TransactionResult {
   state: InputState;
   /** What the transaction announced, its announcements in order. */
   announcement?: string;
+  /**
+   * The user preferences the transaction changed, for whatever owns the DOM
+   * to write to their preference stores.
+   */
+  preferences?: Partial<Preferences>;
   /** Content for whatever owns the DOM to put on the clipboard. */
   clipboard?: ClipboardContent;
 }
@@ -157,9 +189,30 @@ export interface TransactionResult {
 export function runTransaction(
   state: InputState,
   config: InputConfig,
+  context: InputContext,
   press: KeyPress | undefined,
   body: (tx: Transaction) => void,
 ): TransactionResult | undefined {
+  const allowed = <K extends PreferenceName>(name: K) =>
+    context.allowedPreferences?.[name] ?? preferenceValues[name];
+  const current: Partial<Preferences> = { ...context.preferences };
+  for (const name of Object.keys(current) as PreferenceName[]) {
+    if (!allowed(name).includes(current[name] as never)) {
+      throw new Error(
+        `The user preference ${name} is ${JSON.stringify(current[name])}, which the input doesn't allow. Pass the value effectivePreference gives, which is always allowed.`,
+      );
+    }
+  }
+  for (const name of Object.keys(preferenceValues) as PreferenceName[]) {
+    if (current[name] === undefined) {
+      Object.assign(current, {
+        [name]: resolvePreference(name, { allowed: allowed(name) }).start,
+      });
+    }
+  }
+  const before = { ...current } as Preferences;
+  const get = <K extends PreferenceName>(name: K): Preferences[K] =>
+    current[name] as Preferences[K];
   let draft = state;
   /** The draft as the last undo or redo left it, or the start. */
   let stepStart = state;
@@ -232,6 +285,20 @@ export function runTransaction(
       return draft;
     },
     config,
+    preferences: {
+      get,
+      allowed,
+      set(name, value) {
+        action("preferences.set", () => {
+          if (!allowed(name).includes(value)) {
+            throw new Error(
+              `tx.preferences.set was called with ${JSON.stringify(value)} for ${name}, which the input doesn't allow. Check tx.preferences.allowed("${name}") first.`,
+            );
+          }
+          current[name] = value;
+        });
+      },
+    },
     insert(beads, options = {}) {
       action("insert", () => {
         const { anchor, head } = draft.selection;
@@ -257,7 +324,10 @@ export function runTransaction(
     },
     move(key, options = {}) {
       action("move", () => {
-        draft = moveSelection(draft, { key, shift: options.shift }, config);
+        draft = moveSelection(draft, { key, shift: options.shift }, config, {
+          arrowMovementStyle: get("arrowMovementStyle"),
+          upDownToEdges: get("upDownToEdges"),
+        });
       });
     },
     wrap(range, wrapper, slot, caretIn) {
@@ -327,6 +397,12 @@ export function runTransaction(
     ended = true;
   }
   if (!taken) return undefined;
+  const changed: Partial<Preferences> = {};
+  for (const name of Object.keys(before) as PreferenceName[]) {
+    if (current[name] !== before[name]) {
+      Object.assign(changed, { [name]: current[name] });
+    }
+  }
   let next = recorded();
   if (shorthands && insertedBeforeCaret(state.root, next)) {
     next = replaceShorthand(next, config);
@@ -334,6 +410,7 @@ export function runTransaction(
   return {
     state: next,
     ...(announcements.length > 0 && { announcement: announcements.join(" ") }),
+    ...(Object.keys(changed).length > 0 && { preferences: changed }),
     ...(clipboard && { clipboard }),
   };
 }

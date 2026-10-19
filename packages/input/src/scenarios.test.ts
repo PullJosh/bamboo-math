@@ -8,7 +8,6 @@ import {
   handleKeyPress,
   rangeOf,
   type InputConfig,
-  type InputOptions,
   type InputState,
   type KeyPress,
 } from "./index.js";
@@ -26,14 +25,11 @@ import {
 
 const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
 
-function configWith(options?: InputOptions): InputConfig {
-  return defineInputConfig({
-    beadTypes,
-    keyHandlers: defaultKeyHandlers,
-    shorthands: defaultShorthands,
-    options,
-  });
-}
+const config: InputConfig = defineInputConfig({
+  beadTypes,
+  keyHandlers: defaultKeyHandlers,
+  shorthands: defaultShorthands,
+});
 
 interface ScenarioTree<T> {
   scenarios: T[];
@@ -69,14 +65,17 @@ function run<T extends { groups: string[]; name: string }>(
 }
 
 function checkMovement(scenario: Scenario): void {
-  const config = configWith(scenario.options);
+  const context = {
+    platform: "other",
+    preferences: scenario.preferences,
+  } as const;
   let state: InputState = {
     ...createState(scenario.root),
     selection: scenario.start,
   };
   for (const [i, { key, shift, expected, range }] of scenario.steps.entries()) {
     const press = `${shift ? "Shift+" : ""}${key}`;
-    const next = handleKeyPress(state, { key, shift }, config);
+    const next = handleKeyPress(state, { key, shift }, config, context);
     expect(next, `step ${i + 1}, ${press} is handled`).toBeDefined();
     state = next!.state;
     expect(state.root, `step ${i + 1}, ${press}`).toEqual(scenario.root);
@@ -101,11 +100,11 @@ function describePress(press: KeyPress): string {
 }
 
 /**
- * Runs an editing scenario on the platform its options set, or else on each
+ * Runs an editing scenario on the platform it sets, or else on each
  * platform, so that steps written with `mod` are checked as both Cmd and Ctrl.
  */
 function checkEditing(scenario: EditingScenario): void {
-  const pinned = scenario.options?.platform;
+  const pinned = scenario.platform;
   for (const platform of pinned ? [pinned] : (["mac", "other"] as const)) {
     checkEditingOn(scenario, platform);
   }
@@ -115,7 +114,7 @@ function checkEditingOn(
   scenario: EditingScenario,
   platform: "mac" | "other",
 ): void {
-  const config = configWith({ ...scenario.options, platform });
+  const context = { platform, preferences: scenario.preferences };
   let state: InputState = {
     ...createState(scenario.root),
     selection: scenario.start,
@@ -123,7 +122,7 @@ function checkEditingOn(
   for (const [i, step] of scenario.steps.entries()) {
     const press = keyPressOn(step.press, platform);
     const label = `on ${platform}, step ${i + 1}, ${describePress(press)}`;
-    const next = handleKeyPress(state, press, config);
+    const next = handleKeyPress(state, press, config, context);
     expect(next, `${label} is handled`).toBeDefined();
     const root = step.root ?? state.root;
     state = next!.state;

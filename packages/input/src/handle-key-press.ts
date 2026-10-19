@@ -1,4 +1,4 @@
-import { checkConfig, isMac, type InputConfig } from "./config.js";
+import { checkConfig, type InputConfig, type InputContext } from "./config.js";
 import { matchesKeys, type KeyPress } from "./key-press.js";
 import type { InputState } from "./state.js";
 import {
@@ -9,7 +9,8 @@ import {
 
 /**
  * A key press a key handler took: the state after it, with its edit recorded
- * in the undo history, what to announce, and any content for the clipboard.
+ * in the undo history, what to announce, the user preferences it changed, and
+ * any content for the clipboard.
  * Plain data, for whatever owns the DOM to apply.
  */
 export type HandledKeyPress = TransactionResult;
@@ -17,7 +18,9 @@ export type HandledKeyPress = TransactionResult;
 /**
  * Handles a key press: calls the config's key handlers in order, each with a
  * transaction (ADR 0019), and returns what the first that takes an action
- * did. Returns `undefined` if every key handler ignores the press, so that
+ * did. `context` gives the platform, which decides what `Mod` means, and
+ * the current user preferences, which built-in keys such as the arrows and
+ * Backspace follow. Returns `undefined` if every key handler ignores the press, so that
  * DOM code knows whether to call `preventDefault`. When an insert asked for
  * shorthands, the shorthand completed at the caret, if any, is replaced once
  * the transaction ends, as an undo step of its own.
@@ -31,14 +34,15 @@ export function handleKeyPress(
   state: InputState,
   press: KeyPress,
   config: InputConfig,
+  context: InputContext,
 ): HandledKeyPress | undefined {
   checkConfig(config);
-  const mac = isMac(config);
+  const mac = context.platform === "mac";
   for (const handler of config.keyHandlers) {
     if (handler.keys && !handler.keys.some((k) => matchesKeys(press, k, mac))) {
       continue;
     }
-    const handled = runTransaction(state, config, press, (tx) =>
+    const handled = runTransaction(state, config, context, press, (tx) =>
       handler.handle(press, tx),
     );
     if (handled) return handled;
@@ -56,8 +60,9 @@ export function handleKeyPress(
 export function act(
   state: InputState,
   config: InputConfig,
+  context: InputContext,
   body: (tx: Transaction) => void,
 ): TransactionResult | undefined {
   checkConfig(config);
-  return runTransaction(state, config, undefined, body);
+  return runTransaction(state, config, context, undefined, body);
 }

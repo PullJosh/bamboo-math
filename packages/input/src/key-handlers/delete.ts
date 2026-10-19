@@ -12,7 +12,7 @@ import { presentSlots, type PresentSlot } from "../structure-edits.js";
 
 /**
  * Backspace, or Delete, which mirrors it in the forward direction. See the
- * `backspaceAndDelete` editing option for what each mode does.
+ * `backspaceAndDelete` user preference for what each mode does.
  */
 function deleteKey(key: "Backspace" | "Delete") {
   const forward = key === "Delete";
@@ -25,7 +25,7 @@ function deleteKey(key: "Backspace" | "Delete") {
         tx.delete(range);
         return;
       }
-      const mode = config.options?.backspaceAndDelete ?? "move";
+      const mode = tx.preferences.get("backspaceAndDelete");
       const direction = forward ? "forward" : "backward";
       const { path, gap } = state.selection.head;
       const strand = strandAt(state.root, path);

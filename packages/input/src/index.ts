@@ -21,8 +21,10 @@ export {
 } from "./bead-types.js";
 export {
   defineInputConfig,
+  type AllowedPreferences,
   type InputConfig,
-  type InputOptions,
+  type InputContext,
+  type Platform,
 } from "./config.js";
 export {
   defaultPreferences,
@@ -46,6 +48,7 @@ export {
 export {
   type InsertOptions,
   type Transaction,
+  type TransactionPreferences,
   type TransactionResult,
 } from "./transaction.js";
 export {
@@ -138,7 +141,12 @@ export {
   type SlotRangeDirection,
   type StrandRange,
 } from "./range.js";
-export { moveSelection, type MoveKey, type Selection } from "./selection.js";
+export {
+  moveSelection,
+  type MoveKey,
+  type MovePreferences,
+  type Selection,
+} from "./selection.js";
 export { addOptionalSlot } from "./add-optional-slot.js";
 export {
   addSlotArrayItem,

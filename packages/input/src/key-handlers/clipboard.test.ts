@@ -43,7 +43,6 @@ const config = defineInputConfig({
   beadTypes: [...defaultBeadTypes, pair, lines],
   keyHandlers: defaultKeyHandlers,
   shorthands: defaultShorthands,
-  options: { platform: "other" },
 });
 
 const copy: KeyPress = { key: "c", ctrl: true, clipboard: {} };
@@ -61,11 +60,11 @@ function state(root: Bead[], selection: Selection): InputState {
 
 /** What copying the selection puts on the clipboard. */
 function copied(from: InputState): ClipboardContent {
-  return handleKeyPress(from, copy, config)!.clipboard!;
+  return handleKeyPress(from, copy, config, { platform: "other" })!.clipboard!;
 }
 
 function pressed(from: InputState, press: KeyPress): InputState {
-  const next = handleKeyPress(from, press, config);
+  const next = handleKeyPress(from, press, config, { platform: "other" });
   expect(next).toBeDefined();
   return next!.state;
 }
@@ -91,7 +90,7 @@ describe("copy", () => {
 
   test("puts the beads on the clipboard, and their chars as plain text", () => {
     const from = state(xFracY, select(at(0), at(3)));
-    const result = handleKeyPress(from, copy, config)!;
+    const result = handleKeyPress(from, copy, config, { platform: "other" })!;
     expect(result.state.root).toBe(from.root);
     expect(result.clipboard!["text/plain"]).toBe("xy");
     expect(JSON.parse(result.clipboard![beadsMimeType]!)).toEqual({
@@ -100,12 +99,16 @@ describe("copy", () => {
   });
 
   test("ignores just a caret, and a press without the clipboard", () => {
-    expect(handleKeyPress(state(xFracY, caret(1)), copy, config)).toBe(
-      undefined,
-    );
+    expect(
+      handleKeyPress(state(xFracY, caret(1)), copy, config, {
+        platform: "other",
+      }),
+    ).toBe(undefined);
     const { clipboard: _clipboard, ...keydown } = copy;
     const selected = state(xFracY, select(at(0), at(3)));
-    expect(handleKeyPress(selected, keydown, config)).toBe(undefined);
+    expect(
+      handleKeyPress(selected, keydown, config, { platform: "other" }),
+    ).toBe(undefined);
   });
 
   test("isn't an undo step", () => {
@@ -119,7 +122,7 @@ describe("copy", () => {
 describe("cut", () => {
   test("puts the beads on the clipboard and deletes them, as one undo step", () => {
     const from = state(chars("abc"), select(at(1), at(3)));
-    const result = handleKeyPress(from, cut, config)!;
+    const result = handleKeyPress(from, cut, config, { platform: "other" })!;
     expect(result.clipboard!["text/plain"]).toBe("bc");
     expect(result.state).toMatchObject({
       root: chars("a"),
@@ -175,10 +178,14 @@ describe("paste", () => {
 
   test("ignores an empty clipboard, and a press without the clipboard", () => {
     expect(
-      handleKeyPress(createState([]), paste({ "text/plain": " " }), config),
+      handleKeyPress(createState([]), paste({ "text/plain": " " }), config, {
+        platform: "other",
+      }),
     ).toBe(undefined);
     expect(
-      handleKeyPress(createState([]), { key: "v", ctrl: true }, config),
+      handleKeyPress(createState([]), { key: "v", ctrl: true }, config, {
+        platform: "other",
+      }),
     ).toBe(undefined);
   });
 
@@ -355,9 +362,11 @@ describe("copying and pasting blocks", () => {
         select(at(0, piece(1, "value")), at(1, piece(1, "condition"))),
       ),
     );
-    expect(handleKeyPress(createState([]), paste(oneCase), config)).toBe(
-      undefined,
-    );
+    expect(
+      handleKeyPress(createState([]), paste(oneCase), config, {
+        platform: "other",
+      }),
+    ).toBe(undefined);
     const into = state([cases], caret(0, piece(0, "condition")));
     expect(pressed(into, paste(oneCase)).root[0]!.slots.cases).toEqual([
       { value: chars("2"), condition: chars("y") },
@@ -416,7 +425,9 @@ describe("copying and pasting blocks", () => {
       ),
     });
     expect(
-      handleKeyPress(state(chars("z"), caret(0)), paste(block), config),
+      handleKeyPress(state(chars("z"), caret(0)), paste(block), config, {
+        platform: "other",
+      }),
     ).toBe(undefined);
   });
 });

@@ -1,5 +1,6 @@
-import type { InputOptions } from "../../config.js";
+import type { Platform } from "../../config.js";
 import type { KeyPress } from "../../key-press.js";
+import type { Preferences } from "../../preferences.js";
 import type { Selection } from "../../selection.js";
 import type { Strand } from "../../strand.js";
 
@@ -13,10 +14,7 @@ export interface StepPress extends KeyPress {
 }
 
 /** The key press a step makes on a platform, with `mod` made Meta or Ctrl. */
-export function keyPressOn(
-  press: StepPress,
-  platform: NonNullable<InputOptions["platform"]>,
-): KeyPress {
+export function keyPressOn(press: StepPress, platform: Platform): KeyPress {
   const { mod, ...rest } = press;
   if (!mod) return rest;
   return platform === "mac" ? { ...rest, meta: true } : { ...rest, ctrl: true };
@@ -34,7 +32,7 @@ export interface EditingStep {
  * An edit to check: contents, a starting selection, and a chain of key
  * presses, each with the contents and selection it should lead to. Every
  * press must be handled. Run as a test through `handleKeyPress` with the
- * built-in key handlers, on each platform unless the options set one, and in
+ * built-in key handlers, on each platform unless it sets one, and in
  * the playground as a demo to follow by hand.
  */
 export interface EditingScenario {
@@ -46,7 +44,10 @@ export interface EditingScenario {
   /** The starting contents written out, for reading without a renderer. */
   expression: string;
   root: Strand;
-  options?: InputOptions;
+  /** The platform to run on, if only one. By default, each platform. */
+  platform?: Platform;
+  /** The user preferences to edit with, each left out its default. */
+  preferences?: Partial<Preferences>;
   start: Selection;
   steps: EditingStep[];
 }

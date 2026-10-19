@@ -58,7 +58,7 @@ export const typingScenarios = editingGroup("Typing", [
       name: "Option+P on a Mac types π",
       expression: "",
       root: [],
-      options: { platform: "mac" },
+      platform: "mac",
       start: caret(0),
       steps: [
         press(
@@ -71,7 +71,7 @@ export const typingScenarios = editingGroup("Typing", [
       name: "AltGr (Ctrl+Alt) characters type",
       expression: "",
       root: [],
-      options: { platform: "other" },
+      platform: "other",
       start: caret(0),
       steps: [
         press(

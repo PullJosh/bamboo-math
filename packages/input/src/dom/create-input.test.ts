@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
+  backspace,
   bead,
   char,
   createState,
@@ -101,8 +102,8 @@ describe("key presses", () => {
           }),
         ],
         shorthands: [],
-        options: { platform: "mac" },
       }),
+      platform: "mac",
     });
     // Option+Shift+R on a Mac types "‰".
     const keydown = new KeyboardEvent("keydown", {
@@ -467,13 +468,11 @@ describe("defaults", () => {
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {
-    const options = { upDownToEdges: true };
-    const input = mountWith({ config: { shorthands: [], options } });
+    const input = mountWith({ config: { shorthands: [] } });
     expect(input.config).toEqual({
       beadTypes: defaultBeadTypes,
       keyHandlers: defaultKeyHandlers,
       shorthands: [],
-      options,
     });
   });
 
@@ -511,10 +510,11 @@ describe("changing config and renderers", () => {
     input.focus();
     await userEvent.keyboard("{ArrowLeft}");
     const selection = input.state.selection;
-    input.config = { ...config, options: { backspaceAndDelete: "delete" } };
+    const keyHandlers = defaultKeyHandlers.filter((h) => h !== backspace);
+    input.config = { ...config, keyHandlers };
     expect(input.state.selection).toBe(selection);
     await userEvent.keyboard("{Backspace}");
-    expect(input.value).toEqual([b]);
+    expect(input.value).toEqual([a, b]);
   });
 
   test("setting the renderers redraws and keeps the selection", () => {

@@ -1,5 +1,5 @@
 import { bead } from "../bead-type.js";
-import type { InputOptions } from "../config.js";
+import type { Preferences } from "../preferences.js";
 import type { PathStep, Position } from "../position.js";
 import type {
   Range,
@@ -51,7 +51,8 @@ export interface Scenario {
   /** The contents written out, for reading without a renderer. */
   expression: string;
   root: Strand;
-  options?: InputOptions;
+  /** The user preferences to move with, each left out its default. */
+  preferences?: Partial<Preferences>;
   start: Selection;
   steps: ScenarioStep[];
 }
@@ -160,8 +161,10 @@ function group(name: string, drafts: Draft[]): Draft[] {
   return drafts.map((d) => ({ ...d, groups: [name, ...(d.groups ?? [])] }));
 }
 
-const readingOrder: InputOptions = { arrowMovementStyle: "reading-order" };
-const layoutStyle: InputOptions = { arrowMovementStyle: "layout" };
+const readingOrder: Partial<Preferences> = {
+  arrowMovementStyle: "reading-order",
+};
+const layoutStyle: Partial<Preferences> = { arrowMovementStyle: "layout" };
 
 const drafts: Draft[] = [
   ...group("Left and Right over beads with no present slots", [
@@ -764,7 +767,7 @@ const drafts: Draft[] = [
         [
           {
             name: "Right from the end of the numerator enters the denominator at its start, then Right leaves the bead",
-            options: readingOrder,
+            preferences: readingOrder,
             start: caret(2, inSlot(1, "numerator")),
             steps: [
               right(caret(0, inSlot(1, "denominator"))),
@@ -774,7 +777,7 @@ const drafts: Draft[] = [
           },
           {
             name: "Left from the start of the denominator enters the numerator at its end, then Left leaves the bead",
-            options: readingOrder,
+            preferences: readingOrder,
             start: caret(0, inSlot(1, "denominator")),
             steps: [
               left(caret(2, inSlot(1, "numerator"))),
@@ -785,13 +788,13 @@ const drafts: Draft[] = [
           },
           {
             name: 'with "layout", Right from the end of the numerator leaves the column',
-            options: layoutStyle,
+            preferences: layoutStyle,
             start: caret(2, inSlot(1, "numerator")),
             steps: [right(caret(2))],
           },
           {
             name: 'with "layout", Left from the start of the denominator leaves the column',
-            options: layoutStyle,
+            preferences: layoutStyle,
             start: caret(0, inSlot(1, "denominator")),
             steps: [left(caret(1))],
           },
@@ -841,7 +844,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: readingOrder,
+          preferences: readingOrder,
           expression: "x^(a)_(b) y",
           root: [
             ...chars("x"),
@@ -851,7 +854,7 @@ const drafts: Draft[] = [
         })),
         {
           name: "with only a superscript, Right from its end leaves the bead",
-          options: readingOrder,
+          preferences: readingOrder,
           expression: "x^(a) y",
           root: [
             ...chars("x"),
@@ -863,7 +866,7 @@ const drafts: Draft[] = [
         },
         {
           name: "with only a subscript, Left from its start leaves the bead",
-          options: readingOrder,
+          preferences: readingOrder,
           expression: "x_(a) y",
           root: [
             ...chars("x"),
@@ -899,7 +902,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: readingOrder,
+          preferences: readingOrder,
           expression: "x [ a  bc ; d  e ] y",
           root: [
             ...chars("x"),
@@ -948,7 +951,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: readingOrder,
+          preferences: readingOrder,
           expression:
             "x { a if b ; c ; d if e } y, where the second case has no condition",
           root: [
@@ -995,7 +998,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: readingOrder,
+          preferences: readingOrder,
           expression: "x ⁴₂He y",
           root: [
             ...chars("x"),
@@ -1009,7 +1012,7 @@ const drafts: Draft[] = [
         })),
         {
           name: "with only a presuperscript, Right from its end skips the absent presubscript and enters the base",
-          options: readingOrder,
+          preferences: readingOrder,
           expression: "⁴He",
           root: [
             bead(prescript, {}, { presup: chars("4"), base: chars("He") }),
@@ -1020,7 +1023,7 @@ const drafts: Draft[] = [
       ]),
       {
         name: "leaving a bead inside a slot still puts the caret beside it",
-        options: readingOrder,
+        preferences: readingOrder,
         expression: "(x^(a)_(b))/(c)",
         root: [
           bead(
@@ -1145,7 +1148,7 @@ const drafts: Draft[] = [
             start: caret(2),
             steps: [left(caret(2, inItem(1, "cases", 1, "value")))],
           },
-        ].map((d) => ({ ...d, options: readingOrder })),
+        ].map((d) => ({ ...d, preferences: readingOrder })),
       ),
     ],
   ),
@@ -1174,7 +1177,7 @@ const drafts: Draft[] = [
         bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
         ...chars("y"),
       ],
-      options: layoutStyle,
+      preferences: layoutStyle,
       start: caret(2),
       steps: [left(caret(1, inSlot(1, "sup")))],
     },
@@ -1184,19 +1187,19 @@ const drafts: Draft[] = [
     "Left and Right collapse a slot range to its edges in reading order",
     [
       ...[
-        { name: 'with "layout"', options: layoutStyle },
-        { name: 'with "reading-order"', options: readingOrder },
+        { name: 'with "layout"', preferences: layoutStyle },
+        { name: 'with "reading-order"', preferences: readingOrder },
       ]
-        .flatMap(({ name, options }) => [
+        .flatMap(({ name, preferences }) => [
           {
             name: `${name}, Left collapses to the start of the subscript, which is read first`,
-            options,
+            preferences,
             start: select(at(1, inSlot(1, "sup")), at(0, inSlot(1, "sub"))),
             steps: [left(caret(0, inSlot(1, "sub")))],
           },
           {
             name: `${name}, Right collapses to the end of the superscript, which is read last`,
-            options,
+            preferences,
             start: select(at(0, inSlot(1, "sub")), at(0, inSlot(1, "sup"))),
             steps: [right(caret(1, inSlot(1, "sup")))],
           },
@@ -1224,7 +1227,7 @@ const drafts: Draft[] = [
           bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
           ...chars("y"),
         ],
-        options: readingOrder,
+        preferences: readingOrder,
         start: caret(1, inSlot(1, "sub")),
         steps: [
           shiftRight(
@@ -1248,7 +1251,7 @@ const drafts: Draft[] = [
           bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
           ...chars("y"),
         ],
-        options: readingOrder,
+        preferences: readingOrder,
         start: caret(0, inSlot(1, "sup")),
         steps: [
           shiftLeft(
@@ -1276,7 +1279,7 @@ const drafts: Draft[] = [
             },
           ),
         ],
-        options: readingOrder,
+        preferences: readingOrder,
         start: caret(1, inCell(0, "cells", 0, 1, "entry")),
         steps: [
           shiftRight(
@@ -1977,7 +1980,7 @@ const drafts: Draft[] = [
       },
     ]),
     ...group(
-      "with nowhere to go, with the input author's upDownToEdges option on",
+      "with nowhere to go, with the user's upDownToEdges preference on",
       [
         ...[
           {
@@ -2046,7 +2049,7 @@ const drafts: Draft[] = [
           start: caret(0),
           steps: [up(caret(0)), down(caret(0))],
         },
-      ].map((d) => ({ ...d, options: { upDownToEdges: true } })),
+      ].map((d) => ({ ...d, preferences: { upDownToEdges: true } })),
     ),
   ]),
 
@@ -2310,7 +2313,7 @@ const drafts: Draft[] = [
         bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
         ...chars("y"),
       ],
-      options: readingOrder,
+      preferences: readingOrder,
       start: caret(2),
       steps: [shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"))],
     },
@@ -2461,7 +2464,7 @@ const drafts: Draft[] = [
         bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
         ...chars("y"),
       ],
-      options: readingOrder,
+      preferences: readingOrder,
       start: caret(1, inSlot(1, "numerator")),
       steps: [
         shiftRight(
@@ -2715,7 +2718,7 @@ const drafts: Draft[] = [
       name: "Shift+Down and Shift+Up go to the edges of the input when Up and Down go to the edges",
       expression: "xyz",
       root: chars("xyz"),
-      options: { upDownToEdges: true },
+      preferences: { upDownToEdges: true },
       start: caret(1),
       steps: [
         shiftDown(select(at(1), at(3)), range(1, 3, "ltr")),

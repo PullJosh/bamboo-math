@@ -1,6 +1,12 @@
 import { defaultBeadTypes } from "../bead-types.js";
 import { beadsMimeType } from "../clipboard.js";
-import { checkConfig, isMac, type InputConfig } from "../config.js";
+import {
+  checkConfig,
+  detectPlatform,
+  type InputConfig,
+  type InputContext,
+  type Platform,
+} from "../config.js";
 import { defaultShorthands } from "../default-shorthands.js";
 import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
@@ -8,6 +14,14 @@ import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
 import { checkPosition } from "../position.js";
+import {
+  effectivePreference,
+  preferenceValues,
+  resolvePreference,
+  type PreferenceName,
+  type PreferenceOptions,
+  type Preferences,
+} from "../preferences.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -20,6 +34,7 @@ import {
   type DrawnStrand,
 } from "./draw.js";
 import type { BeadRenderers } from "./renderer.js";
+import { defaultPreferenceStore } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 
 /** What `createInput` takes. */
@@ -50,6 +65,18 @@ export interface CreateInputOptions {
   onChange?: (state: InputState) => void;
   /** The input's accessible label. */
   label?: string;
+  /**
+   * The platform key presses come from, which decides what `Mod` means in
+   * key handlers' keys. By default, detected (see `detectPlatform`).
+   */
+  platform?: Platform;
+  /**
+   * For each user preference, the starting value, the allowed values and
+   * the preference store (ADR 0018), every part optional. A preference with
+   * no store uses the shipped localStorage store under `math-input:` and its
+   * name, shared by every input on the site and across tabs.
+   */
+  preferenceOptions?: PreferenceOptions;
   /**
    * Unstable, for the playground's screen reader lab only: may change or go
    * away without notice. What the hidden textarea holds for a state, and
@@ -105,6 +132,14 @@ export interface Input {
   renderers: BeadRenderers;
   /** The input's accessible label. */
   label: string | undefined;
+  /** The platform key presses come from. */
+  platform: Platform;
+  /**
+   * The starting value, allowed values and store of each user preference.
+   * Setting them takes effect at the next key press or `act`. Throws if a
+   * starting value isn't allowed.
+   */
+  preferenceOptions: PreferenceOptions;
   /**
    * Takes actions on the input as the user would, from code on the page,
    * such as a button that inserts a fraction: `input.act((tx) => …)` runs
@@ -148,6 +183,9 @@ export function createInput(
   checkRenderers(config, renderers);
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
+  let platform = options.platform ?? detectPlatform();
+  let preferenceOptions = options.preferenceOptions ?? {};
+  checkPreferenceOptions(preferenceOptions);
   const { onChange } = options;
 
   const textarea = document.createElement("textarea");
@@ -216,8 +254,36 @@ export function createInput(
     draw(false);
   };
 
+  /** The platform and the user preferences as they are now. */
+  const context = (): InputContext => {
+    const preferences: Partial<Record<PreferenceName, unknown>> = {};
+    const allowedPreferences: Partial<Record<PreferenceName, unknown>> = {};
+    for (const name of preferenceNames) {
+      const option = preferenceOptions[name] ?? {};
+      const choices = resolvePreference(name, option);
+      const store = option.store ?? defaultPreferenceStore(name);
+      preferences[name] = effectivePreference(store.get(), choices);
+      allowedPreferences[name] = choices.allowed;
+    }
+    return {
+      platform,
+      preferences,
+      allowedPreferences,
+    } as InputContext;
+  };
+
+  /** Writes the preferences a transaction changed to their stores. */
+  const writePreferences = (changed: Partial<Preferences>) => {
+    for (const name of Object.keys(changed) as PreferenceName[]) {
+      const store =
+        preferenceOptions[name]?.store ?? defaultPreferenceStore(name);
+      (store.set as (value: unknown) => void)(changed[name]);
+    }
+  };
+
   /** Applies what a transaction did, as an edit, with `onChange`. */
   const applyEdit = (handled: TransactionResult) => {
+    if (handled.preferences) writePreferences(handled.preferences);
     state = handled.state;
     draw(false);
     reported = state.root;
@@ -229,7 +295,7 @@ export function createInput(
    * cancels the event, applies the edit and returns it.
    */
   const apply = (event: Event, press: KeyPress) => {
-    const handled = handleKeyPress(state, press, config);
+    const handled = handleKeyPress(state, press, config, context());
     if (!handled) return undefined;
     event.preventDefault();
     applyEdit(handled);
@@ -265,7 +331,7 @@ export function createInput(
         if (content) clipboard[type] = content;
       }
     }
-    const mod = isMac(config) ? { meta: true } : { ctrl: true };
+    const mod = platform === "mac" ? { meta: true } : { ctrl: true };
     // The placeholder is never the user's, so it's never copied, even when a
     // key handler throws.
     if (event.type !== "paste") event.preventDefault();
@@ -386,8 +452,21 @@ export function createInput(
     set label(next) {
       setLabel(next);
     },
+    get platform() {
+      return platform;
+    },
+    set platform(next) {
+      platform = next;
+    },
+    get preferenceOptions() {
+      return preferenceOptions;
+    },
+    set preferenceOptions(next) {
+      checkPreferenceOptions(next);
+      preferenceOptions = next;
+    },
     act(body) {
-      const handled = act(state, config, body);
+      const handled = act(state, config, context(), body);
       if (handled) applyEdit(handled);
     },
     focus() {
@@ -427,6 +506,13 @@ function withDefaults(config: Partial<InputConfig>): InputConfig {
     keyHandlers: keyHandlers ?? defaultKeyHandlers,
     shorthands: shorthands ?? defaultShorthands,
   };
+}
+
+const preferenceNames = Object.keys(preferenceValues) as PreferenceName[];
+
+/** Throws if a preference's starting value isn't allowed, or none is. */
+function checkPreferenceOptions(options: PreferenceOptions): void {
+  for (const name of preferenceNames) resolvePreference(name, options[name]);
 }
 
 /** The text the hidden textarea keeps selected (ADR 0013). */
