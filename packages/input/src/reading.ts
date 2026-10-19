@@ -93,8 +93,28 @@ export type BeadReaders = Readonly<Record<string, BeadReader<any>>>;
 export interface RunReading {
   /** How many beads, from the start it was given, the run covers. At least 1. */
   length: number;
-  /** The words the run is read as. */
-  speech: readonly string[];
+  /**
+   * The words the run is read as, and markers (see `readRunBead`) where a
+   * bead of the run is read by its own bead reader.
+   */
+  speech: readonly (string | RunBeadMarker)[];
+}
+
+/**
+ * Marks where a bead in a run is read by its own bead reader, by its offset
+ * from the run's start.
+ */
+export interface RunBeadMarker {
+  kind: "bead";
+  offset: number;
+}
+
+/**
+ * Marks where the bead at `offset` from a run's start is read by its own
+ * bead reader, as a mixed number reads its fraction: "3 and five eighths".
+ */
+export function readRunBead(offset: number): RunBeadMarker {
+  return { kind: "bead", offset };
 }
 
 /**
@@ -224,7 +244,10 @@ export function readAloud(
     while (i < strand.length) {
       const run = readRun(strand, i, context);
       if (run) {
-        for (const word of run.speech) say(word, level);
+        for (const part of run.speech) {
+          if (typeof part === "string") say(part, level);
+          else readBead(strand[i + part.offset]!, ancestors, level);
+        }
         i += run.length;
       } else {
         readBead(strand[i]!, ancestors, level);
