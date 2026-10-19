@@ -25,6 +25,20 @@ export {
   type InputOptions,
 } from "./config.js";
 export {
+  defaultPreferences,
+  effectivePreference,
+  memoryPreferenceStore,
+  preferenceValues,
+  resolvePreference,
+  type PreferenceChoices,
+  type PreferenceName,
+  type PreferenceOption,
+  type PreferenceOptions,
+  type Preferences,
+  type PreferenceStore,
+  type Verbosity,
+} from "./preferences.js";
+export {
   act,
   handleKeyPress,
   type HandledKeyPress,
