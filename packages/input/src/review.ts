@@ -2,9 +2,15 @@ import { slotCount, within } from "./announcement.js";
 import type { InputReading, NavigationConfig } from "./config.js";
 import { findArray } from "./layout.js";
 import { beadType } from "./nav-tree.js";
-import { slotStrand, type SlotAddress } from "./position.js";
+import {
+  samePosition,
+  slotStrand,
+  strandAt,
+  type SlotAddress,
+} from "./position.js";
 import type { Verbosity } from "./preferences.js";
 import { readAloud, type BeadReader, type SlotNames } from "./reading.js";
+import { rangeOf } from "./range.js";
 import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -68,6 +74,117 @@ export function whereAmI(
     parts.push("start");
   }
   return parts.join("; ");
+}
+
+/**
+ * The slot the selection is in, as the read slot command says it: its name,
+ * then its contents ("denominator, 2 Superscript x", superbrief "den, …";
+ * "row 1, column 2, b" in a grid). In the root strand, everything, as read
+ * all says it. With a slot range, the bead whose slots are selected.
+ */
+export function readCurrentSlot(
+  state: Pick<InputState, "root" | "selection">,
+  config: NavigationConfig,
+  options: ReviewOptions,
+): string {
+  const range = rangeOf(state.root, state.selection, config);
+  if (range.kind === "slots") {
+    const strand = strandAt(state.root, range.path);
+    return readPart(strand, range.bead, range.bead + 1, config, options);
+  }
+  const step = range.path.at(-1);
+  if (!step) return readAll(state, config, options);
+  const bead = strandAt(state.root, range.path.slice(0, -1))[step.bead]!;
+  return readSlotOf(bead, step, config, options);
+}
+
+/**
+ * What the selection covers, as the read selection command says it:
+ * "nothing selected" for a caret; a strand range's contents; a slot range
+ * slot by slot, each named before its contents ("numerator, x; denominator,
+ * 2"); a block of a grid row by row ("2 by 2 block, row 1: a, b; row 2: c,
+ * d" in brief).
+ */
+export function readSelection(
+  state: Pick<InputState, "root" | "selection">,
+  config: NavigationConfig,
+  options: ReviewOptions,
+): string {
+  const { anchor, head } = state.selection;
+  if (samePosition(anchor, head)) return "nothing selected";
+  const range = rangeOf(state.root, state.selection, config);
+  const strand = strandAt(state.root, range.path);
+  if (range.kind === "strand") {
+    return readPart(strand, range.start, range.end, config, options);
+  }
+  const bead = strand[range.bead]!;
+  const cells = range.slots.filter(
+    (address): address is GridAddress => "row" in address,
+  );
+  const array =
+    cells[0] && findArray(beadType(bead, config).layout, cells[0].array);
+  if (cells.length === range.slots.length && slotCount(array!.template) === 1) {
+    return readBlock(bead, cells, config, options);
+  }
+  return range.slots
+    .map((address) => readSlotOf(bead, address, config, options))
+    .join("; ");
+}
+
+type GridAddress = Extract<SlotAddress, { row: number }>;
+
+/** A block of a grid's cells read row by row (see `readSelection`). */
+function readBlock(
+  bead: Bead,
+  cells: readonly GridAddress[],
+  config: NavigationConfig,
+  options: ReviewOptions,
+): string {
+  const rows = [...new Set(cells.map((c) => c.row))].sort((a, b) => a - b);
+  const cols = [...new Set(cells.map((c) => c.col))].sort((a, b) => a - b);
+  const contents = (row: number, col: number) => {
+    const address = cells.find((c) => c.row === row && c.col === col)!;
+    return readAloud(slotStrand(bead, address) as Strand, config, options);
+  };
+  const size = `${rows.length} by ${cols.length} block`;
+  if (options.verbosity === "verbose") {
+    const read = rows.flatMap((row) =>
+      cols.map((col) =>
+        [
+          ...(rows.length > 1 ? [`row ${row + 1}`] : []),
+          ...(cols.length > 1 ? [`column ${col + 1}`] : []),
+          contents(row, col),
+        ].join(", "),
+      ),
+    );
+    return [size, read.join("; ")].join(", ");
+  }
+  const byRow = rows.map((row) => cols.map((col) => contents(row, col)));
+  const body =
+    rows.length === 1
+      ? byRow[0]!.join(", ")
+      : cols.length === 1
+        ? rows.map((row, i) => `row ${row + 1}, ${byRow[i]![0]}`).join("; ")
+        : rows
+            .map((row, i) => `row ${row + 1}: ${byRow[i]!.join(", ")}`)
+            .join("; ");
+  return options.verbosity === "brief" ? `${size}, ${body}` : body;
+}
+
+/**
+ * One slot of a bead named, then read: "denominator, 2", superbrief
+ * "den, 2".
+ */
+function readSlotOf(
+  bead: Bead,
+  address: SlotAddress,
+  config: NavigationConfig,
+  options: ReviewOptions,
+): string {
+  const reader = options.readers[bead.type]!;
+  const label = slotLabel(bead, address, reader, config, options.verbosity);
+  const strand = slotStrand(bead, address) as Strand;
+  return [...label, readAloud(strand, config, options)].join(", ");
 }
 
 /**
