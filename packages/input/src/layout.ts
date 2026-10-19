@@ -494,3 +494,38 @@ export function findArray(
       return node.name === name ? node : undefined;
   }
 }
+
+/** The slot address of each slot a bead of the given layout can have. */
+export type SlotAddressOf<L> =
+  L extends SlotNode<infer Name>
+    ? { slot: Name }
+    : L extends RowNode<infer Children> | ColNode<infer Children>
+      ? number extends Children["length"]
+        ? SlotAddress
+        : SlotAddressOf<Children[number]>
+      : L extends RowArrayNode<infer Name, infer Template>
+        ? { array: Name; item: number; slot: SlotNameOf<Template> }
+        : L extends ColArrayNode<infer Name, infer Template>
+          ? { array: Name; item: number; slot: SlotNameOf<Template> }
+          : L extends GridNode<infer Name, infer Template>
+            ? {
+                array: Name;
+                row: number;
+                col: number;
+                slot: SlotNameOf<Template>;
+              }
+            : never;
+
+type SlotNameOf<L> =
+  SlotAddressOf<L> extends { slot: infer Name } ? Name : never;
+
+/** The names of a layout's slots, those in slot arrays' templates included. */
+export type SlotNamesOf<L> = Extract<SlotNameOf<L>, string>;
+
+/** The names of a layout's slot arrays. */
+export type ArrayNamesOf<L> =
+  SlotAddressOf<L> extends infer A
+    ? A extends { array: infer Name }
+      ? Name
+      : never
+    : never;
