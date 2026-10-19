@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-09
+- **Amended:** 2026-10-19, key handlers and shorthands can describe themselves for the help screen (ADR 0022)
 
 Key handlers and shorthands used to carry a `name`, unique in the input, and a `beadTypes` list declaring every bead type they might create. The names let an input author filter out a built-in, and the declarations let the config throw as it was built when, say, the `sqrt` shorthand was in an input without the radical. Both were noise in every definition, and the declarations were confusing: they looked like they configured something, but only fed a check. We dropped both.
 
@@ -19,3 +20,7 @@ A bead type the input doesn't have is caught where it appears instead: after eve
 - A key handler, or a shorthand that matches with a function, that creates a bead of a missing bead type throws when the user first triggers it, not when the config is built.
 - Error messages name the bead type, and a shorthand by its match, rather than the definition that made the edit.
 - Customizable built-ins are exported both as the built-in instance and as a function that makes one, such as `slashFraction` and `defineSlashFraction`, so the instance in `defaultKeyHandlers` can be filtered out by reference.
+
+## Amendment (2026-10-19): describing themselves for the help screen
+
+Key handlers and shorthands can carry an optional `help: { name, section? }`, which the help screen lists (ADR 0022). It describes them to the user, not to code: it needn't be unique, nothing filters or checks by it, and built-ins are still removed by reference or by `match`. Unlike the names dropped here, it is optional, and leaving it out only keeps a key handler or shorthand off the help screen.

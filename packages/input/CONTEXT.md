@@ -132,6 +132,10 @@ _Avoid_: Command, operation, edit helper
 A definition that looks at a key press and either ignores it or takes it, taking actions in the key press's transaction. A key press whose key handler takes no action is ignored. An input has an ordered list of key handlers, and the first one that doesn't ignore a key press handles it.
 _Avoid_: Keybinding, command, shortcut
 
+**Shortcut**:
+A key handler's keys together with the name the help screen lists it under. Only key handlers that describe themselves for the help screen have one.
+_Avoid_: Command, hotkey, keybinding
+
 **Shorthand**:
 A run of beads, usually characters, that, as soon as the user finishes typing it, is replaced with something else, such as "sqrt" becoming a radical. Undoing the replacement brings back what the user typed.
 _Avoid_: Input pattern, autoreplacement, macro, input rule
@@ -161,6 +165,10 @@ _Avoid_: Run rule, heuristic, speech rule
 **Review command**:
 A key handler that reads part of the input to the user without editing it, such as read all or where am I.
 _Avoid_: Speak command, read command
+
+**Help screen**:
+What shows the user the keys they can press in an input and what each one does, and lets them change their user preferences. A key press or something on the page can open it. Each input has its own unless the input author gives one.
+_Avoid_: Help dialog, help menu, settings panel
 
 **Verbosity**:
 How much an announcement, or a reading of the whole input, says: verbose, brief or superbrief, following MathSpeak's levels.
