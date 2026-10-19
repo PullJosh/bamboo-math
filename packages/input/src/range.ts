@@ -2,9 +2,11 @@ import type { NavigationConfig } from "./config.js";
 import {
   beadType,
   navTree,
+  readingOrder,
   trailTo,
   type NavGroup,
   type NavNode,
+  type NavSlot,
 } from "./nav-tree.js";
 import {
   checkPosition,
@@ -167,7 +169,10 @@ function slotRangeOf(
         ? { horizontal: childA <= childB ? "ltr" : "rtl" }
         : { vertical: childA <= childB ? "ttb" : "btt" };
   }
-  const slots = covered.flatMap(presentAddresses);
+  const inside = new Set(covered.flatMap(leaves));
+  const slots = readingOrder(tree)
+    .filter((slot) => slot.strand && inside.has(slot))
+    .map((slot) => slot.address);
   return { kind: "slots", path, bead: index, slots, direction };
 }
 
@@ -177,10 +182,9 @@ function between(a: number, b: number): number[] {
   return Array.from({ length: Math.abs(a - b) + 1 }, (_, i) => from + i);
 }
 
-/** The addresses of a node's present slots, depth first. */
-function presentAddresses(node: NavNode): SlotAddress[] {
-  if (node.kind === "slot") return node.strand ? [node.address] : [];
-  return node.children.flatMap(presentAddresses);
+/** A node's slots, present or not. */
+function leaves(node: NavNode): NavSlot[] {
+  return node.kind === "slot" ? [node] : node.children.flatMap(leaves);
 }
 
 /** Whether two ranges cover the same things in the same direction. */

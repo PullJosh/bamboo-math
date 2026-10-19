@@ -13,12 +13,19 @@ import {
  */
 export interface InputOptions {
   /**
-   * Whether Left and Right move through the children of columns: Right past
-   * the end of a child moves to the next present child below, and Left past
-   * the start to the next present child above. Otherwise, Left and Right past
-   * either edge of a column's child leave the column. Off by default.
+   * What Left and Right follow (ADR 0014). With `"layout"`, the default,
+   * they follow rows: past the edge of a slot they go to the next present
+   * slot along the row that holds it, or else out beside the bead, and they
+   * enter a column at its first present child. With `"reading-order"`, they
+   * walk every position in reading order: past the edge of a slot they go to
+   * the next present slot in reading order, and they enter a bead at its
+   * first slot in reading order, or its last from the right. Shift+Left and
+   * Shift+Right follow reading order out of the anchor's slot, then go along
+   * rows while the head is in another slot of the bead (ADR 0006). Up and
+   * Down are spatial either way, and either way Left and Right collapse a
+   * slot range to its first or last slot in reading order.
    */
-  leftRightThroughColumns?: boolean;
+  arrowMovementStyle?: "layout" | "reading-order";
   /**
    * Whether Up and Down that no column takes move to the start and end of
    * the root strand. Otherwise, they leave the head where it is. Off by

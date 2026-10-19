@@ -1,7 +1,7 @@
 import type { NavigationConfig } from "./config.js";
 import { caretAt, setSlot, updateBead, updateStrand } from "./edit.js";
 import { findSlotNode } from "./layout.js";
-import { beadType, navTree, type NavNode } from "./nav-tree.js";
+import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import {
   locateSlot,
   sameAddress,
@@ -31,12 +31,10 @@ export function presentSlots(
   bead: Bead,
   config: NavigationConfig,
 ): PresentSlot[] {
-  const leaves = (node: NavNode): PresentSlot[] => {
-    if (node.kind !== "slot") return node.children.flatMap(leaves);
-    const { address, strand } = node;
-    return strand ? [{ address, strand }] : [];
-  };
-  return leaves(navTree(beadType(bead, config).layout, bead.slots));
+  const tree = navTree(beadType(bead, config).layout, bead.slots);
+  return readingOrder(tree).flatMap(({ address, strand }) =>
+    strand ? [{ address, strand }] : [],
+  );
 }
 
 /** Which way an edit leans: back toward the start, or forward toward the end. */

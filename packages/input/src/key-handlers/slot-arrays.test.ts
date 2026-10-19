@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
+  addSlotArrayItem,
   bead,
+  row,
   defaultBeadTypes,
   defaultKeyHandlers,
   defineInputConfig,
@@ -28,6 +30,25 @@ const config = defineInputConfig({
 const noHistory = { undo: [], redo: [] };
 
 describe("growing slot arrays", () => {
+  test("puts the caret in the first slot of the new item in reading order", () => {
+    const rightToLeft = defineBeadType({
+      name: "rightToLeft",
+      layout: colArray(
+        "lines",
+        row({ readFrom: "right" }, slot("left"), slot("right")),
+      ),
+    });
+    const state: InputState = {
+      history: noHistory,
+      root: [bead(rightToLeft, {}, { lines: [{}] })],
+      selection: caret(0, inItem(0, "lines", 0, "right")),
+    };
+    const added = addSlotArrayItem(state, state.selection.head.path, "item", {
+      beadTypes: [...defaultBeadTypes, rightToLeft],
+    });
+    expect(added?.selection).toEqual(caret(0, inItem(0, "lines", 1, "right")));
+  });
+
   test("Enter in a system adds an equation after the current one", () => {
     const state: InputState = {
       history: noHistory,

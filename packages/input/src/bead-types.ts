@@ -62,7 +62,7 @@ export const fraction = defineBeadType({
 /** A superscript, a subscript, or both, applied to what comes before. */
 export const subsup = defineBeadType({
   name: "subsup",
-  layout: col(optional("sup"), optional("sub")),
+  layout: col({ readFrom: "bottom" }, optional("sup"), optional("sub")),
 });
 
 /** A root, with an optional index as in a cube root. */
@@ -80,19 +80,19 @@ export const matrix = defineBeadType({
 /** A summation sign with optional upper and lower limits. */
 export const sum = defineBeadType({
   name: "sum",
-  layout: col(optional("upper"), optional("lower")),
+  layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
 });
 
 /** An integral sign with optional upper and lower limits. */
 export const integral = defineBeadType({
   name: "integral",
-  layout: col(optional("upper"), optional("lower")),
+  layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
 });
 
 /** A limit, as in "lim" with what the variable approaches below it. */
 export const limit = defineBeadType({
   name: "limit",
-  layout: col(optional("upper"), optional("lower")),
+  layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
 });
 
 const piecewiseSeparators = [",", ";", "space", "if"] as const;

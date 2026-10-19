@@ -15,6 +15,7 @@ import {
   matrix,
   piecewise,
   slot,
+  subsup,
   type Bead,
   type ClipboardContent,
   type InputState,
@@ -362,6 +363,30 @@ describe("copying and pasting blocks", () => {
       { value: chars("2"), condition: chars("y") },
       { value: chars("2"), condition: chars("y") },
     ]);
+  });
+
+  test("a block holds its slots in reading order, and pastes selecting from the first", () => {
+    const scripts = bead(subsup, {}, { sup: chars("2"), sub: chars("1") });
+    const block = copied(
+      state(
+        [scripts],
+        select(at(0, inSlot(0, "sup")), at(0, inSlot(0, "sub"))),
+      ),
+    );
+    expect(block["text/plain"]).toBe("1 2");
+    const slots = JSON.parse(block[beadsMimeType]!).block.slots;
+    expect(slots.map((s: { address: object }) => s.address)).toEqual([
+      { slot: "sub" },
+      { slot: "sup" },
+    ]);
+    const into = state(
+      [bead(subsup, {}, { sup: [], sub: [] })],
+      caret(0, inSlot(0, "sub")),
+    );
+    expect(pressed(into, paste(block))).toMatchObject({
+      root: [scripts],
+      selection: select(at(0, inSlot(0, "sub")), at(1, inSlot(0, "sup"))),
+    });
   });
 
   test("a block of a fraction's slots pastes into another fraction", () => {

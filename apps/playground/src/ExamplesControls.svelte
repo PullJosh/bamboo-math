@@ -56,8 +56,8 @@
       options={$editingOptions}
       onchange={(name, on) =>
         editingOptions.set({ ...$editingOptions, [name]: on })}
-      onmodechange={(mode) =>
-        editingOptions.set({ ...$editingOptions, backspaceAndDelete: mode })}
+      onchoose={(name, value) =>
+        editingOptions.set({ ...$editingOptions, [name]: value })}
     />
   </div>
 </header>
