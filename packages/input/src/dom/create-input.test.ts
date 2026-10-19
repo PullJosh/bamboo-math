@@ -7,12 +7,16 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defaultReaders,
   defaultShorthands,
   caretAt,
   defineBeadType,
   defineInputConfig,
   defineKeyHandler,
+  defineReader,
   fraction,
+  fractionReader,
+  type RunReader,
   matrix,
   optional,
   row,
@@ -260,6 +264,13 @@ describe("drawing", () => {
     const { element } = mount({
       config: { ...config, beadTypes: [char, fraction, noted] },
       renderers: { ...defaultRenderers, noted: notedRenderer },
+      readers: {
+        ...defaultReaders,
+        noted: defineReader(noted, {
+          name: "note",
+          slots: { body: { name: "body" }, note: { name: "note" } },
+        }),
+      },
       value: [bead(noted)],
     });
     expect(drawn(element)).toBe(
@@ -444,6 +455,60 @@ describe("act", () => {
   });
 });
 
+describe("bead readers", () => {
+  const boxed = defineBeadType({ name: "boxed", layout: layoutSlot("body") });
+  const boxedReader = defineReader(boxed, {
+    name: "box",
+    slots: { body: { name: "body" } },
+  });
+  const withBoxed = { ...config, beadTypes: [char, fraction, boxed] };
+  const boxedRenderers = {
+    ...defaultRenderers,
+    boxed: defineRenderer(boxed, () => h("span", slot("body"))),
+  };
+
+  test("a bead type with no bead reader throws, naming the bead type", () => {
+    expect(() =>
+      mount({ config: withBoxed, renderers: boxedRenderers }),
+    ).toThrow(`There's no bead reader for bead type "boxed".`);
+  });
+
+  test("a bead reader for each bead type mounts the input", () => {
+    const { input } = mount({
+      config: withBoxed,
+      renderers: boxedRenderers,
+      readers: { ...defaultReaders, boxed: boxedReader },
+    });
+    expect(input.readers.boxed).toBe(boxedReader);
+  });
+
+  test("setting a config with a bead type that has no bead reader throws", () => {
+    const { input } = mount({ renderers: boxedRenderers });
+    expect(() => {
+      input.config = withBoxed;
+    }).toThrow(`There's no bead reader for bead type "boxed".`);
+    expect(input.config).toBe(config);
+  });
+
+  test("setting readers that are missing one throws", () => {
+    const { input } = mount();
+    expect(() => {
+      input.readers = { char: defaultReaders.char };
+    }).toThrow(`There's no bead reader for bead type "fraction".`);
+    expect(input.readers).toBe(defaultReaders);
+  });
+
+  test("readers and run readers can be set", () => {
+    const { input } = mount();
+    const readers = { char: defaultReaders.char, fraction: fractionReader };
+    const runReaders: RunReader[] = [{ read: () => undefined }];
+    input.readers = readers;
+    input.runReaders = runReaders;
+    expect(input.readers).toBe(readers);
+    expect(input.runReaders).toBe(runReaders);
+  });
+});
+
 describe("defaults", () => {
   /** An element with an input mounted in it from just `options`. */
   function mountWith(options?: Parameters<typeof createInput>[1]) {
@@ -457,7 +522,7 @@ describe("defaults", () => {
     return input;
   }
 
-  test("with no options, the input has the default config and renderers", () => {
+  test("with no options, the input has the default config, renderers and readers", () => {
     const input = mountWith();
     expect(input.config).toEqual({
       beadTypes: defaultBeadTypes,
@@ -465,6 +530,8 @@ describe("defaults", () => {
       shorthands: defaultShorthands,
     });
     expect(input.renderers).toBe(defaultRenderers);
+    expect(input.readers).toBe(defaultReaders);
+    expect(input.runReaders).toEqual([]);
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {

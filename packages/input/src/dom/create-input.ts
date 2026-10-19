@@ -22,6 +22,8 @@ import {
   type PreferenceOptions,
   type Preferences,
 } from "../preferences.js";
+import { checkReaders, type BeadReaders, type RunReader } from "../reading.js";
+import { defaultReaders } from "../readers.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -50,6 +52,17 @@ export interface CreateInputOptions {
    * default, `defaultRenderers`.
    */
   renderers?: BeadRenderers;
+  /**
+   * The bead readers, keyed by bead type name, which say how beads are read
+   * aloud (ADR 0016). Every bead type in the config needs one: spread in
+   * `defaultReaders` for the built-ins. By default, `defaultReaders`.
+   */
+  readers?: BeadReaders;
+  /**
+   * Run readers, in priority order, which read runs of beads, such as
+   * digits, as one (ADR 0016). None by default.
+   */
+  runReaders?: readonly RunReader[];
   /**
    * The initial contents, as a root strand. Give this or `state`; with
    * neither, the input starts empty.
@@ -142,6 +155,10 @@ export interface Input {
   config: InputConfig;
   /** Setting them redraws everything, keeping the selection. */
   renderers: BeadRenderers;
+  /** The bead readers. Throws if a bead type in the config has none. */
+  readers: BeadReaders;
+  /** The run readers, in priority order. */
+  runReaders: readonly RunReader[];
   /** The input's accessible label. */
   label: string | undefined;
   /** The platform key presses come from. */
@@ -174,8 +191,8 @@ export interface Input {
  * `data-math-input`. A hidden textarea inside the element holds focus (ADR
  * 0013), and key presses on it, copy, cut and paste among them, go to
  * `handleKeyPress`. Throws if no element matches the selector, if the config
- * is invalid, if a bead type in it has no bead renderer, or if a bead
- * renderer is listed under another bead type's name.
+ * is invalid, if a bead type in it has no bead renderer or bead reader, or
+ * if a bead renderer or bead reader is listed under another bead type's name.
  */
 export function createInput(
   target: HTMLElement | string,
@@ -191,8 +208,11 @@ export function createInput(
   }
   let config = withDefaults(options.config ?? {});
   let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
+  let readers: BeadReaders = options.readers ?? defaultReaders;
+  let runReaders: readonly RunReader[] = options.runReaders ?? [];
   checkConfig(config);
   checkRenderers(config, renderers);
+  checkReaders(config, readers);
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
   let platform = options.platform ?? detectPlatform();
@@ -488,6 +508,7 @@ export function createInput(
     set config(next) {
       checkConfig(next);
       checkRenderers(next, renderers);
+      checkReaders(next, readers);
       checkState(state, next);
       config = next;
       draw(true);
@@ -499,6 +520,19 @@ export function createInput(
       checkRenderers(config, next);
       renderers = next;
       draw(true);
+    },
+    get readers() {
+      return readers;
+    },
+    set readers(next) {
+      checkReaders(config, next);
+      readers = next;
+    },
+    get runReaders() {
+      return runReaders;
+    },
+    set runReaders(next) {
+      runReaders = next;
     },
     get label() {
       return textarea.getAttribute("aria-label") ?? undefined;

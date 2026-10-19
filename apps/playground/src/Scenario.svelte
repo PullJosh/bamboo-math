@@ -26,6 +26,7 @@
     step,
   } from "./review.svelte.js";
   import "./renderers.css";
+  import { readers } from "./readers.js";
   import { renderers } from "./renderers.js";
   import { scenarios } from "./scenarios.js";
   import { keyName, saved } from "./store.svelte.js";
@@ -102,6 +103,7 @@
       {preferences}
       platform={scenario.platform}
       {renderers}
+      {readers}
       element="div"
       class="review-input"
       aria-label="Scenario"

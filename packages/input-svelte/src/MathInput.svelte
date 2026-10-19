@@ -3,6 +3,7 @@
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
   import type {
+    BeadReaders,
     InputConfig,
     InputState,
     Platform,
@@ -10,6 +11,7 @@
     PreferenceOptions,
     Preferences,
     PreferenceStore,
+    RunReader,
     Strand,
   } from "@math-libraries/input";
   import {
@@ -29,6 +31,14 @@
     value?: Strand;
     config: InputConfig;
     renderers: BeadRenderers;
+    /**
+     * The bead readers, keyed by bead type name, which say how beads are
+     * read aloud (ADR 0016). Every bead type in the config needs one: spread
+     * in `defaultReaders` for the built-ins.
+     */
+    readers: BeadReaders;
+    /** Run readers, in priority order. None by default. */
+    runReaders?: readonly RunReader[];
     /** Called with the new state after every edit the user makes. */
     onchange?: (state: InputState) => void;
     /**
@@ -62,10 +72,14 @@
     element?: "span" | "div";
   }
 
+  const noRunReaders: readonly RunReader[] = [];
+
   let {
     value = $bindable(),
     config,
     renderers,
+    readers,
+    runReaders = noRunReaders,
     onchange,
     preferences = $bindable(),
     onpreferencechange,
@@ -139,6 +153,8 @@
       return createInput(target, {
         config,
         renderers,
+        readers,
+        runReaders,
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         ...(platform && { platform }),
@@ -176,6 +192,14 @@
 
   $effect(() => {
     if (core && core.renderers !== renderers) core.renderers = renderers;
+  });
+
+  $effect(() => {
+    if (core && core.readers !== readers) core.readers = readers;
+  });
+
+  $effect(() => {
+    if (core && core.runReaders !== runReaders) core.runReaders = runReaders;
   });
 
   $effect(() => {

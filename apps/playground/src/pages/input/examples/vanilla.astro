@@ -26,6 +26,7 @@ import Layout from "../../../layouts/Layout.astro";
     startOver,
   } from "../../../examples-store.js";
   import "../../../renderers.css";
+  import { readers } from "../../../readers.js";
   import { renderers } from "../../../renderers.js";
 
   const element = document.getElementById("vanilla-example")!;
@@ -84,6 +85,7 @@ import Layout from "../../../layouts/Layout.astro";
       config: inputConfig(),
       preferenceOptions,
       renderers,
+      readers,
       // Nanostores hand out values as readonly; the input never changes them.
       value: contents.get() as Strand,
       onChange: (state) => contents.set(state.root),
