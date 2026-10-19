@@ -26,8 +26,15 @@ export interface NavSlot {
 export interface NavGroup {
   kind: "row" | "col";
   children: NavNode[];
+  /**
+   * Whether reading goes against the layout's order: a row read from the
+   * right, or a column from the bottom (ADR 0014).
+   */
+  reversed: boolean;
   /** Set on the column a grid becomes, whose children are rows of cells. */
   grid?: true;
+  /** Set on the column of a grid that is read a column at a time. */
+  byColumns?: true;
 }
 
 /**
@@ -49,6 +56,7 @@ export function navTree(
     case "col":
       return {
         kind: layout.kind,
+        reversed: reversedFrom(layout.readFrom),
         children: layout.children.map((child) => navTree(child, slots, at)),
       };
     case "rowArray":
@@ -57,6 +65,7 @@ export function navTree(
       const items = slots[array] as SlotArrayItem[];
       return {
         kind: layout.kind === "rowArray" ? "row" : "col",
+        reversed: reversedFrom(layout.readFrom),
         children: items.map((item, i) =>
           navTree(template, item, (slot) => ({ array, item: i, slot })),
         ),
@@ -68,8 +77,11 @@ export function navTree(
       return {
         kind: "col",
         grid: true,
+        reversed: layout.readFrom.startsWith("bottom"),
+        ...(layout.readBy === "columns" && { byColumns: true }),
         children: rows.map((cells, r) => ({
           kind: "row",
+          reversed: layout.readFrom.endsWith("right"),
           children: cells.map((item, c) =>
             navTree(template, item, (slot) => ({
               array,
@@ -82,6 +94,36 @@ export function navTree(
       };
     }
   }
+}
+
+function reversedFrom(readFrom: string): boolean {
+  return readFrom === "right" || readFrom === "bottom";
+}
+
+/**
+ * The slots of a node in reading order, present or not: each group's
+ * children from where its reading starts, and a grid read by columns a
+ * column at a time. It never cuts across a group (ADR 0014).
+ */
+export function readingOrder(node: NavNode): NavSlot[] {
+  if (node.kind === "slot") return [node];
+  if (node.byColumns) {
+    const rows = readingChildren(node) as NavGroup[];
+    const first = rows[0];
+    if (!first) return [];
+    const columns = readingChildren(first).map((cell) =>
+      first.children.indexOf(cell),
+    );
+    return columns.flatMap((c) =>
+      rows.flatMap((r) => readingOrder(r.children[c]!)),
+    );
+  }
+  return readingChildren(node).flatMap(readingOrder);
+}
+
+/** A group's children, from where its reading starts. */
+export function readingChildren(group: NavGroup): NavNode[] {
+  return group.reversed ? [...group.children].reverse() : group.children;
 }
 
 /** Whether a node is a present slot or contains one. */

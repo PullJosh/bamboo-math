@@ -94,16 +94,18 @@ describe("defineBeadType", () => {
     expect(char).toEqual({
       name: "char",
       properties: char.properties,
-      layout: { kind: "row", children: [] },
+      layout: { kind: "row", readFrom: "left", children: [] },
     });
   });
 
   test("normalizes slots, optional slots, rows and columns", () => {
     expect(sum.layout).toEqual({
       kind: "row",
+      readFrom: "left",
       children: [
         {
           kind: "col",
+          readFrom: "top",
           children: [
             { kind: "slot", name: "upper", optional: true },
             { kind: "slot", name: "lower", optional: true },
@@ -124,6 +126,7 @@ describe("defineBeadType", () => {
       kind: "colArray",
       name: "equations",
       template: { kind: "slot", name: "eq", optional: false },
+      readFrom: "top",
       min: 1,
       max: null,
     });
@@ -131,6 +134,7 @@ describe("defineBeadType", () => {
       kind: "rowArray",
       name: "terms",
       template: { kind: "slot", name: "term", optional: false },
+      readFrom: "left",
       min: 0,
       max: 5,
     });
@@ -141,6 +145,8 @@ describe("defineBeadType", () => {
       kind: "grid",
       name: "cells",
       template: { kind: "slot", name: "entry", optional: false },
+      readFrom: "top-left",
+      readBy: "rows",
       minRows: 1,
       maxRows: null,
       minCols: 1,
@@ -149,6 +155,55 @@ describe("defineBeadType", () => {
     expect(
       grid("cells", slot("entry"), { minRows: 2, maxCols: 1 }),
     ).toMatchObject({ minRows: 2, maxRows: null, minCols: 1, maxCols: 1 });
+  });
+
+  test("takes where each group's reading starts", () => {
+    expect(col({ readFrom: "bottom" }, slot("a"), slot("b"))).toEqual({
+      kind: "col",
+      readFrom: "bottom",
+      children: [
+        { kind: "slot", name: "a", optional: false },
+        { kind: "slot", name: "b", optional: false },
+      ],
+    });
+    expect(row({ readFrom: "right" }, slot("a"))).toMatchObject({
+      kind: "row",
+      readFrom: "right",
+    });
+    expect(colArray("rows", slot("a"), { readFrom: "bottom" })).toMatchObject({
+      readFrom: "bottom",
+      min: 1,
+    });
+    expect(rowArray("items", slot("a"), { readFrom: "right" })).toMatchObject({
+      readFrom: "right",
+    });
+    expect(
+      grid("cells", slot("a"), { readFrom: "bottom-right", readBy: "columns" }),
+    ).toMatchObject({ readFrom: "bottom-right", readBy: "columns" });
+  });
+
+  test("throws when a group reads from a side it doesn't have", () => {
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: a column reads from the top or bottom
+        layout: col({ readFrom: "left" }, slot("a")),
+      }),
+    ).toThrow(/"top" or "bottom"/);
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: a grid reads from a corner
+        layout: grid("cells", slot("a"), { readFrom: "top" }),
+      }),
+    ).toThrow(/"top-left"/);
+    expect(() =>
+      defineBeadType({
+        name: "x",
+        // @ts-expect-error: a grid reads by rows or columns
+        layout: grid("cells", slot("a"), { readBy: "diagonals" }),
+      }),
+    ).toThrow(/"rows" or "columns"/);
   });
 
   test("stores a layout that survives a JSON round trip", () => {

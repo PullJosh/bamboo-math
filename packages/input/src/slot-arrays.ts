@@ -187,5 +187,7 @@ export function removeSlotArrayItem<S extends Snapshot>(
 /** The name of a template's first slot in reading order. */
 function firstSlot(node: ArrayTemplate | TemplateNode): string {
   if (node.kind === "slot") return node.name;
-  return firstSlot(node.children[0]!);
+  const { children, readFrom } = node;
+  const reversed = readFrom === "right" || readFrom === "bottom";
+  return firstSlot((reversed ? children.at(-1) : children[0])!);
 }

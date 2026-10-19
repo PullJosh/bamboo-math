@@ -300,14 +300,14 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
   ]),
   ...editingGroup("Optional slots", [
     {
-      name: "Backspace in an empty superscript removes it and keeps the subscript",
+      name: "Backspace in an empty superscript removes it and moves to the end of the subscript, which is read before it",
       expression: "x^()_(1)",
       root: [...chars("x"), scripts("", "1")],
       start: caret(0, sup(1)),
       steps: [
         press("Backspace", {
           root: [...chars("x"), scripts(null, "1")],
-          selection: caret(1),
+          selection: caret(1, sub(1)),
         }),
       ],
     },
@@ -326,38 +326,38 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       steps: [press("Backspace", { root: chars("x"), selection: caret(1) })],
     },
     {
-      name: "Backspace in an empty subscript removes it and moves to the end of the superscript",
+      name: "Backspace in an empty subscript, which is read first, removes it and moves out before the subsup",
       expression: "x^(2)_()",
       root: [...chars("x"), scripts("2", "")],
       start: caret(0, sub(1)),
       steps: [
         press("Backspace", {
           root: [...chars("x"), scripts("2", null)],
-          selection: caret(1, sup(1)),
+          selection: caret(1),
         }),
       ],
     },
     {
-      name: "Delete in an empty superscript removes it and moves to the start of the subscript",
-      expression: "x^()_(1)",
-      root: [...chars("x"), scripts("", "1")],
+      name: "Delete in an empty superscript, which is read last, removes it and moves out after the subsup",
+      expression: "x^()_(1) y",
+      root: [...chars("x"), scripts("", "1"), ...chars("y")],
       start: caret(0, sup(1)),
       steps: [
         press("Delete", {
-          root: [...chars("x"), scripts(null, "1")],
-          selection: caret(0, sub(1)),
+          root: [...chars("x"), scripts(null, "1"), ...chars("y")],
+          selection: caret(2),
         }),
       ],
     },
     {
-      name: "Delete in an empty subscript removes it and moves out after the subsup",
-      expression: "x^(2)_() y",
-      root: [...chars("x"), scripts("2", ""), ...chars("y")],
+      name: "Delete in an empty subscript removes it and moves to the start of the superscript, which is read after it",
+      expression: "x^(2)_()",
+      root: [...chars("x"), scripts("2", "")],
       start: caret(0, sub(1)),
       steps: [
         press("Delete", {
-          root: [...chars("x"), scripts("2", null), ...chars("y")],
-          selection: caret(2),
+          root: [...chars("x"), scripts("2", null)],
+          selection: caret(0, sup(1)),
         }),
       ],
     },
@@ -370,7 +370,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       steps: [
         press("Backspace", {
           root: [...chars("x"), scripts(null, "1")],
-          selection: caret(1),
+          selection: caret(1, sub(1)),
         }),
       ],
     },
@@ -400,14 +400,14 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Backspace in an empty upper limit of a sum removes just that limit",
+      name: "Backspace in an empty upper limit of a sum removes just that limit and moves to the end of the lower limit",
       expression: "sum_(i)^() a",
       root: [bead(sum, {}, { upper: [], lower: chars("i") }), ...chars("a")],
       start: caret(0, inSlot(0, "upper")),
       steps: [
         press("Backspace", {
           root: [bead(sum, {}, { lower: chars("i") }), ...chars("a")],
-          selection: caret(0),
+          selection: caret(1, inSlot(0, "lower")),
         }),
       ],
     },
@@ -610,12 +610,12 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "In delete mode, Backspace at the start of a superscript unwraps the subsup",
+      name: "In delete mode, Backspace at the start of a superscript unwraps the subsup, keeping the subscript first as it's read",
       expression: "x^(2)_(1)",
       root: [...chars("x"), scripts("2", "1")],
       options: { backspaceAndDelete: "delete" },
       start: caret(0, sup(1)),
-      steps: [press("Backspace", { root: chars("x21"), selection: caret(1) })],
+      steps: [press("Backspace", { root: chars("x12"), selection: caret(2) })],
     },
   ]),
 ]);
