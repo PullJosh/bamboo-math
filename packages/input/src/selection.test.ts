@@ -208,15 +208,13 @@ describe('arrowMovementStyle "reading-order"', () => {
         },
       ),
     ];
-    const config = {
-      beadTypes: [...beadTypes, table],
-      options: { arrowMovementStyle: "reading-order" as const },
-    };
+    const config = { beadTypes: [...beadTypes, table] };
+    const readingOrder = { arrowMovementStyle: "reading-order" } as const;
     const cell = (r: number, c: number) => inCell(0, "cells", r, c, "entry");
     let state = { root, selection: caret(0) };
     const visited: Selection[] = [];
     for (let i = 0; i < 9; i++) {
-      state = moveSelection(state, { key: "ArrowRight" }, config);
+      state = moveSelection(state, { key: "ArrowRight" }, config, readingOrder);
       visited.push(state.selection);
     }
     expect(visited).toEqual([
@@ -234,6 +232,7 @@ describe('arrowMovementStyle "reading-order"', () => {
       { root, selection: caret(1) },
       { key: "ArrowLeft" },
       config,
+      readingOrder,
     );
     expect(back.selection).toEqual(caret(1, cell(0, 0)));
   });
@@ -248,7 +247,7 @@ describe("every Shift press changes the range (ADR 0006)", () => {
     "Home",
     "End",
   ] as const;
-  const optionSets = [
+  const preferenceSets = [
     {},
     { arrowMovementStyle: "reading-order" as const },
     { upDownToEdges: true },
@@ -258,8 +257,8 @@ describe("every Shift press changes the range (ADR 0006)", () => {
       const { root } = example;
       const atEdge = (p: Position) =>
         p.path.length === 0 && (p.gap === 0 || p.gap === root.length);
-      for (const options of optionSets) {
-        const config = { beadTypes, options };
+      for (const preferences of preferenceSets) {
+        const config = { beadTypes };
         for (const anchor of allPositions(root)) {
           // Every selection Shift presses reach from a caret at `anchor`.
           const seen = new Set<string>();
@@ -275,6 +274,7 @@ describe("every Shift press changes the range (ADR 0006)", () => {
                 { root, selection },
                 { key, shift: true },
                 config,
+                preferences,
               ).selection;
               const nowhere =
                 atEdge(after.head) ||
@@ -283,7 +283,7 @@ describe("every Shift press changes the range (ADR 0006)", () => {
               if (!nowhere) {
                 expect(
                   sameCoverage(before, rangeOf(root, after, config)),
-                  `${key} from ${JSON.stringify(selection)} with ${JSON.stringify(options)}`,
+                  `${key} from ${JSON.stringify(selection)} with ${JSON.stringify(preferences)}`,
                 ).toBe(false);
               }
               queue.push(after);

@@ -31,7 +31,6 @@ function configWith(
     beadTypes: defaultBeadTypes,
     keyHandlers: [...keyHandlers, ...defaultKeyHandlers],
     shorthands: [],
-    options: { platform: "other" },
     ...overrides,
   };
 }
@@ -53,6 +52,7 @@ function pressAll(
       state,
       typeof p === "string" ? { key: p } : p,
       config,
+      { platform: "other" },
     );
     expect(next, JSON.stringify(p)).toBeDefined();
     state = next!.state;
@@ -73,6 +73,7 @@ describe("actions", () => {
       createState([]),
       { key: "#" },
       configWith([twice]),
+      { platform: "other" },
     );
     expect(after).toEqual({
       state: expect.objectContaining({
@@ -111,9 +112,11 @@ describe("ignoring a press", () => {
   test("a key handler that takes no action ignores the press", () => {
     const nothing = on("#", () => {});
     const config: InputConfig = { ...configWith([]), keyHandlers: [nothing] };
-    expect(handleKeyPress(createState([]), { key: "#" }, config)).toBe(
-      undefined,
-    );
+    expect(
+      handleKeyPress(createState([]), { key: "#" }, config, {
+        platform: "other",
+      }),
+    ).toBe(undefined);
   });
 
   test("an action that finds nothing to do takes nothing, so the next key handler gets the press", () => {
@@ -126,6 +129,7 @@ describe("ignoring a press", () => {
       createState([]),
       { key: "#" },
       configWith([grow]),
+      { platform: "other" },
     );
     expect(added).toBe(false);
     // The catch-all typed it instead.
@@ -133,14 +137,18 @@ describe("ignoring a press", () => {
   });
 
   test("undo with nothing to undo still takes the press", () => {
-    const after = handleKeyPress(createState([]), undo, configWith([]));
+    const after = handleKeyPress(createState([]), undo, configWith([]), {
+      platform: "other",
+    });
     expect(after?.state).toEqual(createState([]));
   });
 
   test("an announcement alone takes the press, without an edit", () => {
     const say = on("#", (tx) => tx.announce("hello"));
     const from = createState(chars("ab"));
-    const after = handleKeyPress(from, { key: "#" }, configWith([say]));
+    const after = handleKeyPress(from, { key: "#" }, configWith([say]), {
+      platform: "other",
+    });
     expect(after).toEqual({ state: from, announcement: "hello" });
   });
 });
@@ -270,7 +278,9 @@ describe("all or nothing", () => {
       throw new Error("handler failed");
     });
     expect(() =>
-      handleKeyPress(createState([]), { key: "#" }, configWith([fails])),
+      handleKeyPress(createState([]), { key: "#" }, configWith([fails]), {
+        platform: "other",
+      }),
     ).toThrow("handler failed");
   });
 
@@ -286,7 +296,11 @@ describe("all or nothing", () => {
     const config = configWith([makesFractions], {
       beadTypes: defaultBeadTypes.filter((t) => t !== fraction),
     });
-    expect(() => handleKeyPress(createState([]), { key: "#" }, config)).toThrow(
+    expect(() =>
+      handleKeyPress(createState([]), { key: "#" }, config, {
+        platform: "other",
+      }),
+    ).toThrow(
       /tx\.wrap left a bead whose bead type "fraction" isn't in the config.*Add the bead type/,
     );
   });
@@ -294,7 +308,9 @@ describe("all or nothing", () => {
   test("an invalid selection throws, saying what's wrong", () => {
     const strays = on("#", (tx) => tx.select(caret(5)));
     expect(() =>
-      handleKeyPress(createState([]), { key: "#" }, configWith([strays])),
+      handleKeyPress(createState([]), { key: "#" }, configWith([strays]), {
+        platform: "other",
+      }),
     ).toThrow(/gap 5 isn't in its strand/);
   });
 });
@@ -307,19 +323,22 @@ describe("the clipboard", () => {
       createState([]),
       { key: "#", clipboard: {} },
       configWith([copyAll]),
+      { platform: "other" },
     );
     expect(after?.clipboard).toEqual({ "text/plain": "all" });
   });
 
   test("setClipboard throws on a key press that didn't come with the clipboard", () => {
     expect(() =>
-      handleKeyPress(createState([]), { key: "#" }, configWith([copyAll])),
+      handleKeyPress(createState([]), { key: "#" }, configWith([copyAll]), {
+        platform: "other",
+      }),
     ).toThrow(/didn't come with the clipboard.*check press\.clipboard/);
   });
 
   test("setClipboard throws in act", () => {
     expect(() =>
-      act(createState([]), configWith([]), (tx) =>
+      act(createState([]), configWith([]), { platform: "other" }, (tx) =>
         tx.setClipboard({ "text/plain": "x" }),
       ),
     ).toThrow(/in input\.act, which can't write to the clipboard/);
@@ -337,6 +356,7 @@ describe("announcements", () => {
       createState([]),
       { key: "#" },
       configWith([say]),
+      { platform: "other" },
     );
     expect(after?.announcement).toBe("one two");
   });
@@ -349,7 +369,9 @@ describe("act", () => {
 
   test("takes actions without a key press, as undo steps", () => {
     const state = pressAll(createState([]), ["a"], config);
-    const after = act(state, config, (tx) => tx.insert(chars("bc")));
+    const after = act(state, config, { platform: "other" }, (tx) =>
+      tx.insert(chars("bc")),
+    );
     expect(after?.state).toMatchObject({
       root: chars("abc"),
       selection: caret(3),
@@ -358,15 +380,22 @@ describe("act", () => {
   });
 
   test("applies shorthands when an insert asks for them", () => {
-    const after = act(createState(chars("p")), config, (tx) => {
-      tx.select(caret(1));
-      tx.insert([bead(char, { value: "i" })], { applyShorthands: true });
-    });
+    const after = act(
+      createState(chars("p")),
+      config,
+      { platform: "other" },
+      (tx) => {
+        tx.select(caret(1));
+        tx.insert([bead(char, { value: "i" })], { applyShorthands: true });
+      },
+    );
     expect(after?.state.root).toEqual(chars("π"));
   });
 
   test("returns undefined when no action is taken", () => {
-    expect(act(createState([]), config, () => {})).toBe(undefined);
+    expect(act(createState([]), config, { platform: "other" }, () => {})).toBe(
+      undefined,
+    );
   });
 
   test("grows a slot array as the user would", () => {
@@ -375,7 +404,7 @@ describe("act", () => {
       ...createState(root),
       selection: caret(1, inItem(0, "equations", 0, "equation")),
     };
-    const after = act(at0, config, (tx) => {
+    const after = act(at0, config, { platform: "other" }, (tx) => {
       expect(tx.addSlotArrayItem(tx.state.selection.head.path, "item")).toBe(
         true,
       );

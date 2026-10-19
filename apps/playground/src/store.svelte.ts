@@ -1,17 +1,17 @@
-import type { InputOptions, KeyPress } from "@math-libraries/input";
+import type { KeyPress, Preferences } from "@math-libraries/input";
 import { formatContents, formatStep } from "./format.js";
 import type { ReviewScenario as Scenario } from "./scenarios.js";
 
 // Everything the reviewer does, kept in localStorage so it survives reloads.
 
-/** The editing options the playground has a switch for: the on/off ones. */
+/** The user preferences the playground has a switch for: the on/off ones. */
 export type SwitchedOption = "upDownToEdges";
 
-/** The editing options the playground has a choice of values for. */
+/** The user preferences the playground has a choice of values for. */
 export type ChosenOption = "arrowMovementStyle" | "backspaceAndDelete";
 
-/** The values each chosen option can take. */
-export type Choices = { [N in ChosenOption]: NonNullable<InputOptions[N]> };
+/** The values each chosen preference can take. */
+export type Choices = { [N in ChosenOption]: Preferences[N] };
 
 export type Mark = "good" | "bad";
 
@@ -145,7 +145,10 @@ export function exportReport(saved: Saved, scenarios: Scenario[]): string {
         `- Marked: ${mark === "bad" ? "✗ feels wrong" : mark === "good" ? "✓ feels right" : "not yet"}`,
         `- Expression: \`${s.expression}\``,
       );
-      if (s.options) lines.push(`- Options: \`${JSON.stringify(s.options)}\``);
+      if (s.platform) lines.push(`- Platform: \`${s.platform}\``);
+      if (s.preferences) {
+        lines.push(`- Preferences: \`${JSON.stringify(s.preferences)}\``);
+      }
       lines.push(`- Start: \`${formatStep(s.start)}\``);
       s.steps.forEach((step, i) => {
         const comment = comments.get(i);

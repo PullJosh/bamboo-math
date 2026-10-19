@@ -6,6 +6,7 @@ import {
 } from "@math-libraries/input";
 import type { Input } from "@math-libraries/input/dom";
 import { inputConfig } from "./config.js";
+import { platform } from "./keys.js";
 import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";
 import { tick } from "svelte";
 import { commentsOf, saved, statusOf, type Mark } from "./store.svelte.js";
@@ -23,6 +24,15 @@ export function currentIndex(): number {
 
 function startOf(scenario: Scenario): InputState {
   return { ...createState(scenario.root), selection: scenario.start };
+}
+
+/** The platform and preferences the current scenario runs with. */
+function contextOf() {
+  const scenario = currentScenario();
+  return {
+    platform: scenario.platform ?? platform,
+    preferences: scenario.preferences,
+  };
 }
 
 /** Following the current scenario: the state and how each press went. */
@@ -46,14 +56,16 @@ class Run {
 
   /** Whether the input would take a key press in the current state. */
   handles(keyPress: KeyPress): boolean {
-    const config = inputConfig(currentScenario().options);
-    return handleKeyPress(this.state, keyPress, config) !== undefined;
+    return (
+      handleKeyPress(this.state, keyPress, inputConfig(), contextOf()) !==
+      undefined
+    );
   }
 
   press(keyPress: KeyPress): void {
-    const config = inputConfig(currentScenario().options);
     this.state =
-      handleKeyPress(this.state, keyPress, config)?.state ?? this.state;
+      handleKeyPress(this.state, keyPress, inputConfig(), contextOf())?.state ??
+      this.state;
     this.actual = [...this.actual, this.state];
     this.step++;
     this.hint = "";

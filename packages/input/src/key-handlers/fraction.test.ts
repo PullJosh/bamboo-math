@@ -33,7 +33,9 @@ describe("slashFraction", () => {
       shorthands: [],
     };
     const state = { ...createState(chars("2xy")), selection: caret(2) };
-    expect(handleKeyPress(state, { key: "/" }, config)?.state).toMatchObject({
+    expect(
+      handleKeyPress(state, { key: "/" }, config, { platform: "other" })?.state,
+    ).toMatchObject({
       root: [
         ...chars("2"),
         bead(fraction, {}, { numerator: chars("x"), denominator: [] }),

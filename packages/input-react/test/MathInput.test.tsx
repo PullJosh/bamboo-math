@@ -361,7 +361,6 @@ describe("config and renderers", () => {
       beadTypes: [char],
       keyHandlers: defaultKeyHandlers,
       shorthands: [],
-      options: { backspaceAndDelete: "delete" },
     });
     rerender(<MathInput config={next} {...props} />);
     await act(() => userEvent.keyboard("c"));
@@ -385,6 +384,116 @@ describe("config and renderers", () => {
     rerender(<MathInput renderers={renderers} {...props} />);
 
     expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+});
+
+describe("preferences", () => {
+  afterEach(() => localStorage.clear());
+
+  /** The verbosity the input uses, read in a transaction. */
+  function verbosityOf(input: Input) {
+    let seen: string | undefined;
+    input.act((tx) => {
+      seen = tx.preferences.get("verbosity");
+    });
+    return seen;
+  }
+
+  test("a listed preference is controlled: the input uses it, and a change goes to onPreferenceChange", () => {
+    const ref = createRef<Input>();
+    const heard: [string, unknown][] = [];
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      onPreferenceChange: (name: string, value: unknown) =>
+        heard.push([name, value]),
+    };
+    const { rerender } = render(
+      <MathInput preferences={{ verbosity: "brief" }} {...props} />,
+    );
+    expect(verbosityOf(ref.current!)).toBe("brief");
+
+    act(() =>
+      ref.current!.act((tx) => tx.preferences.set("verbosity", "superbrief")),
+    );
+    expect(heard).toEqual([["verbosity", "superbrief"]]);
+    // Until the parent passes the new value, the input keeps the old one.
+    expect(verbosityOf(ref.current!)).toBe("brief");
+    expect(localStorage.getItem("math-input:verbosity")).toBe(null);
+
+    rerender(
+      <MathInput preferences={{ verbosity: "superbrief" }} {...props} />,
+    );
+    expect(verbosityOf(ref.current!)).toBe("superbrief");
+  });
+
+  test("a preference that isn't listed uses its store", () => {
+    const ref = createRef<Input>();
+    const heard: [string, unknown][] = [];
+    render(
+      <MathInput
+        ref={ref}
+        config={config}
+        renderers={defaultRenderers}
+        preferences={{ verbosity: "brief" }}
+        onPreferenceChange={(name, value) => heard.push([name, value])}
+      />,
+    );
+    act(() =>
+      ref.current!.act((tx) =>
+        tx.preferences.set("backspaceAndDelete", "delete"),
+      ),
+    );
+    expect(localStorage.getItem("math-input:backspaceAndDelete")).toBe(
+      '"delete"',
+    );
+    expect(heard).toEqual([["backspaceAndDelete", "delete"]]);
+  });
+
+  test("preferenceOptions sets starting and allowed values", () => {
+    const ref = createRef<Input>();
+    const props = { ref, config, renderers: defaultRenderers };
+    const { rerender } = render(
+      <MathInput
+        preferenceOptions={{ verbosity: { start: "superbrief" } }}
+        {...props}
+      />,
+    );
+    expect(verbosityOf(ref.current!)).toBe("superbrief");
+    rerender(
+      <MathInput
+        preferences={{ verbosity: "verbose" }}
+        preferenceOptions={{
+          verbosity: { start: "brief", allowed: ["brief"] },
+        }}
+        {...props}
+      />,
+    );
+    // The controlled value isn't allowed, so the input uses its start.
+    expect(verbosityOf(ref.current!)).toBe("brief");
+  });
+
+  test("platform decides what Mod means", async () => {
+    const ref = createRef<Input>();
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      defaultValue: chars("ab"),
+    };
+    const { before, rerender } = render(
+      <MathInput platform="mac" {...props} />,
+    );
+    await type(before, "{Tab}{Control>}a{/Control}");
+    expect(ref.current!.state.selection.anchor).toEqual(
+      ref.current!.state.selection.head,
+    );
+    rerender(<MathInput platform="other" {...props} />);
+    await act(() => userEvent.keyboard("{Control>}a{/Control}"));
+    expect(ref.current!.state.selection.anchor).not.toEqual(
+      ref.current!.state.selection.head,
+    );
   });
 });
 

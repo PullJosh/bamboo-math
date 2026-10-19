@@ -16,15 +16,11 @@ import { caret, chars } from "../fixtures/index.js";
 // Typing behaviour that editing scenarios can't show, because a scenario's
 // every press is handled, plus input authors' own typing key handlers.
 
-function configWith(
-  keyHandlers: readonly KeyHandler[],
-  platform: "mac" | "other",
-): InputConfig {
+function configWith(keyHandlers: readonly KeyHandler[]): InputConfig {
   return defineInputConfig({
     beadTypes: defaultBeadTypes,
     keyHandlers,
     shorthands: [],
-    options: { platform },
   });
 }
 
@@ -44,16 +40,15 @@ describe("typing", () => {
     ["Ctrl+*", { key: "*", ctrl: true }, "other"],
     ["Cmd+*", { key: "*", meta: true }, "mac"],
   ])("%s doesn't type", (_name, press, platform) => {
-    const config = configWith(defaultKeyHandlers, platform);
-    expect(handleKeyPress(ab, press, config)).toBe(undefined);
+    const config = configWith(defaultKeyHandlers);
+    expect(handleKeyPress(ab, press, config, { platform })).toBe(undefined);
   });
 
   test("an input author's typeKey placed first remaps a key", () => {
-    const config = configWith(
-      [typeKey("-", "−"), ...defaultKeyHandlers],
-      "other",
-    );
-    expect(handleKeyPress(ab, { key: "-" }, config)?.state).toMatchObject({
+    const config = configWith([typeKey("-", "−"), ...defaultKeyHandlers]);
+    expect(
+      handleKeyPress(ab, { key: "-" }, config, { platform: "other" })?.state,
+    ).toMatchObject({
       root: chars("a−b"),
       selection: caret(2),
     });
@@ -62,10 +57,11 @@ describe("typing", () => {
   test("removing the built-in * remap types * as itself", () => {
     const config = configWith(
       defaultKeyHandlers.filter((h) => h !== asteriskDot),
-      "other",
     );
     expect(
-      handleKeyPress(ab, { key: "*", shift: true }, config)?.state.root,
+      handleKeyPress(ab, { key: "*", shift: true }, config, {
+        platform: "other",
+      })?.state.root,
     ).toEqual(chars("a*b"));
   });
 });

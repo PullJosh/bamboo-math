@@ -1,4 +1,5 @@
 import type { NavigationConfig } from "./config.js";
+import type { Preferences } from "./preferences.js";
 import {
   beadType,
   isPresent,
@@ -38,12 +39,25 @@ export interface Selection {
   head: Position;
 }
 
+/**
+ * The user preferences moving the selection follows. Each one left out is
+ * its default (see `Preferences`).
+ */
+export type MovePreferences = Partial<
+  Pick<Preferences, "arrowMovementStyle" | "upDownToEdges">
+>;
+
+/** A config together with the preferences a move follows. */
+type MoveConfig = NavigationConfig & MovePreferences;
+
 /** The keys that move the selection, named as in `KeyboardEvent.key`. */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /**
- * Moves the selection as a move key would, extending it if `shift` is set.
+ * Moves the selection as a move key would, extending it if `shift` is set,
+ * following the user's `arrowMovementStyle` and `upDownToEdges`
+ * preferences.
  * Contents are returned unchanged. Throws if the anchor or head doesn't point
  * into the contents, or if the move meets a bead whose type isn't among the
  * given bead types.
@@ -51,8 +65,13 @@ export type MoveKey =
 export function moveSelection<S extends Snapshot>(
   state: S,
   press: { key: MoveKey; shift?: boolean },
-  config: NavigationConfig,
+  navigation: NavigationConfig,
+  preferences: MovePreferences = {},
 ): S {
+  const config: MoveConfig = {
+    beadTypes: navigation.beadTypes,
+    ...preferences,
+  };
   const { root, selection } = state;
   checkPosition(root, selection.anchor);
   checkPosition(root, selection.head);
@@ -109,7 +128,7 @@ function extend(
   root: Strand,
   selection: Selection,
   key: MoveKey,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): Position {
   const { anchor, head } = selection;
   const covered = rangeOf(root, selection, config);
@@ -167,7 +186,7 @@ function nextSlotAcross(
   depth: number,
   direction: 1 | -1,
   anchor: Position,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): Position | undefined {
   const outer = at.path.slice(0, depth);
   const { bead: index, ...address } = at.path[depth];
@@ -207,7 +226,7 @@ function moveHead(
   root: Strand,
   head: Position,
   key: MoveKey,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): Position {
   switch (key) {
     case "ArrowLeft":
@@ -245,7 +264,7 @@ function moveHorizontally(
   root: Strand,
   from: Position,
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
   anchor?: Position,
 ): Position {
   const strand = strandAt(root, from.path);
@@ -283,7 +302,7 @@ function leave(
   root: Strand,
   path: readonly PathStep[],
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
   shift = false,
 ): Position {
   const { outer, index, address, tree, trail } = enclosingGroups(
@@ -315,7 +334,7 @@ function leave(
  * that's the same slot in the adjacent item. The move is offered to each
  * group enclosing the position's slot, innermost first, then to the groups of
  * each enclosing bead in turn. If none takes it, the position stays where it
- * is, unless the input author chose `upDownToEdges`: then Up goes to the
+ * is, unless the user chose `upDownToEdges`: then Up goes to the
  * start of the root strand and Down to the end.
  *
  * Within the child that takes it, the move lands at the gap whose estimated
@@ -329,7 +348,7 @@ function moveVertically(
   root: Strand,
   from: Position,
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
   anchor?: Position,
 ): Position {
   const geo = geometry(config);
@@ -368,7 +387,7 @@ function moveVertically(
       return nearest(allowed.length > 0 ? allowed : candidates, x);
     }
   }
-  if (!config.options?.upDownToEdges) return from;
+  if (!config.upDownToEdges) return from;
   return { path: [], gap: direction === 1 ? root.length : 0 };
 }
 
@@ -385,7 +404,7 @@ function keepsToAnchor(
   depth: number,
   landing: NavNode,
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): boolean {
   const { path } = position;
   let strand = root;
@@ -476,7 +495,7 @@ function nearest(candidates: readonly Candidate[], x: number): Position {
  * narrower children centered. A grid's columns line up, each as wide as its
  * widest cell, with cells centered in them.
  */
-function geometry(config: NavigationConfig) {
+function geometry(config: MoveConfig) {
   const treeOf = (bead: Bead) =>
     navTree(beadType(bead, config).layout, bead.slots);
 
@@ -644,7 +663,7 @@ function sum(values: readonly number[]): number {
 function enclosingGroups(
   root: Strand,
   path: readonly PathStep[],
-  config: NavigationConfig,
+  config: MoveConfig,
 ): {
   /** The path to the strand holding the bead. */
   outer: PathStep[];
@@ -728,6 +747,6 @@ function nextPresent(
 }
 
 /** Whether Left and Right follow reading order (`arrowMovementStyle`). */
-function readingOrderStyle(config: NavigationConfig): boolean {
-  return config.options?.arrowMovementStyle === "reading-order";
+function readingOrderStyle(config: MoveConfig): boolean {
+  return config.arrowMovementStyle === "reading-order";
 }

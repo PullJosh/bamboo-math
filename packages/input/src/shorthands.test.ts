@@ -17,6 +17,7 @@ import {
   type InputState,
   type KeyHandler,
   type KeyPress,
+  type Preferences,
   type Shorthand,
   typeCharacter,
 } from "./index.js";
@@ -34,7 +35,6 @@ function configWith(
     beadTypes: defaultBeadTypes,
     keyHandlers: [...keyHandlers, ...defaultKeyHandlers],
     shorthands,
-    options: { platform: "other" },
   };
 }
 
@@ -43,12 +43,14 @@ function pressAll(
   state: InputState,
   presses: (string | KeyPress)[],
   config: InputConfig,
+  preferences: Partial<Preferences> = {},
 ): InputState {
   for (const p of presses) {
     const next = handleKeyPress(
       state,
       typeof p === "string" ? { key: p } : p,
       config,
+      { platform: "other", preferences },
     );
     expect(next, JSON.stringify(p)).toBeDefined();
     state = next!.state;
@@ -240,15 +242,13 @@ describe("which edits trigger shorthands", () => {
   });
 
   test("Delete unwrapping a bead around a match doesn't trigger it", () => {
-    const config: InputConfig = {
-      ...configWith([pi]),
-      options: { platform: "other", backspaceAndDelete: "delete" },
-    };
+    const config = configWith([pi]);
     const root = [bead(radical, {}, { radicand: chars("pi") })];
     const state = pressAll(
       { ...createState(root), selection: caret(2, inSlot(0, "radicand")) },
       ["Delete"],
       config,
+      { backspaceAndDelete: "delete" },
     );
     expect(state).toMatchObject({ root: chars("pi"), selection: caret(2) });
   });
@@ -279,6 +279,7 @@ describe("config validation", () => {
         createState([]),
         { key: "x" },
         configWith([inf, infinity]),
+        { platform: "other" },
       ),
     ).toThrow(/"inf".*"infinity"/);
   });
@@ -291,9 +292,11 @@ describe("config validation", () => {
         defineShorthand({ match: "sqrt", replace: [bead(radical)] }),
       ],
     };
-    expect(() => handleKeyPress(createState([]), { key: "x" }, config)).toThrow(
-      /bead type "radical" isn't in the config/,
-    );
+    expect(() =>
+      handleKeyPress(createState([]), { key: "x" }, config, {
+        platform: "other",
+      }),
+    ).toThrow(/bead type "radical" isn't in the config/);
   });
 
   test("a shorthand matching with a function is checked as it fires", () => {
@@ -307,14 +310,18 @@ describe("config validation", () => {
         }),
       ],
     };
-    expect(() => handleKeyPress(createState([]), { key: "x" }, config)).toThrow(
-      /bead type "radical" isn't in the config/,
-    );
+    expect(() =>
+      handleKeyPress(createState([]), { key: "x" }, config, {
+        platform: "other",
+      }),
+    ).toThrow(/bead type "radical" isn't in the config/);
   });
 
   test("the same shorthand listed twice throws", () => {
     expect(() =>
-      handleKeyPress(createState([]), { key: "x" }, configWith([inf, inf])),
+      handleKeyPress(createState([]), { key: "x" }, configWith([inf, inf]), {
+        platform: "other",
+      }),
     ).toThrow(/same shorthand is listed twice/);
   });
 

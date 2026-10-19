@@ -1,6 +1,7 @@
 import type {
-  InputOptions,
   KeyPress,
+  Platform,
+  Preferences,
   Range,
   Selection,
   Strand,
@@ -30,7 +31,8 @@ export interface ReviewScenario {
   name: string;
   expression: string;
   root: Strand;
-  options?: InputOptions;
+  platform?: Platform;
+  preferences?: Partial<Preferences>;
   start: Selection;
   steps: ReviewStep[];
   /** Where the scenario is written, for the exported report. */
@@ -56,7 +58,7 @@ export const scenarios: ReviewScenario[] = [
       steps: steps.map((step) => {
         root = step.root ?? root;
         return {
-          press: keyPressOn(step.press, s.options?.platform ?? platform),
+          press: keyPressOn(step.press, s.platform ?? platform),
           root,
           selection: step.selection,
         };

@@ -1,7 +1,16 @@
 // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
-import type { InputConfig, InputState, Strand } from "@math-libraries/input";
+import type {
+  InputConfig,
+  InputState,
+  Platform,
+  PreferenceName,
+  PreferenceOptions,
+  Preferences,
+  PreferenceStore,
+  Strand,
+} from "@math-libraries/input";
 import {
   createInput,
   type BeadRenderers,
@@ -10,6 +19,7 @@ import {
 import {
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type HTMLAttributes,
@@ -32,6 +42,31 @@ export interface MathInputProps extends Omit<
   onChange?: (state: InputState) => void;
   config: InputConfig;
   renderers: BeadRenderers;
+  /**
+   * User preferences to control, like `value`: the input uses the value
+   * given for each one listed, and a change the user makes goes only to
+   * `onPreferenceChange`. Preferences left out use their preference store
+   * (ADR 0018).
+   */
+  preferences?: Partial<Preferences>;
+  /**
+   * Called for each user preference the user changes in the input, whether
+   * or not it's controlled.
+   */
+  onPreferenceChange?: <K extends PreferenceName>(
+    name: K,
+    value: Preferences[K],
+  ) => void;
+  /**
+   * Each user preference's starting value, allowed values and preference
+   * store. A controlled preference's store is ignored.
+   */
+  preferenceOptions?: PreferenceOptions;
+  /**
+   * The platform key presses come from, which decides what `Mod` means. By
+   * default, detected.
+   */
+  platform?: Platform;
   /** Gives the core input. */
   ref?: Ref<Input | null>;
   /** The element the input is mounted in. */
@@ -44,6 +79,10 @@ export function MathInput({
   onChange,
   config,
   renderers,
+  preferences,
+  onPreferenceChange,
+  preferenceOptions,
+  platform,
   ref,
   element: Element = "span",
   "aria-label": label,
@@ -56,11 +95,40 @@ export function MathInput({
   // another element.
   const kept = useRef<InputState | null>(null);
   const latestOnChange = useRef(onChange);
+  const latestPreferences = useRef(preferences);
+  const latestOnPreferenceChange = useRef(onPreferenceChange);
+  // One store for each controlled preference, reading the latest prop. The
+  // input's changes only go to `onPreferenceChange`.
+  const controlled = useRef(new Map<PreferenceName, ControlledStore>());
+  const storeFor = (name: PreferenceName) => {
+    let store = controlled.current.get(name);
+    if (!store) {
+      store = controlledStore(() => latestPreferences.current?.[name]);
+      controlled.current.set(name, store);
+    }
+    return store;
+  };
+  const listed = Object.keys(preferences ?? {})
+    .sort()
+    .join(",");
+  const options = useMemo(() => {
+    const merged: Record<string, object> = { ...preferenceOptions };
+    for (const name of listed.split(",").filter(Boolean)) {
+      const key = name as PreferenceName;
+      merged[key] = { ...preferenceOptions?.[key], store: storeFor(key) };
+    }
+    return merged as PreferenceOptions;
+  }, [preferenceOptions, listed]);
   // Counts the edits the user makes, so that each one renders again.
   const [edits, setEdits] = useState(0);
 
   useLayoutEffect(() => {
     latestOnChange.current = onChange;
+    latestOnPreferenceChange.current = onPreferenceChange;
+    latestPreferences.current = preferences;
+    for (const [name, store] of controlled.current) {
+      store.changed(preferences?.[name]);
+    }
   });
 
   // Mounts the input, and mounts it again with the same state if the element
@@ -74,6 +142,10 @@ export function MathInput({
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
       label,
+      ...(platform && { platform }),
+      preferenceOptions: options,
+      onPreferenceChange: (name, value) =>
+        latestOnPreferenceChange.current?.(name, value),
       onChange: (state) => {
         latestOnChange.current?.(state);
         setEdits((count) => count + 1);
@@ -111,5 +183,41 @@ export function MathInput({
     core.current!.label = label;
   }, [label]);
 
+  useLayoutEffect(() => {
+    if (core.current!.preferenceOptions !== options) {
+      core.current!.preferenceOptions = options;
+    }
+  }, [options]);
+
+  useLayoutEffect(() => {
+    if (platform && core.current!.platform !== platform) {
+      core.current!.platform = platform;
+    }
+  }, [platform]);
+
   return <Element ref={mountedIn} {...attributes} />;
+}
+
+/** A store for a controlled preference, told when the prop changes. */
+interface ControlledStore extends PreferenceStore<unknown> {
+  changed(value: unknown): void;
+}
+
+function controlledStore(read: () => unknown): ControlledStore {
+  const listeners = new Set<() => void>();
+  let last: unknown = read();
+  return {
+    get: read,
+    // The parent decides: the change reaches it through onPreferenceChange.
+    set() {},
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    changed(value) {
+      if (value === last) return;
+      last = value;
+      for (const listener of [...listeners]) listener();
+    },
+  };
 }

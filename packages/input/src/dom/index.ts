@@ -6,6 +6,11 @@ export {
   type CreateInputOptions,
   type Input,
 } from "./create-input.js";
+export { detectPlatform } from "../config.js";
+export {
+  defaultPreferenceStore,
+  localStoragePreferenceStore,
+} from "./preference-stores.js";
 export {
   defineRenderer,
   h,
