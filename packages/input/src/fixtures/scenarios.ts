@@ -160,7 +160,8 @@ function group(name: string, drafts: Draft[]): Draft[] {
   return drafts.map((d) => ({ ...d, groups: [name, ...(d.groups ?? [])] }));
 }
 
-const throughColumns: InputOptions = { leftRightThroughColumns: true };
+const readingOrder: InputOptions = { arrowMovementStyle: "reading-order" };
+const layoutStyle: InputOptions = { arrowMovementStyle: "layout" };
 
 const drafts: Draft[] = [
   ...group("Left and Right over beads with no present slots", [
@@ -756,14 +757,14 @@ const drafts: Draft[] = [
   ]),
 
   ...group(
-    "Left and Right through columns, with the input author's option on",
+    'Left and Right in reading order, with arrowMovementStyle "reading-order"',
     [
       ...group(
         "a fraction",
         [
           {
             name: "Right from the end of the numerator enters the denominator at its start, then Right leaves the bead",
-            options: throughColumns,
+            options: readingOrder,
             start: caret(2, inSlot(1, "numerator")),
             steps: [
               right(caret(0, inSlot(1, "denominator"))),
@@ -773,7 +774,7 @@ const drafts: Draft[] = [
           },
           {
             name: "Left from the start of the denominator enters the numerator at its end, then Left leaves the bead",
-            options: throughColumns,
+            options: readingOrder,
             start: caret(0, inSlot(1, "denominator")),
             steps: [
               left(caret(2, inSlot(1, "numerator"))),
@@ -783,14 +784,14 @@ const drafts: Draft[] = [
             ],
           },
           {
-            name: "with the option turned off, Right from the end of the numerator leaves the column",
-            options: { leftRightThroughColumns: false },
+            name: 'with "layout", Right from the end of the numerator leaves the column',
+            options: layoutStyle,
             start: caret(2, inSlot(1, "numerator")),
             steps: [right(caret(2))],
           },
           {
-            name: "with the option turned off, Left from the start of the denominator leaves the column",
-            options: { leftRightThroughColumns: false },
+            name: 'with "layout", Left from the start of the denominator leaves the column',
+            options: layoutStyle,
             start: caret(0, inSlot(1, "denominator")),
             steps: [left(caret(1))],
           },
@@ -811,26 +812,36 @@ const drafts: Draft[] = [
       ...group("a subsup", [
         ...[
           {
-            name: "with both scripts, Right moves from the superscript to the subscript, then leaves the bead",
-            start: caret(1, inSlot(1, "sup")),
+            name: "Right from before the bead enters the subscript, which is read first",
+            start: caret(1),
+            steps: [right(caret(0, inSlot(1, "sub")))],
+          },
+          {
+            name: "Left from after the bead enters the superscript, which is read last",
+            start: caret(2),
+            steps: [left(caret(1, inSlot(1, "sup")))],
+          },
+          {
+            name: "with both scripts, Right moves from the subscript to the superscript, then leaves the bead",
+            start: caret(1, inSlot(1, "sub")),
             steps: [
-              right(caret(0, inSlot(1, "sub"))),
-              right(caret(1, inSlot(1, "sub"))),
+              right(caret(0, inSlot(1, "sup"))),
+              right(caret(1, inSlot(1, "sup"))),
               right(caret(2)),
             ],
           },
           {
-            name: "with both scripts, Left moves from the subscript to the superscript, then leaves the bead",
-            start: caret(0, inSlot(1, "sub")),
+            name: "with both scripts, Left moves from the superscript to the subscript, then leaves the bead",
+            start: caret(0, inSlot(1, "sup")),
             steps: [
-              left(caret(1, inSlot(1, "sup"))),
-              left(caret(0, inSlot(1, "sup"))),
+              left(caret(1, inSlot(1, "sub"))),
+              left(caret(0, inSlot(1, "sub"))),
               left(caret(1)),
             ],
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          options: readingOrder,
           expression: "x^(a)_(b) y",
           root: [
             ...chars("x"),
@@ -839,8 +850,8 @@ const drafts: Draft[] = [
           ],
         })),
         {
-          name: "with only a superscript, Right from its end skips the absent subscript and leaves the bead",
-          options: throughColumns,
+          name: "with only a superscript, Right from its end leaves the bead",
+          options: readingOrder,
           expression: "x^(a) y",
           root: [
             ...chars("x"),
@@ -851,8 +862,8 @@ const drafts: Draft[] = [
           steps: [right(caret(2))],
         },
         {
-          name: "with only a subscript, Left from its start skips the absent superscript and leaves the bead",
-          options: throughColumns,
+          name: "with only a subscript, Left from its start leaves the bead",
+          options: readingOrder,
           expression: "x_(a) y",
           root: [
             ...chars("x"),
@@ -888,7 +899,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          options: readingOrder,
           expression: "x [ a  bc ; d  e ] y",
           root: [
             ...chars("x"),
@@ -937,7 +948,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          options: readingOrder,
           expression:
             "x { a if b ; c ; d if e } y, where the second case has no condition",
           root: [
@@ -984,7 +995,7 @@ const drafts: Draft[] = [
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          options: readingOrder,
           expression: "x ⁴₂He y",
           root: [
             ...chars("x"),
@@ -998,7 +1009,7 @@ const drafts: Draft[] = [
         })),
         {
           name: "with only a presuperscript, Right from its end skips the absent presubscript and enters the base",
-          options: throughColumns,
+          options: readingOrder,
           expression: "⁴He",
           root: [
             bead(prescript, {}, { presup: chars("4"), base: chars("He") }),
@@ -1008,8 +1019,8 @@ const drafts: Draft[] = [
         },
       ]),
       {
-        name: "leaving a column inside a slot still puts the caret beside its bead",
-        options: throughColumns,
+        name: "leaving a bead inside a slot still puts the caret beside it",
+        options: readingOrder,
         expression: "(x^(a)_(b))/(c)",
         root: [
           bead(
@@ -1024,11 +1035,11 @@ const drafts: Draft[] = [
             },
           ),
         ],
-        start: caret(1, inSlot(0, "numerator"), inSlot(1, "sub")),
+        start: caret(1, inSlot(0, "numerator"), inSlot(1, "sup")),
         steps: [right(caret(2, inSlot(0, "numerator")))],
       },
       ...group(
-        "entering a column from the right lands in its last present child",
+        "entering a bead from the right lands at the end of its last present slot in reading order",
         [
           {
             name: "a fraction, at the end of the denominator",
@@ -1050,7 +1061,7 @@ const drafts: Draft[] = [
             ],
           },
           {
-            name: "a subsup, at the end of the subscript",
+            name: "a subsup, at the end of the superscript",
             expression: "x^(a)_(b) y",
             root: [
               ...chars("x"),
@@ -1058,10 +1069,10 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(1, inSlot(1, "sub")))],
+            steps: [left(caret(1, inSlot(1, "sup")))],
           },
           {
-            name: "a sum, at the end of the lower limit",
+            name: "a sum, at the end of the upper limit",
             expression: "x Σ_(i)^(n) y",
             root: [
               ...chars("x"),
@@ -1069,7 +1080,7 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(1, inSlot(1, "lower")))],
+            steps: [left(caret(1, inSlot(1, "upper")))],
           },
           {
             name: "a grid, at the end of the last row's last cell",
@@ -1134,8 +1145,184 @@ const drafts: Draft[] = [
             start: caret(2),
             steps: [left(caret(2, inItem(1, "cases", 1, "value")))],
           },
-        ].map((d) => ({ ...d, options: throughColumns })),
+        ].map((d) => ({ ...d, options: readingOrder })),
       ),
+    ],
+  ),
+
+  ...group('Left and Right with arrowMovementStyle "layout", the default', [
+    {
+      name: "Right from before a subsup enters the superscript, at the top of its column",
+      expression: "x^(a)_(b) y",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [
+        right(caret(0, inSlot(1, "sup"))),
+        right(caret(1, inSlot(1, "sup"))),
+        right(caret(2)),
+      ],
+    },
+    {
+      name: "Left from after a subsup enters the superscript too",
+      expression: "x^(a)_(b) y",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+        ...chars("y"),
+      ],
+      options: layoutStyle,
+      start: caret(2),
+      steps: [left(caret(1, inSlot(1, "sup")))],
+    },
+  ]),
+
+  ...group(
+    "Left and Right collapse a slot range to its edges in reading order",
+    [
+      ...[
+        { name: 'with "layout"', options: layoutStyle },
+        { name: 'with "reading-order"', options: readingOrder },
+      ]
+        .flatMap(({ name, options }) => [
+          {
+            name: `${name}, Left collapses to the start of the subscript, which is read first`,
+            options,
+            start: select(at(1, inSlot(1, "sup")), at(0, inSlot(1, "sub"))),
+            steps: [left(caret(0, inSlot(1, "sub")))],
+          },
+          {
+            name: `${name}, Right collapses to the end of the superscript, which is read last`,
+            options,
+            start: select(at(0, inSlot(1, "sub")), at(0, inSlot(1, "sup"))),
+            steps: [right(caret(1, inSlot(1, "sup")))],
+          },
+        ])
+        .map((d) => ({
+          ...d,
+          expression: "x^(a)_(b) y",
+          root: [
+            ...chars("x"),
+            bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+            ...chars("y"),
+          ],
+        })),
+    ],
+  ),
+
+  ...group(
+    'Shift+Left and Shift+Right with arrowMovementStyle "reading-order"',
+    [
+      {
+        name: "Shift+Right from the end of a subscript follows reading order up into the superscript, then out of the bead",
+        expression: "x^(a)_(b) y",
+        root: [
+          ...chars("x"),
+          bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+          ...chars("y"),
+        ],
+        options: readingOrder,
+        start: caret(1, inSlot(1, "sub")),
+        steps: [
+          shiftRight(
+            select(at(1, inSlot(1, "sub")), at(1, inSlot(1, "sup"))),
+            slotRange({ vertical: "btt" }, [
+              inSlot(1, "sub"),
+              inSlot(1, "sup"),
+            ]),
+          ),
+          shiftRight(
+            select(at(1, inSlot(1, "sub")), at(2)),
+            range(1, 2, "ltr"),
+          ),
+        ],
+      },
+      {
+        name: "Shift+Left from the start of a superscript follows reading order down into the subscript",
+        expression: "x^(a)_(b) y",
+        root: [
+          ...chars("x"),
+          bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+          ...chars("y"),
+        ],
+        options: readingOrder,
+        start: caret(0, inSlot(1, "sup")),
+        steps: [
+          shiftLeft(
+            select(at(0, inSlot(1, "sup")), at(0, inSlot(1, "sub"))),
+            slotRange({ vertical: "ttb" }, [
+              inSlot(1, "sub"),
+              inSlot(1, "sup"),
+            ]),
+          ),
+          shiftLeft(select(at(0, inSlot(1, "sup")), at(1)), range(1, 2, "rtl")),
+        ],
+      },
+      {
+        name: "Shift+Right out of the anchor's cell goes to the next cell in reading order, then keeps to rows (ADR 0006)",
+        expression: "[ a  b ; c  d ]",
+        root: [
+          bead(
+            matrix,
+            {},
+            {
+              cells: [
+                [{ entry: chars("a") }, { entry: chars("b") }],
+                [{ entry: chars("c") }, { entry: chars("d") }],
+              ],
+            },
+          ),
+        ],
+        options: readingOrder,
+        start: caret(1, inCell(0, "cells", 0, 1, "entry")),
+        steps: [
+          shiftRight(
+            select(
+              at(1, inCell(0, "cells", 0, 1, "entry")),
+              at(1, inCell(0, "cells", 1, 0, "entry")),
+            ),
+            slotRange({ horizontal: "rtl", vertical: "ttb" }, [
+              inCell(0, "cells", 0, 0, "entry"),
+              inCell(0, "cells", 0, 1, "entry"),
+              inCell(0, "cells", 1, 0, "entry"),
+              inCell(0, "cells", 1, 1, "entry"),
+            ]),
+          ),
+          shiftRight(
+            select(
+              at(1, inCell(0, "cells", 0, 1, "entry")),
+              at(1, inCell(0, "cells", 1, 1, "entry")),
+            ),
+            slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+              inCell(0, "cells", 0, 1, "entry"),
+              inCell(0, "cells", 1, 1, "entry"),
+            ]),
+          ),
+          shiftRight(
+            select(at(1, inCell(0, "cells", 0, 1, "entry")), at(1)),
+            range(0, 1, "ltr"),
+          ),
+        ],
+      },
+      {
+        name: 'with "layout", Shift+Right from the end of a subscript leaves the column and selects the bead',
+        expression: "x^(a)_(b) y",
+        root: [
+          ...chars("x"),
+          bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+          ...chars("y"),
+        ],
+        start: caret(1, inSlot(1, "sub")),
+        steps: [
+          shiftRight(
+            select(at(1, inSlot(1, "sub")), at(2)),
+            range(1, 2, "ltr"),
+          ),
+        ],
+      },
     ],
   ),
 
@@ -2116,14 +2303,14 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "steps over a fraction when Left and Right move through columns",
+      name: "steps over a fraction in reading order",
       expression: "x a/b y",
       root: [
         ...chars("x"),
         bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
         ...chars("y"),
       ],
-      options: throughColumns,
+      options: readingOrder,
       start: caret(2),
       steps: [shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"))],
     },
@@ -2267,14 +2454,14 @@ const drafts: Draft[] = [
       ],
     },
     {
-      name: "Shift+Right moves into the denominator when Left and Right move through columns",
+      name: "Shift+Right moves into the denominator in reading order",
       expression: "x a/b y",
       root: [
         ...chars("x"),
         bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
         ...chars("y"),
       ],
-      options: throughColumns,
+      options: readingOrder,
       start: caret(1, inSlot(1, "numerator")),
       steps: [
         shiftRight(

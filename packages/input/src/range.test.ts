@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { bead } from "./bead-type.js";
+import { bead, defineBeadType } from "./bead-type.js";
+import { grid, slot } from "./layout.js";
 import {
   defaultBeadTypes,
   fraction,
@@ -133,6 +134,52 @@ describe("rangeOf", () => {
         inCell(0, "cells", 0, 1, "entry"),
         inCell(0, "cells", 1, 0, "entry"),
         inCell(0, "cells", 1, 1, "entry"),
+      ]),
+    );
+  });
+
+  test("lists slots in reading order, with a spatial direction", () => {
+    // x^(2)_(1), read from the subscript
+    const root = [bead(subsup, {}, { sup: chars("2"), sub: chars("1") })];
+    const sup = at(1, inSlot(0, "sup"));
+    const sub = at(0, inSlot(0, "sub"));
+    expect(rangeOf(root, select(sup, sub), config)).toEqual(
+      slotRange({ vertical: "ttb" }, [inSlot(0, "sub"), inSlot(0, "sup")]),
+    );
+  });
+
+  test("lists a grid's cells in its reading order", () => {
+    const table = defineBeadType({
+      name: "table",
+      layout: grid("cells", slot("entry"), {
+        readFrom: "bottom-right",
+        readBy: "columns",
+      }),
+    });
+    const entry = () => ({ entry: chars("a") });
+    const root = [
+      bead(
+        table,
+        {},
+        {
+          cells: [
+            [entry(), entry()],
+            [entry(), entry()],
+          ],
+        },
+      ),
+    ];
+    const cell = (r: number, c: number) => inCell(0, "cells", r, c, "entry");
+    expect(
+      rangeOf(root, select(at(0, cell(0, 0)), at(0, cell(1, 1))), {
+        beadTypes: [...config.beadTypes, table],
+      }),
+    ).toEqual(
+      slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+        cell(1, 1),
+        cell(0, 1),
+        cell(1, 0),
+        cell(0, 0),
       ]),
     );
   });
