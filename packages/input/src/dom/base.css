@@ -3,16 +3,44 @@
  * placeholders for empty slots, the range, and the focus ring. Everything is
  * scoped to `[data-math-input]`, and only the input's own data attributes are
  * used.
+ *
+ * Every color the input draws comes from a `--math-input-*` custom property,
+ * so authors theme it by setting them on the input. Each is stronger with
+ * `prefers-contrast: more`, and a plain system color in forced-colors mode
+ * (Windows contrast themes), where the browser would otherwise replace any
+ * other color with the theme's and turn `color-mix(…, transparent)` fills
+ * into an almost transparent Canvas.
  */
 
 [data-math-input] {
+  /* The thin outline around the input while it doesn't have focus. */
+  --math-input-outline-color: color-mix(in srgb, currentColor 30%, transparent);
+  /* The outline while it has focus. */
+  --math-input-focus-color: Highlight;
+  /* The caret's line, and how wide it is. */
   --math-input-caret-color: currentColor;
   --math-input-caret-width: 1px;
+  /* The range's background, and its text, while the input has focus. */
+  --math-input-range-color: color-mix(in srgb, Highlight 40%, transparent);
+  --math-input-range-text-color: inherit;
+  /* The range's background, and its text, while it doesn't. */
+  --math-input-blurred-range-color: color-mix(
+    in srgb,
+    currentColor 12%,
+    transparent
+  );
+  --math-input-blurred-range-text-color: inherit;
+  /* The box an empty slot shows. */
+  --math-input-placeholder-color: color-mix(
+    in srgb,
+    currentColor 40%,
+    transparent
+  );
   position: relative;
   display: inline-block;
   padding: 0.125em 0.25em;
   border-radius: 0.25em;
-  outline: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  outline: 1px solid var(--math-input-outline-color);
   cursor: text;
 }
 
@@ -21,8 +49,7 @@ div[data-math-input] {
 }
 
 [data-math-input]:focus-within {
-  outline: 2px solid Highlight;
-  outline: 2px solid -webkit-focus-ring-color;
+  outline: 2px solid var(--math-input-focus-color);
 }
 
 /*
@@ -64,11 +91,13 @@ div[data-math-input] {
  * background, dimmed while the input doesn't have focus.
  */
 [data-math-input] [data-in-range] {
-  background-color: color-mix(in srgb, Highlight 40%, transparent);
+  background-color: var(--math-input-range-color);
+  color: var(--math-input-range-text-color);
 }
 
 [data-math-input]:not(:focus-within) [data-in-range] {
-  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  background-color: var(--math-input-blurred-range-color);
+  color: var(--math-input-blurred-range-text-color);
 }
 
 /* An empty slot shows a box where the user can type. */
@@ -77,7 +106,7 @@ div[data-math-input] {
   min-width: 0.6em;
   min-height: 1em;
   vertical-align: text-bottom;
-  outline: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+  outline: 1px dashed var(--math-input-placeholder-color);
   outline-offset: -1px;
 }
 
@@ -86,4 +115,59 @@ div[data-math-input] {
   display: inline-block;
   min-width: 1px;
   min-height: 1.2em;
+}
+
+@media (prefers-contrast: more) {
+  [data-math-input] {
+    --math-input-outline-color: currentColor;
+    --math-input-caret-width: 2px;
+    /*
+     * The range is solid Highlight, and its text keeps its own color rather
+     * than HighlightText: macOS keeps HighlightText black even in dark mode,
+     * where Highlight is dark.
+     */
+    --math-input-range-color: Highlight;
+    --math-input-blurred-range-color: color-mix(
+      in srgb,
+      currentColor 30%,
+      transparent
+    );
+    --math-input-placeholder-color: currentColor;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-math-input] {
+    --math-input-outline-color: CanvasText;
+    --math-input-focus-color: Highlight;
+    --math-input-caret-color: CanvasText;
+    --math-input-caret-width: 2px;
+    --math-input-range-color: Highlight;
+    --math-input-range-text-color: HighlightText;
+    --math-input-blurred-range-color: GrayText;
+    --math-input-blurred-range-text-color: Canvas;
+    --math-input-placeholder-color: CanvasText;
+  }
+
+  /* A thicker focus outline, set off from the input, to stand out more. */
+  [data-math-input]:focus-within {
+    outline-width: 3px;
+    outline-offset: 1px;
+  }
+
+  /*
+   * The range opts out of forced colors: otherwise the browser paints a
+   * Canvas backplate behind each run of text, hiding the Highlight fill
+   * everywhere but the gaps between glyphs. Everything in it is a system
+   * color already. Its empty slots and caret take its text color.
+   */
+  [data-math-input] [data-in-range] {
+    forced-color-adjust: none;
+    --math-input-placeholder-color: HighlightText;
+    --math-input-caret-color: HighlightText;
+  }
+
+  [data-math-input]:not(:focus-within) [data-in-range] {
+    --math-input-placeholder-color: Canvas;
+  }
 }

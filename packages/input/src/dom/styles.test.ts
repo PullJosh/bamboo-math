@@ -6,6 +6,7 @@ import {
   defaultKeyHandlers,
   defaultShorthands,
   defineInputConfig,
+  fraction,
   matrix,
   type Strand,
 } from "../index.js";
@@ -106,4 +107,76 @@ describe("the caret", () => {
       expect(Math.abs(line.left - grid.right)).toBeLessThan(1);
     },
   );
+});
+
+describe("custom properties", () => {
+  /** An input with a range over its second bead, then an empty fraction. */
+  function themed(property: string, value: string) {
+    const mounted = mount([...chars("xy"), bead(fraction)]);
+    mounted.element.style.setProperty(property, value);
+    mounted.element
+      .querySelectorAll("[data-bead]")[1]!
+      .setAttribute("data-in-range", "");
+    return mounted;
+  }
+  const inRange = (element: Element) =>
+    getComputedStyle(element.querySelector("[data-in-range]")!);
+  const caretLine = (element: Element) =>
+    getComputedStyle(element.querySelector("[data-caret]")!, "::after");
+  const red = "rgb(255, 0, 0)";
+
+  test.each([
+    {
+      property: "--math-input-outline-color",
+      focused: false,
+      drawn: (element: Element) => getComputedStyle(element).outlineColor,
+    },
+    {
+      property: "--math-input-focus-color",
+      focused: true,
+      drawn: (element: Element) => getComputedStyle(element).outlineColor,
+    },
+    {
+      property: "--math-input-caret-color",
+      focused: true,
+      drawn: (element: Element) => caretLine(element).borderLeftColor,
+    },
+    {
+      property: "--math-input-range-color",
+      focused: true,
+      drawn: (element: Element) => inRange(element).backgroundColor,
+    },
+    {
+      property: "--math-input-range-text-color",
+      focused: true,
+      drawn: (element: Element) => inRange(element).color,
+    },
+    {
+      property: "--math-input-blurred-range-color",
+      focused: false,
+      drawn: (element: Element) => inRange(element).backgroundColor,
+    },
+    {
+      property: "--math-input-blurred-range-text-color",
+      focused: false,
+      drawn: (element: Element) => inRange(element).color,
+    },
+    {
+      property: "--math-input-placeholder-color",
+      focused: false,
+      drawn: (element: Element) =>
+        getComputedStyle(element.querySelector("[data-slot][data-empty]")!)
+          .outlineColor,
+    },
+  ])("$property sets what it draws", ({ property, focused, drawn }) => {
+    const { element, input } = themed(property, red);
+    if (focused) input.focus();
+    expect(drawn(element)).toBe(red);
+  });
+
+  test("--math-input-caret-width sets the caret's line", () => {
+    const { element, input } = themed("--math-input-caret-width", "3px");
+    input.focus();
+    expect(caretLine(element).borderLeftWidth).toBe("3px");
+  });
 });
