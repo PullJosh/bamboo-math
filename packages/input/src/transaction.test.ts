@@ -6,6 +6,8 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defaultReaders,
+  defaultRunReaders,
   defineKeyHandler,
   defineShorthand,
   fraction,
@@ -359,6 +361,90 @@ describe("announcements", () => {
       { platform: "other" },
     );
     expect(after?.announcement).toBe("one two");
+  });
+
+  // With bead readers in the context, the engine works out a default
+  // announcement from the states before and after the transaction.
+  const readable: InputConfig = {
+    beadTypes: [char, fraction],
+    keyHandlers: defaultKeyHandlers,
+    shorthands: [defineShorthand({ match: "pm", replace: "±" })],
+  };
+  const reading = {
+    platform: "other",
+    reading: { readers: defaultReaders, runReaders: defaultRunReaders },
+  } as const;
+  const xPlus = { ...createState(chars("x+")), selection: caret(0) };
+
+  test("a move says the bead the caret crossed", () => {
+    const after = handleKeyPress(
+      xPlus,
+      { key: "ArrowRight" },
+      readable,
+      reading,
+    );
+    expect(after?.announcement).toBe("x");
+  });
+
+  test("a crossed bead is read with the run readers, in its strand", () => {
+    const minus = (text: string, gap: number) =>
+      handleKeyPress(
+        { ...createState(chars(text)), selection: caret(gap) },
+        { key: "ArrowRight" },
+        readable,
+        reading,
+      )?.announcement;
+    expect(minus("−1", 0)).toBe("negative");
+    expect(minus("x−1", 1)).toBe("minus");
+  });
+
+  test("Tab and Shift+Tab leaving the input say nothing, leaving the press to the browser", () => {
+    for (const shift of [false, true]) {
+      const after = handleKeyPress(
+        xPlus,
+        { key: "Tab", shift },
+        readable,
+        reading,
+      );
+      expect(after).toBeUndefined();
+    }
+  });
+
+  test("there's no default announcement without bead readers", () => {
+    const after = handleKeyPress(xPlus, { key: "ArrowRight" }, readable, {
+      platform: "other",
+    });
+    expect(after).toBeDefined();
+    expect(after?.announcement).toBeUndefined();
+  });
+
+  test("an announcement replaces the default", () => {
+    const right = on("ArrowRight", (tx) => {
+      tx.move("ArrowRight");
+      tx.announce("moved");
+    });
+    const after = handleKeyPress(
+      xPlus,
+      { key: "ArrowRight" },
+      { ...readable, keyHandlers: [right] },
+      reading,
+    );
+    expect(after?.announcement).toBe("moved");
+  });
+
+  test("act announces by default too", () => {
+    const after = act(xPlus, readable, reading, (tx) => {
+      tx.move("ArrowRight");
+      tx.move("ArrowRight");
+    });
+    expect(after?.announcement).toBe("x plus");
+  });
+
+  test("the default announcement is worked out after shorthands", () => {
+    const typed = { ...createState(chars("p")), selection: caret(1) };
+    const after = handleKeyPress(typed, { key: "m" }, readable, reading);
+    expect(after?.state.root).toEqual(chars("±"));
+    expect(after?.announcement).toBe("plus or minus");
   });
 });
 

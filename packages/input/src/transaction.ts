@@ -1,4 +1,9 @@
 import { addOptionalSlot } from "./add-optional-slot.js";
+import {
+  defaultAnnouncement,
+  type ShorthandReplacement,
+  type TakenAction,
+} from "./announcement.js";
 import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
 import type { InputConfig, InputContext } from "./config.js";
 import { deleteRange, insert } from "./edit.js";
@@ -224,6 +229,8 @@ export function runTransaction(
   let shorthands = false;
   let ended = false;
   const announcements: string[] = [];
+  /** The actions taken, for the default announcement. */
+  const actions: TakenAction[] = [];
   let clipboard: ClipboardContent | undefined;
 
   /** Throws if the transaction has ended. */
@@ -234,11 +241,23 @@ export function runTransaction(
     );
   };
   /** Runs one action on the draft, checking what it leaves. */
-  const action = (name: string, run: () => void): void => {
+  const action = (
+    name: string,
+    run: () => void,
+    logged?: TakenAction,
+  ): void => {
     open(name);
     const before = draft;
     run();
     taken = true;
+    actions.push(
+      logged ??
+        (draft.root !== before.root
+          ? { action: "edit" }
+          : name === "select"
+            ? { action: "select" }
+            : { action: "other" }),
+    );
     if (draft.root === before.root) return;
     const unknown = unknownBeadType(draft.root, config.beadTypes);
     if (unknown !== undefined) {
@@ -323,12 +342,16 @@ export function runTransaction(
       });
     },
     move(key, options = {}) {
-      action("move", () => {
-        draft = moveSelection(draft, { key, shift: options.shift }, config, {
-          arrowMovementStyle: get("arrowMovementStyle"),
-          upDownToEdges: get("upDownToEdges"),
-        });
-      });
+      action(
+        "move",
+        () => {
+          draft = moveSelection(draft, { key, shift: options.shift }, config, {
+            arrowMovementStyle: get("arrowMovementStyle"),
+            upDownToEdges: get("upDownToEdges"),
+          });
+        },
+        { action: "move", key, shift: !!options.shift },
+      );
     },
     wrap(range, wrapper, slot, caretIn) {
       edit("wrap", () => wrap(draft, range, wrapper, slot, caretIn));
@@ -404,12 +427,27 @@ export function runTransaction(
     }
   }
   let next = recorded();
+  let replaced: ShorthandReplacement | undefined;
   if (shorthands && insertedBeforeCaret(state.root, next)) {
-    next = replaceShorthand(next, config);
+    ({ state: next, replaced } = replaceShorthand(next, config));
   }
+  // Any announcement replaces the default, worked out after shorthands.
+  const announcement =
+    announcements.length > 0
+      ? announcements.join(" ")
+      : context.reading &&
+        defaultAnnouncement({
+          before: state,
+          after: next,
+          actions,
+          ...(replaced && { shorthand: replaced }),
+          config,
+          ...context.reading,
+          verbosity: get("verbosity"),
+        });
   return {
     state: next,
-    ...(announcements.length > 0 && { announcement: announcements.join(" ") }),
+    ...(announcement !== undefined && { announcement }),
     ...(Object.keys(changed).length > 0 && { preferences: changed }),
     ...(clipboard && { clipboard }),
   };
@@ -418,12 +456,15 @@ export function runTransaction(
 /**
  * The state with the shorthand that fires at the caret replaced, as an undo
  * step of its own after the transaction that completed it, so that undoing
- * it brings back what the user typed (ADR 0008). The state as it was if none
- * fires.
+ * it brings back what the user typed (ADR 0008), and where its replacement
+ * is. The state as it was, and no replacement, if none fires.
  */
-function replaceShorthand(state: InputState, config: InputConfig): InputState {
+function replaceShorthand(
+  state: InputState,
+  config: InputConfig,
+): { state: InputState; replaced?: ShorthandReplacement } {
   const fired = applyShorthands(state, config.shorthands);
-  if (!fired) return state;
+  if (!fired) return { state };
   const after = fired.state;
   const unknown = unknownBeadType(after.root, config.beadTypes);
   if (unknown !== undefined) {
@@ -431,5 +472,8 @@ function replaceShorthand(state: InputState, config: InputConfig): InputState {
       `A shorthand replaced its match with a bead whose bead type "${unknown}" isn't in the config's bead types. Add the bead type to the config's beadTypes, or remove the shorthand.`,
     );
   }
-  return { ...after, history: record(state, after, "own-step") };
+  return {
+    state: { ...after, history: record(state, after, "own-step") },
+    replaced: fired.replaced,
+  };
 }
