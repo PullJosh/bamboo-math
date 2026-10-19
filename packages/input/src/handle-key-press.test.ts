@@ -15,6 +15,7 @@ import {
   undo,
   type InputConfig,
   type InputOptions,
+  type KeyEntry,
   type KeyHandler,
   type Shorthand,
 } from "./index.js";
@@ -136,13 +137,13 @@ describe("handleKeyPress", () => {
   });
 
   describe("keys", () => {
-    const toEnd = (keys: string | string[]) =>
+    const toEnd = (keys: KeyEntry | KeyEntry[]) =>
       defineKeyHandler({
         keys,
         handle: (_press, state) => ({ ...state, selection: caret(2) }),
       });
     const handled = (
-      keys: string | string[],
+      keys: KeyEntry | KeyEntry[],
       press: Parameters<typeof handleKeyPress>[1],
       options?: InputOptions,
     ) =>
@@ -202,6 +203,35 @@ describe("handleKeyPress", () => {
       expect(handled("Alt+Shift+r", optionShiftR, mac)).toBe(false);
       const altShiftR = { key: "R", code: "KeyR", alt: true, shift: true };
       expect(handled("Alt+Shift+KeyR", altShiftR)).toBe(true);
+    });
+
+    describe("a key entry with keys for a Mac", () => {
+      const byWord = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
+      const ctrlRight = { key: "ArrowRight", ctrl: true };
+      const altRight = { key: "ArrowRight", alt: true };
+
+      test("uses mac on a Mac", () => {
+        const mac = { platform: "mac" } as const;
+        expect(handled(byWord, altRight, mac)).toBe(true);
+        expect(handled(byWord, ctrlRight, mac)).toBe(false);
+      });
+
+      test("uses key elsewhere", () => {
+        const other = { platform: "other" } as const;
+        expect(handled(byWord, ctrlRight, other)).toBe(true);
+        expect(handled(byWord, altRight, other)).toBe(false);
+      });
+
+      test("uses key on a Mac when it has no mac", () => {
+        const mac = { platform: "mac" } as const;
+        expect(handled({ key: "Ctrl+ArrowRight" }, ctrlRight, mac)).toBe(true);
+      });
+
+      test("can be listed with key strings", () => {
+        const other = { platform: "other" } as const;
+        expect(handled(["Tab", byWord], ctrlRight, other)).toBe(true);
+        expect(handled(["Tab", byWord], { key: "Tab" }, other)).toBe(true);
+      });
     });
 
     test("a physical key matches with exactly the modifiers written", () => {

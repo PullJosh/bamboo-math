@@ -26,6 +26,15 @@ export interface KeyPress {
   clipboard?: ClipboardContent;
 }
 
+/**
+ * An entry of a key handler's `keys`: keys written as a string, such as
+ * `"Mod+z"`, or an object with the keys for a Mac apart, following VS Code's
+ * keybinding format: `{ key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" }`.
+ * `mac` is used on a Mac, and `key` elsewhere, or on a Mac too when there's no
+ * `mac` (ADR 0017).
+ */
+export type KeyEntry = string | { key: string; mac?: string };
+
 type Modifier = "shift" | "ctrl" | "alt" | "meta";
 
 /** A parsed entry of a key handler's `keys`. */
@@ -63,7 +72,7 @@ function parse(keys: string, mac: boolean): KeyPattern {
 }
 
 /**
- * Whether a key press matches keys written as for `parse`. The key must be
+ * Whether a key press matches a key entry, written as for `parse`. The key must be
  * the press's key, ignoring case for letters, or its physical key, as in
  * `"Alt+Shift+KeyR"`. Exactly the modifiers written must be held, except
  * that a single-character key written without Ctrl, Meta or Mod ignores
@@ -73,9 +82,15 @@ function parse(keys: string, mac: boolean): KeyPattern {
  */
 export function matchesKeys(
   press: KeyPress,
-  keys: string,
+  entry: KeyEntry,
   mac: boolean,
 ): boolean {
+  const keys =
+    typeof entry === "string"
+      ? entry
+      : mac
+        ? (entry.mac ?? entry.key)
+        : entry.key;
   const pattern = parse(keys, mac);
   const byKey = pattern.key.toLowerCase() === press.key.toLowerCase();
   if (!byKey && pattern.key !== press.code) return false;

@@ -89,7 +89,7 @@ export {
   slashFraction,
   type NumeratorRule,
 } from "./key-handlers/fraction.js";
-export { type KeyPress } from "./key-press.js";
+export { type KeyEntry, type KeyPress } from "./key-press.js";
 export {
   defineShorthand,
   type Shorthand,
