@@ -379,16 +379,21 @@ class Words {
   }
 
   /**
-   * What building a structure says, with the caret in one of its slots:
-   * verbose names the bead and the slot ("fraction, denominator, blank"),
-   * brief and superbrief only the bead ("root, blank").
+   * What building a structure says, with the caret in one of its slots: the
+   * bead and the slot, as entering it ("fraction, denominator, blank"). Brief
+   * and superbrief leave out the slot when it's the bead's only one ("root,
+   * blank").
    */
   private built(at: Position): string {
-    if (this.verbosity === "verbose") return this.jump(at);
+    const outer = at.path.slice(0, -1);
     const step = at.path.at(-1)!;
+    const bead = strandAt(this.root, outer)[step.bead]!;
+    const only = presentSlots(bead, this.input.config).length === 1;
+    const label =
+      this.verbosity !== "verbose" && only ? [] : this.slotLabel(outer, step);
     const blank = strandAt(this.root, at.path).length === 0;
-    const { name } = this.beadAt(at.path.slice(0, -1), step);
-    return [name, ...(blank ? ["blank"] : [])].join(", ");
+    const { name } = this.beadAt(outer, step);
+    return [name, ...label, ...(blank ? ["blank"] : [])].join(", ");
   }
 
   /** "start of numerator", or "start" at the input's edge. */

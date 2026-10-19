@@ -62,7 +62,12 @@ function deleteKey(key: "Backspace" | "Delete") {
 
       // At the edge of a slot.
       const location = locateSlot(state.root, path);
-      if (!location) return;
+      // At the input's edge, it moves nowhere, as Left or Right would, so
+      // that "start" or "end" is said.
+      if (!location) {
+        tx.move(forward ? "ArrowRight" : "ArrowLeft");
+        return;
+      }
       const { path: outer, index: at, bead, address } = location;
       const slots = presentSlots(bead, config);
       // A bead whose slots are all empty goes, rather than one slot at a

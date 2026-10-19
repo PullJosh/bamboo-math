@@ -3,7 +3,12 @@ import { integral, limit, matrix, radical, sum } from "../../bead-types.js";
 import type { Bead } from "../../strand.js";
 import { chars } from "../bead-types.js";
 import { caret, inCell, inSlot } from "../scenarios.js";
-import { editingGroup, press, type EditingStep } from "./scenario.js";
+import {
+  editingGroup,
+  press,
+  type EditingStep,
+  type ExpectedEditAnnouncement,
+} from "./scenario.js";
 
 const undo = { key: "z", mod: true };
 const redo = { key: "Z", mod: true, shift: true };
@@ -25,8 +30,16 @@ function typeOut(text: string, before: Bead[] = []): EditingStep[] {
   });
 }
 
-/** A scenario that types `text` into an empty input and gets `root`. */
-function becomes(text: string, root: Bead[], name?: string) {
+/**
+ * A scenario that types `text` into an empty input and gets `root`, saying
+ * `announcement` as it does, when checked.
+ */
+function becomes(
+  text: string,
+  root: Bead[],
+  name?: string,
+  announcement?: ExpectedEditAnnouncement,
+) {
   return {
     name: name ?? `"${text}" becomes ${describe(root)}`,
     expression: "",
@@ -34,7 +47,11 @@ function becomes(text: string, root: Bead[], name?: string) {
     start: caret(0),
     steps: [
       ...typeOut(text.slice(0, -1)),
-      press(text.slice(-1), { root, selection: caret(root.length) }),
+      press(text.slice(-1), {
+        root,
+        selection: caret(root.length),
+        ...(announcement !== undefined && { announcement }),
+      }),
     ],
   };
 }
@@ -55,6 +72,10 @@ export const shorthandScenarios = editingGroup("Shorthands", [
         press("t", {
           root: [bead(radical)],
           selection: caret(0, inSlot(0, "radicand")),
+          announcement: {
+            verbose: "root, radicand, blank",
+            brief: "root, blank",
+          },
         }),
         press("x", {
           root: [bead(radical, {}, { radicand: chars("x") })],
@@ -130,7 +151,7 @@ export const shorthandScenarios = editingGroup("Shorthands", [
     },
   ]),
   ...editingGroup("Letters", [
-    becomes("pi", chars("π")),
+    becomes("pi", chars("π"), '"pi" becomes π, said on every platform', "pi"),
     becomes("alpha", chars("α")),
     becomes("omega", chars("ω")),
     becomes("Delta", chars("Δ")),
@@ -155,7 +176,12 @@ export const shorthandScenarios = editingGroup("Shorthands", [
     },
   ]),
   ...editingGroup("Symbols", [
-    becomes("<=", chars("≤")),
+    becomes(
+      "<=",
+      chars("≤"),
+      '"<=" becomes ≤, said on every platform',
+      "less than or equals",
+    ),
     becomes(">=", chars("≥")),
     becomes("!=", chars("≠")),
     becomes("->", chars("→")),
