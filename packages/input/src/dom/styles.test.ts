@@ -11,14 +11,27 @@ import {
   type Strand,
 } from "../index.js";
 import { createInput, defaultRenderers } from "./index.js";
+import { commands } from "vitest/browser";
+
+// The command vitest.config.ts adds for the contrast media queries.
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    emulateContrast: (media: {
+      forcedColors?: "active" | "none" | null;
+      contrast?: "more" | "no-preference" | null;
+    }) => Promise<void>;
+  }
+}
 
 // What base.css and renderers.css draw: the caret, the range, empty slots and
 // the outline, and the custom properties authors theme them through.
 
+const links: HTMLLinkElement[] = [];
 beforeAll(async () => {
   await Promise.all(
     ["./base.css", "./renderers.css"].map((file) => {
       const link = document.createElement("link");
+      links.push(link);
       link.rel = "stylesheet";
       link.href = new URL(file, import.meta.url).href;
       document.head.append(link);
@@ -178,5 +191,119 @@ describe("custom properties", () => {
     const { element, input } = themed("--math-input-caret-width", "3px");
     input.focus();
     expect(caretLine(element).borderLeftWidth).toBe("3px");
+  });
+});
+
+describe("contrast modes", () => {
+  /**
+   * Emulates the contrast media queries. Firefox doesn't apply an emulated
+   * `prefers-contrast` to stylesheets already loaded, so they are switched
+   * off and on again to make it evaluate their media queries afresh.
+   */
+  async function emulateContrast(
+    media: Parameters<typeof commands.emulateContrast>[0],
+  ) {
+    await commands.emulateContrast(media);
+    for (const { sheet } of links) {
+      sheet!.disabled = true;
+      sheet!.disabled = false;
+    }
+  }
+
+  afterEach(async () => {
+    await emulateContrast({
+      forcedColors: "none",
+      contrast: "no-preference",
+    });
+  });
+
+  /** A system color, as the browser resolves it right now. */
+  function systemColor(name: string) {
+    const probe = document.createElement("span");
+    probe.style.color = name;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }
+
+  /** An input, focused, with a range over its second bead. */
+  function withRange() {
+    const mounted = mount(chars("xyz"));
+    mounted.element
+      .querySelectorAll("[data-bead]")[1]!
+      .setAttribute("data-in-range", "");
+    mounted.input.focus();
+    return mounted;
+  }
+  const range = (element: Element) =>
+    getComputedStyle(element.querySelector("[data-in-range]")!);
+  const caretLine = (element: Element) =>
+    getComputedStyle(element.querySelector("[data-caret]")!, "::after");
+
+  test("in forced colors, the range is a solid Highlight fill with HighlightText", async () => {
+    await emulateContrast({ forcedColors: "active" });
+    expect(matchMedia("(forced-colors: active)").matches).toBe(true);
+    const { element } = withRange();
+    expect(range(element).backgroundColor).toBe(systemColor("Highlight"));
+    expect(range(element).color).toBe(systemColor("HighlightText"));
+    // Opting out of forced colors keeps text backplates off the fill. WebKit
+    // has no forced-colors mode of its own, nor `forced-color-adjust`.
+    if (CSS.supports("forced-color-adjust", "none")) {
+      expect(range(element).getPropertyValue("forced-color-adjust")).toBe(
+        "none",
+      );
+    }
+  });
+
+  test("in forced colors, the caret and outline are CanvasText", async () => {
+    await emulateContrast({ forcedColors: "active" });
+    const { element, input } = mount(chars("x"));
+    expect(getComputedStyle(element).outlineColor).toBe(
+      systemColor("CanvasText"),
+    );
+    input.focus();
+    expect(caretLine(element).borderLeftColor).toBe(systemColor("CanvasText"));
+    expect(caretLine(element).borderLeftWidth).toBe("2px");
+  });
+
+  test("with prefers-contrast: more, the range is solid and keeps its text color", async () => {
+    await emulateContrast({ contrast: "more" });
+    expect(matchMedia("(prefers-contrast: more)").matches).toBe(true);
+    const { element } = withRange();
+    element.style.color = "rgb(0, 0, 0)";
+    expect(range(element).backgroundColor).toBe(systemColor("Highlight"));
+    expect(range(element).color).toBe("rgb(0, 0, 0)");
+    expect(caretLine(element).borderLeftWidth).toBe("2px");
+  });
+
+  /** An input with a range over a fraction, and its fraction bar's color. */
+  function fractionInRange() {
+    const mounted = mount([bead(fraction, {}, { numerator: chars("1") })]);
+    mounted.element.style.color = "rgb(0, 0, 0)";
+    mounted.element
+      .querySelector("[data-bead]")!
+      .setAttribute("data-in-range", "");
+    const bar = mounted.element.querySelector(".math-fraction-numerator")!;
+    return {
+      ...mounted,
+      bar: () => getComputedStyle(bar).borderBottomColor,
+    };
+  }
+
+  test("in forced colors, marks in the range are HighlightText, and Canvas without focus", async () => {
+    await emulateContrast({ forcedColors: "active" });
+    const { input, bar } = fractionInRange();
+    input.focus();
+    expect(bar()).toBe(systemColor("HighlightText"));
+    input.blur();
+    expect(bar()).toBe(systemColor("Canvas"));
+  });
+
+  test("with prefers-contrast: more, marks in the range keep the text color", async () => {
+    await emulateContrast({ contrast: "more" });
+    const { input, bar } = fractionInRange();
+    input.focus();
+    expect(bar()).toBe("rgb(0, 0, 0)");
   });
 });
