@@ -1,4 +1,5 @@
 import type { KeyHandler } from "../key-handler.js";
+import { chunkKeyHandlers } from "./chunk.js";
 import { clipboardKeyHandlers } from "./clipboard.js";
 import { deleteKeyHandlers } from "./delete.js";
 import { slashFraction } from "./fraction.js";
@@ -18,6 +19,8 @@ import { undoKeyHandlers } from "./undo.js";
 export const defaultKeyHandlers: readonly KeyHandler[] = [
   // Moving the selection.
   ...moveKeyHandlers,
+  // Moving, selecting and deleting by chunk.
+  ...chunkKeyHandlers,
   // Undo and redo.
   ...undoKeyHandlers,
   // Mod+A selects everything.
