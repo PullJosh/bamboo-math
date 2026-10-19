@@ -193,6 +193,28 @@ describe("handleKeyPress", () => {
       expect(handled("+", { key: "+", shift: true })).toBe(true);
       expect(handled("Ctrl++", { key: "+", ctrl: true })).toBe(true);
     });
+
+    test("a key can be the physical key, named as in KeyboardEvent.code", () => {
+      const mac = { platform: "mac" } as const;
+      // Option turns R into "‰" on a Mac, so only the physical key matches.
+      const optionShiftR = { key: "‰", code: "KeyR", alt: true, shift: true };
+      expect(handled("Alt+Shift+KeyR", optionShiftR, mac)).toBe(true);
+      expect(handled("Alt+Shift+r", optionShiftR, mac)).toBe(false);
+      const altShiftR = { key: "R", code: "KeyR", alt: true, shift: true };
+      expect(handled("Alt+Shift+KeyR", altShiftR)).toBe(true);
+    });
+
+    test("a physical key matches with exactly the modifiers written", () => {
+      const mac = { platform: "mac" } as const;
+      expect(
+        handled("Alt+Shift+KeyR", { key: "®", code: "KeyR", alt: true }, mac),
+      ).toBe(false);
+      expect(handled("KeyR", { key: "R", code: "KeyR", shift: true })).toBe(
+        false,
+      );
+      expect(handled("KeyR", { key: "r", code: "KeyR" })).toBe(true);
+      expect(handled("KeyR", { key: "r" })).toBe(false);
+    });
   });
 });
 

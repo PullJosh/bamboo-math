@@ -7,6 +7,12 @@ import type { ClipboardContent } from "./clipboard.js";
 export interface KeyPress {
   /** The key, named as in `KeyboardEvent.key`, such as `"a"` or `"ArrowLeft"`. */
   key: string;
+  /**
+   * The physical key, named as in `KeyboardEvent.code`, such as `"KeyR"`,
+   * when the press comes from one. It stays the same whatever the modifiers
+   * turn `key` into, as Option does on a Mac (ADR 0009).
+   */
+  code?: string;
   shift?: boolean;
   ctrl?: boolean;
   alt?: boolean;
@@ -58,12 +64,12 @@ function parse(keys: string, mac: boolean): KeyPattern {
 
 /**
  * Whether a key press matches keys written as for `parse`. The key must be
- * the same, ignoring case for letters, and exactly the modifiers written must
- * be held, except that a single-character key written without Ctrl, Meta or
- * Mod ignores modifiers that only change which character is typed: Shift,
- * Alt (Option on a Mac), and Ctrl together with Alt, which is AltGr on
- * Windows. So `"^"` matches Shift+^, while `"Mod+z"` doesn't match
- * Mod+Shift+z.
+ * the press's key, ignoring case for letters, or its physical key, as in
+ * `"Alt+Shift+KeyR"`. Exactly the modifiers written must be held, except
+ * that a single-character key written without Ctrl, Meta or Mod ignores
+ * modifiers that only change which character is typed: Shift, Alt (Option on
+ * a Mac), and Ctrl together with Alt, which is AltGr on Windows. So `"^"`
+ * matches Shift+^, while `"Mod+z"` doesn't match Mod+Shift+z.
  */
 export function matchesKeys(
   press: KeyPress,
@@ -71,7 +77,8 @@ export function matchesKeys(
   mac: boolean,
 ): boolean {
   const pattern = parse(keys, mac);
-  if (pattern.key.toLowerCase() !== press.key.toLowerCase()) return false;
+  const byKey = pattern.key.toLowerCase() === press.key.toLowerCase();
+  if (!byKey && pattern.key !== press.code) return false;
   const held = {
     shift: press.shift ?? false,
     ctrl: press.ctrl ?? false,
@@ -81,6 +88,7 @@ export function matchesKeys(
   // Keys that type a character, rather than shortcuts written with Ctrl or
   // Meta, tolerate the modifiers that pick the character.
   const character =
+    byKey &&
     [...press.key].length === 1 &&
     !pattern.modifiers.has("ctrl") &&
     !pattern.modifiers.has("meta");
