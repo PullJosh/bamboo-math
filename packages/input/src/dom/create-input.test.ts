@@ -94,9 +94,9 @@ describe("key presses", () => {
         keyHandlers: [
           defineKeyHandler({
             keys: "Alt+Shift+KeyR",
-            handle: (press, state) => {
+            handle: (press, tx) => {
               presses.push(press);
-              return state;
+              tx.select(tx.state.selection);
             },
           }),
         ],
