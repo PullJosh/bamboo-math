@@ -265,7 +265,7 @@ class Words {
  * `offset`, it reads at the same place in the whole strand, taking only runs
  * that end within the slice.
  */
-function within(
+export function within(
   runReader: RunReader,
   strand: Strand,
   offset: number,
@@ -278,7 +278,7 @@ function within(
   };
 }
 
-function slotCount(node: LayoutNode): number {
+export function slotCount(node: LayoutNode): number {
   switch (node.kind) {
     case "slot":
       return 1;
