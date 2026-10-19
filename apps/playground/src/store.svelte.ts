@@ -5,10 +5,13 @@ import type { ReviewScenario as Scenario } from "./scenarios.js";
 // Everything the reviewer does, kept in localStorage so it survives reloads.
 
 /** The editing options the playground has a switch for: the on/off ones. */
-export type SwitchedOption = "leftRightThroughColumns" | "upDownToEdges";
+export type SwitchedOption = "upDownToEdges";
 
-/** What Backspace and Delete do, the playground's one non-switch option. */
-export type BackspaceMode = NonNullable<InputOptions["backspaceAndDelete"]>;
+/** The editing options the playground has a choice of values for. */
+export type ChosenOption = "arrowMovementStyle" | "backspaceAndDelete";
+
+/** The values each chosen option can take. */
+export type Choices = { [N in ChosenOption]: NonNullable<InputOptions[N]> };
 
 export type Mark = "good" | "bad";
 
