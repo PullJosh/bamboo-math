@@ -175,4 +175,82 @@ const moving = editingGroup("Moving", [
   },
 ]);
 
-export const chunkScenarios = editingGroup("Chunk keys", [...moving]);
+const selectRight: StepPress = { ...chunkRight, shift: true };
+const selectLeft: StepPress = { ...chunkLeft, shift: true };
+
+// What selecting by chunk announces comes from the selection rules (#128).
+const selecting = editingGroup("Selecting", [
+  {
+    name: "Selecting by chunk extends the selection by a number, then a symbol",
+    expression: "120+x",
+    root: chars("120+x"),
+    start: caret(0),
+    steps: [
+      press(selectRight, { selection: select(at(0), at(3)) }),
+      press(selectRight, { selection: select(at(0), at(4)) }),
+      press(selectLeft, { selection: select(at(0), at(3)) }),
+    ],
+  },
+  {
+    name: "Selecting by chunk takes in a structure whole",
+    expression: "x+(7)/(y)",
+    root: [...chars("x+"), frac("7", "y")],
+    start: caret(3),
+    steps: [
+      press(selectLeft, { selection: select(at(3), at(2)) }),
+      press(selectLeft, { selection: select(at(3), at(1)) }),
+      press(selectRight, { selection: select(at(3), at(2)) }),
+    ],
+  },
+  {
+    name: "Selecting by chunk from the middle of a function name stops at its edge",
+    expression: "sinx",
+    root: chars("sinx"),
+    start: caret(1),
+    steps: [
+      press(selectRight, { selection: select(at(1), at(3)) }),
+      press(selectRight, { selection: select(at(1), at(4)) }),
+      press(selectLeft, { selection: select(at(1), at(3)) }),
+      // From the end of "sin", the chunk is all of it.
+      press(selectLeft, { selection: select(at(1), at(0)) }),
+    ],
+  },
+  {
+    name: "Selecting by chunk from inside a slot stays on the anchor's path",
+    expression: "(12)/(y)+3",
+    root: [frac("12", "y"), ...chars("+3")],
+    start: caret(2, inSlot(0, "numerator")),
+    steps: [
+      press(selectLeft, {
+        selection: select(
+          at(2, inSlot(0, "numerator")),
+          at(0, inSlot(0, "numerator")),
+        ),
+      }),
+    ],
+  },
+  {
+    name: "Selecting by chunk out of a slot takes in the bead, as Shift+Right does",
+    expression: "(12)/(y)+3",
+    root: [frac("12", "y"), ...chars("+3")],
+    start: caret(2, inSlot(0, "numerator")),
+    steps: [
+      press(selectRight, {
+        selection: select(at(2, inSlot(0, "numerator")), at(1)),
+      }),
+      press(selectRight, {
+        selection: select(at(2, inSlot(0, "numerator")), at(2)),
+      }),
+      press(selectLeft, {
+        selection: select(at(2, inSlot(0, "numerator")), at(1)),
+      }),
+      // Back across the bead that holds the anchor, as Shift+Left goes.
+      press(selectLeft, { selection: caret(2, inSlot(0, "numerator")) }),
+    ],
+  },
+]);
+
+export const chunkScenarios = editingGroup("Chunk keys", [
+  ...moving,
+  ...selecting,
+]);

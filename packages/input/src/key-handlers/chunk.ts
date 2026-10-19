@@ -1,6 +1,6 @@
 import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
-import { samePosition, strandAt } from "../position.js";
+import { samePath, samePosition, strandAt } from "../position.js";
 import { chunkBoundary } from "../run-readers.js";
 
 // The chunk keys (ADR 0017): the platform's keys for moving by word,
@@ -39,5 +39,38 @@ export const moveByChunk = defineKeyHandler({
   },
 });
 
+/**
+ * Select by chunk: extends the selection by one chunk, moving its head past
+ * it in the head's strand. The head goes one Shift+Left or Shift+Right at a
+ * time, so the selection follows the same rules as with the arrows (ADR
+ * 0005, ADR 0006). At a strand's edge, it does what Shift+Left or
+ * Shift+Right does.
+ */
+export const selectByChunk = defineKeyHandler({
+  keys: [
+    { key: `Shift+${left.key}`, mac: `Shift+${left.mac}` },
+    { key: `Shift+${right.key}`, mac: `Shift+${right.mac}` },
+  ],
+  handle: (press, tx) => {
+    const key = press.key === "ArrowLeft" ? "ArrowLeft" : "ArrowRight";
+    const { head } = tx.state.selection;
+    const boundary = chunkBoundary(
+      strandAt(tx.state.root, head.path),
+      head.gap,
+      key === "ArrowLeft" ? "backward" : "forward",
+      tx.runReaders,
+    );
+    if (boundary === undefined) {
+      tx.move(key, { shift: true });
+      return;
+    }
+    for (let steps = Math.abs(boundary - head.gap); steps > 0; steps--) {
+      tx.move(key, { shift: true });
+      const moved = tx.state.selection.head;
+      if (!samePath(moved.path, head.path) || moved.gap === boundary) return;
+    }
+  },
+});
+
 /** The chunk keys: moving, selecting and deleting by chunk. */
-export const chunkKeyHandlers = [moveByChunk];
+export const chunkKeyHandlers = [moveByChunk, selectByChunk];
