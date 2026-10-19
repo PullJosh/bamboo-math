@@ -88,6 +88,24 @@ describe("preference stores", () => {
     expect(store.get()).toBe("brief");
   });
 
+  test("onPreferenceChange hears each change the input makes, after its store is written", () => {
+    const store = memoryPreferenceStore<"verbose" | "brief" | "superbrief">();
+    const heard: unknown[] = [];
+    const input = mount({
+      preferenceOptions: { verbosity: { store } },
+      onPreferenceChange: (name, value) =>
+        heard.push([name, value, store.get()]),
+    });
+    input.act((tx) => {
+      tx.preferences.set("verbosity", "brief");
+      tx.preferences.set("upDownToEdges", true);
+    });
+    expect(heard).toEqual([
+      ["verbosity", "brief", "brief"],
+      ["upDownToEdges", true, "brief"],
+    ]);
+  });
+
   test("a change made to the store outside the input reaches it", () => {
     const store = memoryPreferenceStore<"verbose" | "brief" | "superbrief">();
     const input = mount({ preferenceOptions: { verbosity: { store } } });

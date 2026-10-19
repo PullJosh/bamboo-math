@@ -78,6 +78,15 @@ export interface CreateInputOptions {
    */
   preferenceOptions?: PreferenceOptions;
   /**
+   * Called for each user preference a key press or `act` changes, once its
+   * preference store is written. Not called for changes made to the stores
+   * from outside the input.
+   */
+  onPreferenceChange?: <K extends PreferenceName>(
+    name: K,
+    value: Preferences[K],
+  ) => void;
+  /**
    * Unstable, for the playground's screen reader lab only: may change or go
    * away without notice. What the hidden textarea holds for a state, and
    * what's selected in it, overriding the placeholder (ADR 0015). Called
@@ -278,6 +287,9 @@ export function createInput(
       const store =
         preferenceOptions[name]?.store ?? defaultPreferenceStore(name);
       (store.set as (value: unknown) => void)(changed[name]);
+    }
+    for (const name of Object.keys(changed) as PreferenceName[]) {
+      options.onPreferenceChange?.(name, changed[name]!);
     }
   };
 

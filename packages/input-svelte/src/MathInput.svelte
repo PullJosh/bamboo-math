@@ -2,7 +2,16 @@
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
-  import type { InputConfig, InputState, Strand } from "@math-libraries/input";
+  import type {
+    InputConfig,
+    InputState,
+    Platform,
+    PreferenceName,
+    PreferenceOptions,
+    Preferences,
+    PreferenceStore,
+    Strand,
+  } from "@math-libraries/input";
   import {
     createInput,
     type BeadRenderers,
@@ -22,6 +31,31 @@
     renderers: BeadRenderers;
     /** Called with the new state after every edit the user makes. */
     onchange?: (state: InputState) => void;
+    /**
+     * User preferences to control, for `bind:preferences`: the input uses
+     * the value given for each one listed, and writes the user's change back
+     * into the object. Preferences left out use their preference store (ADR
+     * 0018).
+     */
+    preferences?: Partial<Preferences>;
+    /**
+     * Called for each user preference the user changes in the input, whether
+     * or not it's bound.
+     */
+    onpreferencechange?: <K extends PreferenceName>(
+      name: K,
+      value: Preferences[K],
+    ) => void;
+    /**
+     * Each user preference's starting value, allowed values and preference
+     * store. A bound preference's store is ignored.
+     */
+    preferenceOptions?: PreferenceOptions;
+    /**
+     * The platform key presses come from, which decides what `Mod` means. By
+     * default, detected.
+     */
+    platform?: Platform;
     /** The core input, for `bind:input`. */
     input?: Input;
     /** The element the input is mounted in. */
@@ -33,6 +67,10 @@
     config,
     renderers,
     onchange,
+    preferences = $bindable(),
+    onpreferencechange,
+    preferenceOptions,
+    platform,
     input = $bindable(),
     element = "span",
     "aria-label": label,
@@ -40,6 +78,46 @@
   }: Props = $props();
 
   let mountedIn: HTMLElement | undefined = $state();
+
+  // A store for each bound preference, reading the latest value. The input's
+  // changes are written back into `preferences` instead.
+  const controlled = new Map<PreferenceName, PreferenceStore<unknown>>();
+  function storeFor(name: PreferenceName): PreferenceStore<unknown> {
+    let store = controlled.get(name);
+    if (!store) {
+      store = {
+        get: () => untrack(() => preferences?.[name]),
+        set() {},
+        // Nothing to tell: the input reads `get` at every key press.
+        subscribe: () => () => {},
+      };
+      controlled.set(name, store);
+    }
+    return store;
+  }
+  const listed = $derived(
+    Object.keys(preferences ?? {})
+      .sort()
+      .join(","),
+  );
+  const options = $derived.by(() => {
+    const merged: Record<string, object> = { ...preferenceOptions };
+    for (const name of listed.split(",").filter(Boolean)) {
+      const key = name as PreferenceName;
+      merged[key] = { ...preferenceOptions?.[key], store: storeFor(key) };
+    }
+    return merged as PreferenceOptions;
+  });
+
+  function preferenceChanged<K extends PreferenceName>(
+    name: K,
+    value: Preferences[K],
+  ): void {
+    if (preferences && Object.hasOwn(preferences, name)) {
+      preferences = { ...preferences, [name]: value };
+    }
+    onpreferencechange?.(name, value);
+  }
   let core: Input | undefined = $state.raw();
 
   // The root strand the input last reported, and what `value` read as just
@@ -63,6 +141,9 @@
         renderers,
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
+        ...(platform && { platform }),
+        preferenceOptions: options,
+        onPreferenceChange: preferenceChanged,
         onChange: (state) => {
           reported = state.root;
           value = state.root;
@@ -99,6 +180,18 @@
 
   $effect(() => {
     if (core) core.label = label ?? undefined;
+  });
+
+  $effect(() => {
+    if (core && core.preferenceOptions !== options) {
+      core.preferenceOptions = options;
+    }
+  });
+
+  $effect(() => {
+    if (core && platform && core.platform !== platform) {
+      core.platform = platform;
+    }
   });
 </script>
 

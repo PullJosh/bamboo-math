@@ -4,6 +4,7 @@ import {
   defineInputConfig,
   type InputConfig,
   type InputState,
+  type Preferences,
   type Strand,
 } from "@math-libraries/input";
 import {
@@ -376,7 +377,6 @@ describe("config and renderers", () => {
       beadTypes: [char],
       keyHandlers: defaultKeyHandlers,
       shorthands: [],
-      options: { backspaceAndDelete: "delete" },
     });
     current.current = next;
     flushSync();
@@ -405,5 +405,105 @@ describe("config and renderers", () => {
     flushSync();
 
     expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+});
+
+describe("preferences", () => {
+  afterEach(() => localStorage.clear());
+
+  /** The verbosity the input uses, read in a transaction. */
+  function verbosityOf(input: Input) {
+    let seen: string | undefined;
+    input.act((tx) => {
+      seen = tx.preferences.get("verbosity");
+    });
+    return seen;
+  }
+
+  test("a bound preference is controlled: the input uses it and writes the user's change back", () => {
+    const preferences = bound<Partial<Preferences>>({ verbosity: "brief" });
+    const input = bound<Input | undefined>(undefined);
+    const heard: [string, unknown][] = [];
+    render({
+      config,
+      renderers: defaultRenderers,
+      get preferences() {
+        return preferences.current;
+      },
+      set preferences(next) {
+        preferences.current = next;
+      },
+      onpreferencechange: (name: string, value: unknown) =>
+        heard.push([name, value]),
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    expect(verbosityOf(input.current!)).toBe("brief");
+
+    input.current!.act((tx) => tx.preferences.set("verbosity", "superbrief"));
+    flushSync();
+    expect(preferences.current).toEqual({ verbosity: "superbrief" });
+    expect(heard).toEqual([["verbosity", "superbrief"]]);
+    expect(verbosityOf(input.current!)).toBe("superbrief");
+    expect(localStorage.getItem("math-input:verbosity")).toBe(null);
+
+    preferences.current = { verbosity: "verbose" };
+    flushSync();
+    expect(verbosityOf(input.current!)).toBe("verbose");
+  });
+
+  test("a preference that isn't listed uses its store, and isn't added to the bound object", () => {
+    const preferences = bound<Partial<Preferences>>({ verbosity: "brief" });
+    const input = bound<Input | undefined>(undefined);
+    render({
+      config,
+      renderers: defaultRenderers,
+      get preferences() {
+        return preferences.current;
+      },
+      set preferences(next) {
+        preferences.current = next;
+      },
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    input.current!.act((tx) =>
+      tx.preferences.set("backspaceAndDelete", "delete"),
+    );
+    flushSync();
+    expect(localStorage.getItem("math-input:backspaceAndDelete")).toBe(
+      '"delete"',
+    );
+    expect(preferences.current).toEqual({ verbosity: "brief" });
+  });
+
+  test("preferenceOptions sets starting and allowed values, and platform what Mod means", async () => {
+    const input = bound<Input | undefined>(undefined);
+    const { before } = render({
+      config,
+      renderers: defaultRenderers,
+      value: chars("ab"),
+      preferenceOptions: { verbosity: { start: "superbrief" } },
+      platform: "mac",
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    expect(verbosityOf(input.current!)).toBe("superbrief");
+    before.focus();
+    await userEvent.keyboard("{Tab}{Meta>}a{/Meta}");
+    const { anchor, head } = input.current!.state.selection;
+    expect(anchor).not.toEqual(head);
   });
 });
