@@ -170,6 +170,10 @@ _Avoid_: Speaker, describer, speech rule
 A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents.
 _Avoid_: Run rule, heuristic, speech rule
 
+**Script level**:
+The level a slot is read at, such as superscript, named from the baseline ("Super Subscript"). A bead reader declares it on a slot; the input says the level words, including "Baseline" on coming back, because they depend on what's around the bead.
+_Avoid_: Script depth, nesting level
+
 **Review command**:
 A key handler that reads part of the input to the user without editing it, such as read all or where am I.
 _Avoid_: Speak command, read command

@@ -141,6 +141,33 @@ export {
   type PresentSlot,
 } from "./structure-edits.js";
 export {
+  checkReaders,
+  defineReader,
+  genericSpeech,
+  nestingDepth,
+  ordinal,
+  readAloud,
+  readSlot,
+  type BeadReader,
+  type BeadReaders,
+  type ReadAloudOptions,
+  type ReadingContext,
+  type RunReader,
+  type RunReading,
+  type ScriptLevel,
+  type SlotNames,
+  type Speech,
+  type SpeechSlotMarker,
+  type Verbosity,
+} from "./reading.js";
+export {
+  charReader,
+  defaultReaders,
+  fractionReader,
+  speakCharacter,
+  symbolNames,
+} from "./readers.js";
+export {
   col,
   colArray,
   grid,
@@ -159,6 +186,9 @@ export {
   type RowNode,
   type SlotArrayItem,
   type SlotContents,
+  type ArrayNamesOf,
+  type SlotAddressOf,
+  type SlotNamesOf,
   type SlotNode,
   type TemplateNode,
 } from "./layout.js";
