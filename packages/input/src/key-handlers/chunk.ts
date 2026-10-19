@@ -2,6 +2,7 @@ import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
 import { samePath, samePosition, strandAt } from "../position.js";
 import { chunkBoundary } from "../run-readers.js";
+import { backspace, forwardDelete } from "./delete.js";
 
 // The chunk keys (ADR 0017): the platform's keys for moving by word,
 // Ctrl+Left/Right, or Option+Left/Right on a Mac, move past one chunk, a bead
@@ -72,5 +73,41 @@ export const selectByChunk = defineKeyHandler({
   },
 });
 
+/**
+ * Delete chunk: Ctrl+Backspace/Delete, or Option on a Mac, deletes the chunk
+ * beside the caret, as one undo step. From the middle of a run, it deletes
+ * up to the run's edge. At a strand's edge, or with a range selected, it
+ * does what plain Backspace or Delete does.
+ */
+export const deleteChunk = defineKeyHandler({
+  keys: [
+    { key: "Ctrl+Backspace", mac: "Alt+Backspace" },
+    { key: "Ctrl+Delete", mac: "Alt+Delete" },
+  ],
+  handle: (press, tx) => {
+    const forward = press.key === "Delete";
+    const { anchor, head } = tx.state.selection;
+    const boundary = samePosition(anchor, head)
+      ? chunkBoundary(
+          strandAt(tx.state.root, head.path),
+          head.gap,
+          forward ? "forward" : "backward",
+          tx.runReaders,
+        )
+      : undefined;
+    if (boundary === undefined) {
+      (forward ? forwardDelete : backspace).handle(press, tx);
+      return;
+    }
+    tx.delete({
+      kind: "strand",
+      path: head.path,
+      start: Math.min(head.gap, boundary),
+      end: Math.max(head.gap, boundary),
+      direction: "ltr",
+    });
+  },
+});
+
 /** The chunk keys: moving, selecting and deleting by chunk. */
-export const chunkKeyHandlers = [moveByChunk, selectByChunk];
+export const chunkKeyHandlers = [moveByChunk, selectByChunk, deleteChunk];

@@ -250,7 +250,78 @@ const selecting = editingGroup("Selecting", [
   },
 ]);
 
+const deleteBack: StepPress = { key: "Backspace", chunk: true };
+const deleteForward: StepPress = { key: "Delete", chunk: true };
+const undo: StepPress = { key: "z", mod: true };
+
+// What deleting a chunk announces comes from the editing rules (#127).
+const deleting = editingGroup("Deleting", [
+  {
+    name: "Deleting a chunk takes a whole number, as one undo step",
+    expression: "120+x",
+    root: chars("120+x"),
+    start: caret(3),
+    steps: [
+      press(deleteBack, { root: chars("+x"), selection: caret(0) }),
+      press(undo, { root: chars("120+x"), selection: caret(3) }),
+      press(deleteForward, { root: chars("120x"), selection: caret(3) }),
+    ],
+  },
+  {
+    name: "Deleting a chunk just typed is its own undo step, apart from the typing",
+    expression: "",
+    root: [],
+    start: caret(0),
+    steps: [
+      press("1", { root: chars("1"), selection: caret(1) }),
+      press("2", { root: chars("12"), selection: caret(2) }),
+      press(deleteBack, { root: [], selection: caret(0) }),
+      press(undo, { root: chars("12"), selection: caret(2) }),
+      press(undo, { root: [], selection: caret(0) }),
+    ],
+  },
+  {
+    name: "Deleting a chunk takes a structure whole, without going into it",
+    expression: "x+(7)/(y)",
+    root: [...chars("x+"), frac("7", "y")],
+    start: caret(3),
+    steps: [
+      press(deleteBack, { root: chars("x+"), selection: caret(2) }),
+      press(undo, {
+        root: [...chars("x+"), frac("7", "y")],
+        selection: caret(3),
+      }),
+    ],
+  },
+  {
+    name: "Deleting a chunk from the middle of a run takes only the part up to its edge",
+    expression: "sinx",
+    root: chars("sinx"),
+    start: caret(2),
+    steps: [
+      press(deleteBack, { root: chars("nx"), selection: caret(0) }),
+      press(undo, { root: chars("sinx"), selection: caret(2) }),
+      press(deleteForward, { root: chars("six"), selection: caret(2) }),
+    ],
+  },
+  {
+    name: "At a strand's edge, deleting a chunk does what Backspace does",
+    expression: "(7)/(y)",
+    root: [frac("7", "y")],
+    start: caret(0, inSlot(0, "denominator")),
+    steps: [press(deleteBack, { selection: caret(1, inSlot(0, "numerator")) })],
+  },
+  {
+    name: "With a range selected, deleting a chunk deletes the range",
+    expression: "120+x",
+    root: chars("120+x"),
+    start: select(at(2), at(4)),
+    steps: [press(deleteForward, { root: chars("12x"), selection: caret(2) })],
+  },
+]);
+
 export const chunkScenarios = editingGroup("Chunk keys", [
   ...moving,
   ...selecting,
+  ...deleting,
 ]);
