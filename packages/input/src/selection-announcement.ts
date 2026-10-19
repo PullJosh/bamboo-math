@@ -1,5 +1,6 @@
 import type { AnnouncementInput, Words } from "./announcement.js";
 import {
+  sameAddress,
   samePath,
   samePosition,
   strandAt,
@@ -88,24 +89,27 @@ class Change {
   ) {}
 
   between(was: Range, now: Range): string | undefined {
-    if (was.kind === "strand" && now.kind === "strand") {
-      if (samePath(was.path, now.path)) return this.alongStrand(was, now);
-      // Out to a strand holding the bead the range was in: that bead is
-      // covered whole now.
-      if (holds(now, was)) return selected(this.around(now, was));
-      // Back into a bead the range covered whole.
-      if (holds(was, now)) {
-        return joined(unselected(this.around(was, now)), this.covering(now));
-      }
+    if (
+      was.kind === "strand" &&
+      now.kind === "strand" &&
+      samePath(was.path, now.path)
+    ) {
+      return this.alongStrand(was, now);
     }
-    if (was.kind === "slots" && now.kind === "slots") {
-      if (samePath(was.path, now.path) && was.bead === now.bead) {
-        return this.amongSlots(was, now);
-      }
+    if (
+      was.kind === "slots" &&
+      now.kind === "slots" &&
+      samePath(was.path, now.path) &&
+      was.bead === now.bead
+    ) {
+      return this.amongSlots(was, now);
     }
+    // Out to a strand holding the bead the range was in: that bead is
+    // covered whole now, so it's named rather than read.
     if (now.kind === "strand" && holds(now, was)) {
       return selected(this.around(now, was));
     }
+    // Back into a bead the range covered whole.
     if (was.kind === "strand" && holds(was, now)) {
       return joined(unselected(this.around(was, now)), this.covering(now));
     }
@@ -161,9 +165,7 @@ class Change {
    * columns that changed.
    */
   private amongSlots(was: SlotRange, now: SlotRange): string | undefined {
-    const cells = (range: SlotRange) =>
-      range.slots.every((slot) => "row" in slot) ? grid(range.slots) : null;
-    const [a, b] = [cells(was), cells(now)];
+    const [a, b] = [grid(was.slots), grid(now.slots)];
     if (a && b) {
       for (const axis of ["row", "col"] as const) {
         const other = axis === "row" ? "col" : "row";
@@ -179,10 +181,7 @@ class Change {
       return selected([this.cover(now)]);
     }
     const missing = (from: SlotAddress[], other: SlotAddress[]) =>
-      from.filter(
-        (slot) =>
-          !other.some((o) => JSON.stringify(o) === JSON.stringify(slot)),
-      );
+      from.filter((slot) => !other.some((o) => sameAddress(o, slot)));
     const lost = missing(was.slots, now.slots);
     const gained = missing(now.slots, was.slots);
     return joined(
@@ -256,8 +255,9 @@ function outside(a: StrandRange, b: StrandRange): [number, number][] {
   if (a.start < Math.min(a.end, b.start)) {
     runs.push([a.start, Math.min(a.end, b.start)]);
   }
-  if (Math.max(a.start, b.end) < a.end)
+  if (Math.max(a.start, b.end) < a.end) {
     runs.push([Math.max(a.start, b.end), a.end]);
+  }
   return runs;
 }
 

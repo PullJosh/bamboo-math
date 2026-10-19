@@ -1546,13 +1546,13 @@ const drafts: Draft[] = [
             name: `${name}, Left collapses to the start of the subscript, which is read first`,
             preferences,
             start: select(at(1, inSlot(1, "sup")), at(0, inSlot(1, "sub"))),
-            steps: [left(caret(0, inSlot(1, "sub")))],
+            steps: [left(caret(0, inSlot(1, "sub")), "unselected")],
           },
           {
             name: `${name}, Right collapses to the end of the superscript, which is read last`,
             preferences,
             start: select(at(0, inSlot(1, "sub")), at(0, inSlot(1, "sup"))),
-            steps: [right(caret(1, inSlot(1, "sup")))],
+            steps: [right(caret(1, inSlot(1, "sup")), "unselected")],
           },
         ])
         .map((d) => ({
@@ -3957,14 +3957,14 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [left(caret(0))],
+      steps: [left(caret(0), "unselected")],
     },
     {
       name: "Left and Right collapse to the range's edges whichever way it points",
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(2), at(1)),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), "unselected")],
     },
     {
       name: "Left and Right collapse to the edges of the range's strand",
@@ -3975,7 +3975,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(3)),
-      steps: [left(caret(1))],
+      steps: [left(caret(1), "unselected")],
     },
     {
       name: "Right collapses past a bead the anchor is nested in",
@@ -3986,7 +3986,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(0)),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), "unselected")],
     },
     {
       name: "Up and Down move from the head, then collapse",
@@ -4004,14 +4004,19 @@ const drafts: Draft[] = [
         at(0, inSlot(1, "numerator")),
         at(1, inSlot(1, "denominator")),
       ),
-      steps: [up(caret(1, inSlot(1, "numerator")))],
+      steps: [
+        up(caret(1, inSlot(1, "numerator")), {
+          verbose: "unselected, numerator",
+          superbrief: "unselected, num",
+        }),
+      ],
     },
     {
       name: "Down where no column takes the move collapses at the head",
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [down(caret(2))],
+      steps: [down(caret(2), "unselected, bottom")],
     },
     {
       name: "Home and End move from the head, then collapse",
@@ -4022,7 +4027,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(0)),
-      steps: [end(caret(3))],
+      steps: [end(caret(3), "unselected, end")],
     },
     {
       name: "Left collapses a slot range to the start of its first slot",
@@ -4042,7 +4047,7 @@ const drafts: Draft[] = [
         at(1, inCell(0, "cells", 2, 2, "entry")),
         at(0, inCell(0, "cells", 1, 1, "entry")),
       ),
-      steps: [left(caret(0, inCell(0, "cells", 1, 1, "entry")))],
+      steps: [left(caret(0, inCell(0, "cells", 1, 1, "entry")), "unselected")],
     },
     {
       name: "Right collapses a slot range to the end of its last slot",
@@ -4062,14 +4067,14 @@ const drafts: Draft[] = [
         at(1, inCell(0, "cells", 2, 2, "entry")),
         at(0, inCell(0, "cells", 1, 1, "entry")),
       ),
-      steps: [right(caret(1, inCell(0, "cells", 2, 2, "entry")))],
+      steps: [right(caret(1, inCell(0, "cells", 2, 2, "entry")), "unselected")],
     },
     {
       name: "Home moves from the head even when it's before the anchor",
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(3), at(1)),
-      steps: [home(caret(0))],
+      steps: [home(caret(0), "unselected, start")],
     },
   ]),
 
