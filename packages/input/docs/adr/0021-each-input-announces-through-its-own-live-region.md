@@ -1,6 +1,6 @@
 # Each input announces through its own live region
 
-- **Status:** Accepted (provisional until checked by ear in ChromeVox, NVDA and VoiceOver, and tested with blind users)
+- **Status:** Accepted (provisional until tested with blind users)
 - **Date:** 2026-10-19
 
 Announcements go through one assertive live region (ADR 0015). That region sits inside the input's element, beside the hidden textarea. The input creates it, empty, when it's mounted, and `destroy` removes it. Each input on a page has its own, so inputs never share or talk over a region, and the region goes wherever the input goes: into a dialog, a shadow root, or a React or Svelte component, with nothing extra to set up.
@@ -9,7 +9,7 @@ The region is emptied whenever focus enters or leaves the input. Otherwise Chrom
 
 The live region is the default announcer, and an input author can replace it. The `announce` option, `announce(message: string) => void`, takes each announcement's text instead, and the input then creates no region. The React and Svelte adapters pass it through. Only the latest message of a burst reaches it, since that rule stays inside the input. With it, an input author can send announcements to an announcer the rest of their app already uses, try `ariaNotify` once it reaches every screen reader, or collect them in tests.
 
-In the screen reader lab, ChromeVox read announcements cleanly from inside the input. At the end of `<main>` it added "main end" to every one.
+In the screen reader lab, ChromeVox and VoiceOver on macOS read announcements cleanly from inside the input, and ChromeVox spoke no leftover on focus, including after a message sent while focus was elsewhere. At the end of `<main>`, ChromeVox added "main end" to every announcement.
 
 ## Considered options
 
@@ -23,4 +23,5 @@ In the screen reader lab, ChromeVox read announcements cleanly from inside the i
 
 - An input author who gives `announce` takes on everything the input's own region does: emptying, repeats, and where the region sits.
 - Browser tests read the region inside the input (see the automated testing strategy, #79). Unit tests can pass `announce` instead.
-- Not yet checked: VoiceOver on iOS, TalkBack, and whether emptying on focus always beats ChromeVox's reading of the focused input.
+- Not yet checked by hand: NVDA, which the NVDA checks in CI will cover once the region is built (see the automated testing strategy, #79), along with VoiceOver on iOS and TalkBack.
+- In NVDA, switching to browse mode inside the input keeps focus there, so the last announcement can still be read until focus leaves.
