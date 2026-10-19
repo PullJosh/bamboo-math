@@ -303,7 +303,7 @@ export const radicalReader = defineReader(radical, {
   name: "root",
   slots: {
     index: { name: "index", short: "index" },
-    radicand: { name: "radicand", short: "rad" },
+    radicand: { name: "radicand", short: "radicand" },
   },
   speech: (bead, { verbosity }) => {
     const depth = nestingDepth(bead, "radical");

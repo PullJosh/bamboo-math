@@ -326,6 +326,8 @@ export function createInput(
       platform,
       preferences,
       allowedPreferences,
+      // Read with to make the default announcements (ADR 0016).
+      reading: { readers, runReaders },
     } as InputContext;
   };
 

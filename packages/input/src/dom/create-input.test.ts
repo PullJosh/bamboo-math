@@ -511,6 +511,31 @@ describe("bead readers", () => {
     expect(input.readers).toBe(readers);
     expect(input.runReaders).toBe(runReaders);
   });
+
+  test("key presses and act are read with the input's current readers", async () => {
+    // Moving across a char announces it, read by its bead reader.
+    const heard: string[] = [];
+    const listening = (label: string) =>
+      defineReader(char, {
+        name: "character",
+        slots: {},
+        speech: (bead) => {
+          heard.push(`${label} ${bead.properties.value}`);
+          return [bead.properties.value];
+        },
+      });
+    const { input } = mount({
+      value: [a, b],
+      readers: { ...defaultReaders, char: listening("first") },
+    });
+    input.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(heard).toEqual(["first b"]);
+
+    input.readers = { ...defaultReaders, char: listening("second") };
+    input.act((tx) => tx.move("ArrowLeft"));
+    expect(heard).toEqual(["first b", "second a"]);
+  });
 });
 
 /** The readers every input must be given (ADR 0016). */
