@@ -3,6 +3,7 @@ import {
   charReader,
   defaultKeyHandlers,
   defaultReaders,
+  defaultRunReaders,
   defineInputConfig,
   type BeadReaders,
   type InputConfig,
@@ -460,7 +461,7 @@ describe("config and renderers", () => {
     runs.current = undefined;
     flushSync();
     expect(input.current!.readers).toBe(next);
-    expect(input.current!.runReaders).toEqual([]);
+    expect(input.current!.runReaders).toBe(defaultRunReaders);
   });
 });
 

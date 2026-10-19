@@ -8,6 +8,7 @@ import {
   defaultBeadTypes,
   defaultKeyHandlers,
   defaultReaders,
+  defaultRunReaders,
   defaultShorthands,
   caretAt,
   defineBeadType,
@@ -531,7 +532,7 @@ describe("defaults", () => {
     });
     expect(input.renderers).toBe(defaultRenderers);
     expect(input.readers).toBe(defaultReaders);
-    expect(input.runReaders).toEqual([]);
+    expect(input.runReaders).toBe(defaultRunReaders);
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {

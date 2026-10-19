@@ -24,6 +24,7 @@ import {
 } from "../preferences.js";
 import { checkReaders, type BeadReaders, type RunReader } from "../reading.js";
 import { defaultReaders } from "../readers.js";
+import { defaultRunReaders } from "../run-readers.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -60,7 +61,7 @@ export interface CreateInputOptions {
   readers?: BeadReaders;
   /**
    * Run readers, in priority order, which read runs of beads, such as
-   * digits, as one (ADR 0016). None by default.
+   * digits, as one (ADR 0016). By default, `defaultRunReaders`.
    */
   runReaders?: readonly RunReader[];
   /**
@@ -209,7 +210,8 @@ export function createInput(
   let config = withDefaults(options.config ?? {});
   let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
   let readers: BeadReaders = options.readers ?? defaultReaders;
-  let runReaders: readonly RunReader[] = options.runReaders ?? [];
+  let runReaders: readonly RunReader[] =
+    options.runReaders ?? defaultRunReaders;
   checkConfig(config);
   checkRenderers(config, renderers);
   checkReaders(config, readers);

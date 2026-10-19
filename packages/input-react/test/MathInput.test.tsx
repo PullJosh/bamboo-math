@@ -3,6 +3,7 @@ import {
   charReader,
   defaultKeyHandlers,
   defaultReaders,
+  defaultRunReaders,
   defineInputConfig,
   type InputConfig,
   type InputState,
@@ -432,7 +433,7 @@ describe("config and renderers", () => {
     const readers = { char: charReader };
     rerender(<MathInput readers={readers} {...props} />);
     expect(ref.current!.readers).toBe(readers);
-    expect(ref.current!.runReaders).toEqual([]);
+    expect(ref.current!.runReaders).toBe(defaultRunReaders);
   });
 });
 
