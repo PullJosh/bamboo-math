@@ -7,12 +7,17 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defaultReaders,
+  defaultRunReaders,
   defaultShorthands,
   caretAt,
   defineBeadType,
   defineInputConfig,
   defineKeyHandler,
+  defineReader,
   fraction,
+  fractionReader,
+  type RunReader,
   matrix,
   optional,
   row,
@@ -22,6 +27,7 @@ import {
 import {
   createInput,
   defaultRenderers,
+  type CreateInputOptions,
   defineRenderer,
   h,
   slot,
@@ -54,6 +60,8 @@ function mount(options: Partial<Parameters<typeof createInput>[1]> = {}) {
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     ...options,
   });
   cleanups.push(() => {
@@ -260,6 +268,13 @@ describe("drawing", () => {
     const { element } = mount({
       config: { ...config, beadTypes: [char, fraction, noted] },
       renderers: { ...defaultRenderers, noted: notedRenderer },
+      readers: {
+        ...defaultReaders,
+        noted: defineReader(noted, {
+          name: "note",
+          slots: { body: { name: "body" }, note: { name: "note" } },
+        }),
+      },
       value: [bead(noted)],
     });
     expect(drawn(element)).toBe(
@@ -444,12 +459,97 @@ describe("act", () => {
   });
 });
 
+describe("bead readers", () => {
+  const boxed = defineBeadType({ name: "boxed", layout: layoutSlot("body") });
+  const boxedReader = defineReader(boxed, {
+    name: "box",
+    slots: { body: { name: "body" } },
+  });
+  const withBoxed = { ...config, beadTypes: [char, fraction, boxed] };
+  const boxedRenderers = {
+    ...defaultRenderers,
+    boxed: defineRenderer(boxed, () => h("span", slot("body"))),
+  };
+
+  test("a bead type with no bead reader throws, naming the bead type", () => {
+    expect(() =>
+      mount({ config: withBoxed, renderers: boxedRenderers }),
+    ).toThrow(`There's no bead reader for bead type "boxed".`);
+  });
+
+  test("a bead reader for each bead type mounts the input", () => {
+    const { input } = mount({
+      config: withBoxed,
+      renderers: boxedRenderers,
+      readers: { ...defaultReaders, boxed: boxedReader },
+    });
+    expect(input.readers.boxed).toBe(boxedReader);
+  });
+
+  test("setting a config with a bead type that has no bead reader throws", () => {
+    const { input } = mount({ renderers: boxedRenderers });
+    expect(() => {
+      input.config = withBoxed;
+    }).toThrow(`There's no bead reader for bead type "boxed".`);
+    expect(input.config).toBe(config);
+  });
+
+  test("setting readers that are missing one throws", () => {
+    const { input } = mount();
+    expect(() => {
+      input.readers = { char: defaultReaders.char };
+    }).toThrow(`There's no bead reader for bead type "fraction".`);
+    expect(input.readers).toBe(defaultReaders);
+  });
+
+  test("readers and run readers can be set", () => {
+    const { input } = mount();
+    const readers = { char: defaultReaders.char, fraction: fractionReader };
+    const runReaders: RunReader[] = [{ read: () => undefined }];
+    input.readers = readers;
+    input.runReaders = runReaders;
+    expect(input.readers).toBe(readers);
+    expect(input.runReaders).toBe(runReaders);
+  });
+
+  test("key presses and act are read with the input's current readers", async () => {
+    // Moving across a char announces it, read by its bead reader.
+    const heard: string[] = [];
+    const listening = (label: string) =>
+      defineReader(char, {
+        name: "character",
+        slots: {},
+        speech: (bead) => {
+          heard.push(`${label} ${bead.properties.value}`);
+          return [bead.properties.value];
+        },
+      });
+    const { input } = mount({
+      value: [a, b],
+      readers: { ...defaultReaders, char: listening("first") },
+    });
+    input.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(heard).toEqual(["first b"]);
+
+    input.readers = { ...defaultReaders, char: listening("second") };
+    input.act((tx) => tx.move("ArrowLeft"));
+    expect(heard).toEqual(["first b", "second a"]);
+  });
+});
+
+/** The readers every input must be given (ADR 0016). */
+const builtInReaders = {
+  readers: defaultReaders,
+  runReaders: defaultRunReaders,
+};
+
 describe("defaults", () => {
-  /** An element with an input mounted in it from just `options`. */
-  function mountWith(options?: Parameters<typeof createInput>[1]) {
+  /** An element with an input mounted in it from the readers and `options`. */
+  function mountWith(options: Partial<CreateInputOptions> = {}) {
     const element = document.createElement("span");
     document.body.append(element);
-    const input = createInput(element, options);
+    const input = createInput(element, { ...builtInReaders, ...options });
     cleanups.push(() => {
       input.destroy();
       element.remove();
@@ -457,7 +557,7 @@ describe("defaults", () => {
     return input;
   }
 
-  test("with no options, the input has the default config and renderers", () => {
+  test("with only readers, the input has the default config and renderers", () => {
     const input = mountWith();
     expect(input.config).toEqual({
       beadTypes: defaultBeadTypes,
@@ -465,6 +565,22 @@ describe("defaults", () => {
       shorthands: defaultShorthands,
     });
     expect(input.renderers).toBe(defaultRenderers);
+    expect(input.readers).toBe(defaultReaders);
+    expect(input.runReaders).toBe(defaultRunReaders);
+  });
+
+  test("readers and run readers have no defaults: leaving one out throws", () => {
+    const element = document.createElement("span");
+    document.body.append(element);
+    cleanups.push(() => element.remove());
+    expect(() =>
+      // @ts-expect-error: readers are required.
+      createInput(element, { runReaders: defaultRunReaders }),
+    ).toThrow(/`readers`/);
+    expect(() =>
+      // @ts-expect-error: run readers are required.
+      createInput(element, { readers: defaultReaders }),
+    ).toThrow(/`runReaders`/);
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {
@@ -488,7 +604,7 @@ describe("selector", () => {
     const second = document.createElement("span");
     second.className = "math";
     document.body.append(first, second);
-    const input = createInput(".math");
+    const input = createInput(".math", builtInReaders);
     cleanups.push(() => {
       input.destroy();
       first.remove();
@@ -500,7 +616,7 @@ describe("selector", () => {
   });
 
   test("a selector no element matches throws, naming the selector", () => {
-    expect(() => createInput("#nowhere")).toThrow(/"#nowhere"/);
+    expect(() => createInput("#nowhere", builtInReaders)).toThrow(/"#nowhere"/);
   });
 });
 

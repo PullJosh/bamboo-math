@@ -45,6 +45,12 @@ export interface SpeechSlotMarker<A extends SlotAddress = SlotAddress> {
   kind: "slot";
   address: A;
   level?: ScriptLevel;
+  /**
+   * The slot is a cell of a table, such as a matrix entry. MathSpeak never
+   * says "Baseline" at the end of a cell (rule 8.11): a script level left at
+   * its end is dropped, and what follows is read at the bead's level.
+   */
+  cell?: boolean;
 }
 
 /**
@@ -170,11 +176,12 @@ export function defineReader<T extends BeadType>(
 
 /**
  * Marks where a slot is read: by its name, or by its slot address for a slot
- * in a slot array. With `level`, the slot is read at that script level.
+ * in a slot array. With `level`, the slot is read at that script level. With
+ * `cell`, the slot is a table cell, with no "Baseline" at its end.
  */
 export function readSlot<const A extends SlotAddress | string>(
   address: A,
-  options: { level?: ScriptLevel } = {},
+  options: { level?: ScriptLevel; cell?: boolean } = {},
 ): SpeechSlotMarker<A extends string ? { slot: A } : Extract<A, SlotAddress>> {
   return {
     kind: "slot",
@@ -182,6 +189,7 @@ export function readSlot<const A extends SlotAddress | string>(
       ? { slot: address }
       : address) as never,
     ...(options.level && { level: options.level }),
+    ...(options.cell && { cell: true }),
   };
 }
 
@@ -293,6 +301,11 @@ export function readAloud(
       if (strand === null) continue;
       const inner = part.level ? [...level, part.level] : level;
       readStrand(strand, [...ancestors, bead], inner);
+      if (part.cell) {
+        // Back to the bead's level without saying it (rule 8.11).
+        spokenLevel = level;
+        owedLevel = undefined;
+      }
     }
   }
 
@@ -416,15 +429,21 @@ function joinWords(words: readonly string[]): string {
  * the bead itself: 1 when no bead of that type is directly in its slots, 2
  * when one is, and so on, by the deepest. Only beads of that type sit
  * between the levels; any other bead stops the count, as a fraction inside a
- * superscript doesn't nest a fraction around it.
+ * superscript doesn't nest a fraction around it. With `counts`, a bead of
+ * that type it rejects is skipped too, as a "one half" fraction doesn't
+ * count as nested.
  */
-export function nestingDepth(bead: Bead, type: string): number {
+export function nestingDepth(
+  bead: Bead,
+  type: string,
+  options: { counts?: (inner: Bead) => boolean } = {},
+): number {
   let deepest = 0;
   for (const contents of Object.values(bead.slots)) {
     for (const strand of strandsIn(contents)) {
       for (const inner of strand) {
-        if (inner.type === type) {
-          deepest = Math.max(deepest, nestingDepth(inner, type));
+        if (inner.type === type && (options.counts?.(inner) ?? true)) {
+          deepest = Math.max(deepest, nestingDepth(inner, type, options));
         }
       }
     }

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { defaultReaders, defaultRunReaders } from "../index.js";
 import {
   bead,
   char,
@@ -61,6 +62,8 @@ function mount(value: Strand = [], parent: HTMLElement = document.body) {
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     value,
   });
   cleanups.push(() => {

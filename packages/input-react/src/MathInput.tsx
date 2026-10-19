@@ -2,6 +2,7 @@
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
 import type {
+  BeadReaders,
   InputConfig,
   InputState,
   Platform,
@@ -9,6 +10,7 @@ import type {
   PreferenceOptions,
   Preferences,
   PreferenceStore,
+  RunReader,
   Strand,
 } from "@math-libraries/input";
 import {
@@ -42,6 +44,17 @@ export interface MathInputProps extends Omit<
   onChange?: (state: InputState) => void;
   config: InputConfig;
   renderers: BeadRenderers;
+  /**
+   * The bead readers, keyed by bead type name, which say how beads are read
+   * aloud (ADR 0016). Every bead type in the config needs one: spread in
+   * `defaultReaders` for the built-ins.
+   */
+  readers: BeadReaders;
+  /**
+   * Run readers, in priority order: `defaultRunReaders` for the built-ins,
+   * or `[]` for none.
+   */
+  runReaders: readonly RunReader[];
   /**
    * User preferences to control, like `value`: the input uses the value
    * given for each one listed, and a change the user makes goes only to
@@ -79,6 +92,8 @@ export function MathInput({
   onChange,
   config,
   renderers,
+  readers,
+  runReaders,
   preferences,
   onPreferenceChange,
   preferenceOptions,
@@ -138,6 +153,8 @@ export function MathInput({
     const mounted = createInput(mountedIn.current!, {
       config,
       renderers,
+      readers,
+      runReaders,
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
@@ -178,6 +195,16 @@ export function MathInput({
       core.current!.renderers = renderers;
     }
   }, [renderers]);
+
+  useLayoutEffect(() => {
+    if (core.current!.readers !== readers) core.current!.readers = readers;
+  }, [readers]);
+
+  useLayoutEffect(() => {
+    if (core.current!.runReaders !== runReaders) {
+      core.current!.runReaders = runReaders;
+    }
+  }, [runReaders]);
 
   useLayoutEffect(() => {
     core.current!.label = label;

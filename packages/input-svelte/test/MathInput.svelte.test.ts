@@ -1,10 +1,15 @@
 import {
   char,
+  charReader,
   defaultKeyHandlers,
+  defaultReaders,
+  defaultRunReaders,
   defineInputConfig,
+  type BeadReaders,
   type InputConfig,
   type InputState,
   type Preferences,
+  type RunReader,
   type Strand,
 } from "@math-libraries/input";
 import {
@@ -89,6 +94,8 @@ describe("bind:value", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -108,6 +115,8 @@ describe("bind:value", () => {
     const { before, element } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -130,6 +139,8 @@ describe("bind:value", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -150,6 +161,8 @@ describe("bind:value", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -168,6 +181,8 @@ describe("bind:value", () => {
     const { before, element } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("x"),
     });
 
@@ -182,6 +197,8 @@ describe("bind:value", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get value() {
         return value.current;
       },
@@ -200,6 +217,8 @@ test("bind:input gives the core input", () => {
   const { before, element } = render({
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     value: chars("ab"),
     get input() {
       return input.current;
@@ -222,6 +241,8 @@ test("act on the bound input takes actions as the user would, updating the bound
   const { element } = render({
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     get value() {
       return value.current;
     },
@@ -248,7 +269,12 @@ test("act on the bound input takes actions as the user would, updating the bound
 
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
-    const { element } = render({ config, renderers: defaultRenderers });
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    });
 
     expect(element.tagName).toBe("SPAN");
   });
@@ -257,6 +283,8 @@ describe("element", () => {
     const { element } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       element: "div",
     });
 
@@ -268,6 +296,8 @@ describe("element", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("ab"),
       get element() {
         return tag.current;
@@ -293,6 +323,8 @@ describe("attributes", () => {
     const { element } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       class: "answer",
       style: "color: red",
       id: "q1",
@@ -309,6 +341,8 @@ describe("attributes", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       "aria-label": "Answer",
     });
 
@@ -323,6 +357,8 @@ describe("attributes", () => {
     const { element } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get "aria-label"() {
         return label.current;
       },
@@ -342,6 +378,8 @@ test("onchange is called with the state after each edit the user makes", async (
   const { before } = render({
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     value: chars("x"),
     onchange: (state: InputState) => changes.push(state),
   });
@@ -362,6 +400,8 @@ describe("config and renderers", () => {
         return current.current;
       },
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("ab"),
       get input() {
         return input.current;
@@ -390,6 +430,8 @@ describe("config and renderers", () => {
     const current = bound<BeadRenderers>(defaultRenderers);
     const { element } = render({
       config,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get renderers() {
         return current.current;
       },
@@ -405,6 +447,38 @@ describe("config and renderers", () => {
     flushSync();
 
     expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+
+  test("readers and run readers go to the core input, and changing them updates it", () => {
+    const runReaders: RunReader[] = [{ read: () => undefined }];
+    const readers = bound<BeadReaders>(defaultReaders);
+    const runs = bound<readonly RunReader[]>(defaultRunReaders);
+    const input = bound<Input | undefined>(undefined);
+    render({
+      config,
+      renderers: defaultRenderers,
+      get readers() {
+        return readers.current;
+      },
+      get runReaders() {
+        return runs.current;
+      },
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    expect(input.current!.readers).toBe(defaultReaders);
+    expect(input.current!.runReaders).toBe(defaultRunReaders);
+
+    const next = { char: charReader };
+    readers.current = next;
+    runs.current = runReaders;
+    flushSync();
+    expect(input.current!.readers).toBe(next);
+    expect(input.current!.runReaders).toBe(runReaders);
   });
 });
 
@@ -427,6 +501,8 @@ describe("preferences", () => {
     render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get preferences() {
         return preferences.current;
       },
@@ -462,6 +538,8 @@ describe("preferences", () => {
     render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       get preferences() {
         return preferences.current;
       },
@@ -490,6 +568,8 @@ describe("preferences", () => {
     const { before } = render({
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
       value: chars("ab"),
       preferenceOptions: { verbosity: { start: "superbrief" } },
       platform: "mac",

@@ -352,6 +352,8 @@ const settings: {
     bead,
     caretAt,
     char,
+    defaultReaders,
+    defaultRunReaders,
     fraction,
     matrix,
     radical,
@@ -511,6 +513,8 @@ const settings: {
     ),
   ];
   createInput("#sample-range", {
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     label: "Contrast sample with a range",
     state: {
       root: rangeRoot,
@@ -522,6 +526,8 @@ const settings: {
     },
   });
   createInput("#sample-empty", {
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     label: "Contrast sample with empty slots",
     value: [
       bead(fraction, {}, { numerator: chars("1"), denominator: [] }),
@@ -606,6 +612,8 @@ const settings: {
   });
 
   const input = createInput("#lab-input", {
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     label: "Lab input",
     onChange: (after) => announceEdit(after),
     unstable_textareaContents: (state) => {

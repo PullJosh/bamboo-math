@@ -167,9 +167,7 @@ describe("negative", () => {
 
   test("a minus after a bead other than a char is minus", () => {
     const contents = [frac(chars("1"), chars("2")), ...chars("-1")];
-    expect(read(contents, [negativeReader])).toBe(
-      "StartFraction 1 Over 2 EndFraction minus 1",
-    );
+    expect(read(contents, [negativeReader])).toBe("one half minus 1");
   });
 });
 
@@ -183,16 +181,16 @@ describe("priority", () => {
   test("the first run reader in the list that matches takes the run", () => {
     const contents = [...chars("3"), frac(chars("5"), chars("8"))];
     expect(read(contents, [mixedNumberReader, numberReader])).toBe(
-      "3 and StartFraction 5 Over 8 EndFraction",
+      "3 and five eighths",
     );
     expect(read(contents, [numberReader, mixedNumberReader])).toBe(
-      "3 StartFraction 5 Over 8 EndFraction",
+      "3 five eighths",
     );
   });
 
   test("in the default list, a mixed number comes before a number", () => {
     expect(read([...chars("3"), frac(chars("5"), chars("8"))])).toBe(
-      "3 and StartFraction 5 Over 8 EndFraction",
+      "3 and five eighths",
     );
   });
 
@@ -229,11 +227,9 @@ describe("partial runs", () => {
 
   test("part of a mixed number reads only that part", () => {
     const mixed = [...chars("12"), frac(chars("5"), chars("8"))];
-    expect(read(mixed.slice(1))).toBe(
-      "2 and StartFraction 5 Over 8 EndFraction",
-    );
+    expect(read(mixed.slice(1))).toBe("2 and five eighths");
     expect(read(mixed.slice(0, 2))).toBe("12");
-    expect(read(mixed.slice(2))).toBe("StartFraction 5 Over 8 EndFraction");
+    expect(read(mixed.slice(2))).toBe("five eighths");
   });
 });
 
