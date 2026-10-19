@@ -146,6 +146,10 @@ _Avoid_: History entry, checkpoint
 What the input tells the user's screen reader to say, such as "fraction, denominator, blank" after the user types a slash. Every edit has a default announcement worked out from what it changed; a key handler can make its own announcement instead, with or without an edit.
 _Avoid_: Readout, notification, alert
 
+**Announcer**:
+What delivers the input's announcements to the user's screen reader. Each input has its own unless the input author gives one, such as an announcer the rest of their app already uses.
+_Avoid_: Announcement channel, notifier
+
 **Bead reader**:
 The definition of how the beads of one bead type are read aloud, given only the bead and where it sits: its spoken names, its slots' names, and the words around its slots. It reads one bead on its own; runs of beads are left to run readers.
 _Avoid_: Speaker, describer, speech rule
