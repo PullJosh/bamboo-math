@@ -199,9 +199,10 @@ function readPart(
   config: NavigationConfig,
   options: ReviewOptions,
 ): string {
-  return readAloud(strand.slice(start, end), config, {
+  const slice = strand.slice(start, end);
+  return readAloud(slice, config, {
     ...options,
-    runReaders: options.runReaders.map((r) => within(r, strand, start)),
+    runReaders: options.runReaders.map((r) => within(r, strand, slice, start)),
   });
 }
 

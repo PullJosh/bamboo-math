@@ -18,6 +18,7 @@ import {
 } from "./preferences.js";
 import { checkPosition, samePosition, type PathStep } from "./position.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
+import type { RunReader } from "./reading.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import {
@@ -85,6 +86,12 @@ export interface Transaction {
   readonly config: InputConfig;
   /** The user preferences: read them, and change them as an action. */
   readonly preferences: TransactionPreferences;
+  /**
+   * The input's run readers, in priority order, for finding chunks with
+   * `chunkBoundary`: what is read as one is moved as one (ADR 0017). Empty
+   * when the input reads nothing aloud, so that every chunk is one bead.
+   */
+  readonly runReaders: readonly RunReader[];
   /**
    * What the input reads aloud with, its bead readers and run readers, for
    * key handlers that read part of it, such as the review commands. Throws
@@ -310,6 +317,7 @@ export function runTransaction(
       return draft;
     },
     config,
+    runReaders: context.reading?.runReaders ?? [],
     get reading() {
       if (!context.reading) {
         throw new Error(

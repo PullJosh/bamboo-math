@@ -82,6 +82,12 @@ export {
   moveUp,
 } from "./key-handlers/move.js";
 export {
+  chunkKeyHandlers,
+  deleteChunk,
+  moveByChunk,
+  selectByChunk,
+} from "./key-handlers/chunk.js";
+export {
   backspace,
   deleteKeyHandlers,
   forwardDelete,
