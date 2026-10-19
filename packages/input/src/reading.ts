@@ -9,6 +9,7 @@ import {
 } from "./layout.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import { slotStrand, type SlotAddress } from "./position.js";
+import type { Verbosity } from "./preferences.js";
 import type { Bead, Strand } from "./strand.js";
 
 // Reading the contents aloud, MathSpeak-style, straight from the beads
@@ -17,8 +18,8 @@ import type { Bead, Strand } from "./strand.js";
 // its strand, says "blank" for an empty one, and says the script-level words
 // that depend on what's around a bead.
 
-/** How much a reading says, following MathSpeak's three levels. */
-export type Verbosity = "verbose" | "brief" | "superbrief";
+// How much a reading says is the verbosity user preference.
+export type { Verbosity };
 
 /**
  * The level a slot is read at, declared on its slot marker. The engine says

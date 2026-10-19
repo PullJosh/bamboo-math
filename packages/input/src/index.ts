@@ -180,7 +180,6 @@ export {
   type SlotNames,
   type Speech,
   type SpeechSlotMarker,
-  type Verbosity,
 } from "./reading.js";
 export {
   charReader,
