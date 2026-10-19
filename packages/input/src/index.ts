@@ -38,6 +38,7 @@ export {
   type PreferenceOptions,
   type Preferences,
   type PreferenceStore,
+  type Verbosity,
 } from "./preferences.js";
 export {
   act,
@@ -181,7 +182,6 @@ export {
   type SlotNames,
   type Speech,
   type SpeechSlotMarker,
-  type Verbosity,
 } from "./reading.js";
 export {
   charReader,

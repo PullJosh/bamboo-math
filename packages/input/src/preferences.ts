@@ -1,7 +1,8 @@
 // User preferences (ADR 0018): choices the user makes while using the input,
 // each kept in its own preference store outside the input.
 
-import type { Verbosity } from "./reading.js";
+/** How much the input says: MathSpeak's three verbosities. */
+export type Verbosity = "verbose" | "brief" | "superbrief";
 
 /** The user preferences and their values. */
 export interface Preferences {
