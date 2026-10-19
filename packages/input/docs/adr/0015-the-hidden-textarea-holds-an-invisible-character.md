@@ -35,5 +35,5 @@ VoiceOver on iOS offers no text selection on the rotor, so selecting by touch is
 
 ### Consequences
 
-- Not yet checked: whether the spare characters change anything on NVDA, JAWS, Narrator, VoiceOver on macOS or ChromeVox, and TalkBack is untested.
+- On desktop screen readers the spare characters change nothing: focusing, typing, arrows, Backspace, the screen reader's own read-character and read-line commands, and copy, cut and paste all behave as they did with one zero-width space. TalkBack is untested.
 - Tapping on the drawn math to place the caret wasn't tried.
