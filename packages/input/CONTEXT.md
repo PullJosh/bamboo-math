@@ -67,7 +67,7 @@ One bead, or a run of beads that a run reader reads as one, such as a fraction, 
 _Avoid_: Word, term, token, piece
 
 **Editing option**:
-A choice the input author makes about how editing behaves, such as whether Backspace moves or deletes. It applies to every bead type in the input. Some choices are user preferences instead.
+A choice the input author makes about how editing behaves, applying to every bead type in the input. There are none at the moment: arrow movement, Backspace and Delete, and Up and Down to the edges became user preferences, and the platform is a fact passed beside the config, not a choice.
 _Avoid_: Setting, config
 
 **User preference**:

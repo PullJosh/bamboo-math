@@ -4,11 +4,11 @@ import { persistentAtom } from "@nanostores/persistent";
 import type { Choices, SwitchedOption } from "./store.svelte.js";
 
 // What the Examples tab's islands share, whatever the framework: the chosen
-// example, the editing options and the input's contents. They're nanostores,
+// example, the user preferences it has controls for and the input's contents. They're nanostores,
 // so islands of any framework can read and set them, and they're kept in
 // localStorage, so they survive reloads and switching framework.
 
-/** The editing options the Examples tab has controls for. */
+/** The user preferences the Examples tab has controls for. */
 export type ExamplesEditingOptions = Record<SwitchedOption, boolean> & Choices;
 
 const defaultOptions: ExamplesEditingOptions = {
@@ -40,7 +40,7 @@ export const exampleIndex = persistentAtom<number>(
   json(0, (v) => (typeof v === "number" && examples[v] ? v : 0)),
 );
 
-/** The editing options the input uses. */
+/** The user preferences the input uses. */
 export const editingOptions = persistentAtom<ExamplesEditingOptions>(
   "caret-playground:editing-options",
   defaultOptions,

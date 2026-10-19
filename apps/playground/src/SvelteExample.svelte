@@ -10,7 +10,7 @@
   import "./renderers.css";
   import { renderers } from "./renderers.js";
 
-  const config = $derived(inputConfig($editingOptions));
+  const config = inputConfig();
   // Nanostores hand out values as readonly; the input never changes them.
   const value = $derived($contents as Strand);
 </script>
@@ -27,6 +27,12 @@
     {value}
     onchange={(state) => contents.set(state.root)}
     {config}
+    preferences={$editingOptions}
+    onpreferencechange={(name, value) => {
+      if (name in $editingOptions) {
+        editingOptions.set({ ...$editingOptions, [name]: value });
+      }
+    }}
     {renderers}
     element="div"
     class="example-input"

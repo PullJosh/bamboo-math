@@ -20,8 +20,8 @@ export default function ReactExample() {
 }
 
 function Example() {
-  const options = useStore(editingOptions);
-  const config = useMemo(() => inputConfig(options), [options]);
+  const preferences = useStore(editingOptions);
+  const config = useMemo(() => inputConfig(), []);
   // Nanostores hand out values as readonly; the input never changes them.
   const value = useStore(contents) as Strand;
 
@@ -30,6 +30,12 @@ function Example() {
       value={value}
       onChange={(state) => contents.set(state.root)}
       config={config}
+      preferences={preferences}
+      onPreferenceChange={(name, value) => {
+        if (name in preferences) {
+          editingOptions.set({ ...preferences, [name]: value });
+        }
+      }}
       renderers={renderers}
       element="div"
       className="example-input"

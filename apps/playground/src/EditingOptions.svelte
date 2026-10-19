@@ -1,21 +1,20 @@
 <script lang="ts">
-  import type { InputOptions } from "@math-libraries/input";
+  import type { Preferences } from "@math-libraries/input";
   import type {
     ChosenOption,
     Choices,
     SwitchedOption,
   } from "./store.svelte.js";
 
-  // The input author's editing options. With `onchange` and `onchoose`, a
-  // control for each one; without, just the ones that are set, since the
-  // rest are defaults.
+  // User preferences. With `onchange` and `onchoose`, a control for each
+  // one; without, just the ones that are set, since the rest are defaults.
 
   let {
     options,
     onchange,
     onchoose,
   }: {
-    options: InputOptions;
+    options: Partial<Preferences>;
     onchange?: (name: SwitchedOption, on: boolean) => void;
     onchoose?: <N extends ChosenOption>(name: N, value: Choices[N]) => void;
   } = $props();
@@ -39,7 +38,7 @@
 
 {#if shown.length > 0 || shownChoices.length > 0}
   <div class="options">
-    <span class="options-title">Editing options</span>
+    <span class="options-title">Preferences</span>
     {#each shown as name (name)}
       {@const value = options[name]}
       {#if onchange}

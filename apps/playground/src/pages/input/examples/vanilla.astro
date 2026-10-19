@@ -17,7 +17,7 @@ import Layout from "../../../layouts/Layout.astro";
 <script>
   import "@math-libraries/input/dom/base.css";
   import "@math-libraries/input/dom/renderers.css";
-  import type { Strand } from "@math-libraries/input";
+  import type { PreferenceOptions, Strand } from "@math-libraries/input";
   import { createInput, type Input } from "@math-libraries/input/dom";
   import { inputConfig } from "../../../config.js";
   import {
@@ -29,6 +29,21 @@ import Layout from "../../../layouts/Layout.astro";
   import { renderers } from "../../../renderers.js";
 
   const element = document.getElementById("vanilla-example")!;
+
+  // The preferences the controls set live in a nanostore, so each one gets a
+  // preference store reading and writing it.
+  const preferenceOptions = Object.fromEntries(
+    Object.keys(editingOptions.get()).map((name) => {
+      const key = name as keyof ReturnType<typeof editingOptions.get>;
+      const store = {
+        get: () => editingOptions.get()[key],
+        set: (value: unknown) =>
+          editingOptions.set({ ...editingOptions.get(), [key]: value }),
+        subscribe: (listener: () => void) => editingOptions.listen(listener),
+      };
+      return [name, { store }];
+    }),
+  ) as PreferenceOptions;
 
   /** Mounts the input and keeps it in step with the shared stores. */
   function mount(): () => void {
@@ -48,13 +63,9 @@ import Layout from "../../../layouts/Layout.astro";
         startOverAfter(error);
       }
     });
-    const stopOptions = editingOptions.listen((options) => {
-      input.config = inputConfig(options);
-    });
 
     return () => {
       stopContents();
-      stopOptions();
       input.destroy();
     };
   }
@@ -70,7 +81,8 @@ import Layout from "../../../layouts/Layout.astro";
 
   function create(): Input {
     return createInput(element, {
-      config: inputConfig(editingOptions.get()),
+      config: inputConfig(),
+      preferenceOptions,
       renderers,
       // Nanostores hand out values as readonly; the input never changes them.
       value: contents.get() as Strand,
