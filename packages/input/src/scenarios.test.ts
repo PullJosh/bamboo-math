@@ -17,6 +17,7 @@ import {
   editingScenarios,
   fixtureReading,
   type ExpectedAnnouncement,
+  type ExpectedEditAnnouncement,
   keyPressOn,
   scenarios,
   type EditingScenario,
@@ -77,6 +78,16 @@ function expectedAt(
   if (typeof expected === "string") return expected;
   const { verbose, brief = verbose, superbrief = brief } = expected;
   return { verbose, brief, superbrief }[verbosity];
+}
+
+/** What an editing step's expected announcement says on a platform. */
+function expectedOn(
+  expected: ExpectedEditAnnouncement,
+  platform: "mac" | "other",
+): ExpectedAnnouncement | null {
+  return expected !== null && typeof expected === "object" && "mac" in expected
+    ? expected[platform]
+    : expected;
 }
 
 function checkMovement(scenario: Scenario): void {
@@ -155,13 +166,14 @@ function checkEditingOn(
     const press = keyPressOn(step.press, platform);
     const label = `on ${platform}, step ${i + 1}, ${describePress(press)}`;
     if (step.announcement !== undefined) {
+      const expected = expectedOn(step.announcement, platform);
       for (const verbosity of verbosities) {
         const said = handleKeyPress(state, press, config, {
           ...context,
           preferences: { ...context.preferences, verbosity },
         })?.announcement;
         expect(said, `${label}, ${verbosity}`).toBe(
-          expectedAt(step.announcement, verbosity),
+          expected === null ? undefined : expectedAt(expected, verbosity),
         );
       }
     }

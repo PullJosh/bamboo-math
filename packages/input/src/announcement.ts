@@ -1,7 +1,8 @@
-import type { NavigationConfig } from "./config.js";
+import type { NavigationConfig, Platform } from "./config.js";
 import { findArray, type LayoutNode } from "./layout.js";
 import { beadType } from "./nav-tree.js";
 import {
+  sameAddress,
   samePosition,
   sharedDepth,
   strandAt,
@@ -17,7 +18,10 @@ import {
   type SlotNames,
   type Verbosity,
 } from "./reading.js";
+import { rangeOf } from "./range.js";
 import type { MoveKey } from "./selection.js";
+import type { SlotArrayRemoval } from "./slot-arrays.js";
+import { presentSlots } from "./structure-edits.js";
 import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -29,8 +33,18 @@ import type { Bead, Strand } from "./strand.js";
 export type TakenAction =
   | { action: "move"; key: MoveKey; shift: boolean }
   | { action: "select" }
-  | { action: "edit" }
-  | { action: "other" };
+  | {
+      action: "edit";
+      /** The `tx` method that took it, such as `"insert"`. */
+      name: string;
+      /** The slot removed, or the slot of the slot-array item removed. */
+      slotPath?: readonly PathStep[];
+      /** Which slot-array items were removed. */
+      removal?: SlotArrayRemoval;
+      /** The beads inserted. */
+      beads?: readonly Bead[];
+    }
+  | { action: "other"; name: string };
 
 /** Where a shorthand put its replacement: the beads it covers in a strand. */
 export interface ShorthandReplacement {
@@ -55,6 +69,10 @@ export interface AnnouncementInput {
   /** Run readers, in priority order. */
   runReaders: readonly RunReader[];
   verbosity: Verbosity;
+  /** The platform, since typed characters are only said off Windows. */
+  platform: Platform;
+  /** The key pressed, when the transaction is a key press's. */
+  key?: string;
 }
 
 /**
@@ -68,7 +86,9 @@ export function defaultAnnouncement(
   const words = new Words(input);
   const { before, after, actions, shorthand } = input;
   if (shorthand) return words.shorthand(shorthand);
-  // Edits and selections are announced by rules of their own.
+  const edit = words.edit();
+  if (edit !== undefined) return edit;
+  // Selections are announced by rules of their own.
   if (before.root !== after.root) return undefined;
   if (!collapsed(before) || !collapsed(after)) return undefined;
   const last = actions.at(-1);
@@ -78,6 +98,11 @@ export function defaultAnnouncement(
   }
   if (last?.action === "select") {
     const to = after.selection.head;
+    // Backspace and Delete in `move` mode move as Left and Right would.
+    if (input.key === "Backspace" || input.key === "Delete") {
+      const key = input.key === "Backspace" ? "ArrowLeft" : "ArrowRight";
+      return words.move(before.selection.head, to, key);
+    }
     if (samePosition(before.selection.head, to) || to.path.length === 0) {
       return undefined;
     }
@@ -187,8 +212,183 @@ class Words {
       sharedDepth(head.path, path) === path.length &&
       head.path[path.length]!.bead >= start &&
       head.path[path.length]!.bead < start + length;
-    if (inside) return this.jump(head);
+    if (inside) return this.built(head);
     return this.read(strandAt(this.root, path), start, start + length);
+  }
+
+  /**
+   * What an edit says, or `undefined` when it says nothing or isn't an edit:
+   * undo and redo, the clipboard, and changes to the contents.
+   */
+  edit(): string | undefined {
+    const { before, after, actions } = this.input;
+    const verbose = this.verbosity === "verbose";
+    const names = actions.flatMap((a) => ("name" in a ? [a.name] : []));
+    const travel = [...names]
+      .reverse()
+      .find((n) => n === "undo" || n === "redo");
+    if (travel) return this.travel(travel);
+    if (names.includes("setClipboard")) {
+      const word = names.includes("delete") ? "cut" : "copied";
+      return verbose ? `${word} ${this.selected()}` : word;
+    }
+    if (before.root === after.root) return undefined;
+    const { head } = after.selection;
+    if (names.includes("paste")) {
+      return ["pasted", ...this.whereCaret(head)].join(", ");
+    }
+    const removal = [...actions]
+      .reverse()
+      .find((a) => a.action === "edit" && a.slotPath !== undefined);
+    if (removal?.action === "edit") return this.deleted(this.removed(removal));
+    if (names.includes("unwrap")) {
+      const { name } = this.changedBead();
+      return verbose ? `${name} removed, contents kept` : `removed ${name}`;
+    }
+    if (
+      names.includes("addOptionalSlot") ||
+      names.includes("addSlotArrayItem")
+    ) {
+      return this.jump(head);
+    }
+    const inserted = [...actions]
+      .reverse()
+      .find((a) => a.action === "edit" && a.name === "insert");
+    const beads = inserted?.action === "edit" ? inserted.beads : undefined;
+    const typed = beads?.every((b: Bead) => b.type === "char");
+    if (names.includes("wrap") || (beads && !typed)) {
+      return head.path.length > 0 ? this.built(head) : undefined;
+    }
+    if (beads && typed && collapsed(after)) {
+      // Screen readers on Windows echo typed characters themselves.
+      if (this.input.platform !== "mac") return undefined;
+      const strand = strandAt(this.root, head.path);
+      return this.read(strand, head.gap - beads.length, head.gap);
+    }
+    if (names.includes("delete")) {
+      if (!collapsed(before)) return this.deleted(this.selected());
+      const change = diff(before.root, after.root, this.input.config);
+      return this.deleted(
+        this.named(change.from, change.start, change.fromEnd),
+      );
+    }
+    return undefined;
+  }
+
+  /** "x deleted" in verbose, "x" otherwise. */
+  private deleted(what: string): string {
+    return this.verbosity === "verbose" ? `${what} deleted` : what;
+  }
+
+  /**
+   * What undo or redo says: verbose names the edit it took back or brought
+   * back ("undo typing x 2"), brief and superbrief only "undo" or "redo".
+   */
+  private travel(which: "undo" | "redo"): string {
+    const { before, after } = this.input;
+    if (before.root === after.root) return `nothing to ${which}`;
+    if (this.verbosity !== "verbose") return which;
+    // The edit as it was first made: from the contents without it to the
+    // contents with it.
+    const [without, made] =
+      which === "undo" ? [after.root, before.root] : [before.root, after.root];
+    const change = diff(without, made, this.input.config);
+    const gone = change.fromEnd > change.start;
+    const added = change.toEnd > change.start;
+    if (!added) {
+      return `${which} deleting ${this.named(change.from, change.start, change.fromEnd)}`;
+    }
+    const addedBeads = change.to.slice(change.start, change.toEnd);
+    const what = addedBeads.every((b) => b.type === "char")
+      ? `typing ${this.read(change.to, change.start, change.toEnd)}`
+      : this.named(change.to, change.start, change.toEnd);
+    return [
+      `${which} ${what}`,
+      ...(gone ? [this.read(change.from, change.start, change.fromEnd)] : []),
+    ].join(", ");
+  }
+
+  /** What the selection before the transaction covered, read aloud. */
+  private selected(): string {
+    const { before, config } = this.input;
+    const range = rangeOf(before.root, before.selection, config);
+    if (range.kind === "strand") {
+      const strand = strandAt(before.root, range.path);
+      return this.read(strand, range.start, range.end);
+    }
+    return range.slots
+      .map((address) => {
+        const step = { bead: range.bead, ...address } as PathStep;
+        const strand = strandAt(before.root, [...range.path, step]);
+        return this.read(strand, 0, strand.length);
+      })
+      .join(", ");
+  }
+
+  /**
+   * Beads read aloud, except that a single bead with slots is only named
+   * ("fraction").
+   */
+  private named(strand: Strand, start: number, end: number): string {
+    const bead = strand[start];
+    if (end - start === 1 && bead && bead.type !== "char") {
+      return this.input.readers[bead.type]!.name;
+    }
+    return this.read(strand, start, end);
+  }
+
+  /** The reader of the bead the transaction changed, as it was before. */
+  private changedBead(): BeadReader {
+    const { before, after, config, readers } = this.input;
+    const change = diff(before.root, after.root, config);
+    return readers[change.from[change.start]!.type]!;
+  }
+
+  /**
+   * What an optional slot or slot-array item removed is called: the slot's
+   * name ("index", superbrief its short name), or the item's ("case", "row",
+   * "column").
+   */
+  private removed(action: Extract<TakenAction, { action: "edit" }>): string {
+    const slotPath = action.slotPath!;
+    const step = slotPath.at(-1)!;
+    const reader = this.beadAt(slotPath.slice(0, -1), step, true);
+    if (action.removal === "row") return "row";
+    if (action.removal === "col") return "column";
+    if (action.removal === "item" && "array" in step) {
+      return (reader.arrays as Record<string, { item: string }>)[step.array]!
+        .item;
+    }
+    const names = (reader.slots as Record<string, SlotNames>)[step.slot]!;
+    return this.verbosity === "superbrief"
+      ? (names.short ?? names.name)
+      : names.name;
+  }
+
+  /**
+   * Where a caret landed, as after a paste: "end", "end of numerator", or the
+   * slot it's in; nothing in the middle of the root strand.
+   */
+  private whereCaret(at: Position): string[] {
+    const strand = strandAt(this.root, at.path);
+    if (at.gap === 0) return [this.edge(at, "start")];
+    if (at.gap === strand.length) return [this.edge(at, "end")];
+    const step = at.path.at(-1);
+    if (!step) return [];
+    return this.slotLabel(at.path.slice(0, -1), step);
+  }
+
+  /**
+   * What building a structure says, with the caret in one of its slots:
+   * verbose names the bead and the slot ("fraction, denominator, blank"),
+   * brief and superbrief only the bead ("root, blank").
+   */
+  private built(at: Position): string {
+    if (this.verbosity === "verbose") return this.jump(at);
+    const step = at.path.at(-1)!;
+    const blank = strandAt(this.root, at.path).length === 0;
+    const { name } = this.beadAt(at.path.slice(0, -1), step);
+    return [name, ...(blank ? ["blank"] : [])].join(", ");
   }
 
   /** "start of numerator", or "start" at the input's edge. */
@@ -288,4 +488,53 @@ function slotCount(node: LayoutNode): number {
     default:
       return slotCount(node.template);
   }
+}
+
+/**
+ * Where two contents differ: the beads from `start` to `fromEnd` of a strand
+ * in the first became those from `start` to `toEnd` of the same strand in
+ * the second. It's the deepest strand holding the whole change.
+ */
+interface Change {
+  from: Strand;
+  to: Strand;
+  start: number;
+  fromEnd: number;
+  toEnd: number;
+}
+
+/**
+ * Where `from` and `to` differ. Beads an edit leaves alone keep their
+ * identity, so they're compared by it.
+ */
+function diff(from: Strand, to: Strand, config: NavigationConfig): Change {
+  let start = 0;
+  while (start < from.length && from[start] === to[start]) start++;
+  let fromEnd = from.length;
+  let toEnd = to.length;
+  while (
+    fromEnd > start &&
+    toEnd > start &&
+    from[fromEnd - 1] === to[toEnd - 1]
+  ) {
+    fromEnd--;
+    toEnd--;
+  }
+  const [a, b] = [from[start], to[start]];
+  if (fromEnd - start === 1 && toEnd - start === 1 && a!.type === b!.type) {
+    // The same bead with one slot changed: look in that slot.
+    const as = presentSlots(a!, config);
+    const bs = presentSlots(b!, config);
+    const same =
+      as.length === bs.length &&
+      as.every((slot, i) => sameAddress(slot.address, bs[i]!.address));
+    const changed = as.flatMap((slot, i) =>
+      slot.strand === bs[i]?.strand ? [] : [i],
+    );
+    if (same && changed.length === 1) {
+      const i = changed[0]!;
+      return diff(as[i]!.strand, bs[i]!.strand, config);
+    }
+  }
+  return { from, to, start, fromEnd, toEnd };
 }
