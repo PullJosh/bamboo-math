@@ -1,7 +1,7 @@
 // The user preferences the screen reader lab's input reads: the saved ones,
 // in the input's own localStorage stores (ADR 0018). The lab changes them
-// only to start a check and to clear them; testers change them through the
-// input's help screen and Alt/Option+Shift+V.
+// only to clear them; testers change them through the input's help screen
+// and Alt/Option+Shift+V, which is what the lab is for (#109).
 
 import {
   defaultPreferences,
@@ -28,11 +28,12 @@ export function savedPreferences(): Preferences {
 }
 
 /**
- * What starting a check written for `wanted` changes in `saved`: each
- * preference it names, and each other one back to its default, except the
- * verbosity, which the lab's expectations follow.
+ * What the tester sets in the help screen before starting a check written
+ * for `wanted`, given the `saved` preferences: each preference it names, and
+ * each other one back to its default, except the verbosity, which the lab's
+ * expectations follow. Empty when the saved preferences already suit it.
  */
-export function preferencesToStart(
+export function preferencesToSet(
   wanted: Partial<Preferences>,
   saved: Preferences,
 ): Partial<Preferences> {
@@ -46,21 +47,13 @@ export function preferencesToStart(
   return changes as Partial<Preferences>;
 }
 
-/** Saves preferences to the stores the input reads. */
-export function savePreferences(changes: Partial<Preferences>): void {
-  for (const name of Object.keys(changes) as PreferenceName[]) {
-    defaultPreferenceStore(name).set(changes[name]);
-  }
-}
-
-/** Removes every saved preference, so each is back to its default. */
+/**
+ * Puts every saved preference back to its default, through the stores the
+ * input reads, so the input and everything watching them hear about it.
+ */
 export function clearSavedPreferences(): void {
   for (const name of names) {
-    try {
-      localStorage.removeItem(`math-input:${name}`);
-    } catch {
-      // Nothing was saved where localStorage can't be used.
-    }
+    defaultPreferenceStore(name).set(defaultPreferences[name]);
   }
 }
 

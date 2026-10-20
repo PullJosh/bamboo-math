@@ -7,59 +7,66 @@ import {
   type ReviewOptions,
 } from "../review.js";
 import { preferenceValues } from "../preferences.js";
-import { reviewSection } from "../shortcuts.js";
-import type { Transaction } from "../transaction.js";
+import { preferencesSection, reviewSection } from "../shortcuts.js";
+import type { NavigationConfig } from "../config.js";
+import type { InputState } from "../state.js";
 
 // The review commands (#76): key handlers that change nothing and announce
 // part of the input. Alt+Shift+letter, which is Option+Shift+letter on a
 // Mac, matched by the physical key, since Option changes `key` (ADR 0009).
+// An input that reads nothing aloud has nothing to say, so they take no
+// action there.
 
-/** What a review reading reads with, from a transaction. */
-function reviewOptions(tx: Transaction): ReviewOptions {
-  return { ...tx.reading, verbosity: tx.preferences.get("verbosity") };
+/**
+ * A review command: Alt+Shift and `letter`, by its physical key, announces
+ * what `reading` gives, read with the transaction's readers at the user's
+ * verbosity. It takes no action when the input reads nothing aloud.
+ */
+function reviewCommand(
+  name: string,
+  letter: string,
+  reading: (
+    state: InputState,
+    config: NavigationConfig,
+    options: ReviewOptions,
+  ) => string,
+): KeyHandler {
+  return defineKeyHandler({
+    help: { name, section: reviewSection },
+    keys: `Alt+Shift+Key${letter}`,
+    handle: (_press, tx) => {
+      if (!tx.reading) return;
+      const verbosity = tx.preferences.get("verbosity");
+      tx.announce(reading(tx.state, tx.config, { ...tx.reading, verbosity }));
+    },
+  });
 }
 
 /** Alt+Shift+R (Option+Shift+R on a Mac) reads the whole expression. */
-export const readAllCommand = defineKeyHandler({
-  help: { name: "Read all", section: reviewSection },
-  keys: "Alt+Shift+KeyR",
-  handle: (_press, tx) =>
-    tx.announce(readAll(tx.state, tx.config, reviewOptions(tx))),
-});
+export const readAllCommand = reviewCommand("Read all", "R", readAll);
 
 /**
  * Alt+Shift+W (Option+Shift+W on a Mac) says where the caret is: the slots
  * it's in, then its neighbors.
  */
-export const whereAmICommand = defineKeyHandler({
-  help: { name: "Where am I", section: reviewSection },
-  keys: "Alt+Shift+KeyW",
-  handle: (_press, tx) =>
-    tx.announce(whereAmI(tx.state, tx.config, reviewOptions(tx))),
-});
+export const whereAmICommand = reviewCommand("Where am I", "W", whereAmI);
 
 /**
  * Alt+Shift+C (Option+Shift+C on a Mac) reads the slot the caret is in: its
  * name, then its contents. With a slot range, it reads the bead whose slots
  * are selected.
  */
-export const readSlotCommand = defineKeyHandler({
-  help: { name: "Read slot", section: reviewSection },
-  keys: "Alt+Shift+KeyC",
-  handle: (_press, tx) =>
-    tx.announce(readCurrentSlot(tx.state, tx.config, reviewOptions(tx))),
-});
+export const readSlotCommand = reviewCommand("Read slot", "C", readCurrentSlot);
 
 /**
  * Alt+Shift+E (Option+Shift+E on a Mac) reads what the selection covers, or
  * says "nothing selected".
  */
-export const readSelectionCommand = defineKeyHandler({
-  help: { name: "Read selection", section: reviewSection },
-  keys: "Alt+Shift+KeyE",
-  handle: (_press, tx) =>
-    tx.announce(readSelection(tx.state, tx.config, reviewOptions(tx))),
-});
+export const readSelectionCommand = reviewCommand(
+  "Read selection",
+  "E",
+  readSelection,
+);
 
 /**
  * Alt+Shift+V (Option+Shift+V on a Mac) changes the verbosity user
@@ -69,7 +76,7 @@ export const readSelectionCommand = defineKeyHandler({
  * key handler.
  */
 export const cycleVerbosity = defineKeyHandler({
-  help: { name: "Cycle verbosity", section: "Preferences" },
+  help: { name: "Cycle verbosity", section: preferencesSection },
   keys: "Alt+Shift+KeyV",
   handle: (_press, tx) => {
     const allowed = tx.preferences.allowed("verbosity");
@@ -89,7 +96,7 @@ export const cycleVerbosity = defineKeyHandler({
  * (ADR 0022). To leave help out, filter this key handler out: the input then
  * drops its hint naming the help key, and the keys reach the page.
  */
-export const showHelpCommand = defineKeyHandler({
+export const showHelpKeyHandler = defineKeyHandler({
   help: { name: "Help", section: reviewSection },
   keys: ["Alt+Shift+KeyH", "Ctrl+/"],
   handle: (_press, tx) => tx.showHelp(),
@@ -102,5 +109,5 @@ export const reviewKeyHandlers: readonly KeyHandler[] = [
   readSlotCommand,
   readSelectionCommand,
   cycleVerbosity,
-  showHelpCommand,
+  showHelpKeyHandler,
 ];

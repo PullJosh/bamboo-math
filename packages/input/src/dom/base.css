@@ -36,6 +36,8 @@
     currentColor 40%,
     transparent
   );
+  /* What the help screen dims the page behind it with. */
+  --math-input-help-backdrop: rgb(0 0 0 / 0.4);
   position: relative;
   display: inline-block;
   padding: 0.125em 0.25em;
@@ -153,7 +155,7 @@ div[data-math-input] {
 }
 
 [data-math-input] .math-input-help::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: var(--math-input-help-backdrop);
 }
 
 [data-math-input] .math-input-help-title {
@@ -240,6 +242,7 @@ div[data-math-input] {
       transparent
     );
     --math-input-placeholder-color: currentColor;
+    --math-input-help-backdrop: rgb(0 0 0 / 0.7);
   }
 }
 
@@ -254,6 +257,8 @@ div[data-math-input] {
     --math-input-blurred-range-color: GrayText;
     --math-input-blurred-range-text-color: Canvas;
     --math-input-placeholder-color: CanvasText;
+    /* The page behind the help screen is hidden, not dimmed. */
+    --math-input-help-backdrop: Canvas;
   }
 
   /* A thicker focus outline, set off from the input, to stand out more. */

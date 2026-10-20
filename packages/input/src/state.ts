@@ -13,10 +13,12 @@ export interface Snapshot {
  * the undo step is a run of typing that hasn't ended, `typed` holds the
  * contents and selection the typing left, so that typing on from exactly
  * there merges into it. Any other handled key press ends the run, removing
- * `typed`.
+ * `typed`. `pasted` marks a step whose edit was a paste, so that undo and
+ * redo can say so.
  */
 export interface UndoStep extends Snapshot {
   typed?: Snapshot;
+  pasted?: true;
 }
 
 /**

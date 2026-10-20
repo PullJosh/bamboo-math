@@ -78,7 +78,9 @@ export {
   listShortcuts,
   listShorthands,
   movingSection,
+  preferencesSection,
   reviewSection,
+  structuresSection,
   type ListedShorthand,
   type Shortcut,
   type ShortcutKeys,
@@ -120,7 +122,7 @@ export {
   readSelectionCommand,
   readSlotCommand,
   reviewKeyHandlers,
-  showHelpCommand,
+  showHelpKeyHandler,
   whereAmICommand,
 } from "./key-handlers/review.js";
 export {

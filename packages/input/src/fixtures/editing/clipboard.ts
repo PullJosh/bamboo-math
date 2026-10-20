@@ -14,6 +14,9 @@ const paste = (text: string) => ({
   clipboard: { "text/plain": text },
 });
 
+const undo = { key: "z", mod: true };
+const redo = { key: "Z", mod: true, shift: true };
+
 const num = inSlot(0, "numerator");
 
 export const clipboardScenarios = editingGroup("Clipboard", [
@@ -85,6 +88,29 @@ export const clipboardScenarios = editingGroup("Clipboard", [
           verbose: "pasted, end of numerator",
           superbrief: "pasted, end of num",
         },
+      }),
+    ],
+  },
+  {
+    name: "Undo and redo of a paste say paste in verbose, and only the action otherwise",
+    expression: "x+",
+    root: chars("x+"),
+    start: caret(2),
+    steps: [
+      press(paste("y"), {
+        root: chars("x+y"),
+        selection: caret(3),
+        announcement: "pasted, end",
+      }),
+      press(undo, {
+        root: chars("x+"),
+        selection: caret(2),
+        announcement: { verbose: "undo paste", brief: "undo" },
+      }),
+      press(redo, {
+        root: chars("x+y"),
+        selection: caret(3),
+        announcement: { verbose: "redo paste", brief: "redo" },
       }),
     ],
   },

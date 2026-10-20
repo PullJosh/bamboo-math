@@ -1,4 +1,3 @@
-import { slotCount, within } from "./announcement.js";
 import type { InputReading, NavigationConfig } from "./config.js";
 import { findArray } from "./layout.js";
 import { beadType } from "./nav-tree.js";
@@ -9,8 +8,9 @@ import {
   type SlotAddress,
 } from "./position.js";
 import type { Verbosity } from "./preferences.js";
-import { readAloud, type BeadReader, type SlotNames } from "./reading.js";
+import { readAloud } from "./reading.js";
 import { rangeOf } from "./range.js";
+import { readPart, slotCount, slotLabel } from "./spoken-parts.js";
 import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -33,8 +33,9 @@ export function readAll(
 
 /**
  * Where the head of the selection is, as the where am I command says it:
- * the slots it's in from the outside in, then its neighbors. For 1/(2^x|),
- * verbose "fraction, denominator; script, superscript; after x", brief
+ * the slots it's in from the outside in, then its neighbors. Verbose names
+ * the outermost bead too (#76). For 1/(2^x|), verbose "fraction,
+ * denominator; superscript; after x", brief
  * "denominator; superscript; after x", superbrief "den; sup; after x". At
  * the start of a slot, "start of superscript"; in an empty one,
  * "superscript, blank"; in the root strand, "between 2 and x", "start",
@@ -57,7 +58,8 @@ export function whereAmI(
       if (strand.length === 0) label = [...label, "blank"];
       else if (head.gap === 0) label = [`start of ${label.join(", ")}`];
     }
-    const named = options.verbosity === "verbose" ? [reader.name] : [];
+    const named =
+      options.verbosity === "verbose" && i === 0 ? [reader.name] : [];
     parts.push([...named, ...label].join(", "));
   }
   const { gap } = head;
@@ -185,49 +187,4 @@ function readSlotOf(
   const label = slotLabel(bead, address, reader, config, options.verbosity);
   const strand = slotStrand(bead, address) as Strand;
   return [...label, readAloud(strand, config, options)].join(", ");
-}
-
-/**
- * The beads from `start` to `end` of a strand read aloud. Run readers see
- * the whole strand, so a minus is "negative" or "minus" by what comes before
- * it, but only take runs that end within the beads read.
- */
-function readPart(
-  strand: Strand,
-  start: number,
-  end: number,
-  config: NavigationConfig,
-  options: ReviewOptions,
-): string {
-  const slice = strand.slice(start, end);
-  return readAloud(slice, config, {
-    ...options,
-    runReaders: options.runReaders.map((r) => within(r, strand, slice, start)),
-  });
-}
-
-/**
- * The parts of a slot's name, as announcements say them: its name
- * ("numerator", superbrief "num"); in a slot array its item ("case 2"), or
- * its row and column in a grid, then its name if the item has several slots.
- */
-function slotLabel(
-  bead: Bead,
-  address: SlotAddress,
-  reader: BeadReader,
-  config: NavigationConfig,
-  verbosity: Verbosity,
-): string[] {
-  const names = (reader.slots as Record<string, SlotNames>)[address.slot]!;
-  const name =
-    verbosity === "superbrief" ? (names.short ?? names.name) : names.name;
-  if (!("array" in address)) return [name];
-  const layout = beadType(bead, config).layout;
-  const several = slotCount(findArray(layout, address.array)!.template) > 1;
-  const items = reader.arrays as Record<string, { item: string }>;
-  const item =
-    "item" in address
-      ? [`${items[address.array]!.item} ${address.item + 1}`]
-      : [`row ${address.row + 1}`, `column ${address.col + 1}`];
-  return several ? [...item, name] : item;
 }

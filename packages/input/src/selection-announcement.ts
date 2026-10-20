@@ -13,7 +13,7 @@ import {
   type SlotRange,
   type StrandRange,
 } from "./range.js";
-import type { SlotNames } from "./reading.js";
+import { slotName } from "./reading.js";
 import type { MoveKey } from "./selection.js";
 import type { InputState } from "./state.js";
 
@@ -218,12 +218,7 @@ class Change {
     const arrays = new Map<string, SlotAddress[]>();
     for (const slot of slots) {
       if (!("array" in slot)) {
-        const { name, short } = (reader.slots as Record<string, SlotNames>)[
-          slot.slot
-        ]!;
-        names.push(
-          this.input.verbosity === "superbrief" ? (short ?? name) : name,
-        );
+        names.push(slotName(reader, slot.slot, this.input.verbosity));
         continue;
       }
       arrays.set(slot.array, [...(arrays.get(slot.array) ?? []), slot]);

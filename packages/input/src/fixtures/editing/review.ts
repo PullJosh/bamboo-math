@@ -17,6 +17,7 @@ const readAll = review("R");
 const whereAmI = review("W");
 const readSlot = review("C");
 const readSelection = review("E");
+const cycleVerbosity = review("V");
 
 /** y = x/2, with the fraction at index 2. */
 const yEquals = [
@@ -91,7 +92,7 @@ export const reviewScenarios = editingGroup("Review commands", [
         press(whereAmI, {
           selection: caret(1, ...inSup),
           announcement: {
-            verbose: "fraction, denominator; script, superscript; after x",
+            verbose: "fraction, denominator; superscript; after x",
             brief: "denominator; superscript; after x",
             superbrief: "den; sup; after x",
           },
@@ -137,7 +138,7 @@ export const reviewScenarios = editingGroup("Review commands", [
         press(whereAmI, {
           selection: caret(0, ...inSup),
           announcement: {
-            verbose: "fraction, denominator; script, start of superscript",
+            verbose: "fraction, denominator; start of superscript",
             brief: "denominator; start of superscript",
             superbrief: "den; start of sup",
           },
@@ -162,7 +163,7 @@ export const reviewScenarios = editingGroup("Review commands", [
         press(whereAmI, {
           selection: caret(0, ...inSup),
           announcement: {
-            verbose: "fraction, denominator; script, superscript, blank",
+            verbose: "fraction, denominator; superscript, blank",
             brief: "denominator; superscript, blank",
             superbrief: "den; sup, blank",
           },
@@ -373,6 +374,24 @@ export const reviewScenarios = editingGroup("Review commands", [
           announcement: {
             verbose: "2 by 1 block, row 1, a; row 2, c",
             superbrief: "row 1, a; row 2, c",
+          },
+        }),
+      ],
+    },
+  ]),
+  ...editingGroup("Cycle verbosity", [
+    {
+      name: "goes to the next verbosity, round again, and says the new one",
+      expression: "x",
+      root: chars("x"),
+      start: caret(1),
+      steps: [
+        press(cycleVerbosity, {
+          selection: caret(1),
+          announcement: {
+            verbose: "brief",
+            brief: "superbrief",
+            superbrief: "verbose",
           },
         }),
       ],

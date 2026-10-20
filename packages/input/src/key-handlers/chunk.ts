@@ -31,7 +31,7 @@ export const moveByChunk = defineKeyHandler({
           strandAt(tx.state.root, head.path),
           head.gap,
           key === "ArrowLeft" ? "backward" : "forward",
-          tx.runReaders,
+          tx.reading?.runReaders ?? [],
         )
       : undefined;
     if (boundary === undefined) {
@@ -62,7 +62,7 @@ export const selectByChunk = defineKeyHandler({
       strandAt(tx.state.root, head.path),
       head.gap,
       key === "ArrowLeft" ? "backward" : "forward",
-      tx.runReaders,
+      tx.reading?.runReaders ?? [],
     );
     if (boundary === undefined) {
       tx.move(key, { shift: true });
@@ -96,7 +96,7 @@ export const deleteChunk = defineKeyHandler({
           strandAt(tx.state.root, head.path),
           head.gap,
           forward ? "forward" : "backward",
-          tx.runReaders,
+          tx.reading?.runReaders ?? [],
         )
       : undefined;
     if (boundary === undefined) {

@@ -13,7 +13,7 @@ import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
-import { checkPosition } from "../position.js";
+import { checkPosition, samePosition } from "../position.js";
 import {
   effectivePreference,
   preferenceValues,
@@ -28,7 +28,7 @@ import {
   type BeadReaders,
   type RunReader,
 } from "../reading.js";
-import { ariaKeyShortcuts, keysSpoken, listShortcuts } from "../shortcuts.js";
+import { ariaKeyShortcuts, keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -43,7 +43,7 @@ import {
 import { createAnnouncer } from "./announcer.js";
 import type { BeadRenderers } from "./renderer.js";
 import { defaultShowHelp } from "./help.js";
-import { defaultPreferenceStore } from "./preference-stores.js";
+import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 
 /** What `createInput` takes. */
@@ -81,8 +81,10 @@ export interface CreateInputOptions {
   state?: InputState;
   /**
    * Called with the new state after every edit made by a key press or
-   * `act`, including edits that only move the selection. Never called when
-   * the state or value is replaced from code.
+   * `act`, including edits that only move the selection. Not called when a
+   * press changes neither the contents nor the selection, as opening help
+   * or a review command does, nor when the state or value is replaced from
+   * code.
    */
   onChange?: (state: InputState) => void;
   /** The input's accessible label. */
@@ -124,7 +126,7 @@ export interface CreateInputOptions {
    * does (ADR 0022). By default, `defaultShowHelp`: a modal dialog listing
    * the shortcuts, with controls for the user preferences. Make one with
    * other words or sections with `defineShowHelp`. To leave help out,
-   * filter out its key handler, `showHelpCommand`.
+   * filter out its key handler, `showHelpKeyHandler`.
    */
   showHelp?: (input: Input) => void;
   /**
@@ -333,7 +335,7 @@ export function createInput(
     for (const name of preferenceNames) {
       const option = preferenceOptions[name] ?? {};
       const choices = resolvePreference(name, option);
-      const store = option.store ?? defaultPreferenceStore(name);
+      const store = storeFor(name, option);
       preferences[name] = effectivePreference(store.get(), choices);
       allowedPreferences[name] = choices.allowed;
     }
@@ -349,8 +351,7 @@ export function createInput(
   /** Writes the preferences a transaction changed to their stores. */
   const writePreferences = (changed: Partial<Preferences>) => {
     for (const name of Object.keys(changed) as PreferenceName[]) {
-      const store =
-        preferenceOptions[name]?.store ?? defaultPreferenceStore(name);
+      const store = storeFor(name, preferenceOptions[name]);
       (store.set as (value: unknown) => void)(changed[name]);
     }
     for (const name of Object.keys(changed) as PreferenceName[]) {
@@ -362,10 +363,16 @@ export function createInput(
   const applyEdit = (handled: TransactionResult) => {
     if (handled.preferences) writePreferences(handled.preferences);
     if (handled.announcement) announcer.say(handled.announcement);
+    const before = state;
     state = handled.state;
     draw(false);
     reported = state.root;
-    onChange?.(state);
+    const { anchor, head } = state.selection;
+    const changed =
+      state.root !== before.root ||
+      !samePosition(anchor, before.selection.anchor) ||
+      !samePosition(head, before.selection.head);
+    if (changed) onChange?.(state);
     if (handled.showHelp) showHelp(input);
   };
 
@@ -383,6 +390,7 @@ export function createInput(
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    keyAt = performance.now();
     if (event.isComposing) return;
     apply(event, {
       key: event.key,
@@ -433,6 +441,13 @@ export function createInput(
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
   // That move comes just after focus, so it's never taken as the user's.
   let focusedAt = 0;
+  // A key press the input doesn't take, such as Cmd+Left, can move the
+  // textarea's caret too. Moves just after a key press are the keyboard's,
+  // never taken as a swipe, so they're only put back.
+  let keyAt = -Infinity;
+  const onKeyUp = () => {
+    keyAt = performance.now();
+  };
   // Safari on iOS fires no `selectionchange` when VoiceOver moves the
   // textarea's caret, so while it has focus its selection is also polled
   // (ADR 0015).
@@ -456,7 +471,8 @@ export function createInput(
   };
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
-    const settled = performance.now() - focusedAt > 200;
+    const now = performance.now();
+    const settled = now - focusedAt > 200 && now - keyAt > 200;
     const { selectionStart: start, selectionEnd: end } = textarea;
     const moved =
       settled &&
@@ -494,6 +510,7 @@ export function createInput(
   selectPlaceholder();
   placeTextarea();
   textarea.addEventListener("keydown", onKeyDown);
+  textarea.addEventListener("keyup", onKeyUp);
   for (const type of clipboardEvents) {
     textarea.addEventListener(type, onClipboard);
   }
@@ -604,6 +621,7 @@ export function createInput(
     },
     destroy() {
       textarea.removeEventListener("keydown", onKeyDown);
+      textarea.removeEventListener("keyup", onKeyUp);
       for (const type of clipboardEvents) {
         textarea.removeEventListener(type, onClipboard);
       }
@@ -633,9 +651,10 @@ export function createInput(
 const defaultHelpHint = (keys: string) => `${keys} for math commands`;
 
 /**
- * The first keys, spoken for the platform, of a key handler with `help`
- * that opens help, found by pressing each of its keys in the config, or
- * `undefined` if none does.
+ * The first keys, spoken for the platform, of a key handler that opens
+ * help, with `help` or without, found by pressing each key handler's keys
+ * in the config, or `undefined` if none does. Every key handler runs, on an
+ * empty input, whenever the config or platform changes.
  */
 function helpKeys(
   config: InputConfig,
@@ -643,8 +662,9 @@ function helpKeys(
   reading: InputContext["reading"],
 ): string | undefined {
   const state = stateHolding([]);
-  for (const { keys } of listShortcuts(config.keyHandlers, platform)) {
-    for (const each of keys) {
+  for (const handler of config.keyHandlers) {
+    for (const entry of handler.keys ?? []) {
+      const each = shortcutKeys(entry, platform);
       const physical = /^[A-Z]$/.test(each.key)
         ? `Key${each.key}`
         : /^[0-9]$/.test(each.key)

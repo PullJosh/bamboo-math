@@ -7,8 +7,9 @@ import {
   defaultRunReaders,
   defaultShorthands,
   defineInputConfig,
+  defineKeyHandler,
   memoryPreferenceStore,
-  showHelpCommand,
+  showHelpKeyHandler,
   type Verbosity,
 } from "../index.js";
 import {
@@ -157,6 +158,7 @@ describe("opening and closing the default help screen", () => {
     press(textarea, optionShiftH);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(announce).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
     expect(input.state.root).toBe(before);
   });
 
@@ -382,7 +384,7 @@ describe("the help hint", () => {
     const { textarea, input } = mount({ showHelp });
     input.config = defineInputConfig({
       ...config,
-      keyHandlers: defaultKeyHandlers.filter((h) => h !== showHelpCommand),
+      keyHandlers: defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
     });
     expect(textarea.hasAttribute("aria-description")).toBe(false);
     input.focus();
@@ -391,6 +393,24 @@ describe("the help hint", () => {
     expect(input.value.map((bead) => bead.properties.value)).toEqual(["Ó"]);
     expect(press(textarea, ctrlSlash)).toBe(false);
     expect(showHelp).not.toHaveBeenCalled();
+  });
+
+  test("names the keys of a help key handler that has no help of its own", () => {
+    const { textarea, input } = mount({ platform: "mac" });
+    const openHelp = defineKeyHandler({
+      keys: "Alt+Shift+KeyQ",
+      handle: (_press, tx) => tx.showHelp(),
+    });
+    input.config = defineInputConfig({
+      ...config,
+      keyHandlers: [
+        openHelp,
+        ...defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
+      ],
+    });
+    expect(textarea.getAttribute("aria-description")).toBe(
+      "Option Shift Q for math commands",
+    );
   });
 
   test("its wording can be replaced", () => {

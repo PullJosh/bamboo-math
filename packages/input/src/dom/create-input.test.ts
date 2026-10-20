@@ -115,6 +115,9 @@ describe("key presses", () => {
       }),
       platform: "mac",
     });
+    // Mounting presses every key handler's keys on an empty input, looking
+    // for the help key.
+    presses.length = 0;
     // Option+Shift+R on a Mac types "‰".
     const keydown = new KeyboardEvent("keydown", {
       key: "‰",

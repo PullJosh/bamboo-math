@@ -297,6 +297,20 @@ describe("rotor swipes", () => {
     expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
   });
 
+  test("a key the input doesn't handle moving the textarea's caret isn't taken as a swipe", async () => {
+    const { input, textarea, onChange } = mount(chars("abc"), caret(2));
+    input.focus();
+    await settle();
+    // Ctrl+Home (Cmd+Left on a Mac) isn't the input's, so the browser moves
+    // the textarea's caret to its start, as a swipe by word would.
+    await userEvent.keyboard("{Control>}{Home}{/Control}");
+    textarea.setSelectionRange(0, 0);
+    await settle();
+    expect(input.state.selection).toEqual(caret(2));
+    expect(onChange).not.toHaveBeenCalled();
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
+  });
+
   test("while the textarea doesn't have focus, its caret is left alone", async () => {
     const { input, textarea, onChange } = mount(chars("abc"), caret(2));
     textarea.setSelectionRange(1, 1);

@@ -63,13 +63,12 @@ const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
 /** The results of a check, as Markdown. */
 export function resultsMarkdown(run: {
   check: LabCheck;
-  /** A link that opens the check. */
-  link: string;
   screenReader: string;
   browser: string;
   platform: Platform;
   /** Whether the lab's platform override set the platform. */
   platformOverridden: boolean;
+  /** The verbosity the expected announcements were written out at. */
   verbosity: Verbosity;
   /** One for each row, in order. */
   results: readonly RowResult[];
@@ -84,8 +83,6 @@ export function resultsMarkdown(run: {
     `- Screen reader: ${given(run.screenReader)}`,
     `- Browser: ${given(run.browser)}`,
     `- Platform: ${platform}`,
-    `- Verbosity: ${run.verbosity}`,
-    `- Check: ${given(run.link)}`,
     "",
     "| Step | Keys | Expected | Result | Note |",
     "| --- | --- | --- | --- | --- |",

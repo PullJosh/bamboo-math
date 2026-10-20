@@ -17,7 +17,7 @@ import {
   readSelection,
   reviewKeyHandlers,
   reviewSection,
-  showHelpCommand,
+  showHelpKeyHandler,
   whereAmI,
   type InputConfig,
   type InputContext,
@@ -45,6 +45,14 @@ function pressIn(
 ) {
   return handleKeyPress(state, press, inConfig, { ...context, reading });
 }
+
+test("without reading in the context, a review command takes no action", () => {
+  const readOnly = configWith(reviewKeyHandlers);
+  const press = { key: "R", code: "KeyR", alt: true, shift: true };
+  expect(
+    handleKeyPress(state, press, readOnly, { platform: "other" }),
+  ).toBeUndefined();
+});
 
 describe("review command keys", () => {
   test("match Alt+Shift+letter by the physical key elsewhere", () => {
@@ -96,7 +104,7 @@ describe("help keys", () => {
 
   test("removing the help key handler frees both keys", () => {
     const without = configWith(
-      reviewKeyHandlers.filter((handler) => handler !== showHelpCommand),
+      reviewKeyHandlers.filter((handler) => handler !== showHelpKeyHandler),
     );
     expect(pressIn(optionShiftH, { platform: "mac" }, without)).toBeUndefined();
     expect(pressIn(ctrlSlash, { platform: "mac" }, without)).toBeUndefined();

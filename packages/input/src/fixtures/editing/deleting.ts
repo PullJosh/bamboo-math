@@ -112,6 +112,22 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
+      name: "Backspace at the start of the input says start",
+      expression: "ab",
+      root: chars("ab"),
+      start: caret(0),
+      steps: [
+        press("Backspace", { selection: caret(0), announcement: "start" }),
+      ],
+    },
+    {
+      name: "Delete at the end of the input says end",
+      expression: "ab",
+      root: chars("ab"),
+      start: caret(2),
+      steps: [press("Delete", { selection: caret(2), announcement: "end" })],
+    },
+    {
       name: "In delete mode, Backspace deletes the char before the caret",
       expression: "abc",
       root: chars("abc"),

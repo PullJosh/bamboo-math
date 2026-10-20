@@ -18,6 +18,15 @@ export const movingSection = "Moving";
 export const editingSection = "Editing";
 
 /**
+ * The help section of the user preferences, and of the built-in keys that
+ * change them. The default help screen puts its preference controls here.
+ */
+export const preferencesSection = "Preferences";
+
+/** The help section of the built-in shorthands that build structures. */
+export const structuresSection = "Structures";
+
+/**
  * One way to press a shortcut, resolved for a platform: `Mod` is Meta
  * (Command) on a Mac and Ctrl elsewhere, a `{ key, mac }` entry gives the
  * platform's keys, and a key matched by `code` is the key it prints, so

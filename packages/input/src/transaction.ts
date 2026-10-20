@@ -18,7 +18,6 @@ import {
 } from "./preferences.js";
 import { checkPosition, samePosition, type PathStep } from "./position.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
-import type { RunReader } from "./reading.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import {
@@ -87,17 +86,13 @@ export interface Transaction {
   /** The user preferences: read them, and change them as an action. */
   readonly preferences: TransactionPreferences;
   /**
-   * The input's run readers, in priority order, for finding chunks with
-   * `chunkBoundary`: what is read as one is moved as one (ADR 0017). Empty
-   * when the input reads nothing aloud, so that every chunk is one bead.
-   */
-  readonly runReaders: readonly RunReader[];
-  /**
    * What the input reads aloud with, its bead readers and run readers, for
-   * key handlers that read part of it, such as the review commands. Throws
-   * when the context has none.
+   * key handlers that read part of it, such as the review commands, and for
+   * finding chunks with `chunkBoundary`: what is read as one is moved as one
+   * (ADR 0017). `undefined` when the input reads nothing aloud: then nothing
+   * is read, and every chunk is one bead.
    */
-  readonly reading: InputReading;
+  readonly reading: InputReading | undefined;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -245,6 +240,8 @@ export function runTransaction(
   let edits = 0;
   /** Whether the latest of those was a `mergeTyping` insert at a caret. */
   let typing = false;
+  /** Whether any of those was a paste. */
+  let pasted = false;
   let taken = false;
   let shorthands = false;
   let ended = false;
@@ -314,7 +311,11 @@ export function runTransaction(
     if (draft.root === stepStart.root) {
       return { ...draft, history: endTyping(draft.history) };
     }
-    const kind = edits === 1 && typing ? "merge-typing" : "own-step";
+    const kind = pasted
+      ? "paste"
+      : edits === 1 && typing
+        ? "merge-typing"
+        : "own-step";
     return { ...draft, history: record(stepStart, draft, kind) };
   };
   /** Undoes or redoes, starting a new undo step from where it lands. */
@@ -326,6 +327,7 @@ export function runTransaction(
     // Counted after the action, which counts the undo itself as an edit.
     edits = 0;
     typing = false;
+    pasted = false;
   };
 
   const tx: Transaction = {
@@ -333,15 +335,7 @@ export function runTransaction(
       return draft;
     },
     config,
-    runReaders: context.reading?.runReaders ?? [],
-    get reading() {
-      if (!context.reading) {
-        throw new Error(
-          `tx.reading was read in a transaction whose context has no reading. Pass reading: { readers, runReaders } in the context, as createInput does.`,
-        );
-      }
-      return context.reading;
-    },
+    reading: context.reading,
     preferences: {
       get,
       allowed,
@@ -426,7 +420,9 @@ export function runTransaction(
       );
     },
     paste(content) {
-      return maybe("paste", () => pasteClipboard(draft, content, config));
+      const took = maybe("paste", () => pasteClipboard(draft, content, config));
+      if (took) pasted = true;
+      return took;
     },
     replace({ root, selection }) {
       edit("replace", () => {

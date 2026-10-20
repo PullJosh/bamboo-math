@@ -48,13 +48,6 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
         Plain textarea, for comparison
         <textarea rows="2"></textarea>
       </label>
-      <div class="samples" aria-label="Contrast samples" role="group">
-        <div id="sample-range"></div>
-        <div id="sample-empty"></div>
-      </div>
-      <p class="readout" aria-hidden="true">
-        Contrast <code id="contrast-media"></code>
-      </p>
     </section>
 
     <section aria-labelledby="setup-heading">
@@ -176,8 +169,7 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
   .row {
     justify-content: flex-start;
   }
-  #lab-input,
-  .samples > div {
+  #lab-input {
     padding: 8px;
     font-size: 1.5rem;
     font-family: "CMU Serif", serif;
@@ -192,11 +184,6 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
     opacity: 0.5 !important;
     background: #ffd60a;
     outline: 1px dashed var(--accent);
-  }
-  .samples {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
   }
   .compare,
   .field {
@@ -331,28 +318,17 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
   }
 </style>
 <script>
-  import {
-    bead,
-    defaultReaders,
-    defaultRunReaders,
-    fraction,
-    matrix,
-    radical,
-    type Platform,
-  } from "@math-libraries/input";
+  import { defaultRunReaders, type Platform } from "@math-libraries/input";
   import { createInput, detectPlatform } from "@math-libraries/input/dom";
-  import { chars, fixtureReaders } from "@math-libraries/input/fixtures";
+  import { fixtureReaders } from "@math-libraries/input/fixtures";
   import { inputConfig } from "../../../config.js";
   import { renderers } from "../../../renderers.js";
   import { findCheck } from "../../../lab/checks.js";
   import { mountChecks } from "../../../lab/checks-view.js";
-  import { contrastMedia, watchContrastMedia } from "../../../lab/contrast.js";
   import { labSearch, readLabUrl } from "../../../lab/lab-url.js";
   import { watchAnnouncements } from "../../../lab/log.js";
   import {
     clearSavedPreferences,
-    preferencesToStart,
-    savePreferences,
     savedPreferences,
     watchPreferences,
   } from "../../../lab/preferences.js";
@@ -390,62 +366,6 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
   $("#open-help").addEventListener("click", () =>
     input.act((tx) => tx.showHelp()),
   );
-
-  // Two more inputs to look at: one with a range over a radical, which shows
-  // the blurred range until it's focused, and one full of empty slots.
-  createInput("#sample-range", {
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-    label: "Contrast sample with a range",
-    state: {
-      root: [
-        ...chars("x="),
-        bead(
-          fraction,
-          {},
-          {
-            numerator: [
-              ...chars("-b+"),
-              bead(radical, {}, { radicand: chars("b-4ac") }),
-            ],
-            denominator: chars("2a"),
-          },
-        ),
-      ],
-      selection: {
-        anchor: { path: [{ bead: 2, slot: "numerator" }], gap: 2 },
-        head: { path: [{ bead: 2, slot: "numerator" }], gap: 4 },
-      },
-      history: { undo: [], redo: [] },
-    },
-  });
-  createInput("#sample-empty", {
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-    label: "Contrast sample with empty slots",
-    value: [
-      bead(fraction, {}, { numerator: chars("1"), denominator: [] }),
-      ...chars("+"),
-      bead(radical, {}, { radicand: [] }),
-      bead(
-        matrix,
-        {},
-        {
-          cells: [
-            [{ entry: [] }, { entry: [] }],
-            [{ entry: [] }, { entry: [] }],
-          ],
-        },
-      ),
-    ],
-  });
-  // Which contrast media queries match, to check the input's own
-  // contrast-mode styles against.
-  const showContrastMedia = () => {
-    $("#contrast-media").textContent = contrastMedia();
-  };
-  showContrastMedia();
-  watchContrastMedia(showContrastMedia);
 
   // Setup.
   const platformSelect = $<HTMLSelectElement>("#platform");
@@ -485,9 +405,8 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
     checks.refresh();
   });
   $("#clear-preferences").addEventListener("click", () => {
+    // Watching the stores updates the readout and the checks.
     clearSavedPreferences();
-    showPreferences();
-    checks.refresh();
     $("#cleared").textContent = "Cleared: every preference is its default.";
   });
 
@@ -499,13 +418,9 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
     {
       platform,
       platformOverridden: () => url.platform !== undefined,
-      verbosity: () => savedPreferences().verbosity,
+      preferences: savedPreferences,
       screenReader: () => screenReader.value,
       browser: () => browser.value,
-      link: (check) =>
-        location.origin +
-        location.pathname +
-        labSearch({ platform: url.platform, check: check.id, show: false }),
       opened: (id) => {
         if (id === undefined) delete url.check;
         else url.check = id;
@@ -515,9 +430,6 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
         if (check.platform && check.platform !== platform()) {
           setPlatform(check.platform);
         }
-        savePreferences(
-          preferencesToStart(check.preferences ?? {}, savedPreferences()),
-        );
         input.state = {
           root: check.root,
           selection: check.start,
