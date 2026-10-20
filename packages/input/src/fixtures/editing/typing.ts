@@ -26,6 +26,7 @@ export const typingScenarios = editingGroup("Typing", [
   ...editingGroup("Characters", [
     {
       name: "A letter types at the caret",
+      screenReader: true,
       expression: "",
       root: [],
       start: caret(0),

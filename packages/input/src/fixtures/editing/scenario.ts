@@ -90,6 +90,16 @@ export interface EditingScenario {
   preferences?: Partial<Preferences>;
   start: Selection;
   steps: EditingStep[];
+  /**
+   * What focusing the input at the start says, when checked: the whole
+   * contents read aloud.
+   */
+  focus?: ExpectedAnnouncement;
+  /**
+   * Whether the screen reader suite runs it on NVDA and VoiceOver as well
+   * (#79). Only a small set covering each first-class behavior is marked.
+   */
+  screenReader?: boolean;
 }
 
 /** An editing scenario as written, before its id is worked out. */

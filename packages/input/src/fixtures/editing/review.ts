@@ -63,6 +63,7 @@ export const reviewScenarios = editingGroup("Review commands", [
   ...editingGroup("Read all", [
     {
       name: "reads the whole expression, wherever the caret is",
+      screenReader: true,
       expression: "1/(2^x)",
       root: nested,
       start: caret(1, ...inSup),
@@ -82,6 +83,7 @@ export const reviewScenarios = editingGroup("Review commands", [
   ...editingGroup("Where am I", [
     {
       name: "names the slots the caret is in from the outside in, then its neighbors",
+      screenReader: true,
       expression: "1/(2^x|)",
       root: nested,
       start: caret(1, ...inSup),
@@ -198,6 +200,7 @@ export const reviewScenarios = editingGroup("Review commands", [
   ...editingGroup("Read slot", [
     {
       name: "says the slot's name, then its contents",
+      screenReader: true,
       expression: "1/(2|^x)",
       root: nested,
       start: caret(1, inSlot(0, "denominator")),
@@ -300,6 +303,7 @@ export const reviewScenarios = editingGroup("Review commands", [
     },
     {
       name: "reads a strand range's contents",
+      screenReader: true,
       expression: "[x+]1",
       root: chars("x+1"),
       start: select(at(2), at(0)),

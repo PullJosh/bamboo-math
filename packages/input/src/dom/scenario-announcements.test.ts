@@ -86,6 +86,7 @@ async function checkDelivery(
     root: Strand;
     start: Selection;
     preferences?: Partial<Preferences>;
+    focus?: ExpectedAnnouncement;
   },
   platform: Platform,
   steps: Step[],
@@ -107,7 +108,11 @@ async function checkDelivery(
   const recorder = recordAnnouncements(element);
   input.focus();
   // The whole expression, said on focus.
-  let heard = (await recorder.said()).length;
+  const onFocus = await recorder.said();
+  if (scenario.focus !== undefined) {
+    expect(onFocus, "focus").toEqual(verbose(scenario.focus));
+  }
+  let heard = onFocus.length;
   const textarea = element.querySelector("textarea")!;
   for (const [i, { press, announcement }] of steps.entries()) {
     textarea.dispatchEvent(
@@ -132,12 +137,16 @@ async function checkDelivery(
   }
 }
 
-const announced = (steps: { announcement?: unknown }[]) =>
-  steps.some((step) => step.announcement !== undefined);
+const announced = (scenario: {
+  focus?: unknown;
+  steps: { announcement?: unknown }[];
+}) =>
+  scenario.focus !== undefined ||
+  scenario.steps.some((step) => step.announcement !== undefined);
 
 describe("movement scenarios", () => {
   const chosen = scenarios.filter(
-    (scenario) => builtIn(scenario.root) && announced(scenario.steps),
+    (scenario) => builtIn(scenario.root) && announced(scenario),
   );
   test.each(chosen.map((scenario) => [scenario.id, scenario] as const))(
     "%s",
@@ -155,7 +164,7 @@ describe("editing scenarios", () => {
   const chosen = editingScenarios.filter(
     (scenario) =>
       builtIn(scenario.root) &&
-      announced(scenario.steps) &&
+      announced(scenario) &&
       // Clipboard presses need a clipboard event, not a keydown.
       scenario.steps.every((step) => !step.press.clipboard),
   );
