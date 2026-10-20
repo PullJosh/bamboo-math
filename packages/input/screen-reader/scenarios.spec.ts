@@ -22,6 +22,12 @@ const runs = screenReaderRuns({ scenarios, editingScenarios }, platform);
  */
 const listen = 500;
 
+/**
+ * How long to keep listening after Tab moves focus into the input. The screen
+ * reader speaks the textarea's name and role before the expression is read.
+ */
+const listenOnFocus = 1500;
+
 /** The press as Playwright names it, as in "Alt+Shift+KeyR". */
 function playwrightKey(press: KeyPress): string {
   const modifiers = [
@@ -47,11 +53,12 @@ test.describe(screenReaderName, () => {
       async function hear(
         label: string,
         action: (page: Page) => Promise<void>,
+        listenFor = listen,
       ) {
         const { spokenPhrase } = await screenReader.capture(
           async () => {
             await action(page);
-            await page.waitForTimeout(listen);
+            await page.waitForTimeout(listenFor);
           },
           { capture: true },
         );
@@ -81,7 +88,15 @@ test.describe(screenReaderName, () => {
         await textarea.waitFor();
         await screenReader.navigateToWebContent();
 
-        const focused = await hear("focus", () => textarea.focus());
+        // Into the input with Tab, as a user would. The screen reader may say
+        // nothing when focus is moved by script.
+        await page.locator("#before").focus();
+        const focused = await hear(
+          "focus",
+          (page) => page.keyboard.press("Tab"),
+          listenOnFocus,
+        );
+        await expect(textarea).toBeFocused();
         check(focused, run.focus, "Focusing the input");
 
         for (const [i, step] of run.steps.entries()) {

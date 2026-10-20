@@ -7,6 +7,9 @@
   <body>
     <main>
       <h1>Math input screen reader test</h1>
+      <!-- The suite focuses this, then presses Tab into the input, as a user
+           would: NVDA said nothing when the input was focused by script. -->
+      <button type="button" id="before">Before the input</button>
       <p id="mount"></p>
     </main>
     <script type="module" src="./page.ts"></script>

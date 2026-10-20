@@ -29,6 +29,18 @@ describe("spokenIncludes", () => {
     ).toBe(true);
   });
 
+  test("matches MathSpeak's joined words however they are split", () => {
+    expect(
+      spokenIncludes(
+        ["Start Fraction 1 Over 2 End Fraction selected"],
+        "StartFraction 1 Over 2 EndFraction selected",
+      ),
+    ).toBe(true);
+    expect(spokenIncludes(["StartStartFraction"], "Start Start Fraction")).toBe(
+      true,
+    );
+  });
+
   test("matches whole words only", () => {
     expect(spokenIncludes(["xy"], "x")).toBe(false);
     expect(spokenIncludes(["start of numerator"], "end")).toBe(false);
