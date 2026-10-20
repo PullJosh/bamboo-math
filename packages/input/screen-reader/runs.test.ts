@@ -102,6 +102,30 @@ describe("screenReaderRuns", () => {
     expect(voiceOver.steps[0].press).toEqual({ key: "z", meta: true });
   });
 
+  test("expects what an editing step says on the screen reader's platform", () => {
+    const fixtures = {
+      scenarios: [],
+      editingScenarios: [
+        editing({
+          steps: [
+            {
+              press: { key: "x" },
+              root: chars("xx"),
+              selection: caret(2),
+              announcement: { mac: "x", windows: null, other: "x" },
+            },
+          ],
+        }),
+      ],
+    };
+    const [nvda] = screenReaderRuns(fixtures, "windows");
+    const [voiceOver] = screenReaderRuns(fixtures, "mac");
+    expect(nvda.steps).toEqual([{ press: { key: "x" } }]);
+    expect(voiceOver.steps).toEqual([
+      { press: { key: "x" }, announcement: "x" },
+    ]);
+  });
+
   test("runs an editing Scenario pinned to a platform only on that platform", () => {
     const fixtures = {
       scenarios: [],

@@ -17,6 +17,7 @@ function frac(numerator: Strand, denominator: Strand = []) {
 export const fractionScenarios = editingGroup("Fractions", [
   {
     name: "Slash after a term makes it the numerator",
+    screenReader: true,
     expression: "2x",
     root: chars("2x"),
     start: caret(2),

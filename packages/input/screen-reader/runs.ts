@@ -11,6 +11,7 @@ import {
 } from "../src/index.js";
 import { checkKnownBeadTypes } from "../src/known-bead-types.js";
 import {
+  expectedOn,
   keyPressOn,
   type EditingScenario,
   type ExpectedAnnouncement,
@@ -115,7 +116,10 @@ export function screenReaderRuns(
     .map((scenario) => ({
       ...start(scenario, platform),
       steps: scenario.steps.map(({ press, announcement }) =>
-        step(keyPressOn(press, platform), announcement),
+        step(
+          keyPressOn(press, platform),
+          announcement && expectedOn(announcement, platform),
+        ),
       ),
     }));
   return [...movement, ...editing];
