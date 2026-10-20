@@ -13,7 +13,7 @@ import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
-import { checkPosition } from "../position.js";
+import { checkPosition, samePosition } from "../position.js";
 import {
   effectivePreference,
   preferenceValues,
@@ -28,7 +28,7 @@ import {
   type BeadReaders,
   type RunReader,
 } from "../reading.js";
-import { ariaKeyShortcuts, keysSpoken, listShortcuts } from "../shortcuts.js";
+import { ariaKeyShortcuts, keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -81,8 +81,10 @@ export interface CreateInputOptions {
   state?: InputState;
   /**
    * Called with the new state after every edit made by a key press or
-   * `act`, including edits that only move the selection. Never called when
-   * the state or value is replaced from code.
+   * `act`, including edits that only move the selection. Not called when a
+   * press changes neither the contents nor the selection, as opening help
+   * or a review command does, nor when the state or value is replaced from
+   * code.
    */
   onChange?: (state: InputState) => void;
   /** The input's accessible label. */
@@ -362,10 +364,16 @@ export function createInput(
   const applyEdit = (handled: TransactionResult) => {
     if (handled.preferences) writePreferences(handled.preferences);
     if (handled.announcement) announcer.say(handled.announcement);
+    const before = state;
     state = handled.state;
     draw(false);
     reported = state.root;
-    onChange?.(state);
+    const { anchor, head } = state.selection;
+    const changed =
+      state.root !== before.root ||
+      !samePosition(anchor, before.selection.anchor) ||
+      !samePosition(head, before.selection.head);
+    if (changed) onChange?.(state);
     if (handled.showHelp) showHelp(input);
   };
 
@@ -644,9 +652,10 @@ export function createInput(
 const defaultHelpHint = (keys: string) => `${keys} for math commands`;
 
 /**
- * The first keys, spoken for the platform, of a key handler with `help`
- * that opens help, found by pressing each of its keys in the config, or
- * `undefined` if none does.
+ * The first keys, spoken for the platform, of a key handler that opens
+ * help, with `help` or without, found by pressing each key handler's keys
+ * in the config, or `undefined` if none does. Every key handler runs, on an
+ * empty input, whenever the config or platform changes.
  */
 function helpKeys(
   config: InputConfig,
@@ -654,8 +663,9 @@ function helpKeys(
   reading: InputContext["reading"],
 ): string | undefined {
   const state = stateHolding([]);
-  for (const { keys } of listShortcuts(config.keyHandlers, platform)) {
-    for (const each of keys) {
+  for (const handler of config.keyHandlers) {
+    for (const entry of handler.keys ?? []) {
+      const each = shortcutKeys(entry, platform);
       const physical = /^[A-Z]$/.test(each.key)
         ? `Key${each.key}`
         : /^[0-9]$/.test(each.key)
