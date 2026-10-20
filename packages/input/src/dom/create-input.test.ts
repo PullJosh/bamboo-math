@@ -206,14 +206,14 @@ describe("focus", () => {
     const { element, input } = mount({ platform: "mac" });
     const textarea = element.querySelector("textarea")!;
     expect(textarea.getAttribute("aria-keyshortcuts")).toBe(
-      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E",
+      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E Alt+Shift+H Control+/",
     );
     input.config = defineInputConfig({
       ...config,
       keyHandlers: defaultKeyHandlers.filter((h) => h !== readAllCommand),
     });
     expect(textarea.getAttribute("aria-keyshortcuts")).toBe(
-      "Alt+Shift+W Alt+Shift+C Alt+Shift+E",
+      "Alt+Shift+W Alt+Shift+C Alt+Shift+E Alt+Shift+H Control+/",
     );
     input.config = defineInputConfig({
       ...config,
