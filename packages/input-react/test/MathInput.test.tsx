@@ -13,6 +13,7 @@ import {
 import {
   defaultRenderers,
   defineRenderer,
+  defineShowHelp,
   h,
   type Input,
 } from "@math-libraries/input/dom";
@@ -323,6 +324,85 @@ describe("announce", () => {
     act(() => ref.current!.act((tx) => tx.announce("three")));
     await settled();
     expect(heard).toEqual(["first: two", "second: three"]);
+  });
+});
+
+describe("help", () => {
+  const props = {
+    config,
+    renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
+    platform: "mac" as const,
+  };
+
+  test("without showHelp, act opens the default dialog in the input", () => {
+    const ref = createRef<Input>();
+    const { element } = render(<MathInput ref={ref} {...props} />);
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    const dialog = element.querySelector("dialog");
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.textContent).toContain("⌥⇧R");
+  });
+
+  test("showHelp replaces it, and the latest one is called", () => {
+    const ref = createRef<Input>();
+    const calls: string[] = [];
+    const { element, rerender } = render(
+      <MathInput ref={ref} showHelp={() => calls.push("first")} {...props} />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    rerender(
+      <MathInput
+        ref={ref}
+        showHelp={(input) => calls.push(`second ${input.platform}`)}
+        {...props}
+      />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    expect(calls).toEqual(["first", "second mac"]);
+    expect(element.querySelector("dialog")).toBeNull();
+  });
+
+  test("defineShowHelp makes a customized dialog", () => {
+    const ref = createRef<Input>();
+    const { element } = render(
+      <MathInput
+        ref={ref}
+        showHelp={defineShowHelp({ title: "Keys", preferences: false })}
+        {...props}
+      />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    expect(element.querySelector("dialog h2")?.textContent).toBe("Keys");
+    expect(element.querySelector("dialog select")).toBeNull();
+  });
+
+  test("helpHint rewords the hint", () => {
+    const { element } = render(
+      <MathInput helpHint={(keys) => `${keys} for help`} {...props} />,
+    );
+    expect(
+      element.querySelector("textarea")!.getAttribute("aria-description"),
+    ).toBe("Option Shift H for help");
+  });
+
+  test("a controlled preference changed in the dialog goes to onPreferenceChange", async () => {
+    const ref = createRef<Input>();
+    const heard: [string, unknown][] = [];
+    const { element } = render(
+      <MathInput
+        ref={ref}
+        preferences={{ verbosity: "brief" }}
+        onPreferenceChange={(name, value) => heard.push([name, value])}
+        {...props}
+      />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    const select = element.querySelector<HTMLSelectElement>("dialog select")!;
+    expect(select.value).toBe("brief");
+    await act(() => userEvent.selectOptions(select, "superbrief"));
+    expect(heard).toEqual([["verbosity", "superbrief"]]);
   });
 });
 

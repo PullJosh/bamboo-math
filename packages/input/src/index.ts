@@ -70,7 +70,19 @@ export {
   type KeyHandler,
   type KeyHandlerHelp,
 } from "./key-handler.js";
-export { ariaKeyShortcuts, reviewSection } from "./shortcuts.js";
+export {
+  ariaKeyShortcuts,
+  editingSection,
+  keysLabel,
+  keysSpoken,
+  listShortcuts,
+  listShorthands,
+  movingSection,
+  reviewSection,
+  type ListedShorthand,
+  type Shortcut,
+  type ShortcutKeys,
+} from "./shortcuts.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
 export {
   moveDown,
@@ -108,6 +120,7 @@ export {
   readSelectionCommand,
   readSlotCommand,
   reviewKeyHandlers,
+  showHelpCommand,
   whereAmICommand,
 } from "./key-handlers/review.js";
 export {
@@ -135,10 +148,11 @@ export {
   slashFraction,
   type NumeratorRule,
 } from "./key-handlers/fraction.js";
-export { type KeyEntry, type KeyPress } from "./key-press.js";
+export { type KeyEntry, type KeyPress, type Modifier } from "./key-press.js";
 export {
   defineShorthand,
   type Shorthand,
+  type ShorthandHelp,
   type ShorthandMatch,
 } from "./shorthand.js";
 export { defaultShorthands } from "./default-shorthands.js";

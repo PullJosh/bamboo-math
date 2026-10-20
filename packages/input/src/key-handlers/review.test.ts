@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  act,
   ariaKeyShortcuts,
   createState,
   cycleVerbosity,
@@ -16,6 +17,7 @@ import {
   readSelection,
   reviewKeyHandlers,
   reviewSection,
+  showHelpCommand,
   whereAmI,
   type InputConfig,
   type InputContext,
@@ -74,6 +76,46 @@ describe("review command keys", () => {
   });
 });
 
+describe("help keys", () => {
+  const optionShiftH = { key: "Ó", code: "KeyH", alt: true, shift: true };
+  const ctrlSlash = { key: "/", code: "Slash", ctrl: true };
+
+  test("Alt/Option+Shift+H and Ctrl+/ show help, announcing nothing", () => {
+    for (const [press, platform] of [
+      [{ key: "H", code: "KeyH", alt: true, shift: true }, "other"],
+      [optionShiftH, "mac"],
+      [ctrlSlash, "other"],
+      [ctrlSlash, "mac"],
+    ] as const) {
+      const result = pressIn(press, { platform });
+      expect(result?.showHelp).toBe(true);
+      expect(result?.announcement).toBeUndefined();
+      expect(result?.state.root).toBe(state.root);
+    }
+  });
+
+  test("removing the help key handler frees both keys", () => {
+    const without = configWith(
+      reviewKeyHandlers.filter((handler) => handler !== showHelpCommand),
+    );
+    expect(pressIn(optionShiftH, { platform: "mac" }, without)).toBeUndefined();
+    expect(pressIn(ctrlSlash, { platform: "mac" }, without)).toBeUndefined();
+  });
+
+  test("act shows help with tx.showHelp", () => {
+    const result = act(state, config, { platform: "other", reading }, (tx) =>
+      tx.showHelp(),
+    );
+    expect(result?.showHelp).toBe(true);
+    expect(result?.announcement).toBeUndefined();
+  });
+
+  test("other key presses don't show help", () => {
+    const result = pressIn({ key: "R", code: "KeyR", alt: true, shift: true });
+    expect(result?.showHelp).toBeUndefined();
+  });
+});
+
 describe("cycling verbosity", () => {
   const cycle = { key: "V", code: "KeyV", alt: true, shift: true };
 
@@ -124,7 +166,7 @@ describe("cycling verbosity", () => {
 describe("ariaKeyShortcuts", () => {
   test("lists the review commands' keys, in config order", () => {
     expect(ariaKeyShortcuts(defaultKeyHandlers, "other")).toBe(
-      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E",
+      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E Alt+Shift+H Control+/",
     );
   });
 

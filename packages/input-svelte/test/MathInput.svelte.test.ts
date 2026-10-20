@@ -15,6 +15,7 @@ import {
 import {
   defaultRenderers,
   defineRenderer,
+  defineShowHelp,
   h,
   type BeadRenderers,
   type Input,
@@ -314,6 +315,101 @@ describe("announce", () => {
     input.current!.act((tx) => tx.announce("three"));
     await settled();
     expect(heard).toEqual(["first: two", "second: three"]);
+  });
+});
+
+describe("help", () => {
+  const props = {
+    config,
+    renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
+    platform: "mac",
+  };
+
+  function withInput(more: Record<string, unknown> = {}) {
+    const input = bound<Input | undefined>(undefined);
+    // Copied with their getters and setters, which a spread would call.
+    const all = Object.defineProperties(
+      { ...props },
+      Object.getOwnPropertyDescriptors(more),
+    );
+    const { element } = render(
+      Object.defineProperty(all, "input", {
+        enumerable: true,
+        get: () => input.current,
+        set: (next) => (input.current = next),
+      }),
+    );
+    return { element, input: input.current! };
+  }
+
+  test("without showHelp, act opens the default dialog in the input", () => {
+    const { element, input } = withInput();
+    input.act((tx) => tx.showHelp());
+    const dialog = element.querySelector("dialog");
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.textContent).toContain("⌥⇧R");
+  });
+
+  test("showHelp replaces it, and the latest one is called", () => {
+    const calls: string[] = [];
+    const showHelp = bound((_input: Input) => {
+      calls.push("first");
+    });
+    const { element, input } = withInput({
+      get showHelp() {
+        return showHelp.current;
+      },
+    });
+    input.act((tx) => tx.showHelp());
+    showHelp.current = (shown) => {
+      calls.push(`second ${shown.platform}`);
+    };
+    flushSync();
+    input.act((tx) => tx.showHelp());
+    expect(calls).toEqual(["first", "second mac"]);
+    expect(element.querySelector("dialog")).toBeNull();
+  });
+
+  test("defineShowHelp makes a customized dialog", () => {
+    const { element, input } = withInput({
+      showHelp: defineShowHelp({ title: "Keys", preferences: false }),
+    });
+    input.act((tx) => tx.showHelp());
+    expect(element.querySelector("dialog h2")?.textContent).toBe("Keys");
+    expect(element.querySelector("dialog select")).toBeNull();
+  });
+
+  test("helpHint rewords the hint", () => {
+    const { element } = withInput({
+      helpHint: (keys: string) => `${keys} for help`,
+    });
+    expect(
+      element.querySelector("textarea")!.getAttribute("aria-description"),
+    ).toBe("Option Shift H for help");
+  });
+
+  test("a bound preference changed in the dialog is written back", async () => {
+    const preferences = bound<Partial<Preferences>>({ verbosity: "brief" });
+    const heard: [string, unknown][] = [];
+    const { element, input } = withInput({
+      get preferences() {
+        return preferences.current;
+      },
+      set preferences(next) {
+        preferences.current = next;
+      },
+      onpreferencechange: (name: string, value: unknown) =>
+        heard.push([name, value]),
+    });
+    input.act((tx) => tx.showHelp());
+    const select = element.querySelector<HTMLSelectElement>("dialog select")!;
+    expect(select.value).toBe("brief");
+    await userEvent.selectOptions(select, "superbrief");
+    flushSync();
+    expect(preferences.current).toEqual({ verbosity: "superbrief" });
+    expect(heard).toEqual([["verbosity", "superbrief"]]);
   });
 });
 

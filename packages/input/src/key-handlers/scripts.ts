@@ -2,6 +2,7 @@ import { bead } from "../bead-type.js";
 import { subsup } from "../bead-types.js";
 import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
+import { editingSection } from "../shortcuts.js";
 import { strandAt } from "../position.js";
 import { rangeOf } from "../range.js";
 
@@ -19,6 +20,10 @@ import { rangeOf } from "../range.js";
  */
 function scriptKey(key: string, script: "sup" | "sub") {
   return defineKeyHandler({
+    help: {
+      name: script === "sup" ? "Superscript" : "Subscript",
+      section: editingSection,
+    },
     keys: key,
     handle(_press, tx) {
       const range = rangeOf(tx.state.root, tx.state.selection, tx.config);

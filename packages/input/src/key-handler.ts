@@ -38,7 +38,7 @@ export interface KeyHandler {
 
 /** How a key handler describes itself for the help screen. */
 export interface KeyHandlerHelp {
-  /** What the key handler does, as the help screen lists it: "read all". */
+  /** What the key handler does, as the help screen lists it: "Read all". */
   name: string;
   /** The section of the help screen it's listed in. */
   section?: string;

@@ -28,7 +28,7 @@ import {
   type BeadReaders,
   type RunReader,
 } from "../reading.js";
-import { ariaKeyShortcuts } from "../shortcuts.js";
+import { ariaKeyShortcuts, keysSpoken, listShortcuts } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -42,6 +42,7 @@ import {
 } from "./draw.js";
 import { createAnnouncer } from "./announcer.js";
 import type { BeadRenderers } from "./renderer.js";
+import { defaultShowHelp } from "./help.js";
 import { defaultPreferenceStore } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 
@@ -118,6 +119,22 @@ export interface CreateInputOptions {
    */
   announce?: (message: string) => void;
   /**
+   * Opens the help screen, when a key handler calls `tx.showHelp()`, such as
+   * for Alt/Option+Shift+H or Ctrl+/, or `input.act((tx) => tx.showHelp())`
+   * does (ADR 0022). By default, `defaultShowHelp`: a modal dialog listing
+   * the shortcuts, with controls for the user preferences. Make one with
+   * other words or sections with `defineShowHelp`. To leave help out,
+   * filter out its key handler, `showHelpCommand`.
+   */
+  showHelp?: (input: Input) => void;
+  /**
+   * The hint the hidden textarea gives as its `aria-description`, given the
+   * help key as spoken for the platform, such as "Option Shift H". By
+   * default, "Option Shift H for math commands". Return `undefined` for no
+   * hint. There is none while no key handler in the config opens help.
+   */
+  helpHint?: (keys: string) => string | undefined;
+  /**
    * Unstable, for the playground's screen reader lab only: may change or go
    * away without notice. What the hidden textarea holds for a state, and
    * what's selected in it, overriding the placeholder (ADR 0015). Called
@@ -187,6 +204,10 @@ export interface Input {
    * starting value isn't allowed.
    */
   preferenceOptions: PreferenceOptions;
+  /** Opens the help screen (see `CreateInputOptions.showHelp`). */
+  showHelp: (input: Input) => void;
+  /** The wording of the help hint (see `CreateInputOptions.helpHint`). */
+  helpHint: (keys: string) => string | undefined;
   /**
    * Takes actions on the input as the user would, from code on the page,
    * such as a button that inserts a fraction: `input.act((tx) => …)` runs
@@ -250,6 +271,8 @@ export function createInput(
   let preferenceOptions = options.preferenceOptions ?? {};
   checkPreferenceOptions(preferenceOptions);
   const { onChange } = options;
+  let showHelp = options.showHelp ?? defaultShowHelp;
+  let helpHint = options.helpHint ?? defaultHelpHint;
 
   const textarea = document.createElement("textarea");
   textarea.setAttribute("aria-roledescription", "math input");
@@ -265,6 +288,14 @@ export function createInput(
     else textarea.setAttribute("aria-keyshortcuts", shortcuts);
   };
   setKeyShortcuts();
+  // The help key, named for the platform, while a key handler opens help.
+  const setHelpHint = () => {
+    const keys = helpKeys(config, platform, { readers, runReaders });
+    const hint = keys === undefined ? undefined : helpHint(keys);
+    if (hint === undefined) textarea.removeAttribute("aria-description");
+    else textarea.setAttribute("aria-description", hint);
+  };
+  setHelpHint();
   textarea.setAttribute("autocapitalize", "off");
   textarea.setAttribute("autocomplete", "off");
   textarea.setAttribute("autocorrect", "off");
@@ -377,6 +408,7 @@ export function createInput(
     draw(false);
     reported = state.root;
     onChange?.(state);
+    if (handled.showHelp) showHelp(input);
   };
 
   /**
@@ -512,6 +544,11 @@ export function createInput(
   // A press on the drawn contents, or on the textarea under them, focuses
   // the textarea without moving its caret, which would be taken as a swipe.
   const onMouseDown = (event: MouseEvent) => {
+    const target = event.target as Node;
+    // Presses elsewhere in the element, as in an open help dialog, are left
+    // alone.
+    if (target !== element && target !== textarea && !contents.contains(target))
+      return;
     if (event.target === textarea && options.unstable_textareaContents) return;
     event.preventDefault();
     textarea.focus();
@@ -541,7 +578,7 @@ export function createInput(
   const resized = new ResizeObserver(placeTextarea);
   resized.observe(element);
 
-  return {
+  const input: Input = {
     get element() {
       return element;
     },
@@ -567,6 +604,7 @@ export function createInput(
       checkState(state, next);
       config = next;
       setKeyShortcuts();
+      setHelpHint();
       draw(true);
     },
     get renderers() {
@@ -602,6 +640,7 @@ export function createInput(
     set platform(next) {
       platform = next;
       setKeyShortcuts();
+      setHelpHint();
     },
     get preferenceOptions() {
       return preferenceOptions;
@@ -609,6 +648,19 @@ export function createInput(
     set preferenceOptions(next) {
       checkPreferenceOptions(next);
       preferenceOptions = next;
+    },
+    get showHelp() {
+      return showHelp;
+    },
+    set showHelp(next) {
+      showHelp = next;
+    },
+    get helpHint() {
+      return helpHint;
+    },
+    set helpHint(next) {
+      helpHint = next;
+      setHelpHint();
     },
     act(body) {
       const handled = act(state, config, context(), body);
@@ -636,11 +688,55 @@ export function createInput(
       element.removeEventListener("scroll", placeTextarea);
       resized.disconnect();
       announcer.destroy();
+      for (const help of element.querySelectorAll("[data-math-input-help]")) {
+        help.remove();
+      }
       textarea.remove();
       contents.remove();
       element.removeAttribute("data-math-input");
     },
   };
+  return input;
+}
+
+/** The default help hint: "Option Shift H for math commands". */
+const defaultHelpHint = (keys: string) => `${keys} for math commands`;
+
+/**
+ * The first keys, spoken for the platform, of a key handler with `help`
+ * that opens help, found by pressing each of its keys in the config, or
+ * `undefined` if none does.
+ */
+function helpKeys(
+  config: InputConfig,
+  platform: Platform,
+  reading: InputContext["reading"],
+): string | undefined {
+  const state = stateHolding([]);
+  for (const { keys } of listShortcuts(config.keyHandlers, platform)) {
+    for (const each of keys) {
+      const physical = /^[A-Z]$/.test(each.key)
+        ? `Key${each.key}`
+        : /^[0-9]$/.test(each.key)
+          ? `Digit${each.key}`
+          : undefined;
+      const press: KeyPress = {
+        key: each.key,
+        ...(physical && { code: physical }),
+        ...Object.fromEntries(each.modifiers.map((m) => [m, true])),
+      };
+      try {
+        const handled = handleKeyPress(state, press, config, {
+          platform,
+          ...(reading && { reading }),
+        });
+        if (handled?.showHelp) return keysSpoken(each);
+      } catch {
+        // A key handler that can't take this press doesn't open help.
+      }
+    }
+  }
+  return undefined;
 }
 
 /**

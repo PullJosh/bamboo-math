@@ -117,6 +117,113 @@ div[data-math-input] {
   min-height: 1.2em;
 }
 
+/*
+ * The default help screen (ADR 0022), a modal dialog inside the input. It
+ * resets what it would otherwise inherit from the input, and takes its colors
+ * from `--math-input-help-*` custom properties, set on the input or on it.
+ */
+[data-math-input] .math-input-help {
+  --math-input-help-background: Canvas;
+  --math-input-help-color: CanvasText;
+  --math-input-help-border-color: color-mix(
+    in srgb,
+    currentColor 30%,
+    transparent
+  );
+  --math-input-help-key-background: color-mix(
+    in srgb,
+    currentColor 8%,
+    transparent
+  );
+  box-sizing: border-box;
+  width: min(36rem, 100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--math-input-help-border-color);
+  border-radius: 0.5rem;
+  background: var(--math-input-help-background);
+  color: var(--math-input-help-color);
+  font:
+    1rem/1.4 system-ui,
+    sans-serif;
+  text-align: start;
+  white-space: normal;
+  cursor: auto;
+}
+
+[data-math-input] .math-input-help::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+[data-math-input] .math-input-help-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+[data-math-input] .math-input-help-close {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  font: inherit;
+}
+
+[data-math-input] .math-input-help-heading {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+[data-math-input] .math-input-help-preference {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0.25rem 0;
+}
+
+[data-math-input] .math-input-help-select {
+  font: inherit;
+}
+
+[data-math-input] .math-input-help-list {
+  margin: 0;
+}
+
+[data-math-input] .math-input-help-item {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.125rem 0;
+}
+
+[data-math-input] .math-input-help-keys {
+  margin: 0;
+  text-align: end;
+}
+
+[data-math-input] .math-input-help-key {
+  padding: 0 0.25rem;
+  border: 1px solid var(--math-input-help-border-color);
+  border-radius: 0.25rem;
+  background: var(--math-input-help-key-background);
+  font:
+    0.9em ui-monospace,
+    monospace;
+}
+
+@media (prefers-contrast: more) {
+  [data-math-input] .math-input-help {
+    --math-input-help-border-color: currentColor;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-math-input] .math-input-help {
+    --math-input-help-border-color: CanvasText;
+    --math-input-help-key-background: Canvas;
+  }
+}
+
 @media (prefers-contrast: more) {
   [data-math-input] {
     --math-input-outline-color: currentColor;

@@ -177,6 +177,11 @@ export interface Transaction {
    * Several are said in order.
    */
   announce(text: string): void;
+  /**
+   * Opens the help screen (ADR 0022): whatever owns the DOM calls the
+   * input's `showHelp`. It isn't an edit, and has no default announcement.
+   */
+  showHelp(): void;
 }
 
 /**
@@ -196,6 +201,8 @@ export interface TransactionResult {
   preferences?: Partial<Preferences>;
   /** Content for whatever owns the DOM to put on the clipboard. */
   clipboard?: ClipboardContent;
+  /** Whether to open the help screen, for whatever owns the DOM. */
+  showHelp?: true;
 }
 
 /**
@@ -245,6 +252,7 @@ export function runTransaction(
   /** The actions taken, for the default announcement. */
   const actions: TakenAction[] = [];
   let clipboard: ClipboardContent | undefined;
+  let showHelp = false;
 
   /** Throws if the transaction has ended. */
   const open = (name: string): void => {
@@ -450,6 +458,11 @@ export function runTransaction(
         announcements.push(text);
       });
     },
+    showHelp() {
+      action("showHelp", () => {
+        showHelp = true;
+      });
+    },
   };
 
   try {
@@ -470,26 +483,30 @@ export function runTransaction(
     ({ state: next, replaced } = replaceShorthand(next, config));
   }
   // Any announcement replaces the default, worked out after shorthands.
+  // Opening help has none: the screen reader reads the help screen.
   const announcement =
     announcements.length > 0
       ? announcements.join(" ")
-      : context.reading &&
-        defaultAnnouncement({
-          before: state,
-          after: next,
-          actions,
-          ...(replaced && { shorthand: replaced }),
-          config,
-          ...context.reading,
-          verbosity: get("verbosity"),
-          platform: context.platform,
-          ...(press && { key: press.key }),
-        });
+      : showHelp
+        ? undefined
+        : context.reading &&
+          defaultAnnouncement({
+            before: state,
+            after: next,
+            actions,
+            ...(replaced && { shorthand: replaced }),
+            config,
+            ...context.reading,
+            verbosity: get("verbosity"),
+            platform: context.platform,
+            ...(press && { key: press.key }),
+          });
   return {
     state: next,
     ...(announcement !== undefined && { announcement }),
     ...(Object.keys(changed).length > 0 && { preferences: changed }),
     ...(clipboard && { clipboard }),
+    ...(showHelp ? { showHelp: true as const } : {}),
   };
 }
 
