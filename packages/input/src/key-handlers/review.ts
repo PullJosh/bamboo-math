@@ -101,7 +101,7 @@ export const cycleVerbosity = defineKeyHandler({
  * (ADR 0022). To leave help out, filter this key handler out: the input then
  * drops its hint naming the help key, and the keys reach the page.
  */
-export const showHelpCommand = defineKeyHandler({
+export const showHelpKeyHandler = defineKeyHandler({
   help: { name: "Help", section: reviewSection },
   keys: ["Alt+Shift+KeyH", "Ctrl+/"],
   handle: (_press, tx) => tx.showHelp(),
@@ -114,5 +114,5 @@ export const reviewKeyHandlers: readonly KeyHandler[] = [
   readSlotCommand,
   readSelectionCommand,
   cycleVerbosity,
-  showHelpCommand,
+  showHelpKeyHandler,
 ];

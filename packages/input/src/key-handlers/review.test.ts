@@ -17,7 +17,7 @@ import {
   readSelection,
   reviewKeyHandlers,
   reviewSection,
-  showHelpCommand,
+  showHelpKeyHandler,
   whereAmI,
   type InputConfig,
   type InputContext,
@@ -104,7 +104,7 @@ describe("help keys", () => {
 
   test("removing the help key handler frees both keys", () => {
     const without = configWith(
-      reviewKeyHandlers.filter((handler) => handler !== showHelpCommand),
+      reviewKeyHandlers.filter((handler) => handler !== showHelpKeyHandler),
     );
     expect(pressIn(optionShiftH, { platform: "mac" }, without)).toBeUndefined();
     expect(pressIn(ctrlSlash, { platform: "mac" }, without)).toBeUndefined();

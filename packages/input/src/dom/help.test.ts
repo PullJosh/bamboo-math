@@ -9,7 +9,7 @@ import {
   defineInputConfig,
   defineKeyHandler,
   memoryPreferenceStore,
-  showHelpCommand,
+  showHelpKeyHandler,
   type Verbosity,
 } from "../index.js";
 import {
@@ -384,7 +384,7 @@ describe("the help hint", () => {
     const { textarea, input } = mount({ showHelp });
     input.config = defineInputConfig({
       ...config,
-      keyHandlers: defaultKeyHandlers.filter((h) => h !== showHelpCommand),
+      keyHandlers: defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
     });
     expect(textarea.hasAttribute("aria-description")).toBe(false);
     input.focus();
@@ -405,7 +405,7 @@ describe("the help hint", () => {
       ...config,
       keyHandlers: [
         openHelp,
-        ...defaultKeyHandlers.filter((h) => h !== showHelpCommand),
+        ...defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
       ],
     });
     expect(textarea.getAttribute("aria-description")).toBe(

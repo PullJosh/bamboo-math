@@ -10,7 +10,7 @@ import {
   listShorthands,
   moveByChunk,
   readAllCommand,
-  showHelpCommand,
+  showHelpKeyHandler,
   type Platform,
   type Shortcut,
 } from "./index.js";
@@ -112,7 +112,7 @@ describe("keysLabel and keysSpoken", () => {
     expect(formatted(readAllCommand, "mac")).toEqual([
       ["⌥⇧R", "Option Shift R"],
     ]);
-    expect(formatted(showHelpCommand, "mac")).toEqual([
+    expect(formatted(showHelpKeyHandler, "mac")).toEqual([
       ["⌥⇧H", "Option Shift H"],
       ["⌃/", "Control Slash"],
     ]);
@@ -126,7 +126,7 @@ describe("keysLabel and keysSpoken", () => {
     expect(formatted(readAllCommand, "windows")).toEqual([
       ["Alt+Shift+R", "Alt Shift R"],
     ]);
-    expect(formatted(showHelpCommand, "other")).toEqual([
+    expect(formatted(showHelpKeyHandler, "other")).toEqual([
       ["Alt+Shift+H", "Alt Shift H"],
       ["Ctrl+/", "Control Slash"],
     ]);

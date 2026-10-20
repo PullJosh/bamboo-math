@@ -126,7 +126,7 @@ export interface CreateInputOptions {
    * does (ADR 0022). By default, `defaultShowHelp`: a modal dialog listing
    * the shortcuts, with controls for the user preferences. Make one with
    * other words or sections with `defineShowHelp`. To leave help out,
-   * filter out its key handler, `showHelpCommand`.
+   * filter out its key handler, `showHelpKeyHandler`.
    */
   showHelp?: (input: Input) => void;
   /**
