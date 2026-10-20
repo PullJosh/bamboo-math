@@ -1,0 +1,88 @@
+# Runs the Scenarios marked `screenReader: true` on real screen readers, with
+# Guidepup (the automated testing strategy, #79): NVDA on every pull request
+# and push to main, VoiceOver on pushes to main. Both are non-blocking: a
+# failure doesn't fail the workflow, and neither job is a required check
+# until NVDA has passed 5 runs in a row. Each job stops at 10 minutes, since
+# VoiceOver setup has hung for the full 6 hours elsewhere. What each screen
+# reader said is uploaded as the `spoken-log-*` artifact. The suite and how
+# to run it locally: packages/input/screen-reader/README.md.
+name: Screen readers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: screen-readers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nvda:
+    name: NVDA
+    runs-on: windows-2025
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # NVDA, in the version the installed Guidepup needs, kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/guidepup
+          key: guidepup-nvda-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm --filter @math-libraries/input exec guidepup setup --ci
+      - run: pnpm --filter @math-libraries/input exec guidepup install nvda
+      - run: pnpm --filter @math-libraries/input exec playwright install chromium
+
+      - run: pnpm --filter @math-libraries/input run test:screen-reader
+        timeout-minutes: 6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spoken-log-nvda
+          path: packages/input/screen-reader/spoken-log/
+          if-no-files-found: warn
+          retention-days: 14
+
+  voiceover:
+    name: VoiceOver
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # The assets the installed Guidepup needs, kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/guidepup
+          key: guidepup-voiceover-${{ hashFiles('pnpm-lock.yaml') }}
+      # Lets VoiceOver be driven without prompts. GitHub's macOS images
+      # already allow AppleScript to control it.
+      - run: pnpm --filter @math-libraries/input exec guidepup setup --ci
+      - run: pnpm --filter @math-libraries/input exec guidepup install voiceover
+      - run: pnpm --filter @math-libraries/input exec playwright install chromium
+
+      - run: pnpm --filter @math-libraries/input run test:screen-reader
+        timeout-minutes: 6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spoken-log-voiceover
+          path: packages/input/screen-reader/spoken-log/
+          if-no-files-found: warn
+          retention-days: 14
