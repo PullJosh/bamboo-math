@@ -7,7 +7,7 @@ import {
   type ReviewOptions,
 } from "../review.js";
 import { preferenceValues } from "../preferences.js";
-import { reviewSection } from "../shortcuts.js";
+import { preferencesSection, reviewSection } from "../shortcuts.js";
 import type { NavigationConfig } from "../config.js";
 import type { InputState } from "../state.js";
 import type { Transaction } from "../transaction.js";
@@ -81,7 +81,7 @@ export const readSelectionCommand = defineKeyHandler({
  * key handler.
  */
 export const cycleVerbosity = defineKeyHandler({
-  help: { name: "Cycle verbosity", section: "Preferences" },
+  help: { name: "Cycle verbosity", section: preferencesSection },
   keys: "Alt+Shift+KeyV",
   handle: (_press, tx) => {
     const allowed = tx.preferences.allowed("verbosity");

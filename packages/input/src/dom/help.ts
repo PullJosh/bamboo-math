@@ -16,6 +16,7 @@ import {
   keysSpoken,
   listShortcuts,
   listShorthands,
+  preferencesSection,
 } from "../shortcuts.js";
 import type { Input } from "./create-input.js";
 import { defaultPreferenceStore } from "./preference-stores.js";
@@ -162,7 +163,7 @@ export function defineShowHelp(
       if (controls.length > 0) {
         preferenceSection = make("section", "math-input-help-preferences");
         preferenceSection.append(
-          make("h3", "math-input-help-heading", preferencesHeading),
+          make("h3", "math-input-help-heading", preferencesSection),
           ...controls,
         );
         dialog.append(preferenceSection);
@@ -172,7 +173,7 @@ export function defineShowHelp(
       const section = helpSection(heading, items);
       // Shortcuts that change preferences, such as cycling verbosity, are
       // listed under the controls.
-      if (heading === preferencesHeading && preferenceSection) {
+      if (heading === preferencesSection && preferenceSection) {
         preferenceSection.append(section.querySelector("dl")!);
       } else {
         dialog.append(section);
@@ -203,8 +204,6 @@ export function defineShowHelp(
     close.focus();
   };
 }
-
-const preferencesHeading = "Preferences";
 
 /** The default help screen: `defineShowHelp()` with every default. */
 export const defaultShowHelp = defineShowHelp();

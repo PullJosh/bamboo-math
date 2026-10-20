@@ -1,6 +1,7 @@
 import { bead } from "./bead-type.js";
 import { char, integral, limit, matrix, radical, sum } from "./bead-types.js";
 import { defineShorthand, type Shorthand } from "./shorthand.js";
+import { structuresSection } from "./shortcuts.js";
 
 // The package's built-in shorthands, defined with the same public
 // `defineShorthand` input authors use. None is a prefix of another, as the
@@ -19,7 +20,7 @@ function symbol(text: string, value: string, section: string): Shorthand {
 }
 
 /** How a structure shorthand describes itself for the help screen. */
-const structure = (name: string) => ({ name, section: "Structures" });
+const structure = (name: string) => ({ name, section: structuresSection });
 
 /** A caret at the start of a slot of the first bead of the replacement. */
 const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
