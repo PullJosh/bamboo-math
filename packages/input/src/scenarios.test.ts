@@ -10,6 +10,7 @@ import {
   type InputConfig,
   type InputState,
   type KeyPress,
+  type Platform,
   type Verbosity,
 } from "./index.js";
 import {
@@ -17,7 +18,7 @@ import {
   editingScenarios,
   fixtureReading,
   type ExpectedAnnouncement,
-  type ExpectedEditAnnouncement,
+  expectedOn,
   keyPressOn,
   scenarios,
   type EditingScenario,
@@ -80,16 +81,6 @@ function expectedAt(
   return { verbose, brief, superbrief }[verbosity];
 }
 
-/** What an editing step's expected announcement says on a platform. */
-function expectedOn(
-  expected: ExpectedEditAnnouncement,
-  platform: "mac" | "other",
-): ExpectedAnnouncement | null {
-  return expected !== null && typeof expected === "object" && "mac" in expected
-    ? expected[platform]
-    : expected;
-}
-
 function checkMovement(scenario: Scenario): void {
   const context = {
     platform: "other",
@@ -144,15 +135,13 @@ function describePress(press: KeyPress): string {
  */
 function checkEditing(scenario: EditingScenario): void {
   const pinned = scenario.platform;
-  for (const platform of pinned ? [pinned] : (["mac", "other"] as const)) {
+  const platforms = ["mac", "windows", "other"] as const;
+  for (const platform of pinned ? [pinned] : platforms) {
     checkEditingOn(scenario, platform);
   }
 }
 
-function checkEditingOn(
-  scenario: EditingScenario,
-  platform: "mac" | "other",
-): void {
+function checkEditingOn(scenario: EditingScenario, platform: Platform): void {
   const context = {
     platform,
     preferences: scenario.preferences,

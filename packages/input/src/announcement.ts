@@ -272,7 +272,7 @@ class Words {
     }
     if (beads && typed && collapsed(after)) {
       // Screen readers on Windows echo typed characters themselves.
-      if (this.input.platform !== "mac") return undefined;
+      if (this.input.platform === "windows") return undefined;
       const strand = strandAt(this.root, head.path);
       return this.read(strand, head.gap - beads.length, head.gap);
     }
@@ -495,7 +495,7 @@ class Words {
  * only runs that end within the slice. The strands inside the slice's beads
  * are read as they are.
  */
-function within(
+export function within(
   runReader: RunReader,
   strand: Strand,
   slice: Strand,
@@ -510,7 +510,7 @@ function within(
   };
 }
 
-function slotCount(node: LayoutNode): number {
+export function slotCount(node: LayoutNode): number {
   switch (node.kind) {
     case "slot":
       return 1;

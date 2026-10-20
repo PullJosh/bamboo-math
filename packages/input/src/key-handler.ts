@@ -27,6 +27,21 @@ export interface KeyHandler {
    * key handler returns, and nothing at all if it throws.
    */
   handle(press: KeyPress, tx: Transaction): void;
+  /**
+   * How the key handler describes itself for the help screen (ADR 0022):
+   * the name it's listed under, and its section. The review commands are in
+   * the section `"Review"`, whose keys the input lists in
+   * `aria-keyshortcuts`.
+   */
+  help?: KeyHandlerHelp;
+}
+
+/** How a key handler describes itself for the help screen. */
+export interface KeyHandlerHelp {
+  /** What the key handler does, as the help screen lists it: "read all". */
+  name: string;
+  /** The section of the help screen it's listed in. */
+  section?: string;
 }
 
 function isEntryList(
@@ -39,10 +54,12 @@ function isEntryList(
 export function defineKeyHandler(definition: {
   keys?: KeyEntry | readonly KeyEntry[];
   handle: KeyHandler["handle"];
+  help?: KeyHandlerHelp;
 }): KeyHandler {
-  const { keys, handle } = definition;
+  const { keys, handle, help } = definition;
   return {
     keys: keys === undefined || isEntryList(keys) ? keys : [keys],
     handle,
+    ...(help && { help }),
   };
 }

@@ -17,6 +17,8 @@ import {
   defineReader,
   fraction,
   fractionReader,
+  readAllCommand,
+  reviewKeyHandlers,
   type RunReader,
   matrix,
   optional,
@@ -194,10 +196,32 @@ describe("focus", () => {
     expect(textarea.getAttribute("aria-roledescription")).toBe("math input");
     expect(element.hasAttribute("data-math-input")).toBe(true);
     for (const child of element.children) {
-      if (child !== textarea) {
+      if (child !== textarea && !child.hasAttribute("aria-live")) {
         expect(child.getAttribute("aria-hidden")).toBe("true");
       }
     }
+  });
+
+  test("aria-keyshortcuts lists the review commands' keys in the config", () => {
+    const { element, input } = mount({ platform: "mac" });
+    const textarea = element.querySelector("textarea")!;
+    expect(textarea.getAttribute("aria-keyshortcuts")).toBe(
+      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E",
+    );
+    input.config = defineInputConfig({
+      ...config,
+      keyHandlers: defaultKeyHandlers.filter((h) => h !== readAllCommand),
+    });
+    expect(textarea.getAttribute("aria-keyshortcuts")).toBe(
+      "Alt+Shift+W Alt+Shift+C Alt+Shift+E",
+    );
+    input.config = defineInputConfig({
+      ...config,
+      keyHandlers: defaultKeyHandlers.filter(
+        (h) => !reviewKeyHandlers.includes(h),
+      ),
+    });
+    expect(textarea.hasAttribute("aria-keyshortcuts")).toBe(false);
   });
 
   test("setting the label relabels the textarea, keeping focus", () => {
@@ -529,6 +553,9 @@ describe("bead readers", () => {
       readers: { ...defaultReaders, char: listening("first") },
     });
     input.focus();
+    // Focus reads the whole expression.
+    expect(heard).toEqual(["first a", "first b"]);
+    heard.length = 0;
     await userEvent.keyboard("{ArrowLeft}");
     expect(heard).toEqual(["first b"]);
 

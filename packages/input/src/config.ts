@@ -9,8 +9,12 @@ import {
   type Shorthand,
 } from "./shorthand.js";
 
-/** The platform key presses come from: a Mac, or anything else. */
-export type Platform = "mac" | "other";
+/**
+ * The platform key presses come from: a Mac (or an iPhone or iPad), Windows,
+ * or anything else. Windows screen readers speak typed characters
+ * themselves, so the input doesn't announce them there (ADR 0015).
+ */
+export type Platform = "mac" | "windows" | "other";
 
 /**
  * What key presses and `act` need beside the config: where key presses come
@@ -21,7 +25,7 @@ export type Platform = "mac" | "other";
 export interface InputContext {
   /**
    * The platform key presses come from, which decides what `Mod` means in a
-   * key handler's keys: Meta (Cmd) on `"mac"` and Ctrl on `"other"`.
+   * key handler's keys: Meta (Cmd) on `"mac"` and Ctrl elsewhere.
    */
   platform: Platform;
   /**
@@ -138,5 +142,7 @@ export function detectPlatform(): Platform {
     }
   ).navigator;
   const name = nav?.userAgentData?.platform ?? nav?.platform ?? "";
-  return /mac|iphone|ipad|ipod/i.test(name) ? "mac" : "other";
+  if (/mac|iphone|ipad|ipod/i.test(name)) return "mac";
+  if (/^win/i.test(name)) return "windows";
+  return "other";
 }

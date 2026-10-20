@@ -65,7 +65,12 @@ export {
   cut,
   paste,
 } from "./key-handlers/clipboard.js";
-export { defineKeyHandler, type KeyHandler } from "./key-handler.js";
+export {
+  defineKeyHandler,
+  type KeyHandler,
+  type KeyHandlerHelp,
+} from "./key-handler.js";
+export { ariaKeyShortcuts, reviewSection } from "./shortcuts.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
 export {
   moveDown,
@@ -97,6 +102,21 @@ export {
   addRow,
   slotArrayKeyHandlers,
 } from "./key-handlers/slot-arrays.js";
+export {
+  cycleVerbosity,
+  readAllCommand,
+  readSelectionCommand,
+  readSlotCommand,
+  reviewKeyHandlers,
+  whereAmICommand,
+} from "./key-handlers/review.js";
+export {
+  readAll,
+  readCurrentSlot,
+  readSelection,
+  whereAmI,
+  type ReviewOptions,
+} from "./review.js";
 export { tabKeyHandler } from "./key-handlers/tab.js";
 export {
   asteriskDot,

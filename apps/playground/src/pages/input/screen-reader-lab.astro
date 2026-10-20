@@ -616,6 +616,9 @@ const settings: {
     runReaders: defaultRunReaders,
     label: "Lab input",
     onChange: (after) => announceEdit(after),
+    // The lab announces through its own announcer, by the method its
+    // switches pick, so the input's own announcements are dropped here.
+    announce: () => {},
     unstable_textareaContents: (state) => {
       const held =
         brailleHeld(state) ?? heldFor(holds, state, latestAnnouncement);

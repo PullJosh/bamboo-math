@@ -3,6 +3,7 @@ import { clipboardScenarios } from "./clipboard.js";
 import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
 import { fractionScenarios } from "./fraction.js";
+import { reviewScenarios } from "./review.js";
 import { scriptScenarios } from "./scripts.js";
 import { selectingScenarios } from "./selecting.js";
 import { shorthandScenarios } from "./shorthands.js";
@@ -36,6 +37,8 @@ const drafts: EditingDraft[] = [
   ...chunkScenarios,
   // Copy, cut and paste.
   ...clipboardScenarios,
+  // Review commands and cycling verbosity.
+  ...reviewScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(

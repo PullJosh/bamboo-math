@@ -80,6 +80,12 @@ export interface MathInputProps extends Omit<
    * default, detected.
    */
   platform?: Platform;
+  /**
+   * Takes the text of each announcement in place of the input's own live
+   * region, which then isn't created (ADR 0021). Only the latest message of
+   * a burst reaches it.
+   */
+  announce?: (message: string) => void;
   /** Gives the core input. */
   ref?: Ref<Input | null>;
   /** The element the input is mounted in. */
@@ -98,6 +104,7 @@ export function MathInput({
   onPreferenceChange,
   preferenceOptions,
   platform,
+  announce,
   ref,
   element: Element = "span",
   "aria-label": label,
@@ -112,6 +119,10 @@ export function MathInput({
   const latestOnChange = useRef(onChange);
   const latestPreferences = useRef(preferences);
   const latestOnPreferenceChange = useRef(onPreferenceChange);
+  const latestAnnounce = useRef(announce);
+  // Whether there's a live region is decided when the input is mounted, so
+  // it's mounted again when `announce` comes or goes.
+  const announcing = announce !== undefined;
   // One store for each controlled preference, reading the latest prop. The
   // input's changes only go to `onPreferenceChange`.
   const controlled = useRef(new Map<PreferenceName, ControlledStore>());
@@ -140,6 +151,7 @@ export function MathInput({
   useLayoutEffect(() => {
     latestOnChange.current = onChange;
     latestOnPreferenceChange.current = onPreferenceChange;
+    latestAnnounce.current = announce;
     latestPreferences.current = preferences;
     for (const [name, store] of controlled.current) {
       store.changed(preferences?.[name]);
@@ -163,6 +175,9 @@ export function MathInput({
       preferenceOptions: options,
       onPreferenceChange: (name, value) =>
         latestOnPreferenceChange.current?.(name, value),
+      ...(announcing && {
+        announce: (message: string) => latestAnnounce.current?.(message),
+      }),
       onChange: (state) => {
         latestOnChange.current?.(state);
         setEdits((count) => count + 1);
@@ -174,9 +189,9 @@ export function MathInput({
       core.current = null;
       mounted.destroy();
     };
-  }, [Element]);
+  }, [Element, announcing]);
 
-  useImperativeHandle(ref, () => core.current!, [Element]);
+  useImperativeHandle(ref, () => core.current!, [Element, announcing]);
 
   // After every edit, and whenever `value` changes, the input shows `value`, as
   // React's own controlled inputs do. The core ignores the root strand it last

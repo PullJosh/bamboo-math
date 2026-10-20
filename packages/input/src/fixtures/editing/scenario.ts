@@ -46,18 +46,26 @@ export interface EditingStep {
  * for each, where `null` is nothing at all.
  */
 export type ExpectedEditAnnouncement =
-  | ExpectedAnnouncement
-  | null
-  | { mac: ExpectedAnnouncement | null; other: ExpectedAnnouncement | null };
+  ExpectedAnnouncement | null | Record<Platform, ExpectedAnnouncement | null>;
 
 /**
- * What typing a character says: the character on a Mac, and nothing on
- * other platforms, whose screen readers already echo it (ADR 0015).
+ * What typing a character says: the character off Windows, and nothing on
+ * Windows, whose screen readers already echo it (ADR 0015).
  */
 export function typed(
   announcement: ExpectedAnnouncement,
 ): ExpectedEditAnnouncement {
-  return { mac: announcement, other: null };
+  return { mac: announcement, windows: null, other: announcement };
+}
+
+/** What an editing step's expected announcement says on a platform. */
+export function expectedOn(
+  expected: ExpectedEditAnnouncement,
+  platform: Platform,
+): ExpectedAnnouncement | null {
+  return expected !== null && typeof expected === "object" && "mac" in expected
+    ? expected[platform]
+    : expected;
 }
 
 /**
