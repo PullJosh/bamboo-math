@@ -10,10 +10,12 @@ import type { History, InputState, Snapshot } from "./state.js";
  *   step if that step was typing too and nothing has changed since, as when
  *   another character is typed straight after; otherwise it starts a new
  *   undo step.
+ * - `"paste"`: the change is a paste, an undo step of its own that undo and
+ *   redo name as one.
  *
  * Internal: a transaction works out which from the actions it took.
  */
-export type StepKind = "merge-typing" | "own-step";
+export type StepKind = "merge-typing" | "own-step" | "paste";
 
 /**
  * The history after a change to the contents from `before` to `after`,
@@ -42,6 +44,7 @@ export function record(
   const step = {
     ...snapshotOf(before),
     ...(kind === "merge-typing" && { typed }),
+    ...(kind === "paste" && { pasted: true as const }),
   };
   return { undo: [...history.undo, step], redo: [] };
 }
@@ -72,7 +75,15 @@ export function travel(state: InputState, from: keyof History): InputState {
   const step = source.at(-1);
   if (!step) return state;
   const taken = source.slice(0, -1);
-  const kept = [...target, { root: state.root, selection: state.selection }];
+  // The step left on the other stack keeps whether its edit was a paste.
+  const kept = [
+    ...target,
+    {
+      root: state.root,
+      selection: state.selection,
+      ...(step.pasted && { pasted: true as const }),
+    },
+  ];
   return {
     root: step.root,
     selection: step.selection,

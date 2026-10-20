@@ -245,6 +245,8 @@ export function runTransaction(
   let edits = 0;
   /** Whether the latest of those was a `mergeTyping` insert at a caret. */
   let typing = false;
+  /** Whether any of those was a paste. */
+  let pasted = false;
   let taken = false;
   let shorthands = false;
   let ended = false;
@@ -314,7 +316,11 @@ export function runTransaction(
     if (draft.root === stepStart.root) {
       return { ...draft, history: endTyping(draft.history) };
     }
-    const kind = edits === 1 && typing ? "merge-typing" : "own-step";
+    const kind = pasted
+      ? "paste"
+      : edits === 1 && typing
+        ? "merge-typing"
+        : "own-step";
     return { ...draft, history: record(stepStart, draft, kind) };
   };
   /** Undoes or redoes, starting a new undo step from where it lands. */
@@ -326,6 +332,7 @@ export function runTransaction(
     // Counted after the action, which counts the undo itself as an edit.
     edits = 0;
     typing = false;
+    pasted = false;
   };
 
   const tx: Transaction = {
@@ -426,7 +433,9 @@ export function runTransaction(
       );
     },
     paste(content) {
-      return maybe("paste", () => pasteClipboard(draft, content, config));
+      const took = maybe("paste", () => pasteClipboard(draft, content, config));
+      if (took) pasted = true;
+      return took;
     },
     replace({ root, selection }) {
       edit("replace", () => {

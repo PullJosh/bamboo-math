@@ -297,12 +297,14 @@ export class Words {
 
   /**
    * What undo or redo says: verbose names the edit it took back or brought
-   * back ("undo typing x 2"), brief and superbrief only "undo" or "redo".
+   * back ("undo typing x 2", "undo paste"), brief and superbrief only
+   * "undo" or "redo".
    */
   private travel(which: "undo" | "redo"): string {
     const { before, after } = this.input;
     if (before.root === after.root) return `nothing to ${which}`;
     if (this.verbosity !== "verbose") return which;
+    if (before.history[which].at(-1)?.pasted) return `${which} paste`;
     // The edit as it was first made: from the contents without it to the
     // contents with it.
     const [without, made] =
