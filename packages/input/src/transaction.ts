@@ -5,7 +5,7 @@ import {
   type TakenAction,
 } from "./announcement.js";
 import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
-import type { InputConfig, InputContext } from "./config.js";
+import type { InputConfig, InputContext, InputReading } from "./config.js";
 import { deleteRange, insert } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
@@ -92,6 +92,12 @@ export interface Transaction {
    * when the input reads nothing aloud, so that every chunk is one bead.
    */
   readonly runReaders: readonly RunReader[];
+  /**
+   * What the input reads aloud with, its bead readers and run readers, for
+   * key handlers that read part of it, such as the review commands. Throws
+   * when the context has none.
+   */
+  readonly reading: InputReading;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -312,6 +318,14 @@ export function runTransaction(
     },
     config,
     runReaders: context.reading?.runReaders ?? [],
+    get reading() {
+      if (!context.reading) {
+        throw new Error(
+          `tx.reading was read in a transaction whose context has no reading. Pass reading: { readers, runReaders } in the context, as createInput does.`,
+        );
+      }
+      return context.reading;
+    },
     preferences: {
       get,
       allowed,

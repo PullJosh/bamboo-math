@@ -281,7 +281,7 @@ export class Words {
  * only runs that end within the slice. The strands inside the slice's beads
  * are read as they are.
  */
-function within(
+export function within(
   runReader: RunReader,
   strand: Strand,
   slice: Strand,
@@ -296,7 +296,7 @@ function within(
   };
 }
 
-function slotCount(node: LayoutNode): number {
+export function slotCount(node: LayoutNode): number {
   switch (node.kind) {
     case "slot":
       return 1;

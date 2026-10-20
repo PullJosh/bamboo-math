@@ -28,6 +28,7 @@ import {
   type BeadReaders,
   type RunReader,
 } from "../reading.js";
+import { ariaKeyShortcuts } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -257,6 +258,13 @@ export function createInput(
     else textarea.setAttribute("aria-label", next);
   };
   setLabel(options.label);
+  // The review commands' keys, for the platform (#76).
+  const setKeyShortcuts = () => {
+    const shortcuts = ariaKeyShortcuts(config.keyHandlers, platform);
+    if (shortcuts === "") textarea.removeAttribute("aria-keyshortcuts");
+    else textarea.setAttribute("aria-keyshortcuts", shortcuts);
+  };
+  setKeyShortcuts();
   textarea.setAttribute("autocapitalize", "off");
   textarea.setAttribute("autocomplete", "off");
   textarea.setAttribute("autocorrect", "off");
@@ -558,6 +566,7 @@ export function createInput(
       checkReaders(next, readers);
       checkState(state, next);
       config = next;
+      setKeyShortcuts();
       draw(true);
     },
     get renderers() {
@@ -592,6 +601,7 @@ export function createInput(
     },
     set platform(next) {
       platform = next;
+      setKeyShortcuts();
     },
     get preferenceOptions() {
       return preferenceOptions;

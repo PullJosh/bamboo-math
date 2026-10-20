@@ -2,6 +2,7 @@ import { chunkScenarios } from "./chunks.js";
 import { deletingScenarios } from "./deleting.js";
 import type { EditingDraft, EditingScenario } from "./scenario.js";
 import { fractionScenarios } from "./fraction.js";
+import { reviewScenarios } from "./review.js";
 import { scriptScenarios } from "./scripts.js";
 import { selectingScenarios } from "./selecting.js";
 import { shorthandScenarios } from "./shorthands.js";
@@ -33,6 +34,8 @@ const drafts: EditingDraft[] = [
   ...tabScenarios,
   // The chunk keys: moving, selecting and deleting by chunk.
   ...chunkScenarios,
+  // Review commands and cycling verbosity.
+  ...reviewScenarios,
 ];
 
 export const editingScenarios: EditingScenario[] = drafts.map(

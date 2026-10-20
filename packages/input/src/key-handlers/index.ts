@@ -4,6 +4,7 @@ import { clipboardKeyHandlers } from "./clipboard.js";
 import { deleteKeyHandlers } from "./delete.js";
 import { slashFraction } from "./fraction.js";
 import { moveKeyHandlers } from "./move.js";
+import { reviewKeyHandlers } from "./review.js";
 import { scriptKeyHandlers } from "./scripts.js";
 import { selectAll } from "./select-all.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
@@ -27,6 +28,8 @@ export const defaultKeyHandlers: readonly KeyHandler[] = [
   selectAll,
   // Copy, cut and paste.
   ...clipboardKeyHandlers,
+  // Review commands and cycling verbosity, on Alt+Shift+letter.
+  ...reviewKeyHandlers,
   // Tab and Shift+Tab between slots.
   tabKeyHandler,
   // Growing slot arrays with Enter, `;` and `,`.
