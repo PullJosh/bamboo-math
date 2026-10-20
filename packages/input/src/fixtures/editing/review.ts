@@ -91,7 +91,7 @@ export const reviewScenarios = editingGroup("Review commands", [
         press(whereAmI, {
           selection: caret(1, ...inSup),
           announcement: {
-            verbose: "fraction, denominator; script, superscript; after x",
+            verbose: "fraction, denominator; superscript; after x",
             brief: "denominator; superscript; after x",
             superbrief: "den; sup; after x",
           },
@@ -137,7 +137,7 @@ export const reviewScenarios = editingGroup("Review commands", [
         press(whereAmI, {
           selection: caret(0, ...inSup),
           announcement: {
-            verbose: "fraction, denominator; script, start of superscript",
+            verbose: "fraction, denominator; start of superscript",
             brief: "denominator; start of superscript",
             superbrief: "den; start of sup",
           },
@@ -162,7 +162,7 @@ export const reviewScenarios = editingGroup("Review commands", [
         press(whereAmI, {
           selection: caret(0, ...inSup),
           announcement: {
-            verbose: "fraction, denominator; script, superscript, blank",
+            verbose: "fraction, denominator; superscript, blank",
             brief: "denominator; superscript, blank",
             superbrief: "den; sup, blank",
           },

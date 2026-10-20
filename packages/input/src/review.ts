@@ -33,8 +33,9 @@ export function readAll(
 
 /**
  * Where the head of the selection is, as the where am I command says it:
- * the slots it's in from the outside in, then its neighbors. For 1/(2^x|),
- * verbose "fraction, denominator; script, superscript; after x", brief
+ * the slots it's in from the outside in, then its neighbors. Verbose names
+ * the outermost bead too (#76). For 1/(2^x|), verbose "fraction,
+ * denominator; superscript; after x", brief
  * "denominator; superscript; after x", superbrief "den; sup; after x". At
  * the start of a slot, "start of superscript"; in an empty one,
  * "superscript, blank"; in the root strand, "between 2 and x", "start",
@@ -57,7 +58,8 @@ export function whereAmI(
       if (strand.length === 0) label = [...label, "blank"];
       else if (head.gap === 0) label = [`start of ${label.join(", ")}`];
     }
-    const named = options.verbosity === "verbose" ? [reader.name] : [];
+    const named =
+      options.verbosity === "verbose" && i === 0 ? [reader.name] : [];
     parts.push([...named, ...label].join(", "));
   }
   const { gap } = head;
