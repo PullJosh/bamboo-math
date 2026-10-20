@@ -134,43 +134,6 @@ export interface CreateInputOptions {
    * hint. There is none while no key handler in the config opens help.
    */
   helpHint?: (keys: string) => string | undefined;
-  /**
-   * Unstable, for the playground's screen reader lab only: may change or go
-   * away without notice. What the hidden textarea holds for a state, and
-   * what's selected in it, overriding the placeholder (ADR 0015). Called
-   * after every draw and whenever the browser changes the textarea.
-   * Returning `undefined` keeps the placeholder. While it gives contents,
-   * moves of the textarea's caret go to `unstable_textareaSelected` instead
-   * of being taken as rotor swipes, and clicks on the textarea reach it.
-   */
-  unstable_textareaContents?: (
-    state: InputState,
-  ) => { value: string; start: number; end: number } | undefined;
-  /**
-   * Unstable, for the playground's screen reader lab only: may change or go
-   * away without notice. Called when something other than the input moves
-   * the selection in the textarea while it holds what
-   * `unstable_textareaContents` gave, such as a braille display's routing
-   * key. Returning a state applies it as an edit, with `onChange`; returning
-   * `undefined` puts the textarea's selection back.
-   */
-  unstable_textareaSelected?: (
-    state: InputState,
-    selected: { start: number; end: number },
-  ) => InputState | undefined;
-  /**
-   * Unstable, for the playground's screen reader lab only: may change or go
-   * away without notice. Moves and sizes the hidden textarea (ADR 0013),
-   * in place of covering the input with its caret at the drawn caret (ADR
-   * 0020). Called after every draw, whenever the textarea gains focus, and
-   * whenever the input is resized or scrolled, with the element the input
-   * is mounted in and the drawn caret.
-   */
-  unstable_placeTextarea?: (parts: {
-    element: HTMLElement;
-    textarea: HTMLTextAreaElement;
-    caret: HTMLElement;
-  }) => void;
 }
 
 /** An input mounted in an element (see `createInput`). */
@@ -349,15 +312,10 @@ export function createInput(
     placeCaret(root, caret, state.selection.head);
     inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
     for (const covered of inRange) mark(covered, "data-in-range", true);
-    if (options.unstable_textareaContents) selectPlaceholder();
     placeTextarea();
   };
   const placeTextarea = () => {
     if (!element.contains(caret)) return;
-    if (options.unstable_placeTextarea) {
-      options.unstable_placeTextarea({ element, textarea, caret });
-      return;
-    }
     coverInput(element, textarea, caret);
   };
 
@@ -464,13 +422,12 @@ export function createInput(
   // Keep the placeholder in the textarea, with its caret in the middle, and
   // clear whatever the browser types into it (ADR 0015).
   const selectPlaceholder = () => {
-    const held = options.unstable_textareaContents?.(state) ?? centered;
-    if (textarea.value !== held.value) textarea.value = held.value;
+    if (textarea.value !== centered.value) textarea.value = centered.value;
     if (
-      textarea.selectionStart !== held.start ||
-      textarea.selectionEnd !== held.end
+      textarea.selectionStart !== centered.start ||
+      textarea.selectionEnd !== centered.end
     ) {
-      textarea.setSelectionRange(held.start, held.end);
+      textarea.setSelectionRange(centered.start, centered.end);
     }
   };
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
@@ -500,46 +457,20 @@ export function createInput(
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
     const settled = performance.now() - focusedAt > 200;
-    const selected = options.unstable_textareaSelected;
-    const held = options.unstable_textareaContents?.(state);
-    if (!held) {
-      const { selectionStart: start, selectionEnd: end } = textarea;
-      const moved =
-        settled &&
-        textarea.value === placeholder &&
-        start === end &&
-        start !== middle;
-      selectPlaceholder();
-      // A rotor swipe moved the textarea's caret off the middle: it moves the
-      // input's caret as Left or Right does, and is announced like it. A
-      // selection is just put back, since there's no selecting by touch.
-      if (moved) {
-        const key = start < middle ? "ArrowLeft" : "ArrowRight";
-        apply(undefined, { key, code: key });
-      }
-      return;
-    }
-    if (
-      selected &&
+    const { selectionStart: start, selectionEnd: end } = textarea;
+    const moved =
       settled &&
-      textarea.value === held.value &&
-      (textarea.selectionStart !== held.start ||
-        textarea.selectionEnd !== held.end)
-    ) {
-      const next = selected(state, {
-        start: textarea.selectionStart,
-        end: textarea.selectionEnd,
-      });
-      if (next) {
-        checkState(next, config);
-        state = next;
-        draw(false);
-        reported = state.root;
-        onChange?.(state);
-        return;
-      }
-    }
+      textarea.value === placeholder &&
+      start === end &&
+      start !== middle;
     selectPlaceholder();
+    // A rotor swipe moved the textarea's caret off the middle: it moves the
+    // input's caret as Left or Right does, and is announced like it. A
+    // selection is just put back, since there's no selecting by touch.
+    if (moved) {
+      const key = start < middle ? "ArrowLeft" : "ArrowRight";
+      apply(undefined, { key, code: key });
+    }
   };
   // A press on the drawn contents, or on the textarea under them, focuses
   // the textarea without moving its caret, which would be taken as a swipe.
@@ -549,7 +480,6 @@ export function createInput(
     // alone.
     if (target !== element && target !== textarea && !contents.contains(target))
       return;
-    if (event.target === textarea && options.unstable_textareaContents) return;
     event.preventDefault();
     textarea.focus();
   };
