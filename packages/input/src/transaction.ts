@@ -266,10 +266,10 @@ export function runTransaction(
     actions.push(
       logged ??
         (draft.root !== before.root
-          ? { action: "edit" }
+          ? { action: "edit", name }
           : name === "select"
             ? { action: "select" }
-            : { action: "other" }),
+            : { action: "other", name }),
     );
     if (draft.root === before.root) return;
     const unknown = unknownBeadType(draft.root, config.beadTypes);
@@ -281,18 +281,26 @@ export function runTransaction(
     edits++;
   };
   /** Runs a helper that may find nothing to do, taking no action then. */
-  const maybe = (name: string, run: () => InputState | undefined): boolean => {
+  const maybe = (
+    name: string,
+    run: () => InputState | undefined,
+    logged?: TakenAction,
+  ): boolean => {
     open(name);
     const next = run();
     if (!next) return false;
-    edit(name, () => next);
+    edit(name, () => next, logged);
     return true;
   };
-  const edit = (name: string, run: () => InputState) =>
-    action(name, () => {
-      typing = false;
-      draft = run();
-    });
+  const edit = (name: string, run: () => InputState, logged?: TakenAction) =>
+    action(
+      name,
+      () => {
+        typing = false;
+        draft = run();
+      },
+      logged,
+    );
   /** Records the contents' changes since `stepStart` as an undo step. */
   const recorded = (): InputState => {
     if (draft.root === stepStart.root) {
@@ -341,12 +349,16 @@ export function runTransaction(
       },
     },
     insert(beads, options = {}) {
-      action("insert", () => {
-        const { anchor, head } = draft.selection;
-        draft = insert(draft, beads, config);
-        typing = !!options.mergeTyping && samePosition(anchor, head);
-        if (options.applyShorthands) shorthands = true;
-      });
+      action(
+        "insert",
+        () => {
+          const { anchor, head } = draft.selection;
+          draft = insert(draft, beads, config);
+          typing = !!options.mergeTyping && samePosition(anchor, head);
+          if (options.applyShorthands) shorthands = true;
+        },
+        { action: "edit", name: "insert", beads },
+      );
     },
     delete(range) {
       edit("delete", () =>
@@ -387,8 +399,10 @@ export function runTransaction(
       );
     },
     removeSlotArrayItem(slotPath, removal, direction) {
-      return maybe("removeSlotArrayItem", () =>
-        removeSlotArrayItem(draft, slotPath, removal, direction, config),
+      return maybe(
+        "removeSlotArrayItem",
+        () => removeSlotArrayItem(draft, slotPath, removal, direction, config),
+        { action: "edit", name: "removeSlotArrayItem", slotPath, removal },
       );
     },
     addOptionalSlot(slotPath) {
@@ -397,8 +411,10 @@ export function runTransaction(
       );
     },
     removeOptionalSlot(slotPath, direction) {
-      return maybe("removeOptionalSlot", () =>
-        removeOptionalSlot(draft, slotPath, direction, config),
+      return maybe(
+        "removeOptionalSlot",
+        () => removeOptionalSlot(draft, slotPath, direction, config),
+        { action: "edit", name: "removeOptionalSlot", slotPath },
       );
     },
     paste(content) {
@@ -466,6 +482,8 @@ export function runTransaction(
           config,
           ...context.reading,
           verbosity: get("verbosity"),
+          platform: context.platform,
+          ...(press && { key: press.key }),
         });
   return {
     state: next,

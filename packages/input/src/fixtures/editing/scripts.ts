@@ -2,7 +2,7 @@ import { bead } from "../../bead-type.js";
 import { matrix, subsup } from "../../bead-types.js";
 import { chars } from "../bead-types.js";
 import { at, caret, inCell, inSlot, select } from "../scenarios.js";
-import { editingGroup, press } from "./scenario.js";
+import { editingGroup, press, typed } from "./scenario.js";
 
 /** A one-row matrix with the given entries. */
 function matrixRow(...entries: string[]) {
@@ -30,15 +30,25 @@ export const scriptScenarios = editingGroup("Scripts", [
       press(underscore, {
         root: [...chars("x"), bead(subsup, {}, { sub: [] })],
         selection: caret(0, inSlot(1, "sub")),
+        announcement: {
+          verbose: "script, subscript, blank",
+          brief: "script, blank",
+        },
       }),
       press("1", {
         root: [...chars("x"), bead(subsup, {}, { sub: chars("1") })],
         selection: caret(1, inSlot(1, "sub")),
+        announcement: typed("1"),
       }),
       press("ArrowRight", { selection: caret(2) }),
       press(caretKey, {
         root: [...chars("x"), bead(subsup, {}, { sub: chars("1"), sup: [] })],
         selection: caret(0, inSlot(1, "sup")),
+        announcement: {
+          verbose: "script, superscript, blank",
+          brief: "superscript, blank",
+          superbrief: "sup, blank",
+        },
       }),
       press("2", {
         root: [
