@@ -11,6 +11,26 @@ const redoY = { key: "y", ctrl: true };
 
 export const undoScenarios = editingGroup("Undo", [
   {
+    name: "Undo and redo say what they took back in verbose, and only the action otherwise",
+    expression: "",
+    root: [],
+    start: caret(0),
+    steps: [
+      press("x", { root: chars("x"), selection: caret(1) }),
+      press("2", { root: chars("x2"), selection: caret(2) }),
+      press(undo, {
+        root: [],
+        selection: caret(0),
+        announcement: { verbose: "undo typing x 2", brief: "undo" },
+      }),
+      press(redo, {
+        root: chars("x2"),
+        selection: caret(2),
+        announcement: { verbose: "redo typing x 2", brief: "redo" },
+      }),
+    ],
+  },
+  {
     name: "A run of typing undoes in one step",
     expression: "",
     root: [],
@@ -62,7 +82,11 @@ export const undoScenarios = editingGroup("Undo", [
         root: [bead(fraction, {}, { numerator: chars("a") })],
         selection: caret(0, inSlot(0, "denominator")),
       }),
-      press(undo, { root: chars("a"), selection: caret(1) }),
+      press(undo, {
+        root: chars("a"),
+        selection: caret(1),
+        announcement: { verbose: "undo fraction, a", brief: "undo" },
+      }),
       press("b", { root: chars("ab"), selection: caret(2) }),
       press(undo, { root: chars("a"), selection: caret(1) }),
       press(undo, { root: [], selection: caret(0) }),
@@ -76,7 +100,10 @@ export const undoScenarios = editingGroup("Undo", [
     steps: [
       press("ArrowRight", { selection: caret(1) }),
       press({ key: "End", shift: true }, { selection: select(at(1), at(2)) }),
-      press(undo, { selection: select(at(1), at(2)) }),
+      press(undo, {
+        selection: select(at(1), at(2)),
+        announcement: "nothing to undo",
+      }),
     ],
   },
   {
@@ -103,7 +130,7 @@ export const undoScenarios = editingGroup("Undo", [
       press(redo, { root: chars("ab"), selection: caret(2) }),
       press(undo, { root: [], selection: caret(0) }),
       press(redoY, { root: chars("ab"), selection: caret(2) }),
-      press(redoY, { selection: caret(2) }),
+      press(redoY, { selection: caret(2), announcement: "nothing to redo" }),
     ],
   },
   {
@@ -140,6 +167,10 @@ export const undoScenarios = editingGroup("Undo", [
           ),
         ],
         selection: select(at(0), at(1)),
+        announcement: {
+          verbose: "undo typing z, StartFraction x Over y EndFraction",
+          brief: "undo",
+        },
       }),
       press(redo, { root: chars("z"), selection: caret(1) }),
       press(undo, {
