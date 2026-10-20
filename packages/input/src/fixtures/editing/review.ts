@@ -17,6 +17,7 @@ const readAll = review("R");
 const whereAmI = review("W");
 const readSlot = review("C");
 const readSelection = review("E");
+const cycleVerbosity = review("V");
 
 /** y = x/2, with the fraction at index 2. */
 const yEquals = [
@@ -373,6 +374,24 @@ export const reviewScenarios = editingGroup("Review commands", [
           announcement: {
             verbose: "2 by 1 block, row 1, a; row 2, c",
             superbrief: "row 1, a; row 2, c",
+          },
+        }),
+      ],
+    },
+  ]),
+  ...editingGroup("Cycle verbosity", [
+    {
+      name: "goes to the next verbosity, round again, and says the new one",
+      expression: "x",
+      root: chars("x"),
+      start: caret(1),
+      steps: [
+        press(cycleVerbosity, {
+          selection: caret(1),
+          announcement: {
+            verbose: "brief",
+            brief: "superbrief",
+            superbrief: "verbose",
           },
         }),
       ],

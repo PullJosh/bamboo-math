@@ -90,4 +90,30 @@ const tabScenarios = editingGroup("Tab on a selection", [
   },
 ]);
 
-export const selectingScenarios = [...selectAllScenarios, ...tabScenarios];
+// ADR 0006: every Shift press changes the range unless the move has nowhere
+// to go. Away from the input's edges that's Up and Down with no column to
+// take them, which say the edge they're stopped at, as from a caret.
+const unchangedScenarios = editingGroup("Shift with nowhere to go", [
+  {
+    name: "Shift+Up and Shift+Down with no column to take them leave the range and say top or bottom",
+    expression: "[a]bc",
+    root: chars("abc"),
+    start: select(at(0), at(1)),
+    steps: [
+      press(
+        { key: "ArrowUp", shift: true },
+        { selection: select(at(0), at(1)), announcement: "top" },
+      ),
+      press(
+        { key: "ArrowDown", shift: true },
+        { selection: select(at(0), at(1)), announcement: "bottom" },
+      ),
+    ],
+  },
+]);
+
+export const selectingScenarios = [
+  ...selectAllScenarios,
+  ...tabScenarios,
+  ...unchangedScenarios,
+];
