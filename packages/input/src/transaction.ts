@@ -18,7 +18,6 @@ import {
 } from "./preferences.js";
 import { checkPosition, samePosition, type PathStep } from "./position.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
-import type { RunReader } from "./reading.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import {
@@ -87,17 +86,13 @@ export interface Transaction {
   /** The user preferences: read them, and change them as an action. */
   readonly preferences: TransactionPreferences;
   /**
-   * The input's run readers, in priority order, for finding chunks with
-   * `chunkBoundary`: what is read as one is moved as one (ADR 0017). Empty
-   * when the input reads nothing aloud, so that every chunk is one bead.
-   */
-  readonly runReaders: readonly RunReader[];
-  /**
    * What the input reads aloud with, its bead readers and run readers, for
-   * key handlers that read part of it, such as the review commands. Throws
-   * when the context has none.
+   * key handlers that read part of it, such as the review commands, and for
+   * finding chunks with `chunkBoundary`: what is read as one is moved as one
+   * (ADR 0017). `undefined` when the input reads nothing aloud: then nothing
+   * is read, and every chunk is one bead.
    */
-  readonly reading: InputReading;
+  readonly reading: InputReading | undefined;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -340,15 +335,7 @@ export function runTransaction(
       return draft;
     },
     config,
-    runReaders: context.reading?.runReaders ?? [],
-    get reading() {
-      if (!context.reading) {
-        throw new Error(
-          `tx.reading was read in a transaction whose context has no reading. Pass reading: { readers, runReaders } in the context, as createInput does.`,
-        );
-      }
-      return context.reading;
-    },
+    reading: context.reading,
     preferences: {
       get,
       allowed,

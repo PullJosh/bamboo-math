@@ -128,7 +128,7 @@ describe("run readers", () => {
         keyHandlers: [
           {
             handle: (_press, tx) => {
-              seen = tx.runReaders;
+              seen = tx.reading?.runReaders;
             },
           },
         ],

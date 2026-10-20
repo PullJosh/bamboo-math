@@ -46,6 +46,14 @@ function pressIn(
   return handleKeyPress(state, press, inConfig, { ...context, reading });
 }
 
+test("without reading in the context, a review command takes no action", () => {
+  const readOnly = configWith(reviewKeyHandlers);
+  const press = { key: "R", code: "KeyR", alt: true, shift: true };
+  expect(
+    handleKeyPress(state, press, readOnly, { platform: "other" }),
+  ).toBeUndefined();
+});
+
 describe("review command keys", () => {
   test("match Alt+Shift+letter by the physical key elsewhere", () => {
     const result = pressIn({ key: "R", code: "KeyR", alt: true, shift: true });
