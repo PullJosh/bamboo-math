@@ -56,8 +56,9 @@ function builtIn(root: Strand): boolean {
 }
 
 /** What an expected announcement says at the default verbosity. */
-function verbose(expected: ExpectedAnnouncement): string {
-  return typeof expected === "string" ? expected : expected.verbose;
+function verbose(expected: ExpectedAnnouncement): string[] {
+  if (expected === null) return [];
+  return [typeof expected === "string" ? expected : expected.verbose];
 }
 
 /** In-memory stores holding the preferences, each left out its default. */
@@ -125,7 +126,7 @@ async function checkDelivery(
     heard = said.length;
     if (announcement !== undefined) {
       expect(fresh, `step ${i + 1}, ${press.key}`).toEqual(
-        announcement === null ? [] : [verbose(announcement)],
+        verbose(announcement),
       );
     }
   }

@@ -169,7 +169,7 @@ const moving = editingGroup("Moving", [
     root: chars("abc"),
     start: select(at(0), at(2)),
     steps: [
-      press(chunkRight, { selection: caret(2) }),
+      press(chunkRight, { selection: caret(2), announcement: "unselected" }),
       press(chunkRight, { selection: caret(3), announcement: "c" }),
     ],
   },
@@ -181,14 +181,35 @@ const selectLeft: StepPress = { ...chunkLeft, shift: true };
 // What selecting by chunk announces comes from the selection rules (#128).
 const selecting = editingGroup("Selecting", [
   {
+    name: "Selecting by chunk at an edge of the input says the edge",
+    expression: "12",
+    root: chars("12"),
+    start: select(at(0), at(2)),
+    steps: [
+      press(selectRight, {
+        selection: select(at(0), at(2)),
+        announcement: "end",
+      }),
+    ],
+  },
+  {
     name: "Selecting by chunk extends the selection by a number, then a symbol",
     expression: "120+x",
     root: chars("120+x"),
     start: caret(0),
     steps: [
-      press(selectRight, { selection: select(at(0), at(3)) }),
-      press(selectRight, { selection: select(at(0), at(4)) }),
-      press(selectLeft, { selection: select(at(0), at(3)) }),
+      press(selectRight, {
+        selection: select(at(0), at(3)),
+        announcement: "120 selected",
+      }),
+      press(selectRight, {
+        selection: select(at(0), at(4)),
+        announcement: "plus selected",
+      }),
+      press(selectLeft, {
+        selection: select(at(0), at(3)),
+        announcement: "plus unselected",
+      }),
     ],
   },
   {
@@ -197,9 +218,22 @@ const selecting = editingGroup("Selecting", [
     root: [...chars("x+"), frac("7", "y")],
     start: caret(3),
     steps: [
-      press(selectLeft, { selection: select(at(3), at(2)) }),
-      press(selectLeft, { selection: select(at(3), at(1)) }),
-      press(selectRight, { selection: select(at(3), at(2)) }),
+      press(selectLeft, {
+        selection: select(at(3), at(2)),
+        announcement: {
+          verbose: "StartFraction 7 Over y EndFraction selected",
+          brief: "StartFrac 7 Over y EndFrac selected",
+          superbrief: "Frac 7 Over y EndFrac selected",
+        },
+      }),
+      press(selectLeft, {
+        selection: select(at(3), at(1)),
+        announcement: "plus selected",
+      }),
+      press(selectRight, {
+        selection: select(at(3), at(2)),
+        announcement: "plus unselected",
+      }),
     ],
   },
   {
@@ -208,11 +242,23 @@ const selecting = editingGroup("Selecting", [
     root: chars("sinx"),
     start: caret(1),
     steps: [
-      press(selectRight, { selection: select(at(1), at(3)) }),
-      press(selectRight, { selection: select(at(1), at(4)) }),
-      press(selectLeft, { selection: select(at(1), at(3)) }),
+      press(selectRight, {
+        selection: select(at(1), at(3)),
+        announcement: "i n selected",
+      }),
+      press(selectRight, {
+        selection: select(at(1), at(4)),
+        announcement: "x selected",
+      }),
+      press(selectLeft, {
+        selection: select(at(1), at(3)),
+        announcement: "x unselected",
+      }),
       // From the end of "sin", the chunk is all of it.
-      press(selectLeft, { selection: select(at(1), at(0)) }),
+      press(selectLeft, {
+        selection: select(at(1), at(0)),
+        announcement: "i n unselected, s selected",
+      }),
     ],
   },
   {
@@ -226,6 +272,7 @@ const selecting = editingGroup("Selecting", [
           at(2, inSlot(0, "numerator")),
           at(0, inSlot(0, "numerator")),
         ),
+        announcement: "12 selected",
       }),
     ],
   },
@@ -237,15 +284,21 @@ const selecting = editingGroup("Selecting", [
     steps: [
       press(selectRight, {
         selection: select(at(2, inSlot(0, "numerator")), at(1)),
+        announcement: "fraction selected",
       }),
       press(selectRight, {
         selection: select(at(2, inSlot(0, "numerator")), at(2)),
+        announcement: "plus selected",
       }),
       press(selectLeft, {
         selection: select(at(2, inSlot(0, "numerator")), at(1)),
+        announcement: "plus unselected",
       }),
       // Back across the bead that holds the anchor, as Shift+Left goes.
-      press(selectLeft, { selection: caret(2, inSlot(0, "numerator")) }),
+      press(selectLeft, {
+        selection: caret(2, inSlot(0, "numerator")),
+        announcement: "fraction unselected",
+      }),
     ],
   },
 ]);

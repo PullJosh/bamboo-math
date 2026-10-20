@@ -21,6 +21,7 @@ import {
 } from "./reading.js";
 import { rangeOf } from "./range.js";
 import type { MoveKey } from "./selection.js";
+import { edgeWord, selectionAnnouncement } from "./selection-announcement.js";
 import type { SlotArrayRemoval } from "./slot-arrays.js";
 import { presentSlots } from "./structure-edits.js";
 import type { InputState } from "./state.js";
@@ -91,10 +92,13 @@ export function defaultAnnouncement(
   if (edit !== undefined) return edit;
   // Selections are announced by rules of their own.
   if (before.root !== after.root) return undefined;
-  if (!collapsed(before) || !collapsed(after)) return undefined;
+  if (!collapsed(before) || !collapsed(after)) {
+    return selectionAnnouncement(input, words);
+  }
   const last = actions.at(-1);
   if (last?.action === "move") {
-    if (last.shift) return undefined;
+    // Shift with nowhere to go, from a caret: the edge it's at.
+    if (last.shift) return edgeWord(last.key);
     return words.move(before.selection.head, after.selection.head, last.key);
   }
   if (last?.action === "select") {
@@ -126,7 +130,7 @@ function collapsed(state: InputState): boolean {
 }
 
 /** The words announcements are made of, at one verbosity. */
-class Words {
+export class Words {
   private readonly root: Strand;
   constructor(private readonly input: AnnouncementInput) {
     this.root = input.after.root;

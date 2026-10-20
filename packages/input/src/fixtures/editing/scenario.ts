@@ -46,7 +46,7 @@ export interface EditingStep {
  * for each, where `null` is nothing at all.
  */
 export type ExpectedEditAnnouncement =
-  ExpectedAnnouncement | null | Record<Platform, ExpectedAnnouncement | null>;
+  ExpectedAnnouncement | Record<Platform, ExpectedAnnouncement>;
 
 /**
  * What typing a character says: the character off Windows, and nothing on
@@ -62,7 +62,7 @@ export function typed(
 export function expectedOn(
   expected: ExpectedEditAnnouncement,
   platform: Platform,
-): ExpectedAnnouncement | null {
+): ExpectedAnnouncement {
   return expected !== null && typeof expected === "object" && "mac" in expected
     ? expected[platform]
     : expected;

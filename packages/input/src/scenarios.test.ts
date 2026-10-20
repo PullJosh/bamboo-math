@@ -75,7 +75,8 @@ const verbosities = ["verbose", "brief", "superbrief"] as const;
 function expectedAt(
   expected: ExpectedAnnouncement,
   verbosity: Verbosity,
-): string {
+): string | undefined {
+  if (expected === null) return undefined;
   if (typeof expected === "string") return expected;
   const { verbose, brief = verbose, superbrief = brief } = expected;
   return { verbose, brief, superbrief }[verbosity];
@@ -162,7 +163,7 @@ function checkEditingOn(scenario: EditingScenario, platform: Platform): void {
           preferences: { ...context.preferences, verbosity },
         })?.announcement;
         expect(said, `${label}, ${verbosity}`).toBe(
-          expected === null ? undefined : expectedAt(expected, verbosity),
+          expectedAt(expected, verbosity),
         );
       }
     }
