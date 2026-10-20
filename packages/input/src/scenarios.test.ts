@@ -7,6 +7,7 @@ import {
   defaultShorthands,
   handleKeyPress,
   rangeOf,
+  readAloud,
   type InputConfig,
   type InputState,
   type KeyPress,
@@ -81,7 +82,22 @@ function expectedAt(
   return { verbose, brief, superbrief }[verbosity];
 }
 
+/**
+ * Checks what focusing the input as the scenario starts says, when the
+ * scenario gives it: the whole contents, read aloud.
+ */
+function checkFocus(scenario: Scenario | EditingScenario): void {
+  if (scenario.focus === undefined) return;
+  for (const verbosity of verbosities) {
+    expect(
+      readAloud(scenario.root, config, { ...fixtureReading, verbosity }),
+      `focus, ${verbosity}`,
+    ).toBe(expectedAt(scenario.focus, verbosity) ?? "");
+  }
+}
+
 function checkMovement(scenario: Scenario): void {
+  checkFocus(scenario);
   const context = {
     platform: "other",
     preferences: scenario.preferences,
@@ -134,6 +150,7 @@ function describePress(press: KeyPress): string {
  * platform, so that steps written with `mod` are checked as both Cmd and Ctrl.
  */
 function checkEditing(scenario: EditingScenario): void {
+  checkFocus(scenario);
   const pinned = scenario.platform;
   for (const platform of pinned ? [pinned] : (["mac", "other"] as const)) {
     checkEditingOn(scenario, platform);

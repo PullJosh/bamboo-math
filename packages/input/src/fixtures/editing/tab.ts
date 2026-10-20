@@ -10,6 +10,7 @@ import { editingGroup, press } from "./scenario.js";
 export const tabScenarios = editingGroup("Tab", [
   {
     name: "Tab jumps from slot to slot, naming the bead and slot in verbose",
+    screenReader: true,
     expression: "x (a)/() y",
     root: [
       ...chars("x"),

@@ -66,6 +66,16 @@ export interface Scenario {
   preferences?: Partial<Preferences>;
   start: Selection;
   steps: ScenarioStep[];
+  /**
+   * What focusing the input at the start says, when checked: the whole
+   * contents read aloud.
+   */
+  focus?: ExpectedAnnouncement;
+  /**
+   * Whether the screen reader suite runs it on NVDA and VoiceOver as well
+   * (#79). Only a small set covering each first-class behavior is marked.
+   */
+  screenReader?: boolean;
 }
 
 /** The position at `gap` in the strand at the end of `path`. */
@@ -206,6 +216,7 @@ const drafts: Draft[] = [
   ...group("Left and Right over beads with no present slots", [
     {
       name: "Right moves one gap at a time through the root strand",
+      screenReader: true,
       expression: "xy",
       root: chars("xy"),
       start: caret(0),
@@ -293,6 +304,7 @@ const drafts: Draft[] = [
   ...group("Left and Right into and out of rows and columns", [
     {
       name: "entering an empty slot and moving to the next say it's blank",
+      screenReader: true,
       expression: "x ()/() y",
       root: [...chars("x"), bead(fraction, {}, {}), ...chars("y")],
       preferences: readingOrder,
@@ -2720,6 +2732,7 @@ const drafts: Draft[] = [
   ...group("the edges of the input", [
     {
       name: "Left at the start of the input leaves the caret unchanged",
+      screenReader: true,
       expression: "xy",
       root: chars("xy"),
       start: caret(0),
@@ -2826,6 +2839,12 @@ const drafts: Draft[] = [
   ...group("Shift+Left and Shift+Right over beads off the anchor's path", [
     {
       name: "Shift+Right selects a whole fraction in one press",
+      focus: {
+        verbose: "x StartFraction a Over b EndFraction y",
+        brief: "x StartFrac a Over b EndFrac y",
+        superbrief: "x Frac a Over b EndFrac y",
+      },
+      screenReader: true,
       expression: "x a/b y",
       root: [
         ...chars("x"),
