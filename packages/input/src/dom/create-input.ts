@@ -22,7 +22,12 @@ import {
   type PreferenceOptions,
   type Preferences,
 } from "../preferences.js";
-import { checkReaders, type BeadReaders, type RunReader } from "../reading.js";
+import {
+  checkReaders,
+  readAloud,
+  type BeadReaders,
+  type RunReader,
+} from "../reading.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -34,6 +39,7 @@ import {
   rangeElements,
   type DrawnStrand,
 } from "./draw.js";
+import { createAnnouncer } from "./announcer.js";
 import type { BeadRenderers } from "./renderer.js";
 import { defaultPreferenceStore } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
@@ -81,7 +87,9 @@ export interface CreateInputOptions {
   label?: string;
   /**
    * The platform key presses come from, which decides what `Mod` means in
-   * key handlers' keys. By default, detected (see `detectPlatform`).
+   * key handlers' keys and whether typed characters are announced (ADR
+   * 0015). By default, detected (see `detectPlatform`); set it to try another
+   * platform's behavior on any machine.
    */
   platform?: Platform;
   /**
@@ -100,6 +108,14 @@ export interface CreateInputOptions {
     name: K,
     value: Preferences[K],
   ) => void;
+  /**
+   * Takes the text of each announcement in place of the input's own live
+   * region, which then isn't created (ADR 0021), such as to send it to an
+   * announcer the rest of the page already uses. Only the latest message of
+   * a burst reaches it. Emptying, repeats and where messages are spoken are
+   * then up to it.
+   */
+  announce?: (message: string) => void;
   /**
    * Unstable, for the playground's screen reader lab only: may change or go
    * away without notice. What the hidden textarea holds for a state, and
@@ -263,6 +279,8 @@ export function createInput(
     pointerEvents: "auto",
   });
 
+  const announcer = createAnnouncer(options.announce);
+
   const contents = document.createElement("span");
   contents.setAttribute("aria-hidden", "true");
   contents.setAttribute("data-root", "");
@@ -346,6 +364,7 @@ export function createInput(
   /** Applies what a transaction did, as an edit, with `onChange`. */
   const applyEdit = (handled: TransactionResult) => {
     if (handled.preferences) writePreferences(handled.preferences);
+    if (handled.announcement) announcer.say(handled.announcement);
     state = handled.state;
     draw(false);
     reported = state.root;
@@ -425,10 +444,18 @@ export function createInput(
     focusedAt = performance.now();
     clearInterval(polling);
     polling = setInterval(onSelectionChange, 100);
+    // Nothing old is read as part of the input. Like a plain text field, it
+    // reads the whole expression, never the caret position (ADR 0021).
+    announcer.empty();
+    const { verbosity } = context().preferences as Preferences;
+    announcer.say(
+      readAloud(state.root, config, { readers, runReaders, verbosity }),
+    );
   };
   const onBlur = () => {
     clearInterval(polling);
     polling = undefined;
+    announcer.empty();
   };
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
@@ -484,7 +511,11 @@ export function createInput(
 
   draw(true);
   element.setAttribute("data-math-input", "");
-  element.append(textarea, contents);
+  element.append(
+    textarea,
+    ...(announcer.region ? [announcer.region] : []),
+    contents,
+  );
   selectPlaceholder();
   placeTextarea();
   textarea.addEventListener("keydown", onKeyDown);
@@ -594,6 +625,7 @@ export function createInput(
       element.removeEventListener("mousedown", onMouseDown);
       element.removeEventListener("scroll", placeTextarea);
       resized.disconnect();
+      announcer.destroy();
       textarea.remove();
       contents.remove();
       element.removeAttribute("data-math-input");

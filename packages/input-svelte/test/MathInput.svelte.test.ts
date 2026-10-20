@@ -267,6 +267,56 @@ test("act on the bound input takes actions as the user would, updating the bound
   ).toThrow(/can't write to the clipboard/);
 });
 
+describe("announce", () => {
+  /** Long enough for the latest message of a burst to be sent. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  test("without it, the input announces through its own live region", () => {
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    });
+    expect(element.querySelector("[aria-live]")).not.toBeNull();
+  });
+
+  test("announce takes the latest message of a burst, and no live region is created", async () => {
+    const input = bound<Input | undefined>(undefined);
+    const heard: string[] = [];
+    const announce = bound((message: string) => {
+      heard.push(`first: ${message}`);
+    });
+    const { element } = render({
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+      get announce() {
+        return announce.current;
+      },
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    expect(element.querySelector("[aria-live]")).toBeNull();
+    input.current!.act((tx) => tx.announce("one"));
+    input.current!.act((tx) => tx.announce("two"));
+    await settled();
+    // The latest function given is called.
+    announce.current = (message) => {
+      heard.push(`second: ${message}`);
+    };
+    flushSync();
+    input.current!.act((tx) => tx.announce("three"));
+    await settled();
+    expect(heard).toEqual(["first: two", "second: three"]);
+  });
+});
+
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
     const { element } = render({
