@@ -315,9 +315,17 @@ const deleting = editingGroup("Deleting", [
     root: chars("120+x"),
     start: caret(3),
     steps: [
-      press(deleteBack, { root: chars("+x"), selection: caret(0) }),
+      press(deleteBack, {
+        root: chars("+x"),
+        selection: caret(0),
+        announcement: { verbose: "120 deleted", brief: "120" },
+      }),
       press(undo, { root: chars("120+x"), selection: caret(3) }),
-      press(deleteForward, { root: chars("120x"), selection: caret(3) }),
+      press(deleteForward, {
+        root: chars("120x"),
+        selection: caret(3),
+        announcement: { verbose: "plus deleted", brief: "plus" },
+      }),
     ],
   },
   {
@@ -328,7 +336,11 @@ const deleting = editingGroup("Deleting", [
     steps: [
       press("1", { root: chars("1"), selection: caret(1) }),
       press("2", { root: chars("12"), selection: caret(2) }),
-      press(deleteBack, { root: [], selection: caret(0) }),
+      press(deleteBack, {
+        root: [],
+        selection: caret(0),
+        announcement: { verbose: "12 deleted", brief: "12" },
+      }),
       press(undo, { root: chars("12"), selection: caret(2) }),
       press(undo, { root: [], selection: caret(0) }),
     ],
@@ -339,7 +351,15 @@ const deleting = editingGroup("Deleting", [
     root: [...chars("x+"), frac("7", "y")],
     start: caret(3),
     steps: [
-      press(deleteBack, { root: chars("x+"), selection: caret(2) }),
+      press(deleteBack, {
+        root: chars("x+"),
+        selection: caret(2),
+        announcement: {
+          verbose: "StartFraction 7 Over y EndFraction deleted",
+          brief: "StartFrac 7 Over y EndFrac",
+          superbrief: "Frac 7 Over y EndFrac",
+        },
+      }),
       press(undo, {
         root: [...chars("x+"), frac("7", "y")],
         selection: caret(3),
@@ -352,9 +372,17 @@ const deleting = editingGroup("Deleting", [
     root: chars("sinx"),
     start: caret(2),
     steps: [
-      press(deleteBack, { root: chars("nx"), selection: caret(0) }),
+      press(deleteBack, {
+        root: chars("nx"),
+        selection: caret(0),
+        announcement: { verbose: "s i deleted", brief: "s i" },
+      }),
       press(undo, { root: chars("sinx"), selection: caret(2) }),
-      press(deleteForward, { root: chars("six"), selection: caret(2) }),
+      press(deleteForward, {
+        root: chars("six"),
+        selection: caret(2),
+        announcement: { verbose: "n deleted", brief: "n" },
+      }),
     ],
   },
   {
@@ -362,14 +390,25 @@ const deleting = editingGroup("Deleting", [
     expression: "(7)/(y)",
     root: [frac("7", "y")],
     start: caret(0, inSlot(0, "denominator")),
-    steps: [press(deleteBack, { selection: caret(1, inSlot(0, "numerator")) })],
+    steps: [
+      press(deleteBack, {
+        selection: caret(1, inSlot(0, "numerator")),
+        announcement: { verbose: "numerator", superbrief: "num" },
+      }),
+    ],
   },
   {
     name: "With a range selected, deleting a chunk deletes the range",
     expression: "120+x",
     root: chars("120+x"),
     start: select(at(2), at(4)),
-    steps: [press(deleteForward, { root: chars("12x"), selection: caret(2) })],
+    steps: [
+      press(deleteForward, {
+        root: chars("12x"),
+        selection: caret(2),
+        announcement: { verbose: "0 plus deleted", brief: "0 plus" },
+      }),
+    ],
   },
 ]);
 

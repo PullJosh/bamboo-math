@@ -2,7 +2,7 @@ import { bead } from "../../bead-type.js";
 import { char, fraction, matrix } from "../../bead-types.js";
 import { chars } from "../bead-types.js";
 import { at, caret, inCell, inSlot, select } from "../scenarios.js";
-import { editingGroup, press } from "./scenario.js";
+import { editingGroup, press, typed } from "./scenario.js";
 
 /** A 2×2 matrix with the given entries, row by row. */
 function matrix2(a: string, b: string, c: string, d: string) {
@@ -30,7 +30,13 @@ export const typingScenarios = editingGroup("Typing", [
       expression: "",
       root: [],
       start: caret(0),
-      steps: [press("x", { root: chars("x"), selection: caret(1) })],
+      steps: [
+        press("x", {
+          root: chars("x"),
+          selection: caret(1),
+          announcement: typed("x"),
+        }),
+      ],
     },
     {
       name: "Characters type one after another in the middle of a strand",
@@ -51,7 +57,11 @@ export const typingScenarios = editingGroup("Typing", [
       steps: [
         press(
           { key: "A", shift: true },
-          { root: chars("A"), selection: caret(1) },
+          {
+            root: chars("A"),
+            selection: caret(1),
+            announcement: typed("cap A"),
+          },
         ),
       ],
     },
@@ -83,6 +93,24 @@ export const typingScenarios = editingGroup("Typing", [
           { key: "€", ctrl: true, alt: true },
           { root: chars("@€"), selection: caret(2) },
         ),
+      ],
+    },
+    {
+      name: "A typed symbol is said by its name, as it's read",
+      expression: "x",
+      root: chars("x"),
+      start: caret(1),
+      steps: [
+        press("-", {
+          root: chars("x-"),
+          selection: caret(2),
+          announcement: typed("minus"),
+        }),
+        press("<", {
+          root: chars("x-<"),
+          selection: caret(3),
+          announcement: typed("less than"),
+        }),
       ],
     },
     {
@@ -140,13 +168,48 @@ export const typingScenarios = editingGroup("Typing", [
       ],
     },
   ]),
+  ...editingGroup("Building structure", [
+    {
+      name: "A comma in a matrix cell adds a column, said on every platform",
+      expression: "[ a b ; c d ]",
+      root: [matrix2("a", "b", "c", "d")],
+      start: caret(1, cell(0, 1)),
+      steps: [
+        press(",", {
+          root: [
+            bead(
+              matrix,
+              {},
+              {
+                cells: [
+                  [{ entry: chars("a") }, { entry: chars("b") }, { entry: [] }],
+                  [{ entry: chars("c") }, { entry: chars("d") }, { entry: [] }],
+                ],
+              },
+            ),
+          ],
+          selection: caret(0, cell(0, 2)),
+          announcement: {
+            verbose: "matrix, row 1, column 3, blank",
+            brief: "row 1, column 3, blank",
+          },
+        }),
+      ],
+    },
+  ]),
   ...editingGroup("Over a selection", [
     {
       name: "Typing over a strand range replaces the beads it covers",
       expression: "abcd",
       root: chars("abcd"),
       start: select(at(3), at(1)),
-      steps: [press("x", { root: chars("axd"), selection: caret(2) })],
+      steps: [
+        press("x", {
+          root: chars("axd"),
+          selection: caret(2),
+          announcement: typed("x"),
+        }),
+      ],
     },
     {
       name: "Typing over a strand range replaces a bead the head is inside",
@@ -168,6 +231,7 @@ export const typingScenarios = editingGroup("Typing", [
         press("x", {
           root: [matrix2("x", "", "c", "d")],
           selection: caret(1, cell(0, 0)),
+          announcement: typed("x"),
         }),
       ],
     },

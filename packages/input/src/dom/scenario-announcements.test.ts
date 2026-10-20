@@ -20,6 +20,7 @@ import {
   fixtureReading,
   keyPressOn,
   scenarios,
+  expectedOn,
   type ExpectedAnnouncement,
 } from "../fixtures/index.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
@@ -71,7 +72,8 @@ function storesFor(preferences: Partial<Preferences> = {}): PreferenceOptions {
 
 interface Step {
   press: KeyPress;
-  announcement?: ExpectedAnnouncement;
+  /** What the step says, `null` for nothing, or unchecked. */
+  announcement?: ExpectedAnnouncement | null;
 }
 
 /**
@@ -167,7 +169,10 @@ describe("editing scenarios", () => {
       scenario.steps.every((step) => !step.press.clipboard),
   );
   const runs = chosen.flatMap((scenario) =>
-    (scenario.platform ? [scenario.platform] : (["mac", "other"] as const)).map(
+    (scenario.platform
+      ? [scenario.platform]
+      : (["mac", "windows"] as const)
+    ).map(
       (platform) =>
         [`${scenario.id}, on ${platform}`, scenario, platform] as const,
     ),
@@ -175,7 +180,10 @@ describe("editing scenarios", () => {
   test.each(runs)("%s", async (_, scenario, platform) => {
     const steps = scenario.steps.map(({ press, announcement }) => ({
       press: keyPressOn(press, platform),
-      announcement,
+      announcement:
+        announcement === undefined
+          ? undefined
+          : expectedOn(announcement, platform),
     }));
     await checkDelivery(scenario, platform, steps);
   });

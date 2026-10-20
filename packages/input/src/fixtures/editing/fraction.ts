@@ -24,6 +24,10 @@ export const fractionScenarios = editingGroup("Fractions", [
       press("/", {
         root: [frac(chars("2x"))],
         selection: caret(0, inSlot(0, "denominator")),
+        announcement: {
+          verbose: "fraction, denominator, blank",
+          superbrief: "fraction, den, blank",
+        },
       }),
     ],
   },
@@ -87,6 +91,10 @@ export const fractionScenarios = editingGroup("Fractions", [
       press("/", {
         root: [frac([]), ...chars("x")],
         selection: caret(0, inSlot(0, "numerator")),
+        announcement: {
+          verbose: "fraction, numerator, blank",
+          superbrief: "fraction, num, blank",
+        },
       }),
     ],
   },
