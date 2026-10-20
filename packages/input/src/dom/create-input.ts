@@ -383,6 +383,7 @@ export function createInput(
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    keyAt = performance.now();
     if (event.isComposing) return;
     apply(event, {
       key: event.key,
@@ -433,6 +434,13 @@ export function createInput(
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
   // That move comes just after focus, so it's never taken as the user's.
   let focusedAt = 0;
+  // A key press the input doesn't take, such as Cmd+Left, can move the
+  // textarea's caret too. Moves just after a key press are the keyboard's,
+  // never taken as a swipe, so they're only put back.
+  let keyAt = -Infinity;
+  const onKeyUp = () => {
+    keyAt = performance.now();
+  };
   // Safari on iOS fires no `selectionchange` when VoiceOver moves the
   // textarea's caret, so while it has focus its selection is also polled
   // (ADR 0015).
@@ -456,7 +464,8 @@ export function createInput(
   };
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
-    const settled = performance.now() - focusedAt > 200;
+    const now = performance.now();
+    const settled = now - focusedAt > 200 && now - keyAt > 200;
     const { selectionStart: start, selectionEnd: end } = textarea;
     const moved =
       settled &&
@@ -494,6 +503,7 @@ export function createInput(
   selectPlaceholder();
   placeTextarea();
   textarea.addEventListener("keydown", onKeyDown);
+  textarea.addEventListener("keyup", onKeyUp);
   for (const type of clipboardEvents) {
     textarea.addEventListener(type, onClipboard);
   }
@@ -604,6 +614,7 @@ export function createInput(
     },
     destroy() {
       textarea.removeEventListener("keydown", onKeyDown);
+      textarea.removeEventListener("keyup", onKeyUp);
       for (const type of clipboardEvents) {
         textarea.removeEventListener(type, onClipboard);
       }
