@@ -16,6 +16,7 @@
   } from "@math-libraries/input";
   import {
     createInput,
+    defaultShowHelp,
     type BeadRenderers,
     type Input,
   } from "@math-libraries/input/dom";
@@ -75,6 +76,17 @@
      * of a burst reaches it.
      */
     announce?: (message: string) => void;
+    /**
+     * Opens the help screen, when the user presses a help key or code calls
+     * `input.act((tx) => tx.showHelp())` (ADR 0022). By default,
+     * `defaultShowHelp`; make another with `defineShowHelp`.
+     */
+    showHelp?: (input: Input) => void;
+    /**
+     * The wording of the hint naming the help key, given the key as spoken,
+     * such as "Option Shift H". By default, "… for math commands".
+     */
+    helpHint?: (keys: string) => string | undefined;
     /** The core input, for `bind:input`. */
     input?: Input;
     /** The element the input is mounted in. */
@@ -93,6 +105,8 @@
     preferenceOptions,
     platform,
     announce,
+    showHelp,
+    helpHint,
     input = $bindable(),
     element = "span",
     "aria-label": label,
@@ -109,7 +123,9 @@
     if (!store) {
       store = {
         get: () => untrack(() => preferences?.[name]),
-        set() {},
+        // A change from outside the input, such as its help screen, is
+        // written back too.
+        set: (value) => preferenceChanged(name, value as never),
         // Nothing to tell: the input reads `get` at every key press.
         subscribe: () => () => {},
       };
@@ -172,7 +188,13 @@
         label: label ?? undefined,
         ...(platform && { platform }),
         preferenceOptions: options,
-        onPreferenceChange: preferenceChanged,
+        // A bound preference's store writes the change back itself.
+        onPreferenceChange: (name, value) => {
+          if (preferences && Object.hasOwn(preferences, name)) return;
+          preferenceChanged(name, value);
+        },
+        ...(showHelp && { showHelp }),
+        ...(helpHint && { helpHint }),
         // The latest function given is called.
         ...(withAnnounce && {
           announce: (message: string) => announce?.(message),
@@ -226,6 +248,16 @@
   $effect(() => {
     if (core && core.preferenceOptions !== options) {
       core.preferenceOptions = options;
+    }
+  });
+
+  $effect(() => {
+    if (core) core.showHelp = showHelp ?? defaultShowHelp;
+  });
+
+  $effect(() => {
+    if (core && helpHint && core.helpHint !== helpHint) {
+      core.helpHint = helpHint;
     }
   });
 

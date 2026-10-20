@@ -15,6 +15,7 @@ import type {
 } from "@math-libraries/input";
 import {
   createInput,
+  defaultShowHelp,
   type BeadRenderers,
   type Input,
 } from "@math-libraries/input/dom";
@@ -86,6 +87,17 @@ export interface MathInputProps extends Omit<
    * a burst reaches it.
    */
   announce?: (message: string) => void;
+  /**
+   * Opens the help screen, when the user presses a help key or code calls
+   * `input.act((tx) => tx.showHelp())` (ADR 0022). By default,
+   * `defaultShowHelp`; make another with `defineShowHelp`.
+   */
+  showHelp?: (input: Input) => void;
+  /**
+   * The wording of the hint naming the help key, given the key as spoken,
+   * such as "Option Shift H". By default, "… for math commands".
+   */
+  helpHint?: (keys: string) => string | undefined;
   /** Gives the core input. */
   ref?: Ref<Input | null>;
   /** The element the input is mounted in. */
@@ -105,6 +117,8 @@ export function MathInput({
   preferenceOptions,
   platform,
   announce,
+  showHelp,
+  helpHint,
   ref,
   element: Element = "span",
   "aria-label": label,
@@ -129,7 +143,12 @@ export function MathInput({
   const storeFor = (name: PreferenceName) => {
     let store = controlled.current.get(name);
     if (!store) {
-      store = controlledStore(() => latestPreferences.current?.[name]);
+      store = controlledStore(
+        () => latestPreferences.current?.[name],
+        // A change from outside the input, such as its help screen, goes to
+        // the parent too.
+        (value) => latestOnPreferenceChange.current?.(name, value as never),
+      );
       controlled.current.set(name, store);
     }
     return store;
@@ -173,8 +192,13 @@ export function MathInput({
       label,
       ...(platform && { platform }),
       preferenceOptions: options,
-      onPreferenceChange: (name, value) =>
-        latestOnPreferenceChange.current?.(name, value),
+      // A controlled preference's store reports the change itself.
+      onPreferenceChange: (name, value) => {
+        if (Object.hasOwn(latestPreferences.current ?? {}, name)) return;
+        latestOnPreferenceChange.current?.(name, value);
+      },
+      ...(showHelp && { showHelp }),
+      ...(helpHint && { helpHint }),
       ...(announcing && {
         announce: (message: string) => latestAnnounce.current?.(message),
       }),
@@ -232,6 +256,16 @@ export function MathInput({
   }, [options]);
 
   useLayoutEffect(() => {
+    core.current!.showHelp = showHelp ?? defaultShowHelp;
+  }, [showHelp]);
+
+  useLayoutEffect(() => {
+    if (helpHint && core.current!.helpHint !== helpHint) {
+      core.current!.helpHint = helpHint;
+    }
+  }, [helpHint]);
+
+  useLayoutEffect(() => {
     if (platform && core.current!.platform !== platform) {
       core.current!.platform = platform;
     }
@@ -245,13 +279,16 @@ interface ControlledStore extends PreferenceStore<unknown> {
   changed(value: unknown): void;
 }
 
-function controlledStore(read: () => unknown): ControlledStore {
+function controlledStore(
+  read: () => unknown,
+  report: (value: unknown) => void,
+): ControlledStore {
   const listeners = new Set<() => void>();
   let last: unknown = read();
   return {
     get: read,
     // The parent decides: the change reaches it through onPreferenceChange.
-    set() {},
+    set: report,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
