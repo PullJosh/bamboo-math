@@ -35,10 +35,16 @@ export interface KeyPress {
  */
 export type KeyEntry = string | { key: string; mac?: string };
 
-type Modifier = "shift" | "ctrl" | "alt" | "meta";
+/** The keys a key entry gives for a platform: `mac` on a Mac, if it has one. */
+export function entryKeys(entry: KeyEntry, mac: boolean): string {
+  if (typeof entry === "string") return entry;
+  return mac ? (entry.mac ?? entry.key) : entry.key;
+}
+
+export type Modifier = "shift" | "ctrl" | "alt" | "meta";
 
 /** A parsed entry of a key handler's `keys`. */
-interface KeyPattern {
+export interface KeyPattern {
   key: string;
   modifiers: Set<Modifier>;
 }
@@ -49,7 +55,7 @@ interface KeyPattern {
  * where `Mod` is Meta on a Mac and Ctrl elsewhere. Throws on an unknown
  * modifier.
  */
-function parse(keys: string, mac: boolean): KeyPattern {
+export function parse(keys: string, mac: boolean): KeyPattern {
   // Split on "+" that joins parts, so that "+" and "Ctrl++" name the + key.
   const parts = keys.length > 1 ? keys.split(/\+(?!$)/) : [keys];
   const key = parts.pop()!;
@@ -85,13 +91,7 @@ export function matchesKeys(
   entry: KeyEntry,
   mac: boolean,
 ): boolean {
-  const keys =
-    typeof entry === "string"
-      ? entry
-      : mac
-        ? (entry.mac ?? entry.key)
-        : entry.key;
-  const pattern = parse(keys, mac);
+  const pattern = parse(entryKeys(entry, mac), mac);
   const byKey = pattern.key.toLowerCase() === press.key.toLowerCase();
   if (!byKey && pattern.key !== press.code) return false;
   const held = {
