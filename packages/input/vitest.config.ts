@@ -10,7 +10,9 @@ export default defineConfig({
       {
         test: {
           name: "headless",
-          include: ["src/**/*.test.ts"],
+          // The screen reader suite's own helpers are tested here too. The
+          // suite itself (`*.spec.ts`) runs only through Playwright Test.
+          include: ["src/**/*.test.ts", "screen-reader/**/*.test.ts"],
           exclude: ["src/dom/**"],
         },
       },

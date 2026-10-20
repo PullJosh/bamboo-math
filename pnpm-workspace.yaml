@@ -3,6 +3,9 @@ packages:
   - "apps/*"
 
 allowBuilds:
+  # Comes with @guidepup/setup, for screen recordings the screen reader
+  # suite doesn't make.
+  ffmpeg-static: false
   simple-git-hooks: false
 
 engineStrict: true

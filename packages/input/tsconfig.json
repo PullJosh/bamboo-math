@@ -12,7 +12,10 @@
     "outDir": "dist",
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // The package runs in browsers: Node's types are only for the screen
+    // reader suite (screen-reader/tsconfig.json).
+    "types": []
   },
   "include": ["src"]
 }
