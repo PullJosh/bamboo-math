@@ -19,7 +19,7 @@ import {
   preferencesSection,
 } from "../shortcuts.js";
 import type { Input } from "./create-input.js";
-import { defaultPreferenceStore } from "./preference-stores.js";
+import { storeFor } from "./preference-stores.js";
 
 /** A section of a help screen: a heading and what it lists. */
 export interface HelpSection {
@@ -243,7 +243,7 @@ function preferenceControl(
   const option = input.preferenceOptions[name] ?? {};
   const choices = resolvePreference(name, option);
   if (choices.allowed.length < 2) return undefined;
-  const store = option.store ?? defaultPreferenceStore(name);
+  const store = storeFor(name, option);
   const current = effectivePreference(store.get(), choices);
   const text = preferenceText[name];
   const all = preferenceValues[name] as readonly unknown[];

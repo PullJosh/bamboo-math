@@ -43,7 +43,7 @@ import {
 import { createAnnouncer } from "./announcer.js";
 import type { BeadRenderers } from "./renderer.js";
 import { defaultShowHelp } from "./help.js";
-import { defaultPreferenceStore } from "./preference-stores.js";
+import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 
 /** What `createInput` takes. */
@@ -335,7 +335,7 @@ export function createInput(
     for (const name of preferenceNames) {
       const option = preferenceOptions[name] ?? {};
       const choices = resolvePreference(name, option);
-      const store = option.store ?? defaultPreferenceStore(name);
+      const store = storeFor(name, option);
       preferences[name] = effectivePreference(store.get(), choices);
       allowedPreferences[name] = choices.allowed;
     }
@@ -351,8 +351,7 @@ export function createInput(
   /** Writes the preferences a transaction changed to their stores. */
   const writePreferences = (changed: Partial<Preferences>) => {
     for (const name of Object.keys(changed) as PreferenceName[]) {
-      const store =
-        preferenceOptions[name]?.store ?? defaultPreferenceStore(name);
+      const store = storeFor(name, preferenceOptions[name]);
       (store.set as (value: unknown) => void)(changed[name]);
     }
     for (const name of Object.keys(changed) as PreferenceName[]) {

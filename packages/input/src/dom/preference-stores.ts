@@ -1,4 +1,8 @@
-import type { PreferenceName, PreferenceStore } from "../preferences.js";
+import type {
+  PreferenceName,
+  PreferenceOption,
+  PreferenceStore,
+} from "../preferences.js";
 
 /** The watchers of each localStorage key in this tab. */
 const watchers = new Map<string, Set<() => void>>();
@@ -83,4 +87,15 @@ export function defaultPreferenceStore<K extends PreferenceName>(
   name: K,
 ): PreferenceStore<unknown> {
   return localStoragePreferenceStore(`math-input:${name}`);
+}
+
+/**
+ * The store a user preference is kept in: the one the input author gave in
+ * its option, or else the default one.
+ */
+export function storeFor<K extends PreferenceName>(
+  name: K,
+  option: PreferenceOption<unknown> | undefined,
+): PreferenceStore<unknown> {
+  return option?.store ?? defaultPreferenceStore(name);
 }
