@@ -2,8 +2,9 @@
 // one at a time, built when it's opened. What a tester marks lives only in
 // this page (#109).
 
-import type { Platform, Verbosity } from "@math-libraries/input";
+import type { Platform, Preferences } from "@math-libraries/input";
 import { labChecks, type LabCheck } from "./checks.js";
+import { preferencesToSet } from "./preferences.js";
 import {
   checkRows,
   expectedLabel,
@@ -15,11 +16,10 @@ import {
 export interface ChecksContext {
   platform(): Platform;
   platformOverridden(): boolean;
-  verbosity(): Verbosity;
+  /** The saved user preferences, which the input uses. */
+  preferences(): Preferences;
   screenReader(): string;
   browser(): string;
-  /** A link that opens the check. */
-  link(check: LabCheck): string;
   /** Called with the open check's id, or `undefined` when none is open. */
   opened(id: string | undefined): void;
   /** Loads the check's starting math and caret and focuses the input. */
@@ -72,11 +72,15 @@ export function mountChecks(
         `Written for ${platformNames[check.platform]}: Start sets the platform to it.`,
       );
     }
-    if (check.preferences) {
-      const named = Object.entries(check.preferences)
+    const preferences = context.preferences();
+    const toSet = Object.entries(
+      preferencesToSet(check.preferences ?? {}, preferences),
+    );
+    if (toSet.length > 0) {
+      const named = toSet
         .map(([name, value]) => `${name} ${String(value)}`)
         .join(", ");
-      notes.push(`Start sets the preferences ${named}.`);
+      notes.push(`Before Start, set these in the input's help: ${named}.`);
     }
     const startButton = element(
       "button",
@@ -85,7 +89,7 @@ export function mountChecks(
     );
     startButton.addEventListener("click", () => context.start(check));
 
-    const rows = checkRows(check, platform, context.verbosity());
+    const rows = checkRows(check, platform, preferences.verbosity);
     const steps = element("ol", { className: "steps" });
     rows.forEach((row, i) => {
       const result = (marked[i] ??= {});
@@ -156,12 +160,11 @@ export function mountChecks(
     copy.addEventListener("click", async () => {
       const markdown = resultsMarkdown({
         check,
-        link: context.link(check),
         screenReader: context.screenReader(),
         browser: context.browser(),
         platform: context.platform(),
         platformOverridden: context.platformOverridden(),
-        verbosity: context.verbosity(),
+        verbosity: context.preferences().verbosity,
         results: marked,
       });
       try {
@@ -232,7 +235,7 @@ export function mountChecks(
   }
 
   return {
-    /** Rebuilds the open check, as the platform or verbosity changed. */
+    /** Rebuilds the open check, as the platform or preferences changed. */
     refresh() {
       for (const [id, body] of bodies) {
         const check = labChecks.find((c) => c.id === id);
