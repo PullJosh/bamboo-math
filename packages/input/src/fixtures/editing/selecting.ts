@@ -65,11 +65,11 @@ const selectAllScenarios = editingGroup("Select all", [
   },
 ]);
 
-// Tab jumps from the head, dropping the selection (#74: "unselected", then
-// the slot it lands in).
+// Tab jumps from the head, dropping the selection, and says only the slot
+// it lands in, as from a caret.
 const tabScenarios = editingGroup("Tab on a selection", [
   {
-    name: "Tab drops the selection and names the slot it lands in",
+    name: "Tab drops the selection and says only the slot it lands in",
     expression: "x (a)/() y",
     root: [
       ...chars("x"),
@@ -81,9 +81,9 @@ const tabScenarios = editingGroup("Tab on a selection", [
       press("Tab", {
         selection: caret(0, inSlot(1, "numerator")),
         announcement: {
-          verbose: "unselected, fraction, numerator",
-          brief: "unselected, numerator",
-          superbrief: "unselected, num",
+          verbose: "fraction, numerator",
+          brief: "numerator",
+          superbrief: "num",
         },
       }),
     ],

@@ -181,6 +181,18 @@ const selectLeft: StepPress = { ...chunkLeft, shift: true };
 // What selecting by chunk announces comes from the selection rules (#128).
 const selecting = editingGroup("Selecting", [
   {
+    name: "Selecting by chunk at an edge of the input says the edge",
+    expression: "12",
+    root: chars("12"),
+    start: select(at(0), at(2)),
+    steps: [
+      press(selectRight, {
+        selection: select(at(0), at(2)),
+        announcement: "end",
+      }),
+    ],
+  },
+  {
     name: "Selecting by chunk extends the selection by a number, then a symbol",
     expression: "120+x",
     root: chars("120+x"),

@@ -2787,16 +2787,38 @@ const drafts: Draft[] = [
       ],
     },
     {
+      name: "Shift presses from a caret at an edge of the input say the edge",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(2),
+      steps: [
+        shiftRight(caret(2), range(2, 2, "ltr"), "end"),
+        shiftEnd(caret(2), range(2, 2, "ltr"), "end"),
+        shiftDown(caret(2), range(2, 2, "ltr"), "bottom"),
+      ],
+    },
+    {
+      name: "Shift+Left and Shift+Home at the start of the input say start",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(0),
+      steps: [
+        shiftLeft(caret(0), range(0, 0, "ltr"), "start"),
+        shiftHome(caret(0), range(0, 0, "ltr"), "start"),
+        shiftUp(caret(0), range(0, 0, "ltr"), "top"),
+      ],
+    },
+    {
       name: "Shift+Left and Shift+Right stop at the edges of the input",
       expression: "xy",
       root: chars("xy"),
       start: caret(1),
       steps: [
         shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), null),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "end"),
         shiftLeft(caret(1), range(1, 1, "ltr"), "y unselected"),
         shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "x selected"),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), null),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "start"),
       ],
     },
   ]),
@@ -3366,7 +3388,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"), null)],
+      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"), "bottom")],
     },
     {
       name: "Shift+Down and Shift+Up go to the edges of the input when Up and Down go to the edges",
@@ -3947,7 +3969,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(1), at(3)),
-      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"), null)],
+      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"), "end")],
     },
   ]),
 
@@ -4006,8 +4028,8 @@ const drafts: Draft[] = [
       ),
       steps: [
         up(caret(1, inSlot(1, "numerator")), {
-          verbose: "unselected, numerator",
-          superbrief: "unselected, num",
+          verbose: "numerator",
+          superbrief: "num",
         }),
       ],
     },
@@ -4016,7 +4038,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [down(caret(2), "unselected, bottom")],
+      steps: [down(caret(2), "bottom")],
     },
     {
       name: "Home and End move from the head, then collapse",
@@ -4027,7 +4049,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(0)),
-      steps: [end(caret(3), "unselected, end")],
+      steps: [end(caret(3), "end")],
     },
     {
       name: "Left collapses a slot range to the start of its first slot",
@@ -4074,7 +4096,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(3), at(1)),
-      steps: [home(caret(0), "unselected, start")],
+      steps: [home(caret(0), "start")],
     },
   ]),
 

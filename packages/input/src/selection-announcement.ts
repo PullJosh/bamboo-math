@@ -14,6 +14,7 @@ import {
   type StrandRange,
 } from "./range.js";
 import type { SlotNames } from "./reading.js";
+import type { MoveKey } from "./selection.js";
 import type { InputState } from "./state.js";
 
 // The default announcement when a selection is made, changed or dropped
@@ -21,7 +22,7 @@ import type { InputState } from "./state.js";
 
 /**
  * What a transaction that leaves or makes a selection says, or `undefined`
- * when the range covers what it covered before.
+ * when the range covers what it covered before and no move key was pressed.
  */
 export function selectionAnnouncement(
   input: AnnouncementInput,
@@ -36,24 +37,23 @@ export function selectionAnnouncement(
       last?.action === "select" &&
       !samePosition(before.selection.head, to) &&
       to.path.length > 0;
-    return ["unselected", ...(jump ? [words.jump(to)] : [])].join(", ");
+    // A jump says only where it lands, as from a caret.
+    return jump ? words.jump(to) : "unselected";
   }
   if (last?.action === "move" && !last.shift) {
     // Left and Right collapse the selection where it was; the other keys
-    // move on from the head.
+    // move on from the head, and say only the move.
     if (last.key === "ArrowLeft" || last.key === "ArrowRight") {
       return "unselected";
     }
-    const moved = words.move(
-      before.selection.head,
-      after.selection.head,
-      last.key,
-    );
-    return `unselected, ${moved}`;
+    return words.move(before.selection.head, after.selection.head, last.key);
   }
   const was = rangeOf(before.root, before.selection, config);
   const now = rangeOf(after.root, after.selection, config);
-  if (sameCoverage(was, now)) return undefined;
+  if (sameCoverage(was, now)) {
+    // A Shift move that can't change the range is at an edge (ADR 0006).
+    return last?.action === "move" ? edgeWord(last.key) : undefined;
+  }
   if (verbosity !== "verbose") {
     if (last?.action === "move" && last.key === "Home") {
       return "selected to start";
@@ -75,6 +75,21 @@ export function selectionAnnouncement(
       : "all selected";
   }
   return new Change(input, words).between(was, now);
+}
+
+/**
+ * What a move that can't go further says: "start" or "end", or "top" or
+ * "bottom" for Up and Down (#74).
+ */
+export function edgeWord(key: MoveKey): string {
+  return {
+    ArrowLeft: "start",
+    ArrowRight: "end",
+    ArrowUp: "top",
+    ArrowDown: "bottom",
+    Home: "start",
+    End: "end",
+  }[key];
 }
 
 function collapsed(state: InputState): boolean {

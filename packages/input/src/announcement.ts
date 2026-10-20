@@ -19,7 +19,7 @@ import {
   type Verbosity,
 } from "./reading.js";
 import type { MoveKey } from "./selection.js";
-import { selectionAnnouncement } from "./selection-announcement.js";
+import { edgeWord, selectionAnnouncement } from "./selection-announcement.js";
 import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -77,7 +77,8 @@ export function defaultAnnouncement(
   }
   const last = actions.at(-1);
   if (last?.action === "move") {
-    if (last.shift) return undefined;
+    // Shift with nowhere to go, from a caret: the edge it's at.
+    if (last.shift) return edgeWord(last.key);
     return words.move(before.selection.head, after.selection.head, last.key);
   }
   if (last?.action === "select") {
