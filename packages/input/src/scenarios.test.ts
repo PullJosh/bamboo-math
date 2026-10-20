@@ -74,7 +74,8 @@ const verbosities = ["verbose", "brief", "superbrief"] as const;
 function expectedAt(
   expected: ExpectedAnnouncement,
   verbosity: Verbosity,
-): string {
+): string | undefined {
+  if (expected === null) return undefined;
   if (typeof expected === "string") return expected;
   const { verbose, brief = verbose, superbrief = brief } = expected;
   return { verbose, brief, superbrief }[verbosity];
