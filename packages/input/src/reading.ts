@@ -352,22 +352,33 @@ function slotLabels(
   reader: BeadReader,
   layout: LayoutNode,
 ): string[] {
-  const slotName = slotNames(reader, address.slot).name;
-  if (!("array" in address)) return [slotName];
+  const name = slotName(reader, address.slot, "verbose");
+  if (!("array" in address)) return [name];
   const labels =
     "item" in address
-      ? [`${ordinal(address.item + 1)} ${arrayItem(reader, address.array)}`]
+      ? [`${ordinal(address.item + 1)} ${arrayItemName(reader, address.array)}`]
       : [`${ordinal(address.row + 1)} Row ${ordinal(address.col + 1)} Column`];
   const array = findArray(layout, address.array)!;
-  if (namesIn(array.template).slots.length > 1) labels.push(slotName);
+  if (namesIn(array.template).slots.length > 1) labels.push(name);
   return labels;
 }
 
-function slotNames(reader: BeadReader, slot: string): SlotNames {
-  return (reader.slots as Record<string, SlotNames>)[slot]!;
+/**
+ * A slot's name as announcements say it at a verbosity: its short name in
+ * superbrief ("num"), when it has one, and its full name ("numerator")
+ * otherwise.
+ */
+export function slotName(
+  reader: BeadReader,
+  slot: string,
+  verbosity: Verbosity,
+): string {
+  const { name, short } = (reader.slots as Record<string, SlotNames>)[slot]!;
+  return verbosity === "superbrief" ? (short ?? name) : name;
 }
 
-function arrayItem(reader: BeadReader, array: string): string {
+/** The name of one item of a slot array, such as "row" or "case". */
+export function arrayItemName(reader: BeadReader, array: string): string {
   return (reader.arrays as Record<string, { item: string }>)[array]!.item;
 }
 

@@ -1,6 +1,4 @@
 import type { NavigationConfig, Platform } from "./config.js";
-import { findArray, type LayoutNode } from "./layout.js";
-import { beadType } from "./nav-tree.js";
 import {
   sameAddress,
   samePath,
@@ -11,18 +9,19 @@ import {
   type Position,
 } from "./position.js";
 import {
+  arrayItemName,
   checkReaders,
-  readAloud,
+  slotName,
   type BeadReader,
   type BeadReaders,
   type RunReader,
-  type SlotNames,
   type Verbosity,
 } from "./reading.js";
 import { rangeOf } from "./range.js";
 import type { MoveKey } from "./selection.js";
 import { edgeWord, selectionAnnouncement } from "./selection-announcement.js";
 import type { SlotArrayRemoval } from "./slot-arrays.js";
+import { readPart, slotLabel } from "./spoken-parts.js";
 import { presentSlots } from "./structure-edits.js";
 import type { InputState } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
@@ -147,15 +146,9 @@ export class Words {
    * end within the beads read.
    */
   read(strand: Strand, start: number, end: number): string {
-    const { readers, runReaders } = this.input;
-    const slice = strand.slice(start, end);
-    return readAloud(slice, this.input.config, {
-      readers,
-      runReaders: runReaders.map((runReader) =>
-        within(runReader, strand, slice, start),
-      ),
-      verbosity: this.verbosity,
-    });
+    const { readers, runReaders, config } = this.input;
+    const options = { readers, runReaders, verbosity: this.verbosity };
+    return readPart(strand, start, end, config, options);
   }
 
   /** What a move from `from` to `to` by `key` says. */
@@ -386,13 +379,9 @@ export class Words {
     if (action.removal === "row") return "row";
     if (action.removal === "col") return "column";
     if (action.removal === "item" && "array" in step) {
-      return (reader.arrays as Record<string, { item: string }>)[step.array]!
-        .item;
+      return arrayItemName(reader, step.array);
     }
-    const names = (reader.slots as Record<string, SlotNames>)[step.slot]!;
-    return this.verbosity === "superbrief"
-      ? (names.short ?? names.name)
-      : names.name;
+    return slotName(reader, step.slot, this.verbosity);
   }
 
   /**
@@ -458,29 +447,11 @@ export class Words {
     return label.filter((part, i) => was[i] !== part).join(", ");
   }
 
-  /**
-   * The parts of a slot's name: its name ("numerator", superbrief "num"); in
-   * a slot array its item ("case 2"), or its row and column in a grid, then
-   * its name if the item has several slots.
-   */
+  /** The parts of a slot's name (see `slotLabel`). */
   private slotLabel(outer: PathStep[], step: PathStep): string[] {
-    const reader = this.beadAt(outer, step);
-    const names = (reader.slots as Record<string, SlotNames>)[step.slot]!;
-    const name =
-      this.verbosity === "superbrief"
-        ? (names.short ?? names.name)
-        : names.name;
-    if (!("array" in step)) return [name];
     const bead = strandAt(this.root, outer)[step.bead]!;
-    const layout = beadType(bead, this.input.config).layout;
-    const several = slotCount(findArray(layout, step.array)!.template) > 1;
-    const item =
-      "item" in step
-        ? [
-            `${(reader.arrays as Record<string, { item: string }>)[step.array]!.item} ${step.item + 1}`,
-          ]
-        : [`row ${step.row + 1}`, `column ${step.col + 1}`];
-    return several ? [...item, name] : item;
+    const reader = this.beadAt(outer, step);
+    return slotLabel(bead, step, reader, this.input.config, this.verbosity);
   }
 
   /** The bead reader of the bead a step goes into. */
@@ -492,39 +463,6 @@ export class Words {
     const root = before ? this.input.before.root : this.root;
     const bead: Bead = strandAt(root, outer)[step.bead]!;
     return this.input.readers[bead.type]!;
-  }
-}
-
-/**
- * A run reader that reads within a whole strand: given `slice`, the part of
- * it from `offset`, it reads at the same place in the whole strand, taking
- * only runs that end within the slice. The strands inside the slice's beads
- * are read as they are.
- */
-export function within(
-  runReader: RunReader,
-  strand: Strand,
-  slice: Strand,
-  offset: number,
-): RunReader {
-  return {
-    read(read, start, context) {
-      if (read !== slice) return runReader.read(read, start, context);
-      const run = runReader.read(strand, offset + start, context);
-      return run && start + run.length <= slice.length ? run : undefined;
-    },
-  };
-}
-
-export function slotCount(node: LayoutNode): number {
-  switch (node.kind) {
-    case "slot":
-      return 1;
-    case "row":
-    case "col":
-      return node.children.reduce((n, child) => n + slotCount(child), 0);
-    default:
-      return slotCount(node.template);
   }
 }
 
