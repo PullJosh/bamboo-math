@@ -21,7 +21,7 @@ function reviewOptions(tx: Transaction): ReviewOptions {
 
 /** Alt+Shift+R (Option+Shift+R on a Mac) reads the whole expression. */
 export const readAllCommand = defineKeyHandler({
-  help: { name: "read all", section: reviewSection },
+  help: { name: "Read all", section: reviewSection },
   keys: "Alt+Shift+KeyR",
   handle: (_press, tx) =>
     tx.announce(readAll(tx.state, tx.config, reviewOptions(tx))),
@@ -32,7 +32,7 @@ export const readAllCommand = defineKeyHandler({
  * it's in, then its neighbors.
  */
 export const whereAmICommand = defineKeyHandler({
-  help: { name: "where am I", section: reviewSection },
+  help: { name: "Where am I", section: reviewSection },
   keys: "Alt+Shift+KeyW",
   handle: (_press, tx) =>
     tx.announce(whereAmI(tx.state, tx.config, reviewOptions(tx))),
@@ -44,7 +44,7 @@ export const whereAmICommand = defineKeyHandler({
  * are selected.
  */
 export const readSlotCommand = defineKeyHandler({
-  help: { name: "read slot", section: reviewSection },
+  help: { name: "Read slot", section: reviewSection },
   keys: "Alt+Shift+KeyC",
   handle: (_press, tx) =>
     tx.announce(readCurrentSlot(tx.state, tx.config, reviewOptions(tx))),
@@ -55,7 +55,7 @@ export const readSlotCommand = defineKeyHandler({
  * says "nothing selected".
  */
 export const readSelectionCommand = defineKeyHandler({
-  help: { name: "read selection", section: reviewSection },
+  help: { name: "Read selection", section: reviewSection },
   keys: "Alt+Shift+KeyE",
   handle: (_press, tx) =>
     tx.announce(readSelection(tx.state, tx.config, reviewOptions(tx))),
@@ -69,7 +69,7 @@ export const readSelectionCommand = defineKeyHandler({
  * key handler.
  */
 export const cycleVerbosity = defineKeyHandler({
-  help: { name: "cycle verbosity", section: "Preferences" },
+  help: { name: "Cycle verbosity", section: "Preferences" },
   keys: "Alt+Shift+KeyV",
   handle: (_press, tx) => {
     const allowed = tx.preferences.allowed("verbosity");
@@ -84,11 +84,23 @@ export const cycleVerbosity = defineKeyHandler({
   },
 });
 
-/** The review commands and cycling verbosity, in order. */
+/**
+ * Alt+Shift+H (Option+Shift+H on a Mac) and Ctrl+/ open the help screen
+ * (ADR 0022). To leave help out, filter this key handler out: the input then
+ * drops its hint naming the help key, and the keys reach the page.
+ */
+export const showHelpCommand = defineKeyHandler({
+  help: { name: "Help", section: reviewSection },
+  keys: ["Alt+Shift+KeyH", "Ctrl+/"],
+  handle: (_press, tx) => tx.showHelp(),
+});
+
+/** The review commands, cycling verbosity and help, in order. */
 export const reviewKeyHandlers: readonly KeyHandler[] = [
   readAllCommand,
   whereAmICommand,
   readSlotCommand,
   readSelectionCommand,
   cycleVerbosity,
+  showHelpCommand,
 ];

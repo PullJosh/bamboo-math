@@ -48,6 +48,19 @@ export interface Shorthand {
    * the replacement when omitted.
    */
   caret?: Position;
+  /**
+   * How the shorthand describes itself for the help screen (ADR 0022): the
+   * name it's listed under, and its section.
+   */
+  help?: ShorthandHelp;
+}
+
+/** How a shorthand describes itself for the help screen. */
+export interface ShorthandHelp {
+  /** What typing the shorthand gives, as the help screen lists it. */
+  name: string;
+  /** The section of the help screen it's listed in. */
+  section?: string;
 }
 
 /**
@@ -63,8 +76,9 @@ export function defineShorthand<Details = true>(definition: {
   match: ShorthandMatch<Details>;
   replace: string | readonly Bead[] | ((details: Details) => readonly Bead[]);
   caret?: Position;
+  help?: ShorthandHelp;
 }): Shorthand {
-  const { match, replace, caret } = definition;
+  const { match, replace, caret, help } = definition;
   return {
     match,
     replace:
@@ -74,6 +88,7 @@ export function defineShorthand<Details = true>(definition: {
           ? (details) => replace(details as Details)
           : () => structuredClone(replace) as Bead[],
     ...(caret && { caret }),
+    ...(help && { help }),
   };
 }
 

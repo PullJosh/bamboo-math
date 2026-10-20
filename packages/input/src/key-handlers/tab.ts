@@ -1,6 +1,7 @@
 import type { NavigationConfig } from "../config.js";
 import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
+import { movingSection } from "../shortcuts.js";
 import { samePath, type PathStep, type Position } from "../position.js";
 import type { Strand } from "../strand.js";
 import { presentSlots } from "../structure-edits.js";
@@ -47,6 +48,7 @@ function holds(path: readonly PathStep[], position: Position): boolean {
  * out of the input and keyboard users are never trapped in it.
  */
 export const tabKeyHandler = defineKeyHandler({
+  help: { name: "Next or previous slot", section: movingSection },
   keys: ["Tab", "Shift+Tab"],
   handle: (press, tx) => {
     const { head } = tx.state.selection;

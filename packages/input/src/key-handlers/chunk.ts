@@ -1,5 +1,6 @@
 import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
+import { editingSection, movingSection } from "../shortcuts.js";
 import { samePath, samePosition, strandAt } from "../position.js";
 import { chunkBoundary } from "../run-readers.js";
 import { backspace, forwardDelete } from "./delete.js";
@@ -20,6 +21,7 @@ const right = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
  * plain Left or Right does.
  */
 export const moveByChunk = defineKeyHandler({
+  help: { name: "Move by chunk", section: movingSection },
   keys: [left, right],
   handle: (press, tx) => {
     const key = press.key === "ArrowLeft" ? "ArrowLeft" : "ArrowRight";
@@ -48,6 +50,7 @@ export const moveByChunk = defineKeyHandler({
  * Shift+Right does.
  */
 export const selectByChunk = defineKeyHandler({
+  help: { name: "Select by chunk", section: movingSection },
   keys: [
     { key: `Shift+${left.key}`, mac: `Shift+${left.mac}` },
     { key: `Shift+${right.key}`, mac: `Shift+${right.mac}` },
@@ -80,6 +83,7 @@ export const selectByChunk = defineKeyHandler({
  * does what plain Backspace or Delete does.
  */
 export const deleteChunk = defineKeyHandler({
+  help: { name: "Delete chunk", section: editingSection },
   keys: [
     { key: "Ctrl+Backspace", mac: "Alt+Backspace" },
     { key: "Ctrl+Delete", mac: "Alt+Delete" },

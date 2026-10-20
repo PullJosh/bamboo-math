@@ -1,6 +1,7 @@
 import { bead } from "../bead-type.js";
 import { fraction } from "../bead-types.js";
 import { defineKeyHandler } from "../key-handler.js";
+import { editingSection } from "../shortcuts.js";
 import { strandAt } from "../position.js";
 import { rangeOf, type StrandRange } from "../range.js";
 import type { Strand } from "../strand.js";
@@ -84,6 +85,7 @@ export function defineSlashFraction({
   numerator = defaultNumerator,
 }: { numerator?: NumeratorRule } = {}) {
   return defineKeyHandler({
+    help: { name: "Fraction", section: editingSection },
     keys: "/",
     handle(_press, tx) {
       const { config } = tx;
