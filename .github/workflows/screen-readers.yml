@@ -2,8 +2,9 @@
 # Guidepup (the automated testing strategy, #79): NVDA on every pull request
 # and push to main, VoiceOver on pushes to main. Both are non-blocking: a
 # failure doesn't fail the workflow, and neither job is a required check
-# until NVDA has passed 5 runs in a row. Each job stops at 10 minutes, since
-# VoiceOver setup has hung for the full 6 hours elsewhere. What each screen
+# until NVDA has passed 5 runs in a row. NVDA stops at 10 minutes and the
+# slower VoiceOver at 14, since VoiceOver setup has hung for the full 6 hours
+# elsewhere. What each screen
 # reader said is uploaded as the `spoken-log-*` artifact. The suite and how
 # to run it locally: packages/input/screen-reader/README.md.
 name: Screen readers
@@ -55,7 +56,9 @@ jobs:
     name: VoiceOver
     if: github.event_name == 'push'
     runs-on: macos-15
-    timeout-minutes: 10
+    # VoiceOver speaks about three times slower than NVDA (30–55s a run
+    # against 13–18s), so its suite gets 10 minutes and the job 14.
+    timeout-minutes: 14
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +81,7 @@ jobs:
       - run: pnpm --filter @math-libraries/input exec playwright install chromium
 
       - run: pnpm --filter @math-libraries/input run test:screen-reader
-        timeout-minutes: 6
+        timeout-minutes: 11
       - uses: actions/upload-artifact@v4
         if: always()
         with:

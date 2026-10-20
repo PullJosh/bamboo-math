@@ -11,7 +11,7 @@ Runs chosen Scenarios on real screen readers with [Guidepup](https://www.guidepu
 
 ## CI
 
-`.github/workflows/screen-readers.yml`: NVDA on `windows-2025` for every pull request and push to `main`, VoiceOver on `macos-15` for pushes to `main`. Both are non-blocking and stop at 10 minutes.
+`.github/workflows/screen-readers.yml`: NVDA on `windows-2025` for every pull request and push to `main`, VoiceOver on `macos-15` for pushes to `main`. Both are non-blocking. NVDA stops at 10 minutes and VoiceOver, about three times slower, at 14.
 
 ## Running it locally
 
