@@ -8,6 +8,9 @@ import type {
   SlotNode,
 } from "../layout.js";
 import type { SlotAddress } from "../position.js";
+import type { SlotAddressOf } from "../layout.js";
+
+export type { SlotAddressOf };
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 // Bead renderers return plain data (ADR 0012): an element description with
@@ -44,30 +47,6 @@ export interface ElementDescription<A extends SlotAddress = SlotAddress> {
 /** A child of an element: text, another element, or a slot marker. */
 export type Child<A extends SlotAddress = SlotAddress> =
   string | ElementDescription<A> | SlotMarker<A>;
-
-/** The slot address of each slot a bead of the given layout can have. */
-export type SlotAddressOf<L> =
-  L extends SlotNode<infer Name>
-    ? { slot: Name }
-    : L extends RowNode<infer Children> | ColNode<infer Children>
-      ? number extends Children["length"]
-        ? SlotAddress
-        : SlotAddressOf<Children[number]>
-      : L extends RowArrayNode<infer Name, infer Template>
-        ? { array: Name; item: number; slot: SlotNameOf<Template> }
-        : L extends ColArrayNode<infer Name, infer Template>
-          ? { array: Name; item: number; slot: SlotNameOf<Template> }
-          : L extends GridNode<infer Name, infer Template>
-            ? {
-                array: Name;
-                row: number;
-                col: number;
-                slot: SlotNameOf<Template>;
-              }
-            : never;
-
-type SlotNameOf<L> =
-  SlotAddressOf<L> extends { slot: infer Name } ? Name : never;
 
 /**
  * Whether each of a bead's slots is there, by the shape of its layout: `true`

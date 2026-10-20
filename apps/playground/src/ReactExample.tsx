@@ -9,6 +9,7 @@ import { Component, useMemo, type ReactNode } from "react";
 import { inputConfig } from "./config.js";
 import { contents, editingOptions, startOver } from "./examples-store.js";
 import "./renderers.css";
+import { readers, runReaders } from "./readers.js";
 import { renderers } from "./renderers.js";
 
 export default function ReactExample() {
@@ -20,8 +21,8 @@ export default function ReactExample() {
 }
 
 function Example() {
-  const options = useStore(editingOptions);
-  const config = useMemo(() => inputConfig(options), [options]);
+  const preferences = useStore(editingOptions);
+  const config = useMemo(() => inputConfig(), []);
   // Nanostores hand out values as readonly; the input never changes them.
   const value = useStore(contents) as Strand;
 
@@ -30,7 +31,15 @@ function Example() {
       value={value}
       onChange={(state) => contents.set(state.root)}
       config={config}
+      preferences={preferences}
+      onPreferenceChange={(name, value) => {
+        if (name in preferences) {
+          editingOptions.set({ ...preferences, [name]: value });
+        }
+      }}
       renderers={renderers}
+      readers={readers}
+      runReaders={runReaders}
       element="div"
       className="example-input"
       aria-label="Example"

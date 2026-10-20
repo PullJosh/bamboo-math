@@ -1,15 +1,37 @@
 import { defaultBeadTypes } from "../bead-types.js";
 import { beadsMimeType } from "../clipboard.js";
-import { checkConfig, isMac, type InputConfig } from "../config.js";
+import {
+  checkConfig,
+  detectPlatform,
+  type InputConfig,
+  type InputContext,
+  type Platform,
+} from "../config.js";
 import { defaultShorthands } from "../default-shorthands.js";
 import { caretAt } from "../edit.js";
-import { handleKeyPress } from "../handle-key-press.js";
+import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
-import { checkPosition } from "../position.js";
+import { checkPosition, samePosition } from "../position.js";
+import {
+  effectivePreference,
+  preferenceValues,
+  resolvePreference,
+  type PreferenceName,
+  type PreferenceOptions,
+  type Preferences,
+} from "../preferences.js";
+import {
+  checkReaders,
+  readAloud,
+  type BeadReaders,
+  type RunReader,
+} from "../reading.js";
+import { ariaKeyShortcuts, keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
+import type { Transaction, TransactionResult } from "../transaction.js";
 import { rangeOf } from "../range.js";
 import {
   Drawer,
@@ -18,7 +40,10 @@ import {
   rangeElements,
   type DrawnStrand,
 } from "./draw.js";
+import { createAnnouncer } from "./announcer.js";
 import type { BeadRenderers } from "./renderer.js";
+import { defaultShowHelp } from "./help.js";
+import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 
 /** What `createInput` takes. */
@@ -35,6 +60,19 @@ export interface CreateInputOptions {
    */
   renderers?: BeadRenderers;
   /**
+   * The bead readers, keyed by bead type name, which say how beads are read
+   * aloud (ADR 0016). Every bead type in the config needs one: spread in
+   * `defaultReaders` for the built-ins. Required, even when only the
+   * built-ins are used (ADR 0016).
+   */
+  readers: BeadReaders;
+  /**
+   * Run readers, in priority order, which read runs of beads, such as
+   * digits, as one (ADR 0016): `defaultRunReaders` for the built-ins, or `[]`
+   * for none. Required, even when only the built-ins are used.
+   */
+  runReaders: readonly RunReader[];
+  /**
    * The initial contents, as a root strand. Give this or `state`; with
    * neither, the input starts empty.
    */
@@ -42,47 +80,62 @@ export interface CreateInputOptions {
   /** The whole initial state: contents, selection and undo history. */
   state?: InputState;
   /**
-   * Called with the new state after every edit made by a key press,
-   * including edits that only move the selection. Never called for changes
-   * made from code.
+   * Called with the new state after every edit made by a key press or
+   * `act`, including edits that only move the selection. Not called when a
+   * press changes neither the contents nor the selection, as opening help
+   * or a review command does, nor when the state or value is replaced from
+   * code.
    */
   onChange?: (state: InputState) => void;
   /** The input's accessible label. */
   label?: string;
   /**
-   * Unstable, for the playground's screen reader lab only: may change or go
-   * away without notice. What the hidden textarea holds for a state, and
-   * what's selected in it, overriding the placeholder (ADR 0015). Called
-   * after every draw and whenever the browser changes the textarea.
-   * Returning `undefined` keeps the placeholder.
+   * The platform key presses come from, which decides what `Mod` means in
+   * key handlers' keys and whether typed characters are announced (ADR
+   * 0015). By default, detected (see `detectPlatform`); set it to try another
+   * platform's behavior on any machine.
    */
-  unstable_textareaContents?: (
-    state: InputState,
-  ) => { value: string; start: number; end: number } | undefined;
+  platform?: Platform;
   /**
-   * Unstable, for the playground's screen reader lab only: may change or go
-   * away without notice. Called when something other than the input moves
-   * the selection in the textarea while it holds what
-   * `unstable_textareaContents` gave, such as a braille display's routing
-   * key. Returning a state applies it as an edit, with `onChange`; returning
-   * `undefined` puts the textarea's selection back.
+   * For each user preference, the starting value, the allowed values and
+   * the preference store (ADR 0018), every part optional. A preference with
+   * no store uses the shipped localStorage store under `math-input:` and its
+   * name, shared by every input on the site and across tabs.
    */
-  unstable_textareaSelected?: (
-    state: InputState,
-    selected: { start: number; end: number },
-  ) => InputState | undefined;
+  preferenceOptions?: PreferenceOptions;
   /**
-   * Unstable, for the playground's screen reader lab only: may change or go
-   * away without notice. Moves and sizes the hidden textarea (ADR 0013),
-   * overriding its 1px box at the input's top left. Called after every draw
-   * and whenever the textarea gains focus, with the element the input is
-   * mounted in and the drawn caret.
+   * Called for each user preference a key press or `act` changes, once its
+   * preference store is written. Not called for changes made to the stores
+   * from outside the input.
    */
-  unstable_placeTextarea?: (parts: {
-    element: HTMLElement;
-    textarea: HTMLTextAreaElement;
-    caret: HTMLElement;
-  }) => void;
+  onPreferenceChange?: <K extends PreferenceName>(
+    name: K,
+    value: Preferences[K],
+  ) => void;
+  /**
+   * Takes the text of each announcement in place of the input's own live
+   * region, which then isn't created (ADR 0021), such as to send it to an
+   * announcer the rest of the page already uses. Only the latest message of
+   * a burst reaches it. Emptying, repeats and where messages are spoken are
+   * then up to it.
+   */
+  announce?: (message: string) => void;
+  /**
+   * Opens the help screen, when a key handler calls `tx.showHelp()`, such as
+   * for Alt/Option+Shift+H or Ctrl+/, or `input.act((tx) => tx.showHelp())`
+   * does (ADR 0022). By default, `defaultShowHelp`: a modal dialog listing
+   * the shortcuts, with controls for the user preferences. Make one with
+   * other words or sections with `defineShowHelp`. To leave help out,
+   * filter out its key handler, `showHelpKeyHandler`.
+   */
+  showHelp?: (input: Input) => void;
+  /**
+   * The hint the hidden textarea gives as its `aria-description`, given the
+   * help key as spoken for the platform, such as "Option Shift H". By
+   * default, "Option Shift H for math commands". Return `undefined` for no
+   * hint. There is none while no key handler in the config opens help.
+   */
+  helpHint?: (keys: string) => string | undefined;
 }
 
 /** An input mounted in an element (see `createInput`). */
@@ -102,8 +155,34 @@ export interface Input {
   config: InputConfig;
   /** Setting them redraws everything, keeping the selection. */
   renderers: BeadRenderers;
+  /** The bead readers. Throws if a bead type in the config has none. */
+  readers: BeadReaders;
+  /** The run readers, in priority order. */
+  runReaders: readonly RunReader[];
   /** The input's accessible label. */
   label: string | undefined;
+  /** The platform key presses come from. */
+  platform: Platform;
+  /**
+   * The starting value, allowed values and store of each user preference.
+   * Setting them takes effect at the next key press or `act`. Throws if a
+   * starting value isn't allowed.
+   */
+  preferenceOptions: PreferenceOptions;
+  /** Opens the help screen (see `CreateInputOptions.showHelp`). */
+  showHelp: (input: Input) => void;
+  /** The wording of the help hint (see `CreateInputOptions.helpHint`). */
+  helpHint: (keys: string) => string | undefined;
+  /**
+   * Takes actions on the input as the user would, from code on the page,
+   * such as a button that inserts a fraction: `input.act((tx) => …)` runs
+   * the same kind of transaction as a key handler, without a key press (ADR
+   * 0019). Its edits are undo steps, shorthands apply, and `onChange` is
+   * called, but `tx.setClipboard` throws. Taking no action changes nothing.
+   * If `body`, an action or a shorthand throws, nothing is applied and the
+   * error is thrown on.
+   */
+  act(body: (tx: Transaction) => void): void;
   focus(): void;
   blur(): void;
   /** Removes every listener and everything the input added to the page. */
@@ -115,13 +194,14 @@ export interface Input {
  * element that matches it, and returns it. The element is marked with
  * `data-math-input`. A hidden textarea inside the element holds focus (ADR
  * 0013), and key presses on it, copy, cut and paste among them, go to
- * `handleKeyPress`. Throws if no element matches the selector, if the config
- * is invalid, if a bead type in it has no bead renderer, or if a bead
- * renderer is listed under another bead type's name.
+ * `handleKeyPress`. Throws if no element matches the selector, if `readers` or `runReaders`
+ * is missing, if the config
+ * is invalid, if a bead type in it has no bead renderer or bead reader, or
+ * if a bead renderer or bead reader is listed under another bead type's name.
  */
 export function createInput(
   target: HTMLElement | string,
-  options: CreateInputOptions = {},
+  options: CreateInputOptions,
 ): Input {
   const element =
     typeof target === "string"
@@ -133,11 +213,31 @@ export function createInput(
   }
   let config = withDefaults(options.config ?? {});
   let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
+  // No defaults, even for the built-ins (ADR 0016), and a clear error for
+  // callers without type checking.
+  if (!options.readers) {
+    throw new Error(
+      "An input needs bead readers: pass `readers`, such as `defaultReaders`.",
+    );
+  }
+  if (!options.runReaders) {
+    throw new Error(
+      "An input needs run readers: pass `runReaders`, such as `defaultRunReaders`, or `[]` for none.",
+    );
+  }
+  let readers: BeadReaders = options.readers;
+  let runReaders: readonly RunReader[] = options.runReaders;
   checkConfig(config);
   checkRenderers(config, renderers);
+  checkReaders(config, readers);
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
+  let platform = options.platform ?? detectPlatform();
+  let preferenceOptions = options.preferenceOptions ?? {};
+  checkPreferenceOptions(preferenceOptions);
   const { onChange } = options;
+  let showHelp = options.showHelp ?? defaultShowHelp;
+  let helpHint = options.helpHint ?? defaultHelpHint;
 
   const textarea = document.createElement("textarea");
   textarea.setAttribute("aria-roledescription", "math input");
@@ -146,27 +246,51 @@ export function createInput(
     else textarea.setAttribute("aria-label", next);
   };
   setLabel(options.label);
+  // The review commands' keys, for the platform (#76).
+  const setKeyShortcuts = () => {
+    const shortcuts = ariaKeyShortcuts(config.keyHandlers, platform);
+    if (shortcuts === "") textarea.removeAttribute("aria-keyshortcuts");
+    else textarea.setAttribute("aria-keyshortcuts", shortcuts);
+  };
+  setKeyShortcuts();
+  // The help key, named for the platform, while a key handler opens help.
+  const setHelpHint = () => {
+    const keys = helpKeys(config, platform, { readers, runReaders });
+    const hint = keys === undefined ? undefined : helpHint(keys);
+    if (hint === undefined) textarea.removeAttribute("aria-description");
+    else textarea.setAttribute("aria-description", hint);
+  };
+  setHelpHint();
   textarea.setAttribute("autocapitalize", "off");
   textarea.setAttribute("autocomplete", "off");
   textarea.setAttribute("autocorrect", "off");
   textarea.setAttribute("spellcheck", "false");
   textarea.setAttribute("data-math-input-focus", "");
+  // It covers the input, under the drawn contents, so a screen reader's
+  // focus outline goes around the input, and its own caret sits at the drawn
+  // caret, so a magnifier follows that (ADR 0020).
   Object.assign(textarea.style, {
     position: "absolute",
-    width: "1px",
-    height: "1px",
+    boxSizing: "border-box",
     padding: "0",
     border: "0",
     margin: "0",
     opacity: "0",
     overflow: "hidden",
     resize: "none",
-    pointerEvents: "none",
+    whiteSpace: "pre",
+    lineHeight: "1",
+    pointerEvents: "auto",
   });
+
+  const announcer = createAnnouncer(options.announce);
 
   const contents = document.createElement("span");
   contents.setAttribute("aria-hidden", "true");
   contents.setAttribute("data-root", "");
+  // Positioned, so that it's drawn above the textarea and clicks on the math
+  // land on the math.
+  contents.style.position = "relative";
   const caret = document.createElement("span");
   caret.setAttribute("data-caret", "");
 
@@ -190,12 +314,11 @@ export function createInput(
     placeCaret(root, caret, state.selection.head);
     inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
     for (const covered of inRange) mark(covered, "data-in-range", true);
-    if (options.unstable_textareaContents) selectPlaceholder();
     placeTextarea();
   };
   const placeTextarea = () => {
     if (!element.contains(caret)) return;
-    options.unstable_placeTextarea?.({ element, textarea, caret });
+    coverInput(element, textarea, caret);
   };
 
   /** Replaces the state from code, without `onChange`. */
@@ -205,26 +328,73 @@ export function createInput(
     draw(false);
   };
 
-  /**
-   * Passes the press to `handleKeyPress` and, if a key handler takes it,
-   * cancels the event, applies the edit and returns it.
-   */
-  const apply = (event: Event, press: KeyPress) => {
-    const handled = handleKeyPress(state, press, config);
-    if (!handled) return undefined;
-    event.preventDefault();
+  /** The platform and the user preferences as they are now. */
+  const context = (): InputContext => {
+    const preferences: Partial<Record<PreferenceName, unknown>> = {};
+    const allowedPreferences: Partial<Record<PreferenceName, unknown>> = {};
+    for (const name of preferenceNames) {
+      const option = preferenceOptions[name] ?? {};
+      const choices = resolvePreference(name, option);
+      const store = storeFor(name, option);
+      preferences[name] = effectivePreference(store.get(), choices);
+      allowedPreferences[name] = choices.allowed;
+    }
+    return {
+      platform,
+      preferences,
+      allowedPreferences,
+      // Read with to make the default announcements (ADR 0016).
+      reading: { readers, runReaders },
+    } as InputContext;
+  };
+
+  /** Writes the preferences a transaction changed to their stores. */
+  const writePreferences = (changed: Partial<Preferences>) => {
+    for (const name of Object.keys(changed) as PreferenceName[]) {
+      const store = storeFor(name, preferenceOptions[name]);
+      (store.set as (value: unknown) => void)(changed[name]);
+    }
+    for (const name of Object.keys(changed) as PreferenceName[]) {
+      options.onPreferenceChange?.(name, changed[name]!);
+    }
+  };
+
+  /** Applies what a transaction did, as an edit, with `onChange`. */
+  const applyEdit = (handled: TransactionResult) => {
+    if (handled.preferences) writePreferences(handled.preferences);
+    if (handled.announcement) announcer.say(handled.announcement);
+    const before = state;
     state = handled.state;
     draw(false);
-    caret.scrollIntoView({ block: "nearest", inline: "nearest" });
     reported = state.root;
-    onChange?.(state);
+    const { anchor, head } = state.selection;
+    const changed =
+      state.root !== before.root ||
+      !samePosition(anchor, before.selection.anchor) ||
+      !samePosition(head, before.selection.head);
+    if (changed) onChange?.(state);
+    if (handled.showHelp) showHelp(input);
+  };
+
+  /**
+   * Passes the press to `handleKeyPress` and, if a key handler takes it,
+   * cancels the event, if any, applies the edit and returns it.
+   */
+  const apply = (event: Event | undefined, press: KeyPress) => {
+    const handled = handleKeyPress(state, press, config, context());
+    if (!handled) return undefined;
+    event?.preventDefault();
+    applyEdit(handled);
+    caret.scrollIntoView({ block: "nearest", inline: "nearest" });
     return handled;
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    keyAt = performance.now();
     if (event.isComposing) return;
     apply(event, {
       key: event.key,
+      code: event.code,
       shift: event.shiftKey,
       ctrl: event.ctrlKey,
       alt: event.altKey,
@@ -248,87 +418,114 @@ export function createInput(
         if (content) clipboard[type] = content;
       }
     }
-    const mod = isMac(config) ? { meta: true } : { ctrl: true };
+    const mod = platform === "mac" ? { meta: true } : { ctrl: true };
+    // The placeholder is never the user's, so it's never copied, even when a
+    // key handler throws.
+    if (event.type !== "paste") event.preventDefault();
     const handled = apply(event, { key, ...mod, clipboard });
     for (const [type, content] of Object.entries(handled?.clipboard ?? {})) {
       data.setData(type, content);
     }
-    // The placeholder is never the user's, so it's never copied.
-    if (event.type !== "paste") event.preventDefault();
   };
-  // Keep a selected placeholder in the textarea, so that Safari enables copy
-  // and cut (ADR 0013), and clear whatever the browser types into it.
+  // Keep the placeholder in the textarea, with its caret in the middle, and
+  // clear whatever the browser types into it (ADR 0015).
   const selectPlaceholder = () => {
-    const held = options.unstable_textareaContents?.(state) ?? {
-      value: placeholder,
-      start: 0,
-      end: placeholder.length,
-    };
-    if (textarea.value !== held.value) textarea.value = held.value;
+    if (textarea.value !== centered.value) textarea.value = centered.value;
     if (
-      textarea.selectionStart !== held.start ||
-      textarea.selectionEnd !== held.end
+      textarea.selectionStart !== centered.start ||
+      textarea.selectionEnd !== centered.end
     ) {
-      textarea.setSelectionRange(held.start, held.end);
+      textarea.setSelectionRange(centered.start, centered.end);
     }
   };
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
   // That move comes just after focus, so it's never taken as the user's.
   let focusedAt = 0;
+  // A key press the input doesn't take, such as Cmd+Left, can move the
+  // textarea's caret too. Moves just after a key press are the keyboard's,
+  // never taken as a swipe, so they're only put back.
+  let keyAt = -Infinity;
+  const onKeyUp = () => {
+    keyAt = performance.now();
+  };
+  // Safari on iOS fires no `selectionchange` when VoiceOver moves the
+  // textarea's caret, so while it has focus its selection is also polled
+  // (ADR 0015).
+  let polling: ReturnType<typeof setInterval> | undefined;
   const onFocus = () => {
     focusedAt = performance.now();
+    clearInterval(polling);
+    polling = setInterval(onSelectionChange, 100);
+    // Nothing old is read as part of the input. Like a plain text field, it
+    // reads the whole expression, never the caret position (ADR 0021).
+    announcer.empty();
+    const { verbosity } = context().preferences as Preferences;
+    announcer.say(
+      readAloud(state.root, config, { readers, runReaders, verbosity }),
+    );
+  };
+  const onBlur = () => {
+    clearInterval(polling);
+    polling = undefined;
+    announcer.empty();
   };
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
-    const selected = options.unstable_textareaSelected;
-    const held = options.unstable_textareaContents?.(state);
-    if (
-      selected &&
-      held &&
-      performance.now() - focusedAt > 200 &&
-      textarea.value === held.value &&
-      (textarea.selectionStart !== held.start ||
-        textarea.selectionEnd !== held.end)
-    ) {
-      const next = selected(state, {
-        start: textarea.selectionStart,
-        end: textarea.selectionEnd,
-      });
-      if (next) {
-        checkState(next, config);
-        state = next;
-        draw(false);
-        reported = state.root;
-        onChange?.(state);
-        return;
-      }
-    }
+    const now = performance.now();
+    const settled = now - focusedAt > 200 && now - keyAt > 200;
+    const { selectionStart: start, selectionEnd: end } = textarea;
+    const moved =
+      settled &&
+      textarea.value === placeholder &&
+      start === end &&
+      start !== middle;
     selectPlaceholder();
+    // A rotor swipe moved the textarea's caret off the middle: it moves the
+    // input's caret as Left or Right does, and is announced like it. A
+    // selection is just put back, since there's no selecting by touch.
+    if (moved) {
+      const key = start < middle ? "ArrowLeft" : "ArrowRight";
+      apply(undefined, { key, code: key });
+    }
   };
-  // A press on the drawn contents focuses the textarea, not the contents.
+  // A press on the drawn contents, or on the textarea under them, focuses
+  // the textarea without moving its caret, which would be taken as a swipe.
   const onMouseDown = (event: MouseEvent) => {
-    if (event.target === textarea) return;
+    const target = event.target as Node;
+    // Presses elsewhere in the element, as in an open help dialog, are left
+    // alone.
+    if (target !== element && target !== textarea && !contents.contains(target))
+      return;
     event.preventDefault();
     textarea.focus();
   };
 
   draw(true);
   element.setAttribute("data-math-input", "");
-  element.append(textarea, contents);
+  element.append(
+    textarea,
+    ...(announcer.region ? [announcer.region] : []),
+    contents,
+  );
   selectPlaceholder();
   placeTextarea();
   textarea.addEventListener("keydown", onKeyDown);
+  textarea.addEventListener("keyup", onKeyUp);
   for (const type of clipboardEvents) {
     textarea.addEventListener(type, onClipboard);
   }
   textarea.addEventListener("focus", onFocus);
+  textarea.addEventListener("blur", onBlur);
   textarea.addEventListener("focus", selectPlaceholder);
   textarea.addEventListener("focus", placeTextarea);
   textarea.addEventListener("input", selectPlaceholder);
   document.addEventListener("selectionchange", onSelectionChange);
   element.addEventListener("mousedown", onMouseDown);
+  element.addEventListener("scroll", placeTextarea);
+  const resized = new ResizeObserver(placeTextarea);
+  resized.observe(element);
 
-  return {
+  const input: Input = {
     get element() {
       return element;
     },
@@ -350,8 +547,11 @@ export function createInput(
     set config(next) {
       checkConfig(next);
       checkRenderers(next, renderers);
+      checkReaders(next, readers);
       checkState(state, next);
       config = next;
+      setKeyShortcuts();
+      setHelpHint();
       draw(true);
     },
     get renderers() {
@@ -362,11 +562,56 @@ export function createInput(
       renderers = next;
       draw(true);
     },
+    get readers() {
+      return readers;
+    },
+    set readers(next) {
+      checkReaders(config, next);
+      readers = next;
+    },
+    get runReaders() {
+      return runReaders;
+    },
+    set runReaders(next) {
+      runReaders = next;
+    },
     get label() {
       return textarea.getAttribute("aria-label") ?? undefined;
     },
     set label(next) {
       setLabel(next);
+    },
+    get platform() {
+      return platform;
+    },
+    set platform(next) {
+      platform = next;
+      setKeyShortcuts();
+      setHelpHint();
+    },
+    get preferenceOptions() {
+      return preferenceOptions;
+    },
+    set preferenceOptions(next) {
+      checkPreferenceOptions(next);
+      preferenceOptions = next;
+    },
+    get showHelp() {
+      return showHelp;
+    },
+    set showHelp(next) {
+      showHelp = next;
+    },
+    get helpHint() {
+      return helpHint;
+    },
+    set helpHint(next) {
+      helpHint = next;
+      setHelpHint();
+    },
+    act(body) {
+      const handled = act(state, config, context(), body);
+      if (handled) applyEdit(handled);
     },
     focus() {
       textarea.focus();
@@ -376,20 +621,104 @@ export function createInput(
     },
     destroy() {
       textarea.removeEventListener("keydown", onKeyDown);
+      textarea.removeEventListener("keyup", onKeyUp);
       for (const type of clipboardEvents) {
         textarea.removeEventListener(type, onClipboard);
       }
       textarea.removeEventListener("focus", onFocus);
+      textarea.removeEventListener("blur", onBlur);
+      onBlur();
       textarea.removeEventListener("focus", selectPlaceholder);
       textarea.removeEventListener("focus", placeTextarea);
       textarea.removeEventListener("input", selectPlaceholder);
       document.removeEventListener("selectionchange", onSelectionChange);
       element.removeEventListener("mousedown", onMouseDown);
+      element.removeEventListener("scroll", placeTextarea);
+      resized.disconnect();
+      announcer.destroy();
+      for (const help of element.querySelectorAll("[data-math-input-help]")) {
+        help.remove();
+      }
       textarea.remove();
       contents.remove();
       element.removeAttribute("data-math-input");
     },
   };
+  return input;
+}
+
+/** The default help hint: "Option Shift H for math commands". */
+const defaultHelpHint = (keys: string) => `${keys} for math commands`;
+
+/**
+ * The first keys, spoken for the platform, of a key handler that opens
+ * help, with `help` or without, found by pressing each key handler's keys
+ * in the config, or `undefined` if none does. Every key handler runs, on an
+ * empty input, whenever the config or platform changes.
+ */
+function helpKeys(
+  config: InputConfig,
+  platform: Platform,
+  reading: InputContext["reading"],
+): string | undefined {
+  const state = stateHolding([]);
+  for (const handler of config.keyHandlers) {
+    for (const entry of handler.keys ?? []) {
+      const each = shortcutKeys(entry, platform);
+      const physical = /^[A-Z]$/.test(each.key)
+        ? `Key${each.key}`
+        : /^[0-9]$/.test(each.key)
+          ? `Digit${each.key}`
+          : undefined;
+      const press: KeyPress = {
+        key: each.key,
+        ...(physical && { code: physical }),
+        ...Object.fromEntries(each.modifiers.map((m) => [m, true])),
+      };
+      try {
+        const handled = handleKeyPress(state, press, config, {
+          platform,
+          ...(reading && { reading }),
+        });
+        if (handled?.showHelp) return keysSpoken(each);
+      } catch {
+        // A key handler that can't take this press doesn't open help.
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Makes the textarea cover the element's padding box, where it shows when
+ * scrolled, and moves its own caret onto the drawn caret with its padding,
+ * as tall as the drawn caret through its font size (ADR 0020). The text
+ * before its caret is zero-width spaces, which take no width.
+ */
+function coverInput(
+  element: HTMLElement,
+  textarea: HTMLTextAreaElement,
+  caret: HTMLElement,
+): void {
+  // Absolute positions are measured from the padding box, inside the border,
+  // and scroll with the contents.
+  const outer = element.getBoundingClientRect();
+  const drawn = caret.getBoundingClientRect();
+  const width = element.clientWidth;
+  const height = element.clientHeight;
+  const x = drawn.left - (outer.left + element.clientLeft);
+  const y = drawn.top - (outer.top + element.clientTop);
+  const clamp = (value: number, max: number) =>
+    `${Math.max(0, Math.min(value, max))}px`;
+  Object.assign(textarea.style, {
+    left: `${element.scrollLeft}px`,
+    top: `${element.scrollTop}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+    paddingLeft: clamp(x, width),
+    paddingTop: clamp(y, height - drawn.height),
+    fontSize: `${drawn.height}px`,
+  });
 }
 
 /**
@@ -407,8 +736,22 @@ function withDefaults(config: Partial<InputConfig>): InputConfig {
   };
 }
 
-/** The text the hidden textarea keeps selected (ADR 0013). */
-const placeholder = "_";
+const preferenceNames = Object.keys(preferenceValues) as PreferenceName[];
+
+/** Throws if a preference's starting value isn't allowed, or none is. */
+function checkPreferenceOptions(options: PreferenceOptions): void {
+  for (const name of preferenceNames) resolvePreference(name, options[name]);
+}
+
+/**
+ * What the hidden textarea holds (ADR 0015): four zero-width spaces, which
+ * screen readers don't read, with the caret between the second and third, so
+ * a touch screen reader's rotor swipe has something to move the caret
+ * through either way.
+ */
+const placeholder = "\u200B".repeat(4);
+const middle = placeholder.length / 2;
+const centered = { value: placeholder, start: middle, end: middle };
 
 const clipboardEvents = ["copy", "cut", "paste"] as const;
 

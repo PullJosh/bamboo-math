@@ -21,10 +21,37 @@ export {
 } from "./bead-types.js";
 export {
   defineInputConfig,
+  type AllowedPreferences,
   type InputConfig,
-  type InputOptions,
+  type InputContext,
+  type InputReading,
+  type Platform,
 } from "./config.js";
-export { handleKeyPress, type HandledKeyPress } from "./handle-key-press.js";
+export {
+  defaultPreferences,
+  effectivePreference,
+  memoryPreferenceStore,
+  preferenceValues,
+  resolvePreference,
+  type PreferenceChoices,
+  type PreferenceName,
+  type PreferenceOption,
+  type PreferenceOptions,
+  type Preferences,
+  type PreferenceStore,
+  type Verbosity,
+} from "./preferences.js";
+export {
+  act,
+  handleKeyPress,
+  type HandledKeyPress,
+} from "./handle-key-press.js";
+export {
+  type InsertOptions,
+  type Transaction,
+  type TransactionPreferences,
+  type TransactionResult,
+} from "./transaction.js";
 export {
   beadsMimeType,
   clipboardOf,
@@ -41,10 +68,23 @@ export {
 export {
   defineKeyHandler,
   type KeyHandler,
-  type EditResult,
-  type KeyHandlerContext,
-  type UndoSetting,
+  type KeyHandlerHelp,
 } from "./key-handler.js";
+export {
+  ariaKeyShortcuts,
+  editingSection,
+  keysLabel,
+  keysSpoken,
+  listShortcuts,
+  listShorthands,
+  movingSection,
+  preferencesSection,
+  reviewSection,
+  structuresSection,
+  type ListedShorthand,
+  type Shortcut,
+  type ShortcutKeys,
+} from "./shortcuts.js";
 export { defaultKeyHandlers } from "./key-handlers/index.js";
 export {
   moveDown,
@@ -55,6 +95,12 @@ export {
   moveRight,
   moveUp,
 } from "./key-handlers/move.js";
+export {
+  chunkKeyHandlers,
+  deleteChunk,
+  moveByChunk,
+  selectByChunk,
+} from "./key-handlers/chunk.js";
 export {
   backspace,
   deleteKeyHandlers,
@@ -70,6 +116,22 @@ export {
   addRow,
   slotArrayKeyHandlers,
 } from "./key-handlers/slot-arrays.js";
+export {
+  cycleVerbosity,
+  readAllCommand,
+  readSelectionCommand,
+  readSlotCommand,
+  reviewKeyHandlers,
+  showHelpKeyHandler,
+  whereAmICommand,
+} from "./key-handlers/review.js";
+export {
+  readAll,
+  readCurrentSlot,
+  readSelection,
+  whereAmI,
+  type ReviewOptions,
+} from "./review.js";
 export { tabKeyHandler } from "./key-handlers/tab.js";
 export {
   asteriskDot,
@@ -80,7 +142,6 @@ export {
 export { redo, undo, undoKeyHandlers } from "./key-handlers/undo.js";
 export { selectAll } from "./key-handlers/select-all.js";
 export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
-export { type EditHelpers } from "./edit-helpers.js";
 export { wrap } from "./wrap.js";
 export {
   defaultNumerator,
@@ -89,10 +150,11 @@ export {
   slashFraction,
   type NumeratorRule,
 } from "./key-handlers/fraction.js";
-export { type KeyPress } from "./key-press.js";
+export { type KeyEntry, type KeyPress, type Modifier } from "./key-press.js";
 export {
   defineShorthand,
   type Shorthand,
+  type ShorthandHelp,
   type ShorthandMatch,
 } from "./shorthand.js";
 export { defaultShorthands } from "./default-shorthands.js";
@@ -122,7 +184,12 @@ export {
   type SlotRangeDirection,
   type StrandRange,
 } from "./range.js";
-export { moveSelection, type MoveKey, type Selection } from "./selection.js";
+export {
+  moveSelection,
+  type MoveKey,
+  type MovePreferences,
+  type Selection,
+} from "./selection.js";
 export { addOptionalSlot } from "./add-optional-slot.js";
 export {
   addSlotArrayItem,
@@ -138,6 +205,52 @@ export {
   type EditDirection,
   type PresentSlot,
 } from "./structure-edits.js";
+export {
+  checkReaders,
+  defineReader,
+  genericSpeech,
+  nestingDepth,
+  ordinal,
+  readAloud,
+  readRunBead,
+  readSlot,
+  type BeadReader,
+  type BeadReaders,
+  type ReadAloudOptions,
+  type ReadingContext,
+  type RunBeadMarker,
+  type RunReader,
+  type RunReading,
+  type ScriptLevel,
+  type SlotNames,
+  type Speech,
+  type SpeechSlotMarker,
+} from "./reading.js";
+export {
+  charReader,
+  defaultReaders,
+  fractionReader,
+  integralReader,
+  limitReader,
+  matrixReader,
+  piecewiseReader,
+  radicalReader,
+  speakCharacter,
+  subsupReader,
+  sumReader,
+  symbolNames,
+  systemReader,
+} from "./readers.js";
+export {
+  chunkBoundary,
+  defaultFunctionNameReader,
+  defaultFunctionNames,
+  defaultRunReaders,
+  defineFunctionNames,
+  mixedNumberReader,
+  negativeReader,
+  numberReader,
+} from "./run-readers.js";
 export {
   col,
   colArray,
@@ -157,6 +270,9 @@ export {
   type RowNode,
   type SlotArrayItem,
   type SlotContents,
+  type ArrayNamesOf,
+  type SlotAddressOf,
+  type SlotNamesOf,
   type SlotNode,
   type TemplateNode,
 } from "./layout.js";

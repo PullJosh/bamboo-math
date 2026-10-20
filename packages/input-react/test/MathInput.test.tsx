@@ -1,14 +1,19 @@
 import {
   char,
+  charReader,
   defaultKeyHandlers,
+  defaultReaders,
+  defaultRunReaders,
   defineInputConfig,
   type InputConfig,
   type InputState,
+  type RunReader,
   type Strand,
 } from "@math-libraries/input";
 import {
   defaultRenderers,
   defineRenderer,
+  defineShowHelp,
   h,
   type Input,
 } from "@math-libraries/input/dom";
@@ -75,6 +80,8 @@ describe("controlled value", () => {
         onChange={(state) => changes.push(state)}
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -94,6 +101,8 @@ describe("controlled value", () => {
           onChange={(state) => setValue(state.root)}
           config={config}
           renderers={defaultRenderers}
+          readers={defaultReaders}
+          runReaders={defaultRunReaders}
         />
       );
     }
@@ -112,6 +121,8 @@ describe("controlled value", () => {
         onChange={(state) => changes.push(state)}
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -131,6 +142,8 @@ describe("controlled value", () => {
           onChange={() => setEdits((edits) => edits + 1)}
           config={config}
           renderers={defaultRenderers}
+          readers={defaultReaders}
+          runReaders={defaultRunReaders}
         />
       );
     }
@@ -147,6 +160,8 @@ describe("controlled value", () => {
       onChange: (state: InputState) => changes.push(state),
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, element, rerender } = render(
       <MathInput value={chars("x")} {...props} />,
@@ -168,6 +183,8 @@ describe("uncontrolled defaultValue", () => {
       onChange: (state: InputState) => changes.push(state),
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, element, rerender } = render(
       <MathInput defaultValue={chars("x")} {...props} />,
@@ -182,7 +199,12 @@ describe("uncontrolled defaultValue", () => {
 
   test("with neither value nor defaultValue, the input starts empty", () => {
     const { element } = render(
-      <MathInput config={config} renderers={defaultRenderers} />,
+      <MathInput
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+      />,
     );
 
     expect(element.querySelector("[data-root]")!.textContent).toBe("");
@@ -198,6 +220,8 @@ describe("ref", () => {
         defaultValue={chars("ab")}
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -217,6 +241,8 @@ describe("ref", () => {
         }}
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -227,10 +253,168 @@ describe("ref", () => {
   });
 });
 
+describe("act", () => {
+  test("act on the ref takes actions as the user would, through onChange", () => {
+    const ref = createRef<Input>();
+    let shown: Strand = chars("x");
+    function Controlled() {
+      const [value, setValue] = useState(() => chars("x"));
+      shown = value;
+      return (
+        <MathInput
+          ref={ref}
+          value={value}
+          onChange={(state) => setValue(state.root)}
+          config={config}
+          renderers={defaultRenderers}
+          readers={defaultReaders}
+          runReaders={defaultRunReaders}
+        />
+      );
+    }
+    const { element } = render(<Controlled />);
+
+    act(() => ref.current!.act((tx) => tx.insert(chars("yz"))));
+
+    expect(text(shown)).toBe("xyz");
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xyz");
+    expect(() =>
+      ref.current!.act((tx) => tx.setClipboard({ "text/plain": "x" })),
+    ).toThrow(/can't write to the clipboard/);
+  });
+});
+
+describe("announce", () => {
+  /** Long enough for the latest message of a burst to be sent. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  test("without it, the input announces through its own live region", () => {
+    const { element } = render(
+      <MathInput
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+      />,
+    );
+    expect(element.querySelector("[aria-live]")).not.toBeNull();
+  });
+
+  test("announce takes the latest message of a burst, and no live region is created", async () => {
+    const ref = createRef<Input>();
+    const heard: string[] = [];
+    const first = (message: string) => heard.push(`first: ${message}`);
+    const second = (message: string) => heard.push(`second: ${message}`);
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    };
+    const { element, rerender } = render(
+      <MathInput announce={first} {...props} />,
+    );
+    expect(element.querySelector("[aria-live]")).toBeNull();
+    act(() => ref.current!.act((tx) => tx.announce("one")));
+    act(() => ref.current!.act((tx) => tx.announce("two")));
+    await settled();
+    // The latest function given is called.
+    rerender(<MathInput announce={second} {...props} />);
+    act(() => ref.current!.act((tx) => tx.announce("three")));
+    await settled();
+    expect(heard).toEqual(["first: two", "second: three"]);
+  });
+});
+
+describe("help", () => {
+  const props = {
+    config,
+    renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
+    platform: "mac" as const,
+  };
+
+  test("without showHelp, act opens the default dialog in the input", () => {
+    const ref = createRef<Input>();
+    const { element } = render(<MathInput ref={ref} {...props} />);
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    const dialog = element.querySelector("dialog");
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.textContent).toContain("⌥⇧R");
+  });
+
+  test("showHelp replaces it, and the latest one is called", () => {
+    const ref = createRef<Input>();
+    const calls: string[] = [];
+    const { element, rerender } = render(
+      <MathInput ref={ref} showHelp={() => calls.push("first")} {...props} />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    rerender(
+      <MathInput
+        ref={ref}
+        showHelp={(input) => calls.push(`second ${input.platform}`)}
+        {...props}
+      />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    expect(calls).toEqual(["first", "second mac"]);
+    expect(element.querySelector("dialog")).toBeNull();
+  });
+
+  test("defineShowHelp makes a customized dialog", () => {
+    const ref = createRef<Input>();
+    const { element } = render(
+      <MathInput
+        ref={ref}
+        showHelp={defineShowHelp({ title: "Keys", preferences: false })}
+        {...props}
+      />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    expect(element.querySelector("dialog h2")?.textContent).toBe("Keys");
+    expect(element.querySelector("dialog select")).toBeNull();
+  });
+
+  test("helpHint rewords the hint", () => {
+    const { element } = render(
+      <MathInput helpHint={(keys) => `${keys} for help`} {...props} />,
+    );
+    expect(
+      element.querySelector("textarea")!.getAttribute("aria-description"),
+    ).toBe("Option Shift H for help");
+  });
+
+  test("a controlled preference changed in the dialog goes to onPreferenceChange", async () => {
+    const ref = createRef<Input>();
+    const heard: [string, unknown][] = [];
+    const { element } = render(
+      <MathInput
+        ref={ref}
+        preferences={{ verbosity: "brief" }}
+        onPreferenceChange={(name, value) => heard.push([name, value])}
+        {...props}
+      />,
+    );
+    act(() => ref.current!.act((tx) => tx.showHelp()));
+    const select = element.querySelector<HTMLSelectElement>("dialog select")!;
+    expect(select.value).toBe("brief");
+    await act(() => userEvent.selectOptions(select, "superbrief"));
+    expect(heard).toEqual([["verbosity", "superbrief"]]);
+  });
+});
+
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
     const { element } = render(
-      <MathInput config={config} renderers={defaultRenderers} />,
+      <MathInput
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+      />,
     );
 
     expect(element.tagName).toBe("SPAN");
@@ -238,7 +422,13 @@ describe("element", () => {
 
   test("element='div' mounts it in a div", () => {
     const { element } = render(
-      <MathInput element="div" config={config} renderers={defaultRenderers} />,
+      <MathInput
+        element="div"
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+      />,
     );
 
     expect(element.tagName).toBe("DIV");
@@ -251,6 +441,8 @@ describe("element", () => {
       defaultValue: chars("ab"),
       config,
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, rerender } = render(<MathInput {...props} />);
     await type(before, "{Tab}{ArrowLeft}");
@@ -277,6 +469,8 @@ describe("attributes", () => {
         data-question="1"
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -292,6 +486,8 @@ describe("attributes", () => {
         aria-label="Answer"
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />,
     );
 
@@ -302,7 +498,12 @@ describe("attributes", () => {
   });
 
   test("changing aria-label relabels the input", () => {
-    const props = { config, renderers: defaultRenderers };
+    const props = {
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    };
     const { element, rerender } = render(
       <MathInput aria-label="Answer" {...props} />,
     );
@@ -322,6 +523,8 @@ describe("config and renderers", () => {
       ref,
       defaultValue: chars("ab"),
       renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
     };
     const { before, element, rerender } = render(
       <MathInput config={config} {...props} />,
@@ -332,7 +535,6 @@ describe("config and renderers", () => {
       beadTypes: [char],
       keyHandlers: defaultKeyHandlers,
       shorthands: [],
-      options: { backspaceAndDelete: "delete" },
     });
     rerender(<MathInput config={next} {...props} />);
     await act(() => userEvent.keyboard("c"));
@@ -342,7 +544,12 @@ describe("config and renderers", () => {
   });
 
   test("changing the renderers redraws the input", () => {
-    const props = { defaultValue: chars("a"), config };
+    const props = {
+      defaultValue: chars("a"),
+      config,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    };
     const { element, rerender } = render(
       <MathInput renderers={defaultRenderers} {...props} />,
     );
@@ -357,6 +564,150 @@ describe("config and renderers", () => {
 
     expect(element.querySelector(".my-char")?.textContent).toBe("a");
   });
+
+  test("readers and run readers go to the core input, and changing them updates it", () => {
+    const ref = createRef<Input>();
+    const runReaders: RunReader[] = [{ read: () => undefined }];
+    const props = { ref, config, renderers: defaultRenderers };
+    const { rerender } = render(
+      <MathInput
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+        {...props}
+      />,
+    );
+    expect(ref.current!.readers).toBe(defaultReaders);
+    expect(ref.current!.runReaders).toBe(defaultRunReaders);
+
+    const readers = { char: charReader };
+    rerender(
+      <MathInput readers={readers} runReaders={runReaders} {...props} />,
+    );
+    expect(ref.current!.readers).toBe(readers);
+    expect(ref.current!.runReaders).toBe(runReaders);
+  });
+});
+
+describe("preferences", () => {
+  afterEach(() => localStorage.clear());
+
+  /** The verbosity the input uses, read in a transaction. */
+  function verbosityOf(input: Input) {
+    let seen: string | undefined;
+    input.act((tx) => {
+      seen = tx.preferences.get("verbosity");
+    });
+    return seen;
+  }
+
+  test("a listed preference is controlled: the input uses it, and a change goes to onPreferenceChange", () => {
+    const ref = createRef<Input>();
+    const heard: [string, unknown][] = [];
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+      onPreferenceChange: (name: string, value: unknown) =>
+        heard.push([name, value]),
+    };
+    const { rerender } = render(
+      <MathInput preferences={{ verbosity: "brief" }} {...props} />,
+    );
+    expect(verbosityOf(ref.current!)).toBe("brief");
+
+    act(() =>
+      ref.current!.act((tx) => tx.preferences.set("verbosity", "superbrief")),
+    );
+    expect(heard).toEqual([["verbosity", "superbrief"]]);
+    // Until the parent passes the new value, the input keeps the old one.
+    expect(verbosityOf(ref.current!)).toBe("brief");
+    expect(localStorage.getItem("math-input:verbosity")).toBe(null);
+
+    rerender(
+      <MathInput preferences={{ verbosity: "superbrief" }} {...props} />,
+    );
+    expect(verbosityOf(ref.current!)).toBe("superbrief");
+  });
+
+  test("a preference that isn't listed uses its store", () => {
+    const ref = createRef<Input>();
+    const heard: [string, unknown][] = [];
+    render(
+      <MathInput
+        ref={ref}
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+        preferences={{ verbosity: "brief" }}
+        onPreferenceChange={(name, value) => heard.push([name, value])}
+      />,
+    );
+    act(() =>
+      ref.current!.act((tx) =>
+        tx.preferences.set("backspaceAndDelete", "delete"),
+      ),
+    );
+    expect(localStorage.getItem("math-input:backspaceAndDelete")).toBe(
+      '"delete"',
+    );
+    expect(heard).toEqual([["backspaceAndDelete", "delete"]]);
+  });
+
+  test("preferenceOptions sets starting and allowed values", () => {
+    const ref = createRef<Input>();
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+    };
+    const { rerender } = render(
+      <MathInput
+        preferenceOptions={{ verbosity: { start: "superbrief" } }}
+        {...props}
+      />,
+    );
+    expect(verbosityOf(ref.current!)).toBe("superbrief");
+    rerender(
+      <MathInput
+        preferences={{ verbosity: "verbose" }}
+        preferenceOptions={{
+          verbosity: { start: "brief", allowed: ["brief"] },
+        }}
+        {...props}
+      />,
+    );
+    // The controlled value isn't allowed, so the input uses its start.
+    expect(verbosityOf(ref.current!)).toBe("brief");
+  });
+
+  test("platform decides what Mod means", async () => {
+    const ref = createRef<Input>();
+    const props = {
+      ref,
+      config,
+      renderers: defaultRenderers,
+      readers: defaultReaders,
+      runReaders: defaultRunReaders,
+      defaultValue: chars("ab"),
+    };
+    const { before, rerender } = render(
+      <MathInput platform="mac" {...props} />,
+    );
+    await type(before, "{Tab}{Control>}a{/Control}");
+    expect(ref.current!.state.selection.anchor).toEqual(
+      ref.current!.state.selection.head,
+    );
+    rerender(<MathInput platform="other" {...props} />);
+    await act(() => userEvent.keyboard("{Control>}a{/Control}"));
+    expect(ref.current!.state.selection.anchor).not.toEqual(
+      ref.current!.state.selection.head,
+    );
+  });
 });
 
 test("in StrictMode, one input is mounted and can be edited", async () => {
@@ -366,6 +717,8 @@ test("in StrictMode, one input is mounted and can be edited", async () => {
         defaultValue={chars("x")}
         config={config}
         renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
       />
     </StrictMode>,
   );

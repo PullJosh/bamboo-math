@@ -8,9 +8,10 @@
   import { inputConfig } from "./config.js";
   import { contents, editingOptions, startOver } from "./examples-store.js";
   import "./renderers.css";
+  import { readers, runReaders } from "./readers.js";
   import { renderers } from "./renderers.js";
 
-  const config = $derived(inputConfig($editingOptions));
+  const config = inputConfig();
   // Nanostores hand out values as readonly; the input never changes them.
   const value = $derived($contents as Strand);
 </script>
@@ -27,7 +28,15 @@
     {value}
     onchange={(state) => contents.set(state.root)}
     {config}
+    preferences={$editingOptions}
+    onpreferencechange={(name, value) => {
+      if (name in $editingOptions) {
+        editingOptions.set({ ...$editingOptions, [name]: value });
+      }
+    }}
     {renderers}
+    {readers}
+    {runReaders}
     element="div"
     class="example-input"
     aria-label="Example"

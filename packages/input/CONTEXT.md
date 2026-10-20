@@ -67,7 +67,7 @@ One bead, or a run of beads that a run reader reads as one, such as a fraction, 
 _Avoid_: Word, term, token, piece
 
 **Editing option**:
-A choice the input author makes about how editing behaves, such as whether Backspace moves or deletes. It applies to every bead type in the input. Some choices are user preferences instead.
+A choice the input author makes about how editing behaves, applying to every bead type in the input. There are none at the moment: arrow movement, Backspace and Delete, and Up and Down to the edges became user preferences, and the platform is a fact passed beside the config, not a choice.
 _Avoid_: Setting, config
 
 **User preference**:
@@ -120,6 +120,10 @@ _Avoid_: Layout order, visual order
 One press of a key on a keyboard, physical or on-screen, with the modifiers held. A copy, cut or paste is the key press of Mod+C, Mod+X or Mod+V, and it comes with the clipboard.
 _Avoid_: Keyboard event, keystroke
 
+**Key entry**:
+One of the keys a key handler listens to, such as Mod+Z, or Alt+Shift+KeyR by the physical key. It can name other keys for a Mac, as the chunk keys do: Ctrl+Right elsewhere, Option+Right on a Mac.
+_Avoid_: Keybinding, hotkey
+
 **Edit**:
 One change to an input's contents, its selection, or both. Moving the selection is an edit too.
 _Avoid_: Command, operation
@@ -165,6 +169,10 @@ _Avoid_: Speaker, describer, speech rule
 **Run reader**:
 A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents.
 _Avoid_: Run rule, heuristic, speech rule
+
+**Script level**:
+The level a slot is read at, such as superscript, named from the baseline ("Super Subscript"). A bead reader declares it on a slot; the input says the level words, including "Baseline" on coming back, because they depend on what's around the bead.
+_Avoid_: Script depth, nesting level
 
 **Review command**:
 A key handler that reads part of the input to the user without editing it, such as read all or where am I.

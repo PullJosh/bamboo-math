@@ -1,7 +1,12 @@
 import { bead } from "./bead-type.js";
 import { char } from "./bead-types.js";
 import { caretAt, updateStrand } from "./edit.js";
-import { samePosition, strandAt, type Position } from "./position.js";
+import {
+  samePosition,
+  strandAt,
+  type PathStep,
+  type Position,
+} from "./position.js";
 import type { Snapshot } from "./state.js";
 import type { Bead, Strand } from "./strand.js";
 
@@ -43,6 +48,19 @@ export interface Shorthand {
    * the replacement when omitted.
    */
   caret?: Position;
+  /**
+   * How the shorthand describes itself for the help screen (ADR 0022): the
+   * name it's listed under, and its section.
+   */
+  help?: ShorthandHelp;
+}
+
+/** How a shorthand describes itself for the help screen. */
+export interface ShorthandHelp {
+  /** What typing the shorthand gives, as the help screen lists it. */
+  name: string;
+  /** The section of the help screen it's listed in. */
+  section?: string;
 }
 
 /**
@@ -58,8 +76,9 @@ export function defineShorthand<Details = true>(definition: {
   match: ShorthandMatch<Details>;
   replace: string | readonly Bead[] | ((details: Details) => readonly Bead[]);
   caret?: Position;
+  help?: ShorthandHelp;
 }): Shorthand {
-  const { match, replace, caret } = definition;
+  const { match, replace, caret, help } = definition;
   return {
     match,
     replace:
@@ -69,6 +88,7 @@ export function defineShorthand<Details = true>(definition: {
           ? (details) => replace(details as Details)
           : () => structuredClone(replace) as Bead[],
     ...(caret && { caret }),
+    ...(help && { help }),
   };
 }
 
@@ -215,13 +235,20 @@ function heldBack(
 }
 
 /**
- * The state with the shorthand that fires at its caret replaced, and the
- * shorthand that fired, or `undefined` if none does.
+ * The state with the shorthand that fires at its caret replaced, the
+ * shorthand that fired, and where its replacement is: the beads from `start`
+ * in the strand at `path`. `undefined` if none fires.
  */
 export function applyShorthands<S extends Snapshot>(
   state: S,
   shorthands: readonly Shorthand[],
-): { state: S; shorthand: Shorthand } | undefined {
+):
+  | {
+      state: S;
+      shorthand: Shorthand;
+      replaced: { path: PathStep[]; start: number; length: number };
+    }
+  | undefined {
   const { anchor, head } = state.selection;
   if (!samePosition(anchor, head)) return undefined;
   const { path, gap } = head;
@@ -249,6 +276,7 @@ export function applyShorthands<S extends Snapshot>(
   return {
     state: { ...state, root, selection: caretAt(position) },
     shorthand,
+    replaced: { path: [...path], start, length: replacement.length },
   };
 }
 

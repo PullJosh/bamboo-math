@@ -1,5 +1,5 @@
 import { bead } from "../bead-type.js";
-import type { InputOptions } from "../config.js";
+import type { Preferences } from "../preferences.js";
 import type { PathStep, Position } from "../position.js";
 import type {
   Range,
@@ -27,6 +27,15 @@ import {
   tuple,
 } from "./bead-types.js";
 
+/**
+ * What a step announces with the fixtures' bead readers: one string said the
+ * same at every verbosity, or one for each, where a verbosity left out says
+ * what the one more verbose says, or `null` when the step says nothing.
+ * Hand-written, from the wording in #74.
+ */
+export type ExpectedAnnouncement =
+  string | { verbose: string; brief?: string; superbrief?: string } | null;
+
 /** A key press and the selection it should lead to. */
 export interface ScenarioStep {
   key: MoveKey;
@@ -35,6 +44,8 @@ export interface ScenarioStep {
   expected: Selection;
   /** The range the expected selection should have, when checked. */
   range?: Range;
+  /** What the step announces, when checked. */
+  announcement?: ExpectedAnnouncement;
 }
 
 /**
@@ -51,9 +62,20 @@ export interface Scenario {
   /** The contents written out, for reading without a renderer. */
   expression: string;
   root: Strand;
-  options?: InputOptions;
+  /** The user preferences to move with, each left out its default. */
+  preferences?: Partial<Preferences>;
   start: Selection;
   steps: ScenarioStep[];
+  /**
+   * What focusing the input at the start says, when checked: the whole
+   * contents read aloud.
+   */
+  focus?: ExpectedAnnouncement;
+  /**
+   * Whether the screen reader suite runs it on NVDA and VoiceOver as well
+   * (#79). Only a small set covering each first-class behavior is marked.
+   */
+  screenReader?: boolean;
 }
 
 /** The position at `gap` in the strand at the end of `path`. */
@@ -125,21 +147,46 @@ export function inCell(
   return { bead, array, row, col, slot };
 }
 
+/**
+ * A step without Shift. After the selection, it takes the range to check
+ * and what the step announces, in either order.
+ */
 const step =
   (key: MoveKey) =>
-  (expected: Selection, range?: Range): ScenarioStep => ({
-    key,
-    expected,
-    ...(range && { range }),
-  });
-/** A step with Shift held, which always checks the range. */
+  (
+    expected: Selection,
+    ...checks: (Range | ExpectedAnnouncement)[]
+  ): ScenarioStep => {
+    const range = checks.find(
+      (c): c is Range => typeof c === "object" && c !== null && "kind" in c,
+    );
+    const announcement = checks.find(
+      (c): c is ExpectedAnnouncement =>
+        c === null || typeof c === "string" || !("kind" in c),
+    );
+    return {
+      key,
+      expected,
+      ...(range && { range }),
+      ...(announcement !== undefined && { announcement }),
+    };
+  };
+/**
+ * A step with Shift held, which always checks the range, and what the step
+ * announces when given.
+ */
 const shiftStep =
   (key: MoveKey) =>
-  (expected: Selection, range: Range): ScenarioStep => ({
+  (
+    expected: Selection,
+    range: Range,
+    announcement?: ExpectedAnnouncement,
+  ): ScenarioStep => ({
     key,
     shift: true,
     expected,
     range,
+    ...(announcement !== undefined && { announcement }),
   });
 const left = step("ArrowLeft");
 const right = step("ArrowRight");
@@ -160,23 +207,27 @@ function group(name: string, drafts: Draft[]): Draft[] {
   return drafts.map((d) => ({ ...d, groups: [name, ...(d.groups ?? [])] }));
 }
 
-const throughColumns: InputOptions = { leftRightThroughColumns: true };
+const readingOrder: Partial<Preferences> = {
+  arrowMovementStyle: "reading-order",
+};
+const layoutStyle: Partial<Preferences> = { arrowMovementStyle: "layout" };
 
 const drafts: Draft[] = [
   ...group("Left and Right over beads with no present slots", [
     {
       name: "Right moves one gap at a time through the root strand",
+      screenReader: true,
       expression: "xy",
       root: chars("xy"),
       start: caret(0),
-      steps: [right(caret(1)), right(caret(2))],
+      steps: [right(caret(1), "x"), right(caret(2), "y")],
     },
     {
       name: "Left moves one gap at a time through the root strand",
       expression: "xy",
       root: chars("xy"),
       start: caret(2),
-      steps: [left(caret(1)), left(caret(0))],
+      steps: [left(caret(1), "y"), left(caret(0), "x")],
     },
     {
       name: "Right and Left move through a strand inside a slot",
@@ -184,9 +235,9 @@ const drafts: Draft[] = [
       root: [bead(fraction, {}, { numerator: chars("ab") })],
       start: caret(0, inSlot(0, "numerator")),
       steps: [
-        right(caret(1, inSlot(0, "numerator"))),
-        right(caret(2, inSlot(0, "numerator"))),
-        left(caret(1, inSlot(0, "numerator"))),
+        right(caret(1, inSlot(0, "numerator")), "a"),
+        right(caret(2, inSlot(0, "numerator")), "b"),
+        left(caret(1, inSlot(0, "numerator")), "b"),
       ],
     },
     {
@@ -202,9 +253,9 @@ const drafts: Draft[] = [
       ],
       start: caret(1, inSlot(2, "numerator"), inSlot(0, "radicand")),
       steps: [
-        right(caret(2, inSlot(2, "numerator"), inSlot(0, "radicand"))),
-        left(caret(1, inSlot(2, "numerator"), inSlot(0, "radicand"))),
-        left(caret(0, inSlot(2, "numerator"), inSlot(0, "radicand"))),
+        right(caret(2, inSlot(2, "numerator"), inSlot(0, "radicand")), "b"),
+        left(caret(1, inSlot(2, "numerator"), inSlot(0, "radicand")), "b"),
+        left(caret(0, inSlot(2, "numerator"), inSlot(0, "radicand")), "a"),
       ],
     },
     {
@@ -219,9 +270,9 @@ const drafts: Draft[] = [
       ],
       start: caret(1, inItem(0, "cases", 0, "value")),
       steps: [
-        right(caret(2, inItem(0, "cases", 0, "value"))),
-        left(caret(1, inItem(0, "cases", 0, "value"))),
-        left(caret(0, inItem(0, "cases", 0, "value"))),
+        right(caret(2, inItem(0, "cases", 0, "value")), "b"),
+        left(caret(1, inItem(0, "cases", 0, "value")), "b"),
+        left(caret(0, inItem(0, "cases", 0, "value")), "a"),
       ],
     },
     {
@@ -236,9 +287,9 @@ const drafts: Draft[] = [
       ],
       start: caret(1, inCell(0, "cells", 0, 1, "entry")),
       steps: [
-        right(caret(2, inCell(0, "cells", 0, 1, "entry"))),
-        left(caret(1, inCell(0, "cells", 0, 1, "entry"))),
-        left(caret(0, inCell(0, "cells", 0, 1, "entry"))),
+        right(caret(2, inCell(0, "cells", 0, 1, "entry")), "c"),
+        left(caret(1, inCell(0, "cells", 0, 1, "entry")), "c"),
+        left(caret(0, inCell(0, "cells", 0, 1, "entry")), "b"),
       ],
     },
     {
@@ -252,6 +303,29 @@ const drafts: Draft[] = [
 
   ...group("Left and Right into and out of rows and columns", [
     {
+      name: "entering an empty slot and moving to the next say it's blank",
+      screenReader: true,
+      expression: "x ()/() y",
+      root: [...chars("x"), bead(fraction, {}, {}), ...chars("y")],
+      preferences: readingOrder,
+      start: caret(1),
+      steps: [
+        right(caret(0, inSlot(1, "numerator")), {
+          verbose: "fraction, numerator, blank",
+          brief: "numerator, blank",
+          superbrief: "num, blank",
+        }),
+        right(caret(0, inSlot(1, "denominator")), {
+          verbose: "denominator, blank",
+          superbrief: "den, blank",
+        }),
+        right(caret(2), {
+          verbose: "out of fraction",
+          superbrief: "out",
+        }),
+      ],
+    },
+    {
       name: "entering a row from the left lands in its first present child",
       expression: "x √[n](a) y",
       root: [
@@ -260,7 +334,12 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(1),
-      steps: [right(caret(0, inSlot(1, "index")))],
+      steps: [
+        right(caret(0, inSlot(1, "index")), {
+          verbose: "root, index",
+          brief: "index",
+        }),
+      ],
     },
     {
       name: "entering a row from the right lands in its last present child",
@@ -271,7 +350,12 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(2),
-      steps: [left(caret(1, inSlot(1, "radicand")))],
+      steps: [
+        left(caret(1, inSlot(1, "radicand")), {
+          verbose: "root, radicand",
+          brief: "radicand",
+        }),
+      ],
     },
     {
       name: "entering a row from the left skips an absent optional slot",
@@ -282,7 +366,12 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(1),
-      steps: [right(caret(0, inSlot(1, "radicand")))],
+      steps: [
+        right(caret(0, inSlot(1, "radicand")), {
+          verbose: "root, radicand",
+          brief: "radicand",
+        }),
+      ],
     },
     {
       name: "entering a row from the right lands at the end of its last child",
@@ -293,7 +382,12 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(2),
-      steps: [left(caret(2, inSlot(1, "radicand")))],
+      steps: [
+        left(caret(2, inSlot(1, "radicand")), {
+          verbose: "root, radicand",
+          brief: "radicand",
+        }),
+      ],
     },
     {
       name: "entering a column from the left lands in its first present child",
@@ -304,7 +398,13 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(1),
-      steps: [right(caret(0, inSlot(1, "numerator")))],
+      steps: [
+        right(caret(0, inSlot(1, "numerator")), {
+          verbose: "fraction, numerator",
+          brief: "numerator",
+          superbrief: "num",
+        }),
+      ],
     },
     {
       name: "entering a column from the right also lands in its first present child",
@@ -315,21 +415,39 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(2),
-      steps: [left(caret(2, inSlot(1, "numerator")))],
+      steps: [
+        left(caret(2, inSlot(1, "numerator")), {
+          verbose: "fraction, numerator",
+          brief: "numerator",
+          superbrief: "num",
+        }),
+      ],
     },
     {
       name: "entering a column from the left skips an absent optional slot",
       expression: "x_(ab), with no superscript",
       root: [...chars("x"), bead(subsup, {}, { sub: chars("ab") })],
       start: caret(1),
-      steps: [right(caret(0, inSlot(1, "sub")))],
+      steps: [
+        right(caret(0, inSlot(1, "sub")), {
+          verbose: "script, subscript",
+          brief: "subscript",
+          superbrief: "sub",
+        }),
+      ],
     },
     {
       name: "entering a column from the right skips an absent optional slot",
       expression: "x_(ab), with no superscript",
       root: [...chars("x"), bead(subsup, {}, { sub: chars("ab") })],
       start: caret(2),
-      steps: [left(caret(2, inSlot(1, "sub")))],
+      steps: [
+        left(caret(2, inSlot(1, "sub")), {
+          verbose: "script, subscript",
+          brief: "subscript",
+          superbrief: "sub",
+        }),
+      ],
     },
     {
       name: "entering a row that starts with a column from the left enters the column",
@@ -342,7 +460,13 @@ const drafts: Draft[] = [
         ),
       ],
       start: caret(0),
-      steps: [right(caret(0, inSlot(0, "presup")))],
+      steps: [
+        right(caret(0, inSlot(0, "presup")), {
+          verbose: "prescript, presuperscript",
+          brief: "presuperscript",
+          superbrief: "presup",
+        }),
+      ],
     },
     {
       name: "entering a row that starts with a column from the right lands in its last child",
@@ -355,14 +479,25 @@ const drafts: Draft[] = [
         ),
       ],
       start: caret(1),
-      steps: [left(caret(2, inSlot(0, "base")))],
+      steps: [
+        left(caret(2, inSlot(0, "base")), {
+          verbose: "prescript, base",
+          brief: "base",
+        }),
+      ],
     },
     {
       name: "entering a prescript with only a presubscript lands in it from the left",
       expression: "₆C",
       root: [bead(prescript, {}, { presub: chars("6"), base: chars("C") })],
       start: caret(0),
-      steps: [right(caret(0, inSlot(0, "presub")))],
+      steps: [
+        right(caret(0, inSlot(0, "presub")), {
+          verbose: "prescript, presubscript",
+          brief: "presubscript",
+          superbrief: "presub",
+        }),
+      ],
     },
     {
       name: "Right and Left move between the present children of a row",
@@ -370,8 +505,8 @@ const drafts: Draft[] = [
       root: [bead(radical, {}, { index: chars("n"), radicand: chars("ab") })],
       start: caret(1, inSlot(0, "index")),
       steps: [
-        right(caret(0, inSlot(0, "radicand"))),
-        left(caret(1, inSlot(0, "index"))),
+        right(caret(0, inSlot(0, "radicand")), "radicand"),
+        left(caret(1, inSlot(0, "index")), "index"),
       ],
     },
     {
@@ -383,7 +518,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(2, inSlot(1, "radicand")),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), { verbose: "out of root", superbrief: "out" })],
     },
     {
       name: "Left past the start of a row leaves the bead",
@@ -394,7 +529,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(0, inSlot(1, "index")),
-      steps: [left(caret(1))],
+      steps: [left(caret(1), { verbose: "out of root", superbrief: "out" })],
     },
     {
       name: "Left from the start of a row skips an absent optional slot",
@@ -405,7 +540,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(0, inSlot(1, "radicand")),
-      steps: [left(caret(1))],
+      steps: [left(caret(1), { verbose: "out of root", superbrief: "out" })],
     },
     ...group(
       "Right and Left past either edge of a column child leave the column",
@@ -413,22 +548,30 @@ const drafts: Draft[] = [
         {
           name: "Right from the end of the numerator",
           start: caret(2, inSlot(1, "numerator")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of fraction", superbrief: "out" }),
+          ],
         },
         {
           name: "Left from the start of the numerator",
           start: caret(0, inSlot(1, "numerator")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of fraction", superbrief: "out" }),
+          ],
         },
         {
           name: "Right from the end of the denominator",
           start: caret(1, inSlot(1, "denominator")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of fraction", superbrief: "out" }),
+          ],
         },
         {
           name: "Left from the start of the denominator",
           start: caret(0, inSlot(1, "denominator")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of fraction", superbrief: "out" }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -453,7 +596,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(1, inSlot(1, "sup")),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), { verbose: "out of script", superbrief: "out" })],
     },
     {
       name: "Left past the start of a subscript leaves the subsup",
@@ -464,7 +607,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(0, inSlot(1, "sub")),
-      steps: [left(caret(1))],
+      steps: [left(caret(1), { verbose: "out of script", superbrief: "out" })],
     },
     ...group(
       "leaving a nested group continues in the enclosing group",
@@ -472,31 +615,38 @@ const drafts: Draft[] = [
         {
           name: "Right from the end of the presuperscript enters the base at its start",
           start: caret(1, inSlot(1, "presup")),
-          steps: [right(caret(0, inSlot(1, "base")))],
+          steps: [right(caret(0, inSlot(1, "base")), "base")],
         },
         {
           name: "Right from the end of the presubscript enters the base at its start",
           start: caret(1, inSlot(1, "presub")),
-          steps: [right(caret(0, inSlot(1, "base")))],
+          steps: [right(caret(0, inSlot(1, "base")), "base")],
         },
         {
           name: "Left from the start of the base enters the scripts at the end of the presuperscript, then Left leaves the prescript",
           start: caret(0, inSlot(1, "base")),
           steps: [
-            left(caret(1, inSlot(1, "presup"))),
-            left(caret(0, inSlot(1, "presup"))),
-            left(caret(1)),
+            left(caret(1, inSlot(1, "presup")), {
+              verbose: "presuperscript",
+              superbrief: "presup",
+            }),
+            left(caret(0, inSlot(1, "presup")), "4"),
+            left(caret(1), { verbose: "out of prescript", superbrief: "out" }),
           ],
         },
         {
           name: "Left from the start of the presubscript leaves the prescript",
           start: caret(0, inSlot(1, "presub")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of prescript", superbrief: "out" }),
+          ],
         },
         {
           name: "Right from the end of the base leaves the prescript",
           start: caret(2, inSlot(1, "base")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of prescript", superbrief: "out" }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -522,7 +672,9 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(0, inSlot(1, "base")),
-      steps: [left(caret(1))],
+      steps: [
+        left(caret(1), { verbose: "out of prescript", superbrief: "out" }),
+      ],
     },
     {
       name: "Right from the end of a bead inside a slot puts the caret after it in that slot",
@@ -545,7 +697,12 @@ const drafts: Draft[] = [
         ),
       ],
       start: caret(1, inSlot(0, "radicand"), inSlot(1, "numerator")),
-      steps: [right(caret(2, inSlot(0, "radicand")))],
+      steps: [
+        right(caret(2, inSlot(0, "radicand")), {
+          verbose: "out of fraction",
+          superbrief: "out",
+        }),
+      ],
     },
     {
       name: "Left from the start of a bead inside a slot puts the caret before it in that slot",
@@ -568,7 +725,12 @@ const drafts: Draft[] = [
         ),
       ],
       start: caret(0, inSlot(0, "radicand"), inSlot(1, "denominator")),
-      steps: [left(caret(1, inSlot(0, "radicand")))],
+      steps: [
+        left(caret(1, inSlot(0, "radicand")), {
+          verbose: "out of fraction",
+          superbrief: "out",
+        }),
+      ],
     },
   ]),
 
@@ -579,40 +741,64 @@ const drafts: Draft[] = [
         {
           name: "entering from the left lands in the first row at its first cell",
           start: caret(1),
-          steps: [right(caret(0, inCell(1, "cells", 0, 0, "entry")))],
+          steps: [
+            right(caret(0, inCell(1, "cells", 0, 0, "entry")), {
+              verbose: "matrix, row 1, column 1",
+              brief: "row 1, column 1",
+            }),
+          ],
         },
         {
           name: "entering from the right lands in the first row at its last cell",
           start: caret(2),
-          steps: [left(caret(2, inCell(1, "cells", 0, 1, "entry")))],
+          steps: [
+            left(caret(2, inCell(1, "cells", 0, 1, "entry")), {
+              verbose: "matrix, row 1, column 2",
+              brief: "row 1, column 2",
+            }),
+          ],
         },
         {
           name: "Right and Left move between the cells of a row",
           start: caret(1, inCell(1, "cells", 1, 0, "entry")),
           steps: [
-            right(caret(0, inCell(1, "cells", 1, 1, "entry"))),
-            left(caret(1, inCell(1, "cells", 1, 0, "entry"))),
+            right(caret(0, inCell(1, "cells", 1, 1, "entry")), {
+              verbose: "row 2, column 2",
+              brief: "column 2",
+            }),
+            left(caret(1, inCell(1, "cells", 1, 0, "entry")), {
+              verbose: "row 2, column 1",
+              brief: "column 1",
+            }),
           ],
         },
         {
           name: "Right past the end of the first row leaves the bead",
           start: caret(2, inCell(1, "cells", 0, 1, "entry")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of matrix", superbrief: "out" }),
+          ],
         },
         {
           name: "Right past the end of the last row leaves the bead",
           start: caret(1, inCell(1, "cells", 1, 1, "entry")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of matrix", superbrief: "out" }),
+          ],
         },
         {
           name: "Left past the start of the first row leaves the bead",
           start: caret(0, inCell(1, "cells", 0, 0, "entry")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of matrix", superbrief: "out" }),
+          ],
         },
         {
           name: "Left past the start of the last row leaves the bead",
           start: caret(0, inCell(1, "cells", 1, 0, "entry")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of matrix", superbrief: "out" }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -639,35 +825,59 @@ const drafts: Draft[] = [
         {
           name: "entering from the left lands in the first case at its value",
           start: caret(1),
-          steps: [right(caret(0, inItem(1, "cases", 0, "value")))],
+          steps: [
+            right(caret(0, inItem(1, "cases", 0, "value")), {
+              verbose: "piecewise, case 1, value",
+              brief: "case 1, value",
+            }),
+          ],
         },
         {
           name: "entering from the right lands in the first case at the end of its condition",
           start: caret(2),
-          steps: [left(caret(1, inItem(1, "cases", 0, "condition")))],
+          steps: [
+            left(caret(1, inItem(1, "cases", 0, "condition")), {
+              verbose: "piecewise, case 1, condition",
+              brief: "case 1, condition",
+              superbrief: "case 1, cond",
+            }),
+          ],
         },
         {
           name: "Right moves from the value to a present condition, and Left back",
           start: caret(1, inItem(1, "cases", 0, "value")),
           steps: [
-            right(caret(0, inItem(1, "cases", 0, "condition"))),
-            left(caret(1, inItem(1, "cases", 0, "value"))),
+            right(caret(0, inItem(1, "cases", 0, "condition")), {
+              verbose: "case 1, condition",
+              brief: "condition",
+              superbrief: "cond",
+            }),
+            left(caret(1, inItem(1, "cases", 0, "value")), {
+              verbose: "case 1, value",
+              brief: "value",
+            }),
           ],
         },
         {
           name: "Right from the value leaves the bead when the condition is absent",
           start: caret(2, inItem(1, "cases", 1, "value")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of piecewise", superbrief: "out" }),
+          ],
         },
         {
           name: "Right from the end of a condition leaves the bead",
           start: caret(1, inItem(1, "cases", 0, "condition")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of piecewise", superbrief: "out" }),
+          ],
         },
         {
           name: "Left from the start of a value leaves the bead",
           start: caret(0, inItem(1, "cases", 1, "value")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of piecewise", superbrief: "out" }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -706,7 +916,12 @@ const drafts: Draft[] = [
         ),
       ],
       start: caret(1),
-      steps: [left(caret(1, inItem(0, "cases", 0, "value")))],
+      steps: [
+        left(caret(1, inItem(0, "cases", 0, "value")), {
+          verbose: "piecewise, case 1, value",
+          brief: "case 1, value",
+        }),
+      ],
     },
     ...group(
       "a rowArray",
@@ -714,30 +929,44 @@ const drafts: Draft[] = [
         {
           name: "entering from the left lands in its first item",
           start: caret(1),
-          steps: [right(caret(0, inItem(1, "entries", 0, "entry")))],
+          steps: [
+            right(caret(0, inItem(1, "entries", 0, "entry")), {
+              verbose: "tuple, entry 1",
+              brief: "entry 1",
+            }),
+          ],
         },
         {
           name: "entering from the right lands in its last item",
           start: caret(2),
-          steps: [left(caret(2, inItem(1, "entries", 1, "entry")))],
+          steps: [
+            left(caret(2, inItem(1, "entries", 1, "entry")), {
+              verbose: "tuple, entry 2",
+              brief: "entry 2",
+            }),
+          ],
         },
         {
           name: "Right and Left move between its items",
           start: caret(1, inItem(1, "entries", 0, "entry")),
           steps: [
-            right(caret(0, inItem(1, "entries", 1, "entry"))),
-            left(caret(1, inItem(1, "entries", 0, "entry"))),
+            right(caret(0, inItem(1, "entries", 1, "entry")), "entry 2"),
+            left(caret(1, inItem(1, "entries", 0, "entry")), "entry 1"),
           ],
         },
         {
           name: "Right past its end leaves the bead",
           start: caret(2, inItem(1, "entries", 1, "entry")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of tuple", superbrief: "out" }),
+          ],
         },
         {
           name: "Left past its start leaves the bead",
           start: caret(0, inItem(1, "entries", 0, "entry")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of tuple", superbrief: "out" }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -756,43 +985,59 @@ const drafts: Draft[] = [
   ]),
 
   ...group(
-    "Left and Right through columns, with the input author's option on",
+    'Left and Right in reading order, with arrowMovementStyle "reading-order"',
     [
       ...group(
         "a fraction",
         [
           {
             name: "Right from the end of the numerator enters the denominator at its start, then Right leaves the bead",
-            options: throughColumns,
+            preferences: readingOrder,
             start: caret(2, inSlot(1, "numerator")),
             steps: [
-              right(caret(0, inSlot(1, "denominator"))),
-              right(caret(1, inSlot(1, "denominator"))),
-              right(caret(2)),
+              right(caret(0, inSlot(1, "denominator")), {
+                verbose: "denominator",
+                superbrief: "den",
+              }),
+              right(caret(1, inSlot(1, "denominator")), "c"),
+              right(caret(2), {
+                verbose: "out of fraction",
+                superbrief: "out",
+              }),
             ],
           },
           {
             name: "Left from the start of the denominator enters the numerator at its end, then Left leaves the bead",
-            options: throughColumns,
+            preferences: readingOrder,
             start: caret(0, inSlot(1, "denominator")),
             steps: [
-              left(caret(2, inSlot(1, "numerator"))),
-              left(caret(1, inSlot(1, "numerator"))),
-              left(caret(0, inSlot(1, "numerator"))),
-              left(caret(1)),
+              left(caret(2, inSlot(1, "numerator")), {
+                verbose: "numerator",
+                superbrief: "num",
+              }),
+              left(caret(1, inSlot(1, "numerator")), "b"),
+              left(caret(0, inSlot(1, "numerator")), "a"),
+              left(caret(1), { verbose: "out of fraction", superbrief: "out" }),
             ],
           },
           {
-            name: "with the option turned off, Right from the end of the numerator leaves the column",
-            options: { leftRightThroughColumns: false },
+            name: 'with "layout", Right from the end of the numerator leaves the column',
+            preferences: layoutStyle,
             start: caret(2, inSlot(1, "numerator")),
-            steps: [right(caret(2))],
+            steps: [
+              right(caret(2), {
+                verbose: "out of fraction",
+                superbrief: "out",
+              }),
+            ],
           },
           {
-            name: "with the option turned off, Left from the start of the denominator leaves the column",
-            options: { leftRightThroughColumns: false },
+            name: 'with "layout", Left from the start of the denominator leaves the column',
+            preferences: layoutStyle,
             start: caret(0, inSlot(1, "denominator")),
-            steps: [left(caret(1))],
+            steps: [
+              left(caret(1), { verbose: "out of fraction", superbrief: "out" }),
+            ],
           },
         ].map((d) => ({
           ...d,
@@ -811,26 +1056,54 @@ const drafts: Draft[] = [
       ...group("a subsup", [
         ...[
           {
-            name: "with both scripts, Right moves from the superscript to the subscript, then leaves the bead",
-            start: caret(1, inSlot(1, "sup")),
+            name: "Right from before the bead enters the subscript, which is read first",
+            start: caret(1),
             steps: [
-              right(caret(0, inSlot(1, "sub"))),
-              right(caret(1, inSlot(1, "sub"))),
-              right(caret(2)),
+              right(caret(0, inSlot(1, "sub")), {
+                verbose: "script, subscript",
+                brief: "subscript",
+                superbrief: "sub",
+              }),
             ],
           },
           {
-            name: "with both scripts, Left moves from the subscript to the superscript, then leaves the bead",
-            start: caret(0, inSlot(1, "sub")),
+            name: "Left from after the bead enters the superscript, which is read last",
+            start: caret(2),
             steps: [
-              left(caret(1, inSlot(1, "sup"))),
-              left(caret(0, inSlot(1, "sup"))),
-              left(caret(1)),
+              left(caret(1, inSlot(1, "sup")), {
+                verbose: "script, superscript",
+                brief: "superscript",
+                superbrief: "sup",
+              }),
+            ],
+          },
+          {
+            name: "with both scripts, Right moves from the subscript to the superscript, then leaves the bead",
+            start: caret(1, inSlot(1, "sub")),
+            steps: [
+              right(caret(0, inSlot(1, "sup")), {
+                verbose: "superscript",
+                superbrief: "sup",
+              }),
+              right(caret(1, inSlot(1, "sup")), "a"),
+              right(caret(2), { verbose: "out of script", superbrief: "out" }),
+            ],
+          },
+          {
+            name: "with both scripts, Left moves from the superscript to the subscript, then leaves the bead",
+            start: caret(0, inSlot(1, "sup")),
+            steps: [
+              left(caret(1, inSlot(1, "sub")), {
+                verbose: "subscript",
+                superbrief: "sub",
+              }),
+              left(caret(0, inSlot(1, "sub")), "b"),
+              left(caret(1), { verbose: "out of script", superbrief: "out" }),
             ],
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          preferences: readingOrder,
           expression: "x^(a)_(b) y",
           root: [
             ...chars("x"),
@@ -839,8 +1112,8 @@ const drafts: Draft[] = [
           ],
         })),
         {
-          name: "with only a superscript, Right from its end skips the absent subscript and leaves the bead",
-          options: throughColumns,
+          name: "with only a superscript, Right from its end leaves the bead",
+          preferences: readingOrder,
           expression: "x^(a) y",
           root: [
             ...chars("x"),
@@ -848,11 +1121,13 @@ const drafts: Draft[] = [
             ...chars("y"),
           ],
           start: caret(1, inSlot(1, "sup")),
-          steps: [right(caret(2))],
+          steps: [
+            right(caret(2), { verbose: "out of script", superbrief: "out" }),
+          ],
         },
         {
-          name: "with only a subscript, Left from its start skips the absent superscript and leaves the bead",
-          options: throughColumns,
+          name: "with only a subscript, Left from its start leaves the bead",
+          preferences: readingOrder,
           expression: "x_(a) y",
           root: [
             ...chars("x"),
@@ -860,7 +1135,9 @@ const drafts: Draft[] = [
             ...chars("y"),
           ],
           start: caret(0, inSlot(1, "sub")),
-          steps: [left(caret(1))],
+          steps: [
+            left(caret(1), { verbose: "out of script", superbrief: "out" }),
+          ],
         },
       ]),
       ...group(
@@ -869,26 +1146,40 @@ const drafts: Draft[] = [
           {
             name: "Right from the end of a row's last cell enters the first cell of the next row",
             start: caret(2, inCell(1, "cells", 0, 1, "entry")),
-            steps: [right(caret(0, inCell(1, "cells", 1, 0, "entry")))],
+            steps: [
+              right(
+                caret(0, inCell(1, "cells", 1, 0, "entry")),
+                "row 2, column 1",
+              ),
+            ],
           },
           {
             name: "Left from the start of a row's first cell enters the last cell of the row above",
             start: caret(0, inCell(1, "cells", 1, 0, "entry")),
-            steps: [left(caret(2, inCell(1, "cells", 0, 1, "entry")))],
+            steps: [
+              left(
+                caret(2, inCell(1, "cells", 0, 1, "entry")),
+                "row 1, column 2",
+              ),
+            ],
           },
           {
             name: "Right past the last row leaves the bead",
             start: caret(1, inCell(1, "cells", 1, 1, "entry")),
-            steps: [right(caret(2))],
+            steps: [
+              right(caret(2), { verbose: "out of matrix", superbrief: "out" }),
+            ],
           },
           {
             name: "Left past the first row leaves the bead",
             start: caret(0, inCell(1, "cells", 0, 0, "entry")),
-            steps: [left(caret(1))],
+            steps: [
+              left(caret(1), { verbose: "out of matrix", superbrief: "out" }),
+            ],
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          preferences: readingOrder,
           expression: "x [ a  bc ; d  e ] y",
           root: [
             ...chars("x"),
@@ -913,31 +1204,53 @@ const drafts: Draft[] = [
             name: "Right moves through the cases in reading order",
             start: caret(1, inItem(1, "cases", 0, "condition")),
             steps: [
-              right(caret(0, inItem(1, "cases", 1, "value"))),
-              right(caret(1, inItem(1, "cases", 1, "value"))),
-              right(caret(0, inItem(1, "cases", 2, "value"))),
-              right(caret(1, inItem(1, "cases", 2, "value"))),
-              right(caret(0, inItem(1, "cases", 2, "condition"))),
-              right(caret(1, inItem(1, "cases", 2, "condition"))),
-              right(caret(2)),
+              right(caret(0, inItem(1, "cases", 1, "value")), "case 2, value"),
+              right(caret(1, inItem(1, "cases", 1, "value")), "c"),
+              right(caret(0, inItem(1, "cases", 2, "value")), {
+                verbose: "case 3, value",
+                brief: "case 3",
+              }),
+              right(caret(1, inItem(1, "cases", 2, "value")), "d"),
+              right(caret(0, inItem(1, "cases", 2, "condition")), {
+                verbose: "case 3, condition",
+                brief: "condition",
+                superbrief: "cond",
+              }),
+              right(caret(1, inItem(1, "cases", 2, "condition")), "e"),
+              right(caret(2), {
+                verbose: "out of piecewise",
+                superbrief: "out",
+              }),
             ],
           },
           {
             name: "Left moves through the cases in reverse reading order",
             start: caret(0, inItem(1, "cases", 2, "value")),
             steps: [
-              left(caret(1, inItem(1, "cases", 1, "value"))),
-              left(caret(0, inItem(1, "cases", 1, "value"))),
-              left(caret(1, inItem(1, "cases", 0, "condition"))),
-              left(caret(0, inItem(1, "cases", 0, "condition"))),
-              left(caret(1, inItem(1, "cases", 0, "value"))),
-              left(caret(0, inItem(1, "cases", 0, "value"))),
-              left(caret(1)),
+              left(caret(1, inItem(1, "cases", 1, "value")), {
+                verbose: "case 2, value",
+                brief: "case 2",
+              }),
+              left(caret(0, inItem(1, "cases", 1, "value")), "c"),
+              left(caret(1, inItem(1, "cases", 0, "condition")), {
+                verbose: "case 1, condition",
+                superbrief: "case 1, cond",
+              }),
+              left(caret(0, inItem(1, "cases", 0, "condition")), "b"),
+              left(caret(1, inItem(1, "cases", 0, "value")), {
+                verbose: "case 1, value",
+                brief: "value",
+              }),
+              left(caret(0, inItem(1, "cases", 0, "value")), "a"),
+              left(caret(1), {
+                verbose: "out of piecewise",
+                superbrief: "out",
+              }),
             ],
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          preferences: readingOrder,
           expression:
             "x { a if b ; c ; d if e } y, where the second case has no condition",
           root: [
@@ -963,28 +1276,42 @@ const drafts: Draft[] = [
             name: "Right moves from the presuperscript to the presubscript, then to the base",
             start: caret(1, inSlot(1, "presup")),
             steps: [
-              right(caret(0, inSlot(1, "presub"))),
-              right(caret(1, inSlot(1, "presub"))),
-              right(caret(0, inSlot(1, "base"))),
+              right(caret(0, inSlot(1, "presub")), {
+                verbose: "presubscript",
+                superbrief: "presub",
+              }),
+              right(caret(1, inSlot(1, "presub")), "2"),
+              right(caret(0, inSlot(1, "base")), "base"),
             ],
           },
           {
             name: "Left moves from the presubscript to the presuperscript, then out of the prescript",
             start: caret(0, inSlot(1, "presub")),
             steps: [
-              left(caret(1, inSlot(1, "presup"))),
-              left(caret(0, inSlot(1, "presup"))),
-              left(caret(1)),
+              left(caret(1, inSlot(1, "presup")), {
+                verbose: "presuperscript",
+                superbrief: "presup",
+              }),
+              left(caret(0, inSlot(1, "presup")), "4"),
+              left(caret(1), {
+                verbose: "out of prescript",
+                superbrief: "out",
+              }),
             ],
           },
           {
             name: "Left from the start of the base enters the scripts at the end of the presubscript",
             start: caret(0, inSlot(1, "base")),
-            steps: [left(caret(1, inSlot(1, "presub")))],
+            steps: [
+              left(caret(1, inSlot(1, "presub")), {
+                verbose: "presubscript",
+                superbrief: "presub",
+              }),
+            ],
           },
         ].map((d) => ({
           ...d,
-          options: throughColumns,
+          preferences: readingOrder,
           expression: "x ⁴₂He y",
           root: [
             ...chars("x"),
@@ -998,18 +1325,18 @@ const drafts: Draft[] = [
         })),
         {
           name: "with only a presuperscript, Right from its end skips the absent presubscript and enters the base",
-          options: throughColumns,
+          preferences: readingOrder,
           expression: "⁴He",
           root: [
             bead(prescript, {}, { presup: chars("4"), base: chars("He") }),
           ],
           start: caret(1, inSlot(0, "presup")),
-          steps: [right(caret(0, inSlot(0, "base")))],
+          steps: [right(caret(0, inSlot(0, "base")), "base")],
         },
       ]),
       {
-        name: "leaving a column inside a slot still puts the caret beside its bead",
-        options: throughColumns,
+        name: "leaving a bead inside a slot still puts the caret beside it",
+        preferences: readingOrder,
         expression: "(x^(a)_(b))/(c)",
         root: [
           bead(
@@ -1024,11 +1351,16 @@ const drafts: Draft[] = [
             },
           ),
         ],
-        start: caret(1, inSlot(0, "numerator"), inSlot(1, "sub")),
-        steps: [right(caret(2, inSlot(0, "numerator")))],
+        start: caret(1, inSlot(0, "numerator"), inSlot(1, "sup")),
+        steps: [
+          right(caret(2, inSlot(0, "numerator")), {
+            verbose: "out of script",
+            superbrief: "out",
+          }),
+        ],
       },
       ...group(
-        "entering a column from the right lands in its last present child",
+        "entering a bead from the right lands at the end of its last present slot in reading order",
         [
           {
             name: "a fraction, at the end of the denominator",
@@ -1044,13 +1376,20 @@ const drafts: Draft[] = [
             ],
             start: caret(2),
             steps: [
-              left(caret(1, inSlot(1, "denominator"))),
-              left(caret(0, inSlot(1, "denominator"))),
-              left(caret(2, inSlot(1, "numerator"))),
+              left(caret(1, inSlot(1, "denominator")), {
+                verbose: "fraction, denominator",
+                brief: "denominator",
+                superbrief: "den",
+              }),
+              left(caret(0, inSlot(1, "denominator")), "c"),
+              left(caret(2, inSlot(1, "numerator")), {
+                verbose: "numerator",
+                superbrief: "num",
+              }),
             ],
           },
           {
-            name: "a subsup, at the end of the subscript",
+            name: "a subsup, at the end of the superscript",
             expression: "x^(a)_(b) y",
             root: [
               ...chars("x"),
@@ -1058,10 +1397,16 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(1, inSlot(1, "sub")))],
+            steps: [
+              left(caret(1, inSlot(1, "sup")), {
+                verbose: "script, superscript",
+                brief: "superscript",
+                superbrief: "sup",
+              }),
+            ],
           },
           {
-            name: "a sum, at the end of the lower limit",
+            name: "a sum, at the end of the upper limit",
             expression: "x Σ_(i)^(n) y",
             root: [
               ...chars("x"),
@@ -1069,7 +1414,13 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(1, inSlot(1, "lower")))],
+            steps: [
+              left(caret(1, inSlot(1, "upper")), {
+                verbose: "sum, upper limit",
+                brief: "upper limit",
+                superbrief: "upper",
+              }),
+            ],
           },
           {
             name: "a grid, at the end of the last row's last cell",
@@ -1089,7 +1440,12 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(1, inCell(1, "cells", 1, 1, "entry")))],
+            steps: [
+              left(caret(1, inCell(1, "cells", 1, 1, "entry")), {
+                verbose: "matrix, row 2, column 2",
+                brief: "row 2, column 2",
+              }),
+            ],
           },
           {
             name: "a column of rows, at the end of the last case's condition",
@@ -1111,7 +1467,13 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(1, inItem(1, "cases", 2, "condition")))],
+            steps: [
+              left(caret(1, inItem(1, "cases", 2, "condition")), {
+                verbose: "piecewise, case 3, condition",
+                brief: "case 3, condition",
+                superbrief: "case 3, cond",
+              }),
+            ],
           },
           {
             name: "a column of rows, at the end of the last case's value when it has no condition",
@@ -1132,10 +1494,218 @@ const drafts: Draft[] = [
               ...chars("y"),
             ],
             start: caret(2),
-            steps: [left(caret(2, inItem(1, "cases", 1, "value")))],
+            steps: [
+              left(caret(2, inItem(1, "cases", 1, "value")), {
+                verbose: "piecewise, case 2, value",
+                brief: "case 2, value",
+              }),
+            ],
           },
-        ].map((d) => ({ ...d, options: throughColumns })),
+        ].map((d) => ({ ...d, preferences: readingOrder })),
       ),
+    ],
+  ),
+
+  ...group('Left and Right with arrowMovementStyle "layout", the default', [
+    {
+      name: "Right from before a subsup enters the superscript, at the top of its column",
+      expression: "x^(a)_(b) y",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+        ...chars("y"),
+      ],
+      start: caret(1),
+      steps: [
+        right(caret(0, inSlot(1, "sup")), {
+          verbose: "script, superscript",
+          brief: "superscript",
+          superbrief: "sup",
+        }),
+        right(caret(1, inSlot(1, "sup")), "a"),
+        right(caret(2), { verbose: "out of script", superbrief: "out" }),
+      ],
+    },
+    {
+      name: "Left from after a subsup enters the superscript too",
+      expression: "x^(a)_(b) y",
+      root: [
+        ...chars("x"),
+        bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+        ...chars("y"),
+      ],
+      preferences: layoutStyle,
+      start: caret(2),
+      steps: [
+        left(caret(1, inSlot(1, "sup")), {
+          verbose: "script, superscript",
+          brief: "superscript",
+          superbrief: "sup",
+        }),
+      ],
+    },
+  ]),
+
+  ...group(
+    "Left and Right collapse a slot range to its edges in reading order",
+    [
+      ...[
+        { name: 'with "layout"', preferences: layoutStyle },
+        { name: 'with "reading-order"', preferences: readingOrder },
+      ]
+        .flatMap(({ name, preferences }) => [
+          {
+            name: `${name}, Left collapses to the start of the subscript, which is read first`,
+            preferences,
+            start: select(at(1, inSlot(1, "sup")), at(0, inSlot(1, "sub"))),
+            steps: [left(caret(0, inSlot(1, "sub")), "unselected")],
+          },
+          {
+            name: `${name}, Right collapses to the end of the superscript, which is read last`,
+            preferences,
+            start: select(at(0, inSlot(1, "sub")), at(0, inSlot(1, "sup"))),
+            steps: [right(caret(1, inSlot(1, "sup")), "unselected")],
+          },
+        ])
+        .map((d) => ({
+          ...d,
+          expression: "x^(a)_(b) y",
+          root: [
+            ...chars("x"),
+            bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+            ...chars("y"),
+          ],
+        })),
+    ],
+  ),
+
+  ...group(
+    'Shift+Left and Shift+Right with arrowMovementStyle "reading-order"',
+    [
+      {
+        name: "Shift+Right from the end of a subscript follows reading order up into the superscript, then out of the bead",
+        expression: "x^(a)_(b) y",
+        root: [
+          ...chars("x"),
+          bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+          ...chars("y"),
+        ],
+        preferences: readingOrder,
+        start: caret(1, inSlot(1, "sub")),
+        steps: [
+          shiftRight(
+            select(at(1, inSlot(1, "sub")), at(1, inSlot(1, "sup"))),
+            slotRange({ vertical: "btt" }, [
+              inSlot(1, "sub"),
+              inSlot(1, "sup"),
+            ]),
+            {
+              verbose: "subscript and superscript selected",
+              superbrief: "sub and sup selected",
+            },
+          ),
+          shiftRight(
+            select(at(1, inSlot(1, "sub")), at(2)),
+            range(1, 2, "ltr"),
+            "script selected",
+          ),
+        ],
+      },
+      {
+        name: "Shift+Left from the start of a superscript follows reading order down into the subscript",
+        expression: "x^(a)_(b) y",
+        root: [
+          ...chars("x"),
+          bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+          ...chars("y"),
+        ],
+        preferences: readingOrder,
+        start: caret(0, inSlot(1, "sup")),
+        steps: [
+          shiftLeft(
+            select(at(0, inSlot(1, "sup")), at(0, inSlot(1, "sub"))),
+            slotRange({ vertical: "ttb" }, [
+              inSlot(1, "sub"),
+              inSlot(1, "sup"),
+            ]),
+            {
+              verbose: "subscript and superscript selected",
+              superbrief: "sub and sup selected",
+            },
+          ),
+          shiftLeft(
+            select(at(0, inSlot(1, "sup")), at(1)),
+            range(1, 2, "rtl"),
+            "script selected",
+          ),
+        ],
+      },
+      {
+        name: "Shift+Right out of the anchor's cell goes to the next cell in reading order, then keeps to rows (ADR 0006)",
+        expression: "[ a  b ; c  d ]",
+        root: [
+          bead(
+            matrix,
+            {},
+            {
+              cells: [
+                [{ entry: chars("a") }, { entry: chars("b") }],
+                [{ entry: chars("c") }, { entry: chars("d") }],
+              ],
+            },
+          ),
+        ],
+        preferences: readingOrder,
+        start: caret(1, inCell(0, "cells", 0, 1, "entry")),
+        steps: [
+          shiftRight(
+            select(
+              at(1, inCell(0, "cells", 0, 1, "entry")),
+              at(1, inCell(0, "cells", 1, 0, "entry")),
+            ),
+            slotRange({ horizontal: "rtl", vertical: "ttb" }, [
+              inCell(0, "cells", 0, 0, "entry"),
+              inCell(0, "cells", 0, 1, "entry"),
+              inCell(0, "cells", 1, 0, "entry"),
+              inCell(0, "cells", 1, 1, "entry"),
+            ]),
+            "rows 1 to 2, columns 1 to 2 selected",
+          ),
+          shiftRight(
+            select(
+              at(1, inCell(0, "cells", 0, 1, "entry")),
+              at(1, inCell(0, "cells", 1, 1, "entry")),
+            ),
+            slotRange({ horizontal: "ltr", vertical: "ttb" }, [
+              inCell(0, "cells", 0, 1, "entry"),
+              inCell(0, "cells", 1, 1, "entry"),
+            ]),
+            "column 1 unselected",
+          ),
+          shiftRight(
+            select(at(1, inCell(0, "cells", 0, 1, "entry")), at(1)),
+            range(0, 1, "ltr"),
+            "matrix selected",
+          ),
+        ],
+      },
+      {
+        name: 'with "layout", Shift+Right from the end of a subscript leaves the column and selects the bead',
+        expression: "x^(a)_(b) y",
+        root: [
+          ...chars("x"),
+          bead(subsup, {}, { sup: chars("a"), sub: chars("b") }),
+          ...chars("y"),
+        ],
+        start: caret(1, inSlot(1, "sub")),
+        steps: [
+          shiftRight(
+            select(at(1, inSlot(1, "sub")), at(2)),
+            range(1, 2, "ltr"),
+            "script selected",
+          ),
+        ],
+      },
     ],
   ),
 
@@ -1148,18 +1718,33 @@ const drafts: Draft[] = [
             name: "Down, Right and Up keep the caret's position",
             start: caret(1, inSlot(1, "numerator")),
             steps: [
-              down(caret(0, inSlot(1, "denominator"))),
-              right(caret(1, inSlot(1, "denominator"))),
-              up(caret(2, inSlot(1, "numerator"))),
+              down(caret(0, inSlot(1, "denominator")), {
+                verbose: "denominator",
+                superbrief: "den",
+              }),
+              right(caret(1, inSlot(1, "denominator")), "e"),
+              up(caret(2, inSlot(1, "numerator")), {
+                verbose: "numerator",
+                superbrief: "num",
+              }),
             ],
           },
           {
             name: "Down from the end of the numerator lands at the end of the denominator, and Up from its start at the matching gap",
             start: caret(4, inSlot(1, "numerator")),
             steps: [
-              down(caret(2, inSlot(1, "denominator"))),
-              home(caret(0, inSlot(1, "denominator"))),
-              up(caret(1, inSlot(1, "numerator"))),
+              down(caret(2, inSlot(1, "denominator")), {
+                verbose: "denominator",
+                superbrief: "den",
+              }),
+              home(caret(0, inSlot(1, "denominator")), {
+                verbose: "start of denominator",
+                superbrief: "start of den",
+              }),
+              up(caret(1, inSlot(1, "numerator")), {
+                verbose: "numerator",
+                superbrief: "num",
+              }),
             ],
           },
         ].map((d) => ({
@@ -1189,8 +1774,14 @@ const drafts: Draft[] = [
           ],
           start: caret(1, inSlot(1, "numerator")),
           steps: [
-            down(caret(1, inSlot(1, "denominator"))),
-            up(caret(2, inSlot(1, "numerator"))),
+            down(caret(1, inSlot(1, "denominator")), {
+              verbose: "denominator",
+              superbrief: "den",
+            }),
+            up(caret(2, inSlot(1, "numerator")), {
+              verbose: "numerator",
+              superbrief: "num",
+            }),
           ],
         },
         {
@@ -1203,9 +1794,18 @@ const drafts: Draft[] = [
           ],
           start: caret(0, inSlot(1, "numerator")),
           steps: [
-            down(caret(1, inSlot(1, "denominator"))),
-            home(caret(0, inSlot(1, "denominator"))),
-            up(caret(0, inSlot(1, "numerator"))),
+            down(caret(1, inSlot(1, "denominator")), {
+              verbose: "denominator",
+              superbrief: "den",
+            }),
+            home(caret(0, inSlot(1, "denominator")), {
+              verbose: "start of denominator",
+              superbrief: "start of den",
+            }),
+            up(caret(0, inSlot(1, "numerator")), {
+              verbose: "numerator, blank",
+              superbrief: "num, blank",
+            }),
           ],
         },
         {
@@ -1217,8 +1817,14 @@ const drafts: Draft[] = [
           ],
           start: caret(0, inSlot(0, "upper")),
           steps: [
-            down(caret(1, inSlot(0, "lower"))),
-            up(caret(0, inSlot(0, "upper"))),
+            down(caret(1, inSlot(0, "lower")), {
+              verbose: "lower limit",
+              superbrief: "lower",
+            }),
+            up(caret(0, inSlot(0, "upper")), {
+              verbose: "upper limit",
+              superbrief: "upper",
+            }),
           ],
         },
         {
@@ -1230,9 +1836,15 @@ const drafts: Draft[] = [
           ],
           start: caret(0, inSlot(1, "sup")),
           steps: [
-            down(caret(0, inSlot(1, "sub"))),
-            right(caret(1, inSlot(1, "sub"))),
-            up(caret(1, inSlot(1, "sup"))),
+            down(caret(0, inSlot(1, "sub")), {
+              verbose: "subscript",
+              superbrief: "sub",
+            }),
+            right(caret(1, inSlot(1, "sub")), "b"),
+            up(caret(1, inSlot(1, "sup")), {
+              verbose: "superscript",
+              superbrief: "sup",
+            }),
           ],
         },
       ],
@@ -1252,7 +1864,12 @@ const drafts: Draft[] = [
           ),
         ],
         start: caret(2, inSlot(0, "numerator")),
-        steps: [down(caret(2, inSlot(0, "denominator")))],
+        steps: [
+          down(caret(2, inSlot(0, "denominator")), {
+            verbose: "denominator",
+            superbrief: "den",
+          }),
+        ],
       },
       {
         name: "Down lands inside the base of an accent",
@@ -1271,21 +1888,39 @@ const drafts: Draft[] = [
           ),
         ],
         start: caret(1, inSlot(0, "numerator")),
-        steps: [down(caret(1, inSlot(0, "denominator"), inSlot(0, "base")))],
+        steps: [
+          down(caret(1, inSlot(0, "denominator"), inSlot(0, "base")), {
+            verbose: "denominator, accent, base",
+            brief: "denominator, base",
+            superbrief: "den, base",
+          }),
+        ],
       },
       ...[
         {
           name: "Down from the numerator lands under the caret, with the denominator centered",
           start: caret(3, inSlot(2, "numerator")),
           steps: [
-            down(caret(0, inSlot(2, "denominator"))),
-            up(caret(3, inSlot(2, "numerator"))),
+            down(caret(0, inSlot(2, "denominator")), {
+              verbose: "denominator",
+              superbrief: "den",
+            }),
+            up(caret(3, inSlot(2, "numerator")), {
+              verbose: "numerator",
+              superbrief: "num",
+            }),
           ],
         },
         {
           name: "Up from the end of the denominator lands inside the radicand",
           start: caret(2, inSlot(2, "denominator")),
-          steps: [up(caret(3, inSlot(2, "numerator"), inSlot(3, "radicand")))],
+          steps: [
+            up(caret(3, inSlot(2, "numerator"), inSlot(3, "radicand")), {
+              verbose: "numerator, root, radicand",
+              brief: "numerator, radicand",
+              superbrief: "num, radicand",
+            }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -1338,8 +1973,15 @@ const drafts: Draft[] = [
         ],
         start: caret(2, inSlot(0, "numerator")),
         steps: [
-          down(caret(1, inSlot(0, "denominator"), inSlot(1, "numerator"))),
-          down(caret(1, inSlot(0, "denominator"), inSlot(1, "denominator"))),
+          down(caret(1, inSlot(0, "denominator"), inSlot(1, "numerator")), {
+            verbose: "denominator, fraction, numerator",
+            brief: "denominator, numerator",
+            superbrief: "den, num",
+          }),
+          down(caret(1, inSlot(0, "denominator"), inSlot(1, "denominator")), {
+            verbose: "denominator",
+            superbrief: "den",
+          }),
         ],
       },
       {
@@ -1364,7 +2006,13 @@ const drafts: Draft[] = [
           ),
         ],
         start: caret(2, inSlot(0, "denominator")),
-        steps: [up(caret(1, inSlot(0, "numerator"), inSlot(1, "denominator")))],
+        steps: [
+          up(caret(1, inSlot(0, "numerator"), inSlot(1, "denominator")), {
+            verbose: "numerator, fraction, denominator",
+            brief: "numerator, denominator",
+            superbrief: "num, den",
+          }),
+        ],
       },
       {
         name: "Down lands in the first row of a grid below",
@@ -1398,6 +2046,11 @@ const drafts: Draft[] = [
               inSlot(0, "denominator"),
               inCell(0, "cells", 0, 1, "entry"),
             ),
+            {
+              verbose: "denominator, matrix, row 1, column 2",
+              brief: "denominator, row 1, column 2",
+              superbrief: "den, row 1, column 2",
+            },
           ),
         ],
       },
@@ -1429,6 +2082,11 @@ const drafts: Draft[] = [
         steps: [
           up(
             caret(1, inSlot(0, "numerator"), inCell(0, "cells", 1, 0, "entry")),
+            {
+              verbose: "numerator, matrix, row 2, column 1",
+              brief: "numerator, row 2, column 1",
+              superbrief: "num, row 2, column 1",
+            },
           ),
         ],
       },
@@ -1451,8 +2109,11 @@ const drafts: Draft[] = [
         ],
         start: caret(0, inSlot(0, "quotient")),
         steps: [
-          down(caret(1, inSlot(0, "divisor"))),
-          up(caret(0, inSlot(0, "quotient"))),
+          down(caret(1, inSlot(0, "divisor")), "divisor"),
+          up(caret(0, inSlot(0, "quotient")), {
+            verbose: "quotient",
+            superbrief: "quot",
+          }),
         ],
       },
       {
@@ -1471,7 +2132,7 @@ const drafts: Draft[] = [
           ),
         ],
         start: caret(1, inSlot(0, "quotient")),
-        steps: [down(caret(0, inSlot(0, "dividend")))],
+        steps: [down(caret(0, inSlot(0, "dividend")), "dividend")],
       },
     ]),
     ...group("through slot arrays", [
@@ -1492,6 +2153,7 @@ const drafts: Draft[] = [
                   inSlot(0, "denominator"),
                   inCell(0, "cells", 1, 0, "entry"),
                 ),
+                { verbose: "row 2, column 1", brief: "row 2" },
               ),
             ],
           },
@@ -1509,6 +2171,7 @@ const drafts: Draft[] = [
                   inSlot(0, "denominator"),
                   inCell(0, "cells", 0, 1, "entry"),
                 ),
+                { verbose: "row 1, column 2", brief: "row 1" },
               ),
             ],
           },
@@ -1519,7 +2182,12 @@ const drafts: Draft[] = [
               inSlot(0, "denominator"),
               inCell(0, "cells", 0, 1, "entry"),
             ),
-            steps: [up(caret(1, inSlot(0, "numerator")))],
+            steps: [
+              up(caret(1, inSlot(0, "numerator")), {
+                verbose: "out of matrix, numerator",
+                superbrief: "out, num",
+              }),
+            ],
           },
           {
             name: "Down from the last row stays put when nothing is below",
@@ -1535,6 +2203,7 @@ const drafts: Draft[] = [
                   inSlot(0, "denominator"),
                   inCell(0, "cells", 1, 0, "entry"),
                 ),
+                "bottom",
               ),
             ],
           },
@@ -1598,7 +2267,13 @@ const drafts: Draft[] = [
           inCell(0, "cells", 1, 1, "entry"),
           inSlot(0, "numerator"),
         ),
-        steps: [up(caret(1, inCell(0, "cells", 0, 1, "entry")))],
+        steps: [
+          up(caret(1, inCell(0, "cells", 0, 1, "entry")), {
+            verbose: "out of fraction, row 1, column 2",
+            brief: "out of fraction, row 1",
+            superbrief: "out, row 1",
+          }),
+        ],
       },
       ...group(
         "a column of rows",
@@ -1607,39 +2282,61 @@ const drafts: Draft[] = [
             name: "Down and Up from a condition move to the next case's condition",
             start: caret(1, inItem(0, "cases", 2, "condition")),
             steps: [
-              down(caret(0, inItem(0, "cases", 3, "condition"))),
-              up(caret(1, inItem(0, "cases", 2, "condition"))),
+              down(caret(0, inItem(0, "cases", 3, "condition")), {
+                verbose: "case 4, condition",
+                brief: "case 4",
+              }),
+              up(caret(1, inItem(0, "cases", 2, "condition")), {
+                verbose: "case 3, condition",
+                brief: "case 3",
+              }),
             ],
           },
           {
             name: "Down from a condition into a case with no condition lands in its value",
             start: caret(1, inItem(0, "cases", 0, "condition")),
-            steps: [down(caret(1, inItem(0, "cases", 1, "value")))],
+            steps: [
+              down(caret(1, inItem(0, "cases", 1, "value")), "case 2, value"),
+            ],
           },
           {
             name: "Up from a condition into a case with no condition lands in its value",
             start: caret(0, inItem(0, "cases", 2, "condition")),
-            steps: [up(caret(0, inItem(0, "cases", 1, "value")))],
+            steps: [
+              up(caret(0, inItem(0, "cases", 1, "value")), "case 2, value"),
+            ],
           },
           {
             name: "Down from a value moves to the next case's value",
             start: caret(1, inItem(0, "cases", 2, "value")),
-            steps: [down(caret(1, inItem(0, "cases", 3, "value")))],
+            steps: [
+              down(caret(1, inItem(0, "cases", 3, "value")), {
+                verbose: "case 4, value",
+                brief: "case 4",
+              }),
+            ],
           },
           {
             name: "Up from a value moves to the previous case's value",
             start: caret(1, inItem(0, "cases", 1, "value")),
-            steps: [up(caret(1, inItem(0, "cases", 0, "value")))],
+            steps: [
+              up(caret(1, inItem(0, "cases", 0, "value")), {
+                verbose: "case 1, value",
+                brief: "case 1",
+              }),
+            ],
           },
           {
             name: "Up from the first case stays put when nothing is above",
             start: caret(1, inItem(0, "cases", 0, "value")),
-            steps: [up(caret(1, inItem(0, "cases", 0, "value")))],
+            steps: [up(caret(1, inItem(0, "cases", 0, "value")), "top")],
           },
           {
             name: "Down from the last case stays put when nothing is below",
             start: caret(0, inItem(0, "cases", 3, "condition")),
-            steps: [down(caret(0, inItem(0, "cases", 3, "condition")))],
+            steps: [
+              down(caret(0, inItem(0, "cases", 3, "condition")), "bottom"),
+            ],
           },
         ].map((d) => ({
           ...d,
@@ -1667,17 +2364,32 @@ const drafts: Draft[] = [
         {
           name: "Down from a superscript with no subscript passes to the enclosing column",
           start: caret(0, inSlot(0, "numerator"), inSlot(1, "sup")),
-          steps: [down(caret(0, inSlot(0, "denominator")))],
+          steps: [
+            down(caret(0, inSlot(0, "denominator")), {
+              verbose: "out of script, denominator",
+              superbrief: "out, den",
+            }),
+          ],
         },
         {
           name: "Down from the radicand of a row passes to the enclosing column",
           start: caret(0, inSlot(0, "numerator"), inSlot(2, "radicand")),
-          steps: [down(caret(2, inSlot(0, "denominator")))],
+          steps: [
+            down(caret(2, inSlot(0, "denominator")), {
+              verbose: "out of root, denominator",
+              superbrief: "out, den",
+            }),
+          ],
         },
         {
           name: "Down from the index of a row passes to the enclosing column",
           start: caret(0, inSlot(0, "numerator"), inSlot(2, "index")),
-          steps: [down(caret(1, inSlot(0, "denominator")))],
+          steps: [
+            down(caret(1, inSlot(0, "denominator")), {
+              verbose: "out of root, denominator",
+              superbrief: "out, den",
+            }),
+          ],
         },
       ].map((d) => ({
         ...d,
@@ -1711,7 +2423,12 @@ const drafts: Draft[] = [
           ),
         ],
         start: caret(1, inSlot(0, "denominator"), inSlot(0, "radicand")),
-        steps: [up(caret(1, inSlot(0, "numerator")))],
+        steps: [
+          up(caret(1, inSlot(0, "numerator")), {
+            verbose: "out of root, numerator",
+            superbrief: "out, num",
+          }),
+        ],
       },
       {
         name: "Down from a prescript's presubscript passes outward, past the prescript's row",
@@ -1729,7 +2446,49 @@ const drafts: Draft[] = [
           ),
         ],
         start: caret(1, inSlot(0, "numerator"), inSlot(0, "presub")),
-        steps: [down(caret(0, inSlot(0, "denominator")))],
+        steps: [
+          down(caret(0, inSlot(0, "denominator")), {
+            verbose: "out of prescript, denominator",
+            superbrief: "out, den",
+          }),
+        ],
+      },
+      {
+        name: "Down from a superscript inside a root passes out of both, naming each, innermost first",
+        expression: "(√(x^(a)))/(b), with b centered",
+        root: [
+          bead(
+            fraction,
+            {},
+            {
+              numerator: [
+                bead(
+                  radical,
+                  {},
+                  {
+                    radicand: [
+                      ...chars("x"),
+                      bead(subsup, {}, { sup: chars("a") }),
+                    ],
+                  },
+                ),
+              ],
+              denominator: chars("b"),
+            },
+          ),
+        ],
+        start: caret(
+          1,
+          inSlot(0, "numerator"),
+          inSlot(0, "radicand"),
+          inSlot(1, "sup"),
+        ),
+        steps: [
+          down(caret(1, inSlot(0, "denominator")), {
+            verbose: "out of script, out of root, denominator",
+            superbrief: "out, out, den",
+          }),
+        ],
       },
     ]),
     ...group("with nowhere to go, by default", [
@@ -1737,14 +2496,14 @@ const drafts: Draft[] = [
         {
           name: "Up and Down in the root strand leave the caret where it is",
           start: caret(2),
-          steps: [up(caret(2)), down(caret(2))],
+          steps: [up(caret(2), "top"), down(caret(2), "bottom")],
         },
         {
           name: "Up and Down from a radicand that no column encloses leave the caret where it is",
           start: caret(1, inSlot(1, "radicand")),
           steps: [
-            up(caret(1, inSlot(1, "radicand"))),
-            down(caret(1, inSlot(1, "radicand"))),
+            up(caret(1, inSlot(1, "radicand")), "top"),
+            down(caret(1, inSlot(1, "radicand")), "bottom"),
           ],
         },
       ].map((d) => ({
@@ -1761,12 +2520,12 @@ const drafts: Draft[] = [
         {
           name: "Up from the numerator of a fraction leaves the caret where it is",
           start: caret(1, inSlot(1, "numerator")),
-          steps: [up(caret(1, inSlot(1, "numerator")))],
+          steps: [up(caret(1, inSlot(1, "numerator")), "top")],
         },
         {
           name: "Down from the denominator of a fraction leaves the caret where it is",
           start: caret(0, inSlot(1, "denominator")),
-          steps: [down(caret(0, inSlot(1, "denominator")))],
+          steps: [down(caret(0, inSlot(1, "denominator")), "bottom")],
         },
       ].map((d) => ({
         ...d,
@@ -1786,37 +2545,37 @@ const drafts: Draft[] = [
         expression: "(empty)",
         root: [],
         start: caret(0),
-        steps: [up(caret(0)), down(caret(0))],
+        steps: [up(caret(0), "top"), down(caret(0), "bottom")],
       },
     ]),
     ...group(
-      "with nowhere to go, with the input author's upDownToEdges option on",
+      "with nowhere to go, with the user's upDownToEdges preference on",
       [
         ...[
           {
             name: "Up and Down in the root strand go to its start and end",
             start: caret(2),
-            steps: [up(caret(0)), down(caret(4))],
+            steps: [up(caret(0), "start"), down(caret(4), "end")],
           },
           {
             name: "Up from a radicand that nothing handles goes to the start of the root strand",
             start: caret(1, inSlot(1, "radicand")),
-            steps: [up(caret(0))],
+            steps: [up(caret(0), "start")],
           },
           {
             name: "Down from an index that nothing handles goes to the end of the root strand",
             start: caret(0, inSlot(1, "index")),
-            steps: [down(caret(4))],
+            steps: [down(caret(4), "end")],
           },
           {
             name: "Down from a superscript with no subscript goes to the end of the root strand",
             start: caret(0, inSlot(3, "sup")),
-            steps: [down(caret(4))],
+            steps: [down(caret(4), "end")],
           },
           {
             name: "Up from a superscript goes to the start of the root strand",
             start: caret(1, inSlot(3, "sup")),
-            steps: [up(caret(0))],
+            steps: [up(caret(0), "start")],
           },
         ].map((d) => ({
           ...d,
@@ -1832,12 +2591,12 @@ const drafts: Draft[] = [
           {
             name: "Up from the numerator of a fraction goes to the start of the input",
             start: caret(1, inSlot(1, "numerator")),
-            steps: [up(caret(0))],
+            steps: [up(caret(0), "start")],
           },
           {
             name: "Down from the denominator of a fraction goes to the end of the input",
             start: caret(0, inSlot(1, "denominator")),
-            steps: [down(caret(3))],
+            steps: [down(caret(3), "end")],
           },
         ].map((d) => ({
           ...d,
@@ -1857,9 +2616,9 @@ const drafts: Draft[] = [
           expression: "(empty)",
           root: [],
           start: caret(0),
-          steps: [up(caret(0)), down(caret(0))],
+          steps: [up(caret(0), "top"), down(caret(0), "bottom")],
         },
-      ].map((d) => ({ ...d, options: { upDownToEdges: true } })),
+      ].map((d) => ({ ...d, preferences: { upDownToEdges: true } })),
     ),
   ]),
 
@@ -1868,34 +2627,47 @@ const drafts: Draft[] = [
       {
         name: "Home and End in the root strand go to its start and end",
         start: caret(1),
-        steps: [home(caret(0)), end(caret(3))],
+        steps: [home(caret(0), "start"), end(caret(3), "end")],
       },
       {
         name: "Home and End inside a slot go to the start and end of its strand",
         start: caret(1, inSlot(1, "denominator"), inSlot(2, "sup")),
         steps: [
-          home(caret(0, inSlot(1, "denominator"), inSlot(2, "sup"))),
-          right(caret(1, inSlot(1, "denominator"), inSlot(2, "sup"))),
-          end(caret(2, inSlot(1, "denominator"), inSlot(2, "sup"))),
+          home(caret(0, inSlot(1, "denominator"), inSlot(2, "sup")), {
+            verbose: "start of superscript",
+            superbrief: "start of sup",
+          }),
+          right(caret(1, inSlot(1, "denominator"), inSlot(2, "sup")), "d"),
+          end(caret(2, inSlot(1, "denominator"), inSlot(2, "sup")), {
+            verbose: "end of superscript",
+            superbrief: "end of sup",
+          }),
         ],
       },
       {
         name: "Home at the start of a slot's strand goes to the start of the root strand",
         start: caret(0, inSlot(1, "denominator"), inSlot(2, "sup")),
-        steps: [home(caret(0))],
+        steps: [home(caret(0), "start")],
       },
       {
         name: "pressing End twice goes to the end of the slot's strand, then of the root strand",
         start: caret(0, inSlot(1, "denominator"), inSlot(2, "sup")),
         steps: [
-          end(caret(2, inSlot(1, "denominator"), inSlot(2, "sup"))),
-          end(caret(3)),
+          end(caret(2, inSlot(1, "denominator"), inSlot(2, "sup")), {
+            verbose: "end of superscript",
+            superbrief: "end of sup",
+          }),
+          end(caret(3), "end"),
         ],
       },
       {
         name: "Home at the start and End at the end of the root strand leave the caret unchanged",
         start: caret(0),
-        steps: [home(caret(0)), end(caret(3)), end(caret(3))],
+        steps: [
+          home(caret(0), "start"),
+          end(caret(3), "end"),
+          end(caret(3), "end"),
+        ],
       },
     ].map((d) => ({
       ...d,
@@ -1922,19 +2694,25 @@ const drafts: Draft[] = [
       root: [bead(matrix, {}, { cells: [[{ entry: chars("ab") }]] })],
       start: caret(1, inCell(0, "cells", 0, 0, "entry")),
       steps: [
-        home(caret(0, inCell(0, "cells", 0, 0, "entry"))),
-        right(caret(1, inCell(0, "cells", 0, 0, "entry"))),
-        end(caret(2, inCell(0, "cells", 0, 0, "entry"))),
+        home(
+          caret(0, inCell(0, "cells", 0, 0, "entry")),
+          "start of row 1, column 1",
+        ),
+        right(caret(1, inCell(0, "cells", 0, 0, "entry")), "a"),
+        end(
+          caret(2, inCell(0, "cells", 0, 0, "entry")),
+          "end of row 1, column 1",
+        ),
       ],
     },
     ...[
       {
         name: "Home in an empty slot goes to the start of the root strand",
-        steps: [home(caret(0))],
+        steps: [home(caret(0), "start")],
       },
       {
         name: "End in an empty slot goes to the end of the root strand",
-        steps: [end(caret(3))],
+        steps: [end(caret(3), "end")],
       },
     ].map((d) => ({
       ...d,
@@ -1947,31 +2725,32 @@ const drafts: Draft[] = [
       expression: "(empty)",
       root: [],
       start: caret(0),
-      steps: [home(caret(0)), end(caret(0))],
+      steps: [home(caret(0), "start"), end(caret(0), "end")],
     },
   ]),
 
   ...group("the edges of the input", [
     {
       name: "Left at the start of the input leaves the caret unchanged",
+      screenReader: true,
       expression: "xy",
       root: chars("xy"),
       start: caret(0),
-      steps: [left(caret(0))],
+      steps: [left(caret(0), "start")],
     },
     {
       name: "Right at the end of the input leaves the caret unchanged",
       expression: "xy",
       root: chars("xy"),
       start: caret(2),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), "end")],
     },
     {
       name: "Left and Right in an empty input leave the caret unchanged",
       expression: "(empty)",
       root: [],
       start: caret(0),
-      steps: [left(caret(0)), right(caret(0))],
+      steps: [left(caret(0), "start"), right(caret(0), "end")],
     },
   ]),
 
@@ -1982,8 +2761,8 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(0),
       steps: [
-        shiftRight(select(at(0), at(1)), range(0, 1, "ltr")),
-        shiftRight(select(at(0), at(2)), range(0, 2, "ltr")),
+        shiftRight(select(at(0), at(1)), range(0, 1, "ltr"), "x selected"),
+        shiftRight(select(at(0), at(2)), range(0, 2, "ltr"), "y selected"),
       ],
     },
     {
@@ -1992,8 +2771,8 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(3),
       steps: [
-        shiftLeft(select(at(3), at(2)), range(2, 3, "rtl")),
-        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl")),
+        shiftLeft(select(at(3), at(2)), range(2, 3, "rtl"), "z selected"),
+        shiftLeft(select(at(3), at(1)), range(1, 3, "rtl"), "y selected"),
       ],
     },
     {
@@ -2002,9 +2781,9 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(0),
       steps: [
-        shiftRight(select(at(0), at(1)), range(0, 1, "ltr")),
-        shiftRight(select(at(0), at(2)), range(0, 2, "ltr")),
-        shiftLeft(select(at(0), at(1)), range(0, 1, "ltr")),
+        shiftRight(select(at(0), at(1)), range(0, 1, "ltr"), "x selected"),
+        shiftRight(select(at(0), at(2)), range(0, 2, "ltr"), "y selected"),
+        shiftLeft(select(at(0), at(1)), range(0, 1, "ltr"), "y unselected"),
       ],
     },
     {
@@ -2013,11 +2792,33 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(1),
       steps: [
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftLeft(caret(1), range(1, 1, "ltr")),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
-        shiftRight(caret(1), range(1, 1, "ltr")),
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
+        shiftLeft(caret(1), range(1, 1, "ltr"), "y unselected"),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "x selected"),
+        shiftRight(caret(1), range(1, 1, "ltr"), "x unselected"),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
+      ],
+    },
+    {
+      name: "Shift presses from a caret at an edge of the input say the edge",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(2),
+      steps: [
+        shiftRight(caret(2), range(2, 2, "ltr"), "end"),
+        shiftEnd(caret(2), range(2, 2, "ltr"), "end"),
+        shiftDown(caret(2), range(2, 2, "ltr"), "bottom"),
+      ],
+    },
+    {
+      name: "Shift+Left and Shift+Home at the start of the input say start",
+      expression: "xy",
+      root: chars("xy"),
+      start: caret(0),
+      steps: [
+        shiftLeft(caret(0), range(0, 0, "ltr"), "start"),
+        shiftHome(caret(0), range(0, 0, "ltr"), "start"),
+        shiftUp(caret(0), range(0, 0, "ltr"), "top"),
       ],
     },
     {
@@ -2026,11 +2827,11 @@ const drafts: Draft[] = [
       root: chars("xy"),
       start: caret(1),
       steps: [
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftLeft(caret(1), range(1, 1, "ltr")),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
-        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "y selected"),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), "end"),
+        shiftLeft(caret(1), range(1, 1, "ltr"), "y unselected"),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "x selected"),
+        shiftLeft(select(at(1), at(0)), range(0, 1, "rtl"), "start"),
       ],
     },
   ]),
@@ -2038,6 +2839,12 @@ const drafts: Draft[] = [
   ...group("Shift+Left and Shift+Right over beads off the anchor's path", [
     {
       name: "Shift+Right selects a whole fraction in one press",
+      focus: {
+        verbose: "x StartFraction a Over b EndFraction y",
+        brief: "x StartFrac a Over b EndFrac y",
+        superbrief: "x Frac a Over b EndFrac y",
+      },
+      screenReader: true,
       expression: "x a/b y",
       root: [
         ...chars("x"),
@@ -2046,8 +2853,12 @@ const drafts: Draft[] = [
       ],
       start: caret(1),
       steps: [
-        shiftRight(select(at(1), at(2)), range(1, 2, "ltr")),
-        shiftRight(select(at(1), at(3)), range(1, 3, "ltr")),
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), {
+          verbose: "StartFraction a Over b EndFraction selected",
+          brief: "StartFrac a Over b EndFrac selected",
+          superbrief: "Frac a Over b EndFrac selected",
+        }),
+        shiftRight(select(at(1), at(3)), range(1, 3, "ltr"), "y selected"),
       ],
     },
     {
@@ -2060,8 +2871,11 @@ const drafts: Draft[] = [
       ],
       start: caret(2),
       steps: [
-        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl")),
-        shiftLeft(select(at(2), at(0)), range(0, 2, "rtl")),
+        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"), {
+          verbose: "StartRoot a b EndRoot selected",
+          superbrief: "Root a b EndRoot selected",
+        }),
+        shiftLeft(select(at(2), at(0)), range(0, 2, "rtl"), "x selected"),
       ],
     },
     {
@@ -2077,7 +2891,14 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: caret(1),
-      steps: [shiftRight(select(at(1), at(2)), range(1, 2, "ltr"))],
+      steps: [
+        shiftRight(select(at(1), at(2)), range(1, 2, "ltr"), {
+          verbose:
+            "Start 1 By 2 Matrix 1st Row 1st Column a 2nd Column b EndMatrix selected",
+          superbrief:
+            "1 By 2 Matrix 1st Row 1st Column a 2nd Column b EndMatrix selected",
+        }),
+      ],
     },
     {
       name: "steps over a bead nested in the anchor's own slot",
@@ -2100,32 +2921,48 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(0, "numerator")), at(2, inSlot(0, "numerator"))),
           range(1, 2, "ltr", inSlot(0, "numerator")),
+          {
+            verbose: "StartRoot b EndRoot selected",
+            superbrief: "Root b EndRoot selected",
+          },
         ),
         shiftRight(
           select(at(1, inSlot(0, "numerator")), at(3, inSlot(0, "numerator"))),
           range(1, 3, "ltr", inSlot(0, "numerator")),
+          "c selected",
         ),
         shiftLeft(
           select(at(1, inSlot(0, "numerator")), at(2, inSlot(0, "numerator"))),
           range(1, 2, "ltr", inSlot(0, "numerator")),
+          "c unselected",
         ),
         shiftLeft(
           caret(1, inSlot(0, "numerator")),
           range(1, 1, "ltr", inSlot(0, "numerator")),
+          {
+            verbose: "StartRoot b EndRoot unselected",
+            superbrief: "Root b EndRoot unselected",
+          },
         ),
       ],
     },
     {
-      name: "steps over a fraction when Left and Right move through columns",
+      name: "steps over a fraction in reading order",
       expression: "x a/b y",
       root: [
         ...chars("x"),
         bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
         ...chars("y"),
       ],
-      options: throughColumns,
+      preferences: readingOrder,
       start: caret(2),
-      steps: [shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"))],
+      steps: [
+        shiftLeft(select(at(2), at(1)), range(1, 2, "rtl"), {
+          verbose: "StartFraction a Over b EndFraction selected",
+          brief: "StartFrac a Over b EndFrac selected",
+          superbrief: "Frac a Over b EndFrac selected",
+        }),
+      ],
     },
   ]),
 
@@ -2143,14 +2980,17 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2, inSlot(1, "numerator"))),
           range(1, 2, "ltr", inSlot(1, "numerator")),
+          "b selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
+          "fraction selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -2167,10 +3007,12 @@ const drafts: Draft[] = [
         shiftLeft(
           select(at(0, inSlot(1, "numerator")), at(1)),
           range(1, 2, "rtl"),
+          "fraction selected",
         ),
         shiftLeft(
           select(at(0, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          "x selected",
         ),
       ],
     },
@@ -2195,6 +3037,7 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand"), inSlot(1, "sup")),
           ),
           range(0, 1, "rtl", inSlot(1, "radicand"), inSlot(1, "sup")),
+          "c selected",
         ),
         shiftLeft(
           select(
@@ -2202,6 +3045,7 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "radicand")),
           ),
           range(1, 2, "rtl", inSlot(1, "radicand")),
+          "script selected",
         ),
         shiftLeft(
           select(
@@ -2209,14 +3053,17 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand")),
           ),
           range(0, 2, "rtl", inSlot(1, "radicand")),
+          "a selected",
         ),
         shiftLeft(
           select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(1)),
           range(1, 2, "rtl"),
+          "root selected",
         ),
         shiftLeft(
           select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(0)),
           range(0, 2, "rtl"),
+          "x selected",
         ),
       ],
     },
@@ -2238,6 +3085,7 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(1, "radicand"), inSlot(1, "sup")), at(1)),
           range(1, 2, "rtl"),
+          "x unselected",
         ),
         shiftRight(
           select(
@@ -2245,6 +3093,10 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand")),
           ),
           range(0, 2, "rtl", inSlot(1, "radicand")),
+          {
+            verbose: "root unselected, a Superscript c d selected",
+            brief: "root unselected, a Sup c d selected",
+          },
         ),
         shiftRight(
           select(
@@ -2252,6 +3104,7 @@ const drafts: Draft[] = [
             at(1, inSlot(1, "radicand")),
           ),
           range(1, 2, "rtl", inSlot(1, "radicand")),
+          "a unselected",
         ),
         shiftRight(
           select(
@@ -2259,22 +3112,24 @@ const drafts: Draft[] = [
             at(0, inSlot(1, "radicand"), inSlot(1, "sup")),
           ),
           range(0, 1, "rtl", inSlot(1, "radicand"), inSlot(1, "sup")),
+          "script unselected, c selected",
         ),
         shiftRight(
           caret(1, inSlot(1, "radicand"), inSlot(1, "sup")),
           range(1, 1, "ltr", inSlot(1, "radicand"), inSlot(1, "sup")),
+          "c unselected",
         ),
       ],
     },
     {
-      name: "Shift+Right moves into the denominator when Left and Right move through columns",
+      name: "Shift+Right moves into the denominator in reading order",
       expression: "x a/b y",
       root: [
         ...chars("x"),
         bead(fraction, {}, { numerator: chars("a"), denominator: chars("b") }),
         ...chars("y"),
       ],
-      options: throughColumns,
+      preferences: readingOrder,
       start: caret(1, inSlot(1, "numerator")),
       steps: [
         shiftRight(
@@ -2286,14 +3141,20 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
+          "fraction selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -2323,10 +3184,18 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftUp(
           caret(1, inSlot(1, "numerator")),
           range(1, 1, "ltr", inSlot(1, "numerator")),
+          {
+            verbose: "numerator and denominator unselected",
+            superbrief: "num and den unselected",
+          },
         ),
       ],
     },
@@ -2353,6 +3222,10 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
       ],
     },
@@ -2384,6 +3257,7 @@ const drafts: Draft[] = [
             inCell(1, "cells", 0, 0, "entry"),
             inCell(1, "cells", 1, 0, "entry"),
           ]),
+          "rows 1 to 2, column 1 selected",
         ),
       ],
     },
@@ -2415,6 +3289,7 @@ const drafts: Draft[] = [
             inCell(1, "cells", 0, 1, "entry"),
             inCell(1, "cells", 1, 1, "entry"),
           ]),
+          "rows 1 to 2, column 2 selected",
         ),
       ],
     },
@@ -2446,6 +3321,7 @@ const drafts: Draft[] = [
             inItem(0, "cases", 1, "value"),
             inItem(0, "cases", 1, "condition"),
           ]),
+          "cases 1 to 2 selected",
         ),
       ],
     },
@@ -2478,6 +3354,10 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
       ],
     },
@@ -2507,6 +3387,10 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftUp(
           select(
@@ -2514,6 +3398,7 @@ const drafts: Draft[] = [
             at(2, inSlot(1, "numerator")),
           ),
           range(1, 2, "ltr", inSlot(1, "numerator")),
+          "squared selected",
         ),
       ],
     },
@@ -2522,17 +3407,21 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"))],
+      steps: [shiftDown(select(at(0), at(2)), range(0, 2, "ltr"), "bottom")],
     },
     {
       name: "Shift+Down and Shift+Up go to the edges of the input when Up and Down go to the edges",
       expression: "xyz",
       root: chars("xyz"),
-      options: { upDownToEdges: true },
+      preferences: { upDownToEdges: true },
       start: caret(1),
       steps: [
-        shiftDown(select(at(1), at(3)), range(1, 3, "ltr")),
-        shiftUp(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftDown(select(at(1), at(3)), range(1, 3, "ltr"), "y z selected"),
+        shiftUp(
+          select(at(1), at(0)),
+          range(0, 1, "rtl"),
+          "y z unselected, x selected",
+        ),
       ],
     },
   ]),
@@ -2561,14 +3450,20 @@ const drafts: Draft[] = [
             inSlot(1, "numerator"),
             inSlot(1, "denominator"),
           ]),
+          {
+            verbose: "numerator and denominator selected",
+            superbrief: "num and den selected",
+          },
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(2)),
           range(1, 2, "ltr"),
+          "fraction selected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -2592,10 +3487,12 @@ const drafts: Draft[] = [
         shiftLeft(
           select(at(1, inSlot(1, "numerator")), at(1)),
           range(1, 2, "rtl"),
+          "fraction selected",
         ),
         shiftLeft(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          "x selected",
         ),
       ],
     },
@@ -2619,6 +3516,7 @@ const drafts: Draft[] = [
             at(2, inSlot(1, "denominator")),
           ),
           range(1, 2, "ltr", inSlot(1, "denominator")),
+          "fraction unselected, d selected",
         ),
       ],
     },
@@ -2648,6 +3546,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 1, "entry"),
             inCell(0, "cells", 1, 2, "entry"),
           ]),
+          "matrix unselected, row 2, columns 2 to 3 selected",
         ),
       ],
     },
@@ -2692,6 +3591,7 @@ const drafts: Draft[] = [
             ],
             inSlot(0, "denominator"),
           ),
+          "rows 1 to 2, column 2 selected",
         ),
       ],
     },
@@ -2710,6 +3610,7 @@ const drafts: Draft[] = [
             inSlot(0, "index"),
             inSlot(0, "radicand"),
           ]),
+          "root unselected, index and radicand selected",
         ),
       ],
     },
@@ -2735,6 +3636,7 @@ const drafts: Draft[] = [
             at(1, inCell(0, "cells", 0, 0, "entry")),
           ),
           range(0, 1, "ltr", inCell(0, "cells", 0, 0, "entry")),
+          "a selected",
         ),
         shiftRight(
           select(
@@ -2745,6 +3647,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 0, 0, "entry"),
             inCell(0, "cells", 0, 1, "entry"),
           ]),
+          "row 1, columns 1 to 2 selected",
         ),
         shiftDown(
           select(
@@ -2757,6 +3660,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 0, "entry"),
             inCell(0, "cells", 1, 1, "entry"),
           ]),
+          "row 2 selected",
         ),
         shiftRight(
           select(
@@ -2771,6 +3675,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 1, "entry"),
             inCell(0, "cells", 1, 2, "entry"),
           ]),
+          "column 3 selected",
         ),
         shiftLeft(
           select(
@@ -2783,6 +3688,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 1, 0, "entry"),
             inCell(0, "cells", 1, 1, "entry"),
           ]),
+          "column 3 unselected",
         ),
         shiftUp(
           select(
@@ -2793,6 +3699,7 @@ const drafts: Draft[] = [
             inCell(0, "cells", 0, 0, "entry"),
             inCell(0, "cells", 0, 1, "entry"),
           ]),
+          "row 2 unselected",
         ),
         shiftLeft(
           select(
@@ -2800,6 +3707,7 @@ const drafts: Draft[] = [
             at(1, inCell(0, "cells", 0, 0, "entry")),
           ),
           range(0, 1, "ltr", inCell(0, "cells", 0, 0, "entry")),
+          "a selected",
         ),
       ],
     },
@@ -2826,10 +3734,12 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(0, inCell(0, "cells", 0, 0, "entry")), at(1)),
           range(0, 1, "ltr"),
+          "matrix selected",
         ),
         shiftRight(
           select(at(0, inCell(0, "cells", 0, 0, "entry")), at(2)),
           range(0, 2, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -2855,6 +3765,7 @@ const drafts: Draft[] = [
             inItem(0, "entries", 0, "entry"),
             inItem(0, "entries", 1, "entry"),
           ]),
+          "entries 1 to 2 selected",
         ),
         shiftRight(
           select(
@@ -2866,14 +3777,17 @@ const drafts: Draft[] = [
             inItem(0, "entries", 1, "entry"),
             inItem(0, "entries", 2, "entry"),
           ]),
+          "entry 3 selected",
         ),
         shiftRight(
           select(at(1, inItem(0, "entries", 0, "entry")), at(1)),
           range(0, 1, "ltr"),
+          "tuple selected",
         ),
         shiftRight(
           select(at(1, inItem(0, "entries", 0, "entry")), at(2)),
           range(0, 2, "ltr"),
+          "y selected",
         ),
       ],
     },
@@ -2898,10 +3812,12 @@ const drafts: Draft[] = [
             inItem(0, "equations", 0, "equation"),
             inItem(0, "equations", 1, "equation"),
           ]),
+          "rows 1 to 2 selected",
         ),
         shiftRight(
           select(at(1, inItem(0, "equations", 0, "equation")), at(1)),
           range(0, 1, "ltr"),
+          "system selected",
         ),
       ],
     },
@@ -2925,10 +3841,12 @@ const drafts: Draft[] = [
         shiftEnd(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
         shiftHome(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          { verbose: "y unselected, x selected", brief: "selected to start" },
         ),
       ],
     },
@@ -2964,10 +3882,12 @@ const drafts: Draft[] = [
             at(2, inSlot(0, "numerator")),
           ),
           range(1, 2, "ltr", inSlot(0, "numerator")),
+          { verbose: "fraction selected", brief: "selected to end" },
         ),
         shiftEnd(
           select(at(0, inSlot(0, "numerator"), inSlot(1, "numerator")), at(2)),
           range(0, 2, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
       ],
     },
@@ -2999,6 +3919,7 @@ const drafts: Draft[] = [
         shiftEnd(
           select(at(0, inSlot(0, "numerator"), inSlot(1, "radicand")), at(2)),
           range(0, 2, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
       ],
     },
@@ -3015,10 +3936,12 @@ const drafts: Draft[] = [
         shiftEnd(
           select(at(1, inSlot(1, "numerator")), at(2, inSlot(1, "numerator"))),
           range(1, 2, "ltr", inSlot(1, "numerator")),
+          { verbose: "b selected", brief: "selected to end" },
         ),
         shiftEnd(
           select(at(1, inSlot(1, "numerator")), at(3)),
           range(1, 3, "ltr"),
+          { verbose: "fraction, y selected", brief: "selected to end" },
         ),
       ],
     },
@@ -3035,10 +3958,12 @@ const drafts: Draft[] = [
         shiftHome(
           select(at(1, inSlot(1, "numerator")), at(0, inSlot(1, "numerator"))),
           range(0, 1, "rtl", inSlot(1, "numerator")),
+          { verbose: "a selected", brief: "selected to start" },
         ),
         shiftHome(
           select(at(1, inSlot(1, "numerator")), at(0)),
           range(0, 2, "rtl"),
+          { verbose: "x, fraction selected", brief: "selected to start" },
         ),
       ],
     },
@@ -3048,8 +3973,14 @@ const drafts: Draft[] = [
       root: chars("xyz"),
       start: caret(1),
       steps: [
-        shiftEnd(select(at(1), at(3)), range(1, 3, "ltr")),
-        shiftHome(select(at(1), at(0)), range(0, 1, "rtl")),
+        shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"), {
+          verbose: "y z selected",
+          brief: "selected to end",
+        }),
+        shiftHome(select(at(1), at(0)), range(0, 1, "rtl"), {
+          verbose: "y z unselected, x selected",
+          brief: "selected to start",
+        }),
       ],
     },
     {
@@ -3057,7 +3988,7 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(1), at(3)),
-      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"))],
+      steps: [shiftEnd(select(at(1), at(3)), range(1, 3, "ltr"), "end")],
     },
   ]),
 
@@ -3067,14 +3998,14 @@ const drafts: Draft[] = [
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [left(caret(0))],
+      steps: [left(caret(0), "unselected")],
     },
     {
       name: "Left and Right collapse to the range's edges whichever way it points",
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(2), at(1)),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), "unselected")],
     },
     {
       name: "Left and Right collapse to the edges of the range's strand",
@@ -3085,7 +4016,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(3)),
-      steps: [left(caret(1))],
+      steps: [left(caret(1), "unselected")],
     },
     {
       name: "Right collapses past a bead the anchor is nested in",
@@ -3096,7 +4027,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(0)),
-      steps: [right(caret(2))],
+      steps: [right(caret(2), "unselected")],
     },
     {
       name: "Up and Down move from the head, then collapse",
@@ -3114,14 +4045,19 @@ const drafts: Draft[] = [
         at(0, inSlot(1, "numerator")),
         at(1, inSlot(1, "denominator")),
       ),
-      steps: [up(caret(1, inSlot(1, "numerator")))],
+      steps: [
+        up(caret(1, inSlot(1, "numerator")), {
+          verbose: "numerator",
+          superbrief: "num",
+        }),
+      ],
     },
     {
       name: "Down where no column takes the move collapses at the head",
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(0), at(2)),
-      steps: [down(caret(2))],
+      steps: [down(caret(2), "bottom")],
     },
     {
       name: "Home and End move from the head, then collapse",
@@ -3132,7 +4068,7 @@ const drafts: Draft[] = [
         ...chars("y"),
       ],
       start: select(at(1, inSlot(1, "numerator")), at(0)),
-      steps: [end(caret(3))],
+      steps: [end(caret(3), "end")],
     },
     {
       name: "Left collapses a slot range to the start of its first slot",
@@ -3152,7 +4088,7 @@ const drafts: Draft[] = [
         at(1, inCell(0, "cells", 2, 2, "entry")),
         at(0, inCell(0, "cells", 1, 1, "entry")),
       ),
-      steps: [left(caret(0, inCell(0, "cells", 1, 1, "entry")))],
+      steps: [left(caret(0, inCell(0, "cells", 1, 1, "entry")), "unselected")],
     },
     {
       name: "Right collapses a slot range to the end of its last slot",
@@ -3172,14 +4108,14 @@ const drafts: Draft[] = [
         at(1, inCell(0, "cells", 2, 2, "entry")),
         at(0, inCell(0, "cells", 1, 1, "entry")),
       ),
-      steps: [right(caret(1, inCell(0, "cells", 2, 2, "entry")))],
+      steps: [right(caret(1, inCell(0, "cells", 2, 2, "entry")), "unselected")],
     },
     {
       name: "Home moves from the head even when it's before the anchor",
       expression: "xyz",
       root: chars("xyz"),
       start: select(at(3), at(1)),
-      steps: [home(caret(0))],
+      steps: [home(caret(0), "start")],
     },
   ]),
 
@@ -3197,10 +4133,12 @@ const drafts: Draft[] = [
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(1)),
           range(1, 2, "rtl"),
+          "x unselected",
         ),
         shiftRight(
           select(at(1, inSlot(1, "numerator")), at(0, inSlot(1, "numerator"))),
           range(0, 1, "rtl", inSlot(1, "numerator")),
+          "fraction unselected, a selected",
         ),
       ],
     },

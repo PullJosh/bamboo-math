@@ -11,11 +11,26 @@ export interface SlotNode<
   optional: Optional;
 }
 
+/** Where reading starts in a row or a row slot array. */
+export type RowReadFrom = "left" | "right";
+
+/** Where reading starts in a column or a column slot array. */
+export type ColReadFrom = "top" | "bottom";
+
+/** The corner of a grid where reading starts. */
+export type GridReadFrom =
+  "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+/** Whether a grid is read a row at a time or a column at a time. */
+export type GridReadBy = "rows" | "columns";
+
 /** Children arranged left to right. */
 export interface RowNode<
   Children extends readonly LayoutNode[] = readonly LayoutNode[],
 > {
   kind: "row";
+  /** Where reading starts (ADR 0014). */
+  readFrom: RowReadFrom;
   children: Children;
 }
 
@@ -24,6 +39,8 @@ export interface ColNode<
   Children extends readonly LayoutNode[] = readonly LayoutNode[],
 > {
   kind: "col";
+  /** Where reading starts (ADR 0014). */
+  readFrom: ColReadFrom;
   children: Children;
 }
 
@@ -35,6 +52,8 @@ export interface RowArrayNode<
   kind: "rowArray";
   name: Name;
   template: Template;
+  /** Where reading starts among the items (ADR 0014). */
+  readFrom: RowReadFrom;
   min: number;
   max: number | null;
 }
@@ -47,6 +66,8 @@ export interface ColArrayNode<
   kind: "colArray";
   name: Name;
   template: Template;
+  /** Where reading starts among the items (ADR 0014). */
+  readFrom: ColReadFrom;
   min: number;
   max: number | null;
 }
@@ -59,6 +80,10 @@ export interface GridNode<
   kind: "grid";
   name: Name;
   template: Template;
+  /** The corner where reading starts (ADR 0014). */
+  readFrom: GridReadFrom;
+  /** Whether reading goes a row at a time or a column at a time. */
+  readBy: GridReadBy;
   minRows: number;
   maxRows: number | null;
   minCols: number;
@@ -95,22 +120,71 @@ export function optional<const Name extends string>(
   return { kind: "slot", name, optional: true };
 }
 
-export function row<const Children extends readonly LayoutNode[]>(
-  ...children: Children
-): RowNode<Children> {
-  return { kind: "row", children };
+export interface RowOptions {
+  /** Where reading starts. Defaults to `"left"`. */
+  readFrom?: RowReadFrom;
 }
 
+export interface ColOptions {
+  /** Where reading starts. Defaults to `"top"`. */
+  readFrom?: ColReadFrom;
+}
+
+/**
+ * Children arranged left to right, read from the left unless options, given
+ * before the children, say otherwise.
+ */
+export function row<const Children extends readonly LayoutNode[]>(
+  ...children: Children
+): RowNode<Children>;
+export function row<const Children extends readonly LayoutNode[]>(
+  options: RowOptions,
+  ...children: Children
+): RowNode<Children>;
+export function row(...args: unknown[]): RowNode {
+  const [options, children] = splitOptions<RowOptions>(args);
+  return { kind: "row", readFrom: options.readFrom ?? "left", children };
+}
+
+/**
+ * Children arranged top to bottom, read from the top unless options, given
+ * before the children, say otherwise.
+ */
 export function col<const Children extends readonly LayoutNode[]>(
   ...children: Children
-): ColNode<Children> {
-  return { kind: "col", children };
+): ColNode<Children>;
+export function col<const Children extends readonly LayoutNode[]>(
+  options: ColOptions,
+  ...children: Children
+): ColNode<Children>;
+export function col(...args: unknown[]): ColNode {
+  const [options, children] = splitOptions<ColOptions>(args);
+  return { kind: "col", readFrom: options.readFrom ?? "top", children };
+}
+
+/** Options given before a group's children: an object that isn't a node. */
+function splitOptions<O>(args: unknown[]): [O, LayoutNode[]] {
+  const [first, ...rest] = args;
+  if (typeof first === "object" && first !== null && !("kind" in first)) {
+    return [first as O, rest as LayoutNode[]];
+  }
+  return [{} as O, args as LayoutNode[]];
 }
 
 export interface ArrayLimits {
   /** Defaults to 1. */
   min?: number;
   max?: number;
+}
+
+export interface RowArrayOptions extends ArrayLimits {
+  /** Where reading starts among the items. Defaults to `"left"`. */
+  readFrom?: RowReadFrom;
+}
+
+export interface ColArrayOptions extends ArrayLimits {
+  /** Where reading starts among the items. Defaults to `"top"`. */
+  readFrom?: ColReadFrom;
 }
 
 export interface GridLimits {
@@ -122,20 +196,28 @@ export interface GridLimits {
   maxCols?: number;
 }
 
+export interface GridOptions extends GridLimits {
+  /** The corner where reading starts. Defaults to `"top-left"`. */
+  readFrom?: GridReadFrom;
+  /** Whether reading goes a row or a column at a time. Defaults to `"rows"`. */
+  readBy?: GridReadBy;
+}
+
 export function rowArray<
   const Name extends string,
   const Template extends ArrayTemplate,
 >(
   name: Name,
   template: Template,
-  limits: ArrayLimits = {},
+  options: RowArrayOptions = {},
 ): RowArrayNode<Name, Template> {
   return {
     kind: "rowArray",
     name,
     template,
-    min: limits.min ?? 1,
-    max: limits.max ?? null,
+    readFrom: options.readFrom ?? "left",
+    min: options.min ?? 1,
+    max: options.max ?? null,
   };
 }
 
@@ -145,14 +227,15 @@ export function colArray<
 >(
   name: Name,
   template: Template,
-  limits: ArrayLimits = {},
+  options: ColArrayOptions = {},
 ): ColArrayNode<Name, Template> {
   return {
     kind: "colArray",
     name,
     template,
-    min: limits.min ?? 1,
-    max: limits.max ?? null,
+    readFrom: options.readFrom ?? "top",
+    min: options.min ?? 1,
+    max: options.max ?? null,
   };
 }
 
@@ -162,22 +245,25 @@ export function grid<
 >(
   name: Name,
   template: Template,
-  limits: GridLimits = {},
+  options: GridOptions = {},
 ): GridNode<Name, Template> {
   return {
     kind: "grid",
     name,
     template,
-    minRows: limits.minRows ?? 1,
-    maxRows: limits.maxRows ?? null,
-    minCols: limits.minCols ?? 1,
-    maxCols: limits.maxCols ?? null,
+    readFrom: options.readFrom ?? "top-left",
+    readBy: options.readBy ?? "rows",
+    minRows: options.minRows ?? 1,
+    maxRows: options.maxRows ?? null,
+    minCols: options.minCols ?? 1,
+    maxCols: options.maxCols ?? null,
   };
 }
 
 /**
  * Throws if the layout reuses a name, has a slot that isn't named by a
- * string, puts `optional` directly in a slot array, or nests slot arrays.
+ * string, puts `optional` directly in a slot array, nests slot arrays, or
+ * says to read a group from a side it doesn't have.
  */
 export function validateLayout(layout: LayoutNode): void {
   visit(layout, new Set(), false, false);
@@ -185,6 +271,30 @@ export function validateLayout(layout: LayoutNode): void {
 
 const groupKinds = new Set(["row", "col"]);
 const arrayKinds = new Set(["rowArray", "colArray", "grid"]);
+
+/** Where each kind of group can be read from. */
+const readFroms: Record<string, readonly string[]> = {
+  row: ["left", "right"],
+  rowArray: ["left", "right"],
+  col: ["top", "bottom"],
+  colArray: ["top", "bottom"],
+  grid: ["top-left", "top-right", "bottom-left", "bottom-right"],
+};
+
+function checkReadingOrder(node: Exclude<LayoutNode, SlotNode>): void {
+  const allowed = readFroms[node.kind]!;
+  if (!allowed.includes(node.readFrom)) {
+    const sides = allowed.map((side) => `"${side}"`).join(" or ");
+    throw new Error(
+      `A ${node.kind} reads from ${sides}, not ${JSON.stringify(node.readFrom)}.`,
+    );
+  }
+  if (node.kind === "grid" && !["rows", "columns"].includes(node.readBy)) {
+    throw new Error(
+      `A grid reads by "rows" or "columns", not ${JSON.stringify(node.readBy)}.`,
+    );
+  }
+}
 
 function visit(
   node: unknown,
@@ -211,6 +321,7 @@ function visit(
     }
     claim(names, n.name);
   } else if (groupKinds.has(n.kind)) {
+    checkReadingOrder(n as RowNode | ColNode);
     for (const child of (n as RowNode | ColNode).children) {
       visit(child, names, inTemplate, false);
     }
@@ -221,6 +332,7 @@ function visit(
         `Slot array "${array.name}" can't be inside another slot array's template.`,
       );
     }
+    checkReadingOrder(array);
     claim(names, array.name);
     visit(array.template, new Set(), true, true);
   } else {
@@ -382,3 +494,38 @@ export function findArray(
       return node.name === name ? node : undefined;
   }
 }
+
+/** The slot address of each slot a bead of the given layout can have. */
+export type SlotAddressOf<L> =
+  L extends SlotNode<infer Name>
+    ? { slot: Name }
+    : L extends RowNode<infer Children> | ColNode<infer Children>
+      ? number extends Children["length"]
+        ? SlotAddress
+        : SlotAddressOf<Children[number]>
+      : L extends RowArrayNode<infer Name, infer Template>
+        ? { array: Name; item: number; slot: SlotNameOf<Template> }
+        : L extends ColArrayNode<infer Name, infer Template>
+          ? { array: Name; item: number; slot: SlotNameOf<Template> }
+          : L extends GridNode<infer Name, infer Template>
+            ? {
+                array: Name;
+                row: number;
+                col: number;
+                slot: SlotNameOf<Template>;
+              }
+            : never;
+
+type SlotNameOf<L> =
+  SlotAddressOf<L> extends { slot: infer Name } ? Name : never;
+
+/** The names of a layout's slots, those in slot arrays' templates included. */
+export type SlotNamesOf<L> = Extract<SlotNameOf<L>, string>;
+
+/** The names of a layout's slot arrays. */
+export type ArrayNamesOf<L> =
+  SlotAddressOf<L> extends infer A
+    ? A extends { array: infer Name }
+      ? Name
+      : never
+    : never;

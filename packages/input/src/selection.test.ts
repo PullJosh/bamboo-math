@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { bead } from "./bead-type.js";
+import { bead, defineBeadType } from "./bead-type.js";
 import { rangeOf, sameCoverage } from "./range.js";
-import type { SlotArrayItem } from "./layout.js";
+import { grid, slot, type SlotArrayItem } from "./layout.js";
 import { samePosition, type PathStep, type Position } from "./position.js";
 import type { Strand } from "./strand.js";
 import { moveSelection, type Selection } from "./selection.js";
@@ -12,6 +12,7 @@ import {
   chars,
   customBeadTypes,
   examples,
+  inCell,
   inSlot,
   select,
 } from "./fixtures/index.js";
@@ -185,6 +186,58 @@ function allPositions(strand: Strand, path: PathStep[] = []): Position[] {
   return positions;
 }
 
+describe('arrowMovementStyle "reading-order"', () => {
+  test("Right walks every position of a grid read by columns from the bottom right", () => {
+    const table = defineBeadType({
+      name: "table",
+      layout: grid("cells", slot("entry"), {
+        readFrom: "bottom-right",
+        readBy: "columns",
+      }),
+    });
+    const entry = () => ({ entry: chars("a") });
+    const root = [
+      bead(
+        table,
+        {},
+        {
+          cells: [
+            [entry(), entry()],
+            [entry(), entry()],
+          ],
+        },
+      ),
+    ];
+    const config = { beadTypes: [...beadTypes, table] };
+    const readingOrder = { arrowMovementStyle: "reading-order" } as const;
+    const cell = (r: number, c: number) => inCell(0, "cells", r, c, "entry");
+    let state = { root, selection: caret(0) };
+    const visited: Selection[] = [];
+    for (let i = 0; i < 9; i++) {
+      state = moveSelection(state, { key: "ArrowRight" }, config, readingOrder);
+      visited.push(state.selection);
+    }
+    expect(visited).toEqual([
+      caret(0, cell(1, 1)),
+      caret(1, cell(1, 1)),
+      caret(0, cell(0, 1)),
+      caret(1, cell(0, 1)),
+      caret(0, cell(1, 0)),
+      caret(1, cell(1, 0)),
+      caret(0, cell(0, 0)),
+      caret(1, cell(0, 0)),
+      caret(1),
+    ]);
+    const back = moveSelection(
+      { root, selection: caret(1) },
+      { key: "ArrowLeft" },
+      config,
+      readingOrder,
+    );
+    expect(back.selection).toEqual(caret(1, cell(0, 0)));
+  });
+});
+
 describe("every Shift press changes the range (ADR 0006)", () => {
   const keys = [
     "ArrowLeft",
@@ -194,9 +247,9 @@ describe("every Shift press changes the range (ADR 0006)", () => {
     "Home",
     "End",
   ] as const;
-  const optionSets = [
+  const preferenceSets = [
     {},
-    { leftRightThroughColumns: true },
+    { arrowMovementStyle: "reading-order" as const },
     { upDownToEdges: true },
   ];
   for (const example of examples) {
@@ -204,8 +257,8 @@ describe("every Shift press changes the range (ADR 0006)", () => {
       const { root } = example;
       const atEdge = (p: Position) =>
         p.path.length === 0 && (p.gap === 0 || p.gap === root.length);
-      for (const options of optionSets) {
-        const config = { beadTypes, options };
+      for (const preferences of preferenceSets) {
+        const config = { beadTypes };
         for (const anchor of allPositions(root)) {
           // Every selection Shift presses reach from a caret at `anchor`.
           const seen = new Set<string>();
@@ -221,6 +274,7 @@ describe("every Shift press changes the range (ADR 0006)", () => {
                 { root, selection },
                 { key, shift: true },
                 config,
+                preferences,
               ).selection;
               const nowhere =
                 atEdge(after.head) ||
@@ -229,7 +283,7 @@ describe("every Shift press changes the range (ADR 0006)", () => {
               if (!nowhere) {
                 expect(
                   sameCoverage(before, rangeOf(root, after, config)),
-                  `${key} from ${JSON.stringify(selection)} with ${JSON.stringify(options)}`,
+                  `${key} from ${JSON.stringify(selection)} with ${JSON.stringify(preferences)}`,
                 ).toBe(false);
               }
               queue.push(after);

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { defaultReaders, defaultRunReaders } from "../index.js";
 import { userEvent } from "vitest/browser";
 import {
   bead,
@@ -6,6 +7,7 @@ import {
   createState,
   defaultKeyHandlers,
   defineInputConfig,
+  defineKeyHandler,
   char,
   fraction,
   type Bead,
@@ -38,6 +40,8 @@ function mount(root: Bead[], selection: Selection) {
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
     state: { ...createState(root), selection },
     onChange,
   });
@@ -111,6 +115,43 @@ describe("cut", () => {
   });
 });
 
+describe("a key handler that throws", () => {
+  test("leaves the state, the history and the clipboard untouched", async () => {
+    const { input, onChange } = mount(chars("ab"), select(at(0), at(2)));
+    await userEvent.copy();
+    const failingCut = defineKeyHandler({
+      keys: "Mod+x",
+      handle: (press, tx) => {
+        if (!press.clipboard) return;
+        tx.setClipboard({ "text/plain": "lost" });
+        tx.delete();
+        throw new Error("cut failed");
+      },
+    });
+    input.config = {
+      ...config,
+      keyHandlers: [failingCut, ...config.keyHandlers],
+    };
+    const state = input.state;
+    onChange.mockClear();
+    // The error is thrown in the event listener, so it reaches the window.
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    cleanups.push(() => window.removeEventListener("error", onError));
+    await userEvent.cut();
+    expect(errors).toEqual([expect.stringContaining("cut failed")]);
+    expect(input.state).toBe(state);
+    expect(onChange).not.toHaveBeenCalled();
+    input.state = { ...state, selection: caret(2) };
+    await userEvent.paste();
+    expect(input.value).toEqual(chars("abab"));
+  });
+});
+
 describe("pasting from outside", () => {
   test("plain text copied from a text field is inserted as chars", async () => {
     const { field, input } = mount(chars("x"), caret(1));
@@ -142,17 +183,6 @@ describe("focus", () => {
 });
 
 describe("the hidden textarea", () => {
-  test("has text selected when it's tabbed into, so that Safari enables copy and cut", async () => {
-    const { field, element } = mount([], caret(0));
-    const textarea = element.querySelector("textarea")!;
-    field.focus();
-    await userEvent.keyboard("{Tab}");
-    expect(document.activeElement).toBe(textarea);
-    expect(textarea.value.length).toBeGreaterThan(0);
-    expect(textarea.selectionStart).toBe(0);
-    expect(textarea.selectionEnd).toBe(textarea.value.length);
-  });
-
   test("copying or cutting with just a caret never puts its text on the clipboard", async () => {
     const { field, input } = mount(chars("ab"), caret(2));
     await userEvent.copy();
@@ -160,7 +190,7 @@ describe("the hidden textarea", () => {
     expect(input.value).toEqual(chars("ab"));
     field.focus();
     await userEvent.paste();
-    expect(field.value).not.toContain("_");
+    expect(field.value).not.toContain("\u200B");
   });
 
   test("what the browser types into it is cleared, so it never builds up", async () => {
@@ -170,8 +200,7 @@ describe("the hidden textarea", () => {
     // No key handler takes a space, so the browser types it.
     await userEvent.keyboard("   ");
     expect(textarea.value).toBe(before);
-    expect(textarea.selectionStart).toBe(0);
-    expect(textarea.selectionEnd).toBe(textarea.value.length);
-    expect(textarea.value.length).toBeGreaterThan(0);
+    expect(textarea.selectionStart).toBe(before.length / 2);
+    expect(textarea.selectionEnd).toBe(before.length / 2);
   });
 });

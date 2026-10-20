@@ -1,5 +1,7 @@
 import type { NavigationConfig } from "../config.js";
+import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
+import { movingSection } from "../shortcuts.js";
 import { samePath, type PathStep, type Position } from "../position.js";
 import type { Strand } from "../strand.js";
 import { presentSlots } from "../structure-edits.js";
@@ -46,11 +48,11 @@ function holds(path: readonly PathStep[], position: Position): boolean {
  * out of the input and keyboard users are never trapped in it.
  */
 export const tabKeyHandler = defineKeyHandler({
+  help: { name: "Next or previous slot", section: movingSection },
   keys: ["Tab", "Shift+Tab"],
-  undo: "none",
-  handle: (press, state, { config, edit }) => {
-    const { head } = state.selection;
-    const marks = walk(state.root, [], head, config);
+  handle: (press, tx) => {
+    const { head } = tx.state.selection;
+    const marks = walk(tx.state.root, [], head, tx.config);
     const at = marks.findIndex((mark) => mark.kind === "caret");
     const candidates = press.shift
       ? marks.slice(0, at).reverse()
@@ -58,7 +60,7 @@ export const tabKeyHandler = defineKeyHandler({
     const target = candidates.find(
       (mark) => mark.kind === "slot" && !holds(mark.path, head),
     );
-    if (target?.kind !== "slot") return undefined;
-    return { ...state, selection: edit.caretAt({ path: target.path, gap: 0 }) };
+    if (target?.kind === "slot")
+      tx.select(caretAt({ path: target.path, gap: 0 }));
   },
 });

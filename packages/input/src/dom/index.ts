@@ -6,6 +6,19 @@ export {
   type CreateInputOptions,
   type Input,
 } from "./create-input.js";
+export { detectPlatform } from "../config.js";
+export {
+  defaultShowHelp,
+  defineShowHelp,
+  helpSections,
+  type HelpItem,
+  type HelpSection,
+  type ShowHelpOptions,
+} from "./help.js";
+export {
+  defaultPreferenceStore,
+  localStoragePreferenceStore,
+} from "./preference-stores.js";
 export {
   defineRenderer,
   h,

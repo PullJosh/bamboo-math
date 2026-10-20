@@ -1,18 +1,26 @@
 import { bead } from "./bead-type.js";
 import { char, integral, limit, matrix, radical, sum } from "./bead-types.js";
 import { defineShorthand, type Shorthand } from "./shorthand.js";
+import { structuresSection } from "./shortcuts.js";
 
 // The package's built-in shorthands, defined with the same public
 // `defineShorthand` input authors use. None is a prefix of another, as the
 // config requires (ADR 0008).
 
-/** A shorthand that types `value` in place of the characters `text`. */
-function symbol(text: string, value: string): Shorthand {
+/**
+ * A shorthand that types `value` in place of the characters `text`, listed
+ * in the help screen under `value` in `section`.
+ */
+function symbol(text: string, value: string, section: string): Shorthand {
   return defineShorthand({
     match: text,
     replace: value,
+    help: { name: value, section },
   });
 }
+
+/** How a structure shorthand describes itself for the help screen. */
+const structure = (name: string) => ({ name, section: structuresSection });
 
 /** A caret at the start of a slot of the first bead of the replacement. */
 const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
@@ -21,35 +29,42 @@ const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
 export const structureShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "sqrt",
+    help: structure("Square root"),
     replace: [bead(radical)],
     caret: inFirst("radicand"),
   }),
   defineShorthand({
     match: "cbrt",
+    help: structure("Cube root"),
     replace: () => [bead(radical, {}, { index: [bead(char, { value: "3" })] })],
     caret: inFirst("radicand"),
   }),
   defineShorthand({
     match: "root",
+    help: structure("Root with an index"),
     replace: [bead(radical, {}, { index: [] })],
     caret: inFirst("index"),
   }),
   defineShorthand({
     match: "sum",
+    help: structure("Sum"),
     replace: [bead(sum, {}, { upper: [], lower: [] })],
     caret: inFirst("lower"),
   }),
   defineShorthand({
     match: "int",
+    help: structure("Integral"),
     replace: [bead(integral)],
   }),
   defineShorthand({
     match: "lim",
+    help: structure("Limit"),
     replace: [bead(limit, {}, { lower: [] })],
     caret: inFirst("lower"),
   }),
   defineShorthand({
     match: "matrix",
+    help: structure("2 by 2 matrix"),
     replace: () => [
       bead(
         matrix,
@@ -66,6 +81,7 @@ export const structureShorthands: readonly Shorthand[] = [
   }),
   defineShorthand({
     match: "[]",
+    help: structure("1 by 1 matrix"),
     replace: () => [
       bead(
         matrix,
@@ -129,15 +145,15 @@ const capitalGreek = {
 export const greekShorthands: readonly Shorthand[] = Object.entries({
   ...lowercaseGreek,
   ...capitalGreek,
-}).map(([name, letter]) => symbol(name, letter));
+}).map(([name, letter]) => symbol(name, letter, "Greek letters"));
 
 /** Shorthands for symbols: ∞, ≤, ≥, ≠ and →. */
 export const symbolShorthands: readonly Shorthand[] = [
-  symbol("inf", "∞"),
-  symbol("<=", "≤"),
-  symbol(">=", "≥"),
-  symbol("!=", "≠"),
-  symbol("->", "→"),
+  symbol("inf", "∞", "Symbols"),
+  symbol("<=", "≤", "Symbols"),
+  symbol(">=", "≥", "Symbols"),
+  symbol("!=", "≠", "Symbols"),
+  symbol("->", "→", "Symbols"),
 ];
 
 /** The built-in shorthands. */

@@ -1,6 +1,8 @@
 import { bead } from "../bead-type.js";
 import { subsup } from "../bead-types.js";
+import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
+import { editingSection } from "../shortcuts.js";
 import { strandAt } from "../position.js";
 import { rangeOf } from "../range.js";
 
@@ -18,9 +20,13 @@ import { rangeOf } from "../range.js";
  */
 function scriptKey(key: string, script: "sup" | "sub") {
   return defineKeyHandler({
+    help: {
+      name: script === "sup" ? "Superscript" : "Subscript",
+      section: editingSection,
+    },
     keys: key,
-    handle(_press, state, { config, edit }) {
-      const range = rangeOf(state.root, state.selection, config);
+    handle(_press, tx) {
+      const range = rangeOf(tx.state.root, tx.state.selection, tx.config);
       const { path } = range;
       let gap: number;
       if (range.kind === "slots") {
@@ -28,28 +34,20 @@ function scriptKey(key: string, script: "sup" | "sub") {
       } else {
         gap = range.end;
         if (range.start === range.end) {
-          const strand = strandAt(state.root, path);
+          const strand = strandAt(tx.state.root, path);
           for (const index of [gap - 1, gap]) {
             if (strand[index]?.type !== subsup.name) continue;
-            return edit.addOptionalSlot(
-              state,
-              [...path, { bead: index, slot: script }],
-              config,
-            );
+            tx.addOptionalSlot([...path, { bead: index, slot: script }]);
+            return;
           }
         }
       }
-      const root = edit.updateStrand(state.root, path, (strand) => [
-        ...strand.slice(0, gap),
-        bead(subsup, {}, { [script]: [] }),
-        ...strand.slice(gap),
-      ]);
-      const inScript = [...path, { bead: gap, slot: script }];
-      return {
-        ...state,
-        root,
-        selection: edit.caretAt({ path: inScript, gap: 0 }),
-      };
+      // The selection stays as the base, and the new subsup follows it.
+      tx.select(caretAt({ path, gap }));
+      tx.insert([bead(subsup, {}, { [script]: [] })]);
+      tx.select(
+        caretAt({ path: [...path, { bead: gap, slot: script }], gap: 0 }),
+      );
     },
   });
 }

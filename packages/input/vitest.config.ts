@@ -10,7 +10,9 @@ export default defineConfig({
       {
         test: {
           name: "headless",
-          include: ["src/**/*.test.ts"],
+          // The screen reader suite's own helpers are tested here too. The
+          // suite itself (`*.spec.ts`) runs only through Playwright Test.
+          include: ["src/**/*.test.ts", "screen-reader/**/*.test.ts"],
           exclude: ["src/dom/**"],
         },
       },
@@ -22,6 +24,18 @@ export default defineConfig({
             enabled: true,
             headless: true,
             provider: playwright(),
+            commands: {
+              // Emulates the contrast media queries (`forced-colors`,
+              // `prefers-contrast`), so the tests can check the input's
+              // contrast-mode styles. Null leaves a query as it was.
+              emulateContrast: (
+                { page },
+                media: {
+                  forcedColors?: "active" | "none" | null;
+                  contrast?: "more" | "no-preference" | null;
+                },
+              ) => page.emulateMedia(media),
+            },
             instances: [
               { browser: "chromium" },
               // Headless Firefox has its own clipboard that drops custom

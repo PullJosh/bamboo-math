@@ -1,28 +1,4 @@
 import { defineKeyHandler } from "../key-handler.js";
-import type { History, InputState } from "../state.js";
-
-/**
- * Brings back the contents and selection of the latest step on one stack of
- * the history, keeping the state it leaves on the other stack, so that undo
- * and redo take each other back. The state as it was, with nothing to bring
- * back.
- */
-function travel(state: InputState, from: keyof History): InputState {
-  const { undo, redo } = state.history;
-  const [source, target] = from === "undo" ? [undo, redo] : [redo, undo];
-  const step = source.at(-1);
-  if (!step) return state;
-  const taken = source.slice(0, -1);
-  const kept = [...target, { root: state.root, selection: state.selection }];
-  return {
-    root: step.root,
-    selection: step.selection,
-    history:
-      from === "undo"
-        ? { undo: taken, redo: kept }
-        : { undo: kept, redo: taken },
-  };
-}
 
 /**
  * Undo, with Mod+Z: brings back the contents and selection from before the
@@ -31,8 +7,7 @@ function travel(state: InputState, from: keyof History): InputState {
  */
 export const undo = defineKeyHandler({
   keys: "Mod+z",
-  undo: "none",
-  handle: (_press, state) => travel(state, "undo"),
+  handle: (_press, tx) => tx.undo(),
 });
 
 /**
@@ -42,8 +17,7 @@ export const undo = defineKeyHandler({
  */
 export const redo = defineKeyHandler({
   keys: ["Mod+Shift+z", "Ctrl+y"],
-  undo: "none",
-  handle: (_press, state) => travel(state, "redo"),
+  handle: (_press, tx) => tx.redo(),
 });
 
 /** Undo and redo. */

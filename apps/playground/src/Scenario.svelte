@@ -1,7 +1,11 @@
 <script lang="ts">
   import "@math-libraries/input/dom/base.css";
   import "@math-libraries/input/dom/renderers.css";
-  import { rangeOf, sameRange } from "@math-libraries/input";
+  import {
+    defaultPreferences,
+    rangeOf,
+    sameRange,
+  } from "@math-libraries/input";
   import { MathInput } from "@math-libraries/input-svelte";
   import { beadTypes } from "./bead-types.js";
   import { inputConfig } from "./config.js";
@@ -22,6 +26,7 @@
     step,
   } from "./review.svelte.js";
   import "./renderers.css";
+  import { readers, runReaders } from "./readers.js";
   import { renderers } from "./renderers.js";
   import { scenarios } from "./scenarios.js";
   import { keyName, saved } from "./store.svelte.js";
@@ -30,7 +35,12 @@
   const done = $derived(run.step >= scenario.steps.length);
   const markValue = $derived(saved.marks[scenario.id]);
   const next = $derived(scenario.steps[run.step]);
-  const config = $derived(inputConfig(scenario.options));
+  const config = inputConfig();
+  // Every preference is the scenario's, whatever the reviewer chose elsewhere.
+  const preferences = $derived({
+    ...defaultPreferences,
+    ...scenario.preferences,
+  });
 
   // The input only shows the state the scenario runner is at.
   $effect(() => {
@@ -42,10 +52,7 @@
     const actual = run.actual[i];
     if (!actual) return null;
     const expected = scenario.steps[i];
-    const range = rangeOf(actual.root, actual.selection, {
-      beadTypes,
-      options: scenario.options,
-    });
+    const range = rangeOf(actual.root, actual.selection, { beadTypes });
     const differs =
       !sameSelection(actual.selection, expected.selection) ||
       (expected.range !== undefined && !sameRange(range, expected.range)) ||
@@ -85,7 +92,7 @@
 </div>
 <div class="meta">
   <code>{scenario.expression}</code>
-  <EditingOptions options={scenario.options ?? {}} />
+  <EditingOptions options={scenario.preferences ?? {}} />
 </div>
 
 <div class="scenario-body">
@@ -93,7 +100,11 @@
     <MathInput
       bind:input={run.input}
       {config}
+      {preferences}
+      platform={scenario.platform}
       {renderers}
+      {readers}
+      {runReaders}
       element="div"
       class="review-input"
       aria-label="Scenario"

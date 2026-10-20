@@ -1,8 +1,11 @@
 import type { NavigationConfig } from "./config.js";
+import type { Preferences } from "./preferences.js";
 import {
   beadType,
   isPresent,
   navTree,
+  readingChildren,
+  readingOrder,
   sameSlotIn,
   trailTo,
   findSlot,
@@ -36,12 +39,25 @@ export interface Selection {
   head: Position;
 }
 
+/**
+ * The user preferences moving the selection follows. Each one left out is
+ * its default (see `Preferences`).
+ */
+export type MovePreferences = Partial<
+  Pick<Preferences, "arrowMovementStyle" | "upDownToEdges">
+>;
+
+/** A config together with the preferences a move follows. */
+type MoveConfig = NavigationConfig & MovePreferences;
+
 /** The keys that move the selection, named as in `KeyboardEvent.key`. */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /**
- * Moves the selection as a move key would, extending it if `shift` is set.
+ * Moves the selection as a move key would, extending it if `shift` is set,
+ * following the user's `arrowMovementStyle` and `upDownToEdges`
+ * preferences.
  * Contents are returned unchanged. Throws if the anchor or head doesn't point
  * into the contents, or if the move meets a bead whose type isn't among the
  * given bead types.
@@ -49,8 +65,13 @@ export type MoveKey =
 export function moveSelection<S extends Snapshot>(
   state: S,
   press: { key: MoveKey; shift?: boolean },
-  config: NavigationConfig,
+  navigation: NavigationConfig,
+  preferences: MovePreferences = {},
 ): S {
+  const config: MoveConfig = {
+    beadTypes: navigation.beadTypes,
+    ...preferences,
+  };
   const { root, selection } = state;
   checkPosition(root, selection.anchor);
   checkPosition(root, selection.head);
@@ -107,7 +128,7 @@ function extend(
   root: Strand,
   selection: Selection,
   key: MoveKey,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): Position {
   const { anchor, head } = selection;
   const covered = rangeOf(root, selection, config);
@@ -165,7 +186,7 @@ function nextSlotAcross(
   depth: number,
   direction: 1 | -1,
   anchor: Position,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): Position | undefined {
   const outer = at.path.slice(0, depth);
   const { bead: index, ...address } = at.path[depth];
@@ -177,8 +198,10 @@ function nextSlotAcross(
     const { group, child } = trail[i];
     if (group.kind !== "row") continue;
     const target = nextPresent(group.children, child, direction);
-    if (target)
-      return enter(outer, index, target, direction, false, anchorSlot);
+    if (target) {
+      const byReading = readingOrderStyle(config);
+      return enter(outer, index, target, direction, byReading, anchorSlot);
+    }
   }
   return undefined;
 }
@@ -203,7 +226,7 @@ function moveHead(
   root: Strand,
   head: Position,
   key: MoveKey,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): Position {
   switch (key) {
     case "ArrowLeft":
@@ -241,7 +264,7 @@ function moveHorizontally(
   root: Strand,
   from: Position,
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
   anchor?: Position,
 ): Position {
   const strand = strandAt(root, from.path);
@@ -254,10 +277,10 @@ function moveHorizontally(
     if (!isPresent(tree) || offPath) {
       return { path: from.path, gap: from.gap + direction };
     }
-    const through = throughColumns(config);
-    if (!anchor) return enter(from.path, index, tree, direction, through);
+    const byReading = readingOrderStyle(config);
+    if (!anchor) return enter(from.path, index, tree, direction, byReading);
     const { bead: _index, ...anchorSlot } = anchor.path[from.path.length];
-    return enter(from.path, index, tree, direction, through, anchorSlot);
+    return enter(from.path, index, tree, direction, byReading, anchorSlot);
   }
   if (from.path.length === 0) {
     // At an edge of the input.
@@ -267,34 +290,42 @@ function moveHorizontally(
 }
 
 /**
- * Moves out past the edge of the strand at `path`, trying each group that
- * encloses its slot, innermost first, as if moving from that group as a
- * whole. If none can take the move, it goes to the gap beside the bead. A
- * Shift move leaves the anchor's slot, so it lands at the far edge of the
+ * Moves out past the edge of the strand at `path`. In the `"reading-order"`
+ * arrow style, that's to the next present slot of the bead in reading
+ * order. Otherwise, it tries each row that encloses the slot, innermost
+ * first, as if moving from that row's child as a whole, and a column is left
+ * at once. If nothing can take the move, it goes to the gap beside the bead.
+ * A Shift move leaves the anchor's slot, so it lands at the far edge of the
  * next one (ADR 0006).
  */
 function leave(
   root: Strand,
   path: readonly PathStep[],
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
   shift = false,
 ): Position {
-  const { outer, index, address, trail } = enclosingGroups(root, path, config);
-  const through = throughColumns(config);
+  const { outer, index, address, tree, trail } = enclosingGroups(
+    root,
+    path,
+    config,
+  );
+  const toward = shift ? address : undefined;
+  const beside = { path: outer, gap: direction === 1 ? index + 1 : index };
+  if (readingOrderStyle(config)) {
+    const slots = readingOrder(tree).filter((slot) => slot.strand);
+    const at = slots.findIndex((slot) => sameAddress(slot.address, address));
+    const target = slots[at + direction];
+    if (!target) return beside;
+    return enter(outer, index, target, direction, true, toward);
+  }
   for (let i = trail.length - 1; i >= 0; i--) {
     const { group, child } = trail[i];
-    // A column is left at once unless the input author chose to move
-    // through columns. Then its children are taken from top to bottom, the
-    // way a row's are from left to right.
-    if (group.kind === "col" && !through) continue;
+    if (group.kind === "col") continue;
     const target = nextPresent(group.children, child, direction);
-    if (target) {
-      const toward = shift ? address : undefined;
-      return enter(outer, index, target, direction, through, toward);
-    }
+    if (target) return enter(outer, index, target, direction, false, toward);
   }
-  return { path: outer, gap: direction === 1 ? index + 1 : index };
+  return beside;
 }
 
 /**
@@ -303,7 +334,7 @@ function leave(
  * that's the same slot in the adjacent item. The move is offered to each
  * group enclosing the position's slot, innermost first, then to the groups of
  * each enclosing bead in turn. If none takes it, the position stays where it
- * is, unless the input author chose `upDownToEdges`: then Up goes to the
+ * is, unless the user chose `upDownToEdges`: then Up goes to the
  * start of the root strand and Down to the end.
  *
  * Within the child that takes it, the move lands at the gap whose estimated
@@ -317,7 +348,7 @@ function moveVertically(
   root: Strand,
   from: Position,
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
   anchor?: Position,
 ): Position {
   const geo = geometry(config);
@@ -356,7 +387,7 @@ function moveVertically(
       return nearest(allowed.length > 0 ? allowed : candidates, x);
     }
   }
-  if (!config.options?.upDownToEdges) return from;
+  if (!config.upDownToEdges) return from;
   return { path: [], gap: direction === 1 ? root.length : 0 };
 }
 
@@ -373,7 +404,7 @@ function keepsToAnchor(
   depth: number,
   landing: NavNode,
   direction: 1 | -1,
-  config: NavigationConfig,
+  config: MoveConfig,
 ): boolean {
   const { path } = position;
   let strand = root;
@@ -464,7 +495,7 @@ function nearest(candidates: readonly Candidate[], x: number): Position {
  * narrower children centered. A grid's columns line up, each as wide as its
  * widest cell, with cells centered in them.
  */
-function geometry(config: NavigationConfig) {
+function geometry(config: MoveConfig) {
   const treeOf = (bead: Bead) =>
     navTree(beadType(bead, config).layout, bead.slots);
 
@@ -632,7 +663,7 @@ function sum(values: readonly number[]): number {
 function enclosingGroups(
   root: Strand,
   path: readonly PathStep[],
-  config: NavigationConfig,
+  config: MoveConfig,
 ): {
   /** The path to the strand holding the bead. */
   outer: PathStep[];
@@ -653,17 +684,18 @@ function enclosingGroups(
 /**
  * Moves into a slot of the bead at `index` in the strand at `path`,
  * chosen recursively down `node`, a present part of the bead's layout. The
- * move comes from the left (direction 1) or the right (-1). Given the anchor's
- * slot `toward`, a column that holds it is entered at the child holding it,
- * keeping to the anchor's row, and a slot other than the anchor's is entered
- * at its far edge (ADR 0006).
+ * move comes from the left (direction 1) or the right (-1). With
+ * `byReading`, it lands in the first present slot in reading order, or the
+ * last from the right. Given the anchor's slot `toward`, a column that holds
+ * it is entered at the child holding it, keeping to the anchor's row, and a
+ * slot other than the anchor's is entered at its far edge (ADR 0006).
  */
 function enter(
   path: readonly PathStep[],
   index: number,
   node: NavNode,
   direction: 1 | -1,
-  throughColumns: boolean,
+  byReading: boolean,
   toward?: SlotAddress,
 ): Position {
   while (node.kind !== "slot") {
@@ -675,10 +707,21 @@ function enter(
       node = holding;
       continue;
     }
-    // A row is entered from the side the move comes from. A column is
-    // entered at its first present child, unless Left and Right move through
-    // columns: then from the right it's entered at its last, the way a row is.
-    const from = node.kind === "row" || throughColumns ? direction : 1;
+    if (byReading && !toward) {
+      const slots = readingOrder(node).filter((slot) => slot.strand);
+      node = (direction === 1 ? slots[0] : slots.at(-1))!;
+      break;
+    }
+    if (byReading) {
+      // Group by group, so a column holding the anchor is still found.
+      const children = readingChildren(node);
+      const start = direction === 1 ? -1 : children.length;
+      node = nextPresent(children, start, direction)!;
+      continue;
+    }
+    // A row is entered from the side the move comes from, and a column at
+    // its first present child.
+    const from = node.kind === "row" ? direction : 1;
     const start = from === 1 ? -1 : node.children.length;
     node = nextPresent(node.children, start, from)!;
   }
@@ -703,6 +746,7 @@ function nextPresent(
   return undefined;
 }
 
-function throughColumns(config: NavigationConfig): boolean {
-  return config.options?.leftRightThroughColumns ?? false;
+/** Whether Left and Right follow reading order (`arrowMovementStyle`). */
+function readingOrderStyle(config: MoveConfig): boolean {
+  return config.arrowMovementStyle === "reading-order";
 }

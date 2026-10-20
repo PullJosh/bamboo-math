@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
+  addSlotArrayItem,
   bead,
+  row,
   defaultBeadTypes,
   defaultKeyHandlers,
   defineInputConfig,
@@ -28,6 +30,25 @@ const config = defineInputConfig({
 const noHistory = { undo: [], redo: [] };
 
 describe("growing slot arrays", () => {
+  test("puts the caret in the first slot of the new item in reading order", () => {
+    const rightToLeft = defineBeadType({
+      name: "rightToLeft",
+      layout: colArray(
+        "lines",
+        row({ readFrom: "right" }, slot("left"), slot("right")),
+      ),
+    });
+    const state: InputState = {
+      history: noHistory,
+      root: [bead(rightToLeft, {}, { lines: [{}] })],
+      selection: caret(0, inItem(0, "lines", 0, "right")),
+    };
+    const added = addSlotArrayItem(state, state.selection.head.path, "item", {
+      beadTypes: [...defaultBeadTypes, rightToLeft],
+    });
+    expect(added?.selection).toEqual(caret(0, inItem(0, "lines", 1, "right")));
+  });
+
   test("Enter in a system adds an equation after the current one", () => {
     const state: InputState = {
       history: noHistory,
@@ -41,7 +62,8 @@ describe("growing slot arrays", () => {
       selection: caret(1, inItem(0, "equations", 0, "equation")),
     };
     expect(
-      handleKeyPress(state, { key: "Enter" }, config)?.state,
+      handleKeyPress(state, { key: "Enter" }, config, { platform: "other" })
+        ?.state,
     ).toMatchObject({
       root: [
         bead(
@@ -72,7 +94,9 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inItem(0, "cases", 0, "condition")),
     };
-    expect(handleKeyPress(state, { key: ";" }, config)?.state).toMatchObject({
+    expect(
+      handleKeyPress(state, { key: ";" }, config, { platform: "other" })?.state,
+    ).toMatchObject({
       root: [
         bead(
           piecewise,
@@ -107,7 +131,8 @@ describe("growing slot arrays", () => {
       selection: caret(1, inCell(0, "cells", 0, 1, "entry")),
     };
     expect(
-      handleKeyPress(state, { key: "Enter" }, config)?.state,
+      handleKeyPress(state, { key: "Enter" }, config, { platform: "other" })
+        ?.state,
     ).toMatchObject({
       root: [
         bead(
@@ -137,7 +162,9 @@ describe("growing slot arrays", () => {
       ],
       selection: caret(1, inCell(0, "cells", 1, 0, "entry")),
     };
-    expect(handleKeyPress(state, { key: "," }, config)?.state).toMatchObject({
+    expect(
+      handleKeyPress(state, { key: "," }, config, { platform: "other" })?.state,
+    ).toMatchObject({
       root: [
         matrixOf([
           ["a", "", "b"],
@@ -162,7 +189,8 @@ describe("growing slot arrays", () => {
       ),
     };
     expect(
-      handleKeyPress(state, { key: "Enter" }, config)?.state,
+      handleKeyPress(state, { key: "Enter" }, config, { platform: "other" })
+        ?.state,
     ).toMatchObject({
       root: [
         ...chars("y"),
@@ -273,9 +301,10 @@ function expectLeftAlone(
       (h) => !slotArrayKeyHandlers.includes(h),
     ),
   };
-  expect(handleKeyPress(state, { key }, config), key).toEqual(
-    handleKeyPress(state, { key }, without),
-  );
+  expect(
+    handleKeyPress(state, { key }, config, { platform: "other" }),
+    key,
+  ).toEqual(handleKeyPress(state, { key }, without, { platform: "other" }));
 }
 
 function matrixOf(rows: string[][]) {

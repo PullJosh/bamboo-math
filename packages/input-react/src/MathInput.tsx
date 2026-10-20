@@ -1,15 +1,28 @@
 // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
-import type { InputConfig, InputState, Strand } from "@math-libraries/input";
+import type {
+  BeadReaders,
+  InputConfig,
+  InputState,
+  Platform,
+  PreferenceName,
+  PreferenceOptions,
+  Preferences,
+  PreferenceStore,
+  RunReader,
+  Strand,
+} from "@math-libraries/input";
 import {
   createInput,
+  defaultShowHelp,
   type BeadRenderers,
   type Input,
 } from "@math-libraries/input/dom";
 import {
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type HTMLAttributes,
@@ -32,6 +45,59 @@ export interface MathInputProps extends Omit<
   onChange?: (state: InputState) => void;
   config: InputConfig;
   renderers: BeadRenderers;
+  /**
+   * The bead readers, keyed by bead type name, which say how beads are read
+   * aloud (ADR 0016). Every bead type in the config needs one: spread in
+   * `defaultReaders` for the built-ins.
+   */
+  readers: BeadReaders;
+  /**
+   * Run readers, in priority order: `defaultRunReaders` for the built-ins,
+   * or `[]` for none.
+   */
+  runReaders: readonly RunReader[];
+  /**
+   * User preferences to control, like `value`: the input uses the value
+   * given for each one listed, and a change the user makes goes only to
+   * `onPreferenceChange`. Preferences left out use their preference store
+   * (ADR 0018).
+   */
+  preferences?: Partial<Preferences>;
+  /**
+   * Called for each user preference the user changes in the input, whether
+   * or not it's controlled.
+   */
+  onPreferenceChange?: <K extends PreferenceName>(
+    name: K,
+    value: Preferences[K],
+  ) => void;
+  /**
+   * Each user preference's starting value, allowed values and preference
+   * store. A controlled preference's store is ignored.
+   */
+  preferenceOptions?: PreferenceOptions;
+  /**
+   * The platform key presses come from, which decides what `Mod` means. By
+   * default, detected.
+   */
+  platform?: Platform;
+  /**
+   * Takes the text of each announcement in place of the input's own live
+   * region, which then isn't created (ADR 0021). Only the latest message of
+   * a burst reaches it.
+   */
+  announce?: (message: string) => void;
+  /**
+   * Opens the help screen, when the user presses a help key or code calls
+   * `input.act((tx) => tx.showHelp())` (ADR 0022). By default,
+   * `defaultShowHelp`; make another with `defineShowHelp`.
+   */
+  showHelp?: (input: Input) => void;
+  /**
+   * The wording of the hint naming the help key, given the key as spoken,
+   * such as "Option Shift H". By default, "… for math commands".
+   */
+  helpHint?: (keys: string) => string | undefined;
   /** Gives the core input. */
   ref?: Ref<Input | null>;
   /** The element the input is mounted in. */
@@ -44,6 +110,15 @@ export function MathInput({
   onChange,
   config,
   renderers,
+  readers,
+  runReaders,
+  preferences,
+  onPreferenceChange,
+  preferenceOptions,
+  platform,
+  announce,
+  showHelp,
+  helpHint,
   ref,
   element: Element = "span",
   "aria-label": label,
@@ -56,11 +131,50 @@ export function MathInput({
   // another element.
   const kept = useRef<InputState | null>(null);
   const latestOnChange = useRef(onChange);
+  const latestPreferences = useRef(preferences);
+  const latestOnPreferenceChange = useRef(onPreferenceChange);
+  const latestAnnounce = useRef(announce);
+  // Whether there's a live region is decided when the input is mounted, so
+  // it's mounted again when `announce` comes or goes.
+  const announcing = announce !== undefined;
+  // One store for each controlled preference, reading the latest prop. The
+  // input's changes only go to `onPreferenceChange`.
+  const controlled = useRef(new Map<PreferenceName, ControlledStore>());
+  const storeFor = (name: PreferenceName) => {
+    let store = controlled.current.get(name);
+    if (!store) {
+      store = controlledStore(
+        () => latestPreferences.current?.[name],
+        // A change from outside the input, such as its help screen, goes to
+        // the parent too.
+        (value) => latestOnPreferenceChange.current?.(name, value as never),
+      );
+      controlled.current.set(name, store);
+    }
+    return store;
+  };
+  const listed = Object.keys(preferences ?? {})
+    .sort()
+    .join(",");
+  const options = useMemo(() => {
+    const merged: Record<string, object> = { ...preferenceOptions };
+    for (const name of listed.split(",").filter(Boolean)) {
+      const key = name as PreferenceName;
+      merged[key] = { ...preferenceOptions?.[key], store: storeFor(key) };
+    }
+    return merged as PreferenceOptions;
+  }, [preferenceOptions, listed]);
   // Counts the edits the user makes, so that each one renders again.
   const [edits, setEdits] = useState(0);
 
   useLayoutEffect(() => {
     latestOnChange.current = onChange;
+    latestOnPreferenceChange.current = onPreferenceChange;
+    latestAnnounce.current = announce;
+    latestPreferences.current = preferences;
+    for (const [name, store] of controlled.current) {
+      store.changed(preferences?.[name]);
+    }
   });
 
   // Mounts the input, and mounts it again with the same state if the element
@@ -70,10 +184,24 @@ export function MathInput({
     const mounted = createInput(mountedIn.current!, {
       config,
       renderers,
+      readers,
+      runReaders,
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
       label,
+      ...(platform && { platform }),
+      preferenceOptions: options,
+      // A controlled preference's store reports the change itself.
+      onPreferenceChange: (name, value) => {
+        if (Object.hasOwn(latestPreferences.current ?? {}, name)) return;
+        latestOnPreferenceChange.current?.(name, value);
+      },
+      ...(showHelp && { showHelp }),
+      ...(helpHint && { helpHint }),
+      ...(announcing && {
+        announce: (message: string) => latestAnnounce.current?.(message),
+      }),
       onChange: (state) => {
         latestOnChange.current?.(state);
         setEdits((count) => count + 1);
@@ -85,9 +213,9 @@ export function MathInput({
       core.current = null;
       mounted.destroy();
     };
-  }, [Element]);
+  }, [Element, announcing]);
 
-  useImperativeHandle(ref, () => core.current!, [Element]);
+  useImperativeHandle(ref, () => core.current!, [Element, announcing]);
 
   // After every edit, and whenever `value` changes, the input shows `value`, as
   // React's own controlled inputs do. The core ignores the root strand it last
@@ -108,8 +236,67 @@ export function MathInput({
   }, [renderers]);
 
   useLayoutEffect(() => {
+    if (core.current!.readers !== readers) core.current!.readers = readers;
+  }, [readers]);
+
+  useLayoutEffect(() => {
+    if (core.current!.runReaders !== runReaders) {
+      core.current!.runReaders = runReaders;
+    }
+  }, [runReaders]);
+
+  useLayoutEffect(() => {
     core.current!.label = label;
   }, [label]);
 
+  useLayoutEffect(() => {
+    if (core.current!.preferenceOptions !== options) {
+      core.current!.preferenceOptions = options;
+    }
+  }, [options]);
+
+  useLayoutEffect(() => {
+    core.current!.showHelp = showHelp ?? defaultShowHelp;
+  }, [showHelp]);
+
+  useLayoutEffect(() => {
+    if (helpHint && core.current!.helpHint !== helpHint) {
+      core.current!.helpHint = helpHint;
+    }
+  }, [helpHint]);
+
+  useLayoutEffect(() => {
+    if (platform && core.current!.platform !== platform) {
+      core.current!.platform = platform;
+    }
+  }, [platform]);
+
   return <Element ref={mountedIn} {...attributes} />;
+}
+
+/** A store for a controlled preference, told when the prop changes. */
+interface ControlledStore extends PreferenceStore<unknown> {
+  changed(value: unknown): void;
+}
+
+function controlledStore(
+  read: () => unknown,
+  report: (value: unknown) => void,
+): ControlledStore {
+  const listeners = new Set<() => void>();
+  let last: unknown = read();
+  return {
+    get: read,
+    // The parent decides: the change reaches it through onPreferenceChange.
+    set: report,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    changed(value) {
+      if (value === last) return;
+      last = value;
+      for (const listener of [...listeners]) listener();
+    },
+  };
 }

@@ -90,30 +90,77 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "abc",
       root: chars("abc"),
       start: caret(2),
-      steps: [press("Backspace", { root: chars("ac"), selection: caret(1) })],
+      steps: [
+        press("Backspace", {
+          root: chars("ac"),
+          selection: caret(1),
+          announcement: { verbose: "b deleted", brief: "b" },
+        }),
+      ],
     },
     {
       name: "Delete deletes the char after the caret",
       expression: "abc",
       root: chars("abc"),
       start: caret(1),
-      steps: [press("Delete", { root: chars("ac"), selection: caret(1) })],
+      steps: [
+        press("Delete", {
+          root: chars("ac"),
+          selection: caret(1),
+          announcement: { verbose: "b deleted", brief: "b" },
+        }),
+      ],
+    },
+    {
+      name: "Backspace at the start of the input says start",
+      expression: "ab",
+      root: chars("ab"),
+      start: caret(0),
+      steps: [
+        press("Backspace", { selection: caret(0), announcement: "start" }),
+      ],
+    },
+    {
+      name: "Delete at the end of the input says end",
+      expression: "ab",
+      root: chars("ab"),
+      start: caret(2),
+      steps: [press("Delete", { selection: caret(2), announcement: "end" })],
     },
     {
       name: "In delete mode, Backspace deletes the char before the caret",
       expression: "abc",
       root: chars("abc"),
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(2),
-      steps: [press("Backspace", { root: chars("ac"), selection: caret(1) })],
+      steps: [
+        press("Backspace", {
+          root: chars("ac"),
+          selection: caret(1),
+          announcement: { verbose: "b deleted", brief: "b" },
+        }),
+      ],
     },
   ]),
   ...editingGroup("With a selection", [
     {
+      name: "Backspace on a selection says what it deleted, read as math",
+      expression: "x+1",
+      root: chars("x+1"),
+      start: select(at(0), at(3)),
+      steps: [
+        press("Backspace", {
+          root: [],
+          selection: caret(0),
+          announcement: { verbose: "x plus 1 deleted", brief: "x plus 1" },
+        }),
+      ],
+    },
+    {
       name: "In delete mode, Delete deletes the beads a strand range covers",
       expression: "abcd",
       root: chars("abcd"),
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: select(at(1), at(3)),
       steps: [press("Delete", { root: chars("ad"), selection: caret(1) })],
     },
@@ -122,25 +169,42 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "abcd",
       root: chars("abcd"),
       start: select(at(3), at(1)),
-      steps: [press("Backspace", { root: chars("ad"), selection: caret(1) })],
+      steps: [
+        press("Backspace", {
+          root: chars("ad"),
+          selection: caret(1),
+          announcement: { verbose: "b c deleted", brief: "b c" },
+        }),
+      ],
     },
     {
       name: "Delete deletes a bead the head is inside",
       expression: "a (b)/(c) d",
       root: [...chars("a"), frac("b", "c"), ...chars("d")],
       start: select(at(0), at(1, num(1))),
-      steps: [press("Delete", { root: chars("d"), selection: caret(0) })],
+      steps: [
+        press("Delete", {
+          root: chars("d"),
+          selection: caret(0),
+          announcement: {
+            verbose: "a StartFraction b Over c EndFraction deleted",
+            brief: "a StartFrac b Over c EndFrac",
+            superbrief: "a Frac b Over c EndFrac",
+          },
+        }),
+      ],
     },
     {
       name: "In delete mode, Backspace empties the slots a slot range covers",
       expression: "[ a b ; c d ]",
       root: [mat(["a", "b"], ["c", "d"])],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: select(at(1, cell(0, 0, 0)), at(1, cell(0, 0, 1))),
       steps: [
         press("Backspace", {
           root: [mat(["", ""], ["c", "d"])],
           selection: caret(0, cell(0, 0, 0)),
+          announcement: { verbose: "a, b deleted", brief: "a, b" },
         }),
       ],
     },
@@ -151,28 +215,56 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "a (b)/(cd)",
       root: [...chars("a"), frac("b", "cd")],
       start: caret(2),
-      steps: [press("Backspace", { selection: caret(2, den(1)) })],
+      steps: [
+        press("Backspace", {
+          selection: caret(2, den(1)),
+          announcement: {
+            verbose: "fraction, denominator",
+            brief: "denominator",
+            superbrief: "den",
+          },
+        }),
+      ],
     },
     {
       name: "Delete before a fraction enters the start of its numerator",
       expression: "(bc)/(d) e",
       root: [frac("bc", "d"), ...chars("e")],
       start: caret(0),
-      steps: [press("Delete", { selection: caret(0, num(0)) })],
+      steps: [
+        press("Delete", {
+          selection: caret(0, num(0)),
+          announcement: {
+            verbose: "fraction, numerator",
+            brief: "numerator",
+            superbrief: "num",
+          },
+        }),
+      ],
     },
     {
-      name: "In delete mode, Backspace after a fraction deletes it",
+      name: "In delete mode, Backspace after a fraction deletes it, reading it whole",
       expression: "a (b)/(c)",
       root: [...chars("a"), frac("b", "c")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(2),
-      steps: [press("Backspace", { root: chars("a"), selection: caret(1) })],
+      steps: [
+        press("Backspace", {
+          root: chars("a"),
+          selection: caret(1),
+          announcement: {
+            verbose: "StartFraction b Over c EndFraction deleted",
+            brief: "StartFrac b Over c EndFrac",
+            superbrief: "Frac b Over c EndFrac",
+          },
+        }),
+      ],
     },
     {
       name: "In delete mode, Delete before a fraction deletes it",
       expression: "(b)/(c) e",
       root: [frac("b", "c"), ...chars("e")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0),
       steps: [press("Delete", { root: chars("e"), selection: caret(0) })],
     },
@@ -181,7 +273,13 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "a ()/()",
       root: [...chars("a"), frac("", "")],
       start: caret(2),
-      steps: [press("Backspace", { root: chars("a"), selection: caret(1) })],
+      steps: [
+        press("Backspace", {
+          root: chars("a"),
+          selection: caret(1),
+          announcement: { verbose: "fraction deleted", brief: "fraction" },
+        }),
+      ],
     },
     {
       name: "Delete before a fraction whose slots are all empty deletes it",
@@ -197,7 +295,12 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "a (bc)/(d) e",
       root: [...chars("a"), frac("bc", "d"), ...chars("e")],
       start: caret(0, den(1)),
-      steps: [press("Backspace", { selection: caret(2, num(1)) })],
+      steps: [
+        press("Backspace", {
+          selection: caret(2, num(1)),
+          announcement: { verbose: "numerator", superbrief: "num" },
+        }),
+      ],
     },
     {
       name: "Delete at the end of a numerator moves to the start of the denominator",
@@ -211,7 +314,12 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "a (b)/(c) e",
       root: [...chars("a"), frac("b", "c"), ...chars("e")],
       start: caret(0, num(1)),
-      steps: [press("Backspace", { selection: caret(1) })],
+      steps: [
+        press("Backspace", {
+          selection: caret(1),
+          announcement: { verbose: "out of fraction", superbrief: "out" },
+        }),
+      ],
     },
     {
       name: "Delete at the end of a non-empty denominator moves out after the fraction",
@@ -233,34 +341,57 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       root: [frac("a", "b")],
       start: caret(1),
       steps: [
-        press("Backspace", { selection: caret(1, den(0)) }),
+        press("Backspace", {
+          selection: caret(1, den(0)),
+          announcement: {
+            verbose: "fraction, denominator",
+            brief: "denominator",
+            superbrief: "den",
+          },
+        }),
         press("Backspace", {
           root: [frac("a", "")],
           selection: caret(0, den(0)),
+          announcement: { verbose: "b deleted", brief: "b" },
         }),
-        press("Backspace", { selection: caret(1, num(0)) }),
+        press("Backspace", {
+          selection: caret(1, num(0)),
+          announcement: { verbose: "numerator", superbrief: "num" },
+        }),
         press("Backspace", {
           root: [frac("", "")],
           selection: caret(0, num(0)),
+          announcement: { verbose: "a deleted", brief: "a" },
         }),
-        press("Backspace", { root: [], selection: caret(0) }),
+        press("Backspace", {
+          root: [],
+          selection: caret(0),
+          announcement: { verbose: "fraction deleted", brief: "fraction" },
+        }),
       ],
     },
     {
       name: "In delete mode, Backspace at the start of a denominator unwraps the fraction",
       expression: "a (bc)/(d) e",
       root: [...chars("a"), frac("bc", "d"), ...chars("e")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, den(1)),
       steps: [
-        press("Backspace", { root: chars("abcde"), selection: caret(3) }),
+        press("Backspace", {
+          root: chars("abcde"),
+          selection: caret(3),
+          announcement: {
+            verbose: "fraction removed, contents kept",
+            brief: "removed fraction",
+          },
+        }),
       ],
     },
     {
       name: "In delete mode, Backspace at the start of a numerator unwraps the fraction",
       expression: "a (bc)/(d) e",
       root: [...chars("a"), frac("bc", "d"), ...chars("e")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, num(1)),
       steps: [
         press("Backspace", { root: chars("abcde"), selection: caret(1) }),
@@ -270,7 +401,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Delete at the end of a numerator unwraps the fraction",
       expression: "a (bc)/(d) e",
       root: [...chars("a"), frac("bc", "d"), ...chars("e")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(2, num(1)),
       steps: [press("Delete", { root: chars("abcde"), selection: caret(3) })],
     },
@@ -278,7 +409,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Delete at the end of a denominator unwraps the fraction",
       expression: "a (b)/(cd) e",
       root: [...chars("a"), frac("b", "cd"), ...chars("e")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(2, den(1)),
       steps: [press("Delete", { root: chars("abcde"), selection: caret(4) })],
     },
@@ -287,27 +418,38 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "a ()/() e",
       root: [...chars("a"), frac("", ""), ...chars("e")],
       start: caret(0, den(1)),
-      steps: [press("Delete", { root: chars("ae"), selection: caret(1) })],
+      steps: [
+        press("Delete", {
+          root: chars("ae"),
+          selection: caret(1),
+          announcement: { verbose: "fraction deleted", brief: "fraction" },
+        }),
+      ],
     },
     {
       name: "In delete mode, Backspace in a fraction whose slots are all empty deletes it",
       expression: "a ()/() e",
       root: [...chars("a"), frac("", ""), ...chars("e")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, den(1)),
       steps: [press("Backspace", { root: chars("ae"), selection: caret(1) })],
     },
   ]),
   ...editingGroup("Optional slots", [
     {
-      name: "Backspace in an empty superscript removes it and keeps the subscript",
+      name: "Backspace in an empty superscript removes it and moves to the end of the subscript, which is read before it",
       expression: "x^()_(1)",
       root: [...chars("x"), scripts("", "1")],
       start: caret(0, sup(1)),
       steps: [
         press("Backspace", {
           root: [...chars("x"), scripts(null, "1")],
-          selection: caret(1),
+          selection: caret(1, sub(1)),
+          announcement: {
+            verbose: "superscript deleted",
+            brief: "superscript",
+            superbrief: "sup",
+          },
         }),
       ],
     },
@@ -326,38 +468,38 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       steps: [press("Backspace", { root: chars("x"), selection: caret(1) })],
     },
     {
-      name: "Backspace in an empty subscript removes it and moves to the end of the superscript",
+      name: "Backspace in an empty subscript, which is read first, removes it and moves out before the subsup",
       expression: "x^(2)_()",
       root: [...chars("x"), scripts("2", "")],
       start: caret(0, sub(1)),
       steps: [
         press("Backspace", {
           root: [...chars("x"), scripts("2", null)],
-          selection: caret(1, sup(1)),
+          selection: caret(1),
         }),
       ],
     },
     {
-      name: "Delete in an empty superscript removes it and moves to the start of the subscript",
-      expression: "x^()_(1)",
-      root: [...chars("x"), scripts("", "1")],
+      name: "Delete in an empty superscript, which is read last, removes it and moves out after the subsup",
+      expression: "x^()_(1) y",
+      root: [...chars("x"), scripts("", "1"), ...chars("y")],
       start: caret(0, sup(1)),
       steps: [
         press("Delete", {
-          root: [...chars("x"), scripts(null, "1")],
-          selection: caret(0, sub(1)),
+          root: [...chars("x"), scripts(null, "1"), ...chars("y")],
+          selection: caret(2),
         }),
       ],
     },
     {
-      name: "Delete in an empty subscript removes it and moves out after the subsup",
-      expression: "x^(2)_() y",
-      root: [...chars("x"), scripts("2", ""), ...chars("y")],
+      name: "Delete in an empty subscript removes it and moves to the start of the superscript, which is read after it",
+      expression: "x^(2)_()",
+      root: [...chars("x"), scripts("2", "")],
       start: caret(0, sub(1)),
       steps: [
         press("Delete", {
-          root: [...chars("x"), scripts("2", null), ...chars("y")],
-          selection: caret(2),
+          root: [...chars("x"), scripts("2", null)],
+          selection: caret(0, sup(1)),
         }),
       ],
     },
@@ -365,12 +507,12 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Backspace in an empty superscript removes it rather than unwrapping",
       expression: "x^()_(1)",
       root: [...chars("x"), scripts("", "1")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, sup(1)),
       steps: [
         press("Backspace", {
           root: [...chars("x"), scripts(null, "1")],
-          selection: caret(1),
+          selection: caret(1, sub(1)),
         }),
       ],
     },
@@ -383,6 +525,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
         press("Backspace", {
           root: [...chars("a"), root(null, "b")],
           selection: caret(1),
+          announcement: { verbose: "index deleted", brief: "index" },
         }),
       ],
     },
@@ -390,7 +533,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Delete in an empty radical index removes it and moves into the radicand",
       expression: "root(())(b)",
       root: [root("", "b")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, inSlot(0, "index")),
       steps: [
         press("Delete", {
@@ -400,14 +543,14 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Backspace in an empty upper limit of a sum removes just that limit",
+      name: "Backspace in an empty upper limit of a sum removes just that limit and moves to the end of the lower limit",
       expression: "sum_(i)^() a",
       root: [bead(sum, {}, { upper: [], lower: chars("i") }), ...chars("a")],
       start: caret(0, inSlot(0, "upper")),
       steps: [
         press("Backspace", {
           root: [bead(sum, {}, { lower: chars("i") }), ...chars("a")],
-          selection: caret(0),
+          selection: caret(1, inSlot(0, "lower")),
         }),
       ],
     },
@@ -436,16 +579,23 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
         press("Backspace", {
           root: [mat(["a"], [""])],
           selection: caret(0, cell(0, 1, 0)),
+          announcement: { verbose: "row deleted", brief: "row" },
         }),
         press("Backspace", {
           root: [mat(["a"])],
           selection: caret(1, cell(0, 0, 0)),
+          announcement: { verbose: "row deleted", brief: "row" },
         }),
         press("Backspace", {
           root: [mat([""])],
           selection: caret(0, cell(0, 0, 0)),
+          announcement: { verbose: "a deleted", brief: "a" },
         }),
-        press("Backspace", { root: [], selection: caret(0) }),
+        press("Backspace", {
+          root: [],
+          selection: caret(0),
+          announcement: { verbose: "matrix deleted", brief: "matrix" },
+        }),
       ],
     },
     {
@@ -481,6 +631,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
         press("Backspace", {
           root: [mat(["a"], ["c"])],
           selection: caret(1, cell(0, 0, 0)),
+          announcement: { verbose: "column deleted", brief: "column" },
         }),
       ],
     },
@@ -495,7 +646,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Backspace in an empty matrix row removes it rather than unwrapping",
       expression: "[ a ; ]",
       root: [mat(["a"], [""])],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, cell(0, 1, 0)),
       steps: [
         press("Backspace", {
@@ -513,6 +664,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
         press("Backspace", {
           root: [cases(["x", "a"])],
           selection: caret(1, inItem(0, "cases", 0, "condition")),
+          announcement: { verbose: "case deleted", brief: "case" },
         }),
       ],
     },
@@ -521,7 +673,13 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       expression: "{ a ; }",
       root: [equations("a", "")],
       start: caret(0, inItem(0, "equations", 1, "equation")),
-      steps: [press("Delete", { root: [equations("a")], selection: caret(1) })],
+      steps: [
+        press("Delete", {
+          root: [equations("a")],
+          selection: caret(1),
+          announcement: { verbose: "row deleted", brief: "row" },
+        }),
+      ],
     },
     {
       name: "Backspace in a system's only equation, when it's empty, deletes the system",
@@ -534,7 +692,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Delete in an empty equation of a system removes it",
       expression: "{ ; b }",
       root: [equations("", "b")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, inItem(0, "equations", 0, "equation")),
       steps: [
         press("Delete", {
@@ -574,6 +732,11 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
             ),
           ],
           selection: caret(1, inItem(0, "cases", 1, "value")),
+          announcement: {
+            verbose: "condition deleted",
+            brief: "condition",
+            superbrief: "cond",
+          },
         }),
       ],
     },
@@ -583,7 +746,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       name: "In delete mode, Backspace at the start of a matrix cell spills every cell in reading order",
       expression: "x [ a b ; c d ]",
       root: [...chars("x"), mat(["a", "b"], ["c", "d"])],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, cell(1, 1, 0)),
       steps: [
         press("Backspace", { root: chars("xabcd"), selection: caret(3) }),
@@ -600,7 +763,7 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
         ),
         ...chars("d"),
       ],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, den(0)),
       steps: [
         press("Backspace", {
@@ -610,12 +773,12 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "In delete mode, Backspace at the start of a superscript unwraps the subsup",
+      name: "In delete mode, Backspace at the start of a superscript unwraps the subsup, keeping the subscript first as it's read",
       expression: "x^(2)_(1)",
       root: [...chars("x"), scripts("2", "1")],
-      options: { backspaceAndDelete: "delete" },
+      preferences: { backspaceAndDelete: "delete" },
       start: caret(0, sup(1)),
-      steps: [press("Backspace", { root: chars("x21"), selection: caret(1) })],
+      steps: [press("Backspace", { root: chars("x12"), selection: caret(2) })],
     },
   ]),
 ]);

@@ -1,28 +1,18 @@
 import { bead } from "../bead-type.js";
 import { char } from "../bead-types.js";
-import {
-  defineKeyHandler,
-  type EditResult,
-  type KeyHandlerContext,
-} from "../key-handler.js";
-import { samePosition } from "../position.js";
-import type { InputState } from "../state.js";
+import { defineKeyHandler } from "../key-handler.js";
+import type { Transaction } from "../transaction.js";
 
 /**
  * Types the char `value` at the selection. Typing merges into a run of typing
  * for undo, except over a selection, which is an undo step of its own, so
- * that one undo brings back what it replaced.
+ * that one undo brings back what it replaced. It can complete a shorthand.
  */
-function typeChar(
-  state: InputState,
-  value: string,
-  { config, edit }: KeyHandlerContext,
-): EditResult {
-  const { anchor, head } = state.selection;
-  return {
-    state: edit.insert(state, [bead(char, { value })], config),
-    undo: samePosition(anchor, head) ? "merge-typing" : "own-step",
-  };
+function typeChar(tx: Transaction, value: string): void {
+  tx.insert([bead(char, { value })], {
+    mergeTyping: true,
+    applyShorthands: true,
+  });
 }
 
 /**
@@ -32,8 +22,7 @@ function typeChar(
 export function typeKey(key: string, value: string) {
   return defineKeyHandler({
     keys: key,
-    undo: "merge-typing",
-    handle: (_press, state, ctx) => typeChar(state, value, ctx),
+    handle: (_press, tx) => typeChar(tx, value),
   });
 }
 
@@ -50,14 +39,13 @@ function isGrapheme(text: string): boolean {
  * is a single character other than Space and it isn't a shortcut.
  */
 export const typeCharacter = defineKeyHandler({
-  undo: "merge-typing",
-  handle(press, state, ctx) {
+  handle(press, tx) {
     const { key } = press;
-    if (key === " " || !isGrapheme(key)) return undefined;
-    if (press.meta) return undefined;
+    if (key === " " || !isGrapheme(key)) return;
+    if (press.meta) return;
     // Ctrl with Alt is AltGr on Windows, which types characters.
-    if (press.ctrl && !press.alt) return undefined;
-    return typeChar(state, key, ctx);
+    if (press.ctrl && !press.alt) return;
+    typeChar(tx, key);
   },
 });
 

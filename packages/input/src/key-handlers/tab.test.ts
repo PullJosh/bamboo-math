@@ -4,10 +4,13 @@ import {
   createState,
   defaultBeadTypes,
   defaultKeyHandlers,
+  defineBeadType,
   defineInputConfig,
   fraction,
+  grid,
   handleKeyPress,
   matrix,
+  slot,
   subsup,
   type InputState,
   type Selection,
@@ -36,6 +39,7 @@ function press(selection: Selection, shift = false): InputState | undefined {
     { ...createState(root), selection },
     { key: "Tab", shift },
     config,
+    { platform: "other" },
   )?.state;
 }
 
@@ -81,9 +85,60 @@ describe("Tab", () => {
         { ...createState(grid), selection },
         { key: "Tab" },
         config,
+        { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(0, 1)));
     expect(tab(caret(0, cell(0, 1)))).toEqual(caret(0, cell(1, 0)));
+  });
+
+  test("follows reading order: a subscript before its superscript", () => {
+    const scripts = [bead(subsup, {}, { sup: chars("2"), sub: chars("1") })];
+    const tab = (selection: Selection, shift = false) =>
+      handleKeyPress(
+        { ...createState(scripts), selection },
+        { key: "Tab", shift },
+        config,
+        { platform: "other" },
+      )?.state.selection;
+    expect(tab(caret(0))).toEqual(caret(0, inSlot(0, "sub")));
+    expect(tab(caret(0, inSlot(0, "sub")))).toEqual(caret(0, inSlot(0, "sup")));
+    expect(tab(caret(1, inSlot(0, "sup")), true)).toEqual(
+      caret(0, inSlot(0, "sub")),
+    );
+  });
+
+  test("follows a grid read by columns", () => {
+    const table = defineBeadType({
+      name: "table",
+      layout: grid("cells", slot("entry"), { readBy: "columns" }),
+    });
+    const entry = { entry: [] };
+    const contents = [
+      bead(
+        table,
+        {},
+        {
+          cells: [
+            [entry, entry],
+            [entry, entry],
+          ],
+        },
+      ),
+    ];
+    const cell = (row: number, col: number) =>
+      inCell(0, "cells", row, col, "entry");
+    const tab = (selection: Selection) =>
+      handleKeyPress(
+        { ...createState(contents), selection },
+        { key: "Tab" },
+        defineInputConfig({
+          ...config,
+          beadTypes: [...defaultBeadTypes, table],
+        }),
+        { platform: "other" },
+      )?.state.selection;
+    expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(1, 0)));
+    expect(tab(caret(0, cell(1, 0)))).toEqual(caret(0, cell(0, 1)));
   });
 
   test("enters a slot nested in the caret's slot", () => {
@@ -94,6 +149,7 @@ describe("Tab", () => {
         { ...createState(nested), selection },
         { key: "Tab", shift },
         config,
+        { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0, outer))).toEqual(
       caret(0, outer, inSlot(0, "numerator")),
