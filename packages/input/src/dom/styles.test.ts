@@ -11,7 +11,7 @@ import {
   matrix,
   type Strand,
 } from "../index.js";
-import { createInput, defaultRenderers } from "./index.js";
+import { createInput, defaultRenderers, type Input } from "./index.js";
 import { commands } from "vitest/browser";
 
 // The command vitest.config.ts adds for the contrast media queries.
@@ -195,7 +195,19 @@ describe("custom properties", () => {
     input.focus();
     expect(caretLine(element).borderLeftWidth).toBe("3px");
   });
+
+  test("--math-input-help-backdrop sets the help screen's backdrop", () => {
+    const { element, input } = themed("--math-input-help-backdrop", red);
+    expect(helpBackdrop(element, input)).toBe(red);
+  });
 });
+
+/** Opens the default help screen, and gives its backdrop's color. */
+function helpBackdrop(element: HTMLElement, input: Input): string {
+  input.act((tx) => tx.showHelp());
+  const dialog = element.querySelector("dialog")!;
+  return getComputedStyle(dialog, "::backdrop").backgroundColor;
+}
 
 describe("contrast modes", () => {
   /**
@@ -301,6 +313,22 @@ describe("contrast modes", () => {
     expect(bar()).toBe(systemColor("HighlightText"));
     input.blur();
     expect(bar()).toBe(systemColor("Canvas"));
+  });
+
+  test("the help screen's backdrop is darker with prefers-contrast: more, and Canvas in forced colors", async () => {
+    const plain = mount();
+    expect(helpBackdrop(plain.element, plain.input)).toBe("rgba(0, 0, 0, 0.4)");
+    await emulateContrast({ contrast: "more" });
+    const more = mount();
+    expect(helpBackdrop(more.element, more.input)).toBe("rgba(0, 0, 0, 0.7)");
+    await emulateContrast({
+      contrast: "no-preference",
+      forcedColors: "active",
+    });
+    const forced = mount();
+    expect(helpBackdrop(forced.element, forced.input)).toBe(
+      systemColor("Canvas"),
+    );
   });
 
   test("with prefers-contrast: more, marks in the range keep the text color", async () => {
