@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   act,
-  ariaKeyShortcuts,
   createState,
   cycleVerbosity,
   defaultBeadTypes,
@@ -9,14 +8,12 @@ import {
   defaultReaders,
   defaultRunReaders,
   defineInputConfig,
-  defineKeyHandler,
   handleKeyPress,
   readAll,
   readAllCommand,
   readCurrentSlot,
   readSelection,
   reviewKeyHandlers,
-  reviewSection,
   showHelpKeyHandler,
   whereAmI,
   type InputConfig,
@@ -168,34 +165,6 @@ describe("cycling verbosity", () => {
       only,
     );
     expect(result).toBeUndefined();
-  });
-});
-
-describe("ariaKeyShortcuts", () => {
-  test("lists the review commands' keys, in config order", () => {
-    expect(ariaKeyShortcuts(defaultKeyHandlers, "other")).toBe(
-      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E Alt+Shift+H Control+/",
-    );
-  });
-
-  test("resolves each key handler's keys for the platform", () => {
-    const review = { name: "speak", section: reviewSection };
-    const handle = () => {};
-    const keyHandlers = [
-      defineKeyHandler({ keys: "Mod+Shift+k", help: review, handle }),
-      defineKeyHandler({
-        keys: { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" },
-        help: review,
-        handle,
-      }),
-      defineKeyHandler({ keys: "Alt+Shift+KeyQ", handle }),
-    ];
-    expect(ariaKeyShortcuts(keyHandlers, "mac")).toBe(
-      "Shift+Meta+K Alt+ArrowRight",
-    );
-    expect(ariaKeyShortcuts(keyHandlers, "other")).toBe(
-      "Control+Shift+K Control+ArrowRight",
-    );
   });
 });
 

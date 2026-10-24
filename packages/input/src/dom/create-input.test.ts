@@ -17,8 +17,6 @@ import {
   defineReader,
   fraction,
   fractionReader,
-  readAllCommand,
-  reviewKeyHandlers,
   type RunReader,
   matrix,
   optional,
@@ -205,25 +203,14 @@ describe("focus", () => {
     }
   });
 
-  test("aria-keyshortcuts lists the review commands' keys in the config", () => {
-    const { element, input } = mount({ platform: "mac" });
+  test("the textarea lists no keys in aria-keyshortcuts (#139)", () => {
+    // Screen readers read every listed key on focus. The help hint names the
+    // help key, and the help screen lists the rest.
+    const { element } = mount({ platform: "mac" });
     const textarea = element.querySelector("textarea")!;
-    expect(textarea.getAttribute("aria-keyshortcuts")).toBe(
-      "Alt+Shift+R Alt+Shift+W Alt+Shift+C Alt+Shift+E Alt+Shift+H Control+/",
+    expect(textarea.getAttribute("aria-description")).toBe(
+      "Option Shift H for math commands",
     );
-    input.config = defineInputConfig({
-      ...config,
-      keyHandlers: defaultKeyHandlers.filter((h) => h !== readAllCommand),
-    });
-    expect(textarea.getAttribute("aria-keyshortcuts")).toBe(
-      "Alt+Shift+W Alt+Shift+C Alt+Shift+E Alt+Shift+H Control+/",
-    );
-    input.config = defineInputConfig({
-      ...config,
-      keyHandlers: defaultKeyHandlers.filter(
-        (h) => !reviewKeyHandlers.includes(h),
-      ),
-    });
     expect(textarea.hasAttribute("aria-keyshortcuts")).toBe(false);
   });
 

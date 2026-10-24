@@ -29,9 +29,7 @@ export interface KeyHandler {
   handle(press: KeyPress, tx: Transaction): void;
   /**
    * How the key handler describes itself for the help screen (ADR 0022):
-   * the name it's listed under, and its section. The review commands are in
-   * the section `"Review"`, whose keys the input lists in
-   * `aria-keyshortcuts`.
+   * the name it's listed under, and its section.
    */
   help?: KeyHandlerHelp;
 }

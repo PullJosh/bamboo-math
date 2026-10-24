@@ -28,7 +28,7 @@ import {
   type BeadReaders,
   type RunReader,
 } from "../reading.js";
-import { ariaKeyShortcuts, keysSpoken, shortcutKeys } from "../shortcuts.js";
+import { keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -87,7 +87,11 @@ export interface CreateInputOptions {
    * code.
    */
   onChange?: (state: InputState) => void;
-  /** The input's accessible label. */
+  /**
+   * The input's accessible label. Name what the input is for, such as
+   * "Answer to problem 1": screen readers already follow it with "math
+   * input", so a label like "Math" is heard as "Math, math input" (#139).
+   */
   label?: string;
   /**
    * The platform key presses come from, which decides what `Mod` means in
@@ -159,7 +163,7 @@ export interface Input {
   readers: BeadReaders;
   /** The run readers, in priority order. */
   runReaders: readonly RunReader[];
-  /** The input's accessible label. */
+  /** The input's accessible label; see `CreateInputOptions.label`. */
   label: string | undefined;
   /** The platform key presses come from. */
   platform: Platform;
@@ -246,13 +250,6 @@ export function createInput(
     else textarea.setAttribute("aria-label", next);
   };
   setLabel(options.label);
-  // The review commands' keys, for the platform (#76).
-  const setKeyShortcuts = () => {
-    const shortcuts = ariaKeyShortcuts(config.keyHandlers, platform);
-    if (shortcuts === "") textarea.removeAttribute("aria-keyshortcuts");
-    else textarea.setAttribute("aria-keyshortcuts", shortcuts);
-  };
-  setKeyShortcuts();
   // The help key, named for the platform, while a key handler opens help.
   const setHelpHint = () => {
     const keys = helpKeys(config, platform, { readers, runReaders });
@@ -550,7 +547,6 @@ export function createInput(
       checkReaders(next, readers);
       checkState(state, next);
       config = next;
-      setKeyShortcuts();
       setHelpHint();
       draw(true);
     },
@@ -586,7 +582,6 @@ export function createInput(
     },
     set platform(next) {
       platform = next;
-      setKeyShortcuts();
       setHelpHint();
     },
     get preferenceOptions() {

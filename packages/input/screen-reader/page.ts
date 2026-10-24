@@ -63,7 +63,7 @@ if (id === null) {
     }),
     renderers: defaultRenderers,
     ...fixtureReading,
-    label: "Math",
+    label: "Answer",
     platform: run.platform,
     preferenceOptions: storesFor(run.preferences),
     state: { ...createState(run.root), selection: run.start },
