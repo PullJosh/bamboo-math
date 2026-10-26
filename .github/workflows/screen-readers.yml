@@ -52,6 +52,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Leftover NVDA or Chromium processes once made the runner's "Cleaning
+      # up orphan processes" take 5 minutes, half the job's 10. Quit NVDA the
+      # way Guidepup does (`nvda.exe --quit`), then force-kill whatever is
+      # left. Never fails the job.
+      - name: Stop NVDA and leftover processes
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: pwsh
+        run: |
+          $nvda = Get-ChildItem "$env:LOCALAPPDATA\guidepup\nvda" -Recurse -Filter nvda.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($nvda -and (Get-Process nvda -ErrorAction SilentlyContinue)) {
+            $quit = Start-Process $nvda.FullName -ArgumentList '--quit' -PassThru
+            if (-not $quit.WaitForExit(15000)) { $quit.Kill() }
+          }
+          foreach ($name in 'nvda', 'nvda_slave', 'nvda_noUIAccess', 'nvdaHelperRemoteLoader', 'chrome', 'chrome-headless-shell', 'wscript', 'cscript') {
+            taskkill /IM "$name.exe" /F /T 2>$null
+          }
+          Get-Process | Where-Object { $_.ProcessName -match '^(nvda|chrome)' } | Format-Table Id, ProcessName -AutoSize
+          exit 0
+
   voiceover:
     name: VoiceOver
     if: github.event_name == 'push'
