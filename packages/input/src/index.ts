@@ -71,7 +71,6 @@ export {
   type KeyHandlerHelp,
 } from "./key-handler.js";
 export {
-  ariaKeyShortcuts,
   editingSection,
   keysLabel,
   keysSpoken,

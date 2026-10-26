@@ -242,40 +242,6 @@ const macSpokenKeys: Record<string, string> = {
 };
 
 /**
- * The value of `aria-keyshortcuts` for an input: the keys of every key
- * handler in the help section `"Review"`, in config order, resolved for the
- * platform and written as ARIA names them, such as `"Alt+Shift+R"` (Alt is
- * Option on a Mac). Empty when there are none.
- */
-export function ariaKeyShortcuts(
-  keyHandlers: readonly KeyHandler[],
-  platform: Platform,
-): string {
-  return listShortcuts(
-    keyHandlers.filter((handler) => handler.help?.section === reviewSection),
-    platform,
-  )
-    .flatMap((shortcut) => shortcut.keys)
-    .map(ariaKeys)
-    .join(" ");
-}
-
-const ariaModifiers: Record<Modifier, string> = {
-  ctrl: "Control",
-  alt: "Alt",
-  shift: "Shift",
-  meta: "Meta",
-};
-
-/** Keys as `aria-keyshortcuts` writes them, as in "Control+Shift+Z". */
-function ariaKeys(keys: ShortcutKeys): string {
-  return [
-    ...keys.modifiers.map((modifier) => ariaModifiers[modifier]),
-    keys.key,
-  ].join("+");
-}
-
-/**
  * The key a physical key prints, such as "R" for `KeyR` or "1" for
  * `Digit1`; other keys as written, with a letter in upper case.
  */
