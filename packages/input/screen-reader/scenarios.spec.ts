@@ -42,7 +42,17 @@ function playwrightKey(press: KeyPress): string {
   return [...modifiers, key].join("+");
 }
 
-test.use({ screenReaderStartOptions: { capture: true } });
+test.use({
+  screenReaderStartOptions: {
+    capture: true,
+    // VoiceOver speaks a usage hint a moment after focus lands. Guidepup only
+    // reads the last phrase, so a hint landing just after an announcement
+    // replaces it before it's read. No Scenario checks hints.
+    ...(platform === "mac" && {
+      settings: { SCRCUserDefaultsShouldOutputVOInstructions: false },
+    }),
+  },
+});
 
 test.describe(screenReaderName, () => {
   for (const run of runs) {
