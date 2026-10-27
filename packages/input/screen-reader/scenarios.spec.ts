@@ -50,8 +50,8 @@ test.use({
     // replaces it before it's read. No Scenario checks hints.
     ...(platform === "mac" && {
       settings: {
-        SCRCUserDefaultsShouldOutputVOInstructions: false,
-        SCRCUserDefaultsShouldOutputMoreContentRotorHelpTag: false,
+        SCRShouldOutputVOInstructions: false,
+        SCRShouldOutputMoreContentRotorHelpTag: 0,
       },
     }),
   },
