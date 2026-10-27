@@ -75,7 +75,7 @@ jobs:
 
   voiceover:
     name: VoiceOver
-    if: github.event_name == 'push' || github.head_ref == 'fix/voiceover-hints-off'
+    if: github.event_name == 'push'
     runs-on: macos-15
     # VoiceOver speaks about three times slower than NVDA (30–55s a run
     # against 13–18s), so its suite gets 10 minutes and the job 14.
