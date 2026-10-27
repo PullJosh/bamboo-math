@@ -8,6 +8,7 @@ Runs chosen Scenarios on real screen readers with [Guidepup](https://www.guidepu
 - **Each run:** `page.ts` mounts one input as the Scenario starts. The test focuses it, then presses each step's keys, and checks that the step's expected announcement (at the default verbosity) appears in what the screen reader said, ignoring case, punctuation and spacing (`spoken.ts`). It's never an exact match, since screen readers add their own words. A Scenario's `focus` is checked against what focusing said.
 - **The spoken log:** everything each screen reader said, step by step, goes to `spoken-log/NVDA.txt` or `spoken-log/VoiceOver.txt`, and is attached to each test. CI uploads it as the `spoken-log-nvda` or `spoken-log-voiceover` artifact.
 - **Not checked:** keys are sent through Playwright, not the operating system, so the screen reader never sees them. That keeps runs steady, but it means the screen reader's own echo of typed characters and caret moves isn't tested, nor which keys it would swallow. A step whose announcement is `null` (says nothing) isn't checked.
+- **VoiceOver hints are off:** Guidepup reads only VoiceOver's last phrase after each step, so the usage hint VoiceOver speaks a moment after focus could replace an announcement before it was read. The suite starts VoiceOver with hints off (`SCRShouldOutputVOInstructions` and `SCRShouldOutputMoreContentRotorHelpTag`), in Guidepup's own copy of VoiceOver's settings, not yours. Any other late speech can still swallow an announcement the same way.
 
 ## CI
 
