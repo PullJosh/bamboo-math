@@ -61,21 +61,6 @@ test.describe(screenReaderName, () => {
   for (const run of runs) {
     test(run.id, async ({ page, screenReader }, testInfo) => {
       const log: string[] = [`# ${run.id} (attempt ${testInfo.retry + 1})`];
-      // TEMPORARY: whether Guidepup applied the hint settings.
-      if (platform === "mac") {
-        const settings = screenReader.getSettings();
-        log.push(
-          `settings: ${JSON.stringify(
-            Object.fromEntries(
-              Object.entries(settings).filter(([key]) =>
-                /VOInstructions|MoreContentRotorHelpTag|ContextualHelp/.test(
-                  key,
-                ),
-              ),
-            ),
-          )}`,
-        );
-      }
 
       /** Does `action`, and gives what the screen reader said meanwhile. */
       async function hear(
