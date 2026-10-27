@@ -49,7 +49,10 @@ test.use({
     // reads the last phrase, so a hint landing just after an announcement
     // replaces it before it's read. No Scenario checks hints.
     ...(platform === "mac" && {
-      settings: { SCRCUserDefaultsShouldOutputVOInstructions: false },
+      settings: {
+        SCRCUserDefaultsShouldOutputVOInstructions: false,
+        SCRCUserDefaultsShouldOutputMoreContentRotorHelpTag: false,
+      },
     }),
   },
 });
