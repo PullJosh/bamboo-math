@@ -50,7 +50,8 @@ import { defaultRenderers } from "./renderers.js";
 export interface CreateInputOptions {
   /**
    * The input's config. Bead types, key handlers and shorthands left out are
-   * `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands`.
+   * `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands` (ADR
+   * 0023).
    */
   config?: Partial<InputConfig>;
   /**

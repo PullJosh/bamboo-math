@@ -68,7 +68,8 @@ export type AllowedPreferences = {
  * Everything in an input: its bead types, key handlers and shorthands. The
  * three lists are required, with no implicit
  * defaults (ADR 0010): spread in `defaultBeadTypes`, `defaultKeyHandlers`
- * and `defaultShorthands` to use the built-ins.
+ * and `defaultShorthands` to use the built-ins. Only `createInput` fills in
+ * any left out (ADR 0023).
  */
 export interface InputConfig {
   /** The input's bead types. Beads refer to them by name. */
