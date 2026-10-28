@@ -1,0 +1,23 @@
+# The pointer places the selection by the drawn page
+
+- **Status:** Accepted
+- **Date:** 2026-10-28
+
+A pointer gesture places the selection the way it does in a native input, deviating only where the math forces it. A point maps to the gap whose drawn segment is nearest it, anywhere in the input: a gap's segment is the vertical line where the caret would be drawn there, at the gap's x and as tall as its strand's drawn box. Exact ties go to the outer strand. So a click at the height of an exponent's last character goes into the exponent, and one at the baseline beside it goes after the power bead, and a click below everything lands on the nearest gap, as a native textarea puts the caret on its nearest line. Keyboard navigation still comes from the layout only (ADR 0003, ADR 0004). A click is about what the user sees, so it is the one thing that measures the page; that happens in `@math-libraries/input/dom`, which hands the core a position.
+
+While a drag or Shift+click puts the head inside a bead off the anchor's path, the head is snapped to the gap beside that bead in the anchor's path, on the side away from the anchor: the state a Shift move would reach (ADR 0005, ADR 0006). In a different slot of the anchor's own bead, which gives a slot range, the head keeps the gap the pointer hit. A double-click selects the chunk under the pointer and a triple-click the strand, and a drag after either grows by whole chunks.
+
+A pointer gesture, from press to release, is one transaction. The selection is drawn on every move, and announced once on release with the default selection announcement. The gesture sets the selection through the same request that code on the page uses, and it is built in: there is no pointer handler for input authors to replace yet.
+
+## Considered options
+
+- **Estimating positions from the layout**, as Up and Down do: rejected because a click has to land on what is drawn, and a renderer can draw a bead far from the estimate.
+- **The deepest strand whose drawn box contains the point**, then the nearest gap in it: rejected because small slots such as exponents are hit only inside their tight boxes, so a click just beside an exponent's text went past the whole bead.
+- **Leaving the head where the pointer is**, inside a bead off the anchor's path: rejected because the selection would then hold a state that keyboard moves never produce, and the next Shift press would change nothing on screen, breaking ADR 0006.
+- **A transaction for each pointer move**: rejected because a screen reader would hear every gap the pointer crossed.
+
+## Consequences
+
+- Clicking the middle of a wide fraction's bar puts the caret in the numerator or denominator, whichever is nearer, not beside the fraction.
+- Only the primary button places the selection. Other buttons, and Ctrl+click on a Mac, only focus the input. A touch tap places the caret like a click; touch drags, long presses and selection handles wait for touch support.
+- Dragging past the input's edges keeps tracking the pointer, and the input scrolls to follow the head.

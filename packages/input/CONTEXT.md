@@ -124,12 +124,16 @@ _Avoid_: Keyboard event, keystroke
 One of the keys a key handler listens to, such as Mod+Z, or Alt+Shift+KeyR by the physical key. It can name other keys for a Mac, as the chunk keys do: Ctrl+Right elsewhere, Option+Right on a Mac.
 _Avoid_: Keybinding, hotkey
 
+**Pointer gesture**:
+One press of a mouse or trackpad button in an input, from the press to the release, with any movement in between and the modifiers held. A click, a drag, a Shift+click and a double-click are each one pointer gesture.
+_Avoid_: Mouse event, click handler
+
 **Edit**:
 One change to an input's contents, its selection, or both. Moving the selection is an edit too.
 _Avoid_: Command, operation
 
 **Transaction**:
-Everything one key press, or one direct request from code on the page, does to an input: its edits, its announcement, changes to user preferences and content for the clipboard, applied together when it ends. Every edit happens in a transaction; an input author replacing the whole contents from code, as with a controlled value, is not an edit.
+Everything one key press, one pointer gesture, or one direct request from code on the page, does to an input: its edits, its announcement, changes to user preferences and content for the clipboard, applied together when it ends. Every edit happens in a transaction; an input author replacing the whole contents from code, as with a controlled value, is not an edit.
 _Avoid_: Batch, command, update
 
 **Action**:
