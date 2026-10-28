@@ -48,10 +48,23 @@
     const shortcut = event.metaKey || event.ctrlKey || event.altKey;
     if (!shortcut && event.key === "[") return step(-1);
     if (!shortcut && event.key === "]") return step(1);
-    // Leave keys the input wouldn't take to the page and the browser.
-    if (!next || !run.handles(press)) return;
-    event.preventDefault();
-    run.hint = `Ignored ${keyName(press)}. The next key is ${keyName(next.press)}.`;
+    if (next && run.handles(press)) {
+      event.preventDefault();
+      run.hint = `Ignored ${keyName(press)}. The next key is ${keyName(next.press)}.`;
+      return;
+    }
+    // Leave the rest to the page and the browser, but not plain keys in the
+    // input: they'd move its textarea's caret, which the input takes as a
+    // swipe. Tab and Escape still leave it.
+    const browserShortcut = event.metaKey || event.ctrlKey;
+    if (
+      isInInput(event) &&
+      !browserShortcut &&
+      event.key !== "Tab" &&
+      event.key !== "Escape"
+    ) {
+      event.preventDefault();
+    }
   }
 
   // Copy, cut and paste never reach the input either.
