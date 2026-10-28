@@ -10,6 +10,8 @@ import {
   editingScenarios,
   scenarios as movementScenarios,
   keyPressOn,
+  type ExpectedAnnouncement,
+  type ExpectedEditAnnouncement,
 } from "@math-libraries/input/fixtures";
 import { platform } from "./keys.js";
 
@@ -23,6 +25,8 @@ export interface ReviewStep {
   selection: Selection;
   /** The range the selection should have, when the scenario checks it. */
   range?: Range;
+  /** What the press should announce, when the scenario checks it. */
+  announcement?: ExpectedEditAnnouncement;
 }
 
 export interface ReviewScenario {
@@ -35,6 +39,8 @@ export interface ReviewScenario {
   preferences?: Partial<Preferences>;
   start: Selection;
   steps: ReviewStep[];
+  /** What focusing the input at the start should say, when checked. */
+  focus?: ExpectedAnnouncement;
   /** Where the scenario is written, for the exported report. */
   kind: "movement" | "editing";
 }
@@ -43,11 +49,12 @@ export const scenarios: ReviewScenario[] = [
   ...movementScenarios.map(({ steps, ...s }): ReviewScenario => ({
     ...s,
     kind: "movement",
-    steps: steps.map(({ key, shift, expected, range }) => ({
+    steps: steps.map(({ key, shift, expected, range, announcement }) => ({
       press: { key, shift },
       root: s.root,
       selection: expected,
       range,
+      announcement,
     })),
   })),
   ...editingScenarios.map(({ steps, ...s }): ReviewScenario => {
@@ -61,6 +68,7 @@ export const scenarios: ReviewScenario[] = [
           press: keyPressOn(step.press, s.platform ?? platform),
           root,
           selection: step.selection,
+          announcement: step.announcement,
         };
       }),
     };

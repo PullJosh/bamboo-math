@@ -10,7 +10,8 @@
   import { beadTypes } from "./bead-types.js";
   import { inputConfig } from "./config.js";
   import EditingOptions from "./EditingOptions.svelte";
-  import { keyGlyph } from "./keys.js";
+  import { keyGlyph, platform } from "./keys.js";
+  import { expectedText } from "./lab/checks.js";
   import {
     formatContents,
     formatSelection,
@@ -30,6 +31,7 @@
   import { renderers } from "./renderers.js";
   import { scenarios } from "./scenarios.js";
   import { keyName, saved } from "./store.svelte.js";
+  import type { ExpectedEditAnnouncement } from "@math-libraries/input/fixtures";
 
   const scenario = $derived(currentScenario());
   const done = $derived(run.step >= scenario.steps.length);
@@ -46,6 +48,20 @@
   $effect(() => {
     if (run.input) run.input.state = run.state;
   });
+
+  /**
+   * What a screen reader should say, at the scenario's verbosity: the words,
+   * `null` for nothing, or `undefined` when the scenario doesn't check it.
+   */
+  function says(
+    expected: ExpectedEditAnnouncement | undefined,
+  ): string | null | undefined {
+    return expectedText(
+      expected,
+      scenario.platform ?? platform,
+      preferences.verbosity,
+    );
+  }
 
   /** How step `i` went, if it differs from what the scenario expects. */
   function mismatch(i: number): string | null {
@@ -105,6 +121,11 @@
       {renderers}
       {readers}
       {runReaders}
+      onchange={() => {
+        // Only the scenario's own steps change it. Anything else, such as a
+        // key the textarea moved its caret for, is put back.
+        if (run.input) run.input.state = run.state;
+      }}
       element="div"
       class="review-input"
       aria-label="Scenario"
@@ -161,8 +182,9 @@
         <span>Start</span>
         <span class="detail">{formatSelection(scenario.start)}</span>
       </div>
+      {@render speech(says(scenario.focus), "On focus, says")}
     </li>
-    {#each scenario.steps as { press, root, selection, range }, i (i)}
+    {#each scenario.steps as { press, root, selection, range, announcement }, i (i)}
       {@const state =
         i < run.step ? "done" : i === run.step ? "current" : "pending"}
       {@const got = mismatch(i)}
@@ -181,6 +203,7 @@
             {formatStep(selection, range)}
           </span>
         </div>
+        {@render speech(says(announcement), "Says")}
         {#if got}
           <div class="mismatch">Differs from the test: got {got}</div>
         {/if}
@@ -195,3 +218,16 @@
     {/each}
   </ol>
 </div>
+
+{#snippet speech(text: string | null | undefined, label: string)}
+  {#if text !== undefined}
+    <div class="says">
+      {label}
+      {#if text === null}
+        nothing
+      {:else}
+        <q>{text}</q>
+      {/if}
+    </div>
+  {/if}
+{/snippet}

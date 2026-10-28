@@ -652,6 +652,16 @@ label.option {
   color: var(--muted);
 }
 
+.says {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.says q {
+  color: var(--text);
+}
+
 .mismatch {
   margin-top: 4px;
   color: white;
