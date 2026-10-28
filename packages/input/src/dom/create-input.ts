@@ -13,7 +13,13 @@ import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { checkKnownBeadTypes } from "../known-bead-types.js";
-import { checkPosition, samePosition } from "../position.js";
+import {
+  checkPosition,
+  samePosition,
+  strandAt,
+  type Position,
+} from "../position.js";
+import { growTo, selectChunk, selectTo } from "../pointer.js";
 import {
   effectivePreference,
   preferenceValues,
@@ -33,6 +39,7 @@ import type { InputState } from "../state.js";
 import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
 import { rangeOf } from "../range.js";
+import type { Selection } from "../selection.js";
 import {
   Drawer,
   mark,
@@ -41,6 +48,7 @@ import {
   type DrawnStrand,
 } from "./draw.js";
 import { createAnnouncer } from "./announcer.js";
+import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
 import type { BeadRenderers } from "./renderer.js";
 import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
@@ -298,6 +306,11 @@ export function createInput(
   let inRange: Element[] = [];
   /** The root strand last passed to `onChange`. */
   let reported: Strand | undefined;
+  /**
+   * The selection a pointer gesture under way has made so far, drawn in place
+   * of the state's until the gesture ends.
+   */
+  let preview: Selection | undefined;
 
   /** Draws the state, from scratch if `fresh`. */
   const draw = (fresh: boolean) => {
@@ -309,8 +322,9 @@ export function createInput(
       drawer = new Drawer(config, renderers);
     }
     drawer.drawStrand(root, state.root);
-    placeCaret(root, caret, state.selection.head);
-    inRange = rangeElements(root, rangeOf(state.root, state.selection, config));
+    const selection = preview ?? state.selection;
+    placeCaret(root, caret, selection.head);
+    inRange = rangeElements(root, rangeOf(state.root, selection, config));
     for (const covered of inRange) mark(covered, "data-in-range", true);
     placeTextarea();
   };
@@ -322,6 +336,7 @@ export function createInput(
   /** Replaces the state from code, without `onChange`. */
   const replaceState = (next: InputState) => {
     checkState(next, config);
+    endGesture();
     state = next;
     draw(false);
   };
@@ -359,6 +374,9 @@ export function createInput(
 
   /** Applies what a transaction did, as an edit, with `onChange`. */
   const applyEdit = (handled: TransactionResult) => {
+    // A gesture's positions are in the old contents, so an edit to them, as
+    // from code on the page, ends it.
+    if (handled.state.root !== state.root) endGesture();
     if (handled.preferences) writePreferences(handled.preferences);
     if (handled.announcement) announcer.say(handled.announcement);
     const before = state;
@@ -390,6 +408,9 @@ export function createInput(
   const onKeyDown = (event: KeyboardEvent) => {
     keyAt = performance.now();
     if (event.isComposing) return;
+    // A key press other than a modifier ends a pointer gesture first,
+    // selecting what it drew, so the key acts on that.
+    if (!modifierKeys.has(event.key)) finishGesture();
     apply(event, {
       key: event.key,
       code: event.code,
@@ -488,14 +509,126 @@ export function createInput(
   };
   // A press on the drawn contents, or on the textarea under them, focuses
   // the textarea without moving its caret, which would be taken as a swipe.
+  // With the primary button, it starts a pointer gesture (ADR 0024): the
+  // selection follows the pointer, drawn as it goes, until the release
+  // selects it in one transaction. A tap arrives as a press too.
   const onMouseDown = (event: MouseEvent) => {
-    const target = event.target as Node;
+    const target = event.target as Element;
     // Presses elsewhere in the element, as in an open help dialog, are left
     // alone.
     if (target !== element && target !== textarea && !contents.contains(target))
       return;
     event.preventDefault();
     textarea.focus();
+    // Other buttons, and Ctrl+click on a Mac, which is a right-click, only
+    // focus the input.
+    if (event.button !== 0 || (platform === "mac" && event.ctrlKey)) return;
+    endGesture();
+    const point = { x: event.clientX, y: event.clientY };
+    const hit = hitTest(root, point);
+    const clicks = Math.min(Math.max(event.detail, 1), 3);
+    if (clicks === 1) {
+      const anchor = event.shiftKey ? state.selection.anchor : hit.position;
+      gesture = { follow: (to) => selectTo(anchor, to), point };
+    } else {
+      const unit =
+        clicks === 2
+          ? chunkUnder(target, hit, point)
+          : strandUnder(target, hit, point);
+      gesture = {
+        follow: (to) => growTo(state.root, unit, to, runReaders),
+        point,
+      };
+    }
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+    // While the pointer is outside the input, the selection keeps following
+    // it, so the input scrolls on even when the pointer stays still.
+    gesture.timer = setInterval(() => {
+      const box = element.getBoundingClientRect();
+      const { x, y } = gesture!.point;
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
+        follow();
+      }
+    }, 50);
+    follow();
+  };
+  /** The pointer gesture under way, while the primary button is held. */
+  let gesture:
+    | {
+        follow: (to: Position) => Selection;
+        point: Point;
+        timer?: ReturnType<typeof setInterval>;
+      }
+    | undefined;
+  /** Moves the drawn selection to where the pointer is now. */
+  const follow = () => {
+    if (!gesture) return;
+    const next = gesture.follow(hitTest(root, gesture.point).position);
+    if (
+      preview &&
+      samePosition(next.anchor, preview.anchor) &&
+      samePosition(next.head, preview.head)
+    ) {
+      return;
+    }
+    preview = next;
+    draw(false);
+    caret.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  const onMouseMove = (event: MouseEvent) => {
+    if (!gesture) return;
+    // The primary button was released where the input never heard it, as
+    // outside the window: the gesture ends there.
+    if (!(event.buttons & 1)) return finishGesture();
+    gesture.point = { x: event.clientX, y: event.clientY };
+    follow();
+  };
+  const onMouseUp = (event: MouseEvent) => {
+    if (event.button === 0) finishGesture();
+  };
+  /** Ends the gesture, selecting what it drew in one transaction. */
+  const finishGesture = () => {
+    const selection = preview;
+    endGesture();
+    if (selection) input.act((tx) => tx.select(selection));
+  };
+  /** Stops following the pointer, and draws the state's own selection. */
+  const endGesture = () => {
+    if (!gesture) return;
+    clearInterval(gesture.timer);
+    gesture = undefined;
+    document.removeEventListener("mousemove", onMouseMove);
+    document.removeEventListener("mouseup", onMouseUp);
+    preview = undefined;
+    draw(false);
+  };
+  /**
+   * The chunk a double-click selects: the one holding the bead under the
+   * pointer, or else the one on the side of the hit gap the pointer is on.
+   * In an empty strand, just a caret.
+   */
+  const chunkUnder = (target: Element, hit: Hit, point: Point): Selection => {
+    const under = beadUnder(root, target, point);
+    if (under)
+      return selectChunk(state.root, under.path, under.index, runReaders);
+    const { path, gap } = hit.position;
+    const strand = strandAt(state.root, path);
+    if (strand.length === 0) return caretAt(hit.position);
+    const index = Math.min(
+      Math.max(hit.after ? gap : gap - 1, 0),
+      strand.length - 1,
+    );
+    return selectChunk(state.root, path, index, runReaders);
+  };
+  /**
+   * The strand a triple-click selects: the one holding the bead under the
+   * pointer, or else the hit gap's.
+   */
+  const strandUnder = (target: Element, hit: Hit, point: Point): Selection => {
+    const path = beadUnder(root, target, point)?.path ?? hit.position.path;
+    const length = strandAt(state.root, path).length;
+    return { anchor: { path, gap: 0 }, head: { path, gap: length } };
   };
 
   draw(true);
@@ -629,6 +762,7 @@ export function createInput(
       textarea.removeEventListener("input", selectPlaceholder);
       document.removeEventListener("selectionchange", onSelectionChange);
       element.removeEventListener("mousedown", onMouseDown);
+      endGesture();
       element.removeEventListener("scroll", placeTextarea);
       resized.disconnect();
       announcer.destroy();
@@ -750,6 +884,9 @@ const middle = placeholder.length / 2;
 const centered = { value: placeholder, start: middle, end: middle };
 
 const clipboardEvents = ["copy", "cut", "paste"] as const;
+
+/** Keys that are only modifiers, which don't end a pointer gesture. */
+const modifierKeys = new Set(["Shift", "Control", "Alt", "Meta", "OS"]);
 
 /** A state holding `root`, with the caret at its end and no history. */
 function stateHolding(root: Strand): InputState {

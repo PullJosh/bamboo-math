@@ -108,7 +108,7 @@ export function rangeOf(
  * gap. Negative if `a` comes first, positive if `b` does, 0 if they're the
  * same position.
  */
-function compare(a: Position, b: Position, depth: number): number {
+export function compare(a: Position, b: Position, depth: number): number {
   const stepA = a.path[depth];
   const stepB = b.path[depth];
   if (!stepA && !stepB) return a.gap - b.gap;

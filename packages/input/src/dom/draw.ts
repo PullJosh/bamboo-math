@@ -23,10 +23,14 @@ import type {
 // a record of what it drew so that the next draw only redraws beads whose
 // shape changed, and so that positions can be mapped to elements.
 
-/** A strand as drawn: its element, and each of its beads as drawn. */
+/**
+ * A strand as drawn: its element, each of its beads as drawn, and, in a
+ * slot, the slot's address in its bead.
+ */
 export interface DrawnStrand {
   element: HTMLElement;
   beads: DrawnBead[];
+  address?: SlotAddress;
 }
 
 /**
@@ -174,7 +178,7 @@ export class Drawer {
         const element = document.createElement("span");
         setAttributes(element, child.attributes);
         element.setAttribute("data-slot", key);
-        slots.set(key, { element, beads: [] });
+        slots.set(key, { element, beads: [], address: child.address });
         return element;
       }
       return buildElement(child, build);

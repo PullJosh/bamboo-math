@@ -198,11 +198,8 @@ describe("where the textarea sits", () => {
 });
 
 describe("clicking", () => {
-  test("clicking empty space in the input focuses it, leaving the caret", async () => {
-    const { field, element, textarea, input, onChange } = mount(
-      chars("ab"),
-      caret(1),
-    );
+  test("clicking empty space in the input focuses it, with the caret at the nearest gap", async () => {
+    const { field, element, textarea, input } = mount(chars("ab"), caret(1));
     const end = element.querySelector("[data-root]")!.getBoundingClientRect();
     const position = {
       x: end.right + 20 - element.getBoundingClientRect().left,
@@ -215,8 +212,9 @@ describe("clicking", () => {
     // Clicking again, long after focus, isn't taken as a swipe either.
     await userEvent.click(element, { position });
     await settle();
-    expect(input.state.selection).toEqual(caret(1));
-    expect(onChange).not.toHaveBeenCalled();
+    // The click puts the caret at the end (ADR 0024), and the textarea's own
+    // caret stays in the middle.
+    expect(input.state.selection).toEqual(caret(2));
     expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
   });
 
