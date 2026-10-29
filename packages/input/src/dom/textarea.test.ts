@@ -166,15 +166,15 @@ describe("where the textarea sits", () => {
   });
 
   test("it follows the input when the input changes size", async () => {
-    const { element, textarea } = mount(chars("abcdef"), caret(6));
-    element.style.width = "3em";
-    element.style.wordBreak = "break-all";
+    const { element, textarea } = mount(chars("abc"), caret(3));
+    element.style.width = "6em";
     element.style.fontSize = "40px";
-    await expect
-      .poll(() => textarea.getBoundingClientRect().width)
-      .toBeCloseTo(element.clientWidth, 0);
-    expectCovers(textarea, element);
-    expectCaretLinedUp(textarea, element);
+    // Its size follows at once, as a percentage; its caret once it's placed
+    // again.
+    await vi.waitFor(() => {
+      expectCovers(textarea, element);
+      expectCaretLinedUp(textarea, element);
+    });
   });
 
   test("it sits under the drawn contents, so clicks on the math land on the math", () => {

@@ -38,8 +38,18 @@
   );
   /* What the help screen dims the page behind it with. */
   --math-input-help-backdrop: rgb(0 0 0 / 0.4);
+  /*
+   * One line, like a text field: the contents never wrap, and an input wider
+   * than its container scrolls. Inline-flex rather than inline-block, since
+   * an inline-block that scrolls sits on its bottom edge instead of lining
+   * up with the text around it.
+   */
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
   padding: 0.125em 0.25em;
   border-radius: 0.25em;
   outline: 1px solid var(--math-input-outline-color);

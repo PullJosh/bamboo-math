@@ -186,11 +186,11 @@ describe("click", () => {
   test("in the input's padding or below everything, at the nearest gap", () => {
     const { element, input } = mount(chars("abc"));
     element.style.padding = "20px";
-    element.style.display = "inline-block";
     const box = element.getBoundingClientRect();
-    click({ x: box.left + 2, y: box.top + 2 });
+    // Clear of the rounded corners, which clip a scrolling input.
+    click({ x: box.left + 2, y: box.top + 12 });
     expect(input.state.selection).toEqual(caret(0));
-    click({ x: box.right - 2, y: box.bottom - 2 });
+    click({ x: box.right - 2, y: box.bottom - 12 });
     expect(input.state.selection).toEqual(caret(3));
   });
 
@@ -283,12 +283,7 @@ describe("drag", () => {
 
   test("outside the input it keeps following, and an overflowing input scrolls", async () => {
     const { element, input } = mount(chars("abcdefghijklmnopqrstuvwxyz"));
-    Object.assign(element.style, {
-      display: "inline-block",
-      width: "100px",
-      overflow: "auto",
-      whiteSpace: "nowrap",
-    });
+    element.style.width = "100px";
     const box = element.getBoundingClientRect();
     press(middle(glyph(element, "a"), -5));
     moveTo({ x: box.right + 40, y: (box.top + box.bottom) / 2 });

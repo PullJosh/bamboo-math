@@ -830,8 +830,16 @@ function coverInput(
   textarea: HTMLTextAreaElement,
   caret: HTMLElement,
 ): void {
+  // It goes back to the start first. Placed where the contents were
+  // scrolled to, it would hold that much scroll area open after the contents
+  // shrink, and the browser could never scroll back. At the start, it fits
+  // in any scroll area, so the scroll position is clamped to the contents
+  // before it's read below.
+  Object.assign(textarea.style, { left: "0px", top: "0px" });
   // Absolute positions are measured from the padding box, inside the border,
-  // and scroll with the contents.
+  // and scroll with the contents. Its size is a percentage of that box, since
+  // `clientWidth` and `clientHeight` are rounded, and a hair too big also
+  // holds scroll area open.
   const outer = element.getBoundingClientRect();
   const drawn = caret.getBoundingClientRect();
   const width = element.clientWidth;
@@ -843,8 +851,8 @@ function coverInput(
   Object.assign(textarea.style, {
     left: `${element.scrollLeft}px`,
     top: `${element.scrollTop}px`,
-    width: `${width}px`,
-    height: `${height}px`,
+    width: "100%",
+    height: "100%",
     paddingLeft: clamp(x, width),
     paddingTop: clamp(y, height - drawn.height),
     fontSize: `${drawn.height}px`,

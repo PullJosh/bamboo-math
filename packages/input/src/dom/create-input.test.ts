@@ -809,11 +809,7 @@ describe("scrolling", () => {
 
   test("in an input narrower than its contents, the caret stays in view at either end", async () => {
     const { element, input } = mount();
-    Object.assign(element.style, {
-      width: "4em",
-      overflowX: "auto",
-      whiteSpace: "nowrap",
-    });
+    element.style.width = "4em";
     input.focus();
     await userEvent.keyboard("abcabcabcabcabcabcabc");
     expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
@@ -824,6 +820,19 @@ describe("scrolling", () => {
     expect(element.scrollLeft).toBeLessThan(scrolled);
     expect(caretVisible(element)).toBe(true);
     await userEvent.keyboard("{End}");
+    expect(caretVisible(element)).toBe(true);
+  });
+
+  test("when the contents shrink, the hidden textarea doesn't hold the scroll area open", async () => {
+    const { element, input } = mount();
+    element.style.width = "4em";
+    input.focus();
+    await userEvent.keyboard("abcabcabcabcabcabcabc");
+    expect(element.scrollLeft).toBeGreaterThan(0);
+    await userEvent.keyboard("{Backspace}".repeat(18));
+    // "abc" fits, so there's nothing left to scroll.
+    expect(element.scrollWidth).toBe(element.clientWidth);
+    expect(element.scrollLeft).toBe(0);
     expect(caretVisible(element)).toBe(true);
   });
 

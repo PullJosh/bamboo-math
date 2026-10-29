@@ -125,6 +125,52 @@ describe("the caret", () => {
   );
 });
 
+describe("one line", () => {
+  /** A paragraph `width` wide with text, then an input, then more text. */
+  function inParagraph(value: Strand, width = "") {
+    const paragraph = document.createElement("p");
+    Object.assign(paragraph.style, { width, fontSize: "20px" });
+    const text = document.createElement("span");
+    text.textContent = "x";
+    paragraph.append(text);
+    document.body.append(paragraph);
+    cleanups.push(() => paragraph.remove());
+    return { text, ...mount(value, paragraph) };
+  }
+
+  test("an input wider than its container never wraps, and scrolls instead", () => {
+    const { element } = inParagraph(chars("abcdefghij".repeat(10)), "100px");
+    const tops = new Set(
+      [...element.querySelectorAll("[data-bead]")].map(
+        (glyph) => glyph.getBoundingClientRect().top,
+      ),
+    );
+    expect(tops.size).toBe(1);
+    expect(element.getBoundingClientRect().width).toBeLessThanOrEqual(100);
+    expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
+  });
+
+  test.each([false, true])(
+    "lines up with the text around it (with a fraction: %s)",
+    (withFraction) => {
+      const half = bead(
+        fraction,
+        {},
+        { numerator: chars("1"), denominator: chars("2") },
+      );
+      const { element, text } = inParagraph([
+        ...chars("x"),
+        ...(withFraction ? [half] : []),
+      ]);
+      const glyph = element.querySelector("[data-bead]")!;
+      expect(glyph.getBoundingClientRect().bottom).toBeCloseTo(
+        text.getBoundingClientRect().bottom,
+        0,
+      );
+    },
+  );
+});
+
 describe("custom properties", () => {
   /** An input with a range over its second bead, then an empty fraction. */
   function themed(property: string, value: string) {
