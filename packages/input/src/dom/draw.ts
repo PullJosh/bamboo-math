@@ -205,14 +205,27 @@ export class Drawer {
   }
 }
 
+const svgNamespace = "http://www.w3.org/2000/svg";
+
+/**
+ * Builds an element and its children. An `svg` element and everything in it
+ * are made in the SVG namespace, so a bead renderer can draw marks with them.
+ */
 function buildElement(
   description: ElementDescription,
   build: (child: Child) => Node | undefined,
+  inSvg = false,
 ): Element {
-  const element = document.createElement(description.tag);
+  const svg = inSvg || description.tag === "svg";
+  const element = svg
+    ? document.createElementNS(svgNamespace, description.tag)
+    : document.createElement(description.tag);
   setAttributes(element, description.attributes);
   for (const child of description.children) {
-    const node = build(child);
+    const node =
+      typeof child !== "string" && child.kind === "element"
+        ? buildElement(child, build, svg)
+        : build(child);
     if (node) element.append(node);
   }
   return element;

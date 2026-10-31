@@ -51,84 +51,268 @@
   }
 }
 
-/* Beads and slots line up on their centres, as typeset math does. */
-[data-math-input] [data-bead]:not([data-bead="char"]),
-[data-math-input] [data-bead] [data-slot] {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
+/*
+ * The layout convention (docs/research/css-baseline-features.md):
+ *
+ * - A strand is one line of inline content. Every slot is a block container
+ *   (an inline-block, or a grid item, which is blockified), never a flex or
+ *   grid container, so `vertical-align` works at every depth.
+ * - A bead is one inline-level box sitting on its strand's baseline, and its
+ *   CSS baseline is its math baseline. Each bead below says where that is.
+ * - Beads never change their own font size, only their slots', so `ex` in a
+ *   bead is the surrounding text's x-height: `0.5ex` above the baseline is
+ *   the math axis, where fraction bars and the middles of matrices go.
+ *
+ * `--math-input-rule` is the thickness of bars and signs: at least a pixel,
+ * so a bar never vanishes when zoomed out.
+ */
+[data-math-input] {
+  --math-input-rule: max(1px, 0.06em);
 }
 
-/* Fraction: the numerator over the denominator, with a bar between them. */
+/* Defaults any bead's own rules override, so they have no specificity. */
+:where([data-math-input] [data-bead]:not([data-bead="char"])) {
+  display: inline-block;
+  line-height: 1.15;
+}
+
+:where([data-math-input] [data-bead] [data-slot]) {
+  display: inline-block;
+}
+
+/*
+ * Scripts and limits: smaller, but never below half the input's size, as
+ * TeX's script-script style stops shrinking. `--math-input-size` is a
+ * length registered to compute where it's set, so it holds the input's own
+ * font size in every slot. Without `@property` it falls back to the slot's,
+ * and nested scripts just keep shrinking.
+ */
+@property --math-input-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 16px;
+}
+
+[data-math-input] {
+  --math-input-size: 1em;
+}
+
+[data-math-input] .math-subsup > [data-slot],
+[data-math-input] .math-sum > [data-slot],
+[data-math-input] .math-integral > [data-slot],
+[data-math-input] .math-limit > [data-slot],
+[data-math-input] .math-radical-index {
+  font-size: max(0.7em, 0.5 * var(--math-input-size));
+  line-height: 1;
+}
+
+/*
+ * Stretchy signs are SVGs drawn with `preserveAspectRatio="none"`, so they
+ * fill whatever box the layout gives them, and a non-scaling stroke, so
+ * their lines stay `--math-input-rule` thick however far they stretch. Size
+ * containment drops the aspect ratio their `viewBox` would otherwise give
+ * them, which would make the row as tall as their width implies. An SVG is
+ * a replaced element, so a grid aligns it to the start unless told to
+ * stretch.
+ */
+[data-math-input] .math-sign {
+  display: block;
+  contain: size;
+  align-self: stretch;
+  overflow: visible;
+  fill: none;
+  stroke: var(--math-input-mark-color);
+  stroke-width: var(--math-input-rule);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The radical's short down stroke is drawn heavier, as in print. */
+[data-math-input] .math-sign .math-sign-heavy {
+  stroke-width: calc(2 * var(--math-input-rule));
+}
+
+/*
+ * Fraction: a grid of the numerator, the bar and the denominator. The
+ * numerator has layout containment, so it has no baseline, and the grid's
+ * baseline is the numerator's bottom edge: the top of the bar, whatever
+ * either slot holds. Raising that by half an x-height and half the bar puts
+ * the bar's middle on the math axis.
+ *
+ * The bar is the fraction's own `::after`, in a row between the slots, so it
+ * spans the wider slot while each slot's box stays as wide as what it holds.
+ */
 [data-math-input] .math-fraction {
-  flex-direction: column;
-  align-items: stretch;
+  display: inline-grid;
+  justify-items: center;
   margin: 0 0.1em;
-  font-size: 0.9em;
+  vertical-align: calc(0.5ex + var(--math-input-rule) / 2);
 }
 
-[data-math-input] .math-fraction-numerator,
-[data-math-input] .math-fraction-denominator {
-  justify-content: center;
-  padding: 0 0.1em;
+[data-math-input] .math-fraction::after {
+  content: "";
+  grid-row: 2;
+  justify-self: stretch;
+  border-top: var(--math-input-rule) solid var(--math-input-mark-color);
+}
+
+[data-math-input] .math-fraction > [data-slot] {
+  padding: 0 0.15em;
+  font-size: max(0.9em, 0.5 * var(--math-input-size));
 }
 
 [data-math-input] .math-fraction-numerator {
-  border-bottom: 0.08em solid var(--math-input-mark-color);
-  padding-bottom: 0.05em;
+  contain: layout;
+  padding-bottom: 0.15em;
 }
 
 [data-math-input] .math-fraction-denominator {
-  padding-top: 0.05em;
+  grid-row: 3;
+  padding-top: 0.1em;
 }
 
-/* Subsup: the superscript over the subscript, in a smaller size. */
+/*
+ * Subsup. With both scripts, they're stacked as blocks: the subscript is the
+ * last line, so it gives the baseline, lowered, and the superscript sits on
+ * the line above it.
+ *
+ * A lone script is anchored by its edge next to the base's middle, following
+ * TeX's rules: a superscript's bottom at least a quarter of an x-height above
+ * the baseline, a subscript's top at most four fifths of one. A tall script,
+ * such as a fraction, then rises or hangs clear of the base instead of
+ * overlapping it. For a superscript, layout containment on its slot leaves
+ * the bead no baseline, so its baseline is its bottom edge. For a subscript,
+ * an empty contained `::before` is the first grid item, so the grid's
+ * baseline is that item's bottom edge, which is the subscript's top (the
+ * fraction's trick, with no numerator).
+ *
+ * The offsets are fixed: the subsup can't see the bead before it, so it
+ * can't clear a tall base.
+ */
 [data-math-input] .math-subsup {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4em;
-  font-size: 0.7em;
+  margin-right: 0.05em;
+  text-align: left;
+  vertical-align: -0.55ex;
+}
+
+[data-math-input] .math-subsup > [data-slot] {
+  display: block;
 }
 
 [data-math-input] .math-subsup.math-subsup-sup-only {
-  vertical-align: 0.8em;
+  vertical-align: 0.5ex;
+}
+
+[data-math-input] .math-subsup-sup-only > [data-slot] {
+  contain: layout;
 }
 
 [data-math-input] .math-subsup.math-subsup-sub-only {
-  vertical-align: -0.5em;
+  display: inline-grid;
+  vertical-align: 0.8ex;
 }
 
-/* Radical: the index, the sign, then the radicand under a bar. */
+[data-math-input] .math-subsup-sub-only::before {
+  content: "";
+  contain: layout;
+}
+
+/*
+ * Radical: a grid of the index, the sign and the radicand. The radicand is
+ * named as the grid's baseline, and the sign stretches to the row's height,
+ * meeting the bar along the radicand's top border.
+ */
+[data-math-input] .math-radical {
+  display: inline-grid;
+  grid-auto-flow: column;
+  margin: 0 0.05em;
+}
+
 [data-math-input] .math-radical-index {
-  align-self: flex-start;
-  margin-right: -0.3em;
-  font-size: 0.55em;
+  align-self: end;
+  margin-right: -0.55em;
+  margin-bottom: 0.75em;
 }
 
 [data-math-input] .math-radical-sign {
-  color: var(--math-input-mark-color);
-  font-size: 1.15em;
+  width: 0.65em;
+  height: auto;
 }
 
 [data-math-input] .math-radical-radicand {
-  align-self: stretch;
-  padding: 0.08em 0.1em 0;
-  border-top: 0.08em solid var(--math-input-mark-color);
+  align-self: baseline;
+  padding: 0.15em 0.1em 0 0.05em;
+  border-top: var(--math-input-rule) solid var(--math-input-mark-color);
 }
 
-/* Matrix: a grid of entries between square brackets. */
-[data-math-input] .math-matrix-cells {
-  display: inline-grid;
-  gap: 0.2em 0.7em;
-  align-items: center;
-  justify-items: center;
+/*
+ * Sum, integral and limit: the upper limit, the sign and the lower limit,
+ * stacked as blocks. An inline-block's baseline is its last line, and the
+ * lower limit has layout containment, so that line is the sign's. The sign
+ * is bigger, and lowered so it's centred on the math axis.
+ */
+[data-math-input] .math-sum,
+[data-math-input] .math-integral,
+[data-math-input] .math-limit {
   margin: 0 0.15em;
+  text-align: center;
+}
+
+[data-math-input] :is(.math-sum, .math-integral, .math-limit) > * {
+  display: block;
+}
+
+[data-math-input] .math-sum-lower,
+[data-math-input] .math-integral-lower,
+[data-math-input] .math-limit-lower {
+  contain: layout;
+}
+
+[data-math-input] .math-sum-sign {
+  font-size: 1.6em;
+  line-height: 1;
+}
+
+[data-math-input] .math-sum {
+  vertical-align: -0.35em;
+}
+
+/* The integral sign is a short glyph in most text fonts, so it's bigger. */
+[data-math-input] .math-integral-sign {
+  font-size: 2.2em;
+  line-height: 1;
+}
+
+[data-math-input] .math-integral {
+  vertical-align: -0.6em;
+}
+
+/*
+ * Matrix, piecewise and system: no baseline of their own, so they're
+ * centred on the math axis with `vertical-align: middle`. Their delimiters
+ * are grid items that stretch to the row, and their entries line up on
+ * baselines row by row.
+ */
+[data-math-input] .math-matrix,
+[data-math-input] .math-piecewise,
+[data-math-input] .math-system {
+  display: inline-grid;
+  grid-auto-flow: column;
+  margin: 0 0.1em;
+  vertical-align: middle;
+}
+
+[data-math-input] .math-matrix-cells {
+  display: grid;
+  gap: 0.25em 0.8em;
+  align-items: baseline;
+  justify-items: center;
+  padding: 0.1em 0.3em;
 }
 
 [data-math-input] .math-matrix-bracket {
-  align-self: stretch;
-  width: 0.25em;
-  border: 0.1em solid var(--math-input-mark-color);
+  width: 0.2em;
+  border: var(--math-input-rule) solid var(--math-input-mark-color);
 }
 
 [data-math-input] .math-matrix-bracket-left {
@@ -139,55 +323,26 @@
   border-left: none;
 }
 
-/* Sum, integral and limit: a sign with its limits above and below. */
-[data-math-input] .math-sum,
-[data-math-input] .math-integral,
-[data-math-input] .math-limit {
-  flex-direction: column;
-  margin: 0 0.1em;
-}
-
-[data-math-input] .math-sum-upper,
-[data-math-input] .math-sum-lower,
-[data-math-input] .math-integral-upper,
-[data-math-input] .math-integral-lower,
-[data-math-input] .math-limit-upper,
-[data-math-input] .math-limit-lower {
-  font-size: 0.6em;
-}
-
-[data-math-input] .math-sum-sign,
-[data-math-input] .math-integral-sign {
-  font-size: 1.4em;
-  line-height: 1;
-}
-
-/* Piecewise and system: a brace before a column of lines. */
 [data-math-input] .math-piecewise-brace,
 [data-math-input] .math-system-brace {
-  align-self: stretch;
-  width: 0.25em;
-  margin-right: 0.2em;
-  border: 0.1em solid var(--math-input-mark-color);
-  border-right: none;
-  border-radius: 0.3em 0 0 0.3em;
+  width: 0.45em;
+  height: auto;
+  margin-right: 0.25em;
 }
 
 [data-math-input] .math-piecewise-cases {
-  display: inline-grid;
+  display: grid;
   grid-template-columns: auto auto auto;
-  gap: 0.15em 0.4em;
-  align-items: center;
+  gap: 0.25em 0.5em;
+  align-items: baseline;
   justify-items: start;
-}
-
-[data-math-input] .math-piecewise-separator {
-  font-size: 0.8em;
+  padding: 0.1em 0;
 }
 
 [data-math-input] .math-system-equations {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15em;
+  display: grid;
+  gap: 0.25em;
+  align-items: baseline;
+  justify-items: start;
+  padding: 0.1em 0;
 }

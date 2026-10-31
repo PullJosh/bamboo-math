@@ -66,17 +66,21 @@ div[data-math-input] {
 
 /*
  * The caret, a thin line at the head, blinking while the input has focus. It
- * takes no width at all: its line is drawn by an absolutely placed
+ * takes no room at all. Its line is drawn by an absolutely placed
  * pseudo-element, so a border and a negative margin can't round to a hair
  * wider than the line has room for (which wrapped a matrix to the next line
- * under Windows display scaling).
+ * under Windows display scaling). And its box runs from the text's top to
+ * its bottom, but negative margins make its margin box, which is what the
+ * line is sized by, an empty point on the baseline: moving the caret into a
+ * slot with a tight line height doesn't make the slot, and the bead around
+ * it, taller, while scrolling the caret into view still shows all of it.
  */
 [data-math-input] [data-caret] {
   position: relative;
   display: inline-block;
   width: 0;
-  height: 1.2em;
-  vertical-align: text-bottom;
+  height: 1.1em;
+  margin: -0.85em 0 -0.25em;
   visibility: hidden;
 }
 
@@ -112,14 +116,20 @@ div[data-math-input] {
   color: var(--math-input-blurred-range-text-color);
 }
 
-/* An empty slot shows a box where the user can type. */
+/*
+ * An empty slot shows a box where the user can type. It holds a zero-width
+ * space, so it's always one line of text, with the same height and baseline
+ * whether or not the caret is in it.
+ */
 [data-math-input] [data-slot][data-empty] {
   display: inline-block;
   min-width: 0.6em;
-  min-height: 1em;
-  vertical-align: text-bottom;
   outline: 1px dashed var(--math-input-placeholder-color);
   outline-offset: -1px;
+}
+
+[data-math-input] [data-slot][data-empty]::before {
+  content: "\200b";
 }
 
 /* The root strand, when empty, keeps a line's height. */

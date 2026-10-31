@@ -1,0 +1,354 @@
+---
+// The rendering comparison: each row sets the same math three ways, in a line
+// of text, so the input's layout can be checked against KaTeX's and
+// MathQuill's. The input is the real one, with the playground's renderers.
+// KaTeX comes from the playground's dependencies; MathQuill (and the jQuery
+// it needs) from a CDN, so its column is empty offline. A faint line marks
+// each line's text baseline, and a dotted one its math axis (half an
+// x-height above).
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout packageId="input" tabId="rendering">
+  <main class="rc-page">
+    <h1>Rendering</h1>
+    <p class="rc-intro">
+      The same math in this input, KaTeX and MathQuill, each in a line of text
+      at the same size. The solid line is the text baseline and the dotted one
+      the math axis, where fraction bars and the middle of matrices belong.
+    </p>
+    <label class="rc-size">
+      Size <input type="range" min="14" max="48" value="28" />
+      <span></span>
+    </label>
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>This input</th>
+          <th>KaTeX</th>
+          <th>MathQuill</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</Layout>
+
+<link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/mathquill/0.10.1/mathquill.css"
+/>
+<script
+  is:inline
+  src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
+></script>
+<script
+  is:inline
+  src="https://cdnjs.cloudflare.com/ajax/libs/mathquill/0.10.1/mathquill.min.js"
+></script>
+
+<style is:global>
+  .rc-page {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 24px 48px;
+    --rc-size: 28px;
+  }
+
+  .rc-intro {
+    max-width: 60em;
+    color: var(--muted);
+  }
+
+  .rc-table {
+    border-collapse: collapse;
+  }
+
+  .rc-table th {
+    font-weight: 600;
+    text-align: left;
+    padding: 4px 12px;
+  }
+
+  .rc-table td {
+    padding: 12px;
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    vertical-align: middle;
+  }
+
+  .rc-table td:first-child {
+    font-size: 13px;
+    color: var(--muted);
+    width: 10em;
+  }
+
+  .rc-line {
+    position: relative;
+    display: block;
+    font: var(--rc-size) / 1.2 serif;
+    white-space: nowrap;
+  }
+
+  .rc-guide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .rc-baseline {
+    border-top: 1px solid rgb(220 40 40 / 0.35);
+  }
+
+  .rc-axis {
+    border-top: 1px dotted rgb(40 90 220 / 0.5);
+  }
+
+  /* The input's outline and padding get in the way of comparing. */
+  .rc-line [data-math-input] {
+    outline: none;
+  }
+</style>
+
+<script>
+  import "@math-libraries/input/dom/base.css";
+  import "@math-libraries/input/dom/renderers.css";
+  import "../../renderers.css";
+  import "katex/dist/katex.min.css";
+  import katex from "katex";
+  import { bead, type Strand } from "@math-libraries/input";
+  import { fraction, radical, subsup } from "@math-libraries/input";
+  import { chars, examples } from "@math-libraries/input/fixtures";
+  import { createInput } from "@math-libraries/input/dom";
+  import { inputConfig } from "../../config.js";
+  import { readers, runReaders } from "../../readers.js";
+  import { renderers } from "../../renderers.js";
+
+  interface Case {
+    name: string;
+    latex: string;
+    root: Strand;
+  }
+
+  const frac = (numerator: Strand, denominator: Strand) =>
+    bead(fraction, {}, { numerator, denominator });
+  const sup = (s: Strand) => bead(subsup, {}, { sup: s });
+  const sub = (s: Strand) => bead(subsup, {}, { sub: s });
+  const example = (name: string) => examples.find((e) => e.name === name)!.root;
+
+  const cases: Case[] = [
+    {
+      name: "Fraction",
+      latex: String.raw`x + \frac{1}{2} = y`,
+      root: [...chars("x+"), frac(chars("1"), chars("2")), ...chars("=y")],
+    },
+    {
+      name: "Uneven fraction",
+      latex: String.raw`\frac{\frac{1}{2}}{y} + \frac{x}{\frac{1}{2}}`,
+      root: [
+        frac([frac(chars("1"), chars("2"))], chars("y")),
+        ...chars("+"),
+        frac(chars("x"), [frac(chars("1"), chars("2"))]),
+      ],
+    },
+    {
+      name: "Quadratic formula",
+      latex: String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`,
+      root: example("Quadratic formula"),
+    },
+    {
+      name: "Scripts",
+      latex: String.raw`x^2+y_1+z_i^2+w_{}^{}`,
+      root: example("Subscripts and superscripts"),
+    },
+    {
+      name: "Script in a slot",
+      latex: String.raw`\frac{x^2}{y_1}`,
+      root: [
+        frac(
+          [...chars("x"), sup(chars("2"))],
+          [...chars("y"), sub(chars("1"))],
+        ),
+      ],
+    },
+    {
+      name: "Script on a tall base",
+      latex: String.raw`\left(\frac{1}{2}\right)^2 + \frac{1}{2}^2`,
+      root: [
+        ...chars("("),
+        frac(chars("1"), chars("2")),
+        ...chars(")"),
+        sup(chars("2")),
+        ...chars("+"),
+        frac(chars("1"), chars("2")),
+        sup(chars("2")),
+      ],
+    },
+    {
+      name: "Radicals",
+      latex: String.raw`\sqrt{2}+\sqrt[3]{x}+\sqrt{\frac{1}{2}}`,
+      root: [
+        bead(radical, {}, { radicand: chars("2") }),
+        ...chars("+"),
+        bead(radical, {}, { index: chars("3"), radicand: chars("x") }),
+        ...chars("+"),
+        bead(radical, {}, { radicand: [frac(chars("1"), chars("2"))] }),
+      ],
+    },
+    {
+      name: "Sum",
+      latex: String.raw`\sum_{i=1}^{n}i^2=\frac{n(n+1)(2n+1)}{6}`,
+      root: example("Sum"),
+    },
+    {
+      name: "Integral",
+      latex: String.raw`\int_{0}^{1}x^2dx=\frac{1}{3}`,
+      root: example("Integral"),
+    },
+    {
+      name: "Limit",
+      latex: String.raw`\lim_{x\to 0}\frac{\sin x}{x}=1`,
+      root: example("Limit"),
+    },
+    {
+      name: "Matrix",
+      latex: String.raw`A=\begin{bmatrix}1&0&-2\\x&\frac{1}{2}&\end{bmatrix}`,
+      root: example("Matrix"),
+    },
+    {
+      name: "Piecewise",
+      latex: String.raw`|x|=\begin{cases}x&\text{if }x\ge0\\-x&\text{if }x<0\end{cases}`,
+      root: example("Piecewise"),
+    },
+    {
+      name: "System",
+      latex: String.raw`\begin{cases}2x+y=5\\x-y=1\end{cases}`,
+      root: example("System of equations"),
+    },
+    {
+      name: "Accents",
+      latex: String.raw`\hat{x}+\tilde{y}=\bar{z}`,
+      root: example("Accents"),
+    },
+    {
+      name: "Prescripts",
+      latex: String.raw`{}^{14}_{6}C\to{}^{14}_{7}N`,
+      root: example("Prescripts"),
+    },
+    {
+      name: "Tuple",
+      latex: String.raw`v=\left(1,\sqrt{2},-3\right)`,
+      root: example("Tuple"),
+    },
+    {
+      name: "Nested",
+      latex: String.raw`e^{-\frac{x^2}{\sqrt[3]{2\pi}}}`,
+      root: example("Nested"),
+    },
+    {
+      name: "Small sizes",
+      latex: String.raw`2^{2^{2^2}}`,
+      root: [
+        ...chars("2"),
+        sup([...chars("2"), sup([...chars("2"), sup(chars("2"))])]),
+      ],
+    },
+  ];
+
+  declare const MathQuill: { getInterface(v: number): any } | undefined;
+  const MQ =
+    typeof MathQuill === "undefined" ? undefined : MathQuill.getInterface(2);
+
+  const tbody = document.querySelector(".rc-table tbody")!;
+  const lines: HTMLElement[] = [];
+
+  /** A line of text around a mount point, with its guide lines. */
+  function line(cell: HTMLElement): HTMLElement {
+    const el = document.createElement("span");
+    el.className = "rc-line";
+    el.innerHTML =
+      'a <span class="rc-mount"></span> b<span class="rc-probe" style="display:inline-block;width:0;height:1ex"></span>' +
+      '<span class="rc-guide rc-baseline"></span><span class="rc-guide rc-axis"></span>';
+    cell.append(el);
+    lines.push(el);
+    return el.querySelector<HTMLElement>(".rc-mount")!;
+  }
+
+  for (const c of cases) {
+    const row = document.createElement("tr");
+    const [label, ours, kx, mq] = [0, 1, 2, 3].map(() =>
+      document.createElement("td"),
+    );
+    label!.textContent = c.name;
+    row.append(label!, ours!, kx!, mq!);
+    tbody.append(row);
+
+    createInput(line(ours!), {
+      config: inputConfig(),
+      renderers,
+      readers,
+      runReaders,
+      value: c.root,
+    });
+    try {
+      katex.render(`\\displaystyle ${c.latex}`, line(kx!), {
+        throwOnError: false,
+      });
+    } catch {
+      kx!.textContent = "—";
+    }
+    if (MQ) {
+      const mount = line(mq!);
+      mount.textContent = c.latex;
+      MQ.StaticMath(mount);
+    } else {
+      mq!.textContent = "(not loaded)";
+    }
+  }
+
+  /** Puts each line's guides on its text baseline and math axis. */
+  function placeGuides() {
+    for (const el of lines) {
+      const probe = el.querySelector<HTMLElement>(".rc-probe")!;
+      const box = el.getBoundingClientRect();
+      const p = probe.getBoundingClientRect();
+      el.querySelector<HTMLElement>(".rc-baseline")!.style.top =
+        `${p.bottom - box.top}px`;
+      el.querySelector<HTMLElement>(".rc-axis")!.style.top =
+        `${p.bottom - p.height / 2 - box.top}px`;
+    }
+  }
+
+  const page = document.querySelector<HTMLElement>(".rc-page")!;
+  const slider = document.querySelector<HTMLInputElement>(".rc-size input")!;
+  const sizeLabel = document.querySelector<HTMLElement>(".rc-size span")!;
+  function resize() {
+    page.style.setProperty("--rc-size", `${slider.value}px`);
+    sizeLabel.textContent = `${slider.value}px`;
+    if (MQ)
+      document
+        .querySelectorAll(".mq-math-mode")
+        .forEach((e) => MQ.StaticMath(e).reflow?.());
+    placeGuides();
+  }
+  // `?size=40&cols=input,katex` sets the size and shows only those columns.
+  const params = new URLSearchParams(location.search);
+  if (params.has("size")) slider.value = params.get("size")!;
+  const shown = params.get("cols")?.split(",");
+  if (shown) {
+    const names = ["", "input", "katex", "mathquill"];
+    document.querySelectorAll("tr").forEach((tr) =>
+      [...tr.children].forEach((cell, i) => {
+        if (i > 0 && !shown.includes(names[i]!)) {
+          (cell as HTMLElement).hidden = true;
+        }
+      }),
+    );
+  }
+  slider.addEventListener("input", resize);
+  document.fonts.ready.then(resize);
+  addEventListener("resize", placeGuides);
+  resize();
+</script>

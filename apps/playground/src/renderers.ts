@@ -77,12 +77,32 @@ export const prescriptRenderer = defineRenderer(prescript, () =>
   ),
 );
 
+/**
+ * A parenthesis that stretches to its row, as the built-in radical sign and
+ * braces do: an SVG with `preserveAspectRatio="none"` and a stroke that
+ * doesn't scale. `renderers.css` styles it.
+ */
+const paren = (side: "left" | "right") =>
+  h(
+    "svg",
+    {
+      class: `fixture-tuple-paren fixture-tuple-paren-${side}`,
+      viewBox: "0 0 10 100",
+      preserveAspectRatio: "none",
+      "aria-hidden": "true",
+    },
+    h("path", {
+      d: side === "left" ? "M9 1 Q1 50 9 99" : "M1 1 Q9 50 1 99",
+      "vector-effect": "non-scaling-stroke",
+    }),
+  );
+
 /** Draws the entries between parentheses, separated by commas. */
 export const tupleRenderer = defineRenderer(tuple, (bead) =>
   h(
     "span",
     { class: "fixture-tuple" },
-    h("span", { class: "fixture-tuple-paren" }, "("),
+    paren("left"),
     ...Array.from({ length: bead.slots.entries }, (_, item) => [
       ...(item > 0 ? [h("span", { class: "fixture-tuple-comma" }, ",")] : []),
       slot(
@@ -90,20 +110,22 @@ export const tupleRenderer = defineRenderer(tuple, (bead) =>
         { class: "fixture-tuple-entry" },
       ),
     ]).flat(),
-    h("span", { class: "fixture-tuple-paren" }, ")"),
+    paren("right"),
   ),
 );
 
-/** Draws the quotient over the dividend, with the divisor to the left. */
+/**
+ * Draws the quotient over the dividend, with the divisor to the left. The
+ * divisor and dividend are the last line, so they give the bead's baseline.
+ */
 export const longDivisionRenderer = defineRenderer(longDivision, () =>
   h(
     "span",
     { class: "fixture-long-division" },
+    slot("quotient", { class: "fixture-long-division-quotient" }),
     h(
       "span",
-      { class: "fixture-long-division-grid" },
-      h("span"),
-      slot("quotient", { class: "fixture-long-division-quotient" }),
+      { class: "fixture-long-division-line" },
       slot("divisor", { class: "fixture-long-division-divisor" }),
       slot("dividend", { class: "fixture-long-division-dividend" }),
     ),

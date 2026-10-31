@@ -22,6 +22,30 @@ import {
 // `h` and `slot` bead type authors use. Their classes are styled by
 // `renderers.css`.
 
+/**
+ * A stretchy sign: an SVG that fills the box the layout gives it, with
+ * `preserveAspectRatio="none"` and strokes that don't scale with it.
+ * `renderers.css` styles `.math-sign`.
+ */
+function sign(
+  className: string,
+  viewBox: string,
+  ...paths: { d: string; class?: string }[]
+) {
+  return h(
+    "svg",
+    {
+      class: `math-sign ${className}`,
+      viewBox,
+      preserveAspectRatio: "none",
+      "aria-hidden": "true",
+    },
+    ...paths.map((path) =>
+      h("path", { ...path, "vector-effect": "non-scaling-stroke" }),
+    ),
+  );
+}
+
 /** Draws a character as text. */
 export const charRenderer = defineRenderer(char, (bead) =>
   h("span", { class: "math-char" }, bead.properties.value),
@@ -59,7 +83,12 @@ export const radicalRenderer = defineRenderer(radical, () =>
     "span",
     { class: "math-radical" },
     slot("index", { class: "math-radical-index" }),
-    h("span", { class: "math-radical-sign" }, "√"),
+    sign(
+      "math-radical-sign",
+      "0 0 10 20",
+      { d: "M0.5 12.4 L2.3 11.2 L4.8 19.5 L10 0" },
+      { d: "M2.3 11.2 L4.8 19.5", class: "math-sign-heavy" },
+    ),
     slot("radicand", { class: "math-radical-radicand" }),
   ),
 );
@@ -128,6 +157,10 @@ export const limitRenderer = defineRenderer(limit, () =>
   bigOperator("limit", "lim"),
 );
 
+/** A left brace, as a path in a 10×100 box. */
+const brace =
+  "M9 1 C5 1 5 3 5 8 L5 42 C5 47 4 50 1 50 C4 50 5 53 5 58 L5 92 C5 97 5 99 9 99";
+
 const piecewiseSeparators = { ",": ",", ";": ";", space: "", if: "if" };
 
 /**
@@ -150,7 +183,7 @@ export const piecewiseRenderer = defineRenderer(piecewise, (bead) => {
   return h(
     "span",
     { class: "math-piecewise" },
-    h("span", { class: "math-piecewise-brace" }),
+    sign("math-piecewise-brace", "0 0 10 100", { d: brace }),
     h("span", { class: "math-piecewise-cases" }, ...cases),
   );
 });
@@ -160,7 +193,7 @@ export const systemRenderer = defineRenderer(system, (bead) =>
   h(
     "span",
     { class: "math-system" },
-    h("span", { class: "math-system-brace" }),
+    sign("math-system-brace", "0 0 10 100", { d: brace }),
     h(
       "span",
       { class: "math-system-equations" },

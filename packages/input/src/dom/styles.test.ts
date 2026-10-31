@@ -113,14 +113,17 @@ describe("the caret", () => {
         parent,
       );
       input.focus();
-      const grid = element
-        .querySelector("[data-bead]")!
-        .getBoundingClientRect();
+      const matrixElement = element.querySelector("[data-bead]")!;
+      const grid = matrixElement.getBoundingClientRect();
       const line = caret.getBoundingClientRect();
-      // The caret sits on the matrix's line, at its right edge.
+      // The caret sits on the matrix's line, just after its right margin
+      // (zoomed, as the boxes are).
+      const margin =
+        parseFloat(getComputedStyle(matrixElement).marginRight) * zoom;
       expect(line.top).toBeGreaterThanOrEqual(grid.top - 1);
       expect(line.bottom).toBeLessThanOrEqual(grid.bottom + 1);
-      expect(Math.abs(line.left - grid.right)).toBeLessThan(1);
+      expect(line.left).toBeGreaterThan(grid.right - 1);
+      expect(line.left).toBeLessThan(grid.right + margin + 1);
     },
   );
 });

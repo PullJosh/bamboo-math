@@ -150,10 +150,11 @@ describe("click", () => {
       bead(subsup, {}, { sup: chars("2"), sub: null }),
     ]);
     const two = glyph(element, "2").getBoundingClientRect();
-    const x = middle(glyph(element, "x"));
+    const x = glyph(element, "x").getBoundingClientRect();
     click({ x: two.right + 1, y: (two.top + two.bottom) / 2 });
     expect(input.state.selection).toEqual(caret(1, { bead: 1, slot: "sup" }));
-    click({ x: two.right + 1, y: x.y + 4 });
+    // Near the x's baseline, a quarter of its box above the bottom.
+    click({ x: two.right + 1, y: x.bottom - x.height / 4 });
     expect(input.state.selection).toEqual(caret(2));
   });
 
@@ -383,11 +384,15 @@ describe("double-click and triple-click", () => {
 
   test("a double-click on a fraction's bar selects the fraction", () => {
     const { element, input } = mount([...chars("a"), frac("1", "2")]);
-    const numerator = element
-      .querySelector('[data-slot="numerator"]')!
+    // The bar is drawn just above the denominator.
+    const denominator = element
+      .querySelector('[data-slot="denominator"]')!
       .getBoundingClientRect();
     click(
-      { x: (numerator.left + numerator.right) / 2, y: numerator.bottom - 0.5 },
+      {
+        x: (denominator.left + denominator.right) / 2,
+        y: denominator.top - 0.5,
+      },
       { detail: 2 },
     );
     expect(input.state.selection).toEqual(select(at(1), at(2)));

@@ -114,6 +114,26 @@ const y = bead(char, { value: "y" });
 const X = '<span class="math-char" data-bead="char">x</span>';
 const Y = '<span class="math-char" data-bead="char">y</span>';
 
+/** A stretchy sign, an SVG of non-scaling strokes. */
+const sign = (className: string, viewBox: string, ...paths: string[]) =>
+  `<svg class="math-sign ${className}" viewBox="${viewBox}" preserveAspectRatio="none" aria-hidden="true">` +
+  paths
+    .map((path) => `<path ${path} vector-effect="non-scaling-stroke"></path>`)
+    .join("") +
+  "</svg>";
+const radicalSign = sign(
+  "math-radical-sign",
+  "0 0 10 20",
+  'd="M0.5 12.4 L2.3 11.2 L4.8 19.5 L10 0"',
+  'd="M2.3 11.2 L4.8 19.5" class="math-sign-heavy"',
+);
+const brace = (className: string) =>
+  sign(
+    className,
+    "0 0 10 100",
+    'd="M9 1 C5 1 5 3 5 8 L5 42 C5 47 4 50 1 50 C4 50 5 53 5 58 L5 92 C5 97 5 99 9 99"',
+  );
+
 describe("subsup", () => {
   test("with both scripts, draws the superscript over the subscript", () => {
     expect(drawn([bead(subsup, {}, { sup: [x], sub: [y] })])).toBe(
@@ -145,7 +165,7 @@ describe("radical", () => {
   test("without an index, draws the sign and the radicand", () => {
     expect(drawn([bead(radical, {}, { radicand: [x] })])).toBe(
       '<span class="math-radical" data-bead="radical">' +
-        '<span class="math-radical-sign">√</span>' +
+        radicalSign +
         `<span class="math-radical-radicand" data-slot="radicand">${X}</span>` +
         "</span>",
     );
@@ -155,7 +175,7 @@ describe("radical", () => {
     expect(drawn([bead(radical, {}, { index: [y], radicand: [x] })])).toBe(
       '<span class="math-radical" data-bead="radical">' +
         `<span class="math-radical-index" data-slot="index">${Y}</span>` +
-        '<span class="math-radical-sign">√</span>' +
+        radicalSign +
         `<span class="math-radical-radicand" data-slot="radicand">${X}</span>` +
         "</span>",
     );
@@ -240,7 +260,7 @@ describe("piecewise", () => {
     ];
     expect(drawn(value)).toBe(
       '<span class="math-piecewise" data-bead="piecewise">' +
-        '<span class="math-piecewise-brace"></span>' +
+        brace("math-piecewise-brace") +
         '<span class="math-piecewise-cases">' +
         `<span class="math-piecewise-value" data-slot="cases[0].value">${X}</span>` +
         '<span class="math-piecewise-separator">if</span>' +
@@ -266,14 +286,15 @@ describe("renderers.css", () => {
     {
       name: "a fraction's bar",
       value: [bead(fraction)],
-      mark: ".math-fraction-numerator",
-      property: "border-bottom-color",
+      mark: ".math-fraction",
+      pseudo: "::after",
+      property: "border-top-color",
     },
     {
       name: "a radical's sign",
       value: [bead(radical)],
       mark: ".math-radical-sign",
-      property: "color",
+      property: "stroke",
     },
     {
       name: "a radical's bar",
@@ -291,24 +312,24 @@ describe("renderers.css", () => {
       name: "a piecewise function's brace",
       value: [bead(piecewise, { separator: "," })],
       mark: ".math-piecewise-brace",
-      property: "border-left-color",
+      property: "stroke",
     },
     {
       name: "a system's brace",
       value: [bead(system)],
       mark: ".math-system-brace",
-      property: "border-left-color",
+      property: "stroke",
     },
   ];
 
   test.each(marks)(
     "$name changes colour when its bead is in the range, dimmed without focus",
-    ({ value, mark, property }) => {
+    ({ value, mark, pseudo, property }) => {
       const { element, input } = mount(value);
       element.style.color = "rgb(0, 0, 0)";
       const markElement = element.querySelector(mark)!;
       const colour = () =>
-        getComputedStyle(markElement).getPropertyValue(property);
+        getComputedStyle(markElement, pseudo).getPropertyValue(property);
       expect(colour()).toBe("rgb(0, 0, 0)");
       element.querySelector("[data-bead]")!.setAttribute("data-in-range", "");
       input.focus();
@@ -329,7 +350,7 @@ describe("system", () => {
     ];
     expect(drawn(value)).toBe(
       '<span class="math-system" data-bead="system">' +
-        '<span class="math-system-brace"></span>' +
+        brace("math-system-brace") +
         '<span class="math-system-equations">' +
         `<span class="math-system-equation" data-slot="equations[0].equation">${X}</span>` +
         `<span class="math-system-equation" data-slot="equations[1].equation">${Y}</span>` +
