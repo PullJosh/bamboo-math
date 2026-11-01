@@ -15,6 +15,7 @@ import {
   constant,
   decimal,
   divide,
+  factorial,
   finiteSet,
   fraction,
   grouped,
@@ -25,6 +26,7 @@ import {
   multiply,
   negate,
   operatorDefinition,
+  plusMinus,
   power,
   root,
   sqrt,
@@ -71,7 +73,7 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
 export const commaBindingPower = 10;
 /** Relations: `=`, `≠`, `<`, `≤`, `>` and `≥`. */
 export const relationBindingPower = 20;
-/** Sums: `+` and `−`. */
+/** Sums: `+`, `−` and `±`. */
 export const sumBindingPower = 30;
 /** Products: `×`, `·`, `÷`, and operands side by side, as in `2x`. */
 export const productBindingPower = 40;
@@ -237,6 +239,18 @@ export const scriptParselet: StructsParselet = definePostfixParselet({
     if (sup === null) return sub === null ? undefined : base;
     const exponent = consumed.parseSlot({ slot: "sup" });
     return exponent && power(base, exponent);
+  },
+});
+
+/**
+ * `!` after an operand is its factorial. It binds as tightly as a script, so
+ * `2n!` is 2·(n!) and `-3!` is −(3!).
+ */
+export const factorialParselet: StructsParselet = definePostfixParselet({
+  bindingPower: scriptBindingPower,
+  parse(reader, left) {
+    if (reader.consume(isChar("!")) === undefined) return undefined;
+    return factorial(left);
   },
 });
 
@@ -661,6 +675,7 @@ export const unmatchedClosingBracketParselet: StructsParselet =
 
 // The characters each built-in infix operator is written with.
 const plusChars = ["+"];
+const plusMinusChars = ["±"];
 const minusChars = ["−", "-"];
 const timesChars = ["×", "*"];
 const dotChars = ["·", "⋅"];
@@ -687,6 +702,7 @@ export const missingLeftOperandParselet: StructsParselet = defineLeafParselet({
     if (reader.juxtaposed) return undefined;
     const operator = isChar(
       ...plusChars,
+      ...plusMinusChars,
       ...timesChars,
       ...dotChars,
       ...obelusChars,
@@ -793,6 +809,12 @@ function sameStyle(a: ApplyStyle | undefined, b: ApplyStyle | undefined) {
 /** `+` is addition. */
 export const plusParselet = infixOperator(plusChars, sumBindingPower, (a, b) =>
   apply("add", [a, b]),
+);
+/** `±` is plus or minus, at the level of sums: `a±2b` is a ± 2b. */
+export const plusMinusParselet = infixOperator(
+  plusMinusChars,
+  sumBindingPower,
+  plusMinus,
 );
 /** `−` and `-` are subtraction. */
 export const minusParselet = infixOperator(
@@ -918,6 +940,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   unaryMinusParselet,
   plusParselet,
   minusParselet,
+  plusMinusParselet,
   timesParselet,
   dotParselet,
   obelusParselet,
@@ -925,6 +948,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   commaParselet,
   unmatchedClosingBracketParselet,
   scriptParselet,
+  factorialParselet,
   mixedNumberParselet,
   implicitProductParselet,
 ];

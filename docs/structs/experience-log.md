@@ -306,3 +306,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The function inside a call (`constant("sin")`) has no range of its own: the name is read in the same parselet as the argument, and only parselet results get ranges. Nothing can point at just `sin` in `sin x`.
   - `Context.functions` lists symbols, so matching a listed `f` against a parsed one means comparing names and subscripts by hand. A subscripted function (`f₁(x)`) isn't recognized, because the subscript is read after the letter.
 - **Alternatives**: A `range` the core records for any value a parselet names (not just its result) would give `sin` and a bare argument such as `2x` in `sin 2x` their own ranges.
+
+### 2026-11-01 — Parsing the example strands end to end
+
+- **Structs**: `Apply` (`plusMinus`, `factorial`, `divide` with fraction style, `root`), `Relation`, `System`, `SymbolNode` (subscripts), `Constant`
+- **Task**: the realistic strands in input's example fixtures (the quadratic formula, a system, nested scripts and radicals) as end-to-end `parseStructs` cases, and the `±` and `!` parselets they showed were missing (#161)
+- **Affordances**:
+  - `plusMinus(a, b)` and `factorial(a)` already existed with the shapes an infix and a postfix parselet return, so each parselet was one line on top of the shared operator helper.
+  - Writing the expected structs by hand was short: the quadratic formula is one nested expression of builders, and `multiply.implicit(integer(4), a, c)` matches how `4ac` reads.
+- **Friction**:
+  - `plusMinus` takes one or two arguments, so `±3` has a struct, but the parselets only read `±` between operands; a leading `±` (`x = ±3`) is `missingOperand`. Nothing in structs is in the way, only the choice of a prefix level.
