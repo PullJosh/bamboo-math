@@ -19,4 +19,5 @@ export {
   type PostfixParselet,
   type PrefixParselet,
 } from "./parselet.js";
+export { defineScope, type Scope } from "./scope.js";
 export type { IssueKind, ParseRightOptions, Reader } from "./reader.js";

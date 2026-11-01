@@ -7,6 +7,7 @@ import type {
   PrefixParselet,
 } from "./parselet.js";
 import type { IssueKind, Reader } from "./reader.js";
+import type { Scope } from "./scope.js";
 
 /**
  * The part of a source that a result was parsed from: the path of steps into
@@ -95,6 +96,11 @@ export function parse<Item, Result, Context>(
    * parselets that try to start it see it; everything inside them doesn't.
    */
   let startsJuxtaposed = false;
+  /**
+   * The value of each scope a parselet has set for what's being parsed now.
+   * Setting one makes a new map, so nothing outside that parse sees it.
+   */
+  let scopes: ReadonlyMap<Scope<unknown>, unknown> = new Map();
   /** How many parselets deep the one running now is. */
   let depth = 0;
   /**
@@ -244,6 +250,18 @@ export function parse<Item, Result, Context>(
         const range = { path: ownPath, start, end: position };
         candidates.push({ issue: { kind, range }, depth: ownDepth });
         return undefined;
+      },
+      scope<Value>(scope: Scope<Value>): Value {
+        return scopes.has(scope) ? (scopes.get(scope) as Value) : scope.initial;
+      },
+      withScope(scope, value, parse) {
+        const outer = scopes;
+        scopes = new Map(scopes).set(scope, value);
+        try {
+          return parse();
+        } finally {
+          scopes = outer;
+        }
       },
     };
   }

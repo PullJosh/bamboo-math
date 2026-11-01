@@ -4,10 +4,12 @@ import {
   defineLeafParselet,
   definePostfixParselet,
   definePrefixParselet,
+  defineScope,
   type Parselet,
   type Reader,
 } from "@math-libraries/parse";
 import {
+  abs,
   apply,
   decimal,
   divide,
@@ -381,6 +383,41 @@ export function defineBracketParselet(
  */
 export const defaultBracketParselet = defineBracketParselet();
 
+/** How many absolute value bars are open around what's being parsed. */
+const openBars = defineScope(0);
+
+/**
+ * `|` and what follows, up to the `|` that closes it, is an absolute value.
+ * A `|` opens a bar where an operand is expected (at the start, or after an
+ * operator or an opening bracket) or when no bar is open; otherwise it closes
+ * the innermost open bar. So `|a|b|c|` is |a|·b·|c| and `||x|−|y||` is
+ * ||x|−|y||. A bar without its partner, as in `|x`, is an
+ * `unmatchedBracket`.
+ */
+export const absoluteValueParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const bars = reader.scope(openBars);
+    // Right after an operand, inside a bar, this `|` closes that bar, so
+    // leave it to the bar parselet that opened it.
+    if (reader.juxtaposed && bars > 0) return undefined;
+    if (reader.consume(isChar("|")) === undefined) return undefined;
+    const inner = reader.withScope(openBars, bars + 1, () =>
+      reader.parseRight(),
+    );
+    if (inner === undefined) {
+      // Nothing follows, so the bar has no partner. Otherwise what follows
+      // didn't parse, and that's the issue.
+      return reader.peek() === undefined
+        ? reader.decline("unmatchedBracket")
+        : undefined;
+    }
+    if (reader.consume(isChar("|")) === undefined) {
+      return reader.decline("unmatchedBracket");
+    }
+    return abs(inner);
+  },
+});
+
 /**
  * A closing bracket after an operand that no bracket before it pairs with, as
  * in `1)`, is an `unmatchedBracket`. It's tried after any operand, whatever
@@ -648,6 +685,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   matrixParselet,
   systemParselet,
   defaultBracketParselet,
+  absoluteValueParselet,
   letterParselet,
   unsupportedBeadParselet,
   missingLeftOperandParselet,

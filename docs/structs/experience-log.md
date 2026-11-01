@@ -281,3 +281,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `matrix()` throws on rows of different lengths and `chain()` on a bad alternation. Parsing must never throw, so the matrix parselet checks the rows first and the relation parselet builds the `Relation` object by hand.
   - `System` takes only relations, so a line such as `2` has no struct form at all; the parselet declines with a `notARelation` issue for the whole bead, since a decline can't point at just the slot.
 - **Alternatives**: A list of brackets in `GroupedStyle` (`grouped: ["round", "round"]`) would keep `((x))` as written. A singleton-set option on the bracket parselet would cover `{x}` for set questions.
+
+### 2026-11-01 — Parsing absolute value bars
+
+- **Structs**: `Apply` (`abs`), `GroupedStyle`
+- **Task**: the bar parselet for `|x|`, `|a|b|c|` and `||x|−|y||` (#159)
+- **Affordances**:
+  - `abs(x)` already existed as a unary operator, so the bar parselet is "parse what's between, then `abs` it", with nothing new in structs.
+  - An absolute value is an `Apply` like any other, so `|a|·b·|c|` flattens into one implicit product with the same rule as `2xy`, with no special case.
+- **Friction**:
+  - Nothing records that an absolute value was written with bars rather than as `abs(x)`. The beads only write it one way, so it doesn't matter yet, but a text format that accepts both can't keep the difference without a style field (like `division` for `÷` and fraction bars).

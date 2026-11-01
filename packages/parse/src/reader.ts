@@ -1,3 +1,5 @@
+import type { Scope } from "./scope.js";
+
 /** What a parselet reads its source through. */
 export interface Reader<Item, Result, Context> {
   /** Whatever the caller of `parse` passed in, for every parselet. */
@@ -54,6 +56,22 @@ export interface Reader<Item, Result, Context> {
    * does decline, and only if nothing inside it had an issue of its own.
    */
   decline(kind: IssueKind): undefined;
+  /**
+   * The value `scope` has here: what the nearest enclosing parselet set it
+   * to, or its starting value if none did.
+   */
+  scope<Value>(scope: Scope<Value>): Value;
+  /**
+   * Runs `parse` with `scope` set to `value`, and returns what it returns.
+   * Everything parsed inside it, through `parseRight` or `parseChild`, sees
+   * the value; nothing parsed after it returns does, and neither does
+   * anything outside this parselet.
+   */
+  withScope<Value, Returned>(
+    scope: Scope<Value>,
+    value: Value,
+    parse: () => Returned,
+  ): Returned;
 }
 
 /**
