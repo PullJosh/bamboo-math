@@ -10,7 +10,9 @@ import type { Reader } from "./reader.js";
  * result is assigned to a `Parselet` infers its types from it.
  */
 export type Parselet<Item, Result, Context> =
-  LeafParselet<Item, Result, Context> | InfixParselet<Item, Result, Context>;
+  | LeafParselet<Item, Result, Context>
+  | InfixParselet<Item, Result, Context>
+  | PostfixParselet<Item, Result, Context>;
 
 /** A parselet for something that stands on its own, such as a number. */
 export interface LeafParselet<Item, Result, Context> {
@@ -46,6 +48,25 @@ export interface InfixParselet<Item, Result, Context> {
   ): Result | undefined;
 }
 
+/**
+ * A parselet for something written after what it applies to, such as `!`. It's
+ * tried once there's a result on its left, and only where its binding power
+ * lets it take that result.
+ */
+export interface PostfixParselet<Item, Result, Context> {
+  readonly kind: "postfix";
+  /** How tightly it holds its operand: higher binds tighter. */
+  readonly bindingPower: number;
+  /**
+   * Builds a result from the result on the left and what the reader consumes
+   * after it, or returns nothing.
+   */
+  parse(
+    reader: Reader<Item, Result, Context>,
+    left: Result,
+  ): Result | undefined;
+}
+
 /** Makes a leaf parselet. */
 export function defineLeafParselet<Item, Result, Context>(
   definition: Omit<LeafParselet<Item, Result, Context>, "kind">,
@@ -61,6 +82,17 @@ export function defineInfixParselet<Item, Result, Context>(
     kind: "infix",
     bindingPower: definition.bindingPower,
     associativity: definition.associativity,
+    parse: definition.parse,
+  };
+}
+
+/** Makes a postfix parselet. */
+export function definePostfixParselet<Item, Result, Context>(
+  definition: Omit<PostfixParselet<Item, Result, Context>, "kind">,
+): PostfixParselet<Item, Result, Context> {
+  return {
+    kind: "postfix",
+    bindingPower: definition.bindingPower,
     parse: definition.parse,
   };
 }

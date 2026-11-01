@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   defineInfixParselet,
   defineLeafParselet,
+  definePostfixParselet,
   parse,
   type Parselet,
 } from "./index.js";
@@ -10,7 +11,10 @@ import {
 // structs. Results are small trees, so each one has its own identity.
 
 type Expr =
-  { num: number } | { op: string; left: Expr; right: Expr } | { paren: Expr };
+  | { num: number }
+  | { op: string; left: Expr; right: Expr }
+  | { paren: Expr }
+  | { post: string; operand: Expr };
 
 type CalcParselet = Parselet<string, Expr, undefined>;
 
@@ -56,6 +60,7 @@ function show(expr: Expr | undefined): string {
   if (expr === undefined) return "nothing";
   if ("num" in expr) return String(expr.num);
   if ("paren" in expr) return `paren${show(expr.paren)}`;
+  if ("post" in expr) return `(${show(expr.operand)}${expr.post})`;
   return `(${show(expr.left)}${expr.op}${show(expr.right)})`;
 }
 
@@ -73,6 +78,60 @@ describe("binding power", () => {
     ["1^2*3+4", "(((1^2)*3)+4)"],
   ])("%s is %s", (text, expected) => {
     expect(show(calc(text).result)).toBe(expected);
+  });
+});
+
+describe("postfix parselets", () => {
+  /** A postfix operator written as one character. */
+  const postfix = (post: string, bindingPower: number): CalcParselet =>
+    definePostfixParselet({
+      bindingPower,
+      parse(reader, left) {
+        if (reader.consume((c) => c === post) === undefined) return undefined;
+        return { post, operand: left };
+      },
+    });
+  const factorial = postfix("!", 40);
+  const percent = postfix("%", 15);
+
+  test.each([
+    ["3!", "(3!)"],
+    ["3!!", "((3!)!)"],
+    ["2*3!", "(2*(3!))"],
+    ["3!*2", "((3!)*2)"],
+    ["2^3!", "(2^(3!))"],
+    ["2*3%", "((2*3)%)"],
+    ["2+3%", "(2+(3%))"],
+    ["2+3%*4", "(2+((3%)*4))"],
+  ])("%s is %s", (text, expected) => {
+    expect(show(calc(text, [...calculator, factorial, percent]).result)).toBe(
+      expected,
+    );
+  });
+
+  test("a postfix parselet that declines is rewound", () => {
+    // `!` only after a single digit.
+    const smallFactorial: CalcParselet = definePostfixParselet({
+      bindingPower: 40,
+      parse(reader, left) {
+        if (reader.consume((c) => c === "!") === undefined) return undefined;
+        return "num" in left && left.num < 10
+          ? { post: "!", operand: left }
+          : undefined;
+      },
+    });
+    expect(show(calc("3!", [number, smallFactorial]).result)).toBe("(3!)");
+    const parsed = calc("12!", [number, smallFactorial]);
+    expect(parsed.result).toBeUndefined();
+    expect(parsed.issues).toEqual([
+      { kind: "unexpected", range: { path: [], start: 2, end: 3 } },
+    ]);
+  });
+
+  test("a postfix result's range starts at its operand", () => {
+    const parsed = calc("1+23!", [...calculator, factorial]);
+    const sum = parsed.result as Extract<Expr, { op: string }>;
+    expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
   });
 });
 
@@ -233,6 +292,133 @@ describe("associativity", () => {
     ["2^3^2*4", "((2^(3^2))*4)"],
   ])("%s is %s", (text, expected) => {
     expect(show(calc(text).result)).toBe(expected);
+  });
+});
+
+describe("nested sources", () => {
+  // A toy nested source: an item is a character or a box, a list of items
+  // parsed as a source of its own. The step into a box is its gap in the
+  // source around it.
+  type Item = string | readonly Item[];
+  type BoxParselet = Parselet<Item, Expr, undefined>;
+
+  const isText = (item: Item): item is string => typeof item === "string";
+  const digit: BoxParselet = defineLeafParselet({
+    parse(reader) {
+      const item = reader.consume((i) => isText(i) && isDigit(i));
+      return item === undefined ? undefined : { num: Number(item) };
+    },
+  });
+  const boxedOperator = (op: string, bindingPower: number): BoxParselet =>
+    defineInfixParselet({
+      bindingPower,
+      associativity: "left",
+      parse(reader, left) {
+        if (reader.consume((i) => i === op) === undefined) return undefined;
+        const right = reader.parseRight();
+        return right && { op, left, right };
+      },
+    });
+  const box: BoxParselet = defineLeafParselet({
+    parse(reader) {
+      const gap = reader.gap;
+      const item = reader.consume((i) => !isText(i));
+      if (item === undefined || isText(item)) return undefined;
+      const inner = reader.parseChild(item, gap);
+      return inner && { paren: inner };
+    },
+  });
+  const boxes = [digit, box, boxedOperator("+", 10), boxedOperator("*", 20)];
+  const parseBoxes = (source: Item[]) => parse(source, boxes, undefined);
+
+  test("a parselet parses a nested source as part of its result", () => {
+    expect(show(parseBoxes(["1", "*", ["2", "+", "3"]]).result)).toBe(
+      "(1*paren(2+3))",
+    );
+  });
+
+  test("after a nested source, parsing goes on where it left off", () => {
+    expect(show(parseBoxes([["1", "+", "2"], "*", "3"]).result)).toBe(
+      "(paren(1+2)*3)",
+    );
+  });
+
+  test.each<[string, Item[]]>([
+    ["is incomplete", ["1", "*", ["2", "+"]]],
+    ["is empty", ["1", "*", []]],
+  ])("a nested source that %s doesn't parse", (_, source) => {
+    expect(parseBoxes(source).result).toBeUndefined();
+  });
+
+  test("results in a nested source have ranges in it, after the steps into it", () => {
+    const parsed = parseBoxes(["1", "*", ["2", "+", ["3"]]]);
+    const product = parsed.result as Extract<Expr, { op: string }>;
+    const group = product.right as Extract<Expr, { paren: Expr }>;
+    const sum = group.paren as Extract<Expr, { op: string }>;
+    const inner = sum.right as Extract<Expr, { paren: Expr }>;
+    expect(parsed.rangeOf(group)).toEqual({ path: [], start: 2, end: 3 });
+    expect(parsed.rangeOf(sum)).toEqual({ path: [2], start: 0, end: 3 });
+    expect(parsed.rangeOf(sum.left)).toEqual({ path: [2], start: 0, end: 1 });
+    expect(parsed.rangeOf(inner)).toEqual({ path: [2], start: 2, end: 3 });
+    expect(parsed.rangeOf(inner.paren)).toEqual({
+      path: [2, 2],
+      start: 0,
+      end: 1,
+    });
+  });
+
+  test("the reader's gap is where the next item starts", () => {
+    const gaps: number[] = [];
+    const spy: BoxParselet = defineLeafParselet({
+      parse(reader) {
+        gaps.push(reader.gap);
+        return undefined;
+      },
+    });
+    parse(["1", "+", ["2"]], [spy, ...boxes], undefined);
+    expect(gaps).toEqual([0, 2, 0]);
+  });
+
+  describe("that don't parse", () => {
+    /** `+` that says its operand is missing when none follows. */
+    const strictPlus: BoxParselet = defineInfixParselet({
+      bindingPower: 10,
+      associativity: "left",
+      parse(reader, left) {
+        if (reader.consume((i) => i === "+") === undefined) return undefined;
+        const right = reader.parseRight();
+        if (right === undefined) return reader.decline("missingOperand");
+        return { op: "+", left, right };
+      },
+    });
+    const strictBoxes = [digit, box, strictPlus];
+
+    test.each<[string, Item[], { kind: string; range: unknown }]>([
+      [
+        "an empty nested source is empty",
+        ["1", "+", []],
+        { kind: "empty", range: { path: [2], start: 0, end: 0 } },
+      ],
+      [
+        "a nested source stuck before its end is unexpected there",
+        ["1", "+", ["2", "?"]],
+        { kind: "unexpected", range: { path: [2], start: 1, end: 2 } },
+      ],
+      [
+        "an issue inside a nested source is the innermost one",
+        ["1", "+", ["2", "+"]],
+        { kind: "missingOperand", range: { path: [2], start: 1, end: 2 } },
+      ],
+      [
+        "issues are found in nested sources of nested sources",
+        [[[]]],
+        { kind: "empty", range: { path: [0, 0], start: 0, end: 0 } },
+      ],
+    ])("%s", (_, source, issue) => {
+      const parsed = parse(source, strictBoxes, undefined);
+      expect(parsed.result).toBeUndefined();
+      expect(parsed.issues).toEqual([issue]);
+    });
   });
 });
 

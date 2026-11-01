@@ -30,7 +30,10 @@ export {
 } from "./parse-structs.js";
 export {
   charOf,
+  consumeBead,
+  decimalParselet,
   defaultParselets,
+  fractionParselet,
   dotParselet,
   integerParselet,
   isChar,
@@ -40,9 +43,13 @@ export {
   obelusParselet,
   plusParselet,
   productBindingPower,
+  radicalParselet,
+  scriptBindingPower,
+  scriptParselet,
   sumBindingPower,
   timesParselet,
   unsupportedBeadParselet,
+  type ConsumedBead,
   type StructsParselet,
 } from "./parselets.js";
 export {
