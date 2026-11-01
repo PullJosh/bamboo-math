@@ -4,7 +4,7 @@
 // spoken log goes to `spoken-log/`. See README.md for running it.
 
 import { test } from "./fixture.js";
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import type { KeyPress } from "../src/index.js";
 import { editingScenarios, scenarios } from "../src/fixtures/index.js";
 import { screenReaderRuns, type ScreenReaderPlatform } from "./runs.js";
@@ -65,12 +65,12 @@ test.describe(screenReaderName, () => {
       /** Does `action`, and gives what the screen reader said meanwhile. */
       async function hear(
         label: string,
-        action: (page: Page) => Promise<void>,
+        action: () => Promise<void>,
         listenFor = listen,
       ) {
         const { spokenPhrase } = await screenReader.capture(
           async () => {
-            await action(page);
+            await action();
             await page.waitForTimeout(listenFor);
           },
           { capture: true },
@@ -106,7 +106,7 @@ test.describe(screenReaderName, () => {
         await page.locator("#before").focus();
         const focused = await hear(
           "focus",
-          (page) => page.keyboard.press("Tab"),
+          () => page.keyboard.press("Tab"),
           listenOnFocus,
         );
         await expect(textarea).toBeFocused();
@@ -115,7 +115,7 @@ test.describe(screenReaderName, () => {
         for (const [i, step] of run.steps.entries()) {
           const key = playwrightKey(step.press);
           const label = `step ${i + 1}, ${key}`;
-          const spoken = await hear(label, (page) => page.keyboard.press(key));
+          const spoken = await hear(label, () => page.keyboard.press(key));
           check(spoken, step.announcement, label);
         }
       } finally {

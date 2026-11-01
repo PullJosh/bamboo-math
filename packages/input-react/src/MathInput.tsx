@@ -147,7 +147,7 @@ export function MathInput({
         () => latestPreferences.current?.[name],
         // A change from outside the input, such as its help screen, goes to
         // the parent too.
-        (value) => latestOnPreferenceChange.current?.(name, value as never),
+        (chosen) => latestOnPreferenceChange.current?.(name, chosen as never),
       );
       controlled.current.set(name, store);
     }
@@ -193,9 +193,9 @@ export function MathInput({
       ...(platform && { platform }),
       preferenceOptions: options,
       // A controlled preference's store reports the change itself.
-      onPreferenceChange: (name, value) => {
+      onPreferenceChange: (name, chosen) => {
         if (Object.hasOwn(latestPreferences.current ?? {}, name)) return;
-        latestOnPreferenceChange.current?.(name, value);
+        latestOnPreferenceChange.current?.(name, chosen);
       },
       ...(showHelp && { showHelp }),
       ...(helpHint && { helpHint }),

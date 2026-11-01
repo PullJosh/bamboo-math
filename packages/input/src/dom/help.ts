@@ -146,11 +146,11 @@ export function defineShowHelp(
     // So that destroying the input removes it.
     dialog.setAttribute("data-math-input-help", "");
     dialog.setAttribute("aria-labelledby", `${id}-title`);
-    const heading = make("h2", "math-input-help-title", title);
-    heading.id = `${id}-title`;
+    const titleHeading = make("h2", "math-input-help-title", title);
+    titleHeading.id = `${id}-title`;
     const close = make("button", "math-input-help-close", "Close");
     close.setAttribute("type", "button");
-    dialog.append(heading, close);
+    dialog.append(titleHeading, close);
     if (intro !== undefined) {
       dialog.append(make("p", "math-input-help-intro", intro));
     }

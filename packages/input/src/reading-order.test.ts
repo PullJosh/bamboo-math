@@ -8,7 +8,6 @@ import {
   grid,
   integral,
   limit,
-  optional,
   presentSlots,
   row,
   rowArray,

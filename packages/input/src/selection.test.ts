@@ -151,8 +151,8 @@ describe("moveSelection", () => {
 function allPositions(strand: Strand, path: PathStep[] = []): Position[] {
   const positions: Position[] = [];
   for (let gap = 0; gap <= strand.length; gap++) positions.push({ path, gap });
-  strand.forEach((bead, index) => {
-    for (const [name, contents] of Object.entries(bead.slots)) {
+  strand.forEach((child, index) => {
+    for (const [name, contents] of Object.entries(child.slots)) {
       if (contents === null) continue;
       if (!Array.isArray(contents[0])) {
         if (contents.length === 0 || "type" in contents[0]) {
@@ -161,11 +161,11 @@ function allPositions(strand: Strand, path: PathStep[] = []): Position[] {
           continue;
         }
         (contents as SlotArrayItem[]).forEach((item, i) => {
-          for (const [slot, s] of Object.entries(item)) {
+          for (const [slotName, s] of Object.entries(item)) {
             if (!s) continue;
             const inner = [
               ...path,
-              { bead: index, array: name, item: i, slot },
+              { bead: index, array: name, item: i, slot: slotName },
             ];
             positions.push(...allPositions(s, inner));
           }
@@ -174,9 +174,9 @@ function allPositions(strand: Strand, path: PathStep[] = []): Position[] {
       }
       (contents as SlotArrayItem[][]).forEach((cells, row) =>
         cells.forEach((item, col) => {
-          for (const [slot, s] of Object.entries(item)) {
+          for (const [slotName, s] of Object.entries(item)) {
             if (!s) continue;
-            const step = { bead: index, array: name, row, col, slot };
+            const step = { bead: index, array: name, row, col, slot: slotName };
             positions.push(...allPositions(s, [...path, step]));
           }
         }),

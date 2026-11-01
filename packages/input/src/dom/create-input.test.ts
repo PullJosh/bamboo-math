@@ -309,16 +309,16 @@ describe("drawing", () => {
     // @ts-expect-error: a fraction has no slot "numeratr".
     defineRenderer(fraction, () => h("span", slot("numeratr")));
     // @ts-expect-error: a char has no property "val".
-    defineRenderer(char, (bead) => h("span", bead.properties.val));
+    defineRenderer(char, (character) => h("span", character.properties.val));
     // A slot array's slots are placed by their address.
     const vector = defineBeadType({
       name: "vector",
       layout: rowArray("entries", layoutSlot("entry")),
     });
-    defineRenderer(vector, (bead) =>
+    defineRenderer(vector, (vectorBead) =>
       h(
         "span",
-        ...Array.from({ length: bead.slots.entries }, (_, item) =>
+        ...Array.from({ length: vectorBead.slots.entries }, (_, item) =>
           slot({ array: "entries", item, slot: "entry" }),
         ),
       ),
@@ -537,9 +537,9 @@ describe("bead readers", () => {
       defineReader(char, {
         name: "character",
         slots: {},
-        speech: (bead) => {
-          heard.push(`${label} ${bead.properties.value}`);
-          return [bead.properties.value];
+        speech: (character) => {
+          heard.push(`${label} ${character.properties.value}`);
+          return [character.properties.value];
         },
       });
     const { input } = mount({
@@ -647,7 +647,9 @@ describe("changing config and renderers", () => {
     input.focus();
     await userEvent.keyboard("{ArrowLeft}");
     const selection = input.state.selection;
-    const keyHandlers = defaultKeyHandlers.filter((h) => h !== backspace);
+    const keyHandlers = defaultKeyHandlers.filter(
+      (handler) => handler !== backspace,
+    );
     input.config = { ...config, keyHandlers };
     expect(input.state.selection).toBe(selection);
     await userEvent.keyboard("{Backspace}");
@@ -659,7 +661,9 @@ describe("changing config and renderers", () => {
     const selection = input.state.selection;
     input.renderers = {
       ...defaultRenderers,
-      char: defineRenderer(char, (bead) => h("b", bead.properties.value)),
+      char: defineRenderer(char, (character) =>
+        h("b", character.properties.value),
+      ),
     };
     expect(input.state.selection).toBe(selection);
     expect(drawn(element)).toBe(
@@ -707,22 +711,29 @@ describe("range", () => {
   });
 
   test("a selection across cells of a matrix marks exactly the cells of the slot range", async () => {
-    const matrixRenderer = defineRenderer(matrix, (bead) =>
+    const matrixRenderer = defineRenderer(matrix, (matrixBead) =>
       h(
         "span",
-        ...Array.from({ length: bead.slots.cells.rows }, (_, row) =>
+        ...Array.from({ length: matrixBead.slots.cells.rows }, (_r, rowIndex) =>
           h(
             "span",
-            ...Array.from({ length: bead.slots.cells.cols }, (_, col) =>
-              slot({ array: "cells", row, col, slot: "entry" }),
+            ...Array.from(
+              { length: matrixBead.slots.cells.cols },
+              (_c, colIndex) =>
+                slot({
+                  array: "cells",
+                  row: rowIndex,
+                  col: colIndex,
+                  slot: "entry",
+                }),
             ),
           ),
         ),
       ),
     );
     const cell = (entry: typeof a) => ({ entry: [entry] });
-    const inCell = (row: number, col: number) => [
-      { bead: 0, array: "cells", row, col, slot: "entry" },
+    const inCell = (rowIndex: number, colIndex: number) => [
+      { bead: 0, array: "cells", row: rowIndex, col: colIndex, slot: "entry" },
     ];
     const { element, input } = mount({
       config: { ...config, beadTypes: [char, fraction, matrix] },

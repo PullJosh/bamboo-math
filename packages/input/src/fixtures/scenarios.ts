@@ -121,30 +121,30 @@ export function slotRange(
   };
 }
 
-/** A step into a slot of the bead at index `bead`. */
-export function inSlot(bead: number, slot: string): PathStep {
-  return { bead, slot };
+/** A step into a slot of the bead at index `beadIndex`. */
+export function inSlot(beadIndex: number, slot: string): PathStep {
+  return { bead: beadIndex, slot };
 }
 
 /** A step into a slot of an item in a row or column slot array. */
 export function inItem(
-  bead: number,
+  beadIndex: number,
   array: string,
   item: number,
   slot: string,
 ): PathStep {
-  return { bead, array, item, slot };
+  return { bead: beadIndex, array, item, slot };
 }
 
 /** A step into a slot of a cell in a grid. */
 export function inCell(
-  bead: number,
+  beadIndex: number,
   array: string,
   row: number,
   col: number,
   slot: string,
 ): PathStep {
-  return { bead, array, row, col, slot };
+  return { bead: beadIndex, array, row, col, slot };
 }
 
 /**
@@ -157,7 +157,7 @@ const step =
     expected: Selection,
     ...checks: (Range | ExpectedAnnouncement)[]
   ): ScenarioStep => {
-    const range = checks.find(
+    const expectedRange = checks.find(
       (c): c is Range => typeof c === "object" && c !== null && "kind" in c,
     );
     const announcement = checks.find(
@@ -167,7 +167,7 @@ const step =
     return {
       key,
       expected,
-      ...(range && { range }),
+      ...(expectedRange && { range: expectedRange }),
       ...(announcement !== undefined && { announcement }),
     };
   };
@@ -179,13 +179,13 @@ const shiftStep =
   (key: MoveKey) =>
   (
     expected: Selection,
-    range: Range,
+    expectedRange: Range,
     announcement?: ExpectedAnnouncement,
   ): ScenarioStep => ({
     key,
     shift: true,
     expected,
-    range,
+    range: expectedRange,
     ...(announcement !== undefined && { announcement }),
   });
 const left = step("ArrowLeft");

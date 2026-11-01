@@ -265,18 +265,18 @@ export function runTransaction(
     logged?: TakenAction,
   ): void => {
     open(name);
-    const before = draft;
+    const previous = draft;
     run();
     taken = true;
     actions.push(
       logged ??
-        (draft.root !== before.root
+        (draft.root !== previous.root
           ? { action: "edit", name }
           : name === "select"
             ? { action: "select" }
             : { action: "other", name }),
     );
-    if (draft.root === before.root) return;
+    if (draft.root === previous.root) return;
     const unknown = unknownBeadType(draft.root, config.beadTypes);
     if (unknown !== undefined) {
       throw new Error(

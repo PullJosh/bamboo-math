@@ -292,10 +292,10 @@ export function toLatex(node: Node, options: LatexOptions = {}): string {
       }
       case "relation":
         return n.operands
-          .map((operand, i) =>
+          .map((side, i) =>
             i === 0
-              ? print(operand, at(path, "operands", 0))
-              : `${relations[n.operators[i - 1]!]} ${print(operand, at(path, "operands", i))}`,
+              ? print(side, at(path, "operands", 0))
+              : `${relations[n.operators[i - 1]!]} ${print(side, at(path, "operands", i))}`,
           )
           .join(" ");
       case "system":

@@ -291,8 +291,8 @@ export function insertedBeforeCaret(before: Strand, after: Snapshot): boolean {
   if (before === after.root) return false;
   const { anchor, head } = after.selection;
   if (!samePosition(anchor, head) || head.gap === 0) return false;
-  const bead = strandAt(after.root, head.path)[head.gap - 1]!;
-  return copies(after.root, bead) > copies(before, bead);
+  const inserted = strandAt(after.root, head.path)[head.gap - 1]!;
+  return copies(after.root, inserted) > copies(before, inserted);
 }
 
 /** How many times `target` appears, by identity, anywhere in the contents. */

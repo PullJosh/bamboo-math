@@ -53,9 +53,9 @@ function equations(...items: string[]) {
   );
 }
 
-/** A step into the entry of one cell of a matrix at index `bead`. */
-const cell = (bead: number, row: number, col: number) =>
-  inCell(bead, "cells", row, col, "entry");
+/** A step into the entry of one cell of a matrix at index `beadIndex`. */
+const cell = (beadIndex: number, row: number, col: number) =>
+  inCell(beadIndex, "cells", row, col, "entry");
 
 /** A subsup with the given scripts, where `null` leaves a script out. */
 function scripts(sup: string | null, sub: string | null) {
@@ -78,10 +78,10 @@ function root(index: string | null, radicand: string) {
   );
 }
 
-const sup = (bead: number) => inSlot(bead, "sup");
-const sub = (bead: number) => inSlot(bead, "sub");
-const num = (bead: number) => inSlot(bead, "numerator");
-const den = (bead: number) => inSlot(bead, "denominator");
+const sup = (beadIndex: number) => inSlot(beadIndex, "sup");
+const sub = (beadIndex: number) => inSlot(beadIndex, "sub");
+const num = (beadIndex: number) => inSlot(beadIndex, "numerator");
+const den = (beadIndex: number) => inSlot(beadIndex, "denominator");
 
 export const deletingScenarios = editingGroup("Backspace and Delete", [
   ...editingGroup("Beside a char", [

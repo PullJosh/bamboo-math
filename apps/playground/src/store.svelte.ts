@@ -75,20 +75,20 @@ $effect.root(() => {
   $effect(() => save(saved));
 });
 
-export function statusOf(saved: Saved, id: string): Status {
-  return saved.marks[id] ?? "unreviewed";
+export function statusOf(review: Saved, id: string): Status {
+  return review.marks[id] ?? "unreviewed";
 }
 
-export function commentsOf(saved: Saved, id: string): [number, string][] {
-  return Object.entries(saved.comments[id] ?? {})
+export function commentsOf(review: Saved, id: string): [number, string][] {
+  return Object.entries(review.comments[id] ?? {})
     .map(([i, text]) => [Number(i), text.trim()] as [number, string])
     .filter(([, text]) => text !== "")
     .sort(([a], [b]) => a - b);
 }
 
-export function commentCount(saved: Saved): number {
-  return Object.keys(saved.comments).reduce(
-    (n, id) => n + commentsOf(saved, id).length,
+export function commentCount(review: Saved): number {
+  return Object.keys(review.comments).reduce(
+    (n, id) => n + commentsOf(review, id).length,
     0,
   );
 }
@@ -119,12 +119,12 @@ export function keyName(press: KeyPress): string {
 }
 
 /** A markdown report of the marks and comments, for pasting to an agent. */
-export function exportReport(saved: Saved, scenarios: Scenario[]): string {
-  const bad = scenarios.filter((s) => saved.marks[s.id] === "bad");
+export function exportReport(review: Saved, scenarios: Scenario[]): string {
+  const bad = scenarios.filter((s) => review.marks[s.id] === "bad");
   const commented = scenarios.filter(
-    (s) => saved.marks[s.id] !== "bad" && commentsOf(saved, s.id).length > 0,
+    (s) => review.marks[s.id] !== "bad" && commentsOf(review, s.id).length > 0,
   );
-  const good = scenarios.filter((s) => saved.marks[s.id] === "good").length;
+  const good = scenarios.filter((s) => review.marks[s.id] === "good").length;
   const lines = [
     "# Caret and selection review",
     "",
@@ -136,8 +136,8 @@ export function exportReport(saved: Saved, scenarios: Scenario[]): string {
     if (list.length === 0) return;
     lines.push("", `## ${title}`);
     for (const s of list) {
-      const comments = new Map(commentsOf(saved, s.id));
-      const mark = saved.marks[s.id];
+      const comments = new Map(commentsOf(review, s.id));
+      const mark = review.marks[s.id];
       lines.push(
         "",
         `### ${s.id}`,

@@ -78,8 +78,8 @@ function grid2(
   } as never);
 }
 
-const cell = (row: number, col: number, bead = 0) =>
-  inCell(bead, "cells", row, col, "entry");
+const cell = (row: number, col: number, beadIndex = 0) =>
+  inCell(beadIndex, "cells", row, col, "entry");
 
 describe("copy", () => {
   const xFracY = [
@@ -310,11 +310,11 @@ describe("copying and pasting blocks", () => {
     });
   });
 
-  const piece = (item: number, slot: string) => ({
+  const piece = (item: number, slotName: string) => ({
     bead: 0,
     array: "cases",
     item,
-    slot,
+    slot: slotName,
   });
   const cases = bead(
     piecewise,

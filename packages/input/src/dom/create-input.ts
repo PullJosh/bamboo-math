@@ -539,10 +539,14 @@ export function createInput(
   // selection follows the pointer, drawn as it goes, until the release
   // selects it in one transaction. A tap arrives as a press too.
   const onMouseDown = (event: MouseEvent) => {
-    const target = event.target as Element;
+    const pressed = event.target as Element;
     // Presses elsewhere in the element, as in an open help dialog, are left
     // alone.
-    if (target !== element && target !== textarea && !contents.contains(target))
+    if (
+      pressed !== element &&
+      pressed !== textarea &&
+      !contents.contains(pressed)
+    )
       return;
     event.preventDefault();
     textarea.focus();
@@ -559,8 +563,8 @@ export function createInput(
     } else {
       const unit =
         clicks === 2
-          ? chunkUnder(target, hit, point)
-          : strandUnder(target, hit, point);
+          ? chunkUnder(pressed, hit, point)
+          : strandUnder(pressed, hit, point);
       gesture = {
         follow: (to) => growTo(state.root, unit, to, runReaders),
         point,
@@ -634,8 +638,8 @@ export function createInput(
    * pointer, or else the one on the side of the hit gap the pointer is on.
    * In an empty strand, just a caret.
    */
-  const chunkUnder = (target: Element, hit: Hit, point: Point): Selection => {
-    const under = beadUnder(root, target, point);
+  const chunkUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
+    const under = beadUnder(root, pressed, point);
     if (under)
       return selectChunk(state.root, under.path, under.index, runReaders);
     const { path, gap } = hit.position;
@@ -651,8 +655,8 @@ export function createInput(
    * The strand a triple-click selects: the one holding the bead under the
    * pointer, or else the hit gap's.
    */
-  const strandUnder = (target: Element, hit: Hit, point: Point): Selection => {
-    const path = beadUnder(root, target, point)?.path ?? hit.position.path;
+  const strandUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
+    const path = beadUnder(root, pressed, point)?.path ?? hit.position.path;
     const length = strandAt(state.root, path).length;
     return { anchor: { path, gap: 0 }, head: { path, gap: length } };
   };
