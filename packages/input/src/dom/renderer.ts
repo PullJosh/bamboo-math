@@ -149,13 +149,14 @@ export function h(
 }
 
 /** The slot addresses placed anywhere in some children. */
-type AddressIn<C extends readonly unknown[]> = C[number] extends infer Item
-  ? Item extends SlotMarker<infer A>
-    ? A
-    : Item extends ElementDescription<infer A>
+export type AddressIn<C extends readonly unknown[]> =
+  C[number] extends infer Item
+    ? Item extends SlotMarker<infer A>
       ? A
-      : never
-  : never;
+      : Item extends ElementDescription<infer A>
+        ? A
+        : never
+    : never;
 
 function isDescription(
   value: Attributes | ElementDescription | SlotMarker,
@@ -166,19 +167,31 @@ function isDescription(
   );
 }
 
+/** A size a slot can be drawn at, set by `--math-input-*` variables. */
+export type SlotSize = "script" | "fraction";
+
+/**
+ * What `slot` takes beside the address: the slot's `size`, if it's drawn
+ * smaller than the text around it, and attributes for the slot's element.
+ */
+export type SlotOptions = { size?: SlotSize } & Attributes;
+
 /**
  * Marks where a slot goes: by its name, or by its slot address for a slot in
- * a slot array. `attributes` go on the slot's element.
+ * a slot array. `size` draws it at a script's or a fraction's size, through
+ * a `data-size` attribute that base.css styles; everything else in
+ * `options` is an attribute of the slot's element.
  */
 export function slot<const A extends SlotAddress | string>(
   address: A,
-  attributes: Attributes = {},
+  options: SlotOptions = {},
 ): SlotMarker<A extends string ? { slot: A } : Extract<A, SlotAddress>> {
+  const { size, ...attributes } = options;
   return {
     kind: "slot",
     address: (typeof address === "string"
       ? { slot: address }
       : address) as never,
-    attributes,
+    attributes: size ? { ...attributes, "data-size": size } : attributes,
   };
 }

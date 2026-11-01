@@ -237,16 +237,20 @@ describe("drawing", () => {
     const { element } = mount({
       value: [bead(fraction, {}, { numerator: [a] })],
     });
-    expect(drawn(element)).toBe(
-      '<span class="math-fraction" data-bead="fraction">' +
-        '<span class="math-fraction-numerator" data-slot="numerator">' +
-        '<span class="math-char" data-bead="char">a</span>' +
-        "</span>" +
-        '<span class="math-fraction-denominator" data-slot="denominator" data-empty="">' +
-        "</span>" +
-        "</span>" +
-        '<span data-caret=""></span>',
-    );
+    const root = element.querySelector("[data-root]")!;
+    const drawnFraction = root.querySelector(
+      ':scope > [data-bead="fraction"]',
+    )!;
+    expect(drawnFraction.classList).toContain("math-fraction");
+    expect(
+      drawnFraction.querySelector('[data-slot="numerator"]')!.innerHTML,
+    ).toBe('<span class="math-char" data-bead="char">a</span>');
+    const denominator = drawnFraction.querySelector(
+      '[data-slot="denominator"]',
+    )!;
+    expect(denominator.hasAttribute("data-empty")).toBe(true);
+    expect(denominator.childNodes).toHaveLength(0);
+    expect(root.lastElementChild!.hasAttribute("data-caret")).toBe(true);
   });
 
   test("typing inside a bead doesn't redraw it", async () => {

@@ -11,6 +11,16 @@ import {
   system,
 } from "../bead-types.js";
 import {
+  barShape,
+  beside,
+  braceShape,
+  bracketShape,
+  cells,
+  mark,
+  radicalShape,
+  stack,
+} from "./drawing.js";
+import {
   defineRenderer,
   h,
   slot,
@@ -19,77 +29,91 @@ import {
 } from "./renderer.js";
 
 // The built-in bead renderers, defined with the same public `defineRenderer`,
-// `h` and `slot` bead type authors use. Their classes are styled by
-// `renderers.css`.
-
-/**
- * A stretchy sign: an SVG that fills the box the layout gives it, with
- * `preserveAspectRatio="none"` and strokes that don't scale with it.
- * `renderers.css` styles `.math-sign`.
- */
-function sign(
-  className: string,
-  viewBox: string,
-  ...paths: { d: string; class?: string }[]
-) {
-  return h(
-    "svg",
-    {
-      class: `math-sign ${className}`,
-      viewBox,
-      preserveAspectRatio: "none",
-      "aria-hidden": "true",
-    },
-    ...paths.map((path) =>
-      h("path", { ...path, "vector-effect": "non-scaling-stroke" }),
-    ),
-  );
-}
+// `h`, `slot` and drawing helpers bead type authors use (ADR 0025). Their
+// classes are styled by `renderers.css`.
 
 /** Draws a character as text. */
 export const charRenderer = defineRenderer(char, (bead) =>
   h("span", { class: "math-char" }, bead.properties.value),
 );
 
-/** Draws a numerator over a denominator. */
+/**
+ * Draws a numerator over a bar over a denominator. The baseline is the
+ * bottom of the numerator, the top of the bar, raised so the bar's middle
+ * is on the math axis.
+ */
 export const fractionRenderer = defineRenderer(fraction, () =>
-  h(
-    "span",
-    { class: "math-fraction" },
-    slot("numerator", { class: "math-fraction-numerator" }),
-    slot("denominator", { class: "math-fraction-denominator" }),
+  stack(
+    [
+      slot("numerator", {
+        size: "fraction",
+        class: "math-fraction-numerator",
+      }),
+      mark(barShape),
+      slot("denominator", {
+        size: "fraction",
+        class: "math-fraction-denominator",
+      }),
+    ],
+    {
+      baseline: { index: 0, at: "below" },
+      raise: "calc(0.5ex + var(--math-input-mark-thickness) / 2)",
+      class: "math-fraction",
+    },
   ),
 );
 
 /**
- * Draws a superscript over a subscript. A subsup with only one of them gets a
- * class saying which, so it can sit higher or lower.
+ * Draws a superscript over a subscript, on the subscript's baseline,
+ * lowered. A lone superscript is anchored by its bottom and a lone subscript
+ * by its top, as TeX does, so tall scripts clear the base. The offsets are
+ * fixed: a subsup can't see the bead before it, so it can't clear a tall
+ * base.
  */
 export const subsupRenderer = defineRenderer(subsup, (bead) => {
   const { sup, sub } = bead.slots;
-  const only = sup && !sub ? " math-subsup-sup-only" : "";
-  const onlySub = sub && !sup ? " math-subsup-sub-only" : "";
-  return h(
-    "span",
-    { class: `math-subsup${only}${onlySub}` },
-    slot("sup", { class: "math-subsup-sup" }),
-    slot("sub", { class: "math-subsup-sub" }),
-  );
+  const options = { align: "start", class: "math-subsup" } as const;
+  if (sup && sub) {
+    return stack(
+      [
+        slot("sup", { size: "script", class: "math-subsup-sup" }),
+        slot("sub", { size: "script", class: "math-subsup-sub" }),
+      ],
+      {
+        ...options,
+        baseline: { index: 1, at: "baseline" },
+        raise: "calc(-1 * var(--math-subsup-drop, 0.55ex))",
+      },
+    );
+  }
+  if (sub) {
+    return stack([slot("sub", { size: "script", class: "math-subsup-sub" })], {
+      ...options,
+      baseline: { index: 0, at: "above" },
+      raise: "var(--math-subscript-raise, 0.8ex)",
+    });
+  }
+  // With neither script, there's nothing to draw.
+  if (!sup) return h("span", { class: "math-subsup" });
+  return stack([slot("sup", { size: "script", class: "math-subsup-sup" })], {
+    ...options,
+    baseline: { index: 0, at: "below" },
+    raise: "var(--math-superscript-raise, 0.5ex)",
+  });
 });
 
-/** Draws a radical sign over the radicand, with the index before it. */
+/**
+ * Draws a radical sign beside the radicand, which gives the baseline, with
+ * the index tucked into the sign's crook.
+ */
 export const radicalRenderer = defineRenderer(radical, () =>
-  h(
-    "span",
+  beside(
+    [
+      slot("index", { size: "script", class: "math-radical-index" }),
+      mark(radicalShape),
+      slot("radicand", { class: "math-radical-radicand" }),
+    ],
     { class: "math-radical" },
-    slot("index", { class: "math-radical-index" }),
-    sign(
-      "math-radical-sign",
-      "0 0 10 20",
-      { d: "M0.5 12.4 L2.3 11.2 L4.8 19.5 L10 0" },
-      { d: "M2.3 11.2 L4.8 19.5", class: "math-sign-heavy" },
-    ),
-    slot("radicand", { class: "math-radical-radicand" }),
   ),
 );
 
@@ -107,19 +131,13 @@ export const matrixRenderer = defineRenderer(matrix, (bead) => {
       { class: "math-matrix-entry" },
     ),
   );
-  return h(
-    "span",
+  return beside(
+    [
+      mark(bracketShape),
+      cells(entries, { columns: cols, class: "math-matrix-cells" }),
+      mark(bracketShape, { side: "end" }),
+    ],
     { class: "math-matrix" },
-    h("span", { class: "math-matrix-bracket math-matrix-bracket-left" }),
-    h(
-      "span",
-      {
-        class: "math-matrix-cells",
-        style: `grid-template-columns: repeat(${cols}, auto)`,
-      },
-      ...entries,
-    ),
-    h("span", { class: "math-matrix-bracket math-matrix-bracket-right" }),
   );
 });
 
@@ -127,39 +145,43 @@ export const matrixRenderer = defineRenderer(matrix, (bead) => {
 type BigOperator = typeof sum | typeof integral | typeof limit;
 
 /**
- * A big operator's sign, with its upper limit above and lower one below. Slot
- * names are checked against the big operators' layout, as `defineRenderer`
- * checks them.
+ * A big operator: its upper limit, its sign and its lower limit, on the
+ * sign's baseline, lowered by `drop` if given. Slot names are checked
+ * against the big operators' layout, as `defineRenderer` checks them.
  */
 function bigOperator(
   name: BigOperator["name"],
   sign: string,
+  drop?: string,
 ): ElementDescription<SlotAddressOf<BigOperator["layout"]>> {
-  return h(
-    "span",
-    { class: `math-${name}` },
-    slot("upper", { class: `math-${name}-upper` }),
-    h("span", { class: `math-${name}-sign` }, sign),
-    slot("lower", { class: `math-${name}-lower` }),
+  return stack(
+    [
+      slot("upper", { size: "script", class: `math-${name}-upper` }),
+      h("span", { class: `math-${name}-sign` }, sign),
+      slot("lower", { size: "script", class: `math-${name}-lower` }),
+    ],
+    {
+      baseline: { index: 1, at: "baseline" },
+      raise: drop && `calc(-1 * var(--math-${name}-drop, ${drop}))`,
+      class: `math-${name}`,
+    },
   );
 }
 
 /** Draws a summation sign with its limits above and below. */
-export const sumRenderer = defineRenderer(sum, () => bigOperator("sum", "∑"));
+export const sumRenderer = defineRenderer(sum, () =>
+  bigOperator("sum", "∑", "0.35em"),
+);
 
 /** Draws an integral sign with its limits above and below. */
 export const integralRenderer = defineRenderer(integral, () =>
-  bigOperator("integral", "∫"),
+  bigOperator("integral", "∫", "0.6em"),
 );
 
 /** Draws "lim" with what's above and below it. */
 export const limitRenderer = defineRenderer(limit, () =>
   bigOperator("limit", "lim"),
 );
-
-/** A left brace, as a path in a 10×100 box. */
-const brace =
-  "M9 1 C5 1 5 3 5 8 L5 42 C5 47 4 50 1 50 C4 50 5 53 5 58 L5 92 C5 97 5 99 9 99";
 
 const piecewiseSeparators = { ",": ",", ";": ";", space: "", if: "if" };
 
@@ -180,30 +202,35 @@ export const piecewiseRenderer = defineRenderer(piecewise, (bead) => {
       { class: "math-piecewise-condition" },
     ),
   ]).flat();
-  return h(
-    "span",
+  return beside(
+    [
+      mark(braceShape, { class: "math-piecewise-brace" }),
+      cells(cases, {
+        columns: 3,
+        align: "start",
+        class: "math-piecewise-cases",
+      }),
+    ],
     { class: "math-piecewise" },
-    sign("math-piecewise-brace", "0 0 10 100", { d: brace }),
-    h("span", { class: "math-piecewise-cases" }, ...cases),
   );
 });
 
 /** Draws a brace before a column of equations. */
 export const systemRenderer = defineRenderer(system, (bead) =>
-  h(
-    "span",
-    { class: "math-system" },
-    sign("math-system-brace", "0 0 10 100", { d: brace }),
-    h(
-      "span",
-      { class: "math-system-equations" },
-      ...Array.from({ length: bead.slots.equations }, (_, item) =>
-        slot(
-          { array: "equations", item, slot: "equation" },
-          { class: "math-system-equation" },
+  beside(
+    [
+      mark(braceShape, { class: "math-system-brace" }),
+      cells(
+        Array.from({ length: bead.slots.equations }, (_, item) =>
+          slot(
+            { array: "equations", item, slot: "equation" },
+            { class: "math-system-equation" },
+          ),
         ),
+        { columns: 1, align: "start", class: "math-system-equations" },
       ),
-    ),
+    ],
+    { class: "math-system" },
   ),
 );
 

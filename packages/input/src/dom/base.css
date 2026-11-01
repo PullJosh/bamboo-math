@@ -122,7 +122,6 @@ div[data-math-input] {
  * whether or not the caret is in it.
  */
 [data-math-input] [data-slot][data-empty] {
-  display: inline-block;
   min-width: 0.6em;
   outline: 1px dashed var(--math-input-placeholder-color);
   outline-offset: -1px;
@@ -130,6 +129,243 @@ div[data-math-input] {
 
 [data-math-input] [data-slot][data-empty]::before {
   content: "\200b";
+}
+
+/*
+ * Marks that aren't text, such as the fraction bar, the radical sign and
+ * delimiters, are drawn in `--math-input-mark-color`. Inside the range it
+ * becomes `--math-input-range-mark-color`, `Highlight` unless set,
+ * dimmed toward the text colour while the input doesn't have focus. In the
+ * contrast modes it follows the range's text instead (see below).
+ */
+[data-math-input] {
+  --math-input-mark-color: currentColor;
+}
+
+[data-math-input] [data-in-range] {
+  --math-input-mark-color: var(--math-input-range-mark-color, Highlight);
+}
+
+/* Dimmed while the input doesn't have focus, as the range's background is. */
+[data-math-input]:not(:focus-within) [data-in-range] {
+  --math-input-mark-color: color-mix(
+    in srgb,
+    var(--math-input-range-mark-color, Highlight) 40%,
+    currentColor
+  );
+}
+
+/*
+ * With `prefers-contrast: more`, marks in the range keep the text colour, as
+ * the range's text does (see base.css): the range is solid Highlight then.
+ */
+@media (prefers-contrast: more) {
+  [data-math-input] {
+    --math-input-range-mark-color: currentColor;
+  }
+}
+
+/*
+ * In forced-colors mode, marks in the range are HighlightText on its
+ * Highlight fill, and Canvas on the GrayText fill it has without focus, as
+ * the range's text is (see base.css).
+ */
+@media (forced-colors: active) {
+  [data-math-input] {
+    --math-input-range-mark-color: HighlightText;
+  }
+
+  [data-math-input]:not(:focus-within) [data-in-range] {
+    --math-input-mark-color: Canvas;
+  }
+}
+
+/*
+ * How beads are drawn on the baseline (ADR 0025). Every bead renderer
+ * relies on these, built-in or not:
+ *
+ * - A strand is one line of text. A slot is always a block container (an
+ *   inline-block, or a stack's or grid's item) holding its beads as inline
+ *   boxes, never a flex or grid container, so vertical-align works at every
+ *   depth.
+ * - A bead is one inline-level box sitting on its strand's baseline. The
+ *   helpers in drawing.ts choose where its baseline is.
+ *
+ * These defaults have no specificity, so any bead's own CSS overrides them.
+ */
+:where([data-math-input] [data-bead]:not([data-bead="char"])) {
+  display: inline-block;
+  line-height: 1.15;
+}
+
+:where([data-math-input] [data-bead] [data-slot]) {
+  display: inline-block;
+}
+
+/*
+ * The input-wide drawing settings. `--math-input-size` is registered so it
+ * computes where it's set: it holds the input's own font size in every
+ * slot. Without `@property` it's each slot's own size, and nested scripts
+ * keep shrinking past the floor.
+ */
+@property --math-input-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 16px;
+}
+
+[data-math-input] {
+  --math-input-size: 1em;
+  /* A script's size, and the smallest it gets, as a share of the input's. */
+  --math-input-script-scale: 0.7;
+  --math-input-script-floor: 0.5;
+  /* The size of a fraction's numerator and denominator. */
+  --math-input-fraction-scale: 0.9;
+  /* How thick a mark's lines are, at least a pixel so none vanishes. */
+  --math-input-mark-thickness: max(1px, 0.06em);
+}
+
+/* `slot(…, { size })`. */
+[data-math-input] [data-size="script"] {
+  font-size: max(
+    var(--math-input-script-scale) * 1em,
+    var(--math-input-script-floor) * var(--math-input-size)
+  );
+  line-height: 1;
+}
+
+[data-math-input] [data-size="fraction"] {
+  font-size: max(
+    var(--math-input-fraction-scale) * 1em,
+    var(--math-input-script-floor) * var(--math-input-size)
+  );
+}
+
+/*
+ * `stack`, `beside` and `cells`. A helper inside a line holder inherits its
+ * zero line height, so each sets its own.
+ */
+:where([data-math-input] :is(.math-stack, .math-beside, .math-cells)) {
+  line-height: 1.15;
+}
+
+/*
+ * A stack whose baseline is a part's own line, or the axis: an inline-block,
+ * whose baseline is its last line of text, of blocks.
+ */
+[data-math-input] .math-stack-blocks {
+  display: inline-block;
+}
+
+[data-math-input] .math-stack-blocks > * {
+  display: block;
+}
+
+[data-math-input] .math-stack-blocks > :not(.math-mark) {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+[data-math-input] .math-stack-blocks.math-align-start > :not(.math-mark) {
+  margin-inline: 0 auto;
+}
+
+[data-math-input] .math-stack-blocks.math-align-end > :not(.math-mark) {
+  margin-inline: auto 0;
+}
+
+/*
+ * A stack whose baseline is an edge: a grid, whose baseline is its first
+ * item's, and for a contained item, its bottom edge. The first item is the
+ * part itself, or a contained column of the parts down to that edge.
+ */
+[data-math-input] .math-stack-grid {
+  display: inline-grid;
+  justify-items: center;
+}
+
+[data-math-input] .math-stack-edge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: stretch;
+  contain: layout;
+}
+
+[data-math-input] .math-stack-grid.math-align-start {
+  justify-items: start;
+}
+
+[data-math-input] .math-stack-grid.math-align-start > .math-stack-edge {
+  align-items: start;
+}
+
+[data-math-input] .math-stack-grid.math-align-end {
+  justify-items: end;
+}
+
+[data-math-input] .math-stack-grid.math-align-end > .math-stack-edge {
+  align-items: end;
+}
+
+/* A part whose line isn't the stack's baseline. */
+[data-math-input] .math-stack-contained {
+  contain: layout;
+}
+
+/* Parts side by side, on the baseline they share. */
+[data-math-input] .math-beside {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: baseline;
+}
+
+/* Parts in rows, each row on a baseline its cells share. */
+[data-math-input] .math-cells {
+  display: inline-grid;
+  align-items: baseline;
+}
+
+/*
+ * A helper that's centred or raised, put back in a line of text inside
+ * another helper, where vertical-align would do nothing.
+ */
+[data-math-input] .math-line-holder {
+  display: block;
+  line-height: 0;
+}
+
+/*
+ * Marks: an SVG stretched to the box the layout gives it, with strokes that
+ * don't stretch. Size containment drops the aspect ratio its viewBox would
+ * otherwise give it, and a grid aligns an SVG to the start unless told to
+ * stretch. Upright, `--math-mark-size` is its width; lying across a stack,
+ * its height.
+ */
+[data-math-input] .math-mark {
+  display: block;
+  contain: size;
+  align-self: stretch;
+  width: var(--math-mark-size);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--math-input-mark-color);
+  stroke-width: var(--math-input-mark-thickness);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-math-input] .math-mark-across {
+  align-self: stretch;
+  justify-self: stretch;
+  width: auto;
+  height: var(--math-mark-size);
+}
+
+[data-math-input] .math-mark-crisp {
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
 }
 
 /* The root strand, when empty, keeps a line's height. */

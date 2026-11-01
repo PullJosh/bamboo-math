@@ -102,180 +102,214 @@ describe("default bead renderers", () => {
   });
 });
 
-/** The HTML drawn for the root strand, with the caret left out. */
-function drawn(value: Strand) {
-  const { element } = mount(value);
-  element.querySelector("[data-caret]")?.remove();
-  return element.querySelector("[data-root]")!.innerHTML;
+const chars = (text: string) => [...text].map((value) => bead(char, { value }));
+const x = chars("x");
+const frac = (numerator: Strand, denominator: Strand) =>
+  bead(fraction, {}, { numerator, denominator });
+const half = () => [frac(chars("1"), chars("2"))];
+
+/**
+ * Mounts an input in a line of 32px text, and returns it with the text's
+ * baseline and math axis (half an x-height above it), as y coordinates.
+ */
+function inLine(value: Strand) {
+  const line = document.createElement("div");
+  line.style.font = "32px / 1.5 serif";
+  const element = document.createElement("span");
+  const probe = document.createElement("span");
+  probe.style.cssText = "display: inline-block; width: 0; height: 1ex";
+  line.append("a ", element, " b", probe);
+  document.body.append(line);
+  const input = createInput(element, {
+    config,
+    renderers: defaultRenderers,
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
+    value,
+  });
+  cleanups.push(() => {
+    input.destroy();
+    line.remove();
+  });
+  const box = probe.getBoundingClientRect();
+  const ex = box.height;
+  return { element, base: box.bottom, axis: box.bottom - ex / 2, ex };
 }
 
-const x = bead(char, { value: "x" });
-const y = bead(char, { value: "y" });
-const X = '<span class="math-char" data-bead="char">x</span>';
-const Y = '<span class="math-char" data-bead="char">y</span>';
+/** The baseline of an element's last line of text, as a y coordinate. */
+function lineOf(element: Element): number {
+  const probe = document.createElement("span");
+  probe.style.cssText = "display: inline-block; width: 0; height: 0";
+  element.append(probe);
+  const y = probe.getBoundingClientRect().bottom;
+  probe.remove();
+  return y;
+}
 
-/** A stretchy sign, an SVG of non-scaling strokes. */
-const sign = (className: string, viewBox: string, ...paths: string[]) =>
-  `<svg class="math-sign ${className}" viewBox="${viewBox}" preserveAspectRatio="none" aria-hidden="true">` +
-  paths
-    .map((path) => `<path ${path} vector-effect="non-scaling-stroke"></path>`)
-    .join("") +
-  "</svg>";
-const radicalSign = sign(
-  "math-radical-sign",
-  "0 0 10 20",
-  'd="M0.5 12.4 L2.3 11.2 L4.8 19.5 L10 0"',
-  'd="M2.3 11.2 L4.8 19.5" class="math-sign-heavy"',
-);
-const brace = (className: string) =>
-  sign(
-    className,
-    "0 0 10 100",
-    'd="M9 1 C5 1 5 3 5 8 L5 42 C5 47 4 50 1 50 C4 50 5 53 5 58 L5 92 C5 97 5 99 9 99"',
-  );
+function box(element: Element, selector: string): DOMRect {
+  return element.querySelector(selector)!.getBoundingClientRect();
+}
+
+// Each built-in bead is checked where it's drawn, against the baseline and
+// math axis of the text around it, in every engine (ADR 0025).
+
+describe("fraction", () => {
+  test.each([
+    ["x/y", frac(x, chars("y"))],
+    ["(1/2)/y", frac(half(), chars("y"))],
+    ["x/(1/2)", frac(x, half())],
+  ])("%s has its bar's middle on the math axis", (_, value) => {
+    const { element, axis } = inLine([value]);
+    const bar = box(element, ":scope [data-root] > * > .math-mark-bar");
+    expect(Math.abs((bar.top + bar.bottom) / 2 - axis)).toBeLessThan(0.5);
+  });
+
+  test("its bar spans the wider slot", () => {
+    const { element } = inLine([frac(x, chars("1234"))]);
+    const bar = box(element, ".math-mark-bar");
+    const denominator = box(element, '[data-slot="denominator"]');
+    expect(bar.left).toBeLessThanOrEqual(denominator.left + 0.5);
+    expect(bar.right).toBeGreaterThanOrEqual(denominator.right - 0.5);
+  });
+});
 
 describe("subsup", () => {
-  test("with both scripts, draws the superscript over the subscript", () => {
-    expect(drawn([bead(subsup, {}, { sup: [x], sub: [y] })])).toBe(
-      '<span class="math-subsup" data-bead="subsup">' +
-        `<span class="math-subsup-sup" data-slot="sup">${X}</span>` +
-        `<span class="math-subsup-sub" data-slot="sub">${Y}</span>` +
-        "</span>",
+  test("a lone superscript's bottom is half an x-height up", () => {
+    const { element, base, ex } = inLine([
+      ...x,
+      bead(subsup, {}, { sup: chars("2") }),
+    ]);
+    const sup = box(element, '[data-slot="sup"]');
+    expect(Math.abs(sup.bottom - (base - ex / 2))).toBeLessThan(0.5);
+  });
+
+  test("a lone subscript's top is four fifths of an x-height up", () => {
+    const { element, base, ex } = inLine([
+      ...x,
+      bead(subsup, {}, { sub: chars("1") }),
+    ]);
+    const sub = box(element, '[data-slot="sub"]');
+    expect(Math.abs(sub.top - (base - 0.8 * ex))).toBeLessThan(0.5);
+  });
+
+  test("with both, the subscript's line is 0.55 of an x-height down, under the superscript", () => {
+    const { element, base, ex } = inLine([
+      ...x,
+      bead(subsup, {}, { sup: chars("2"), sub: chars("1") }),
+    ]);
+    const sub = element.querySelector('[data-slot="sub"]')!;
+    expect(Math.abs(lineOf(sub) - (base + 0.55 * ex))).toBeLessThan(0.5);
+    expect(box(element, '[data-slot="sup"]').bottom).toBeLessThanOrEqual(
+      sub.getBoundingClientRect().top + 0.5,
     );
   });
 
-  test("with only a superscript, draws only it and says so", () => {
-    expect(drawn([bead(subsup, {}, { sup: [x] })])).toBe(
-      '<span class="math-subsup math-subsup-sup-only" data-bead="subsup">' +
-        `<span class="math-subsup-sup" data-slot="sup">${X}</span>` +
-        "</span>",
-    );
-  });
-
-  test("with only a subscript, draws only it and says so", () => {
-    expect(drawn([bead(subsup, {}, { sub: [y] })])).toBe(
-      '<span class="math-subsup math-subsup-sub-only" data-bead="subsup">' +
-        `<span class="math-subsup-sub" data-slot="sub">${Y}</span>` +
-        "</span>",
+  test("a superscript in a numerator still rises", () => {
+    const { element } = inLine([
+      frac([...x, bead(subsup, {}, { sup: chars("2") })], chars("y")),
+    ]);
+    const numerator = element.querySelector('[data-slot="numerator"]')!;
+    const base = lineOf(numerator.querySelector('[data-bead="char"]')!);
+    expect(lineOf(element.querySelector('[data-slot="sup"]')!)).toBeLessThan(
+      base - 1,
     );
   });
 });
 
 describe("radical", () => {
-  test("without an index, draws the sign and the radicand", () => {
-    expect(drawn([bead(radical, {}, { radicand: [x] })])).toBe(
-      '<span class="math-radical" data-bead="radical">' +
-        radicalSign +
-        `<span class="math-radical-radicand" data-slot="radicand">${X}</span>` +
-        "</span>",
-    );
-  });
-
-  test("with an index, draws it before the sign", () => {
-    expect(drawn([bead(radical, {}, { index: [y], radicand: [x] })])).toBe(
-      '<span class="math-radical" data-bead="radical">' +
-        `<span class="math-radical-index" data-slot="index">${Y}</span>` +
-        radicalSign +
-        `<span class="math-radical-radicand" data-slot="radicand">${X}</span>` +
-        "</span>",
-    );
-  });
-});
-
-describe("matrix", () => {
-  test("draws a 2×3 matrix's entries row by row, in a grid of 3 columns, between brackets", () => {
-    const value = [
-      bead(
-        matrix,
-        {},
-        {
-          cells: [
-            [{ entry: [x] }, { entry: [] }, { entry: [] }],
-            [{ entry: [] }, { entry: [] }, { entry: [y] }],
-          ],
-        },
-      ),
-    ];
-    const empty = (row: number, col: number) =>
-      `<span class="math-matrix-entry" data-slot="cells[${row},${col}].entry" data-empty=""></span>`;
-    expect(drawn(value)).toBe(
-      '<span class="math-matrix" data-bead="matrix">' +
-        '<span class="math-matrix-bracket math-matrix-bracket-left"></span>' +
-        '<span class="math-matrix-cells" style="grid-template-columns: repeat(3, auto)">' +
-        `<span class="math-matrix-entry" data-slot="cells[0,0].entry">${X}</span>` +
-        empty(0, 1) +
-        empty(0, 2) +
-        empty(1, 0) +
-        empty(1, 1) +
-        `<span class="math-matrix-entry" data-slot="cells[1,2].entry">${Y}</span>` +
-        "</span>" +
-        '<span class="math-matrix-bracket math-matrix-bracket-right"></span>' +
-        "</span>",
-    );
-  });
+  test.each([
+    ["√x", x],
+    ["√(1/2)", half()],
+  ])(
+    "%s has its radicand on the baseline, under a sign as tall as it",
+    (_, radicand) => {
+      const { element, base } = inLine([bead(radical, {}, { radicand })]);
+      const slot = element.querySelector('[data-slot="radicand"]')!;
+      expect(Math.abs(lineOf(slot) - base)).toBeLessThan(0.5);
+      const sign = box(element, ".math-mark-radical");
+      const drawnRadicand = slot.getBoundingClientRect();
+      expect(Math.abs(sign.top - drawnRadicand.top)).toBeLessThan(0.5);
+      expect(Math.abs(sign.bottom - drawnRadicand.bottom)).toBeLessThan(0.5);
+    },
+  );
 });
 
 describe("sum, integral and limit", () => {
-  test("a sum with both limits draws them above and below its sign", () => {
-    expect(drawn([bead(sum, {}, { upper: [x], lower: [y] })])).toBe(
-      '<span class="math-sum" data-bead="sum">' +
-        `<span class="math-sum-upper" data-slot="upper">${X}</span>` +
-        '<span class="math-sum-sign">∑</span>' +
-        `<span class="math-sum-lower" data-slot="lower">${Y}</span>` +
-        "</span>",
-    );
-  });
-
-  test("an integral with no limits draws only its sign", () => {
-    expect(drawn([bead(integral)])).toBe(
-      '<span class="math-integral" data-bead="integral">' +
-        '<span class="math-integral-sign">∫</span>' +
-        "</span>",
-    );
-  });
-
-  test("a limit with only a lower limit draws it below lim", () => {
-    expect(drawn([bead(limit, {}, { lower: [x] })])).toBe(
-      '<span class="math-limit" data-bead="limit">' +
-        '<span class="math-limit-sign">lim</span>' +
-        `<span class="math-limit-lower" data-slot="lower">${X}</span>` +
-        "</span>",
-    );
-  });
+  test.each([
+    ["sum", sum, 0.35],
+    ["integral", integral, 0.6],
+    ["limit", limit, 0],
+  ] as const)(
+    "a %s's sign sits its drop below the baseline, whatever its limits",
+    (name, type, drop) => {
+      for (const limits of [
+        {},
+        { upper: chars("n"), lower: chars("i=1") },
+        { upper: half(), lower: chars("i=1") },
+      ]) {
+        const value = bead(type, {}, limits as never);
+        const { element, base } = inLine([value]);
+        const sign = element.querySelector(`.math-${name}-sign`)!;
+        expect(Math.abs(lineOf(sign) - (base + drop * 32))).toBeLessThan(0.5);
+      }
+    },
+  );
 });
 
-describe("piecewise", () => {
-  test("draws a brace, then each case's value, separator and condition", () => {
-    const value = [
-      bead(
-        piecewise,
-        { separator: "if" },
-        {
-          cases: [
-            { value: [x], condition: [y] },
-            { value: [], condition: [] },
-          ],
-        },
-      ),
-    ];
-    expect(drawn(value)).toBe(
-      '<span class="math-piecewise" data-bead="piecewise">' +
-        brace("math-piecewise-brace") +
-        '<span class="math-piecewise-cases">' +
-        `<span class="math-piecewise-value" data-slot="cases[0].value">${X}</span>` +
-        '<span class="math-piecewise-separator">if</span>' +
-        `<span class="math-piecewise-condition" data-slot="cases[0].condition">${Y}</span>` +
-        '<span class="math-piecewise-value" data-slot="cases[1].value" data-empty=""></span>' +
-        '<span class="math-piecewise-separator">if</span>' +
-        '<span class="math-piecewise-condition" data-slot="cases[1].condition" data-empty=""></span>' +
-        "</span>" +
-        "</span>",
-    );
+describe("matrix, piecewise and system", () => {
+  const twoByTwo = bead(
+    matrix,
+    {},
+    {
+      cells: [
+        [{ entry: x }, { entry: half() }],
+        [{ entry: chars("1") }, { entry: [] }],
+      ],
+    },
+  );
+  const cases = bead(
+    piecewise,
+    { separator: "if" },
+    {
+      cases: [
+        { value: x, condition: chars("x>0") },
+        { value: half(), condition: chars("x<0") },
+      ],
+    },
+  );
+  const equations = bead(
+    system,
+    {},
+    { equations: [{ equation: chars("x=1") }, { equation: half() }] },
+  );
+
+  test.each([
+    ["a matrix", twoByTwo],
+    ["a piecewise function", cases],
+    ["a system", equations],
+  ])("%s has its cells' middle on the math axis", (_, value) => {
+    const { element, axis } = inLine([value]);
+    const grid = box(element, ".math-cells");
+    expect(Math.abs((grid.top + grid.bottom) / 2 - axis)).toBeLessThan(0.5);
   });
 
-  test("a space separator draws an empty separator", () => {
-    const html = drawn([bead(piecewise, { separator: "space" })]);
-    expect(html).toContain('<span class="math-piecewise-separator"></span>');
+  test("a matrix's cells in a row share a baseline", () => {
+    const { element } = inLine([twoByTwo]);
+    // The x and the ½ sit on one line: the line the ½'s cell holds.
+    const first = element.querySelector('[data-slot="cells[0,0].entry"]')!;
+    const second = element.querySelector('[data-slot="cells[0,1].entry"]')!;
+    expect(Math.abs(lineOf(first) - lineOf(second))).toBeLessThan(0.5);
+  });
+
+  test.each([
+    ["a matrix's brackets", twoByTwo, ".math-mark-bracket"],
+    ["a piecewise function's brace", cases, ".math-mark-brace"],
+  ])("%s are as tall as its cells", (_, value, selector) => {
+    const { element } = inLine([value]);
+    const grid = box(element, ".math-cells");
+    const drawnMark = box(element, selector);
+    expect(Math.abs(drawnMark.top - grid.top)).toBeLessThan(0.5);
+    expect(Math.abs(drawnMark.bottom - grid.bottom)).toBeLessThan(0.5);
   });
 });
 
@@ -286,50 +320,37 @@ describe("renderers.css", () => {
     {
       name: "a fraction's bar",
       value: [bead(fraction)],
-      mark: ".math-fraction",
-      pseudo: "::after",
-      property: "border-top-color",
+      mark: ".math-mark-bar",
     },
     {
       name: "a radical's sign",
       value: [bead(radical)],
-      mark: ".math-radical-sign",
-      property: "stroke",
-    },
-    {
-      name: "a radical's bar",
-      value: [bead(radical)],
-      mark: ".math-radical-radicand",
-      property: "border-top-color",
+      mark: ".math-mark-radical",
     },
     {
       name: "a matrix's brackets",
       value: [bead(matrix)],
-      mark: ".math-matrix-bracket",
-      property: "border-left-color",
+      mark: ".math-mark-bracket",
     },
     {
       name: "a piecewise function's brace",
       value: [bead(piecewise, { separator: "," })],
       mark: ".math-piecewise-brace",
-      property: "stroke",
     },
     {
       name: "a system's brace",
       value: [bead(system)],
       mark: ".math-system-brace",
-      property: "stroke",
     },
   ];
 
   test.each(marks)(
     "$name changes colour when its bead is in the range, dimmed without focus",
-    ({ value, mark, pseudo, property }) => {
+    ({ value, mark }) => {
       const { element, input } = mount(value);
       element.style.color = "rgb(0, 0, 0)";
       const markElement = element.querySelector(mark)!;
-      const colour = () =>
-        getComputedStyle(markElement, pseudo).getPropertyValue(property);
+      const colour = () => getComputedStyle(markElement).stroke;
       expect(colour()).toBe("rgb(0, 0, 0)");
       element.querySelector("[data-bead]")!.setAttribute("data-in-range", "");
       input.focus();
@@ -341,21 +362,4 @@ describe("renderers.css", () => {
       expect(dimmed).not.toBe("rgb(0, 0, 0)");
     },
   );
-});
-
-describe("system", () => {
-  test("draws a brace before its equations, one per line", () => {
-    const value = [
-      bead(system, {}, { equations: [{ equation: [x] }, { equation: [y] }] }),
-    ];
-    expect(drawn(value)).toBe(
-      '<span class="math-system" data-bead="system">' +
-        brace("math-system-brace") +
-        '<span class="math-system-equations">' +
-        `<span class="math-system-equation" data-slot="equations[0].equation">${X}</span>` +
-        `<span class="math-system-equation" data-slot="equations[1].equation">${Y}</span>` +
-        "</span>" +
-        "</span>",
-    );
-  });
 });

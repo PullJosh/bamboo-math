@@ -170,7 +170,15 @@ export class Drawer {
           );
         }
         if (!present.has(key)) {
-          if (slotStrand(bead, child.address) === null) return undefined;
+          if (slotStrand(bead, child.address) === null) {
+            // A stack can't take its baseline from a slot that isn't there.
+            if (child.attributes["data-baseline-part"]) {
+              throw new Error(
+                `The bead renderer for "${bead.type}" takes a stack's baseline from the slot "${key}", which this bead doesn't have.`,
+              );
+            }
+            return undefined;
+          }
           throw new Error(
             `The bead renderer for "${bead.type}" places a slot "${key}" that its beads don't have.`,
           );

@@ -1,99 +1,35 @@
 /*
  * Styles for the bead renderers of the fixtures' custom bead types, in
- * `renderers.ts`. Like the built-in ones, they're scoped to inputs, follow
- * the built-ins' layout convention (see the input package's renderers.css),
- * and draw marks that aren't text in `--math-input-mark-color`.
+ * `renderers.ts`. The drawing helpers place their parts on the baseline;
+ * this is only what's particular to each bead. Like the built-ins, numbers
+ * a font or an input author might tune are read as
+ * `var(--fixture-<bead>-<thing>, default)`.
  */
 
-/*
- * Accent: the mark over the base, stacked as blocks. The base is the last
- * line, so it gives the bead's baseline.
- */
-[data-math-input] .fixture-accent {
-  text-align: center;
-}
-
-[data-math-input] .fixture-accent > *,
-[data-math-input] .fixture-accent > [data-slot] {
-  display: block;
-}
-
+/* Accent: the mark tucked just above its base. */
 [data-math-input] .fixture-accent-mark {
   height: 0.25em;
   color: var(--math-input-mark-color);
   line-height: 1;
 }
 
-/*
- * Prescript: the scripts, superscript over subscript, then the base. The
- * scripts are stacked like the built-in subsup's, so the subscript's line is
- * their baseline, lowered; the base sits on the bead's line.
- */
+/* Prescript. */
 [data-math-input] .fixture-prescript-scripts {
-  display: inline-block;
   margin-right: 0.05em;
-  text-align: right;
-  vertical-align: -0.55ex;
 }
 
-[data-math-input] .fixture-prescript-scripts > [data-slot] {
-  display: block;
-  font-size: max(0.7em, 0.5 * var(--math-input-size));
-  line-height: 1;
-}
-
-/*
- * Tuple: entries between stretchy parentheses. A grid row whose entries and
- * commas line up on their baselines, which are the bead's; the parentheses
- * stretch to the row.
- */
+/* Tuple: entries between parentheses, separated by commas. */
 [data-math-input] .fixture-tuple {
-  display: inline-grid;
-  grid-auto-flow: column;
-  align-items: baseline;
   margin: 0 0.05em;
-}
-
-[data-math-input] .fixture-tuple-paren {
-  display: block;
-  contain: size;
-  align-self: stretch;
-  width: 0.3em;
-  height: auto;
-  overflow: visible;
-  fill: none;
-  stroke: var(--math-input-mark-color);
-  stroke-width: var(--math-input-rule);
-  stroke-linecap: round;
-}
-
-[data-math-input] .fixture-tuple-paren-left {
-  margin-right: 0.05em;
-}
-
-[data-math-input] .fixture-tuple-paren-right {
-  margin-left: 0.05em;
 }
 
 [data-math-input] .fixture-tuple-comma {
   margin-right: 0.2em;
 }
 
-/*
- * Long division: the quotient over a line of the divisor and the dividend
- * under its bracket. That line is the last, so it gives the baseline.
- */
-[data-math-input] .fixture-long-division {
-  text-align: right;
-}
-
+/* Long division: the dividend under a bracket, the divisor to its left. */
 [data-math-input] .fixture-long-division-quotient {
-  display: block;
   padding-right: 0.1em;
-}
-
-[data-math-input] .fixture-long-division-line {
-  display: block;
 }
 
 [data-math-input] .fixture-long-division-divisor {
@@ -102,7 +38,9 @@
 
 [data-math-input] .fixture-long-division-dividend {
   padding: 0.1em 0.1em 0 0.25em;
-  border-top: var(--math-input-rule) solid var(--math-input-mark-color);
-  border-left: var(--math-input-rule) solid var(--math-input-mark-color);
+  border-top: var(--math-input-mark-thickness) solid
+    var(--math-input-mark-color);
+  border-left: var(--math-input-mark-thickness) solid
+    var(--math-input-mark-color);
   border-top-left-radius: 0.4em 0.6em;
 }
