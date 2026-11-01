@@ -22,7 +22,7 @@ Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace 
 
 ### Math computation packages
 
-`structs`, `compute`, and `check` hold math computation. Structs are an experiment: designs may change, and agents must log their experiences with them. Read `docs/agents/math-packages.md` before working in any of them.
+`structs`, `compute`, and `check` hold math computation, and the parselets in `beads` build structs. Structs are an experiment: designs may change, and agents must log their experiences with them. Read `docs/agents/math-packages.md` before working in any of them.
 
 ## Documentation content
 
