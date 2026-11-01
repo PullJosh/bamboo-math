@@ -520,6 +520,24 @@ describe("declining and try order", () => {
     );
   });
 
+  test.each([0, -10])(
+    "a leaf takes everything after it, even at binding power %i, as the top level does",
+    (bindingPower) => {
+      const paren: CalcParselet = defineLeafParselet({
+        parse(reader) {
+          if (reader.consume((c) => c === "(") === undefined) return undefined;
+          const inner = reader.parseRight();
+          if (reader.consume((c) => c === ")") === undefined) return undefined;
+          return inner && { paren: inner };
+        },
+      });
+      const loose = operator(";", bindingPower);
+      const parselets = [paren, loose, ...calculator];
+      expect(show(calc("1;2+3", parselets).result)).toBe("(1;(2+3))");
+      expect(show(calc("(1;2+3)", parselets).result)).toBe("paren(1;(2+3))");
+    },
+  );
+
   test("peek looks ahead without taking", () => {
     // A minus that only subtracts when a digit follows it directly.
     const tightMinus: CalcParselet = defineInfixParselet({
