@@ -246,6 +246,12 @@ export function runTransaction(
   const before = { ...current } as Preferences;
   const get = <K extends PreferenceName>(name: K): Preferences[K] =>
     current[name] as Preferences[K];
+  /**
+   * A root strand parsed with the config's parselets and the structs
+   * context, or `undefined` when the config has no parselets.
+   */
+  const parse = (root: Strand) =>
+    parseContents(root, config, context.structsContext);
   let draft = state;
   /** The draft as the last undo or redo left it, or the start. */
   let stepStart = state;
@@ -350,7 +356,7 @@ export function runTransaction(
     config,
     reading: context.reading,
     get parsed() {
-      return parseContents(draft.root, config, context.structsContext);
+      return parse(draft.root);
     },
     preferences: {
       get,
@@ -512,10 +518,7 @@ export function runTransaction(
             verbosity: get("verbosity"),
             platform: context.platform,
             ...(press && { key: press.key }),
-            ...(config.parselets && {
-              parse: (root: Strand) =>
-                parseContents(root, config, context.structsContext),
-            }),
+            ...(config.parselets && { parsed: parse }),
           });
   return {
     state: next,

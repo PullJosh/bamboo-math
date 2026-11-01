@@ -1,7 +1,6 @@
 import { readRunBead, type ReadingContext, type RunReader } from "./reading.js";
 import {
   charOf,
-  functionNames,
   longestNameAt,
   type Bead,
   type FunctionName,
@@ -114,8 +113,13 @@ export const negativeReader: RunReader = {
   },
 };
 
-/** How each of the shared `functionNames` is said. */
-const spokenFunctionNames: Readonly<Record<FunctionName, string>> = {
+/**
+ * The function names read by default, each typed name with how it's said:
+ * every one of the `functionNames` parsing finds, so what's read as "sine"
+ * is what's parsed as sine. Spread them into `defineFunctionNames` to add or
+ * replace names.
+ */
+export const defaultFunctionNames: Readonly<Record<FunctionName, string>> = {
   sin: "sine",
   cos: "cosine",
   tan: "tangent",
@@ -129,17 +133,6 @@ const spokenFunctionNames: Readonly<Record<FunctionName, string>> = {
   ln: "natural log",
   exp: "exp",
 };
-
-/**
- * The function names read by default, each typed name with how it's said:
- * the `functionNames` parsing finds, so what's read as "sine" is what's
- * parsed as sine. Spread them into `defineFunctionNames` to add or replace
- * names.
- */
-export const defaultFunctionNames: Readonly<Record<string, string>> =
-  Object.fromEntries(
-    functionNames.map((name) => [name, spokenFunctionNames[name]]),
-  );
 
 /**
  * Defines a run reader for function names typed as letters, such as "sin"

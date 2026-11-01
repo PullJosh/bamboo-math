@@ -256,14 +256,16 @@ export function readAloud(
   }
 
   function readingContext(ancestors: readonly Bead[]): ReadingContext {
-    const context = { verbosity: options.verbosity, ancestors };
-    const { parsed } = options;
-    if (!parsed) return context;
-    // A getter, so the contents are parsed only if a reader asks.
-    return Object.defineProperty(context, "parsed", {
-      get: parsed,
-      enumerable: true,
-    });
+    const { verbosity, parsed } = options;
+    if (!parsed) return { verbosity, ancestors };
+    return {
+      verbosity,
+      ancestors,
+      // A getter, so the contents are parsed only if a reader asks.
+      get parsed() {
+        return parsed();
+      },
+    };
   }
 
   function readStrand(
