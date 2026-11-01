@@ -1,4 +1,9 @@
-import { checkKnownBeadTypes, type BeadType } from "@math-libraries/beads";
+import {
+  checkKnownBeadTypes,
+  type BeadType,
+  type StructsParselet,
+} from "@math-libraries/beads";
+import type { Context } from "@math-libraries/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
 import type { BeadReaders, RunReader } from "./reading.js";
@@ -44,6 +49,14 @@ export interface InputContext {
    * announcement.
    */
   reading?: InputReading;
+  /**
+   * What symbols mean for the input's parselets, such as which name
+   * functions, so `f(x)` is a call in one question and a product in another.
+   * It changes from question to question, so it goes here, beside the
+   * config. Without it, the empty context. Only used when the config has
+   * parselets.
+   */
+  structsContext?: Context;
 }
 
 /**
@@ -80,6 +93,15 @@ export interface InputConfig {
   keyHandlers: readonly KeyHandler[];
   /** The input's shorthands. */
   shorthands: readonly Shorthand[];
+  /**
+   * The parselets the input's contents are parsed with, in the order they're
+   * tried: spread in `defaultParselets` for the built-ins. Left out, the
+   * contents are never parsed. That's a deliberate exception to having no
+   * implicit defaults (ADR 0010), like leaving out reading: an input that
+   * parses nothing works as it would without parsing. The contents are
+   * parsed only when something asks for the result, at most once each.
+   */
+  parselets?: readonly StructsParselet[];
 }
 
 /**

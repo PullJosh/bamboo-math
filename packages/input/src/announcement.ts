@@ -9,6 +9,7 @@ import {
   type Position,
   type Bead,
   type Strand,
+  type StructsParseResult,
 } from "@math-libraries/beads";
 import {
   arrayItemName,
@@ -75,6 +76,13 @@ export interface AnnouncementInput {
   platform: Platform;
   /** The key pressed, when the transaction is a key press's. */
   key?: string;
+  /**
+   * Parses the contents before or after the transaction, for bead readers
+   * and run readers that read the parse result (see
+   * `ReadingContext.parsed`). Called only when one does, with the root strand
+   * the beads being read are in. None by default.
+   */
+  parse?: (root: Strand) => StructsParseResult | undefined;
 }
 
 /**
@@ -144,11 +152,17 @@ export class Words {
    * The beads from `start` to `end` of a strand read aloud, as whole-expression
    * reading reads them. Run readers see the whole strand, so a minus is
    * "negative" or "minus" by what comes before it, but only take runs that
-   * end within the beads read.
+   * end within the beads read. The strand is in `root`, the contents after
+   * the transaction by default.
    */
-  read(strand: Strand, start: number, end: number): string {
-    const { readers, runReaders, config } = this.input;
-    const options = { readers, runReaders, verbosity: this.verbosity };
+  read(strand: Strand, start: number, end: number, root = this.root): string {
+    const { readers, runReaders, config, parse } = this.input;
+    const options = {
+      readers,
+      runReaders,
+      verbosity: this.verbosity,
+      ...(parse && { parsed: () => parse(root) }),
+    };
     return readPart(strand, start, end, config, options);
   }
 
@@ -278,7 +292,9 @@ export class Words {
       if (!collapsed(before)) return this.deleted(this.selected());
       const change = diff(before.root, after.root, this.input.config);
       return this.deleted(
-        this.named(change.from, change.start, change.fromEnd, true),
+        this.named(change.from, change.start, change.fromEnd, before.root, {
+          onlyEmpty: true,
+        }),
       );
     }
     return undefined;
@@ -307,15 +323,17 @@ export class Words {
     const gone = change.fromEnd > change.start;
     const added = change.toEnd > change.start;
     if (!added) {
-      return `${which} deleting ${this.named(change.from, change.start, change.fromEnd)}`;
+      return `${which} deleting ${this.named(change.from, change.start, change.fromEnd, without)}`;
     }
     const addedBeads = change.to.slice(change.start, change.toEnd);
     const what = addedBeads.every((b) => b.type === "char")
-      ? `typing ${this.read(change.to, change.start, change.toEnd)}`
-      : this.named(change.to, change.start, change.toEnd);
+      ? `typing ${this.read(change.to, change.start, change.toEnd, made)}`
+      : this.named(change.to, change.start, change.toEnd, made);
     return [
       `${which} ${what}`,
-      ...(gone ? [this.read(change.from, change.start, change.fromEnd)] : []),
+      ...(gone
+        ? [this.read(change.from, change.start, change.fromEnd, without)]
+        : []),
     ].join(", ");
   }
 
@@ -325,26 +343,28 @@ export class Words {
     const range = rangeOf(before.root, before.selection, config);
     if (range.kind === "strand") {
       const strand = strandAt(before.root, range.path);
-      return this.read(strand, range.start, range.end);
+      return this.read(strand, range.start, range.end, before.root);
     }
     return range.slots
       .map((address) => {
         const step = { bead: range.bead, ...address } as PathStep;
         const strand = strandAt(before.root, [...range.path, step]);
-        return this.read(strand, 0, strand.length);
+        return this.read(strand, 0, strand.length, before.root);
       })
       .join(", ");
   }
 
   /**
-   * Beads read aloud, except that a single bead with slots is only named
-   * ("fraction"), or, with `onlyEmpty`, only when its slots are all empty.
+   * Beads of a strand in `root` read aloud, except that a single bead with
+   * slots is only named ("fraction"), or, with `onlyEmpty`, only when its
+   * slots are all empty.
    */
   private named(
     strand: Strand,
     start: number,
     end: number,
-    onlyEmpty = false,
+    root: Strand,
+    { onlyEmpty = false } = {},
   ): string {
     const bead = strand[start];
     const empty =
@@ -358,7 +378,7 @@ export class Words {
     ) {
       return this.input.readers[bead.type]!.name;
     }
-    return this.read(strand, start, end);
+    return this.read(strand, start, end, root);
   }
 
   /** The reader of the bead the transaction changed, as it was before. */

@@ -216,3 +216,11 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Flattening needed "written the same way" to be decided by comparing whole `ApplyStyle`s, so `2×3·4` stays nested while `2×3*4` is one product. A grouped sum won't flatten either, which is right, but only because `grouped` happens to live in the same style object.
   - Recording ranges by identity means a parselet must never return a shared node object. `constants.pi` and friends are shared, so the constant parselets will have to build a fresh node each time.
 - **Alternatives**: Keeping every operation binary (`add(add(a, b), c)`) would mirror the source exactly and give `a+b` its own range, but compute and the builders treat sums and products as n-ary, so the parser follows them.
+
+### 2026-10-31 — The structs `Context` beside an input's config
+
+- **Structs**: `Context`
+- **Task**: parsing an input's contents on demand, at most once per contents, with a structs `Context` given beside the config (#154)
+- **Affordances**: `Context` is a plain object that nothing copies, so the input caches parse results by its identity, next to the root strand and the parselets list. The empty context `{}` is a fine default, since every field is optional.
+- **Friction**: An app that builds a fresh but equal `Context` for every render makes the input parse again. Nothing in structs says whether two contexts are the same, so identity is the only cheap key.
+- **Alternatives**: Comparing contexts structurally would avoid the reparse, but `functions` holds symbol nodes and `operators` a registry, so it would need a deep equality that structs doesn't offer yet.
