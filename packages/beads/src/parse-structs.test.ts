@@ -3,9 +3,12 @@ import {
   add,
   apply,
   divide,
+  factorial,
   integer,
   multiply,
+  negate,
   nodeAt,
+  plusMinus,
   subtract,
   symbol,
   visit,
@@ -27,6 +30,7 @@ import {
   type Strand,
   type StructsParselet,
 } from "./index.js";
+import * as beads from "./index.js";
 import { chars } from "./fixtures/index.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
@@ -59,6 +63,15 @@ describe("operators", () => {
     ["8÷4÷2", divide.obelus(divide.obelus(integer(8), integer(4)), integer(2))],
     ["a+b−c", subtract(add(a, b), c)],
     ["a−b+c", add(subtract(a, b), c)],
+    ["a±b", plusMinus(a, b)],
+    ["a±b±c", plusMinus(plusMinus(a, b), c)],
+    ["a+b±c", plusMinus(add(a, b), c)],
+    ["a±2b", plusMinus(a, multiply.implicit(integer(2), b))],
+    ["3!", factorial(integer(3))],
+    ["2n!", multiply.implicit(integer(2), factorial(symbol("n")))],
+    ["-3!", negate(factorial(integer(3)))],
+    ["n!+1", add(factorial(symbol("n")), integer(1))],
+    ["3!!", factorial(factorial(integer(3)))],
     ["2*3", multiply.times(integer(2), integer(3))],
     ["2·3", multiply.dot(integer(2), integer(3))],
     ["2⋅3", multiply.dot(integer(2), integer(3))],
@@ -82,6 +95,24 @@ describe("operators", () => {
       expect(parsed(text).result).toEqual(expected);
     },
   );
+});
+
+describe("built-in binding powers", () => {
+  test("are exported by name, from loosest to tightest as #150 lists them", () => {
+    const loosestFirst = [
+      "commaBindingPower",
+      "relationBindingPower",
+      "sumBindingPower",
+      "productBindingPower",
+      "unaryMinusBindingPower",
+      "scriptBindingPower",
+    ] as const;
+    const powers = loosestFirst.map((name) => beads[name]);
+    for (const power of powers) expect(power).toBeTypeOf("number");
+    powers.slice(1).forEach((power, i) => {
+      expect(power).toBeGreaterThan(powers[i]!);
+    });
+  });
 });
 
 describe("parselets of your own", () => {
@@ -205,11 +236,13 @@ describe("issues and fragments", () => {
       ["2−", range(1, 2), integer(2), range(0, 1)],
       ["2×", range(1, 2), integer(2), range(0, 1)],
       ["2÷", range(1, 2), integer(2), range(0, 1)],
+      ["2±", range(1, 2), integer(2), range(0, 1)],
       ["×3", range(0, 1), integer(3), range(1, 2)],
       ["*3", range(0, 1), integer(3), range(1, 2)],
       ["+3", range(0, 1), integer(3), range(1, 2)],
       ["·3", range(0, 1), integer(3), range(1, 2)],
       ["÷3", range(0, 1), integer(3), range(1, 2)],
+      ["±3", range(0, 1), integer(3), range(1, 2)],
     ],
   )(
     "in %s, an operator is missing an operand",
