@@ -10,33 +10,7 @@ Customizable math inputs for the browser. The contents of an input are modeled a
 The thing on a page that a user types math into. It has contents, a selection and an undo history.
 _Avoid_: Editor, field, widget
 
-**Strand**:
-An ordered list of beads.
-_Avoid_: Row, sequence, list, expression
-
-**Root strand**:
-The one strand in an input that is not inside any slot; it holds the input's entire contents.
-_Avoid_: Document, top level, root node
-
-**Bead**:
-An item in a strand. Every bead has a bead type and may contain slots.
-_Avoid_: Node, atom, element, token
-
-**Bead type**:
-The definition of a kind of bead: the properties its beads carry, the slots they contain, and how they behave while being edited.
-_Avoid_: Node type, kind, component
-
-**Slot**:
-A space within a bead that contains exactly one nested strand. A bead has every required slot its bead type declares; an optional slot may be present or absent, and a present slot may hold an empty strand.
-_Avoid_: Child, field, argument, hole
-
-**Slot array**:
-A named, repeating group of slots within a bead, such as the cells of a matrix or the cases of a piecewise function. How many slots it holds is part of the bead's contents, not its properties.
-_Avoid_: Slot list, repeated slot
-
-**Layout**:
-The logical arrangement of a bead type's slots and slot arrays into rows, columns, and grids, and the order they are read in. Editing behavior such as keyboard navigation is derived from it; it does not describe how the bead is drawn.
-_Avoid_: Template, structure
+Strands, beads, bead types, slots, slot arrays, layouts and positions are defined in the [Beads](../beads/CONTEXT.md) context.
 
 **Bead renderer**:
 The definition of how the beads of one bead type are drawn on a page, given only the bead. It places each of the bead's slots but never draws what's around the bead, such as the caret or the highlight.
@@ -85,10 +59,6 @@ _Avoid_: Setting, user option, editing option
 **Preference store**:
 Where the current value of one user preference lives, outside the input: it can be read, changed and watched for changes, by the input and by anything else on the page. Inputs that share a preference store share that preference.
 _Avoid_: Preference handler, settings store, provider
-
-**Position**:
-A gap before, between, or after the beads of one strand, anywhere in the input.
-_Avoid_: Caret position, point, offset
 
 **Selection**:
 What the user has selected in caret editing: an anchor and a head, each a position. The user moves the head; the anchor stays where the selection began.

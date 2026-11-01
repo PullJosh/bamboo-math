@@ -1,0 +1,47 @@
+# Parse
+
+The parser core: a Pratt parser built from small, replaceable parselets. It knows nothing about what it reads or what it builds, so the same core parses an input's beads into structs and a flat format's text into beads. It ships no parselets of its own.
+
+## Language
+
+**Source**:
+What a parser reads: a strand of beads, or a run of text read as a list of characters.
+_Avoid_: Input (an input is the thing on a page), tokens, stream
+
+**Parselet**:
+A definition that recognizes one pattern in a source, such as a fraction bead or `a + b`, and builds a result from it, or declines. Parselets have no names; a parser tries them in order and the first that doesn't decline wins.
+_Avoid_: Rule, production, handler, grammar rule
+
+**Leaf parselet**:
+A parselet for something that stands on its own, such as a number, a letter, a bead with slots, or a pair of brackets and what's between them.
+_Avoid_: Atom parselet, primary
+
+**Prefix parselet**:
+A parselet for something written before what it applies to, such as a negative sign.
+
+**Infix parselet**:
+A parselet for something written between two operands, such as `+` or `=`, which groups to the left or to the right when repeated.
+_Avoid_: Binary parselet
+
+**Postfix parselet**:
+A parselet for something written after what it applies to, such as `!` or a superscript after its base.
+
+**Juxtaposition parselet**:
+A parselet for two things written side by side with nothing between them, such as `2x` or `f(x)`.
+_Avoid_: Adjacency parselet, implicit operator
+
+**Binding power**:
+How tightly a parselet holds what's around it, as a number: higher binds tighter, and equal numbers tie. It belongs to a way of writing an operation, not to the operation: division binds differently as `/` than as a fraction bar.
+_Avoid_: Precedence, priority, level
+
+**Source range**:
+The part of a source that one result was parsed from. For results built from beads, it's given in the positions a selection uses.
+_Avoid_: Span, location, tokens
+
+**Issue**:
+Something in a source that keeps it from parsing, such as an empty slot or an unmatched bracket, with its source range. A source with issues has no complete result.
+_Avoid_: Error, diagnostic, problem
+
+**Fragment**:
+A piece of a source that did parse even though the whole didn't, with its source range.
+_Avoid_: Partial result, partial tree
