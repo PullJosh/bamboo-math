@@ -126,14 +126,14 @@ export async function mark(value: Mark): Promise<void> {
     return;
   }
   // Say why: focus the comment box of the step in question.
-  const step = Math.min(run.step, scenario.steps.length - 1);
+  const stepIndex = Math.min(run.step, scenario.steps.length - 1);
   await tick();
   document
-    .querySelector<HTMLTextAreaElement>(`textarea[data-step="${step}"]`)
+    .querySelector<HTMLTextAreaElement>(`textarea[data-step="${stepIndex}"]`)
     ?.focus();
 }
 
-export function setComment(id: string, step: number, text: string): void {
-  (saved.comments[id] ??= {})[step] = text;
-  if (text === "") delete saved.comments[id][step];
+export function setComment(id: string, stepIndex: number, text: string): void {
+  (saved.comments[id] ??= {})[stepIndex] = text;
+  if (text === "") delete saved.comments[id][stepIndex];
 }

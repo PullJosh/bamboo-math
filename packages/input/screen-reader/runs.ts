@@ -67,7 +67,11 @@ function checkRunnable(scenario: Scenario | EditingScenario): void {
       { cause: error },
     );
   }
-  if (scenario.steps.some((step) => "press" in step && step.press.clipboard)) {
+  if (
+    scenario.steps.some(
+      (scenarioStep) => "press" in scenarioStep && scenarioStep.press.clipboard,
+    )
+  ) {
     throw new Error(
       `"${scenario.id}" is marked for screen readers but has a clipboard step.`,
     );

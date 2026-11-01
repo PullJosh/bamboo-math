@@ -467,9 +467,9 @@ describe("bead readers", () => {
     const watching = defineReader(char, {
       name: "character",
       slots: {},
-      speech: (bead, { verbosity, ancestors }) => {
+      speech: (character, { verbosity, ancestors }) => {
         seen.push(`${verbosity} ${ancestors.map((a) => a.type).join(">")}`);
-        return [bead.properties.value];
+        return [character.properties.value];
       },
     });
     readAloud([frac([frac(chars("x"), [])], [])], config, {
@@ -514,6 +514,6 @@ describe("bead readers", () => {
   });
 });
 
-function value(bead: Bead): string {
-  return String(bead.properties.value ?? "");
+function value(candidate: Bead): string {
+  return String(candidate.properties.value ?? "");
 }

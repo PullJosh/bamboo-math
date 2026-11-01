@@ -48,7 +48,7 @@ export interface Rewrite {
  * A named kind of step: how to recognize where it applies, what it does, and
  * how to describe it in words. Define one with `defineRule`.
  */
-export interface Rule<Id extends string = string, Details = any> {
+export interface Rule<Id extends string = string, Details = unknown> {
   readonly id: Id;
   readonly validity: Validity;
   /** The details of a step at `node`, or undefined if the rule doesn't apply. */

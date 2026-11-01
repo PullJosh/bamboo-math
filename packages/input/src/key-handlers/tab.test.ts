@@ -66,7 +66,7 @@ describe("Tab", () => {
 
   test("goes through a matrix's cells row by row", () => {
     const entry = { entry: [] };
-    const grid = [
+    const matrixRoot = [
       bead(
         matrix,
         {},
@@ -82,7 +82,7 @@ describe("Tab", () => {
       inCell(0, "cells", row, col, "entry");
     const tab = (selection: Selection) =>
       handleKeyPress(
-        { ...createState(grid), selection },
+        { ...createState(matrixRoot), selection },
         { key: "Tab" },
         config,
         { platform: "other" },

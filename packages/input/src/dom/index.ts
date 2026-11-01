@@ -45,10 +45,8 @@ export {
   defineRenderer,
   h,
   slot,
-  type SlotOptions,
-  type SlotSize,
-  type AttributeValue,
   type Attributes,
+  type AttributeValue,
   type BeadRenderer,
   type BeadRenderers,
   type Child,
@@ -56,8 +54,10 @@ export {
   type RenderedBead,
   type SlotAddressOf,
   type SlotMarker,
+  type SlotOptions,
   type SlotShape,
   type SlotShapeOf,
+  type SlotSize,
 } from "./renderer.js";
 export {
   charRenderer,

@@ -52,7 +52,7 @@ if (id === null) {
   }
   mount.replaceWith(list);
 } else {
-  const run = runs.find((run) => run.id === id);
+  const run = runs.find((candidate) => candidate.id === id);
   if (!run) throw new Error(`No marked Scenario "${id}" on ${platform}.`);
   document.title = run.id;
   createInput(mount, {

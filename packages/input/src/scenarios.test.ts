@@ -43,9 +43,9 @@ interface ScenarioTree<T> {
 }
 
 /** Nests the scenarios by their groups, keeping their order. */
-function nest<T extends { groups: string[] }>(scenarios: T[]): ScenarioTree<T> {
+function nest<T extends { groups: string[] }>(flat: T[]): ScenarioTree<T> {
   const tree: ScenarioTree<T> = { scenarios: [], groups: new Map() };
-  for (const scenario of scenarios) {
+  for (const scenario of flat) {
     let node = tree;
     for (const name of scenario.groups) {
       if (!node.groups.has(name)) {

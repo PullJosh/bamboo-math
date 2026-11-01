@@ -32,9 +32,9 @@ function Example() {
       onChange={(state) => contents.set(state.root)}
       config={config}
       preferences={preferences}
-      onPreferenceChange={(name, value) => {
+      onPreferenceChange={(name, chosen) => {
         if (name in preferences) {
-          editingOptions.set({ ...preferences, [name]: value });
+          editingOptions.set({ ...preferences, [name]: chosen });
         }
       }}
       renderers={renderers}

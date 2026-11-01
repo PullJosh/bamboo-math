@@ -100,6 +100,7 @@ export interface BeadRenderer<T extends BeadType = BeadType> {
 }
 
 /** Bead renderers keyed by the name of the bead type each one draws. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- render takes its bead type as a parameter, so a specific bead renderer only fits here as BeadRenderer<any>
 export type BeadRenderers = Readonly<Record<string, BeadRenderer<any>>>;
 
 /**
@@ -121,12 +122,12 @@ export function defineRenderer<T extends BeadType>(
  * Builds an element description: its tag, then optionally its attributes,
  * then its children. A child is text, an element, or a slot marker.
  */
-export function h<const C extends readonly Child<any>[]>(
+export function h<const C extends readonly Child[]>(
   tag: string,
   attributes: Attributes,
   ...children: C
 ): ElementDescription<AddressIn<C>>;
-export function h<const C extends readonly Child<any>[]>(
+export function h<const C extends readonly Child[]>(
   tag: string,
   ...children: C
 ): ElementDescription<AddressIn<C>>;

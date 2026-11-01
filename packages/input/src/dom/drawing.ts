@@ -16,7 +16,7 @@ import {
  * A part of a bead's drawing passed to `stack`, `beside` or `cells`: a slot
  * marker, an element built with `h`, a mark, or another helper's element.
  */
-export type Part = ElementDescription<any> | SlotMarker<any>;
+export type Part = ElementDescription | SlotMarker;
 
 /** Where narrower parts sit across a stack, or within a column of cells. */
 export type Align = "start" | "center" | "end";
@@ -113,7 +113,7 @@ export interface MarkDescription extends ElementDescription<never> {
 
 /** A part `cells` takes: anything but a mark. */
 export type CellPart =
-  SlotMarker<any> | (ElementDescription<any> & { readonly mark?: undefined });
+  SlotMarker | (ElementDescription & { readonly mark?: undefined });
 
 /** A parenthesis. */
 export const parenShape: MarkShape = {

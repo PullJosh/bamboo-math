@@ -127,8 +127,8 @@ describe("a strand range", () => {
     select(input, at(0), at(5));
     const drawn = highlights(element);
     expect(drawn).toHaveLength(1);
-    for (const bead of element.querySelector("[data-root]")!.children) {
-      expectContains(drawn[0]!, box(bead));
+    for (const beadElement of element.querySelector("[data-root]")!.children) {
+      expectContains(drawn[0]!, box(beadElement));
     }
   });
 
@@ -241,10 +241,10 @@ describe("a slot range", () => {
     const cells = [...element.querySelectorAll("[data-slot]")].map(box);
     const block = [0, 1, 3, 4].map((index) => cells[index]!);
     expectSameBox(drawn[0]!, {
-      left: Math.min(...block.map((cell) => cell.left)),
-      top: Math.min(...block.map((cell) => cell.top)),
-      right: Math.max(...block.map((cell) => cell.right)),
-      bottom: Math.max(...block.map((cell) => cell.bottom)),
+      left: Math.min(...block.map((cellBox) => cellBox.left)),
+      top: Math.min(...block.map((cellBox) => cellBox.top)),
+      right: Math.max(...block.map((cellBox) => cellBox.right)),
+      bottom: Math.max(...block.map((cellBox) => cellBox.bottom)),
     });
   });
 

@@ -71,9 +71,11 @@ describe("mixed numbers", () => {
   };
   const numericFractionReader = defineReader(fraction, {
     ...fractionReader,
-    speech: (bead, context) => {
-      const key = `${text(bead.slots.numerator)}/${text(bead.slots.denominator)}`;
-      return words[key] ? [words[key]] : fractionReader.speech!(bead, context);
+    speech: (fractionBead, context) => {
+      const key = `${text(fractionBead.slots.numerator)}/${text(fractionBead.slots.denominator)}`;
+      return words[key]
+        ? [words[key]]
+        : fractionReader.speech!(fractionBead, context);
     },
   });
 
@@ -331,5 +333,7 @@ describe("chunk boundaries", () => {
 });
 
 function text(strand: readonly Bead[]): string {
-  return strand.map((bead) => String(bead.properties.value ?? "")).join("");
+  return strand
+    .map((character) => String(character.properties.value ?? ""))
+    .join("");
 }

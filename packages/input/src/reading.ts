@@ -104,6 +104,7 @@ export interface BeadReader<T extends BeadType = BeadType> {
 }
 
 /** Bead readers keyed by the name of the bead type each one reads. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- speech takes its bead type as a parameter, so a specific bead reader only fits here as BeadReader<any>
 export type BeadReaders = Readonly<Record<string, BeadReader<any>>>;
 
 /** How a run reader reads the run it matched. */
@@ -173,11 +174,11 @@ type ReaderDefinition<T extends BeadType> = {
  * type.
  */
 export function defineReader<T extends BeadType>(
-  beadType: T,
+  type: T,
   definition: ReaderDefinition<T>,
 ): BeadReader<T> {
   return {
-    beadType: beadType.name,
+    beadType: type.name,
     name: definition.name,
     slots: definition.slots,
     arrays: (definition.arrays ?? {}) as BeadReader<T>["arrays"],
