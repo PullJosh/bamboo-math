@@ -15,10 +15,7 @@ import {
   visit,
   type Node,
 } from "@math-libraries/structs";
-import {
-  definePostfixParselet,
-  defineLeafParselet,
-} from "@math-libraries/parse";
+import { definePostfixParselet } from "@math-libraries/parse";
 import {
   bead,
   defaultParselets,
@@ -184,19 +181,6 @@ const script = (scripts: { sub?: string; sup?: string }) =>
     },
   );
 
-/**
- * Round brackets, standing in for the built-in bracket parselets until they
- * exist (#158).
- */
-const roundBrackets: StructsParselet = defineLeafParselet({
-  parse(reader) {
-    if (!reader.consume(isChar("("))) return undefined;
-    const inner = reader.parseRight();
-    if (!inner || !reader.consume(isChar(")"))) return undefined;
-    return grouped(inner);
-  },
-});
-
 describe("scripts", () => {
   const n = symbol("n");
 
@@ -238,15 +222,13 @@ describe("scripts", () => {
       [...chars("1+x"), script({ sup: "2" })],
       add(integer(1), power(x, integer(2))),
     ],
+    [
+      "(x+1)²",
+      [...chars("(x+1)"), script({ sup: "2" })],
+      power(grouped(add(x, integer(1))), integer(2)),
+    ],
   ])("%s", (_, strand, expected) => {
     expect(parsed(strand).result).toEqual(expected);
-  });
-
-  test("(x+1)²", () => {
-    const strand = [...chars("(x+1)"), script({ sup: "2" })];
-    expect(
-      parseStructs(strand, [roundBrackets, ...defaultParselets], {}).result,
-    ).toEqual(power(grouped(add(x, integer(1))), integer(2)));
   });
 
   test.each<[string, Strand]>([

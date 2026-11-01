@@ -809,6 +809,22 @@ describe("skipping and continuing", () => {
     },
   );
 
+  test("an item in an issue already reported isn't reported again", () => {
+    /** `()` with nothing between, which is `empty`. */
+    const emptyParens: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "(") === undefined) return undefined;
+        if (reader.consume((c) => c === ")") === undefined) return undefined;
+        return reader.decline("empty");
+      },
+    });
+    // After the `(` is skipped, the parse is stuck on the `)`, which is in
+    // the `empty` issue.
+    const parsed = calc("1+()", [emptyParens, ...calculator]);
+    expect(parsed.issues).toEqual([{ kind: "empty", range: range(2, 4) }]);
+    expect(parsed.fragments.map((f) => f.range)).toEqual([range(0, 1)]);
+  });
+
   test("a fragment's results all have ranges", () => {
     const parsed = calc("1?2+3");
     const sum = parsed.fragments[1]!.result as Extract<Expr, { op: string }>;
