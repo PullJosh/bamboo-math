@@ -15,6 +15,7 @@ import { defaultLetterParselet, infinityParselet } from "./letter-parselets.js";
 import {
   absoluteValueParselet,
   defaultBracketParselet,
+  finiteSetParselet,
   leadingClosingBracketParselet,
   unmatchedClosingBracketParselet,
 } from "./bracket-parselets.js";
@@ -24,6 +25,7 @@ import {
   infixOperatorParselets,
   missingLeftOperandParselet,
   unaryMinusParselet,
+  unaryPlusMinusParselet,
 } from "./operator-parselets.js";
 import type { StructsParselet } from "./parselets.js";
 
@@ -35,6 +37,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   radicalParselet,
   matrixParselet,
   systemParselet,
+  finiteSetParselet,
   defaultBracketParselet,
   absoluteValueParselet,
   defaultLetterParselet,
@@ -43,6 +46,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   leadingClosingBracketParselet,
   missingLeftOperandParselet,
   unaryMinusParselet,
+  unaryPlusMinusParselet,
   ...infixOperatorParselets,
   unmatchedClosingBracketParselet,
   scriptParselet,

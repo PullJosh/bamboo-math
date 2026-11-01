@@ -29,6 +29,7 @@ import type { Bead } from "./strand.js";
 import {
   charOf,
   commaBindingPower,
+  implicitProductBindingPower,
   isBareTuple,
   isChar,
   isDigit,
@@ -83,6 +84,24 @@ export const unaryMinusParselet: StructsParselet = definePrefixParselet({
     const operand = reader.parseRight();
     if (operand === undefined) return reader.decline("missingOperand");
     return (onDigits && negative(operand)) || negate(operand);
+  },
+});
+
+/**
+ * `±` where an operand starts is plus or minus that operand: `x=±3`, `±√2`.
+ * Like unary minus, it takes scripts but not products, so `±2²` is ±(2²) and
+ * `±2x` is the product of ±2 and x. Unlike minus, it never makes a number.
+ * Right after an operand a `±` is the infix one, as in `2±3`, so this
+ * declines there.
+ */
+export const unaryPlusMinusParselet: StructsParselet = definePrefixParselet({
+  bindingPower: unaryMinusBindingPower,
+  parse(reader) {
+    if (reader.juxtaposed) return undefined;
+    if (reader.consume(isChar("±")) === undefined) return undefined;
+    const operand = reader.parseRight();
+    if (operand === undefined) return reader.decline("missingOperand");
+    return plusMinus(operand);
   },
 });
 
@@ -267,8 +286,8 @@ export const relationParselet = defineInfixOperatorParselet({
  * Makes a parselet for the `operators` written with nothing on their left,
  * as in `×3`: a `missingOperand`. Right after an operand an operator isn't
  * missing anything on its left, so it declines there. An operator that's
- * also a prefix, as minus is, is missing nothing when its prefix parselet
- * takes it: `-3` is a negative number.
+ * also a prefix, as minus and `±` are, is missing nothing when its prefix
+ * parselet takes it: `-3` is a negative number and `±3` is plus or minus 3.
  */
 export function defineMissingLeftOperandParselet(
   operators: readonly InfixOperatorParselet[],
@@ -302,11 +321,13 @@ export const missingLeftOperandParselet = defineMissingLeftOperandParselet(
 
 /**
  * Operands side by side are a product with implicit style: `2x`, `xy`, and
- * `x2` too. Like other products, `2xy` is one product of three factors.
+ * `x2` too. Like other products, `2xy` is one product of three factors. It
+ * binds tighter than a written product, so `6÷2x` is 6÷(2x) and `2×3x` is
+ * 2×(3x).
  */
 export const implicitProductParselet: StructsParselet =
   defineJuxtapositionParselet({
-    bindingPower: productBindingPower,
+    bindingPower: implicitProductBindingPower,
     combine: (left, right, context) =>
       joinOperation(left, right, multiply.implicit, context),
   });

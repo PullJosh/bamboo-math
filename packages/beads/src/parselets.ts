@@ -20,9 +20,17 @@ export const commaBindingPower = 10;
 export const relationBindingPower = 20;
 /** Sums: `+`, `−` and `±`. */
 export const sumBindingPower = 30;
-/** Products: `×`, `·`, `÷`, and operands side by side, as in `2x`. */
+/** Written products: `×`, `·` and `÷`. */
 export const productBindingPower = 40;
-/** Unary minus: `-x`, which takes scripts but not products, as in `-2²`. */
+/**
+ * Implicit products: operands side by side, as in `2x`. Tighter than written
+ * products, so `6÷2x` is 6÷(2x) and `2×3x` is 2×(3x).
+ */
+export const implicitProductBindingPower = 45;
+/**
+ * Unary minus and unary `±`: `-x` and `±x`, which take scripts but not
+ * products, as in `-2²` and `-2x`.
+ */
 export const unaryMinusBindingPower = 50;
 /**
  * Mixed numbers: digits followed by a fraction bead, as in 3⅝. Tighter than

@@ -24,7 +24,7 @@ import {
   isBareTuple,
   isChar,
   isLetter,
-  productBindingPower,
+  implicitProductBindingPower,
   type StructsParselet,
 } from "./parselets.js";
 
@@ -181,17 +181,21 @@ function functionCall(
  * The argument of a function written without parentheses, consuming it: the
  * implicit product after the name, as in `sin 2x`. It stops where the next
  * factor can't be written side by side with the last one, as before `+`, `−`,
- * a relation or a comma, and before another function name, as in
- * `sin x cos x`.
+ * `×`, a relation or a comma, and before another function name, as in
+ * `sin x cos x`. It takes the factors side by side itself, one at a time, so
+ * each factor is parsed at the level of implicit products and takes only what
+ * binds tighter, such as a script.
  */
 function bareArgument(
   reader: Reader<Bead, Node, Context>,
   startsFunction: (reader: Reader<Bead, Node, Context>) => boolean,
 ): Node | undefined {
-  let argument = reader.parseRight({ bindingPower: productBindingPower });
+  let argument = reader.parseRight({
+    bindingPower: implicitProductBindingPower,
+  });
   while (argument !== undefined && !startsFunction(reader)) {
     const factor = reader.parseRight({
-      bindingPower: productBindingPower,
+      bindingPower: implicitProductBindingPower,
       juxtaposed: true,
     });
     if (factor === undefined) break;

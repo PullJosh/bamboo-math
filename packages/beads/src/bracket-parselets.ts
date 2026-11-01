@@ -41,16 +41,18 @@ export interface BracketParseletOptions {
 
 /**
  * Makes a parselet for brackets and what's between them. Brackets around
- * something keep it as written, as its grouping, except around a comma list:
+ * something keep it as written, as its grouping: `(x)` is x with round
+ * grouping and `{x}` x with curly grouping. Around a comma list:
  *
  * - `[a, b]`, `(a, b]` and `[a, b)` are intervals, and so is `(a, b)` with
  *   `roundPair: "interval"`.
- * - `{…}` around a comma list is a finite set, and `{}` the empty set.
  * - Any other comma list keeps its brackets as its grouping: `(a, b)` is a
- *   point.
+ *   point, and `{a, b}` a tuple with curly grouping.
  *
- * `()` and `[]` are `empty`, and a bracket without its partner, as in `(1` or
- * `(1]`, is an `unmatchedBracket`.
+ * In the default parselets, braces are finite sets instead, because
+ * `finiteSetParselet` is tried first; with it removed, braces are curly
+ * grouping as above. `()`, `[]` and `{}` are `empty`, and a bracket without
+ * its partner, as in `(1` or `(1]`, is an `unmatchedBracket`.
  */
 export function defineBracketParselet(
   options: BracketParseletOptions = {},
@@ -63,7 +65,7 @@ export function defineBracketParselet(
       const open = charOf(opener)!;
       const { close, grouping } = brackets[open]!;
       if (reader.consume(isChar(close)) !== undefined) {
-        return open === "{" ? finiteSet() : reader.decline("empty");
+        return reader.decline("empty");
       }
       if (reader.consume(isChar(...closingBrackets)) !== undefined) {
         return reader.decline("unmatchedBracket");
@@ -84,13 +86,28 @@ export function defineBracketParselet(
         }
       }
       if (closed !== close) return reader.decline("unmatchedBracket");
-      if (open === "{" && isBareTuple(inner)) {
-        return finiteSet(...inner.elements);
-      }
       return grouped(inner, grouping);
     },
   });
 }
+
+/**
+ * Braces are a finite set: `{}` is the empty set, `{x}` a set of one element
+ * and `{1, 2}` a set of two. Its elements are a comma list, so a tuple as an
+ * element takes brackets of its own, as in `{(1, 2)}`. It's tried before the
+ * bracket parselet, which takes anything else, such as a brace without its
+ * partner. Remove it and braces are curly grouping.
+ */
+export const finiteSetParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    if (reader.consume(isChar("{")) === undefined) return undefined;
+    if (reader.consume(isChar("}")) !== undefined) return finiteSet();
+    const inner = reader.parseRight();
+    if (inner === undefined) return undefined;
+    if (reader.consume(isChar("}")) === undefined) return undefined;
+    return isBareTuple(inner) ? finiteSet(...inner.elements) : finiteSet(inner);
+  },
+});
 
 /**
  * Brackets with the default options: `(a, b)` is a point, a tuple with round

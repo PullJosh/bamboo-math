@@ -39,6 +39,7 @@ export {
   consumeBead,
   isChar,
   mixedNumberBindingPower,
+  implicitProductBindingPower,
   productBindingPower,
   relationBindingPower,
   scriptBindingPower,
@@ -51,6 +52,7 @@ export {
   absoluteValueParselet,
   defaultBracketParselet,
   defineBracketParselet,
+  finiteSetParselet,
   leadingClosingBracketParselet,
   unmatchedClosingBracketParselet,
   type BracketParseletOptions,
@@ -83,6 +85,7 @@ export {
   relationParselet,
   timesParselet,
   unaryMinusParselet,
+  unaryPlusMinusParselet,
   type InfixOperatorOptions,
   type InfixOperatorParselet,
 } from "./operator-parselets.js";

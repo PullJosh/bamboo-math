@@ -106,6 +106,7 @@ describe("built-in binding powers", () => {
       "relationBindingPower",
       "sumBindingPower",
       "productBindingPower",
+      "implicitProductBindingPower",
       "unaryMinusBindingPower",
       "scriptBindingPower",
     ] as const;
@@ -313,7 +314,6 @@ describe("issues and fragments", () => {
       ["+3", range(0, 1), integer(3), range(1, 2)],
       ["·3", range(0, 1), integer(3), range(1, 2)],
       ["÷3", range(0, 1), integer(3), range(1, 2)],
-      ["±3", range(0, 1), integer(3), range(1, 2)],
     ],
   )(
     "in %s, an operator is missing an operand",
