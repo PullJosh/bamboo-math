@@ -99,4 +99,11 @@ export interface ParseRightOptions {
    * than this.
    */
   bindingPower?: number;
+  /**
+   * Parse the operand as one written right after a complete one, as a
+   * juxtaposition parselet's right operand is: the parselets that try to
+   * start it see `juxtaposed`. For a parselet that takes several operands
+   * side by side itself, such as a function name taking `2x` in `sin 2x`.
+   */
+  juxtaposed?: boolean;
 }
