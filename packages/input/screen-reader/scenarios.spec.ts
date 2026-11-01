@@ -13,8 +13,8 @@ import { spokenIncludes } from "./spoken.js";
 import { captureDesktop, diag, watchBrowser } from "./diagnose.js"; // [DEBUG-nvda7]
 
 // [DEBUG-nvda7]
-test.beforeEach(({ browser }, testInfo) => {
-  watchBrowser(browser);
+test.beforeEach(async ({ browser }, testInfo) => {
+  await watchBrowser(browser);
   diag(
     `TEST START ${testInfo.title} repeat=${testInfo.repeatEachIndex} retry=${testInfo.retry}`,
   );
@@ -108,6 +108,7 @@ test.describe(screenReaderName, () => {
           .toBe(true);
       }
 
+      page.context().on("close", () => diag("context closed")); // [DEBUG-nvda7]
       try {
         await page.goto(
           `/?${new URLSearchParams({ platform, scenario: run.id })}`,

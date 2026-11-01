@@ -10,13 +10,17 @@ on:
 
 jobs:
   nvda:
-    name: NVDA ${{ matrix.shard }}
+    name: NVDA ${{ matrix.shard }} (${{ matrix.arm }})
     runs-on: windows-2025
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - { shard: 1, arm: keepalive }
+          - { shard: 2, arm: keepalive }
+          - { shard: 3, arm: nvda-once }
+          - { shard: 4, arm: nvda-once }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -44,6 +48,9 @@ jobs:
         env:
           NVDA_DIAG: 1
           DIAG_SHARD: ${{ matrix.shard }}
+          DIAG_ARM: ${{ matrix.arm }}
+          # Logs when Chrome exits, and with what code.
+          DEBUG: pw:browser
 
       - name: Crash and hang events during the suite
         if: always()

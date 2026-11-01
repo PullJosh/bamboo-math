@@ -9,6 +9,13 @@ import type { Browser, TestInfo } from "@playwright/test";
 
 export const diagnosing = Boolean(process.env.NVDA_DIAG);
 
+/**
+ * [DEBUG-nvda7] Which experiment this shard runs: "keepalive" keeps a second
+ * browser window open for the whole worker; "nvda-once" starts NVDA once per
+ * worker instead of once per test.
+ */
+const arm = process.env.DIAG_ARM ?? "control";
+
 const directory = new URL("./diag/", import.meta.url);
 const shard = process.env.DIAG_SHARD ?? "0";
 
@@ -26,12 +33,16 @@ let browser: Browser | undefined;
 const watched = new WeakSet<Browser>();
 
 /** [DEBUG-nvda7] Logs when this browser goes away. */
-export function watchBrowser(next: Browser | null): void {
+export async function watchBrowser(next: Browser | null): Promise<void> {
   if (!diagnosing || !next || watched.has(next)) return;
   watched.add(next);
   browser = next;
-  diag(`browser watched (${next.version()})`);
+  diag(`browser watched (${next.version()}), arm ${arm}`);
   next.on("disconnected", () => diag("BROWSER DISCONNECTED"));
+  if (arm === "keepalive") {
+    await next.newPage();
+    diag("keepalive window opened");
+  }
 }
 
 // [DEBUG-nvda7] Log NVDA starting and stopping, and every command and
@@ -41,9 +52,21 @@ if (diagnosing) {
     string,
     (...args: unknown[]) => Promise<unknown>
   >;
+  let started = false;
   for (const name of ["start", "stop", "perform", "lastSpokenPhrase"]) {
     const original = target[name]!.bind(nvda);
     target[name] = async (...args: unknown[]) => {
+      if (arm === "nvda-once" && name === "stop") {
+        diag("stop skipped (nvda-once)");
+        return;
+      }
+      if (arm === "nvda-once" && name === "start") {
+        if (started) {
+          diag("start skipped (nvda-once)");
+          return;
+        }
+        started = true;
+      }
       const label =
         name === "perform" ? `perform ${JSON.stringify(args[0])}` : name;
       if (name !== "lastSpokenPhrase") diag(`${label} ...`);
