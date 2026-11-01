@@ -42,11 +42,11 @@ _Avoid_: Comparison, constraint
 
 **Context**:
 A separate value describing what the symbols in a tree mean: which are variables and over what domains, which have subscripts that are indices, which name functions, and which extra operators exist. Never stored in a tree.
-_Avoid_: Scope, environment
+_Avoid_: Scope (a scope is a parser's, in the parse context), environment
 
 **Binder**:
 A node that binds variables in part of its tree: a lambda binds its parameters and a set-builder binds its bindings. A symbol not bound by any binder is **free**.
-_Avoid_: Scope
+_Avoid_: Scope (a scope is a parser's, in the parse context)
 
 **Path**:
 The property names and array indices leading from a root node to a node inside it, such as `["args", 1]`. How diagnostics will point at part of an answer.
