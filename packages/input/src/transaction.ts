@@ -15,7 +15,10 @@ import {
   samePosition,
   type PathStep,
   type Bead,
+  type Strand,
+  type StructsParseResult,
 } from "@math-libraries/beads";
+import { parseContents } from "./parsing.js";
 import {
   preferenceValues,
   resolvePreference,
@@ -97,6 +100,12 @@ export interface Transaction {
    * is read, and every chunk is one bead.
    */
   readonly reading: InputReading | undefined;
+  /**
+   * The draft's contents parsed with the config's parselets, and the structs
+   * context the input was given, or `undefined` when the config has none.
+   * Parsed when first read, at most once for the same contents.
+   */
+  readonly parsed: StructsParseResult | undefined;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -340,6 +349,9 @@ export function runTransaction(
     },
     config,
     reading: context.reading,
+    get parsed() {
+      return parseContents(draft.root, config, context.structsContext);
+    },
     preferences: {
       get,
       allowed,
@@ -500,6 +512,10 @@ export function runTransaction(
             verbosity: get("verbosity"),
             platform: context.platform,
             ...(press && { key: press.key }),
+            ...(config.parselets && {
+              parse: (root: Strand) =>
+                parseContents(root, config, context.structsContext),
+            }),
           });
   return {
     state: next,

@@ -37,7 +37,10 @@ function reviewCommand(
     handle: (_press, tx) => {
       if (!tx.reading) return;
       const verbosity = tx.preferences.get("verbosity");
-      tx.announce(reading(tx.state, tx.config, { ...tx.reading, verbosity }));
+      const parsed = () => tx.parsed;
+      tx.announce(
+        reading(tx.state, tx.config, { ...tx.reading, verbosity, parsed }),
+      );
     },
   });
 }
