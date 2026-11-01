@@ -15,7 +15,9 @@ import { chars } from "./fixtures/index.js";
 
 // Absolute value bars (#159), through `parseStructs`. Expected structs are
 // written by hand from #150's rule: a `|` opens where an operand is expected
-// or when no bar is open, and otherwise closes the innermost open bar.
+// or when no bar is open, and otherwise closes the innermost open bar, unless
+// closing it would leave the bars after it no way to pair and opening would
+// not.
 
 const parsed = (text: string) =>
   parseStructs(chars(text), defaultParselets, {});
@@ -45,8 +47,38 @@ describe("absolute value bars", () => {
     ["|2·|x||", abs(multiply.dot(integer(2), abs(x)))],
     ["|(x)|", abs(grouped(x))],
     ["(|x|)", grouped(abs(x))],
+    ["||x|y|", abs(multiply.implicit(abs(x), y))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
+  });
+
+  // Closing the second bar would leave the last two with nothing between
+  // them, which can't be a pair, so it opens instead.
+  test.each<[string, Node]>([
+    ["|2|x||", abs(multiply.implicit(integer(2), abs(x)))],
+    ["|x|y||", abs(multiply.implicit(x, abs(y)))],
+    [
+      "|1|2|x|||",
+      abs(
+        multiply.implicit(
+          integer(1),
+          abs(multiply.implicit(integer(2), abs(x))),
+        ),
+      ),
+    ],
+    ["|2|x||+1", add(abs(multiply.implicit(integer(2), abs(x))), integer(1))],
+  ])(
+    "a bar closes only if the bars after it can still pair: %s",
+    (text, expected) => {
+      expect(parsed(text).result).toEqual(expected);
+    },
+  );
+
+  // Both readings pair every bar, so the rule decides: the second bar closes.
+  test("|3|x|−1| is |3|·x·|−1|", () => {
+    expect(parsed("|3|x|−1|").result).toEqual(
+      multiply.implicit(abs(integer(3)), x, abs(integer(-1))),
+    );
   });
 
   test("|x| is from its bars and x from what's between them", () => {
@@ -63,9 +95,9 @@ describe("unpaired bars", () => {
     ["x|", [1, 2]],
     ["|x|y|", [4, 5]],
     ["|x+1", [0, 4]],
-    // The second bar closes the first, so the last two are unpaired, and
-    // the innermost is reported.
-    ["|2|x||", [5, 6]],
+    // Neither reading of the second bar pairs every bar, so it closes, as
+    // it will once `y|` is typed after it.
+    ["|2|x|", [4, 5]],
   ])("%s", (text, [start, end]) => {
     const { result, issues } = parsed(text);
     expect(result).toBeUndefined();
