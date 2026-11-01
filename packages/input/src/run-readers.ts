@@ -1,5 +1,6 @@
 import { readRunBead, type ReadingContext, type RunReader } from "./reading.js";
 import {
+  charOf,
   functionNames,
   longestNameAt,
   type Bead,
@@ -13,15 +14,8 @@ import type { EditDirection } from "./structure-edits.js";
 // one; a run reader given only part of a run (a strand sliced at a selection
 // or a chunk key's stop) sees only that part.
 
-/** The value of a char bead, or `undefined` for any other bead. */
-function charValue(bead: Bead | undefined): string | undefined {
-  if (bead?.type !== "char") return undefined;
-  const value = bead.properties.value;
-  return typeof value === "string" ? value : undefined;
-}
-
 function isDigit(bead: Bead | undefined): boolean {
-  const value = charValue(bead);
+  const value = charOf(bead);
   return value !== undefined && /^[0-9]$/.test(value);
 }
 
@@ -41,11 +35,11 @@ function digitsEnd(strand: readonly Bead[], start: number): number {
 export const numberReader: RunReader = {
   read(strand, start) {
     let end = digitsEnd(strand, start);
-    if (charValue(strand[end]) === "." && isDigit(strand[end + 1])) {
+    if (charOf(strand[end]) === "." && isDigit(strand[end + 1])) {
       end = digitsEnd(strand, end + 1);
     }
     if (end === start) return undefined;
-    const numeral = strand.slice(start, end).map(charValue).join("");
+    const numeral = strand.slice(start, end).map(charOf).join("");
     return { length: end - start, speech: [numeral] };
   },
 };
@@ -54,8 +48,8 @@ export const numberReader: RunReader = {
 function wholeNumber(strand: unknown): number | undefined {
   if (!Array.isArray(strand) || strand.length === 0) return undefined;
   const beads = strand as readonly Bead[];
-  if (!beads.every(isDigit) || charValue(beads[0]) === "0") return undefined;
-  return Number(beads.map(charValue).join(""));
+  if (!beads.every(isDigit) || charOf(beads[0]) === "0") return undefined;
+  return Number(beads.map(charOf).join(""));
 }
 
 /**
@@ -83,7 +77,7 @@ export const mixedNumberReader: RunReader = {
   read(strand, start) {
     const end = digitsEnd(strand, start);
     if (end === start || !isNumericFraction(strand[end])) return undefined;
-    const numeral = strand.slice(start, end).map(charValue).join("");
+    const numeral = strand.slice(start, end).map(charOf).join("");
     return {
       length: end - start + 1,
       speech: [numeral, "and", readRunBead(end - start)],
@@ -112,8 +106,8 @@ const beforeNegative = new Set([
  */
 export const negativeReader: RunReader = {
   read(strand, start) {
-    if (!minusSigns.has(charValue(strand[start]) ?? "")) return undefined;
-    if (start > 0 && !beforeNegative.has(charValue(strand[start - 1]) ?? "")) {
+    if (!minusSigns.has(charOf(strand[start]) ?? "")) return undefined;
+    if (start > 0 && !beforeNegative.has(charOf(strand[start - 1]) ?? "")) {
       return undefined;
     }
     return { length: 1, speech: ["negative"] };

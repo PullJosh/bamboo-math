@@ -92,9 +92,9 @@ export const mixedNumberBindingPower = 55;
 /** Scripts: a superscript or subscript on what comes before it. */
 export const scriptBindingPower = 60;
 
-/** The character a char bead holds, or nothing for any other bead. */
-export function charOf(bead: Bead): string | undefined {
-  return bead.type === "char" ? (bead.properties.value as string) : undefined;
+/** The character a char bead holds, or nothing for any other bead or none. */
+export function charOf(bead: Bead | undefined): string | undefined {
+  return bead?.type === "char" ? (bead.properties.value as string) : undefined;
 }
 
 /** A test for `consume` that passes char beads holding one of `values`. */
@@ -138,14 +138,20 @@ export function consumeBead<T extends BeadType>(
 const isDigit = (bead: Bead) => /^[0-9]$/.test(charOf(bead) ?? "");
 const isLetter = (bead: Bead) => /^\p{L}$/u.test(charOf(bead) ?? "");
 
+/** Takes the run of digits that's next, and returns them: none if there are none. */
+function consumeDigits(reader: Reader<Bead, Node, Context>): string {
+  let digits = "";
+  let digit;
+  while ((digit = reader.consume(isDigit)) !== undefined) {
+    digits += charOf(digit);
+  }
+  return digits;
+}
+
 /** A run of digits is an integer. */
 export const integerParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    let digits = "";
-    let digit;
-    while ((digit = reader.consume(isDigit)) !== undefined) {
-      digits += charOf(digit);
-    }
+    const digits = consumeDigits(reader);
     return digits === "" ? undefined : integer(digits);
   },
 });
@@ -160,19 +166,12 @@ export const integerParselet: StructsParselet = defineLeafParselet({
  */
 export const decimalParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    let digits = "";
-    let bead;
-    while ((bead = reader.consume(isDigit)) !== undefined) {
-      digits += charOf(bead);
-    }
+    const whole = consumeDigits(reader);
     // A point right after an operand, as in `1.2.3`, doesn't start another
     // decimal, so the point is `unexpected` instead of a factor.
-    if (digits === "" && reader.juxtaposed) return undefined;
+    if (whole === "" && reader.juxtaposed) return undefined;
     if (reader.consume(isChar(".")) === undefined) return undefined;
-    digits += ".";
-    while ((bead = reader.consume(isDigit)) !== undefined) {
-      digits += charOf(bead);
-    }
+    const digits = `${whole}.${consumeDigits(reader)}`;
     return digits === "." ? undefined : decimal(digits);
   },
 });
@@ -513,11 +512,7 @@ function parenthesizedArguments(
   reader.consume(isChar("("));
   if (reader.consume(isChar(")")) !== undefined) return reader.decline("empty");
   const inner = reader.parseRight();
-  if (inner === undefined) {
-    return reader.peek() === undefined
-      ? reader.decline("unmatchedBracket")
-      : undefined;
-  }
+  if (inner === undefined) return declineUnclosed(reader);
   if (reader.consume(isChar(")")) === undefined) {
     return reader.decline("unmatchedBracket");
   }
@@ -549,6 +544,17 @@ function ahead(reader: Reader<Bead, Node, Context>, count: number): Bead[] {
     beads.push(next);
   }
   return beads;
+}
+
+/**
+ * Declines for a bracket or bar whose inside didn't parse: if nothing
+ * follows, the bracket has no partner, and that's an `unmatchedBracket`.
+ * Otherwise what follows didn't parse, and that's the issue.
+ */
+function declineUnclosed(reader: Reader<Bead, Node, Context>): undefined {
+  return reader.peek() === undefined
+    ? reader.decline("unmatchedBracket")
+    : undefined;
 }
 
 /** Each opening bracket, with its partner and the grouping it writes. */
@@ -599,13 +605,7 @@ export function defineBracketParselet(
         return reader.decline("unmatchedBracket");
       }
       const inner = reader.parseRight();
-      if (inner === undefined) {
-        // Nothing follows, so the bracket has no partner. Otherwise what
-        // follows didn't parse, and that's the issue.
-        return reader.peek() === undefined
-          ? reader.decline("unmatchedBracket")
-          : undefined;
-      }
+      if (inner === undefined) return declineUnclosed(reader);
       const closer = reader.consume(isChar(...closingBrackets));
       if (closer === undefined) return reader.decline("unmatchedBracket");
       const closed = charOf(closer)!;
@@ -655,13 +655,7 @@ export const absoluteValueParselet: StructsParselet = defineLeafParselet({
     const inner = reader.withScope(openBars, bars + 1, () =>
       reader.parseRight(),
     );
-    if (inner === undefined) {
-      // Nothing follows, so the bar has no partner. Otherwise what follows
-      // didn't parse, and that's the issue.
-      return reader.peek() === undefined
-        ? reader.decline("unmatchedBracket")
-        : undefined;
-    }
+    if (inner === undefined) return declineUnclosed(reader);
     if (reader.consume(isChar("|")) === undefined) {
       return reader.decline("unmatchedBracket");
     }
