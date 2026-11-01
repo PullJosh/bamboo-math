@@ -59,7 +59,8 @@ export interface ParseResult<Result> {
  * has a bug.
  *
  * Where the parse gets stuck, it records an issue, skips the item it's stuck
- * on and parses a new fragment after it. The issue is the one the deepest
+ * on, and any more items a parselet that started there took itself before
+ * declining (such as the rest of a name), and parses a new fragment after it. The issue is the one the deepest
  * parselet that tried to get past that point declined with, or `unexpected`
  * for the item if none did, unless an issue already reported covers it. An
  * empty source is an `empty` issue.
@@ -109,6 +110,12 @@ export function parse<Item, Result, Context>(
    * issues of those tried before it there no longer matter.
    */
   const candidates: { issue: Issue; depth: number }[] = [];
+  /**
+   * For each gap of `source` a parselet started at, how far that parselet, or
+   * another that started there, took items itself, whether it then declined
+   * or not. Where the parse gets stuck, it skips that far.
+   */
+  const reach = new Map<number, number>();
 
   /**
    * Runs one parselet and records the range of its result, from `from` to
@@ -156,15 +163,15 @@ export function parse<Item, Result, Context>(
     extend: for (;;) {
       tried = candidates.length;
       /** Binding powers whose juxtaposition parselets were tried this round. */
-      const juxtaposed = new Set<number>();
+      const juxtaposedPowers = new Set<number>();
       for (const follower of followers) {
         const power = follower.bindingPower;
         if (power < limit || (power === limit && !takeTies)) continue;
         const operand: Result = left;
         let result: Result | undefined;
         if (follower.kind === "juxtaposition") {
-          if (juxtaposed.has(power)) continue;
-          juxtaposed.add(power);
+          if (juxtaposedPowers.has(power)) continue;
+          juxtaposedPowers.add(power);
           result = attempt(from, () => juxtapose(operand, power));
         } else {
           result = attempt(from, () =>
@@ -217,6 +224,9 @@ export function parse<Item, Result, Context>(
         const item = items[position]!;
         if (test && !test(item)) return undefined;
         position++;
+        if (ownPath.length === 0 && position > (reach.get(start) ?? 0)) {
+          reach.set(start, position);
+        }
         return item;
       },
       get gap() {
@@ -282,7 +292,9 @@ export function parse<Item, Result, Context>(
     issues.push({ kind: "empty", range: { path: [], start: 0, end: 0 } });
   }
   // Parse a piece; if the parse is stuck before the end, record why, skip the
-  // item it's stuck on, and parse another piece after it.
+  // item it's stuck on and whatever a parselet that started there took
+  // itself (all of a name such as `sin`, but not what a bracket parsed inside
+  // it), and parse another piece after it.
   while (position < source.length) {
     const piece = parseExpression(-Infinity, false);
     if (piece !== undefined) parsedPieces.push(piece);
@@ -291,9 +303,10 @@ export function parse<Item, Result, Context>(
       kind: "unexpected",
       range: { path: [], start: position, end: position + 1 },
     };
-    if (!issues.some((other) => within(issue, other))) issues.push(issue);
+    if (!issues.some((other) => covers(other, issue))) issues.push(issue);
     candidates.length = 0;
-    position++;
+    position = Math.max(position + 1, reach.get(position) ?? 0);
+    reach.clear();
   }
 
   const ranges = new Map(recorded);
@@ -309,17 +322,18 @@ export function parse<Item, Result, Context>(
 }
 
 /**
- * Whether issue `b` is about items issue `a` is already about: the parse can
- * run into an issue again after skipping an item, or get stuck on an item an
- * issue already covers, as on the `)` of a `()` that's `empty`. Such an issue
- * is reported once.
+ * Whether issue `outer` is already about every item `inner` is about: the
+ * parse can run into an issue again after skipping an item, or get stuck on
+ * an item an issue already covers, as on the `)` of a `()` that's `empty`.
+ * Such an issue is reported once.
  */
-function within(b: Issue, a: Issue): boolean {
+function covers(outer: Issue, inner: Issue): boolean {
+  const { path, start, end } = outer.range;
   return (
-    a.range.start <= b.range.start &&
-    b.range.end <= a.range.end &&
-    a.range.path.length === b.range.path.length &&
-    a.range.path.every((step, i) => sameStep(step, b.range.path[i]))
+    start <= inner.range.start &&
+    inner.range.end <= end &&
+    path.length === inner.range.path.length &&
+    path.every((step, i) => sameStep(step, inner.range.path[i]))
   );
 }
 

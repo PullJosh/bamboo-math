@@ -8,6 +8,7 @@ import type {
   Rational,
   RelationOperator,
 } from "@math-libraries/structs";
+import { logBase } from "@math-libraries/structs";
 
 // A LaTeX printer for showing compute's traces. It follows each node's style
 // and adds only the parentheses the math needs. Private to the playground:
@@ -198,12 +199,7 @@ export function toLatex(node: Node, options: LatexOptions = {}): string {
 
   const printCall = (n: Call, path: Path, exponent?: [Node, Path]) => {
     // A logarithm's base is its second argument, written as a subscript.
-    const base =
-      n.function.kind === "constant" &&
-      n.function.name === "log" &&
-      n.args.length === 2
-        ? n.args[1]!
-        : undefined;
+    const base = logBase(n);
     const args = base ? n.args.slice(0, 1) : n.args;
     const name =
       wrap(n.function, at(path, "function"), ATOMIC) +

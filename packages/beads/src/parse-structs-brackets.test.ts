@@ -23,6 +23,7 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
+  fraction as fractionBead,
   matrix as matrixBead,
   system as systemBead,
   defaultBracketParselet,
@@ -161,6 +162,9 @@ describe("unmatched brackets", () => {
     ["2×(x+1", [2, 6]],
     ["(]", [0, 2]],
     ["{)", [0, 2]],
+    [")", [0, 1]],
+    [")1", [0, 1]],
+    ["]x", [0, 1]],
   ])("%s", (text, [start, end]) => {
     const { result, issues } = parsed(text);
     expect(result).toBeUndefined();
@@ -173,6 +177,34 @@ describe("unmatched brackets", () => {
     expect(parsed("(x+1").fragments).toEqual([
       { result: add(x, integer(1)), range: range([], 1, 4) },
     ]);
+  });
+
+  test("a closing bracket at the start of a slot is unmatched", () => {
+    const strand = [
+      bead(
+        fractionBead,
+        {},
+        { numerator: chars(")"), denominator: chars("2") },
+      ),
+    ];
+    expect(parseStructs(strand, defaultParselets, {}).issues).toEqual([
+      {
+        kind: "unmatchedBracket",
+        range: range([{ bead: 0, slot: "numerator" }], 0, 1),
+      },
+    ]);
+  });
+
+  test("a closing bracket after an operator leaves the operator's issue", () => {
+    // Only a closing bracket at the start of a strand surely has no partner:
+    // after skipping the `(` of `(1+)`, its `)` has one.
+    expect(parsed("1+)").issues[0]).toEqual({
+      kind: "missingOperand",
+      range: range([], 1, 2),
+    });
+    expect(parsed("(1+)").issues.map((issue) => issue.kind)).not.toContain(
+      "unmatchedBracket",
+    );
   });
 
   test("an issue inside the brackets hides the unmatched bracket", () => {

@@ -21,6 +21,7 @@ import {
   integer,
   interval,
   lambda,
+  logBase,
   mapNodes,
   matrix,
   mixed,
@@ -43,6 +44,7 @@ import {
   visit,
   withStyle,
   type Context,
+  type Call,
   type Node,
   type PathStep,
 } from "./index.js";
@@ -388,5 +390,17 @@ describe("grouped", () => {
       digits: "0.5",
       grouped: "round",
     });
+  });
+});
+
+describe("a logarithm's base", () => {
+  test.each<[Call, Node | undefined]>([
+    [call(constants.log, "x", integer(2)), integer(2)],
+    [call.bare(constants.log, "x", integer(2)), integer(2)],
+    [call(constants.log, "x"), undefined],
+    [call(constants.sin, "x"), undefined],
+    [call(symbol("f"), "x", 2), undefined],
+  ])("%#", (node, base) => {
+    expect(logBase(node)).toEqual(base);
   });
 });

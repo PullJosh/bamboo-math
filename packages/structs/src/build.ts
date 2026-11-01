@@ -434,6 +434,16 @@ export const call = Object.assign(
   },
 );
 
+/**
+ * The base of a logarithm with one, its second argument: `2` in `log₂ x`.
+ * Nothing for any other call.
+ */
+export function logBase(node: Call): Node | undefined {
+  const { function: fn, args } = node;
+  const isLog = fn.kind === "constant" && fn.name === "log";
+  return isLog && args.length === 2 ? args[1] : undefined;
+}
+
 export function lambda(
   params: readonly (string | SymbolNode)[],
   body: NodeLike,

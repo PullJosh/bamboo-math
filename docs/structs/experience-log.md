@@ -316,3 +316,21 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Writing the expected structs by hand was short: the quadratic formula is one nested expression of builders, and `multiply.implicit(integer(4), a, c)` matches how `4ac` reads.
 - **Friction**:
   - `plusMinus` takes one or two arguments, so `±3` has a struct, but the parselets only read `±` between operands; a leading `±` (`x = ±3`) is `missingOperand`. Nothing in structs is in the way, only the choice of a prefix level.
+
+### 2026-11-01 — Source maps for fragments
+
+- **Structs**: `Node` (as fragments), `children`, `PathStep`
+- **Task**: giving the nodes inside fragments source ranges (`rangeAt(path, root)`, and `nodeAround` searching fragments when there's no complete result), from the review of #150. This settles the friction in "Issues and fragments when beads don't parse" above.
+- **Affordances**:
+  - A structs path is relative to whatever node it starts from, so the source map needed no new kind of path: a path inside a fragment is an ordinary path, paired with the fragment's root node. `children` walks a fragment exactly as it walks a complete result.
+- **Friction**:
+  - A path alone doesn't say which root it's in, so `rangeAt` takes the root beside the path and `nodeAround` answers with it. Nodes are compared by identity to find the root, which only works because each fragment is its own object.
+
+### 2026-11-01 — A helper for a logarithm's base
+
+- **Structs**: `Call` (a logarithm's base as its second argument), `logBase`
+- **Task**: removing the check "is this `log` called with a base?" that `toDebugString`, compute's `evaluate` and the playground's LaTeX printer each wrote out, from the review of #150
+- **Affordances**:
+  - Keeping the base as an ordinary argument meant the helper is one line, and nothing else about calls changed.
+- **Friction**:
+  - Because the base is positional, every consumer has to know that `log` with two arguments means "argument, then base", and three copies of that rule had appeared before anything named it. `logBase(call)` now names it; a `base` field on `Call` would make it impossible to miss, at the cost of a field only one function uses.

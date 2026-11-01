@@ -77,12 +77,12 @@ export interface AnnouncementInput {
   /** The key pressed, when the transaction is a key press's. */
   key?: string;
   /**
-   * Parses the contents before or after the transaction, for bead readers
-   * and run readers that read the parse result (see
-   * `ReadingContext.parsed`). Called only when one does, with the root strand
-   * the beads being read are in. None by default.
+   * The parse result of the contents before or after the transaction, given
+   * the root strand the beads being read are in, for
+   * `ReadAloudOptions.parsed`. Called only when a bead reader or run reader
+   * reads `ReadingContext.parsed`. None by default.
    */
-  parse?: (root: Strand) => StructsParseResult | undefined;
+  parsed?: (root: Strand) => StructsParseResult | undefined;
 }
 
 /**
@@ -156,12 +156,12 @@ export class Words {
    * the transaction by default.
    */
   read(strand: Strand, start: number, end: number, root = this.root): string {
-    const { readers, runReaders, config, parse } = this.input;
+    const { readers, runReaders, config, parsed } = this.input;
     const options = {
       readers,
       runReaders,
       verbosity: this.verbosity,
-      ...(parse && { parsed: () => parse(root) }),
+      ...(parsed && { parsed: () => parsed(root) }),
     };
     return readPart(strand, start, end, config, options);
   }

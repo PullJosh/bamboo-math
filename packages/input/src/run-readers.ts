@@ -1,9 +1,10 @@
 import { readRunBead, type ReadingContext, type RunReader } from "./reading.js";
 import {
-  functionNames,
+  charOf,
   longestNameAt,
   type Bead,
   type FunctionName,
+  type LetterParseletOptions,
 } from "@math-libraries/beads";
 import type { EditDirection } from "./structure-edits.js";
 
@@ -12,15 +13,8 @@ import type { EditDirection } from "./structure-edits.js";
 // one; a run reader given only part of a run (a strand sliced at a selection
 // or a chunk key's stop) sees only that part.
 
-/** The value of a char bead, or `undefined` for any other bead. */
-function charValue(bead: Bead | undefined): string | undefined {
-  if (bead?.type !== "char") return undefined;
-  const value = bead.properties.value;
-  return typeof value === "string" ? value : undefined;
-}
-
 function isDigit(bead: Bead | undefined): boolean {
-  const value = charValue(bead);
+  const value = charOf(bead);
   return value !== undefined && /^[0-9]$/.test(value);
 }
 
@@ -40,11 +34,11 @@ function digitsEnd(strand: readonly Bead[], start: number): number {
 export const numberReader: RunReader = {
   read(strand, start) {
     let end = digitsEnd(strand, start);
-    if (charValue(strand[end]) === "." && isDigit(strand[end + 1])) {
+    if (charOf(strand[end]) === "." && isDigit(strand[end + 1])) {
       end = digitsEnd(strand, end + 1);
     }
     if (end === start) return undefined;
-    const numeral = strand.slice(start, end).map(charValue).join("");
+    const numeral = strand.slice(start, end).map(charOf).join("");
     return { length: end - start, speech: [numeral] };
   },
 };
@@ -53,8 +47,8 @@ export const numberReader: RunReader = {
 function wholeNumber(strand: unknown): number | undefined {
   if (!Array.isArray(strand) || strand.length === 0) return undefined;
   const beads = strand as readonly Bead[];
-  if (!beads.every(isDigit) || charValue(beads[0]) === "0") return undefined;
-  return Number(beads.map(charValue).join(""));
+  if (!beads.every(isDigit) || charOf(beads[0]) === "0") return undefined;
+  return Number(beads.map(charOf).join(""));
 }
 
 /**
@@ -82,7 +76,7 @@ export const mixedNumberReader: RunReader = {
   read(strand, start) {
     const end = digitsEnd(strand, start);
     if (end === start || !isNumericFraction(strand[end])) return undefined;
-    const numeral = strand.slice(start, end).map(charValue).join("");
+    const numeral = strand.slice(start, end).map(charOf).join("");
     return {
       length: end - start + 1,
       speech: [numeral, "and", readRunBead(end - start)],
@@ -111,16 +105,21 @@ const beforeNegative = new Set([
  */
 export const negativeReader: RunReader = {
   read(strand, start) {
-    if (!minusSigns.has(charValue(strand[start]) ?? "")) return undefined;
-    if (start > 0 && !beforeNegative.has(charValue(strand[start - 1]) ?? "")) {
+    if (!minusSigns.has(charOf(strand[start]) ?? "")) return undefined;
+    if (start > 0 && !beforeNegative.has(charOf(strand[start - 1]) ?? "")) {
       return undefined;
     }
     return { length: 1, speech: ["negative"] };
   },
 };
 
-/** How each of the shared `functionNames` is said. */
-const spokenFunctionNames: Readonly<Record<FunctionName, string>> = {
+/**
+ * The function names read by default, each typed name with how it's said:
+ * every one of the `functionNames` parsing finds, so what's read as "sine"
+ * is what's parsed as sine. Spread them into `defineFunctionNames` to add or
+ * replace names.
+ */
+export const defaultFunctionNames: Readonly<Record<FunctionName, string>> = {
   sin: "sine",
   cos: "cosine",
   tan: "tangent",
@@ -136,31 +135,33 @@ const spokenFunctionNames: Readonly<Record<FunctionName, string>> = {
 };
 
 /**
- * The function names read by default, each typed name with how it's said:
- * the `functionNames` parsing finds, so what's read as "sine" is what's
- * parsed as sine. Spread them into `defineFunctionNames` to add or replace
- * names.
- */
-export const defaultFunctionNames: Readonly<Record<string, string>> =
-  Object.fromEntries(
-    functionNames.map((name) => [name, spokenFunctionNames[name]]),
-  );
-
-/**
  * Defines a run reader for function names typed as letters, such as "sin"
  * read as "sine". Names match anywhere in a run of chars, case-sensitively,
  * the longest name first, as parsing finds them (`longestNameAt`): "sinx" is
  * "sine x", and "cost" is "cosine t".
+ *
+ * Only the shared `functionNames` are parsed as functions. Any other name
+ * given here, such as `sinh`, is only read aloud: parsing reads its letters
+ * as symbols.
+ *
+ * `letters` takes the multi-letter `symbolNames` given to the letter
+ * parselet (its options object will do), so a declared name is read as the
+ * one symbol it's parsed as: with `cost` declared, "cost" is "cost", not
+ * "cosine t". As in parsing, a declared name wins over a function name of
+ * the same length.
  */
 export function defineFunctionNames(
   names: Readonly<Record<string, string>>,
+  letters: Pick<LetterParseletOptions, "symbolNames"> = {},
 ): RunReader {
-  const typed = Object.keys(names);
+  const symbolNames = letters.symbolNames ?? [];
+  const typed = [...symbolNames, ...Object.keys(names)];
   return {
     read(strand, start) {
       const name = longestNameAt(strand, start, typed);
       if (name === undefined) return undefined;
-      return { length: [...name].length, speech: [names[name]!] };
+      const speech = symbolNames.includes(name) ? name : names[name]!;
+      return { length: [...name].length, speech: [speech] };
     },
   };
 }

@@ -121,6 +121,17 @@ describe("function names that don't parse", () => {
   ])("%s is %s", (text, kind, expected) => {
     expect(parsed(text).issues).toEqual([{ kind, range: expected }]);
   });
+
+  test.each<[string, [Node, ReturnType<typeof range>][]]>([
+    // Not `in`: the parse skips all of the name it's stuck on.
+    ["sin", []],
+    ["sin+1", [[integer(1), range(4, 5)]]],
+    ["2sin", [[integer(2), range(0, 1)]]],
+  ])("the fragments of %s", (text, fragments) => {
+    expect(parsed(text).fragments.map((f) => [f.result, f.range])).toEqual(
+      fragments,
+    );
+  });
 });
 
 describe("source ranges of a call", () => {

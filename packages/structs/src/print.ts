@@ -1,3 +1,4 @@
+import { logBase } from "./build.js";
 import { operatorDefinition, type Context } from "./context.js";
 import type {
   Apply,
@@ -228,12 +229,7 @@ function subscript(node: Node, context: Context): string {
  * exponent written on the function, as in `sin^2 x`, goes after the name.
  */
 function printCall(node: Call, context: Context, exponent?: Node): string {
-  const base =
-    node.function.kind === "constant" &&
-    node.function.name === "log" &&
-    node.args.length === 2
-      ? node.args[1]!
-      : undefined;
+  const base = logBase(node);
   const args = base ? node.args.slice(0, 1) : node.args;
   const name =
     wrap(node.function, atomic, context) +

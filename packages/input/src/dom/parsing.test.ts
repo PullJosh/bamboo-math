@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
 import { add, integer, symbol, type Context } from "@math-libraries/structs";
 import {
   defaultParselets,
@@ -66,15 +65,18 @@ describe("the parse result", () => {
     expect(input.parsed?.result).toEqual(add(integer(2), symbol("x")));
   });
 
-  test("it follows the contents as they change", async () => {
+  test("it follows the contents as they change", () => {
     const input = mount({
       config: { parselets: defaultParselets },
       value: chars("2+"),
     });
     expect(input.parsed?.result).toBeUndefined();
     expect(input.parsed?.issues).not.toEqual([]);
-    input.focus();
-    await userEvent.keyboard("{End}x");
+    // An edit, made without depending on where focus is.
+    input.act((tx) => {
+      tx.select({ anchor: { path: [], gap: 2 }, head: { path: [], gap: 2 } });
+      tx.insert(chars("x"));
+    });
     expect(input.parsed?.result).toEqual(add(integer(2), symbol("x")));
     input.value = chars("7");
     expect(input.parsed?.result).toEqual(integer(7));
