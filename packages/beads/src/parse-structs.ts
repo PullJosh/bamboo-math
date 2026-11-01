@@ -38,9 +38,13 @@ export interface StructsFragment {
   range: PositionRange;
 }
 
-/** A node in a parse result, with its structs path from the result's root. */
+/**
+ * A node in a parse result, with the root it's in (the complete result, or a
+ * fragment's result) and its structs path from that root.
+ */
 export interface LocatedNode {
   node: Node;
+  root: Node;
   path: StructsPathStep[];
 }
 
@@ -53,13 +57,18 @@ export interface StructsParseResult {
   /** The pieces that parsed when the whole didn't. */
   readonly fragments: readonly StructsFragment[];
   /**
-   * The beads the node at a structs path in the result was parsed from, or
-   * nothing if there's no node there. A node built without beads of its own,
+   * The beads the node at a structs path in `root` was parsed from, or
+   * nothing if there's no node there. `root` is the complete result (the
+   * default) or a fragment's result. A node built without beads of its own,
    * such as a square root's 2, is from the beads of the node around it.
    */
-  rangeAt(path: readonly StructsPathStep[]): PositionRange | undefined;
+  rangeAt(
+    path: readonly StructsPathStep[],
+    root?: Node,
+  ): PositionRange | undefined;
   /**
-   * The smallest node in the result whose beads are around a position: the
+   * The smallest node whose beads are around a position, in the complete
+   * result, or when there's none, in the first fragment that has one: the
    * position is inside the node's range or at either end of it, or in a slot
    * of one of its beads. Where two nodes side by side both touch the
    * position, the one before it wins. A node with no beads of its own is
@@ -80,24 +89,39 @@ export function parseStructs(
 ): StructsParseResult {
   const parsed = parse(strand, parselets, context);
   const { result } = parsed;
+  /** The complete result, or else every fragment's result. */
+  const roots =
+    result === undefined
+      ? parsed.fragments.map((fragment) => fragment.result)
+      : [result];
 
-  // The source map: every node's range, keyed by its structs path. A node a
-  // parselet built inside its result without returning it, such as a square
-  // root's 2, has no range of its own and gets the range around it.
-  const ranges = new Map<string, PositionRange>();
-  /** The paths of the nodes with ranges of their own. */
-  const ownRanges = new Set<string>();
-  const map = (node: Node, path: StructsPathStep[], outer?: PositionRange) => {
-    const own = parsed.rangeOf(node);
-    const range = own ? toPositionRange(own) : outer;
-    if (range === undefined) return;
-    ranges.set(pathKey(path), range);
-    if (own) ownRanges.add(pathKey(path));
-    for (const [child, steps] of children(node)) {
-      map(child, [...path, ...steps], range);
-    }
-  };
-  if (result !== undefined) map(result, []);
+  // A source map for each root: every node's range, keyed by its structs
+  // path. A node a parselet built inside its result without returning it,
+  // such as a square root's 2, has no range of its own and gets the range
+  // around it.
+  const sourceMaps = new Map(
+    roots.map((root) => {
+      const ranges = new Map<string, PositionRange>();
+      /** The paths of the nodes with ranges of their own. */
+      const ownRanges = new Set<string>();
+      const map = (
+        node: Node,
+        path: StructsPathStep[],
+        outer?: PositionRange,
+      ) => {
+        const own = parsed.rangeOf(node);
+        const range = own ? toPositionRange(own) : outer;
+        if (range === undefined) return;
+        ranges.set(pathKey(path), range);
+        if (own) ownRanges.add(pathKey(path));
+        for (const [child, steps] of children(node)) {
+          map(child, [...path, ...steps], range);
+        }
+      };
+      map(root, []);
+      return [root, { ranges, ownRanges }];
+    }),
+  );
 
   return {
     result,
@@ -109,27 +133,34 @@ export function parseStructs(
       result: fragment.result,
       range: toPositionRange(fragment.range),
     })),
-    rangeAt: (path) => ranges.get(pathKey(path)),
+    rangeAt(path, root = result) {
+      if (root === undefined) return undefined;
+      return sourceMaps.get(root)?.ranges.get(pathKey(path));
+    },
     nodeAround(position) {
-      if (result === undefined || !isIn(strand, position)) return undefined;
-      // Only nodes with ranges of their own count. A node without one only
-      // borrows the range around it, so the nodes inside it are searched
-      // whatever that range is.
-      const find = (
-        node: Node,
-        path: StructsPathStep[],
-      ): LocatedNode | undefined => {
-        const own = ownRanges.has(pathKey(path));
-        if (own && !isAround(ranges.get(pathKey(path))!, position)) {
-          return undefined;
-        }
-        for (const [child, steps] of children(node)) {
-          const found = find(child, [...path, ...steps]);
-          if (found) return found;
-        }
-        return own ? { node, path } : undefined;
-      };
-      return find(result, []);
+      if (!isIn(strand, position)) return undefined;
+      for (const [root, { ranges, ownRanges }] of sourceMaps) {
+        // Only nodes with ranges of their own count. A node without one only
+        // borrows the range around it, so the nodes inside it are searched
+        // whatever that range is.
+        const find = (
+          node: Node,
+          path: StructsPathStep[],
+        ): LocatedNode | undefined => {
+          const own = ownRanges.has(pathKey(path));
+          if (own && !isAround(ranges.get(pathKey(path))!, position)) {
+            return undefined;
+          }
+          for (const [child, steps] of children(node)) {
+            const found = find(child, [...path, ...steps]);
+            if (found) return found;
+          }
+          return own ? { node, root, path } : undefined;
+        };
+        const found = find(root, []);
+        if (found) return found;
+      }
+      return undefined;
     },
   };
 }

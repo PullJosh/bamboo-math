@@ -316,3 +316,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Writing the expected structs by hand was short: the quadratic formula is one nested expression of builders, and `multiply.implicit(integer(4), a, c)` matches how `4ac` reads.
 - **Friction**:
   - `plusMinus` takes one or two arguments, so `±3` has a struct, but the parselets only read `±` between operands; a leading `±` (`x = ±3`) is `missingOperand`. Nothing in structs is in the way, only the choice of a prefix level.
+
+### 2026-11-01 — Source maps for fragments
+
+- **Structs**: `Node` (as fragments), `children`, `PathStep`
+- **Task**: giving the nodes inside fragments source ranges (`rangeAt(path, root)`, and `nodeAround` searching fragments when there's no complete result), from the review of #150. This settles the friction in "Issues and fragments when beads don't parse" above.
+- **Affordances**:
+  - A structs path is relative to whatever node it starts from, so the source map needed no new kind of path: a path inside a fragment is an ordinary path, paired with the fragment's root node. `children` walks a fragment exactly as it walks a complete result.
+- **Friction**:
+  - A path alone doesn't say which root it's in, so `rangeAt` takes the root beside the path and `nodeAround` answers with it. Nodes are compared by identity to find the root, which only works because each fragment is its own object.

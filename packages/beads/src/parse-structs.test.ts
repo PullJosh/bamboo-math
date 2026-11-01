@@ -185,6 +185,23 @@ describe("source ranges", () => {
   test("a path with no node has no range", () => {
     expect(parsed("2+3").rangeAt(["args", 2])).toBeUndefined();
   });
+
+  test("nodes in a fragment have ranges, by their path in the fragment", () => {
+    const { fragments, rangeAt } = parsed("2+3@x−1");
+    const [first, second] = fragments.map((fragment) => fragment.result);
+    expect(rangeAt([], first)).toEqual(range(0, 3));
+    expect(rangeAt(["args", 1], first)).toEqual(range(2, 3));
+    expect(rangeAt([], second)).toEqual(range(4, 7));
+    expect(rangeAt(["args", 0], second)).toEqual(range(4, 5));
+  });
+
+  test("without a fragment, a path is in the complete result", () => {
+    expect(parsed("2+3@x").rangeAt([])).toBeUndefined();
+  });
+
+  test("a node that isn't the result or a fragment has no ranges", () => {
+    expect(parsed("2+3").rangeAt([], integer(2))).toBeUndefined();
+  });
 });
 
 describe("the smallest node around a position", () => {
@@ -214,8 +231,28 @@ describe("the smallest node around a position", () => {
     expect(parsed("2+3").nodeAround(position)).toBeUndefined();
   });
 
-  test("nothing is around a position when nothing parsed", () => {
-    expect(parsed("2+").nodeAround({ path: [], gap: 0 })).toBeUndefined();
+  test("the node found is in the result", () => {
+    const { result, nodeAround } = parsed("2+3");
+    expect(nodeAround({ path: [], gap: 0 })?.root).toBe(result);
+  });
+
+  test.each<[number, number, (string | number)[]]>([
+    [0, 0, ["args", 0]],
+    [3, 0, ["args", 1]],
+    [4, 1, ["args", 0]],
+    [7, 1, ["args", 1]],
+  ])(
+    "when the whole doesn't parse, around gap %i is a node in fragment %i at %j",
+    (gap, fragment, path) => {
+      const { fragments, nodeAround } = parsed("2+3@x−1");
+      const found = nodeAround({ path: [], gap });
+      expect(found?.root).toBe(fragments[fragment]!.result);
+      expect(found?.path).toEqual(path);
+    },
+  );
+
+  test("nothing is around a position outside every fragment", () => {
+    expect(parsed("2+").nodeAround({ path: [], gap: 2 })).toBeUndefined();
   });
 });
 
