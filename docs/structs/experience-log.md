@@ -224,3 +224,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Affordances**: `Context` is a plain object that nothing copies, so the input caches parse results by its identity, next to the root strand and the parselets list. The empty context `{}` is a fine default, since every field is optional.
 - **Friction**: An app that builds a fresh but equal `Context` for every render makes the input parse again. Nothing in structs says whether two contexts are the same, so identity is the only cheap key.
 - **Alternatives**: Comparing contexts structurally would avoid the reparse, but `functions` holds symbol nodes and `operators` a registry, so it would need a deep equality that structs doesn't offer yet.
+
+### 2026-10-31 — Issues and fragments when beads don't parse
+
+- **Structs**: `Node` (as fragments), `integer`, `add`, `subtract`, `multiply.times`
+- **Task**: issues, fragments and skip-and-continue (#155): `2+`, `×3`, unexpected beads and unsupported beads (`sum`, `integral`, `limit`, `piecewise`)
+- **Affordances**:
+  - Structs needed no change at all. Because issues live beside the result rather than inside it (parse ADR 0001), a struct never holds a broken node, and every fragment is an ordinary struct that `compute` or `toDebugString` could take as is.
+  - `sum`, `integral`, `limit` and `piecewise` beads have no struct kind yet, and that cost nothing: the parselet declines with `unsupported`, and nothing has to stand in for the bead.
+- **Friction**:
+  - A fragment is a struct with no surrounding: in `2+3@x−1` the fragments `2+3` and `x−1` are two unrelated roots, so a structs path only means something together with the fragment it's in. `rangeAt` and `nodeAround` cover the complete result only; finding a node in a fragment would need a fragment index beside the path.

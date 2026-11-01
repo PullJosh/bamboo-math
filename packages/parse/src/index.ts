@@ -13,4 +13,4 @@ export {
   type LeafParselet,
   type Parselet,
 } from "./parselet.js";
-export type { ParseRightOptions, Reader } from "./reader.js";
+export type { IssueKind, ParseRightOptions, Reader } from "./reader.js";
