@@ -49,6 +49,7 @@ export {
   implicitProductParselet,
   integerParselet,
   isChar,
+  leadingClosingBracketParselet,
   defaultLetterParselet,
   defineLetterParselet,
   infinityParselet,
