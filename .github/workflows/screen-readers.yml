@@ -43,8 +43,9 @@ jobs:
       - run: pnpm --filter @math-libraries/input exec playwright install chromium
 
       # The input imports the workspace packages it depends on from their
-      # builds, so build them first.
-      - run: pnpm turbo run build --filter='@math-libraries/input^...'
+      # builds, so build them first. The input is left out with `!`, not
+      # `^`: on Windows pnpm runs through cmd.exe, which drops a `^`.
+      - run: pnpm turbo run build --filter='@math-libraries/input...' --filter='!@math-libraries/input'
       - run: pnpm --filter @math-libraries/input run test:screen-reader
         timeout-minutes: 6
       - uses: actions/upload-artifact@v4
@@ -105,8 +106,9 @@ jobs:
       - run: pnpm --filter @math-libraries/input exec playwright install chromium
 
       # The input imports the workspace packages it depends on from their
-      # builds, so build them first.
-      - run: pnpm turbo run build --filter='@math-libraries/input^...'
+      # builds, so build them first. The input is left out with `!`, not
+      # `^`: on Windows pnpm runs through cmd.exe, which drops a `^`.
+      - run: pnpm turbo run build --filter='@math-libraries/input...' --filter='!@math-libraries/input'
       - run: pnpm --filter @math-libraries/input run test:screen-reader
         timeout-minutes: 11
       - uses: actions/upload-artifact@v4
