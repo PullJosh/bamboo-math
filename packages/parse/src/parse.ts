@@ -163,15 +163,15 @@ export function parse<Item, Result, Context>(
     extend: for (;;) {
       tried = candidates.length;
       /** Binding powers whose juxtaposition parselets were tried this round. */
-      const juxtaposed = new Set<number>();
+      const juxtaposedPowers = new Set<number>();
       for (const follower of followers) {
         const power = follower.bindingPower;
         if (power < limit || (power === limit && !takeTies)) continue;
         const operand: Result = left;
         let result: Result | undefined;
         if (follower.kind === "juxtaposition") {
-          if (juxtaposed.has(power)) continue;
-          juxtaposed.add(power);
+          if (juxtaposedPowers.has(power)) continue;
+          juxtaposedPowers.add(power);
           result = attempt(from, () => juxtapose(operand, power));
         } else {
           result = attempt(from, () =>
@@ -303,7 +303,7 @@ export function parse<Item, Result, Context>(
       kind: "unexpected",
       range: { path: [], start: position, end: position + 1 },
     };
-    if (!issues.some((other) => within(issue, other))) issues.push(issue);
+    if (!issues.some((other) => covers(other, issue))) issues.push(issue);
     candidates.length = 0;
     position = Math.max(position + 1, reach.get(position) ?? 0);
     reach.clear();
@@ -322,17 +322,18 @@ export function parse<Item, Result, Context>(
 }
 
 /**
- * Whether issue `b` is about items issue `a` is already about: the parse can
- * run into an issue again after skipping an item, or get stuck on an item an
- * issue already covers, as on the `)` of a `()` that's `empty`. Such an issue
- * is reported once.
+ * Whether issue `outer` is already about every item `inner` is about: the
+ * parse can run into an issue again after skipping an item, or get stuck on
+ * an item an issue already covers, as on the `)` of a `()` that's `empty`.
+ * Such an issue is reported once.
  */
-function within(b: Issue, a: Issue): boolean {
+function covers(outer: Issue, inner: Issue): boolean {
+  const { path, start, end } = outer.range;
   return (
-    a.range.start <= b.range.start &&
-    b.range.end <= a.range.end &&
-    a.range.path.length === b.range.path.length &&
-    a.range.path.every((step, i) => sameStep(step, b.range.path[i]))
+    start <= inner.range.start &&
+    inner.range.end <= end &&
+    path.length === inner.range.path.length &&
+    path.every((step, i) => sameStep(step, inner.range.path[i]))
   );
 }
 
