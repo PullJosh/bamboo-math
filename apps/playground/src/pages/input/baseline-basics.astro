@@ -1,0 +1,760 @@
+---
+// Baseline basics: each way a bead can choose its baseline, shown with plain
+// coloured rectangles and nothing else. Every demo has a red line at the
+// baseline of the text around it, a blue dashed line where the box should
+// sit, toggles to try things, the CSS it's using, and a readout of how far
+// the box's baseline is from where it should be.
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout packageId="input" tabId="baseline-basics">
+  <main class="bb-page">
+    <h1>Baseline basics</h1>
+    <p class="bb-intro">
+      Text sits on a <b>baseline</b>. Anything placed in a line of text, such as
+      a box holding a fraction, has to say which of its parts sits on that
+      baseline. Below, each box is just coloured rectangles. The{" "}
+      <span class="bb-key bb-key-red">red line</span> is the baseline of the
+      text around the box. The{" "}
+      <span class="bb-key bb-key-blue">blue dashed line</span> is where we want
+      the box's baseline to be. When the two lines meet, it worked.
+    </p>
+
+    <section class="bb-rules">
+      <h2>Three CSS rules do all the work</h2>
+      <ol>
+        <li>
+          An <code>inline-block</code>'s baseline is the baseline of the{" "}
+          <b>last line of text</b> inside it.
+        </li>
+        <li>
+          An <code>inline-grid</code>'s baseline comes from its <b>first</b>{" "}
+          item: that item's text line, or, if the item has no text line, the
+          item's <b>bottom edge</b>.
+        </li>
+        <li>
+          <code>contain: layout</code> on an element makes it count as having{" "}
+          <b>no text line</b> when its parent looks for a baseline. Its text is
+          still drawn as normal.
+        </li>
+      </ol>
+      <p>
+        Every option below is one of these rules, or rules 2 and 3 together. No
+        extra elements are added.
+      </p>
+    </section>
+
+    <div id="bb-demos"></div>
+  </main>
+</Layout>
+
+<style is:global>
+  .bb-page {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 24px 64px;
+    max-width: 60em;
+  }
+
+  .bb-intro,
+  .bb-rules p,
+  .bb-demo p {
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .bb-key {
+    font-weight: 600;
+  }
+
+  .bb-key-red {
+    color: rgb(210 40 40);
+  }
+
+  .bb-key-blue {
+    color: rgb(40 90 220);
+  }
+
+  .bb-rules ol {
+    line-height: 1.6;
+  }
+
+  .bb-demo {
+    margin-top: 2.5em;
+    padding-top: 1em;
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  .bb-demo h2 {
+    margin: 0 0 0.3em;
+  }
+
+  .bb-use {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 0.8em;
+  }
+
+  .bb-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .bb-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .bb-stage {
+    position: relative;
+    padding: 28px 16px;
+    background: white;
+    border-radius: 6px;
+    outline: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    font: 32px / 1.2 serif;
+    color: #222;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .bb-guide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .bb-guide-base {
+    border-top: 2px solid rgb(210 40 40 / 0.8);
+  }
+
+  .bb-guide-target {
+    border-top: 2px dashed rgb(40 90 220 / 0.9);
+  }
+
+  .bb-guide-axis {
+    border-top: 2px dotted rgb(40 90 220 / 0.9);
+  }
+
+  .bb-side {
+    font-size: 14px;
+  }
+
+  .bb-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 8px;
+  }
+
+  .bb-controls label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .bb-readout {
+    font-weight: 600;
+    margin: 6px 0;
+  }
+
+  .bb-ok {
+    color: rgb(20 130 60);
+  }
+
+  .bb-bad {
+    color: rgb(200 40 40);
+  }
+
+  .bb-css {
+    margin: 0;
+    padding: 8px 10px;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    border-radius: 4px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  /* The rectangles. Each holds one letter, so it has a line of text. */
+  .bb-r {
+    display: block;
+    padding: 0.15em 0.5em;
+    color: white;
+    font: 600 20px / 1.2 sans-serif;
+    text-align: center;
+  }
+
+  .bb-r.bb-tall {
+    padding-block: 0.7em;
+  }
+
+  .bb-a {
+    background: #e07a3f;
+  }
+
+  .bb-b {
+    background: #3f8fe0;
+  }
+
+  .bb-c {
+    background: #4caf6a;
+  }
+
+  .bb-x {
+    background: #8a8f98;
+  }
+
+  .bb-sign {
+    width: 0.4em;
+    padding: 0;
+    background: #8a5cd6;
+  }
+
+  .bb-margins .bb-r {
+    margin: 8px 4px 12px;
+  }
+
+  /* A zero-size box whose bottom is a baseline we can measure. */
+  .bb-probe {
+    display: inline-block;
+    width: 0;
+    height: 0;
+  }
+</style>
+
+<script>
+  interface Control {
+    key: string;
+    label: string;
+    options?: string[];
+    initial: boolean | string;
+  }
+
+  interface Demo {
+    title: string;
+    use: string;
+    explain: string;
+    controls: Control[];
+    /** The box's HTML and the CSS it uses, for the current toggles. */
+    build: (state: Record<string, boolean | string>) => {
+      html: string;
+      css: string;
+    };
+    /** Where the box's baseline should be, as a y coordinate. */
+    target: (box: HTMLElement) => number | "axis";
+    /** Where to draw the blue line, if not at the target. */
+    guide?: (box: HTMLElement, base: number) => number;
+    /** More checks for the readout, as HTML. */
+    extra?: (box: HTMLElement) => string;
+    /** Replaces the whole readout, for demos that check several things. */
+    readout?: (box: HTMLElement, base: number, axis: number) => string;
+  }
+
+  const r = (letter: string, cls = "", extra = "") =>
+    `<span class="bb-r bb-${letter.toLowerCase()} ${cls}" ${extra}>${letter}</span>`;
+
+  const demos: Demo[] = [
+    {
+      title: "1. The default: the last line of text",
+      use: "Nothing to do. This is what CSS gives you.",
+      explain:
+        "Three rectangles stacked inside an inline-block. With no other CSS, rule 1 applies: the box sits on the line of text in the last rectangle, C.",
+      controls: [
+        { key: "margins", label: "Margins on rectangles", initial: false },
+      ],
+      build: (s) => ({
+        html: `<span class="box ${s.margins ? "bb-margins" : ""}" style="display:inline-block">${r("A")}${r("B", "bb-tall")}${r("C", "", "data-target")}</span>`,
+        css: `.box { display: inline-block; }`,
+      }),
+      target: (box) => lineOf(box.querySelector("[data-target]")!),
+    },
+    {
+      title: "2. At the bottom of the first rectangle",
+      use: "Used by: fraction (the bar goes right under the numerator), a lone superscript (its bottom), a lone subscript (below an empty first part).",
+      explain:
+        "Make the box an inline-grid, so rule 2 applies: its baseline comes from the first rectangle, A. Then put contain: layout on A, so A counts as having no text line (rule 3). That leaves A's bottom edge as the baseline. Margins and gaps don't move it: it's A's own bottom edge, whatever is around it. Turn off contain: layout to see the box fall back to A's text line instead. This only works for the first rectangle, because rule 2 only ever looks at the first item.",
+      controls: [
+        { key: "contain", label: "contain: layout on A", initial: true },
+        { key: "tall", label: "A is tall", initial: false },
+        { key: "margins", label: "Margins on rectangles", initial: false },
+        { key: "gap", label: "Gap between rows", initial: false },
+      ],
+      build: (s) => ({
+        html: `<span class="box ${s.margins ? "bb-margins" : ""}" style="display:inline-grid;${s.gap ? "row-gap:10px;" : ""}">${r("A", s.tall ? "bb-tall" : "", `data-target ${s.contain ? 'style="contain:layout"' : ""}`)}${r("B")}${r("C")}</span>`,
+        css:
+          `.box { display: inline-grid;${s.gap ? " row-gap: 10px;" : ""} }\n` +
+          (s.contain
+            ? `.a { contain: layout; }`
+            : `/* no contain: layout on A */`),
+      }),
+      target: (box) =>
+        box.querySelector("[data-target]")!.getBoundingClientRect().bottom,
+    },
+    {
+      title: "3. On the line of any rectangle",
+      use: "Used by: sum, integral and limit (the sign's line), accent (the base's line), long division, and a subscript under a superscript.",
+      explain:
+        "Back to an inline-block, so rule 1 applies: the last line of text wins. To make an earlier rectangle's line the last one, put contain: layout on every rectangle after it (rule 3). Pick a rectangle and watch the box move. Margins work as they always do. A gap doesn't: an inline-block's children are ordinary blocks, and blocks have no gap property, so space between them comes from margins.",
+      controls: [
+        {
+          key: "pick",
+          label: "Baseline on",
+          options: ["A", "B", "C"],
+          initial: "B",
+        },
+        { key: "margins", label: "Margins on rectangles", initial: false },
+      ],
+      build: (s) => {
+        const pick = "ABC".indexOf(String(s.pick));
+        const rects = ["A", "B", "C"].map((l, i) =>
+          r(
+            l,
+            l === "B" ? "bb-tall" : "",
+            (i === pick ? "data-target " : "") +
+              (i > pick ? 'style="contain:layout"' : ""),
+          ),
+        );
+        const after = ["A", "B", "C"]
+          .slice(pick + 1)
+          .map((l) => `.${l.toLowerCase()}`);
+        return {
+          html: `<span class="box ${s.margins ? "bb-margins" : ""}" style="display:inline-block">${rects.join("")}</span>`,
+          css:
+            `.box { display: inline-block; }\n` +
+            (after.length
+              ? `${after.join(", ")} { contain: layout; }`
+              : `/* C is already the last line: nothing to do */`),
+        };
+      },
+      target: (box) => lineOf(box.querySelector("[data-target]")!),
+    },
+    {
+      title: "4. Centred on the math axis",
+      use: "Used by: matrix, piecewise, system.",
+      explain:
+        "Some boxes have no line that should sit on the baseline. vertical-align: middle centres the whole box on the math axis, half an x-height above the baseline: the blue dotted line. It works on any inline-level box.",
+      controls: [{ key: "tall", label: "B is tall", initial: true }],
+      build: (s) => ({
+        html: `<span class="box" style="display:inline-block;vertical-align:middle">${r("A")}${r("B", s.tall ? "bb-tall" : "")}${r("C")}</span>`,
+        css: `.box { display: inline-block; vertical-align: middle; }`,
+      }),
+      target: () => "axis",
+    },
+    {
+      title: "5. Side by side, with one that stretches",
+      use: "Used by: radical (sign + radicand), parentheses around a tuple, brackets around a matrix.",
+      explain:
+        "An inline-grid with its items in one row. align-items: baseline on the grid lines up the text of A and B on one baseline, and that becomes the box's baseline. The purple rectangle is a sign: it has no text, and align-self: stretch makes it as tall as the row. Turn off align-items: baseline and the items stop lining up their text.",
+      controls: [
+        { key: "baseline", label: "align-items: baseline", initial: true },
+        { key: "tall", label: "B is tall", initial: true },
+      ],
+      build: (s) => ({
+        html: `<span class="box" style="display:inline-grid;grid-auto-flow:column;${s.baseline ? "align-items:baseline;" : ""}">${r("", "bb-sign", 'style="align-self:stretch"')}${r("A", "", "data-target")}${r("B", s.tall ? "bb-tall" : "")}</span>`,
+        css: `.box {\n  display: inline-grid;\n  grid-auto-flow: column;${s.baseline ? "\n  align-items: baseline;" : ""}\n}\n.sign { align-self: stretch; }`,
+      }),
+      target: (box) => lineOf(box.querySelector("[data-target]")!),
+    },
+    {
+      title: "6. Rows of cells that share a baseline (Q14)",
+      use: "Used by: the entries of a matrix, the cases of a piecewise function.",
+      explain:
+        "A grid of cells, two per row. align-items: baseline is set on the grid itself, the element with display: grid. It's the default for every cell, so within each row the cells line up their text on one line, the way x and ½ do in a matrix. Turn it off to see the cells stretch to the row instead and their text no longer line up. The whole grid is then centred with vertical-align: middle, as in 4.",
+      controls: [
+        {
+          key: "baseline",
+          label: "align-items: baseline on the grid",
+          initial: true,
+        },
+      ],
+      build: (s) => ({
+        html: `<span class="box" style="display:inline-grid;grid-template-columns:auto auto;gap:6px;vertical-align:middle;${s.baseline ? "align-items:baseline;" : ""}">${r("A", "", "data-row")}${r("B", "bb-tall", "data-row")}${r("C", "bb-tall", "data-row")}${r("A", "", "data-row")}</span>`,
+        css: `.grid {\n  display: inline-grid;\n  grid-template-columns: auto auto;\n  gap: 6px;\n  vertical-align: middle;${s.baseline ? "\n  align-items: baseline;" : ""}\n}`,
+      }),
+      target: () => "axis",
+    },
+    {
+      title: "7. The wrapper idea: at the bottom of any rectangle",
+      use: "Used by: no built-in bead. Not proposed for now; shown so you can judge it.",
+      explain:
+        "Option 2 only works for the first rectangle. The wrapper idea gets around that by changing which element is first. The helper would add one extra element, a wrapper, around every rectangle from the top down to the chosen one, and put contain: layout on the wrapper. The wrapper is now the grid's first item, so by rules 2 and 3 the baseline is the wrapper's bottom edge: just below the chosen rectangle, past its bottom margin. Turn the wrapper off to see what happens without it: the baseline stays at the bottom of A, whichever rectangle you pick. The cost is the extra element. A bead's slots are no longer always direct children of the bead, so CSS like .math-fraction > [data-slot] stops matching, and an author has to know the helper put it there.",
+      controls: [
+        {
+          key: "pick",
+          label: "Baseline below",
+          options: ["A", "B"],
+          initial: "B",
+        },
+        { key: "wrapper", label: "Wrapper", initial: true },
+        { key: "margins", label: "Margins on rectangles", initial: false },
+        { key: "gap", label: "Gap between rows", initial: false },
+      ],
+      build: (s) => {
+        const upTo = "AB".indexOf(String(s.pick)) + 1;
+        const rects = ["A", "B", "C"].map((l, i) =>
+          r(l, l === "A" ? "bb-tall" : "", i === upTo - 1 ? "data-target" : ""),
+        );
+        const gap = s.gap ? "row-gap:10px;" : "";
+        const above = rects.slice(0, upTo).join("");
+        const below = rects.slice(upTo).join("");
+        const inner = s.wrapper
+          ? `<span style="display:flex;flex-direction:column;align-items:center;row-gap:inherit;contain:layout">${above}</span>${below}`
+          : rects
+              .map((html, i) =>
+                i === 0
+                  ? html.replace("<span ", '<span style="contain:layout" ')
+                  : html,
+              )
+              .join("");
+        const names = ["A", "B", "C"];
+        return {
+          html: `<span class="box ${s.margins ? "bb-margins" : ""}" style="display:inline-grid;justify-items:center;${gap}">${inner}</span>`,
+          css: s.wrapper
+            ? `<span class="box">          ← inline-grid\n  <span class="wrapper">    ← added by the helper\n    ${names.slice(0, upTo).join(" ")}\n  </span>\n  ${names.slice(upTo).join(" ")}\n</span>\n\n.box { display: inline-grid;${s.gap ? " row-gap: 10px;" : ""} }\n.wrapper {\n  display: flex;\n  flex-direction: column;\n  row-gap: inherit;\n  contain: layout;\n}`
+            : `<span class="box">          ← inline-grid\n  A B C\n</span>\n\n.box { display: inline-grid;${s.gap ? " row-gap: 10px;" : ""} }\n.a { contain: layout; }  /* the grid only looks at A */`,
+        };
+      },
+      target: (box) => {
+        const el = box.querySelector("[data-target]")!;
+        return (
+          el.getBoundingClientRect().bottom +
+          parseFloat(getComputedStyle(el).marginBottom)
+        );
+      },
+    },
+    {
+      title: "8. The wrapper idea, for the top of any rectangle",
+      use: "Used by: a lone subscript (the top of its only part). Works only when parts are spaced with padding.",
+      explain:
+        "The same wrapper as 7, placed around every rectangle above the chosen one. The wrapper's bottom edge is the baseline (rules 2 and 3), and with nothing between the wrapper and the chosen rectangle, that edge is the chosen rectangle's top. For the top rectangle, A, the wrapper is empty: a zero-height box above A. Padding inside the rectangles doesn't matter, since it's inside them. Turn on margins or a gap to see it break: they put space between the wrapper and the chosen rectangle, and the baseline stays at the wrapper's edge, above that space. That's why 'above' needs the padding-only rule.",
+      controls: [
+        {
+          key: "pick",
+          label: "Baseline at the top of",
+          options: ["A", "B", "C"],
+          initial: "B",
+        },
+        { key: "margins", label: "Margins on rectangles", initial: false },
+        { key: "gap", label: "Gap between rows", initial: false },
+      ],
+      build: (s) => {
+        const at = "ABC".indexOf(String(s.pick));
+        const names = ["A", "B", "C"];
+        const rects = names.map((l, i) =>
+          r(l, l === "B" ? "bb-tall" : "", i === at ? "data-target" : ""),
+        );
+        const gap = s.gap ? "row-gap:10px;" : "";
+        return {
+          html: `<span class="box ${s.margins ? "bb-margins" : ""}" style="display:inline-grid;justify-items:center;${gap}"><span style="display:flex;flex-direction:column;align-items:center;row-gap:inherit;contain:layout;justify-self:stretch">${rects.slice(0, at).join("")}</span>${rects.slice(at).join("")}</span>`,
+          css: `<span class="box">          ← inline-grid\n  <span class="wrapper">    ← added by the helper\n    ${names.slice(0, at).join(" ") || "(empty)"}\n  </span>\n  ${names.slice(at).join(" ")}\n</span>\n\n.box { display: inline-grid;${s.gap ? " row-gap: 10px;" : ""} }\n.wrapper {\n  display: flex;\n  flex-direction: column;\n  row-gap: inherit;\n  contain: layout;\n}`,
+        };
+      },
+      target: (box) =>
+        box.querySelector("[data-target]")!.getBoundingClientRect().top,
+    },
+    {
+      title: "9. Raising a box that sits inside another box (Q33)",
+      use: "Used by: prescripts (the scripts are raised inside the bead), and any helper nested in another helper.",
+      explain:
+        "The blue line is where the inner stack's baseline should end up: raised above the red one. The dashed outline is an outer box that lines up X and the inner stack on one baseline, like beside does. The inner stack (A, B, C) wants its baseline raised. The usual tool, vertical-align, only works on a box sitting in a line of text, and the inner stack isn't: it's an item of the outer grid. Try each way of raising it. Relative position moves it, but the outer box doesn't make room, so it pokes out. Padding plus a negative margin makes room, but it only works when the baseline is an edge, and it can only raise, not lower. A line holder puts the inner stack back in a line of text, inside one extra element, so vertical-align works again and the outer box makes room.",
+      controls: [
+        {
+          key: "how",
+          label: "Raise with",
+          options: [
+            "vertical-align (ignored)",
+            "relative position",
+            "padding + negative margin",
+            "line holder",
+          ],
+          initial: "line holder",
+        },
+        {
+          key: "kind",
+          label: "Inner baseline",
+          options: ["B's baseline", "below A"],
+          initial: "B's baseline",
+        },
+        {
+          key: "raise",
+          label: "Raise by",
+          options: ["-10px", "0px", "10px", "20px"],
+          initial: "20px",
+        },
+      ],
+      build: (s) => {
+        const how = String(s.how);
+        const R = parseFloat(String(s.raise));
+        const edge = s.kind === "below A";
+        const canPad = edge && R >= 0;
+        // The inner stack. On a baseline, every part but B is contained, so
+        // the stack gives B's line whichever way its parent reads it.
+        const a = edge
+          ? r(
+              "A",
+              "",
+              `data-a style="contain:layout;${how.startsWith("padding") && canPad ? `border-bottom:${R}px solid transparent;margin-bottom:-${R}px;background-clip:padding-box;` : ""}"`,
+            )
+          : r("A", "", 'style="contain:layout"');
+        const b = edge ? r("B") : r("B", "", "data-b");
+        const c = edge ? "" : r("C", "", 'style="contain:layout"');
+        const display = edge ? "inline-grid" : "inline-block";
+        let innerStyle = `display:${display};line-height:1.2;`;
+        if (how.startsWith("vertical")) innerStyle += `vertical-align:${R}px;`;
+        if (how.startsWith("relative"))
+          innerStyle += `position:relative;top:${-R}px;`;
+        if (how === "line holder") innerStyle += `vertical-align:${R}px;`;
+        let inner = `<span class="nested" style="${innerStyle}">${a}${b}${c}</span>`;
+        if (how === "line holder")
+          inner = `<span style="display:block;line-height:0">${inner}</span>`;
+        const html = `<span class="box" style="display:inline-grid;grid-auto-flow:column;align-items:baseline;column-gap:4px;outline:2px dashed #999;outline-offset:2px" data-raise="${R}" data-edge="${edge}">${r("X")}${inner}</span>`;
+        const innerCss =
+          how === "line holder"
+            ? `.holder { display: block; line-height: 0; }  ← one extra element\n.inner { display: ${display}; vertical-align: ${R}px; }`
+            : how.startsWith("relative")
+              ? `.inner { position: relative; top: ${-R}px; }`
+              : how.startsWith("padding")
+                ? canPad
+                  ? `.a {  /* the edge the baseline comes from */\n  border-bottom: ${R}px solid transparent;\n  margin-bottom: -${R}px;\n}`
+                  : edge
+                    ? `/* can't lower this way: padding can't be negative */`
+                    : `/* doesn't apply: the baseline is a line, not an edge */`
+                : `.inner { vertical-align: ${R}px; }  /* ignored: a grid item */`;
+        return {
+          html,
+          css: `.outer {\n  display: inline-grid;\n  grid-auto-flow: column;\n  align-items: baseline;\n}\n${innerCss}`,
+        };
+      },
+      target: (box) => {
+        const R = parseFloat(box.dataset.raise!);
+        if (box.dataset.edge === "true") {
+          const a = box.querySelector("[data-a]")!;
+          const anchor =
+            a.getBoundingClientRect().bottom -
+            parseFloat(getComputedStyle(a).borderBottomWidth);
+          return anchor + R;
+        }
+        return lineOf(box.querySelector("[data-b]")!) + R;
+      },
+      guide: (box, base) => base - parseFloat(box.dataset.raise!),
+      extra: (box) => {
+        const outer = box.getBoundingClientRect();
+        const inner = box.querySelector(".nested")!.getBoundingClientRect();
+        const fits =
+          inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
+        return fits
+          ? `<br><span class="bb-ok">✓ The outer box makes room for it.</span>`
+          : `<br><span class="bb-bad">✗ It pokes out of the outer box.</span>`;
+      },
+    },
+    {
+      title: "10. Cells inside beside: which one does the centring? (Q43, Q46)",
+      use: "Used by: matrix, piecewise and system: brackets or a brace (purple) around a grid of cells.",
+      explain:
+        "Both cells and beside can centre on the math axis (the blue dotted line). With only marks beside the cells, it makes no difference which one does it: try both ways with the text part off. The difference shows when beside has a text part too, here 'X ='. The beside lines up its non-mark parts on one baseline. If the cells centre themselves (cells: centered), they sit in a line holder centred on that line, the beside stays on the baseline, and X = sits on the text's baseline like ordinary text. If instead the cells line up by their first row and the beside centres everything, X = lines up with the first row and the whole thing, X = included, is lifted to the axis: X = floats above the text's baseline.",
+      controls: [
+        {
+          key: "cells",
+          label: "cells baseline",
+          options: ["centered", "first-row-baseline"],
+          initial: "centered",
+        },
+        {
+          key: "beside",
+          label: "beside baseline",
+          options: ["(default: parts' baseline)", "centered"],
+          initial: "(default: parts' baseline)",
+        },
+        { key: "text", label: "Text part 'X =' in the beside", initial: true },
+        {
+          key: "rows",
+          label: "Rows",
+          options: ["1", "2", "3"],
+          initial: "2",
+        },
+      ],
+      build: (s) => {
+        const centered = s.cells === "centered";
+        const besideCentered = s.beside === "centered";
+        const rows = Number(s.rows);
+        const letters = ["A", "B", "C"];
+        const cellParts = Array.from({ length: rows * 2 }, (_, i) =>
+          r(letters[i % 3]!, i % 4 === 1 ? "bb-tall" : ""),
+        ).join("");
+        let cellsHtml = `<span class="nested" data-cells style="display:inline-grid;grid-template-columns:auto auto;gap:4px;align-items:baseline;line-height:1.2;${centered ? "vertical-align:middle;" : ""}">${cellParts}</span>`;
+        if (centered)
+          cellsHtml = `<span style="display:block;line-height:0">${cellsHtml}</span>`;
+        const mark = r("", "bb-sign", 'style="align-self:stretch"');
+        const text = s.text
+          ? `<span data-x style="font:32px/1.2 serif;color:#222;padding-right:4px">X =</span>`
+          : "";
+        const html = `<span class="box" style="display:inline-grid;grid-auto-flow:column;align-items:baseline;column-gap:3px;${besideCentered ? "vertical-align:middle;" : ""}">${text}${mark}${cellsHtml}${mark}</span>`;
+        const structure =
+          `<span class="beside">${besideCentered ? "      ← vertical-align: middle" : ""}\n` +
+          (s.text ? `  X =\n` : "") +
+          `  [mark]\n` +
+          (centered
+            ? `  <span class="holder">  ← added: the cells are centred\n    <span class="cells">  ← vertical-align: middle\n  </span>\n`
+            : `  <span class="cells">    ← lines up by its first row\n`) +
+          `  [mark]\n</span>`;
+        return {
+          html,
+          css:
+            structure +
+            `\n\n.beside {\n  display: inline-grid;\n  grid-auto-flow: column;\n  align-items: baseline;${besideCentered ? "\n  vertical-align: middle;" : ""}\n}`,
+        };
+      },
+      target: () => "axis",
+      readout: (box, base, axis) => {
+        const cells = box
+          .querySelector("[data-cells]")!
+          .getBoundingClientRect();
+        const middle = (cells.top + cells.bottom) / 2;
+        const off = middle - axis;
+        let html =
+          Math.abs(off) < 1
+            ? `<span class="bb-ok">✓ The cells' middle is on the axis.</span>`
+            : `<span class="bb-bad">✗ The cells' middle is ${Math.abs(off).toFixed(1)}px ${off > 0 ? "below" : "above"} the axis.</span>`;
+        const x = box.querySelector("[data-x]");
+        if (x) {
+          const xOff = lineOf(x) - base;
+          html +=
+            Math.abs(xOff) < 1
+              ? `<br><span class="bb-ok">✓ X = sits on the text's baseline.</span>`
+              : `<br><span class="bb-bad">✗ X = is ${Math.abs(xOff).toFixed(1)}px ${xOff > 0 ? "below" : "above"} the text's baseline.</span>`;
+        }
+        return html;
+      },
+    },
+  ];
+
+  /** The baseline of an element's last line of text. */
+  function lineOf(element: Element): number {
+    const probe = document.createElement("span");
+    probe.className = "bb-probe";
+    element.append(probe);
+    const y = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    return y;
+  }
+
+  const root = document.getElementById("bb-demos")!;
+
+  for (const demo of demos) {
+    const state: Record<string, boolean | string> = Object.fromEntries(
+      demo.controls.map((c) => [c.key, c.initial]),
+    );
+    const section = document.createElement("section");
+    section.className = "bb-demo";
+    section.innerHTML = `
+      <h2>${demo.title}</h2>
+      <p class="bb-use">${demo.use}</p>
+      <div class="bb-body">
+        <div class="bb-stage">
+          <span class="bb-line">Text <span class="bb-mount"></span> text<span class="bb-probe bb-base-probe"></span><span class="bb-probe bb-ex" style="height:1ex"></span></span>
+          <span class="bb-guide bb-guide-base"></span>
+          <span class="bb-guide bb-guide-target"></span>
+        </div>
+        <div class="bb-side">
+          <div class="bb-controls"></div>
+          <div class="bb-readout"></div>
+          <pre class="bb-css"></pre>
+        </div>
+      </div>
+      <p>${demo.explain}</p>`;
+    root.append(section);
+
+    const controls = section.querySelector(".bb-controls")!;
+    for (const c of demo.controls) {
+      const label = document.createElement("label");
+      if (c.options) {
+        label.innerHTML = `${c.label} <select>${c.options.map((o) => `<option ${o === c.initial ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+        label.querySelector("select")!.addEventListener("change", (e) => {
+          state[c.key] = (e.target as HTMLSelectElement).value;
+          draw();
+        });
+      } else {
+        label.innerHTML = `<input type="checkbox" ${c.initial ? "checked" : ""}> ${c.label}`;
+        label.querySelector("input")!.addEventListener("change", (e) => {
+          state[c.key] = (e.target as HTMLInputElement).checked;
+          draw();
+        });
+      }
+      controls.append(label);
+    }
+
+    const stage = section.querySelector<HTMLElement>(".bb-stage")!;
+    const mount = section.querySelector<HTMLElement>(".bb-mount")!;
+    const readout = section.querySelector<HTMLElement>(".bb-readout")!;
+    const cssOut = section.querySelector<HTMLElement>(".bb-css")!;
+    const baseGuide = section.querySelector<HTMLElement>(".bb-guide-base")!;
+    const targetGuide = section.querySelector<HTMLElement>(".bb-guide-target")!;
+
+    function draw() {
+      const { html, css } = demo.build(state);
+      mount.innerHTML = html;
+      cssOut.textContent = css;
+      const box = section.querySelector<HTMLElement>(".bb-mount > .box")!;
+      const stageTop = stage.getBoundingClientRect().top;
+      const base = section
+        .querySelector(".bb-base-probe")!
+        .getBoundingClientRect().bottom;
+      const ex = section
+        .querySelector(".bb-ex")!
+        .getBoundingClientRect().height;
+      const wanted = demo.target(box);
+      baseGuide.style.top = `${base - stageTop}px`;
+      if (demo.readout) {
+        const axis = base - ex / 2;
+        targetGuide.className = "bb-guide bb-guide-axis";
+        targetGuide.style.top = `${axis - stageTop}px`;
+        readout.innerHTML = demo.readout(box, base, axis);
+        return;
+      }
+      let off: number;
+      if (wanted === "axis") {
+        const axis = base - ex / 2;
+        const b = box.getBoundingClientRect();
+        off = (b.top + b.bottom) / 2 - axis;
+        targetGuide.className = "bb-guide bb-guide-axis";
+        targetGuide.style.top = `${axis - stageTop}px`;
+        readout.innerHTML =
+          Math.abs(off) < 1
+            ? `<span class="bb-ok">✓ The box's middle is on the axis.</span>`
+            : `<span class="bb-bad">✗ The box's middle is ${off.toFixed(1)}px off the axis.</span>`;
+      } else {
+        off = wanted - base;
+        targetGuide.className = "bb-guide bb-guide-target";
+        const guideY = demo.guide ? demo.guide(box, base) : wanted;
+        targetGuide.style.top = `${guideY - stageTop}px`;
+        readout.innerHTML =
+          Math.abs(off) < 1
+            ? `<span class="bb-ok">✓ The box sits exactly where we wanted.</span>`
+            : `<span class="bb-bad">✗ The box sits ${Math.abs(off).toFixed(1)}px ${off > 0 ? "lower" : "higher"} than we wanted.</span>`;
+      }
+      // Demo 6 checks its rows too: do the cells in each row share a line?
+      const rows = box.querySelectorAll("[data-row]");
+      if (rows.length) {
+        const lines = [...rows].map((cell) => lineOf(cell));
+        const apart = Math.max(
+          Math.abs(lines[0]! - lines[1]!),
+          Math.abs(lines[2]! - lines[3]!),
+        );
+        readout.innerHTML +=
+          apart < 1
+            ? `<br><span class="bb-ok">✓ The cells in each row share a line.</span>`
+            : `<br><span class="bb-bad">✗ The cells in a row are ${apart.toFixed(1)}px off each other's line.</span>`;
+      }
+      if (demo.extra) readout.innerHTML += demo.extra(box);
+    }
+
+    draw();
+    document.fonts.ready.then(draw);
+  }
+</script>

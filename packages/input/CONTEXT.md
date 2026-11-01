@@ -42,6 +42,14 @@ _Avoid_: Template, structure
 The definition of how the beads of one bead type are drawn on a page, given only the bead. It places each of the bead's slots but never draws what's around the bead, such as the caret.
 _Avoid_: View, template, component, node view
 
+**Mark**:
+A part of a bead's drawing that is neither text nor a slot, such as a fraction bar, a radical sign or a brace. Marks are drawn in their own color, which changes when the bead is in the range.
+_Avoid_: Decoration, glyph, ornament, symbol
+
+**Math axis**:
+The line half an x-height above the baseline of the text around a bead, where fraction bars and the middles of matrices sit.
+_Avoid_: Center line, middle, axis height
+
 ### People
 
 **Bead type author**:

@@ -24,6 +24,7 @@ export const packages: Package[] = [
       { id: "review", label: "Review scenarios", flush: false },
       { id: "minimal", label: "Minimal", flush: true },
       { id: "screen-reader-lab", label: "Screen reader lab", flush: false },
+      { id: "baseline-basics", label: "Baseline basics", flush: false },
       { id: "baseline-lab", label: "Baseline lab", flush: false },
       { id: "rendering", label: "Rendering", flush: false },
     ],

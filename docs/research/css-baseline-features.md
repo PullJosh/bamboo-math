@@ -191,6 +191,8 @@ The superscript rises with the base and the base stays on the line. The `inline-
 
 Everything marked Measured was measured only in **Chromium 152** (the Claude desktop app's browser pane, macOS, 32px serif, 100% zoom). Not tested: **Gecko and WebKit** (the lab page prints its user agent and keeps its numbers in `window.baselineLab`, so it can be opened there as is), browser zoom other than 100%, Windows display scaling, and forced-colors mode. The fraction convention rests on behaviour that WPT's containment tests check in all three engines, but its exact case and the last-baseline script wrapper are Chromium-only so far.
 
+Since then, the convention has been built into the input's renderers and measured in all three engines; see [What building it showed](#what-building-it-showed) at the end of this note.
+
 ## Does this change the optimal approach?
 
 **Inference.** Not the family: flow CSS with em/ex offsets, one inline-level box per bead, strands as inline formatting, is still right, for the earlier note's reasons (any font, no metrics, per-bead redraw, plain HTML renderers). What changes is how each bead sets its baseline. MathQuill had only CSS 2's "an inline-block's baseline is its last line", so it moved boxes out of flow to choose that line. Now `contain: layout` and `align-self: baseline` let a bead name its baseline directly, and grids lay out the parts. Compared with MathQuill:
@@ -256,3 +258,37 @@ A fraction then needs only this (a variant of the lab's `g-frac`, which shrinks 
 **What a custom renderer author has to do.** Return one root element from `h(...)` styled `inline-block` or `inline-grid`, put each `slot(...)` in it as a block-level part (a grid item, or a `display: block` child), and answer one question in CSS: _where is my baseline?_ Usually that's "on the line of my main slot" (nothing to do, or `align-self: baseline` on it), "at an edge" (`contain: layout` on the part above that edge), or "centred" (`vertical-align: middle`). Don't make slots flex or grid containers, don't use `display: contents` on anything that has a `data-bead` or `data-slot`, and use `ex`/`em` for offsets. That's simpler than MathQuill's convention, which an author couldn't follow without knowing the float trick, and simpler than this repo's today, whose `align-items: center` everywhere is what can't put things on a baseline.
 
 The convention is public API through `defineRenderer`, so once chosen it should be recorded in an ADR and in the renderer docs. Per `AGENTS.md`, the `apps/docs` content is for a human to write.
+
+## What building it showed
+
+Added 2026-10-31, after the built-in renderers were rewritten to this convention (commit `159c43a`) and a drawing API for bead renderers was designed on it (`packages/input/docs/adr/0025-bead-renderers-lay-out-with-stack-beside-cells-and-mark.md`). **Measured** here means measured with Playwright in Chromium 156, Firefox 157 and WebKit 27.2, unless a line says otherwise. Two playground tabs hold the demos: "Rendering" (`/input/rendering`) draws the input beside KaTeX and MathQuill, and "Baseline basics" (`/input/baseline-basics`) shows each technique with plain rectangles, a pass/fail readout and toggles to break it.
+
+**The convention holds in all three engines. Measured.** At 32px, every fraction bar was within 0.5px of the math axis whatever its slots held (Chromium −0.45, Firefox −0.46, WebKit −0.2, constant across five fractions), every radicand's baseline was exactly on the line, and matrices, piecewise functions and systems had their middles within 0.02px of the axis. This closes the Chromium-only caveat above for fractions, radicals and axis-centred constructs.
+
+**Grids take their baseline from the first row only, in every engine. Measured.** Giving a later grid item `order: -1` (first in grid order but placed in a later row) and containing every item in the first row did not move the baseline to that item: all three engines still synthesized it from the first row. So "the bottom edge of part _i_" needs part _i_ to be first, or the parts down to it wrapped in one contained element that is.
+
+**A contained wrapper puts the baseline at any part's edge. Measured.** A column flexbox with `contain: layout` and `row-gap: inherit`, around parts 0…_i_, as a grid's first item, put the baseline exactly below part _i_ (past its bottom margin), with 5–9px margins on every part and a 7px row gap. Around parts 0…*i*−1 it puts the baseline exactly at the top of part _i_, but only when there are no margins or gap between them: they put space between the wrapper and the part, and the baseline stays at the wrapper's edge. In **Firefox**, a wrapper that is itself a grid did not work (off by 23–154px): Firefox ignored its containment. A block or flex wrapper works in all three.
+
+**Which line a stack is read by depends on where it is. Measured.** An inline-block stack with `contain: layout` only on the parts after part _i_ sits on part _i_'s line in a line of text, which reads its last baseline. As a grid item aligned by `baseline`, it's read by its first baseline and sat on part 0's line instead (37px off at 32px). Containing every part except part _i_ makes its first and last lines the same, and it's right in both places. Relatedly, an inline-block holding two column flexboxes took the first flexbox's _first_ baseline, not its last.
+
+**Raising a box that isn't in a line of text. Measured.** `vertical-align` is ignored on a grid or flex item, so a nested construct can't be raised with it. Four ways, raising by 20px and lowering by 10px, for a line baseline and an edge baseline:
+
+| Method                                                                                   | Right place                                | Parent makes room           |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------- |
+| `vertical-align`                                                                         | No (ignored)                               | —                           |
+| `position: relative; top` (or a transform)                                               | Yes                                        | No: it overflows its parent |
+| Padding plus a negative margin on the edge part                                          | Only for an edge baseline, and only upward | Yes                         |
+| A "line holder": a block with `line-height: 0` around it, so it's back in a line of text | Yes                                        | Yes                         |
+
+**Centring belongs to the box being centred. Measured.** With a grid of cells between two stretched marks in a baseline-aligned row: if the cells centre themselves (in a line holder), the row stays on the text baseline and a text part beside them stays on it too. If the cells line up by their first row and the row is centred instead, a text part in the row is lifted off the baseline with them (18px with two rows, 46px with three).
+
+**Surprises from writing the renderers. Measured in Chromium; the test suite then passed in all three engines.**
+
+1. **An SVG keeps its `viewBox`'s aspect ratio as its natural size**, even with `preserveAspectRatio="none"`: a 0.45em-wide brace asked for a 4.5em-tall row. `contain: size` removes the natural size.
+2. **A grid aligns a replaced element to the start by default.** `align-self: normal` behaves as `start` for an SVG, so a stretchy mark needs `align-self: stretch`.
+3. **A catch-all default outranks a bead's own rule.** `[data-math-input] [data-bead]:not([data-bead="char"])` has more specificity than `[data-math-input] .math-fraction`, so defaults go in `:where()`.
+4. **A caret taller than a slot's line grows the slot.** With slots at `line-height: 1.15`, the fraction grew 1–6px as the caret entered. A zero-height caret fixed that but `scrollIntoView` then showed only its baseline; a full-height box with negative vertical margins, so its margin box is an empty point on the baseline, fixes both.
+5. **An empty slot has no line, so no baseline.** It sat on its bottom edge until the caret entered and made a line. A zero-width space in `::before` makes every empty slot one ordinary line.
+6. **Anchoring a lone script by an edge follows TeX.** A lone superscript anchored by its bottom (at 0.5ex) and a lone subscript by its top (at 0.8ex, TeX's "at most four fifths of an x-height") let tall scripts clear the base. A lone subscript then drops 0.2em in all three engines, against TeX's 0.15–0.25em.
+7. **Slot widths change where clicks land.** Full-width slots in a fraction made clicks above the ends of a wide bar land beside the fraction, by ADR 0024's nearest-gap rule. Drawing the bar as the fraction's own grid row lets slots stay as wide as their content.
+8. **Big glyphs still need font-tuned numbers.** ∑ at 1.6em lowered 0.35em, and ∫ at 2.2em lowered 0.6em, look right in the default serif; the baseline techniques don't remove these.
