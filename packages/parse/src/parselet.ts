@@ -93,6 +93,7 @@ export interface PostfixParselet<Item, Result, Context> {
  * binding power share that parse: each is offered the same operand, in the
  * order given, and the first to combine them wins.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Item keeps every parselet kind's parameters the same, for the Parselet union
 export interface JuxtapositionParselet<Item, Result, Context> {
   readonly kind: "juxtaposition";
   /** How tightly it holds its operands: higher binds tighter. */

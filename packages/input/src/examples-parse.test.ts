@@ -64,7 +64,7 @@ type Expected =
       context?: Context;
     };
 
-const [a, b, c, d, f, i, n, v, w, x, y, z] = [..."abcdfinvwxyz"].map((name) =>
+const [a, b, c, d, f, i, n, v, w, x, y] = [..."abcdfinvwxy"].map((name) =>
   symbol(name),
 );
 const two = integer(2);
@@ -216,9 +216,13 @@ describe("every example strand parses", () => {
     );
   });
 
-  test.each(examples)("$name", ({ name, root }) => {
+  test.each(examples)("$name", ({ name, root: strand }) => {
     const expected = expectations[name]!;
-    const parsed = parseStructs(root, defaultParselets, expected.context ?? {});
+    const parsed = parseStructs(
+      strand,
+      defaultParselets,
+      expected.context ?? {},
+    );
     if ("result" in expected) {
       expect(parsed.result).toEqual(expected.result);
       expect(parsed.issues).toEqual([]);

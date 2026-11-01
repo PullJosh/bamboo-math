@@ -472,8 +472,8 @@ describe("scopes", () => {
         const gap = reader.gap;
         const item = reader.consume((i) => typeof i !== "string");
         if (item === undefined || typeof item === "string") return undefined;
-        const depth = reader.scope(boxDepth);
-        const inner = reader.withScope(boxDepth, depth + 1, () =>
+        const outer = reader.scope(boxDepth);
+        const inner = reader.withScope(boxDepth, outer + 1, () =>
           reader.parseChild(item, gap),
         );
         return inner && { paren: inner };
@@ -807,7 +807,6 @@ const strict = (op: string, bindingPower: number): CalcParselet =>
   });
 
 const strictPlus = strict("+", 10);
-const strictTimes = strict("*", 20);
 
 describe("declining with an issue", () => {
   test("gives an issue of the parselet's kind, for what it consumed", () => {
@@ -939,7 +938,7 @@ describe("skipping and continuing", () => {
     (text, issues, fragments) => {
       const parsed = calc(text);
       expect(parsed.issues).toEqual(
-        issues.map((range) => ({ kind: "unexpected", range })),
+        issues.map((issueRange) => ({ kind: "unexpected", range: issueRange })),
       );
       expect(parsed.fragments.map((f) => f.range)).toEqual(fragments);
     },
@@ -996,7 +995,7 @@ describe("skipping and continuing", () => {
     ])("in %s", (text, issues, fragments) => {
       const parsed = calc(text, parselets);
       expect(parsed.issues).toEqual(
-        issues.map(([kind, range]) => ({ kind, range })),
+        issues.map(([kind, issueRange]) => ({ kind, range: issueRange })),
       );
       expect(parsed.fragments.map((f) => f.range)).toEqual(fragments);
     });

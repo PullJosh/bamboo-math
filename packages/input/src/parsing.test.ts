@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { add, integer, symbol, type Context } from "@math-libraries/structs";
+import { add, integer, symbol } from "@math-libraries/structs";
 import {
-  act,
   char,
   charReader,
   createState,

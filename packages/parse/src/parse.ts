@@ -268,11 +268,11 @@ export function parse<Item, Result, Context>(
       scope<Value>(scope: Scope<Value>): Value {
         return scopes.has(scope) ? (scopes.get(scope) as Value) : scope.initial;
       },
-      withScope(scope, value, parse) {
+      withScope(scope, value, parseInside) {
         const outer = scopes;
         scopes = new Map(scopes).set(scope, value);
         try {
-          return parse();
+          return parseInside();
         } finally {
           scopes = outer;
         }

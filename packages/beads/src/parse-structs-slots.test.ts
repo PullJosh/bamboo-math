@@ -339,7 +339,7 @@ describe("source ranges in slots", () => {
   ])("every node in %s has a range", (_, beads) => {
     const { result, rangeAt } = parsed(beads);
     const missing: unknown[] = [];
-    visit(result!, (_, path) => {
+    visit(result!, (_node, path) => {
       if (rangeAt(path) === undefined) missing.push(path);
     });
     expect(missing).toEqual([]);

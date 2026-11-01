@@ -171,7 +171,7 @@ export function defineInfixOperatorParselet(
       return joinOperation(
         left,
         right,
-        (left, right) => build(left, right, charOf(written)!),
+        (first, second) => build(first, second, charOf(written)!),
         reader.context,
       );
     },
