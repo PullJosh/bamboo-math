@@ -36,11 +36,13 @@ export {
   isChar,
   letterParselet,
   minusParselet,
+  missingLeftOperandParselet,
   obelusParselet,
   plusParselet,
   productBindingPower,
   sumBindingPower,
   timesParselet,
+  unsupportedBeadParselet,
   type StructsParselet,
 } from "./parselets.js";
 export {

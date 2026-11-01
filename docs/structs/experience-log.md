@@ -216,3 +216,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Flattening needed "written the same way" to be decided by comparing whole `ApplyStyle`s, so `2×3·4` stays nested while `2×3*4` is one product. A grouped sum won't flatten either, which is right, but only because `grouped` happens to live in the same style object.
   - Recording ranges by identity means a parselet must never return a shared node object. `constants.pi` and friends are shared, so the constant parselets will have to build a fresh node each time.
 - **Alternatives**: Keeping every operation binary (`add(add(a, b), c)`) would mirror the source exactly and give `a+b` its own range, but compute and the builders treat sums and products as n-ary, so the parser follows them.
+
+### 2026-10-31 — Issues and fragments when beads don't parse
+
+- **Structs**: `Node` (as fragments), `integer`, `add`, `subtract`, `multiply.times`
+- **Task**: issues, fragments and skip-and-continue (#155): `2+`, `×3`, unexpected beads and unsupported beads (`sum`, `integral`, `limit`, `piecewise`)
+- **Affordances**:
+  - Structs needed no change at all. Because issues live beside the result rather than inside it (parse ADR 0001), a struct never holds a broken node, and every fragment is an ordinary struct that `compute` or `toDebugString` could take as is.
+  - `sum`, `integral`, `limit` and `piecewise` beads have no struct kind yet, and that cost nothing: the parselet declines with `unsupported`, and nothing has to stand in for the bead.
+- **Friction**:
+  - A fragment is a struct with no surrounding: in `2+3@x−1` the fragments `2+3` and `x−1` are two unrelated roots, so a structs path only means something together with the fragment it's in. `rangeAt` and `nodeAround` cover the complete result only; finding a node in a fragment would need a fragment index beside the path.
