@@ -47,9 +47,13 @@ import {
 import type { BeadOf, BeadType } from "./bead-type.js";
 import {
   fraction as fractionBead,
+  integral as integralBead,
+  limit as limitBead,
   matrix as matrixBead,
+  piecewise as piecewiseBead,
   radical,
   subsup,
+  sum as sumBead,
   system as systemBead,
 } from "./bead-types.js";
 import {
@@ -307,8 +311,8 @@ function isPlainInteger(node: Node): node is Node & { kind: "rational" } {
  */
 export const unsupportedBeadParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    const unsupported = ["sum", "integral", "limit", "piecewise"];
-    if (reader.consume((b) => unsupported.includes(b.type)) === undefined) {
+    const unsupported = [sumBead, integralBead, limitBead, piecewiseBead];
+    if (!unsupported.some((type) => consumeBead(reader, type))) {
       return undefined;
     }
     return reader.decline("unsupported");
