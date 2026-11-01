@@ -64,7 +64,8 @@ export interface Reader<Item, Result, Context> {
   /**
    * Runs `parse` with `scope` set to `value`, and returns what it returns.
    * Everything parsed inside it, through `parseRight` or `parseChild`, sees
-   * the value; nothing parsed after it returns does, and neither does
+   * the value, except in a nested source for a scope that doesn't reach
+   * nested sources; nothing parsed after it returns does, and neither does
    * anything outside this parselet.
    */
   withScope<Value, Returned>(

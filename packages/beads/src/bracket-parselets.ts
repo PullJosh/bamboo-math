@@ -118,8 +118,11 @@ export const finiteSetParselet: StructsParselet = defineLeafParselet({
  */
 export const defaultBracketParselet = defineBracketParselet();
 
-/** How many absolute value bars are open around what's being parsed. */
-const openBars = defineScope(0);
+/**
+ * How many absolute value bars are open around what's being parsed, in the
+ * strand it's in: a bar pairs only with bars in its own strand.
+ */
+const openBars = defineScope(0, { reachesNestedSources: false });
 
 /**
  * `|` and what follows, up to the `|` that closes it, is an absolute value.

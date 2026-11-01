@@ -233,10 +233,13 @@ export function parse<Item, Result, Context>(
         return position;
       },
       parseChild(child, step) {
-        const outer = { items, path, position };
+        const outer = { items, path, position, scopes };
         items = child;
         path = [...path, step];
         position = 0;
+        scopes = new Map(
+          [...scopes].filter(([scope]) => scope.reachesNestedSources),
+        );
         let result = parseExpression(-Infinity, false);
         if (position < child.length || child.length === 0) {
           // Stuck, or empty: the issue is the asking parselet's, so an issue
@@ -249,7 +252,7 @@ export function parse<Item, Result, Context>(
           candidates.push({ issue: { kind, range }, depth });
           result = undefined;
         }
-        ({ items, path, position } = outer);
+        ({ items, path, position, scopes } = outer);
         return result;
       },
       parseRight(options = {}) {
