@@ -5,7 +5,7 @@
 
 Parsing never throws, and it never puts an error inside what it builds. A parse returns a complete result only when nothing went wrong. Otherwise it returns issues (each with its kind and source range, such as an empty slot or an unmatched bracket) and fragments (the pieces that did parse, each with its source range). Structs therefore never contain a broken node, and `compute` never has to handle one.
 
-When a piece a parselet asks for doesn't parse, the parselet gets `undefined` and usually declines in turn. Only the innermost issue is reported. At the top level, the core skips the item it's stuck on and starts a new fragment after it, so one bad bead doesn't hide everything after it.
+When a piece a parselet asks for doesn't parse, the parselet gets `undefined` and usually declines in turn. Only the innermost issue is reported. At the top level, the core skips the item it's stuck on, along with anything a parselet that started there took itself (the rest of a name such as `sin`, but not what a bracket parsed inside it), and starts a new fragment after it, so one bad bead doesn't hide everything after it.
 
 ## Considered options
 

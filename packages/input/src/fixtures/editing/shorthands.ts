@@ -1,6 +1,12 @@
-import { bead } from "../../bead-type.js";
-import { integral, limit, matrix, radical, sum } from "../../bead-types.js";
-import type { Bead } from "../../strand.js";
+import {
+  bead,
+  integral,
+  limit,
+  matrix,
+  radical,
+  sum,
+  type Bead,
+} from "@math-libraries/beads";
 import { chars } from "../bead-types.js";
 import { caret, inCell, inSlot } from "../scenarios.js";
 import {

@@ -9,8 +9,10 @@ import {
   subsup,
   sum,
   system,
-} from "./bead-types.js";
-import type { SlotAddressOf } from "./layout.js";
+  type SlotAddressOf,
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
 import {
   defineReader,
   nestingDepth,
@@ -20,7 +22,6 @@ import {
   type Speech,
   type Verbosity,
 } from "./reading.js";
-import type { Bead, Strand } from "./strand.js";
 
 // The built-in bead readers, defined with the same public `defineReader`,
 // `readSlot`, `ordinal` and `nestingDepth` bead type authors use.

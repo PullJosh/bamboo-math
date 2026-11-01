@@ -3,6 +3,7 @@
 // `createInput`, as an app without a framework would.
 import ExamplesControls from "../../../ExamplesControls.svelte";
 import Layout from "../../../layouts/Layout.astro";
+import ParsedContents from "../../../ParsedContents.svelte";
 ---
 
 <Layout packageId="input" tabId="examples">
@@ -10,6 +11,7 @@ import Layout from "../../../layouts/Layout.astro";
     <ExamplesControls framework="vanilla" client:only="svelte" />
     <main class="examples-stage">
       <div class="example-input" id="vanilla-example"></div>
+      <ParsedContents client:only="svelte" />
     </main>
   </div>
 </Layout>

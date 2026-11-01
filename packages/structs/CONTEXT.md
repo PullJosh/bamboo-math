@@ -32,8 +32,16 @@ _Avoid_: Variable (a symbol is a variable only when a context says so), identifi
 A name with a fixed meaning that no context can rebind: numbers like π, sets like ℝ, and built-in functions like sin.
 _Avoid_: Builtin, reserved word
 
+**Grouped**:
+Written inside grouping brackets: parentheses, square brackets, or braces. Any kind of node can be grouped, as in `(x)`, `(-3)`, or `(sin x)²`; the brackets are style, so a grouped node equals the same node ungrouped. A tuple's brackets are its grouping: a point `(1, 2)` is a grouped tuple and the list `1, 2` an ungrouped one.
+_Avoid_: Parenthesized (the brackets may be square or curly), wrapped
+
+**Logarithm base**:
+The optional second argument of a call of the known constant `log`: `log₂ x` is `log` called on `x` and `2`. With no second argument the base is 10.
+_Avoid_: Subscript (that's how a base is written, not what it is)
+
 **Operator**:
-An operation applied by an `apply` node, identified by an id and described by an operator definition (arity, commutativity, and so on) in a registry. The definition says what the operator means, not how it's written: binding power and spelling belong to each way of writing math.
+An operation applied by an `apply` node, identified by an id and described by an operator definition (arity, commutativity, and so on) in a registry. The definition says what the operator means, not how it's written: binding power and spelling belong to each way of writing math. The only spelling a definition carries is the optional `debugSymbol`, `debugNotation`, and `debugPrecedence`, used only by `toDebugString`; without them an operator prints as `id(args)`.
 _Avoid_: Function (functions are called with `call`), op
 
 **Relation**:

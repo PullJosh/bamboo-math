@@ -1,14 +1,15 @@
-import { bead } from "./bead-type.js";
-import { char } from "./bead-types.js";
-import { caretAt, updateStrand } from "./edit.js";
 import {
+  bead,
+  char,
   samePosition,
   strandAt,
   type PathStep,
   type Position,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import { caretAt, updateStrand } from "./edit.js";
 import type { Snapshot } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 /** A value that counts as no match when a shorthand's `test` returns it. */
 type NoMatch = false | 0 | "" | null | undefined;
@@ -291,8 +292,8 @@ export function insertedBeforeCaret(before: Strand, after: Snapshot): boolean {
   if (before === after.root) return false;
   const { anchor, head } = after.selection;
   if (!samePosition(anchor, head) || head.gap === 0) return false;
-  const bead = strandAt(after.root, head.path)[head.gap - 1]!;
-  return copies(after.root, bead) > copies(before, bead);
+  const inserted = strandAt(after.root, head.path)[head.gap - 1]!;
+  return copies(after.root, inserted) > copies(before, inserted);
 }
 
 /** How many times `target` appears, by identity, anywhere in the contents. */

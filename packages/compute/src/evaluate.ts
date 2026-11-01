@@ -1,4 +1,9 @@
-import { children, type Node, type SymbolNode } from "@math-libraries/structs";
+import {
+  children,
+  logBase,
+  type Node,
+  type SymbolNode,
+} from "@math-libraries/structs";
 import { keyOf } from "./polynomial.js";
 
 // A numeric evaluator for checking traces in tests: every step's before and
@@ -86,6 +91,9 @@ export function evaluate(
       const fn = node.function;
       if (fn.kind === "constant" && functions[fn.name] && args.length === 1) {
         return functions[fn.name]!(args[0]!);
+      }
+      if (logBase(node) !== undefined) {
+        return Math.log(args[0]!) / Math.log(args[1]!);
       }
       const seed = hash(keyOf(fn));
       return Math.sin(

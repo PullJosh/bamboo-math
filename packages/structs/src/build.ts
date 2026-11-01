@@ -292,13 +292,23 @@ export const setDifference = (a: NodeLike, b: NodeLike): Apply =>
 
 /**
  * The same node written inside explicit grouping symbols, parentheses unless
- * given: `grouped(add("x", 1), "square")` is `[x + 1]`.
+ * given: `grouped(add("x", 1), "square")` is `[x + 1]` and `grouped("x")` is
+ * `(x)`. Any kind of node can be grouped.
  */
+export function grouped<N extends Node>(
+  node: N,
+  brackets?: GroupingBrackets,
+): N;
 export function grouped(
-  node: Apply,
+  node: string | number | bigint,
+  brackets?: GroupingBrackets,
+): Node;
+export function grouped(
+  node: NodeLike,
   brackets: GroupingBrackets = "round",
-): Apply {
-  return { ...node, style: { ...node.style, grouped: brackets } };
+): Node {
+  const value = toNode(node);
+  return { ...value, style: { ...value.style, grouped: brackets } } as Node;
 }
 
 // Relations
@@ -403,7 +413,9 @@ function toBinding(
 
 /**
  * A function applied to arguments, written with parentheses: `f(x)`.
- * `call.bare(constants.sin, "x")` is written without them: `sin x`.
+ * `call.bare(constants.sin, "x")` is written without them: `sin x`. A
+ * logarithm's base is its optional second argument: `call(constants.log, "x", 2)`
+ * is `log₂(x)` and `call.bare(constants.log, "x", 2)` is `log₂ x`.
  */
 export const call = Object.assign(
   (fn: NodeLike, ...args: NodeLike[]): Call => ({
@@ -412,14 +424,25 @@ export const call = Object.assign(
     args: args.map(toNode),
   }),
   {
-    bare: (fn: NodeLike, arg: NodeLike): Call => ({
+    /** `base` is only for `log`, whose base is its second argument. */
+    bare: (fn: NodeLike, arg: NodeLike, base?: NodeLike): Call => ({
       kind: "call",
       function: toNode(fn),
-      args: [toNode(arg)],
+      args: base === undefined ? [toNode(arg)] : [toNode(arg), toNode(base)],
       style: { parentheses: false },
     }),
   },
 );
+
+/**
+ * The base of a logarithm with one, its second argument: `2` in `log₂ x`.
+ * Nothing for any other call.
+ */
+export function logBase(node: Call): Node | undefined {
+  const { function: fn, args } = node;
+  const isLog = fn.kind === "constant" && fn.name === "log";
+  return isLog && args.length === 2 ? args[1] : undefined;
+}
 
 export function lambda(
   params: readonly (string | SymbolNode)[],

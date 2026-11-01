@@ -1,16 +1,21 @@
 import type { InputReading, NavigationConfig } from "./config.js";
-import { findArray, type LayoutNode } from "./layout.js";
+import {
+  findArray,
+  type LayoutNode,
+  type SlotAddress,
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
 import { beadType } from "./nav-tree.js";
-import type { SlotAddress } from "./position.js";
 import {
   arrayItemName,
   readAloud,
   slotName,
+  type ReadAloudOptions,
   type BeadReader,
   type RunReader,
   type Verbosity,
 } from "./reading.js";
-import type { Bead, Strand } from "./strand.js";
 
 // The parts that default announcements and the review readings both say:
 // part of a strand read aloud, and a slot's name.
@@ -26,7 +31,7 @@ export function readPart(
   start: number,
   end: number,
   config: NavigationConfig,
-  options: InputReading & { verbosity: Verbosity },
+  options: InputReading & Pick<ReadAloudOptions, "verbosity" | "parsed">,
 ): string {
   const slice = strand.slice(start, end);
   return readAloud(slice, config, {

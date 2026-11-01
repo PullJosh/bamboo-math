@@ -1,3 +1,4 @@
+import { logBase } from "./build.js";
 import { operatorDefinition, type Context } from "./context.js";
 import type {
   Apply,
@@ -65,9 +66,30 @@ export function toDebugString(node: Node, context: Context = {}): string {
   return print(node, context);
 }
 
+/** `node` printed in its grouping brackets, if it has any. */
 function print(node: Node, context: Context): string {
-  const all = (nodes: readonly Node[]) =>
-    nodes.map((n) => print(n, context)).join(", ");
+  const text = printUngrouped(node, context);
+  const brackets = node.style?.grouped;
+  return brackets ? groupText(text, brackets) : text;
+}
+
+/** Precedence of an ungrouped tuple: below everything, so it gets parentheses. */
+const list = 0;
+
+/**
+ * Precedence of an operator written around its arguments with no
+ * `debugPrecedence`: looser than any other operator, so it's parenthesized
+ * wherever it's an argument.
+ */
+const unknownPrecedence = list + 1;
+
+/** Comma-separated nodes, with any ungrouped tuple among them parenthesized. */
+function printList(nodes: readonly Node[], context: Context): string {
+  return nodes.map((n) => wrap(n, list + 1, context)).join(", ");
+}
+
+function printUngrouped(node: Node, context: Context): string {
+  const all = (nodes: readonly Node[]) => printList(nodes, context);
   switch (node.kind) {
     case "rational":
       return printRational(node);
@@ -75,11 +97,12 @@ function print(node: Node, context: Context): string {
       return node.value;
     case "symbol": {
       if (!node.subscript) return node.name;
-      const sub = print(node.subscript, context);
-      return `${node.name}_${sub.length === 1 ? sub : `{${sub}}`}`;
+      return `${node.name}${subscript(node.subscript, context)}`;
     }
     case "constant":
-      return "style" in node && node.style?.notation === "inverse"
+      return node.style &&
+        "notation" in node.style &&
+        node.style.notation === "inverse"
         ? `${node.name.slice("arc".length)}^-1`
         : constantSymbols[node.name];
     case "apply":
@@ -143,7 +166,8 @@ function print(node: Node, context: Context): string {
       return `${open}${node.rows.map((row) => `${open}${all(row)}${close}`).join(", ")}${close}`;
     }
     case "tuple":
-      return `(${all(node.elements)})`;
+      // A point's parentheses are its grouping; a bare list has none.
+      return all(node.elements);
   }
 }
 
@@ -170,11 +194,15 @@ function printRational(node: Rational): string {
 }
 
 function precedence(node: Node, context: Context): number {
+  if (node.style?.grouped) return atomic;
   if (node.kind === "apply") {
-    return node.style?.grouped
-      ? atomic
-      : (operatorDefinition(node.operator, context)?.precedence ?? atomic);
+    const definition = operatorDefinition(node.operator, context);
+    if (!definition?.debugNotation || definition.debugNotation === "function") {
+      return atomic;
+    }
+    return definition.debugPrecedence ?? unknownPrecedence;
   }
+  if (node.kind === "tuple") return list;
   // A negative number or a fraction reads like a negation or a division.
   if (node.kind === "rational") {
     if (node.numerator.startsWith("-")) return 70;
@@ -189,19 +217,29 @@ function wrap(node: Node, minimum: number, context: Context): string {
   return precedence(node, context) < minimum ? `(${text})` : text;
 }
 
+/** `_2` or `_{10}`: a subscript, braced unless it's one character. */
+function subscript(node: Node, context: Context): string {
+  const text = print(node, context);
+  return `_${text.length === 1 ? text : `{${text}}`}`;
+}
+
 /**
- * `f(x)`, or `sin x` without parentheses. An exponent written on the function,
- * as in `sin^2 x`, goes right after its name.
+ * `f(x)`, or `sin x` without parentheses. A logarithm's base, its second
+ * argument, is written as a subscript on its name, as in `log_2 x`. An
+ * exponent written on the function, as in `sin^2 x`, goes after the name.
  */
 function printCall(node: Call, context: Context, exponent?: Node): string {
+  const base = logBase(node);
+  const args = base ? node.args.slice(0, 1) : node.args;
   const name =
     wrap(node.function, atomic, context) +
+    (base ? subscript(base, context) : "") +
     (exponent ? `^${wrap(exponent, atomic, context)}` : "");
-  if (node.style?.parentheses === false && node.args.length === 1) {
+  if (node.style?.parentheses === false && args.length === 1) {
     // Tighter than multiplication, so `sin (2x)` keeps its parentheses.
-    return `${name} ${wrap(node.args[0]!, 61, context)}`;
+    return `${name} ${wrap(args[0]!, 61, context)}`;
   }
-  return `${name}(${node.args.map((a) => print(a, context)).join(", ")})`;
+  return `${name}(${printList(args, context)})`;
 }
 
 function printApply(node: Apply, context: Context): string {
@@ -212,49 +250,45 @@ function printApply(node: Apply, context: Context): string {
     node.style?.power === "onFunction" &&
     base?.kind === "call"
   ) {
-    const text = printCall(base, context, node.args[1]);
-    return node.style.grouped ? groupText(text, node.style.grouped) : text;
+    return printCall(base, context, node.args[1]);
   }
-  const text = (() => {
-    if (!definition || definition.notation === "function") {
-      const name = definition?.symbol ?? node.operator;
-      return `${name}(${node.args.map((a) => print(a, context)).join(", ")})`;
-    }
-    const own = definition.precedence;
-    // An infix operator given one argument, such as ±3, goes before it.
-    if (definition.notation === "infix" && node.args.length === 1) {
-      return `${definition.symbol}${wrap(node.args[0]!, own + 1, context)}`;
-    }
-    switch (definition.notation) {
-      case "prefix":
-        return `${definition.symbol}${wrap(node.args[0]!, own + 1, context)}`;
-      case "postfix":
-        return `${wrap(node.args[0]!, own + 1, context)}${definition.symbol}`;
-      case "infix": {
-        const separator =
-          node.operator === "multiply" && node.style?.multiplication
-            ? multiplicationSymbols[node.style.multiplication]
-            : node.operator === "divide" && node.style?.division === "obelus"
-              ? " ÷ "
-              : node.operator === "power"
-                ? "^"
-                : ` ${definition.symbol} `;
-        // Power is right-associative; everything else groups to the left.
-        const rightAssociative = node.operator === "power";
-        return node.args
-          .map((arg, i) => {
-            const first = i === 0;
-            const tighter = rightAssociative ? first : !first;
-            const sameLevelOk = definition.associative && !rightAssociative;
-            // `2(-x)` must not print as `2-x`.
-            if (separator === "" && !first) return wrap(arg, 71, context);
-            return wrap(arg, tighter && !sameLevelOk ? own + 1 : own, context);
-          })
-          .join(separator);
-      }
-    }
-  })();
-  return node.style?.grouped ? groupText(text, node.style.grouped) : text;
+  const notation = definition?.debugNotation;
+  const symbol = definition?.debugSymbol ?? node.operator;
+  if (!notation || notation === "function") {
+    return `${symbol}(${printList(node.args, context)})`;
+  }
+  // Without a precedence, every argument that isn't atomic is parenthesized.
+  const own = definition.debugPrecedence ?? atomic;
+  // An infix operator given one argument, such as ±3, goes before it.
+  if (
+    notation === "prefix" ||
+    (notation === "infix" && node.args.length === 1)
+  ) {
+    return `${symbol}${wrap(node.args[0]!, own + 1, context)}`;
+  }
+  if (notation === "postfix") {
+    return `${wrap(node.args[0]!, own + 1, context)}${symbol}`;
+  }
+  const separator =
+    node.operator === "multiply" && node.style?.multiplication
+      ? multiplicationSymbols[node.style.multiplication]
+      : node.operator === "divide" && node.style?.division === "obelus"
+        ? " ÷ "
+        : node.operator === "power"
+          ? "^"
+          : ` ${symbol} `;
+  // Power is right-associative; everything else groups to the left.
+  const rightAssociative = node.operator === "power";
+  return node.args
+    .map((arg, i) => {
+      const first = i === 0;
+      const tighter = rightAssociative ? first : !first;
+      const sameLevelOk = definition.associative && !rightAssociative;
+      // `2(-x)` must not print as `2-x`.
+      if (separator === "" && !first) return wrap(arg, 71, context);
+      return wrap(arg, tighter && !sameLevelOk ? own + 1 : own, context);
+    })
+    .join(separator);
 }
 
 function groupText(text: string, brackets: GroupingBrackets): string {

@@ -306,6 +306,7 @@ describe("BeadOf", () => {
   });
 
   test("infers no slots when there is no layout", () => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- a bead type with no layout has exactly the empty slots object
     expectTypeOf<Char["slots"]>().toEqualTypeOf<{}>();
   });
 
@@ -499,6 +500,7 @@ describe("bead", () => {
 
   test("rejects properties that don't match the schema", () => {
     // Never called; these only need to fail type checking.
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions -- type-only checks, never called
     () => {
       // @ts-expect-error: value must be a string
       bead(char, { value: 2 });
@@ -511,6 +513,7 @@ describe("bead", () => {
 
   test("rejects slots the bead type doesn't declare", () => {
     // Never called; these only need to fail type checking.
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions -- type-only checks, never called
     () => {
       // @ts-expect-error: char has no slots
       bead(char, { value: "x" }, { sup: [] });

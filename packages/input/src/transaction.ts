@@ -9,14 +9,22 @@ import type { InputConfig, InputContext, InputReading } from "./config.js";
 import { deleteRange, insert } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
-import { unknownBeadType } from "./known-bead-types.js";
+import {
+  unknownBeadType,
+  checkPosition,
+  samePosition,
+  type PathStep,
+  type Bead,
+  type Strand,
+  type StructsParseResult,
+} from "@math-libraries/beads";
+import { parseContents } from "./parsing.js";
 import {
   preferenceValues,
   resolvePreference,
   type PreferenceName,
   type Preferences,
 } from "./preferences.js";
-import { checkPosition, samePosition, type PathStep } from "./position.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
@@ -27,7 +35,6 @@ import {
   type SlotArrayRemoval,
 } from "./slot-arrays.js";
 import type { InputState, Snapshot } from "./state.js";
-import type { Bead } from "./strand.js";
 import {
   removeOptionalSlot,
   unwrap,
@@ -93,6 +100,12 @@ export interface Transaction {
    * is read, and every chunk is one bead.
    */
   readonly reading: InputReading | undefined;
+  /**
+   * The draft's contents parsed with the config's parselets, and the structs
+   * context the input was given, or `undefined` when the config has none.
+   * Parsed when first read, at most once for the same contents.
+   */
+  readonly parsed: StructsParseResult | undefined;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -233,6 +246,12 @@ export function runTransaction(
   const before = { ...current } as Preferences;
   const get = <K extends PreferenceName>(name: K): Preferences[K] =>
     current[name] as Preferences[K];
+  /**
+   * A root strand parsed with the config's parselets and the structs
+   * context, or `undefined` when the config has no parselets.
+   */
+  const parse = (root: Strand) =>
+    parseContents(root, config, context.structsContext);
   let draft = state;
   /** The draft as the last undo or redo left it, or the start. */
   let stepStart = state;
@@ -265,18 +284,18 @@ export function runTransaction(
     logged?: TakenAction,
   ): void => {
     open(name);
-    const before = draft;
+    const previous = draft;
     run();
     taken = true;
     actions.push(
       logged ??
-        (draft.root !== before.root
+        (draft.root !== previous.root
           ? { action: "edit", name }
           : name === "select"
             ? { action: "select" }
             : { action: "other", name }),
     );
-    if (draft.root === before.root) return;
+    if (draft.root === previous.root) return;
     const unknown = unknownBeadType(draft.root, config.beadTypes);
     if (unknown !== undefined) {
       throw new Error(
@@ -336,6 +355,9 @@ export function runTransaction(
     },
     config,
     reading: context.reading,
+    get parsed() {
+      return parse(draft.root);
+    },
     preferences: {
       get,
       allowed,
@@ -496,6 +518,7 @@ export function runTransaction(
             verbosity: get("verbosity"),
             platform: context.platform,
             ...(press && { key: press.key }),
+            ...(config.parselets && { parsed: parse }),
           });
   return {
     state: next,

@@ -1,16 +1,20 @@
-import type { BeadOf, BeadType } from "./bead-type.js";
-import type { NavigationConfig } from "./config.js";
 import {
   findArray,
+  slotStrand,
+  type BeadOf,
+  type BeadType,
   type ArrayNamesOf,
   type LayoutNode,
   type SlotAddressOf,
   type SlotNamesOf,
-} from "./layout.js";
+  type SlotAddress,
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import type { StructsParseResult } from "@math-libraries/beads";
+import type { NavigationConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
-import { slotStrand, type SlotAddress } from "./position.js";
 import type { Verbosity } from "./preferences.js";
-import type { Bead, Strand } from "./strand.js";
 
 // Reading the contents aloud, MathSpeak-style, straight from the beads
 // (ADR 0016). Bead readers return plain data, words with slot markers, as
@@ -33,6 +37,13 @@ export interface ReadingContext {
   verbosity: Verbosity;
   /** The beads the one being read is nested in, outermost first. */
   ancestors: readonly Bead[];
+  /**
+   * The parse result of the input's contents the beads being read are part
+   * of, when the input parses them (its config has parselets), for readings
+   * that need meaning. The contents are parsed when this is first read, not
+   * before. Readers that ignore it are unchanged (ADR 0016).
+   */
+  readonly parsed?: StructsParseResult;
 }
 
 /**
@@ -93,6 +104,7 @@ export interface BeadReader<T extends BeadType = BeadType> {
 }
 
 /** Bead readers keyed by the name of the bead type each one reads. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- speech takes its bead type as a parameter, so a specific bead reader only fits here as BeadReader<any>
 export type BeadReaders = Readonly<Record<string, BeadReader<any>>>;
 
 /** How a run reader reads the run it matched. */
@@ -162,11 +174,11 @@ type ReaderDefinition<T extends BeadType> = {
  * type.
  */
 export function defineReader<T extends BeadType>(
-  beadType: T,
+  type: T,
   definition: ReaderDefinition<T>,
 ): BeadReader<T> {
   return {
-    beadType: beadType.name,
+    beadType: type.name,
     name: definition.name,
     slots: definition.slots,
     arrays: (definition.arrays ?? {}) as BeadReader<T>["arrays"],
@@ -200,6 +212,12 @@ export interface ReadAloudOptions {
   /** Run readers, in priority order. None by default. */
   runReaders?: readonly RunReader[];
   verbosity: Verbosity;
+  /**
+   * Gives the parse result of the input's contents the beads being read are
+   * part of, for `ReadingContext.parsed`. Called only when a bead reader or
+   * run reader reads it. None by default.
+   */
+  parsed?: () => StructsParseResult | undefined;
 }
 
 /**
@@ -238,6 +256,19 @@ export function readAloud(
     words.push(word);
   }
 
+  function readingContext(ancestors: readonly Bead[]): ReadingContext {
+    const { verbosity, parsed } = options;
+    if (!parsed) return { verbosity, ancestors };
+    return {
+      verbosity,
+      ancestors,
+      // A getter, so the contents are parsed only if a reader asks.
+      get parsed() {
+        return parsed();
+      },
+    };
+  }
+
   function readStrand(
     strand: Strand,
     ancestors: readonly Bead[],
@@ -247,7 +278,7 @@ export function readAloud(
       say("blank", level);
       return;
     }
-    const context: ReadingContext = { verbosity: options.verbosity, ancestors };
+    const context = readingContext(ancestors);
     let i = 0;
     while (i < strand.length) {
       const run = readRun(strand, i, context);
@@ -282,7 +313,7 @@ export function readAloud(
     level: readonly ScriptLevel[],
   ): void {
     const reader = options.readers[bead.type]!;
-    const context: ReadingContext = { verbosity: options.verbosity, ancestors };
+    const context = readingContext(ancestors);
     const speech = reader.speech
       ? reader.speech(bead as never, context)
       : genericSpeech(bead, reader, config, options.verbosity);

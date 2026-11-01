@@ -23,10 +23,11 @@ import {
   type PathStep,
   type Position,
   type SlotAddress,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
 import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Snapshot } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 /**
  * What the user has selected in caret editing: an anchor, where the selection

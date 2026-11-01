@@ -1,4 +1,14 @@
-import { defaultBeadTypes } from "../bead-types.js";
+import {
+  defaultBeadTypes,
+  checkKnownBeadTypes,
+  checkPosition,
+  samePosition,
+  strandAt,
+  type Position,
+  type Strand,
+  type StructsParseResult,
+} from "@math-libraries/beads";
+import type { Context } from "@math-libraries/structs";
 import { beadsMimeType } from "../clipboard.js";
 import {
   checkConfig,
@@ -12,13 +22,7 @@ import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
-import { checkKnownBeadTypes } from "../known-bead-types.js";
-import {
-  checkPosition,
-  samePosition,
-  strandAt,
-  type Position,
-} from "../position.js";
+import { parseContents } from "../parsing.js";
 import { growTo, selectChunk, selectTo } from "../pointer.js";
 import {
   effectivePreference,
@@ -36,7 +40,6 @@ import {
 } from "../reading.js";
 import { keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
-import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
 import { rangeOf } from "../range.js";
 import type { Selection } from "../selection.js";
@@ -82,6 +85,13 @@ export interface CreateInputOptions {
    * for none. Required, even when only the built-ins are used.
    */
   runReaders: readonly RunReader[];
+  /**
+   * What symbols mean for the config's parselets, such as which name
+   * functions. It changes from question to question, so it goes here,
+   * beside the config. By default, the empty context. Only used when the
+   * config has parselets.
+   */
+  structsContext?: Context;
   /**
    * The initial contents, as a root strand. Give this or `state`; with
    * neither, the input starts empty.
@@ -173,6 +183,18 @@ export interface Input {
   readers: BeadReaders;
   /** The run readers, in priority order. */
   runReaders: readonly RunReader[];
+  /**
+   * What symbols mean for the config's parselets (see
+   * `CreateInputOptions.structsContext`).
+   */
+  structsContext: Context | undefined;
+  /**
+   * The contents parsed with the config's parselets and the structs context,
+   * or `undefined` when the config has no parselets. It follows the
+   * contents: they're parsed when this is read, at most once for the same
+   * contents, parselets and structs context.
+   */
+  readonly parsed: StructsParseResult | undefined;
   /** The input's accessible label; see `CreateInputOptions.label`. */
   label: string | undefined;
   /** The platform key presses come from. */
@@ -241,6 +263,7 @@ export function createInput(
   }
   let readers: BeadReaders = options.readers;
   let runReaders: readonly RunReader[] = options.runReaders;
+  let structsContext = options.structsContext;
   checkConfig(config);
   checkRenderers(config, renderers);
   checkReaders(config, readers);
@@ -384,6 +407,7 @@ export function createInput(
       allowedPreferences,
       // Read with to make the default announcements (ADR 0016).
       reading: { readers, runReaders },
+      ...(structsContext && { structsContext }),
     } as InputContext;
   };
 
@@ -505,8 +529,14 @@ export function createInput(
     // reads the whole expression, never the caret position (ADR 0021).
     announcer.empty();
     const { verbosity } = context().preferences as Preferences;
+    const parsed = () => input.parsed;
     announcer.say(
-      readAloud(state.root, config, { readers, runReaders, verbosity }),
+      readAloud(state.root, config, {
+        readers,
+        runReaders,
+        verbosity,
+        parsed,
+      }),
     );
   };
   const onBlur = () => {
@@ -539,10 +569,14 @@ export function createInput(
   // selection follows the pointer, drawn as it goes, until the release
   // selects it in one transaction. A tap arrives as a press too.
   const onMouseDown = (event: MouseEvent) => {
-    const target = event.target as Element;
+    const pressed = event.target as Element;
     // Presses elsewhere in the element, as in an open help dialog, are left
     // alone.
-    if (target !== element && target !== textarea && !contents.contains(target))
+    if (
+      pressed !== element &&
+      pressed !== textarea &&
+      !contents.contains(pressed)
+    )
       return;
     event.preventDefault();
     textarea.focus();
@@ -559,8 +593,8 @@ export function createInput(
     } else {
       const unit =
         clicks === 2
-          ? chunkUnder(target, hit, point)
-          : strandUnder(target, hit, point);
+          ? chunkUnder(pressed, hit, point)
+          : strandUnder(pressed, hit, point);
       gesture = {
         follow: (to) => growTo(state.root, unit, to, runReaders),
         point,
@@ -634,8 +668,8 @@ export function createInput(
    * pointer, or else the one on the side of the hit gap the pointer is on.
    * In an empty strand, just a caret.
    */
-  const chunkUnder = (target: Element, hit: Hit, point: Point): Selection => {
-    const under = beadUnder(root, target, point);
+  const chunkUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
+    const under = beadUnder(root, pressed, point);
     if (under)
       return selectChunk(state.root, under.path, under.index, runReaders);
     const { path, gap } = hit.position;
@@ -651,8 +685,8 @@ export function createInput(
    * The strand a triple-click selects: the one holding the bead under the
    * pointer, or else the hit gap's.
    */
-  const strandUnder = (target: Element, hit: Hit, point: Point): Selection => {
-    const path = beadUnder(root, target, point)?.path ?? hit.position.path;
+  const strandUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
+    const path = beadUnder(root, pressed, point)?.path ?? hit.position.path;
     const length = strandAt(state.root, path).length;
     return { anchor: { path, gap: 0 }, head: { path, gap: length } };
   };
@@ -734,6 +768,15 @@ export function createInput(
     },
     set runReaders(next) {
       runReaders = next;
+    },
+    get structsContext() {
+      return structsContext;
+    },
+    set structsContext(next) {
+      structsContext = next;
+    },
+    get parsed() {
+      return parseContents(state.root, config, structsContext);
     },
     get label() {
       return textarea.getAttribute("aria-label") ?? undefined;

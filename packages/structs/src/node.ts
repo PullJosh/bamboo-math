@@ -28,6 +28,19 @@ export type NodeOf<K extends NodeKind> = Extract<Node, { kind: K }>;
 /** The style a node of a given kind can carry. */
 export type StyleOf<N extends Node> = N extends { style?: infer S } ? S : never;
 
+/** Style every kind of node can carry. */
+export interface GroupedStyle {
+  /**
+   * Written inside explicit grouping symbols: `(…)`, `[…]`, or `{…}`, as in
+   * `2{3[4(x + 1)]}`, `(x)`, or `(-3)`. A grouped node is still the same
+   * value; only how it was written differs.
+   */
+  readonly grouped?: GroupingBrackets;
+}
+
+/** Parentheses, square brackets, or curly braces. */
+export type GroupingBrackets = "round" | "square" | "curly";
+
 // Numbers
 
 /**
@@ -42,8 +55,15 @@ export interface Rational {
   readonly style?: RationalStyle;
 }
 
-/** How a rational was written. Digit strings are kept exactly as written. */
-export type RationalStyle =
+/**
+ * How a rational was written. Digit strings are kept exactly as written. With
+ * no `notation`, how its digits were written isn't recorded.
+ */
+export type RationalStyle = GroupedStyle &
+  (RationalNotation | { readonly notation?: undefined });
+
+/** The ways of writing a rational's digits. */
+export type RationalNotation =
   | { readonly notation: "integer" }
   /** `digits` keeps trailing zeros and sign, e.g. "-0.50". */
   | { readonly notation: "decimal"; readonly digits: string }
@@ -81,9 +101,9 @@ export interface Approximate {
   readonly style?: ApproximateStyle;
 }
 
-export type ApproximateStyle = {
-  readonly notation: "decimal" | "scientific";
-};
+export interface ApproximateStyle extends GroupedStyle {
+  readonly notation?: "decimal" | "scientific";
+}
 
 // Names
 
@@ -96,14 +116,16 @@ export interface SymbolNode {
   /** Any Unicode string: "x", "θ", "speed", "🍎". */
   readonly name: string;
   readonly subscript?: Node;
+  readonly style?: GroupedStyle;
 }
 
 /** A name with a fixed meaning that no context can rebind. */
 export type Constant = ConstantOf<ConstantName>;
 
 /**
- * The constant with a given name. Only inverse trig functions carry a style,
- * since they're the only constants written more than one way.
+ * The constant with a given name. Any constant can be grouped, and inverse
+ * trig functions also record whether they were written `arcsin` or `sin⁻¹`,
+ * since they're the only constants spelled more than one way.
  */
 export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
   ? {
@@ -111,12 +133,18 @@ export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
       readonly name: N;
       readonly style?: InverseTrigStyle;
     }
-  : { readonly kind: "constant"; readonly name: N };
+  : {
+      readonly kind: "constant";
+      readonly name: N;
+      readonly style?: GroupedStyle;
+    };
 
 export type InverseTrigName = "arcsin" | "arccos" | "arctan";
 
 /** How an inverse trig function was written: `arcsin` or `sin⁻¹`. */
-export type InverseTrigStyle = { readonly notation: "arc" | "inverse" };
+export interface InverseTrigStyle extends GroupedStyle {
+  readonly notation?: "arc" | "inverse";
+}
 
 export type ConstantName =
   // Numbers
@@ -141,6 +169,7 @@ export type ConstantName =
   | "arccos"
   | "arctan"
   | "ln"
+  /** Base 10 when called on one argument; a second argument is the base. */
   | "log"
   | "exp";
 
@@ -157,12 +186,7 @@ export interface Apply {
   readonly style?: ApplyStyle;
 }
 
-export interface ApplyStyle {
-  /**
-   * Written inside explicit grouping symbols: `(…)`, `[…]`, or `{…}`, as in
-   * `2{3[4(x + 1)]}`.
-   */
-  readonly grouped?: GroupingBrackets;
+export interface ApplyStyle extends GroupedStyle {
   /** For `multiply`: how the multiplication was written. */
   readonly multiplication?: "implicit" | "times" | "dot";
   /**
@@ -173,9 +197,6 @@ export interface ApplyStyle {
   /** For `divide`: how the division was written. */
   readonly division?: "fraction" | "slash" | "obelus";
 }
-
-/** Parentheses, square brackets, or curly braces. */
-export type GroupingBrackets = "round" | "square" | "curly";
 
 // Relations
 
@@ -189,12 +210,14 @@ export interface Relation {
   readonly kind: "relation";
   readonly operators: readonly RelationOperator[];
   readonly operands: readonly Node[];
+  readonly style?: GroupedStyle;
 }
 
 /** Relations that all hold at once. */
 export interface System {
   readonly kind: "system";
   readonly relations: readonly Relation[];
+  readonly style?: GroupedStyle;
 }
 
 // Sets
@@ -206,10 +229,10 @@ export interface FiniteSet {
   readonly style?: FiniteSetStyle;
 }
 
-export type FiniteSetStyle = {
+export interface FiniteSetStyle extends GroupedStyle {
   /** For the empty set: written `{}` or `∅`. */
-  readonly notation: "braces" | "emptySymbol";
-};
+  readonly notation?: "braces" | "emptySymbol";
+}
 
 export interface Interval {
   readonly kind: "interval";
@@ -220,10 +243,10 @@ export interface Interval {
   readonly style?: IntervalStyle;
 }
 
-export type IntervalStyle = {
+export interface IntervalStyle extends GroupedStyle {
   /** How an open end was written: `(a, b)` or `]a, b[`. */
-  readonly openEnd: "parenthesis" | "reversedBracket";
-};
+  readonly openEnd?: "parenthesis" | "reversedBracket";
+}
 
 /**
  * `{ element | bindings, conditions }`, e.g. `{ 2k | k ∈ ℤ }` or
@@ -234,6 +257,7 @@ export interface SetBuilder {
   readonly element: Node;
   readonly bindings: readonly Binding[];
   readonly conditions: readonly Node[];
+  readonly style?: GroupedStyle;
 }
 
 export interface Binding {
@@ -244,7 +268,11 @@ export interface Binding {
 
 // Functions
 
-/** A function applied to arguments, e.g. `f(x, y)` or `sin(x)`. */
+/**
+ * A function applied to arguments, e.g. `f(x, y)` or `sin(x)`. A logarithm's
+ * base is its optional second argument: `log₂ x` is a call of `log` on `x`
+ * and `2`, and `log x` with no base is base 10.
+ */
 export interface Call {
   readonly kind: "call";
   readonly function: Node;
@@ -252,7 +280,7 @@ export interface Call {
   readonly style?: CallStyle;
 }
 
-export interface CallStyle {
+export interface CallStyle extends GroupedStyle {
   /** False when written without parentheses, as in `sin x`. */
   readonly parentheses?: boolean;
 }
@@ -262,6 +290,7 @@ export interface Lambda {
   readonly kind: "lambda";
   readonly params: readonly SymbolNode[];
   readonly body: Node;
+  readonly style?: GroupedStyle;
 }
 
 // Collections
@@ -272,7 +301,7 @@ export interface Vector {
   readonly style?: VectorStyle;
 }
 
-export interface VectorStyle {
+export interface VectorStyle extends GroupedStyle {
   readonly orientation?: "row" | "column";
   readonly brackets?: "square" | "round" | "angle";
 }
@@ -284,14 +313,18 @@ export interface Matrix {
   readonly style?: MatrixStyle;
 }
 
-export type MatrixStyle = {
-  readonly brackets: "square" | "round";
-};
+export interface MatrixStyle extends GroupedStyle {
+  readonly brackets?: "square" | "round";
+}
 
-/** An ordered list of values, such as a point `(1, 2)`. */
+/**
+ * An ordered list of values, such as the list `1, 2`. Its brackets are its
+ * grouping: a point `(1, 2)` is a tuple grouped in parentheses.
+ */
 export interface Tuple {
   readonly kind: "tuple";
   readonly elements: readonly Node[];
+  readonly style?: GroupedStyle;
 }
 
 /** Whether a node is of the given kind. */

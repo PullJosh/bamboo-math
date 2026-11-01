@@ -2,6 +2,7 @@
 // expects to hear in each (the automated testing strategy, #79).
 
 import {
+  checkKnownBeadTypes,
   defaultBeadTypes,
   type KeyPress,
   type Platform,
@@ -9,7 +10,6 @@ import {
   type Selection,
   type Strand,
 } from "../src/index.js";
-import { checkKnownBeadTypes } from "../src/known-bead-types.js";
 import {
   expectedOn,
   keyPressOn,
@@ -67,7 +67,11 @@ function checkRunnable(scenario: Scenario | EditingScenario): void {
       { cause: error },
     );
   }
-  if (scenario.steps.some((step) => "press" in step && step.press.clipboard)) {
+  if (
+    scenario.steps.some(
+      (scenarioStep) => "press" in scenarioStep && scenarioStep.press.clipboard,
+    )
+  ) {
     throw new Error(
       `"${scenario.id}" is marked for screen readers but has a clipboard step.`,
     );

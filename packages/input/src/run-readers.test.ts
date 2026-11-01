@@ -8,12 +8,15 @@ import {
   defaultFunctionNames,
   defaultRunReaders,
   defineFunctionNames,
+  defineLetterParselet,
   defineReader,
   fraction,
   fractionReader,
+  functionNames,
   mixedNumberReader,
   negativeReader,
   numberReader,
+  parseStructs,
   readAloud,
   type Bead,
   type EditDirection,
@@ -21,6 +24,7 @@ import {
   type Strand,
   type Verbosity,
 } from "./index.js";
+import { symbol } from "@math-libraries/structs";
 import { chars } from "./fixtures/index.js";
 
 // The default run readers (#108), read inside whole-expression reading.
@@ -67,9 +71,11 @@ describe("mixed numbers", () => {
   };
   const numericFractionReader = defineReader(fraction, {
     ...fractionReader,
-    speech: (bead, context) => {
-      const key = `${text(bead.slots.numerator)}/${text(bead.slots.denominator)}`;
-      return words[key] ? [words[key]] : fractionReader.speech!(bead, context);
+    speech: (fractionBead, context) => {
+      const key = `${text(fractionBead.slots.numerator)}/${text(fractionBead.slots.denominator)}`;
+      return words[key]
+        ? [words[key]]
+        : fractionReader.speech!(fractionBead, context);
     },
   });
 
@@ -138,6 +144,22 @@ describe("function names", () => {
       sinh: "hyperbolic sine",
     });
     expect(read(chars("sinh+sin"), [names])).toBe("hyperbolic sine plus sine");
+  });
+
+  test("the default names are the names parsing finds", () => {
+    expect(Object.keys(defaultFunctionNames)).toEqual([...functionNames]);
+  });
+
+  test("declared symbol names win, as they do in parsing", () => {
+    const letters = { symbolNames: ["cost"] };
+    const names = defineFunctionNames(defaultFunctionNames, letters);
+    expect(read(chars("cost+cos"), [names])).toBe("cost plus cosine");
+    const parsed = parseStructs(
+      chars("cost"),
+      [defineLetterParselet(letters)],
+      {},
+    );
+    expect(parsed.result).toEqual(symbol("cost"));
   });
 
   test("the longest name at a position wins", () => {
@@ -311,5 +333,7 @@ describe("chunk boundaries", () => {
 });
 
 function text(strand: readonly Bead[]): string {
-  return strand.map((bead) => String(bead.properties.value ?? "")).join("");
+  return strand
+    .map((character) => String(character.properties.value ?? ""))
+    .join("");
 }

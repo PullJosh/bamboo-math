@@ -293,16 +293,16 @@ describe("growing slot arrays", () => {
 function expectLeftAlone(
   state: InputState,
   key: string,
-  config: InputConfig,
+  inputConfig: InputConfig,
 ): void {
   const without: InputConfig = {
-    ...config,
-    keyHandlers: config.keyHandlers.filter(
+    ...inputConfig,
+    keyHandlers: inputConfig.keyHandlers.filter(
       (h) => !slotArrayKeyHandlers.includes(h),
     ),
   };
   expect(
-    handleKeyPress(state, { key }, config, { platform: "other" }),
+    handleKeyPress(state, { key }, inputConfig, { platform: "other" }),
     key,
   ).toEqual(handleKeyPress(state, { key }, without, { platform: "other" }));
 }

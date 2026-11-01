@@ -2,8 +2,12 @@ import type { NavigationConfig } from "../config.js";
 import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
 import { movingSection } from "../shortcuts.js";
-import { samePath, type PathStep, type Position } from "../position.js";
-import type { Strand } from "../strand.js";
+import {
+  samePath,
+  type PathStep,
+  type Position,
+  type Strand,
+} from "@math-libraries/beads";
 import { presentSlots } from "../structure-edits.js";
 
 /**

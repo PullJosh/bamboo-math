@@ -38,6 +38,7 @@ jobs:
       - run: pnpm --filter @math-libraries/input exec playwright install --with-deps chromium firefox webkit
 
       - run: pnpm format:check
+      - run: pnpm lint
       - run: pnpm typecheck
       # The packages without browser tests run first, on their own, so that
       # compute's timed property tests don't compete with the browsers.

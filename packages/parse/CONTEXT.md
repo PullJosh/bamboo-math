@@ -35,7 +35,7 @@ How tightly a parselet holds what's around it, as a number: higher binds tighter
 _Avoid_: Precedence, priority, level
 
 **Scope**:
-A value a parselet sets for everything parsed inside it, which nothing outside it sees, such as how many absolute value bars are open. Scopes flow down into nested parsing, never back up.
+A value a parselet sets for everything parsed inside it, which nothing outside it sees, such as how many absolute value bars are open. Scopes flow down into nested parsing, never back up, and into nested sources unless a scope says otherwise: open bars don't, because a bar pairs only with bars in its own source.
 _Avoid_: Context (a context is what symbols mean, in structs), environment, state
 
 **Source range**:

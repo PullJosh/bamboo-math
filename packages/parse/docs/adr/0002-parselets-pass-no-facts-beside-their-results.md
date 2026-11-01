@@ -20,6 +20,16 @@ caret-js tagged its nodes for five jobs: the tokens a node came from, style, cat
 - **Placeholder values** removed by a final pass: rejected because every parselet would have to look through them, and they leak.
 - **Finding a closing bar by scanning ahead**, then parsing only what's between: rejected because deciding at each `|` whether an operand is expected means knowing which beads are operators before parsing them, a second copy of the grammar that breaks as soon as someone adds an infix parselet.
 
+## Amendment: a bar looks ahead only at bars
+
+- **Date:** 2026-11-01
+
+With only the rule above, `|2|x||` is |2|·x and two unpaired bars, though |2·|x|| is the obvious reading. So a `|` the rule would close opens instead when closing would leave the bars after it in the strand no way to pair and opening would not. Pairing looks only at the bars ahead and whether anything is between them (two bars with nothing between them can't be a pair), never at what that is, so it needs no second copy of the grammar, and it can't say a reading fails that parsing would accept.
+
+It's local to the bar parselet. Backtracking in the core would have fixed the same inputs, but at the cost of a new idea for every parselet author, before a second notation needs it. Like backtracking, it lets a later bar change how an earlier one reads: `|2|x|` reads its second bar as closing, and typing `|` after it makes it open. When both readings pair every bar, as in `|3|x|−1|`, the rule decides.
+
+Bars pair only within their own strand, so the scope counting open bars doesn't reach nested sources: a scope can say so with `reachesNestedSources: false`. Without that, a bar open around a fraction made a `|` after an operand in its numerator close, and `|2|x|` there failed.
+
 ## Consequences
 
 - Structs change: `grouped` moves from `ApplyStyle` to every node kind, and `compute` keeps getting style that sometimes carries meaning, as the experience log already notes.

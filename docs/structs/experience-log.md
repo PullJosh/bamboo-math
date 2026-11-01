@@ -169,3 +169,180 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The operator registry's precedence is only for printing, and LaTeX needed a different table anyway: a fraction-bar division is atomic in LaTeX but precedence 60 in plain text. The registry's precedence ended up unused outside `toDebugString`.
   - Implicit multiplication isn't always printable as juxtaposition: `multiply.implicit(2, 3)` would read as `23`, so the printer inserts `\cdot` before a number. Compute itself had to avoid implicit style for products of numbers it creates while distributing.
   - `plusMinus` with one argument needs its own precedence case (it borrows the binary one in the registry), as noted in "Unary plus-or-minus". Compute doesn't simplify or evaluate `plusMinus` at all yet.
+
+### 2026-10-31 — Grouping on every kind of node
+
+- **Structs**: `GroupedStyle`, every node's style, `Tuple`, `grouped()`
+- **Task**: moving `grouped` from `ApplyStyle` to every node kind for the parser (#150, ADR 0002 in `packages/parse`), so `(x)`, `(-3)`, `(sin x)²` and `(1, 2)` keep their brackets
+- **Affordances**:
+  - Every style now extends one `GroupedStyle`, so `grouped(node)` is a single generic builder and `toDebugString` groups any node in one place, before the per-kind printing. Compute needed no changes: it only reads `grouped` on sums, and still finds it there.
+  - Because grouping is style, `equals(grouped("x"), symbol("x"))` holds with no new code, and a grouped node is a new object, which is what the parser's source ranges need.
+  - This closes the gap the log noted three times ("Building the playground's structs showcase", "Square brackets and braces as grouping", "sin²x and sin x as styles").
+- **Friction**:
+  - Kinds with no style before (symbol, relation, system, set-builder, lambda, tuple) gained a `style` holding only `grouped`, and styles whose only field was required (`MatrixStyle.brackets`, `FiniteSetStyle.notation`, `IntervalStyle.openEnd`, `ApproximateStyle.notation`, `InverseTrigStyle.notation`) had that field made optional, so a node can be grouped without choosing it. `RationalStyle` became `GroupedStyle & (notation | no notation)`. Constants that aren't inverse trig now have a style too, so the printers check `"notation" in style` rather than `"style" in node`.
+  - A tuple's brackets moved into its grouping: `tuple(1, 2)` is now the bare list `1, 2`, and a point is `grouped(tuple(1, 2))`. `toDebugString` parenthesizes an ungrouped tuple inside a list or an operator so it stays readable. This is the one place where grouping changes what a node means to a reader (a point vs. a list), even though `equals` still ignores it.
+  - Grouping a node that already prints its own brackets (a set, an interval, a vector) doubles them: `({1, 2})`. That's faithful to what was written, but nothing stops a parser from grouping a set by mistake.
+- **Alternatives**: A wrapper `group` node was the other option. It would have made `(x)` a separate node without touching every style, but every reader (compute, `equals`, paths) would have had to look through it, which is what ADR 0002 rejects.
+
+### 2026-10-31 — A logarithm's base as its second argument
+
+- **Structs**: `Call` with `constants.log`
+- **Task**: representing `log₂ x`, listed under "Not yet representable" since the showcase
+- **Affordances**: No new kind or constant: `log₂ x` is `call(constants.log, "x", 2)`, and `call.bare(constants.log, "x", 2)` writes it without parentheses. Paths, traversal and equality needed nothing. Compute's evaluator only needed one case (`ln x / ln b`).
+- **Friction**:
+  - The meaning of a call's arguments now depends on the function: a second argument is a base only for `log`. Both printers (`toDebugString` and the playground's LaTeX) special-case `log` with two arguments to write the base as a subscript.
+  - `call.bare` took exactly one argument ("sin x, y isn't something people write"); it now takes an optional third, `base`, that only means something for `log`. Nothing stops `call.bare(constants.sin, "x", 2)`.
+- **Alternatives**: A `logBase` operator, or a base in `CallStyle`. An operator would split logs across `call` and `apply`; a style would put meaning in style.
+
+### 2026-10-31 — The operator registry holds only meaning
+
+- **Structs**: `OperatorDefinition`, `builtinOperators`, `toDebugString`
+- **Task**: removing `precedence`, `symbol` and `notation` from operator definitions, since binding power and spelling belong to each way of writing math (root ADR 0001)
+- **Affordances**: The built-ins keep their old values as `debugPrecedence`, `debugSymbol` and `debugNotation`, so compute's traces didn't change at all. An operator defined with none of them prints as `id(args)`, so a context can add an operator by meaning alone.
+- **Friction**:
+  - An operator with `debugNotation` but no `debugPrecedence` still has to print unambiguously. It parenthesizes every non-atomic argument and is parenthesized wherever it's an argument, which needed two defaults (atomic for its own arguments, loosest for itself).
+  - This confirms "A LaTeX printer for the playground": the registry's precedence was only ever for `toDebugString`, and the playground's LaTeX printer already kept its own table.
+
+### 2026-10-31 — Parsing beads into sums and products
+
+- **Structs**: `Apply` (`add`, `subtract`, `multiply`, `divide`), `ApplyStyle`, `Rational` with integer style, `SymbolNode`, `PathStep`
+- **Task**: the first beads → structs parselets and `parseStructs` (#153), including a source map keyed by structs path
+- **Affordances**:
+  - The builders made parselets one-liners: an infix parselet's build step is just `subtract`, `multiply.times`, `multiply.dot` or `divide.obelus`, so each spelling's style comes from the builder named after it.
+  - `visit` and `children` give every node its structs path for free, so the source map and "smallest node around a position" needed no per-kind code.
+  - Nodes are fresh objects that builders never copy (`apply` keeps its arguments' identity), so the core could record source ranges by identity.
+  - `operatorDefinition(id, context).associative` told the parselet when to flatten `a+b+c` into one sum of three terms, using the structs `Context` the parselets already get.
+- **Friction**:
+  - Flattening needed "written the same way" to be decided by comparing whole `ApplyStyle`s, so `2×3·4` stays nested while `2×3*4` is one product. A grouped sum won't flatten either, which is right, but only because `grouped` happens to live in the same style object.
+  - Recording ranges by identity means a parselet must never return a shared node object. `constants.pi` and friends are shared, so the constant parselets will have to build a fresh node each time.
+- **Alternatives**: Keeping every operation binary (`add(add(a, b), c)`) would mirror the source exactly and give `a+b` its own range, but compute and the builders treat sums and products as n-ary, so the parser follows them.
+
+### 2026-10-31 — The structs `Context` beside an input's config
+
+- **Structs**: `Context`
+- **Task**: parsing an input's contents on demand, at most once per contents, with a structs `Context` given beside the config (#154)
+- **Affordances**: `Context` is a plain object that nothing copies, so the input caches parse results by its identity, next to the root strand and the parselets list. The empty context `{}` is a fine default, since every field is optional.
+- **Friction**: An app that builds a fresh but equal `Context` for every render makes the input parse again. Nothing in structs says whether two contexts are the same, so identity is the only cheap key.
+- **Alternatives**: Comparing contexts structurally would avoid the reparse, but `functions` holds symbol nodes and `operators` a registry, so it would need a deep equality that structs doesn't offer yet.
+
+### 2026-10-31 — Issues and fragments when beads don't parse
+
+- **Structs**: `Node` (as fragments), `integer`, `add`, `subtract`, `multiply.times`
+- **Task**: issues, fragments and skip-and-continue (#155): `2+`, `×3`, unexpected beads and unsupported beads (`sum`, `integral`, `limit`, `piecewise`)
+- **Affordances**:
+  - Structs needed no change at all. Because issues live beside the result rather than inside it (parse ADR 0001), a struct never holds a broken node, and every fragment is an ordinary struct that `compute` or `toDebugString` could take as is.
+  - `sum`, `integral`, `limit` and `piecewise` beads have no struct kind yet, and that cost nothing: the parselet declines with `unsupported`, and nothing has to stand in for the bead.
+- **Friction**:
+  - A fragment is a struct with no surrounding: in `2+3@x−1` the fragments `2+3` and `x−1` are two unrelated roots, so a structs path only means something together with the fragment it's in. `rangeAt` and `nodeAround` cover the complete result only; finding a node in a fragment would need a fragment index beside the path.
+
+### 2026-10-31 — Parsing fractions, radicals, scripts and decimals
+
+- **Structs**: `Rational` with fraction and decimal style, `Apply` (`divide` with fraction style, `root`, `power`), `SymbolNode.subscript`, `children`
+- **Task**: the beads → structs parselets for fraction, radical and script beads and for decimals (#156), with source ranges into slots
+- **Affordances**:
+  - `decimal(digits)` keeps `.5`, `30.` and `0.50` exactly as typed, and `parseDecimal` already accepted a point before or after the digits, so the decimal parselet is just "collect digits and one point".
+  - `fraction(n, d)` keeps the unreduced parts, so `2/4` as a fraction bead stays `2/4`.
+  - A subscript is a node on `SymbolNode`, so `x_{n+1}` needed nothing new, and `children` reaches it, so it gets a source range like any other node.
+- **Friction**:
+  - `rationalFromBigInts` throws for a zero denominator, so a fraction bead of `1` over `0` can't be a rational. The parselet has to check for zero before calling `fraction` and builds a division instead. Parsing must never throw, so every builder that can throw is a trap for parselets.
+  - `sqrt(x)` is `root(x, 2)`, with a `2` nobody wrote. It has no beads, so `parseStructs` gives nodes like it the range of the node around them, and `nodeAround` never answers with one. A struct that holds written and implied parts alike makes the source map guess.
+  - `x₁²` is `power(symbol("x", 1), 2)`: the subscripted symbol is built inside the script parselet and never returned on its own, so it too only borrows the power's range.
+  - "Is this an integer?" means checking `kind`, `style.notation` and `style.grouped` together, since an integer and a fraction are the same kind and grouping is style.
+- **Alternatives**: A `sqrt` operator, or an optional index on `root`, would leave nothing implied. A struct-level "plain integer" check (`isInteger(node)`) would save every parselet that needs one from reading style.
+
+### 2026-11-01 — Implicit multiplication, unary minus and mixed numbers
+
+- **Structs**: `Apply` (`multiply.implicit`, `negate`), `Rational` with integer, decimal, fraction and mixed style, `mixed`
+- **Task**: the juxtaposition parselets for implicit products and mixed numbers, and the unary minus prefix parselet (#157): `2x`, `xy`, `-2x`, `-2²`, `3 − −2`, `3⅝`, `-3⅝`
+- **Affordances**:
+  - A negative number needs no new kind: `integer("-2")` and `decimal("-2.5")` keep the sign in the numerator and in `digits`, so "a minus directly on a number" is one rebuild of the same node with a `-` in front.
+  - `mixed(whole, n, d)` already took a negative whole part as negating the whole number, which is exactly what `-3⅝` means, so unary minus on a mixed number is `mixed("-3", "5", "8")` with no arithmetic.
+  - The fraction style keeps the numerator and denominator as written, so the mixed-number parselet checks "only digits, denominator not zero" on the strings it got from the fraction parselet, without seeing any beads.
+  - Implicit products flatten like the other associative operators (`2xy` is one product of three factors), with the same "same operator, same style, associative in the `Context`" rule, now shared by infix and juxtaposition parselets.
+- **Friction**:
+  - Whether a number was written with a sign isn't recorded apart from its value: `integer(-2)` from `-2` and a `-2` from anywhere else look the same, so unary minus has to look at the bead after the sign (a digit or a point) to tell `-2` from `--2`. A sign in the style, or a numeral node, would make "written as a negative number" visible in the struct.
+  - `-0` can't be a negative number: `integer("-0")` is plain `0`, so its sign is lost. Harmless for its value, but printing it back gives `0`.
+  - A minus on a fraction bead is `negate(½)`, not a rational with numerator `-1`, because `fraction("-1", "2")` would record the minus as written inside the bar. The struct can't say "minus written outside a fraction bar" any other way.
+- **Alternatives**: A `sign` field on `RationalStyle` (`"minus"`) would let `-½` be a negative rational that still prints with the minus outside the bar, and would let `-0` keep its sign.
+
+### 2026-11-01 — Parsing brackets, commas, relations, matrices and systems
+
+- **Structs**: `GroupedStyle`, `Tuple`, `Interval`, `FiniteSet`, `Relation`, `Matrix`, `System`
+- **Task**: the beads → structs parselets for brackets, comma lists, relation chains, matrix beads and system beads (#158)
+- **Affordances**:
+  - `grouped` on every kind made brackets one line: whatever is between them comes back with its brackets as style, and `grouped` returns a new object, so `x` and `(x)` get separate source ranges for free.
+  - A point being a grouped tuple meant `(1, 2)` needed no special case: the comma parselet builds a tuple and the brackets group it like anything else. Whether a comma extends a list is "is the left a tuple with no `grouped`?", so `(1, 2), 3` stays nested.
+  - `Relation` holding parallel `operators` and `operands` arrays made chains trivial: a relation after an ungrouped relation appends to both, including chains that change direction (`1 < x > 0`).
+  - An interval reuses the tuple's elements as `lower` and `upper`, so they keep their source ranges.
+- **Friction**:
+  - `grouped` can't nest. `((x))` and `{(1, 2)}` keep only the outer brackets, since `grouped` overwrites `style.grouped`, so a struct can't say what was typed and the inner range is unreachable from the result.
+  - `{x}` is ambiguous between curly grouping and a one-element set. The parselet makes it grouping (as #158 asks) and only a comma list in braces a set, so a singleton set can't be typed with braces.
+  - `{}` is `finiteSet()` with no style, while `FiniteSetStyle.notation` has a `"braces"` value that nothing builds. It's unclear whether `{}` should carry it.
+  - `matrix()` throws on rows of different lengths and `chain()` on a bad alternation. Parsing must never throw, so the matrix parselet checks the rows first and the relation parselet builds the `Relation` object by hand.
+  - `System` takes only relations, so a line such as `2` has no struct form at all; the parselet declines with a `notARelation` issue for the whole bead, since a decline can't point at just the slot.
+- **Alternatives**: A list of brackets in `GroupedStyle` (`grouped: ["round", "round"]`) would keep `((x))` as written. A singleton-set option on the bracket parselet would cover `{x}` for set questions.
+
+### 2026-11-01 — Parsing absolute value bars
+
+- **Structs**: `Apply` (`abs`), `GroupedStyle`
+- **Task**: the bar parselet for `|x|`, `|a|b|c|` and `||x|−|y||` (#159)
+- **Affordances**:
+  - `abs(x)` already existed as a unary operator, so the bar parselet is "parse what's between, then `abs` it", with nothing new in structs.
+  - An absolute value is an `Apply` like any other, so `|a|·b·|c|` flattens into one implicit product with the same rule as `2xy`, with no special case.
+- **Friction**:
+  - Nothing records that an absolute value was written with bars rather than as `abs(x)`. The beads only write it one way, so it doesn't matter yet, but a text format that accepts both can't keep the difference without a style field (like `division` for `÷` and fraction bars).
+
+### 2026-11-01 — Parsing letters, constants and functions
+
+- **Structs**: `SymbolNode`, `Constant`, `Call` (`CallStyle.parentheses`), `Apply` (`power` with `power: "onFunction"`), `Context.functions`
+- **Task**: the letter parselet: symbols, `π`/`e`/`i` and `∞`, function names with their scripts and arguments, and calls of symbols the context lists as functions (#160)
+- **Affordances**:
+  - `call.bare(fn, arg, base)` and `power.onFunction(call, exponent)` matched the parselet exactly: `sin²x` and `log₂ x` were each one line once the name, script and argument were read.
+  - Making a logarithm's base its second argument (#152) meant `log₂(8)` and `log(8, 2)` come out the same with no special case: a comma list in the parentheses becomes the arguments, and a subscript base is appended.
+  - `Context.functions` holding `SymbolNode`s let the parselet ask "is `f` a function here?" without anything else in the context, and a multi-letter name works the same way.
+  - `constant(name)` returns a fresh object each call, so each constant gets its own source range (the shared `constants.*` objects would have shared one).
+- **Friction**:
+  - `grouped` returns a copy, so a parselet that gets `(x)` back can't recover the `x` that has a source range. For `sin(x)` and `f(x)` the letter parselet reads the parentheses itself instead of asking the bracket parselet, so the argument keeps its range.
+  - The function inside a call (`constant("sin")`) has no range of its own: the name is read in the same parselet as the argument, and only parselet results get ranges. Nothing can point at just `sin` in `sin x`.
+  - `Context.functions` lists symbols, so matching a listed `f` against a parsed one means comparing names and subscripts by hand. A subscripted function (`f₁(x)`) isn't recognized, because the subscript is read after the letter.
+- **Alternatives**: A `range` the core records for any value a parselet names (not just its result) would give `sin` and a bare argument such as `2x` in `sin 2x` their own ranges.
+
+### 2026-11-01 — Parsing the example strands end to end
+
+- **Structs**: `Apply` (`plusMinus`, `factorial`, `divide` with fraction style, `root`), `Relation`, `System`, `SymbolNode` (subscripts), `Constant`
+- **Task**: the realistic strands in input's example fixtures (the quadratic formula, a system, nested scripts and radicals) as end-to-end `parseStructs` cases, and the `±` and `!` parselets they showed were missing (#161)
+- **Affordances**:
+  - `plusMinus(a, b)` and `factorial(a)` already existed with the shapes an infix and a postfix parselet return, so each parselet was one line on top of the shared operator helper.
+  - Writing the expected structs by hand was short: the quadratic formula is one nested expression of builders, and `multiply.implicit(integer(4), a, c)` matches how `4ac` reads.
+- **Friction**:
+  - `plusMinus` takes one or two arguments, so `±3` has a struct, but the parselets only read `±` between operands; a leading `±` (`x = ±3`) is `missingOperand`. Nothing in structs is in the way, only the choice of a prefix level.
+
+### 2026-11-01 — Source maps for fragments
+
+- **Structs**: `Node` (as fragments), `children`, `PathStep`
+- **Task**: giving the nodes inside fragments source ranges (`rangeAt(path, root)`, and `nodeAround` searching fragments when there's no complete result), from the review of #150. This settles the friction in "Issues and fragments when beads don't parse" above.
+- **Affordances**:
+  - A structs path is relative to whatever node it starts from, so the source map needed no new kind of path: a path inside a fragment is an ordinary path, paired with the fragment's root node. `children` walks a fragment exactly as it walks a complete result.
+- **Friction**:
+  - A path alone doesn't say which root it's in, so `rangeAt` takes the root beside the path and `nodeAround` answers with it. Nodes are compared by identity to find the root, which only works because each fragment is its own object.
+
+### 2026-11-01 — A helper for a logarithm's base
+
+- **Structs**: `Call` (a logarithm's base as its second argument), `logBase`
+- **Task**: removing the check "is this `log` called with a base?" that `toDebugString`, compute's `evaluate` and the playground's LaTeX printer each wrote out, from the review of #150
+- **Affordances**:
+  - Keeping the base as an ordinary argument meant the helper is one line, and nothing else about calls changed.
+- **Friction**:
+  - Because the base is positional, every consumer has to know that `log` with two arguments means "argument, then base", and three copies of that rule had appeared before anything named it. `logBase(call)` now names it; a `base` field on `Call` would make it impossible to miss, at the cost of a field only one function uses.
+
+### 2026-11-01 — Unary ±, finite sets in braces, and implicit products binding tighter
+
+- **Structs**: `Apply` (`plusMinus` with one argument, `multiply` with implicit style), `FiniteSet`, `GroupedStyle`
+- **Task**: the owner's follow-ups on #150: a prefix `±`, a removable finite-set parselet, and implicit products binding tighter than written ones (`6÷2x` is 6÷(2x))
+- **Affordances**:
+  - `plusMinus(a)` already took one argument, so the prefix `±` parselet is unary minus without the negative-number case. This settles the `±` friction in "Parsing absolute value bars" above.
+  - `{x}` as `finiteSet(x)` and as `grouped(x, "curly")` are both plain structs, so the choice between them is a choice of parselet, with nothing new in structs. This settles the `{x}` friction in the #158 entry above: with the finite-set parselet (the default), `{x}` is a one-element set; without it, braces are grouping.
+  - Implicit and written products are both `multiply`, told apart only by style, so moving implicit products to their own binding power changed no struct: `2×3x` is now `multiply.times(2, multiply.implicit(3, x))` instead of `multiply.implicit(multiply.times(2, 3), x)`, and flattening still joins only products written the same way.
+- **Friction**:
+  - Unary `±` and unary minus build different shapes for the same idea (`plusMinus(x)` against `negate(x)`), as the `±3` entry above already notes, and a `±` never becomes part of a number the way a minus does, so `±2` is an `Apply` while `-2` is a rational.
+  - A finite set of one tuple, `{(1, 2)}`, comes back as `finiteSet(grouped(tuple(…)))`, so the round grouping is the only thing telling it from `{1, 2}`; a set's elements and a tuple's elements can't both be written bare.

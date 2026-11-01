@@ -1,8 +1,13 @@
 import { z } from "zod";
-import { bead, defineBeadType } from "../bead-type.js";
-import { char } from "../bead-types.js";
-import { col, colArray, optional, row, rowArray, slot } from "../layout.js";
-import type { Bead } from "../strand.js";
+import {
+  defineBeadType,
+  col,
+  colArray,
+  optional,
+  row,
+  rowArray,
+  slot,
+} from "@math-libraries/beads";
 
 // Custom bead types for the playground and tests, mixed with the built-ins
 // the way an input author would. They are not a standard bead set.
@@ -49,7 +54,5 @@ export const customBeadTypes = [
   longDivision,
 ];
 
-/** One char bead for each character of the text. */
-export function chars(text: string): Bead[] {
-  return [...text].map((value) => bead(char, { value }));
-}
+// `chars` builds only beads, so it lives in the beads package's fixtures.
+export { chars } from "@math-libraries/beads/fixtures";

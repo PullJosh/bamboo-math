@@ -1,5 +1,12 @@
-import { bead } from "./bead-type.js";
-import { char, integral, limit, matrix, radical, sum } from "./bead-types.js";
+import {
+  bead,
+  char,
+  integral,
+  limit,
+  matrix,
+  radical,
+  sum,
+} from "@math-libraries/beads";
 import { defineShorthand, type Shorthand } from "./shorthand.js";
 import { structuresSection } from "./shortcuts.js";
 
