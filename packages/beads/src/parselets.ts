@@ -5,6 +5,7 @@ import {
   definePostfixParselet,
   definePrefixParselet,
   defineScope,
+  type InfixParselet,
   type Parselet,
   type Reader,
 } from "@math-libraries/parse";
@@ -481,7 +482,12 @@ function bareArgument(
       juxtaposed: true,
     });
     if (factor === undefined) break;
-    argument = joined(argument, factor, multiply.implicit, reader.context);
+    argument = joinOperation(
+      argument,
+      factor,
+      multiply.implicit,
+      reader.context,
+    );
   }
   return argument;
 }
@@ -692,14 +698,6 @@ export const leadingClosingBracketParselet: StructsParselet =
     },
   });
 
-// The characters each built-in infix operator is written with.
-const plusChars = ["+"];
-const plusMinusChars = ["±"];
-const minusChars = ["−", "-"];
-const timesChars = ["×", "*"];
-const dotChars = ["·", "⋅"];
-const obelusChars = ["÷"];
-const commaChars = [","];
 /** The relation each relation character is written for. */
 const relationOperators: Record<string, RelationOperator> = {
   "=": "eq",
@@ -709,29 +707,9 @@ const relationOperators: Record<string, RelationOperator> = {
   ">": "gt",
   "≥": "ge",
 };
-const relationChars = Object.keys(relationOperators);
 
-/**
- * An operator with nothing on its left, as in `×3`, is a `missingOperand`.
- * Minus isn't one of them: `-3` is a negative number. Right after an operand
- * an operator isn't missing anything on its left, so this declines there.
- */
-export const missingLeftOperandParselet: StructsParselet = defineLeafParselet({
-  parse(reader) {
-    if (reader.juxtaposed) return undefined;
-    const operator = isChar(
-      ...plusChars,
-      ...plusMinusChars,
-      ...timesChars,
-      ...dotChars,
-      ...obelusChars,
-      ...commaChars,
-      ...relationChars,
-    );
-    if (reader.consume(operator) === undefined) return undefined;
-    return reader.decline("missingOperand");
-  },
-});
+/** The characters `-` and `−`, which subtract or negate. */
+const minusChars = ["−", "-"];
 
 /**
  * `−` or `-` where an operand starts is unary minus, which takes scripts but
@@ -776,41 +754,74 @@ function negative(node: Node): Node | undefined {
   }
 }
 
-/**
- * An infix operator written as one of `chars`, building its result with
- * `build`, joined as `joined` says. With nothing on its right, as in `2+`,
- * it's a `missingOperand`.
- */
-function infixOperator(
-  chars: string[],
-  bindingPower: number,
-  build: (left: Node, right: Node) => Apply,
-): StructsParselet {
-  return defineInfixParselet({
-    bindingPower,
-    associativity: "left",
-    parse(reader, left) {
-      if (reader.consume(isChar(...chars)) === undefined) return undefined;
-      const right = reader.parseRight();
-      if (right === undefined) return reader.decline("missingOperand");
-      return joined(left, right, build, reader.context);
-    },
-  });
+/** An infix parselet made with `defineInfixOperatorParselet`. */
+export interface InfixOperatorParselet extends InfixParselet<
+  Bead,
+  Node,
+  Context
+> {
+  /** The characters the operator is written with. */
+  readonly chars: readonly string[];
+}
+
+export interface InfixOperatorOptions {
+  /** The characters the operator is written with, any one of them. */
+  chars: readonly string[];
+  /** How tightly it holds its operands: higher binds tighter. */
+  bindingPower: number;
+  /**
+   * Builds the result from the operands and the character the operator was
+   * written with, or returns nothing to decline.
+   */
+  build(left: Node, right: Node, written: string): Node | undefined;
 }
 
 /**
- * The operation `build` makes of `left` and `right`. An operation that's
- * associative (in the structs `Context`) takes more operands written the
- * same way: `1+2+3` is one sum of three terms.
+ * Makes an infix parselet for an operator written as one char bead, such as
+ * `+`, that groups to the left. An operation that's associative (in the
+ * structs `Context`) takes more operands written the same way, as
+ * `joinOperation` says: `1+2+3` is one sum of three terms. With nothing on
+ * its right, as in `2+`, it's a `missingOperand`.
  */
-function joined(
+export function defineInfixOperatorParselet(
+  options: InfixOperatorOptions,
+): InfixOperatorParselet {
+  const { chars, build } = options;
+  const parselet = defineInfixParselet<Bead, Node, Context>({
+    bindingPower: options.bindingPower,
+    associativity: "left",
+    parse(reader, left) {
+      const written = reader.consume(isChar(...chars));
+      if (written === undefined) return undefined;
+      const right = reader.parseRight();
+      if (right === undefined) return reader.decline("missingOperand");
+      return joinOperation(
+        left,
+        right,
+        (left, right) => build(left, right, charOf(written)!),
+        reader.context,
+      );
+    },
+  });
+  return { ...parselet, chars };
+}
+
+/**
+ * The operation `build` makes of `left` and `right`, or nothing if it makes
+ * none. If it's an operation that's associative (in the structs `Context`),
+ * with the same operator and style as `left`, `left` takes `right` as one
+ * more operand instead: `1+2+3` is one sum of three terms, and `2xy` one
+ * product of three factors.
+ */
+export function joinOperation(
   left: Node,
   right: Node,
-  build: (left: Node, right: Node) => Apply,
+  build: (left: Node, right: Node) => Node | undefined,
   context: Context,
-): Apply {
+): Node | undefined {
   const built = build(left, right);
   if (
+    built?.kind === "apply" &&
     left.kind === "apply" &&
     left.operator === built.operator &&
     sameStyle(left.style, built.style) &&
@@ -826,54 +837,51 @@ function sameStyle(a: ApplyStyle | undefined, b: ApplyStyle | undefined) {
 }
 
 /** `+` is addition. */
-export const plusParselet = infixOperator(plusChars, sumBindingPower, (a, b) =>
-  apply("add", [a, b]),
-);
+export const plusParselet = defineInfixOperatorParselet({
+  chars: ["+"],
+  bindingPower: sumBindingPower,
+  build: (left, right) => apply("add", [left, right]),
+});
 /** `±` is plus or minus, at the level of sums: `a±2b` is a ± 2b. */
-export const plusMinusParselet = infixOperator(
-  plusMinusChars,
-  sumBindingPower,
-  plusMinus,
-);
+export const plusMinusParselet = defineInfixOperatorParselet({
+  chars: ["±"],
+  bindingPower: sumBindingPower,
+  build: (left, right) => plusMinus(left, right),
+});
 /** `−` and `-` are subtraction. */
-export const minusParselet = infixOperator(
-  minusChars,
-  sumBindingPower,
-  subtract,
-);
+export const minusParselet = defineInfixOperatorParselet({
+  chars: minusChars,
+  bindingPower: sumBindingPower,
+  build: (left, right) => subtract(left, right),
+});
 /** `×` and `*` are multiplication with times style. */
-export const timesParselet = infixOperator(
-  timesChars,
-  productBindingPower,
-  multiply.times,
-);
+export const timesParselet = defineInfixOperatorParselet({
+  chars: ["×", "*"],
+  bindingPower: productBindingPower,
+  build: (left, right) => multiply.times(left, right),
+});
 /** `·` and `⋅` are multiplication with dot style. */
-export const dotParselet = infixOperator(
-  dotChars,
-  productBindingPower,
-  multiply.dot,
-);
+export const dotParselet = defineInfixOperatorParselet({
+  chars: ["·", "⋅"],
+  bindingPower: productBindingPower,
+  build: (left, right) => multiply.dot(left, right),
+});
 /** `÷` is division with obelus style. */
-export const obelusParselet = infixOperator(
-  obelusChars,
-  productBindingPower,
-  divide.obelus,
-);
+export const obelusParselet = defineInfixOperatorParselet({
+  chars: ["÷"],
+  bindingPower: productBindingPower,
+  build: (left, right) => divide.obelus(left, right),
+});
 
 /**
  * A comma list is a tuple with no brackets: `1, 2, 3` is one tuple of three
  * elements. With nothing after a comma, as in `1,`, it's a `missingOperand`.
  */
-export const commaParselet: StructsParselet = defineInfixParselet({
+export const commaParselet = defineInfixOperatorParselet({
+  chars: [","],
   bindingPower: commaBindingPower,
-  associativity: "left",
-  parse(reader, left) {
-    if (reader.consume(isChar(...commaChars)) === undefined) return undefined;
-    const right = reader.parseRight();
-    if (right === undefined) return reader.decline("missingOperand");
-    if (isBareTuple(left)) return tuple(...left.elements, right);
-    return tuple(left, right);
-  },
+  build: (left, right) =>
+    isBareTuple(left) ? tuple(...left.elements, right) : tuple(left, right),
 });
 
 /**
@@ -881,15 +889,11 @@ export const commaParselet: StructsParselet = defineInfixParselet({
  * that changes direction: `1 < x ≤ 3` and `1 < x > 0` are both one chain.
  * With nothing after a relation, as in `x =`, it's a `missingOperand`.
  */
-export const relationParselet: StructsParselet = defineInfixParselet({
+export const relationParselet = defineInfixOperatorParselet({
+  chars: Object.keys(relationOperators),
   bindingPower: relationBindingPower,
-  associativity: "left",
-  parse(reader, left) {
-    const written = reader.consume(isChar(...relationChars));
-    if (written === undefined) return undefined;
-    const operator = relationOperators[charOf(written)!]!;
-    const right = reader.parseRight();
-    if (right === undefined) return reader.decline("missingOperand");
+  build(left, right, written) {
+    const operator = relationOperators[written]!;
     const chained = left.kind === "relation" && left.style === undefined;
     const relation: Relation = {
       kind: "relation",
@@ -900,6 +904,42 @@ export const relationParselet: StructsParselet = defineInfixParselet({
   },
 });
 
+/**
+ * Makes a parselet for the `operators` written with nothing on their left,
+ * as in `×3`: a `missingOperand`. Right after an operand an operator isn't
+ * missing anything on its left, so it declines there. An operator that's
+ * also a prefix, as minus is, is missing nothing when its prefix parselet
+ * takes it: `-3` is a negative number.
+ */
+export function defineMissingLeftOperandParselet(
+  operators: readonly InfixOperatorParselet[],
+): StructsParselet {
+  const chars = operators.flatMap((operator) => operator.chars);
+  return defineLeafParselet({
+    parse(reader) {
+      if (reader.juxtaposed) return undefined;
+      if (reader.consume(isChar(...chars)) === undefined) return undefined;
+      return reader.decline("missingOperand");
+    },
+  });
+}
+
+/** The built-in infix operators, in the order they're tried. */
+const infixOperatorParselets = [
+  plusParselet,
+  minusParselet,
+  plusMinusParselet,
+  timesParselet,
+  dotParselet,
+  obelusParselet,
+  relationParselet,
+  commaParselet,
+];
+
+/** The built-in infix operators, written with nothing on their left. */
+export const missingLeftOperandParselet = defineMissingLeftOperandParselet(
+  infixOperatorParselets,
+);
 /** Whether a node is a comma list with no brackets. */
 function isBareTuple(node: Node): node is Node & { kind: "tuple" } {
   return node.kind === "tuple" && node.style?.grouped === undefined;
@@ -913,7 +953,7 @@ export const implicitProductParselet: StructsParselet =
   defineJuxtapositionParselet({
     bindingPower: productBindingPower,
     combine: (left, right, context) =>
-      joined(left, right, multiply.implicit, context),
+      joinOperation(left, right, multiply.implicit, context),
   });
 
 /**
@@ -958,14 +998,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   leadingClosingBracketParselet,
   missingLeftOperandParselet,
   unaryMinusParselet,
-  plusParselet,
-  minusParselet,
-  plusMinusParselet,
-  timesParselet,
-  dotParselet,
-  obelusParselet,
-  relationParselet,
-  commaParselet,
+  ...infixOperatorParselets,
   unmatchedClosingBracketParselet,
   scriptParselet,
   factorialParselet,

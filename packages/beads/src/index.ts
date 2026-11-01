@@ -52,6 +52,9 @@ export {
   leadingClosingBracketParselet,
   defaultLetterParselet,
   defineLetterParselet,
+  defineInfixOperatorParselet,
+  defineMissingLeftOperandParselet,
+  joinOperation,
   infinityParselet,
   matrixParselet,
   minusParselet,
@@ -76,6 +79,8 @@ export {
   unsupportedBeadParselet,
   type BracketParseletOptions,
   type ConsumedBead,
+  type InfixOperatorOptions,
+  type InfixOperatorParselet,
   type LetterParseletOptions,
   type StructsParselet,
 } from "./parselets.js";

@@ -18,6 +18,8 @@ import { defineInfixParselet } from "@math-libraries/parse";
 import {
   bead,
   defaultParselets,
+  defineInfixOperatorParselet,
+  defineMissingLeftOperandParselet,
   integral,
   isChar,
   limit,
@@ -136,6 +138,38 @@ describe("parselets of your own", () => {
         apply("mod", [multiply.times(integer(2), integer(3)), integer(4)]),
       ),
     );
+  });
+
+  test("made with defineInfixOperatorParselet, flatten as the built-ins do", () => {
+    // `&` as another way to write addition, which is associative.
+    const and = defineInfixOperatorParselet({
+      chars: ["&"],
+      bindingPower: sumBindingPower,
+      build: (left, right) => apply("add", [left, right]),
+    });
+    const parselets = [...defaultParselets, and];
+    expect(parseStructs(chars("1&2&3"), parselets, {}).result).toEqual(
+      add(integer(1), integer(2), integer(3)),
+    );
+    expect(parseStructs(chars("1&"), parselets, {}).issues).toEqual([
+      { kind: "missingOperand", range: range(1, 2) },
+    ]);
+  });
+
+  test("are missing a left operand as the built-ins are", () => {
+    const and = defineInfixOperatorParselet({
+      chars: ["&"],
+      bindingPower: sumBindingPower,
+      build: (left, right) => apply("add", [left, right]),
+    });
+    const parselets = [
+      defineMissingLeftOperandParselet([and]),
+      ...defaultParselets,
+      and,
+    ];
+    expect(parseStructs(chars("&3"), parselets, {}).issues).toEqual([
+      { kind: "missingOperand", range: range(0, 1) },
+    ]);
   });
 
   test("replace a built-in by leaving it out", () => {
