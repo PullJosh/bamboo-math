@@ -170,10 +170,11 @@ describe("the smallest node around a position", () => {
     expect(found?.node).toBe(nodeAt(result!, ["args", 1, "args", 1]));
   });
 
-  test("nothing is around a position in another strand", () => {
-    expect(
-      parsed("2+3").nodeAround({ path: [{ bead: 0, slot: "sup" }], gap: 0 }),
-    ).toBeUndefined();
+  test.each([
+    { path: [{ bead: 0, slot: "sup" }], gap: 0 },
+    { path: [], gap: 4 },
+  ])("nothing is around %j, which isn't in the contents", (position) => {
+    expect(parsed("2+3").nodeAround(position)).toBeUndefined();
   });
 
   test("nothing is around a position when nothing parsed", () => {

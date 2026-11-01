@@ -216,3 +216,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Flattening needed "written the same way" to be decided by comparing whole `ApplyStyle`s, so `2×3·4` stays nested while `2×3*4` is one product. A grouped sum won't flatten either, which is right, but only because `grouped` happens to live in the same style object.
   - Recording ranges by identity means a parselet must never return a shared node object. `constants.pi` and friends are shared, so the constant parselets will have to build a fresh node each time.
 - **Alternatives**: Keeping every operation binary (`add(add(a, b), c)`) would mirror the source exactly and give `a+b` its own range, but compute and the builders treat sums and products as n-ary, so the parser follows them.
+
+### 2026-10-31 — Parsing fractions, radicals, scripts and decimals
+
+- **Structs**: `Rational` with fraction and decimal style, `Apply` (`divide` with fraction style, `root`, `power`), `SymbolNode.subscript`, `children`
+- **Task**: the beads → structs parselets for fraction, radical and script beads and for decimals (#156), with source ranges into slots
+- **Affordances**:
+  - `decimal(digits)` keeps `.5`, `30.` and `0.50` exactly as typed, and `parseDecimal` already accepted a point before or after the digits, so the decimal parselet is just "collect digits and one point".
+  - `fraction(n, d)` keeps the unreduced parts, so `2/4` as a fraction bead stays `2/4`.
+  - A subscript is a node on `SymbolNode`, so `x_{n+1}` needed nothing new, and `children` reaches it, so it gets a source range like any other node.
+- **Friction**:
+  - `rationalFromBigInts` throws for a zero denominator, so a fraction bead of `1` over `0` can't be a rational. The parselet has to check for zero before calling `fraction` and builds a division instead. Parsing must never throw, so every builder that can throw is a trap for parselets.
+  - `sqrt(x)` is `root(x, 2)`, with a `2` nobody wrote. It has no beads, so `parseStructs` gives nodes like it the range of the node around them, and `nodeAround` never answers with one. A struct that holds written and implied parts alike makes the source map guess.
+  - `x₁²` is `power(symbol("x", 1), 2)`: the subscripted symbol is built inside the script parselet and never returned on its own, so it too only borrows the power's range.
+  - "Is this an integer?" means checking `kind`, `style.notation` and `style.grouped` together, since an integer and a fraction are the same kind and grouping is style.
+- **Alternatives**: A `sqrt` operator, or an optional index on `root`, would leave nothing implied. A struct-level "plain integer" check (`isInteger(node)`) would save every parselet that needs one from reading style.

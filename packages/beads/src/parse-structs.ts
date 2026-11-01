@@ -1,13 +1,18 @@
 import { parse, type SourceRange } from "@math-libraries/parse";
 import {
   children,
-  visit,
   type Context,
   type Node,
   type PathStep as StructsPathStep,
 } from "@math-libraries/structs";
 import type { StructsParselet } from "./parselets.js";
-import { samePath, type PathStep, type Position } from "./position.js";
+import {
+  checkPosition,
+  samePath,
+  sharedDepth,
+  type PathStep,
+  type Position,
+} from "./position.js";
 import type { Strand } from "./strand.js";
 
 /**
@@ -49,13 +54,16 @@ export interface StructsParseResult {
   readonly fragments: readonly StructsFragment[];
   /**
    * The beads the node at a structs path in the result was parsed from, or
-   * nothing if there's no node there.
+   * nothing if there's no node there. A node built without beads of its own,
+   * such as a square root's 2, is from the beads of the node around it.
    */
   rangeAt(path: readonly StructsPathStep[]): PositionRange | undefined;
   /**
    * The smallest node in the result whose beads are around a position: the
-   * position is inside the node's range or at either end of it. Where two
-   * nodes side by side both touch the position, the one before it wins.
+   * position is inside the node's range or at either end of it, or in a slot
+   * of one of its beads. Where two nodes side by side both touch the
+   * position, the one before it wins. A node with no beads of its own is
+   * never the answer, and nothing is around a position not in the contents.
    */
   nodeAround(position: Position): LocatedNode | undefined;
 }
@@ -73,14 +81,23 @@ export function parseStructs(
   const parsed = parse(strand, parselets, context);
   const { result } = parsed;
 
-  // The source map: every node's range, keyed by its structs path.
+  // The source map: every node's range, keyed by its structs path. A node a
+  // parselet built inside its result without returning it, such as a square
+  // root's 2, has no range of its own and gets the range around it.
   const ranges = new Map<string, PositionRange>();
-  if (result !== undefined) {
-    visit(result, (node, path) => {
-      const range = parsed.rangeOf(node);
-      if (range) ranges.set(pathKey(path), toPositionRange(range));
-    });
-  }
+  /** The paths of the nodes with ranges of their own. */
+  const ownRanges = new Set<string>();
+  const map = (node: Node, path: StructsPathStep[], outer?: PositionRange) => {
+    const own = parsed.rangeOf(node);
+    const range = own ? toPositionRange(own) : outer;
+    if (range === undefined) return;
+    ranges.set(pathKey(path), range);
+    if (own) ownRanges.add(pathKey(path));
+    for (const [child, steps] of children(node)) {
+      map(child, [...path, ...steps], range);
+    }
+  };
+  if (result !== undefined) map(result, []);
 
   return {
     result,
@@ -94,23 +111,25 @@ export function parseStructs(
     })),
     rangeAt: (path) => ranges.get(pathKey(path)),
     nodeAround(position) {
-      if (result === undefined) return undefined;
-      const around = (path: StructsPathStep[]) => {
-        const range = ranges.get(pathKey(path));
-        return range !== undefined && isAround(range, position);
-      };
-      if (!around([])) return undefined;
-      let found: LocatedNode = { node: result, path: [] };
-      descend: for (;;) {
-        for (const [child, steps] of children(found.node)) {
-          const path = [...found.path, ...steps];
-          if (around(path)) {
-            found = { node: child, path };
-            continue descend;
-          }
+      if (result === undefined || !isIn(strand, position)) return undefined;
+      // Only nodes with ranges of their own count. A node without one only
+      // borrows the range around it, so the nodes inside it are searched
+      // whatever that range is.
+      const find = (
+        node: Node,
+        path: StructsPathStep[],
+      ): LocatedNode | undefined => {
+        const own = ownRanges.has(pathKey(path));
+        if (own && !isAround(ranges.get(pathKey(path))!, position)) {
+          return undefined;
         }
-        return found;
-      }
+        for (const [child, steps] of children(node)) {
+          const found = find(child, [...path, ...steps]);
+          if (found) return found;
+        }
+        return own ? { node, path } : undefined;
+      };
+      return find(result, []);
     },
   };
 }
@@ -129,12 +148,31 @@ function toPositionRange(range: SourceRange): PositionRange {
   };
 }
 
-/** Whether a position is inside a range or at either end of it. */
+/** Whether a position points into the contents. */
+function isIn(strand: Strand, position: Position): boolean {
+  try {
+    checkPosition(strand, position);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a position is inside a range or at either end of it, or anywhere in
+ * a slot of one of the range's beads.
+ */
 function isAround(range: PositionRange, position: Position): boolean {
-  // TODO(#156): a position in a slot of one of the range's beads.
+  const { path, gap: start } = range.start;
+  const end = range.end.gap;
+  if (samePath(path, position.path)) {
+    return start <= position.gap && position.gap <= end;
+  }
+  const step = position.path[path.length];
   return (
-    samePath(range.start.path, position.path) &&
-    range.start.gap <= position.gap &&
-    position.gap <= range.end.gap
+    step !== undefined &&
+    sharedDepth(path, position.path) === path.length &&
+    start <= step.bead &&
+    step.bead < end
   );
 }
