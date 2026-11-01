@@ -528,6 +528,19 @@ export const sections: Section[] = [
       },
       {
         kind: "node",
+        title: "Parentheses around a symbol",
+        latex: "(x)",
+        code: `grouped("x")`,
+        note: "Any kind of node can be grouped, not only operator applications.",
+      },
+      {
+        kind: "node",
+        title: "Parentheses around a negative number",
+        latex: "2(-3)",
+        code: `multiply.implicit(2, grouped(integer(-3)))`,
+      },
+      {
+        kind: "node",
         title: "Quadratic formula",
         latex: String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
         code: `divide.fraction(
@@ -544,7 +557,7 @@ export const sections: Section[] = [
     id: "operators",
     title: "Operator registry",
     intro:
-      "Apply nodes refer to operators by id. The definitions (arity, commutativity, notation, precedence) live in a registry, not in the tree.",
+      "Apply nodes refer to operators by id. The definitions live in a registry, not in the tree, and say only what an operator means (arity, commutativity, associativity). How it's written belongs to each way of writing math; the optional debug fields are only for toDebugString.",
     examples: [
       {
         kind: "registry",
@@ -781,7 +794,7 @@ export const sections: Section[] = [
         title: "Set-builder over points",
         latex: String.raw`\{\, (x, y) \mid x^2 + y^2 = 1 \,\}`,
         code: `setBuilder(
-  tuple("x", "y"),
+  grouped(tuple("x", "y")),
   ["x", "y"],
   [eq(add(power("x", 2), power("y", 2)), 1)],
 )`,
@@ -839,9 +852,9 @@ export const sections: Section[] = [
         },
         b: {
           latex: String.raw`(\sin x)^2`,
-          code: `power(call.bare(constants.sin, "x"), 2)`,
+          code: `power(grouped(call.bare(constants.sin, "x")), 2)`,
         },
-        note: "The same tree; only where the exponent was written differs. The parentheses in (sin x)² aren't recorded: grouped() only accepts apply nodes, not calls.",
+        note: "The same tree; only how it was written differs: where the exponent goes, and the parentheses around sin x.",
       },
       {
         kind: "node",
@@ -890,7 +903,14 @@ export const sections: Section[] = [
         title: "Logarithm",
         latex: String.raw`\log(100)`,
         code: `call(constants.log, 100)`,
-        note: "There's no way to give log a base. See Not yet representable.",
+        note: "With no base, log is base 10.",
+      },
+      {
+        kind: "node",
+        title: "Logarithm with a base",
+        latex: String.raw`\log_2 8`,
+        code: `call.bare(constants.log, 8, 2)`,
+        note: "The base is the call's optional second argument.",
       },
       {
         kind: "node",
@@ -990,13 +1010,21 @@ export const sections: Section[] = [
         kind: "node",
         title: "Point",
         latex: "(1, 2)",
-        code: `tuple(1, 2)`,
+        code: `grouped(tuple(1, 2))`,
+        note: "A tuple's brackets are its grouping.",
       },
       {
         kind: "node",
         title: "Point in three dimensions",
         latex: "(x, y, z)",
-        code: `tuple("x", "y", "z")`,
+        code: `grouped(tuple("x", "y", "z"))`,
+      },
+      {
+        kind: "node",
+        title: "A list with no brackets",
+        latex: "1, 2",
+        code: `tuple(1, 2)`,
+        note: "An answer such as “list the solutions”: a tuple that isn't grouped.",
       },
     ],
   },
@@ -1057,9 +1085,9 @@ export const sections: Section[] = [
   operators: {
     mod: {
       id: "mod",
-      symbol: "mod",
-      notation: "infix",
-      precedence: 60,
+      debugSymbol: "mod",
+      debugNotation: "infix",
+      debugPrecedence: 60,
       arity: { min: 2, max: 2 },
       commutative: false,
       associative: false,
@@ -1068,7 +1096,7 @@ export const sections: Section[] = [
 }`,
           },
         ],
-        note: "The tree is the same; the debug string follows the operator definition the context supplies.",
+        note: "The tree is the same; the debug string follows the operator definition the context supplies. Without debug fields, an operator prints as id(args).",
       },
       {
         kind: "node",
@@ -1082,9 +1110,9 @@ export const sections: Section[] = [
         kind: "node",
         title: "f as a variable",
         latex: "f(x)",
-        code: `multiply.implicit("f", "x")`,
+        code: `multiply.implicit("f", grouped("x"))`,
         context: `{ variables: [{ symbol: symbol("f") }, { symbol: symbol("x") }] }`,
-        note: "…or, when f is a variable, a product. The parentheses around x are lost: grouped() only works on apply nodes.",
+        note: "…or, when f is a variable, a product, with the parentheses around x kept as grouping.",
       },
       {
         kind: "node",
@@ -1095,9 +1123,6 @@ export const sections: Section[] = [
   operators: {
     choose: {
       id: "choose",
-      symbol: "C",
-      notation: "function",
-      precedence: 100,
       arity: { min: 2, max: 2 },
       commutative: false,
       associative: false,
@@ -1233,7 +1258,7 @@ return {
       {
         kind: "compare",
         title: "Point vs. open interval",
-        a: { latex: "(1, 2)", code: `tuple(1, 2)` },
+        a: { latex: "(1, 2)", code: `grouped(tuple(1, 2))` },
         b: { latex: "(1, 2)", code: `interval("(", 1, 2, ")")` },
       },
     ],
@@ -1465,12 +1490,6 @@ return {
         kind: "missing",
         title: "Piecewise functions",
         latex: String.raw`f(x) = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases}`,
-      },
-      {
-        kind: "missing",
-        title: "Logarithm with a base",
-        latex: String.raw`\log_2 8`,
-        note: "log is a constant with no base. A context operator could stand in.",
       },
       {
         kind: "missing",

@@ -22,6 +22,7 @@ import {
   subtract,
   symbol,
   root,
+  tuple,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
@@ -78,6 +79,21 @@ describe("follows style", () => {
       ],
       [grouped(add("x", 1), "square"), String.raw`\left[x + 1\right]`],
       [grouped(add("x", 1), "curly"), String.raw`\left\{x + 1\right\}`],
+      [grouped("x"), String.raw`\left(x\right)`],
+      [power(grouped(integer(-3)), 2), String.raw`\left(-3\right)^{2}`],
+      [
+        power(grouped(call.bare(constants.sin, "x")), 2),
+        String.raw`\left(\sin x\right)^{2}`,
+      ],
+      [grouped(tuple(1, 2)), String.raw`\left(1, 2\right)`],
+      [tuple(1, 2), "1, 2"],
+    ]));
+
+  describe("logarithm bases", () =>
+    cases([
+      [call(constants.log, "x"), String.raw`\log\left(x\right)`],
+      [call(constants.log, "x", 2), String.raw`\log_{2}\left(x\right)`],
+      [call.bare(constants.log, "x", 10), String.raw`\log_{10} x`],
     ]));
 
   describe("numbers", () =>

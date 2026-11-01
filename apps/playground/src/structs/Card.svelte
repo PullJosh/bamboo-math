@@ -174,25 +174,25 @@
       <table class="registry">
         <thead>
           <tr>
-            <th>id</th><th>symbol</th><th>notation</th><th>arity</th><th
-              >precedence</th
-            ><th>commutative</th><th>associative</th>
+            <th>id</th><th>arity</th><th>commutative</th><th>associative</th><th
+              >debugSymbol</th
+            ><th>debugNotation</th><th>debugPrecedence</th>
           </tr>
         </thead>
         <tbody>
           {#each Object.values(registry) as op (op.id)}
             <tr>
               <td><code>{op.id}</code></td>
-              <td><code>{op.symbol}</code></td>
-              <td>{op.notation}</td>
               <td
                 >{op.arity.min}{op.arity.max === op.arity.min
                   ? ""
                   : `–${op.arity.max ?? "∞"}`}</td
               >
-              <td>{op.precedence}</td>
               <td>{op.commutative ? "✓" : ""}</td>
               <td>{op.associative ? "✓" : ""}</td>
+              <td><code>{op.debugSymbol ?? ""}</code></td>
+              <td>{op.debugNotation ?? ""}</td>
+              <td>{op.debugPrecedence ?? ""}</td>
             </tr>
           {/each}
         </tbody>

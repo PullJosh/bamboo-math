@@ -1,16 +1,28 @@
-/** The definition of an operator that `Apply` nodes refer to by id. */
+/**
+ * The definition of an operator that `Apply` nodes refer to by id. It says
+ * what the operator means. How it's written (binding power and spelling)
+ * belongs to each way of writing math, so the only spelling here is optional,
+ * for `toDebugString`.
+ */
 export interface OperatorDefinition {
   readonly id: string;
   /** How many arguments it takes. `max` is omitted for any number. */
   readonly arity: { readonly min: number; readonly max?: number };
   readonly commutative: boolean;
   readonly associative: boolean;
-  /** How it is written: between, before, or after its arguments, or as `name(…)`. */
-  readonly notation: "infix" | "prefix" | "postfix" | "function";
-  /** The symbol used when printing. */
-  readonly symbol: string;
-  /** Higher binds tighter. Used only for printing. */
-  readonly precedence: number;
+  /**
+   * For `toDebugString` only: written between, before, or after its
+   * arguments, or as `name(…)`. Without it, the operator prints as `id(args)`.
+   */
+  readonly debugNotation?: "infix" | "prefix" | "postfix" | "function";
+  /** For `toDebugString` only: the symbol it prints with, instead of its id. */
+  readonly debugSymbol?: string;
+  /**
+   * For `toDebugString` only: higher binds tighter. Without it, an infix,
+   * prefix, or postfix operator parenthesizes its arguments and is
+   * parenthesized wherever it's an argument.
+   */
+  readonly debugPrecedence?: number;
 }
 
 /** Operator definitions by id. */
@@ -18,20 +30,20 @@ export type OperatorRegistry = Readonly<Record<string, OperatorDefinition>>;
 
 function op(
   id: string,
-  symbol: string,
-  notation: OperatorDefinition["notation"],
-  precedence: number,
+  debugSymbol: string,
+  debugNotation: NonNullable<OperatorDefinition["debugNotation"]>,
+  debugPrecedence: number,
   arity: OperatorDefinition["arity"],
   properties: { commutative?: boolean; associative?: boolean } = {},
 ): OperatorDefinition {
   return {
     id,
-    symbol,
-    notation,
-    precedence,
     arity,
     commutative: properties.commutative ?? false,
     associative: properties.associative ?? false,
+    debugSymbol,
+    debugNotation,
+    debugPrecedence,
   };
 }
 

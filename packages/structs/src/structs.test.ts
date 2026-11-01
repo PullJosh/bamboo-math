@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   add,
+  apply,
   approximate,
+  builtinOperators,
   call,
   chain,
   constant,
@@ -32,6 +34,7 @@ import {
   scientific,
   setBuilder,
   sqrt,
+  tuple,
   subtract,
   symbol,
   toDebugString,
@@ -39,6 +42,7 @@ import {
   vector,
   visit,
   withStyle,
+  type Context,
   type Node,
   type PathStep,
 } from "./index.js";
@@ -215,6 +219,15 @@ describe("toDebugString", () => {
     [call(constants.sin, multiply(2, constants.pi)), "sin(2 * π)"],
     [call(constants.arcsin, "x"), "arcsin(x)"],
     [call.bare(constants.sin, "x"), "sin x"],
+    [call(constants.log, 100), "log(100)"],
+    [call(constants.log, "x", 2), "log_2(x)"],
+    [call.bare(constants.log, "x", 2), "log_2 x"],
+    [
+      call.bare(constants.log, multiply.implicit(2, "x"), add("b", 1)),
+      "log_{b + 1} (2x)",
+    ],
+    [call(constants.log, "x", 10), "log_{10}(x)"],
+    [power.onFunction(call.bare(constants.log, "x", 2), 2), "log_2^2 x"],
     [call.bare(constants.sin, multiply.implicit(2, "x")), "sin (2x)"],
     [power(call(constants.sin, "x"), 2), "sin(x)^2"],
     [power.onFunction(call(constants.sin, "x"), 2), "sin^2(x)"],
@@ -256,5 +269,124 @@ describe("toDebugString", () => {
 
   test.each(cases)("%#: %s", (node, expected) => {
     expect(toDebugString(node)).toBe(expected);
+  });
+});
+
+describe("operators", () => {
+  test("hold what an operator means, with spelling only for debugging", () => {
+    expect(builtinOperators.subtract).toEqual({
+      id: "subtract",
+      arity: { min: 2, max: 2 },
+      commutative: false,
+      associative: false,
+      debugSymbol: "-",
+      debugNotation: "infix",
+      debugPrecedence: 50,
+    });
+    for (const definition of Object.values(builtinOperators)) {
+      expect(definition).not.toHaveProperty("precedence");
+      expect(definition).not.toHaveProperty("symbol");
+      expect(definition).not.toHaveProperty("notation");
+    }
+  });
+
+  test("keep their old spellings for debugging", () => {
+    const spellings = Object.fromEntries(
+      Object.values(builtinOperators).map((d) => [
+        d.id,
+        [d.debugSymbol, d.debugNotation, d.debugPrecedence],
+      ]),
+    );
+    expect(spellings).toEqual({
+      or: ["or", "infix", 10],
+      and: ["and", "infix", 20],
+      not: ["not ", "prefix", 30],
+      union: ["∪", "infix", 40],
+      intersection: ["∩", "infix", 45],
+      setDifference: ["∖", "infix", 40],
+      add: ["+", "infix", 50],
+      subtract: ["-", "infix", 50],
+      plusMinus: ["±", "infix", 50],
+      multiply: ["*", "infix", 60],
+      divide: ["/", "infix", 60],
+      negate: ["-", "prefix", 70],
+      power: ["^", "infix", 80],
+      factorial: ["!", "postfix", 90],
+      root: ["root", "function", 100],
+      abs: ["abs", "function", 100],
+    });
+  });
+
+  const meaningOnly: Context = {
+    operators: {
+      mod: {
+        id: "mod",
+        arity: { min: 2, max: 2 },
+        commutative: false,
+        associative: false,
+      },
+      compose: {
+        id: "compose",
+        arity: { min: 2 },
+        commutative: false,
+        associative: true,
+        debugSymbol: "∘",
+        debugNotation: "infix",
+      },
+    },
+  };
+
+  test.each<[Node, string]>([
+    [apply("mod", [7, 3]), "mod(7, 3)"],
+    [add(apply("mod", ["a", 3]), 1), "mod(a, 3) + 1"],
+    [apply("unknown", ["x"]), "unknown(x)"],
+    [apply("compose", [add("f", "g"), "h"]), "(f + g) ∘ h"],
+    [add(apply("compose", ["f", "g"]), 1), "(f ∘ g) + 1"],
+  ])("without debug fields print as id(args): %#", (node, expected) => {
+    expect(toDebugString(node, meaningOnly)).toBe(expected);
+  });
+});
+
+describe("grouped", () => {
+  const cases: [Node, string][] = [
+    [grouped(symbol("x")), "(x)"],
+    [grouped("x", "square"), "[x]"],
+    [grouped(integer(-3)), "(-3)"],
+    [multiply.implicit(2, grouped(integer(-3))), "2(-3)"],
+    [grouped(fraction(1, 2), "curly"), "{1/2}"],
+    [grouped(constants.pi), "(π)"],
+    [grouped(constant("arcsin", { notation: "inverse" })), "(sin^-1)"],
+    [power(grouped(call.bare(constants.sin, "x")), 2), "(sin x)^2"],
+    [grouped(power.onFunction(call.bare(constants.sin, "x"), 2)), "(sin^2 x)"],
+    [grouped(tuple(1, 2)), "(1, 2)"],
+    [tuple(1, 2), "1, 2"],
+    [tuple(grouped(tuple(1, 2)), 3), "(1, 2), 3"],
+    [tuple(tuple(1, 2), 3), "(1, 2), 3"],
+    [call("f", tuple(1, 2)), "f((1, 2))"],
+    [grouped(finiteSet(1, 2)), "({1, 2})"],
+    [grouped(interval("(", 0, 1, "]"), "square"), "[(0, 1]]"],
+    [grouped(eq("x", 1)), "(x = 1)"],
+    [grouped(vector([1, 2])), "([1, 2])"],
+    [grouped(lambda(["x"], "x")), "(x ↦ x)"],
+  ];
+
+  test.each(cases)("%#: %s", (node, expected) => {
+    expect(toDebugString(node)).toBe(expected);
+  });
+
+  test("keeps the value, so it differs only in style", () => {
+    expect(equals(grouped("x"), symbol("x"))).toBe(true);
+    expect(identical(grouped("x"), symbol("x"))).toBe(false);
+    expect(grouped(symbol("x"))).toEqual(
+      withStyle(symbol("x"), { grouped: "round" }),
+    );
+  });
+
+  test("keeps a node's other style", () => {
+    expect(grouped(decimal("0.5")).style).toEqual({
+      notation: "decimal",
+      digits: "0.5",
+      grouped: "round",
+    });
   });
 });
