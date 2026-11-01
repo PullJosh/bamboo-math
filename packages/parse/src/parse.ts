@@ -244,6 +244,7 @@ export function parse<Item, Result, Context>(
       },
       parseRight(options = {}) {
         const limit = options.bindingPower ?? own;
+        startsJuxtaposed = options.juxtaposed ?? false;
         return parseExpression(limit, rightAssociative && limit === own);
       },
       decline(kind) {

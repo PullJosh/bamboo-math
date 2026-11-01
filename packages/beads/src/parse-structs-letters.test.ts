@@ -1,0 +1,244 @@
+import { describe, expect, test } from "vitest";
+import {
+  abs,
+  add,
+  call,
+  constant,
+  integer,
+  eq,
+  grouped,
+  multiply,
+  negate,
+  power,
+  subtract,
+  tuple,
+  symbol,
+  type Context,
+  type Node,
+} from "@math-libraries/structs";
+import {
+  bead,
+  defaultLetterParselet,
+  defaultParselets,
+  defineLetterParselet,
+  parseStructs,
+  subsup,
+  type Strand,
+  type StructsParselet,
+} from "./index.js";
+import { chars } from "./fixtures/index.js";
+
+// Letters, constants and functions (#160), through `parseStructs`. Expected
+// structs are written by hand from #150's defaults. Beads hold no spaces, so
+// `sin x` is typed as `sinx`.
+
+/**
+ * The beads written by `text`, where `²` is a script bead with superscript 2
+ * and `₂` one with subscript 2.
+ */
+function beads(text: string): Strand {
+  return text.split(/(²|₂)/).flatMap((part) => {
+    if (part === "²") return [bead(subsup, {}, { sup: chars("2") })];
+    if (part === "₂") return [bead(subsup, {}, { sub: chars("2") })];
+    return chars(part);
+  });
+}
+
+const parsed = (text: string, context: Context = {}) =>
+  parseStructs(beads(text), defaultParselets, context);
+
+/** The default parselets, with `letters` in place of the default letters. */
+const withLetters = (letters: StructsParselet) =>
+  defaultParselets.map((parselet) =>
+    parselet === defaultLetterParselet ? letters : parselet,
+  );
+
+/** The range from gap `start` to gap `end` of the root strand. */
+const range = (start: number, end: number) => ({
+  start: { path: [], gap: start },
+  end: { path: [], gap: end },
+});
+
+const x = symbol("x");
+const y = symbol("y");
+const sin = constant("sin");
+const cos = constant("cos");
+
+describe("function names", () => {
+  test.each<[string, Node]>([
+    ["sinx", call.bare(sin, x)],
+    ["sin(x)", call(sin, x)],
+    [
+      "sin2x+1",
+      add(call.bare(sin, multiply.implicit(integer(2), x)), integer(1)),
+    ],
+    ["sin(x)y", multiply.implicit(call(sin, x), y)],
+    ["sinxcosx", multiply.implicit(call.bare(sin, x), call.bare(cos, x))],
+    ["sinxy", call.bare(sin, multiply.implicit(x, y))],
+    ["sinx-1", subtract(call.bare(sin, x), integer(1))],
+    ["sin-x", call.bare(sin, negate(x))],
+    ["sinx=1", eq(call.bare(sin, x), integer(1))],
+    ["sinx,y", tuple(call.bare(sin, x), y)],
+    ["sinx×2", multiply.times(call.bare(sin, x), integer(2))],
+    ["sinx²", call.bare(sin, power(x, integer(2)))],
+    ["sin(x)²", power(call(sin, x), integer(2))],
+    ["xsinx", multiply.implicit(x, call.bare(sin, x))],
+    ["2sinx", multiply.implicit(integer(2), call.bare(sin, x))],
+    ["sincosx", call.bare(sin, call.bare(cos, x))],
+    ["sin(x+1)", call(sin, add(x, integer(1)))],
+    ["sin(x)+1", add(call(sin, x), integer(1))],
+    ["sinθ", call.bare(sin, symbol("θ"))],
+    ["arcsinx", call.bare(constant("arcsin"), x)],
+    ["cost", call.bare(cos, symbol("t"))],
+    ["lnx", call.bare(constant("ln"), x)],
+    ["Sinx", multiply.implicit(symbol("S"), symbol("i"), symbol("n"), x)],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+});
+
+describe("function names and absolute value bars", () => {
+  test.each<[string, Node]>([
+    ["sin|x|", call.bare(sin, abs(x))],
+    ["|sinx|", abs(call.bare(sin, x))],
+    ["|sinx|+1", add(abs(call.bare(sin, x)), integer(1))],
+    ["|sinx|y", multiply.implicit(abs(call.bare(sin, x)), y)],
+    ["sin|x|y", call.bare(sin, multiply.implicit(abs(x), y))],
+    ["sinx|y|", call.bare(sin, multiply.implicit(x, abs(y)))],
+    ["|sin|x||", abs(call.bare(sin, abs(x)))],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+});
+
+describe("function names that don't parse", () => {
+  test.each([
+    ["sin", "missingOperand", range(0, 3)],
+    // The innermost issue: the `+` is missing what's on its left.
+    ["sin+1", "missingOperand", range(3, 4)],
+    ["sin()", "empty", range(0, 5)],
+    ["sin(x", "unmatchedBracket", range(0, 5)],
+  ])("%s is %s", (text, kind, expected) => {
+    expect(parsed(text).issues).toEqual([{ kind, range: expected }]);
+  });
+});
+
+describe("source ranges of a call", () => {
+  test("the factors of the argument of sin 2x + 1 have their own ranges", () => {
+    // The product itself is built by the function's parselet, so it has no
+    // range of its own and borrows the call's.
+    const { rangeAt } = parsed("sin2x+1");
+    expect(rangeAt(["args", 0])).toEqual(range(0, 5));
+    expect(rangeAt(["args", 0, "args", 0, "args", 0])).toEqual(range(3, 4));
+    expect(rangeAt(["args", 0, "args", 0, "args", 1])).toEqual(range(4, 5));
+  });
+
+  test("what's in the parentheses has its own range", () => {
+    const { rangeAt } = parsed("sin(x+1)");
+    expect(rangeAt([])).toEqual(range(0, 8));
+    expect(rangeAt(["args", 0])).toEqual(range(4, 7));
+  });
+});
+
+describe("declared multi-letter symbol names", () => {
+  const speed = symbol("speed");
+  const cost = symbol("cost");
+  const letters = defineLetterParselet({ symbolNames: ["speed", "cost"] });
+  const declared = (text: string, context: Context = {}) =>
+    parseStructs(beads(text), withLetters(letters), context);
+
+  test.each<[string, Node]>([
+    ["speed", speed],
+    ["2speed", multiply.implicit(integer(2), speed)],
+    ["speedt", multiply.implicit(speed, symbol("t"))],
+    [
+      "spee",
+      multiply.implicit(symbol("s"), symbol("p"), constant("e"), constant("e")),
+    ],
+    ["speed²", power(speed, integer(2))],
+    ["sinspeed", call.bare(sin, speed)],
+    ["cost", cost],
+    ["sinxcost", call.bare(sin, multiply.implicit(x, cost))],
+  ])("%s", (text, expected) => {
+    expect(declared(text).result).toEqual(expected);
+  });
+
+  test("a declared name the context lists as a function is called", () => {
+    const context: Context = { functions: [speed] };
+    expect(declared("speed(t)", context).result).toEqual(
+      call(speed, symbol("t")),
+    );
+  });
+});
+
+describe("constants", () => {
+  test.each<[string, Node]>([
+    ["π", constant("pi")],
+    ["∞", constant("infinity")],
+    ["e", constant("e")],
+    ["i", symbol("i")],
+    ["2πr", multiply.implicit(integer(2), constant("pi"), symbol("r"))],
+    ["e²", power(constant("e"), integer(2))],
+    ["-∞", negate(constant("infinity"))],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  test.each<[string, Node]>([
+    ["e", symbol("e")],
+    ["i", constant("i")],
+    ["π", constant("pi")],
+  ])("with i a constant and e a symbol, %s", (text, expected) => {
+    const parselets = withLetters(defineLetterParselet({ constants: ["i"] }));
+    expect(parseStructs(beads(text), parselets, {}).result).toEqual(expected);
+  });
+});
+
+describe("symbols that name functions", () => {
+  const f = symbol("f");
+  const functions: Context = { functions: [f] };
+  test.each<[string, Node]>([
+    ["f(x)", call(f, x)],
+    ["f(x,y)", call(f, x, y)],
+    ["fx", multiply.implicit(f, x)],
+    ["f(x)y", multiply.implicit(call(f, x), y)],
+    ["2f(x)", multiply.implicit(integer(2), call(f, x))],
+    ["f(x)²", power(call(f, x), integer(2))],
+    ["f(x)+1", add(call(f, x), integer(1))],
+    ["sinxf(x)", multiply.implicit(call.bare(sin, x), call(f, x))],
+    ["g(x)", multiply.implicit(symbol("g"), grouped(x))],
+  ])("with f listed, %s", (text, expected) => {
+    expect(parsed(text, functions).result).toEqual(expected);
+  });
+
+  test.each<[string, Node]>([
+    ["f(x)", multiply.implicit(f, grouped(x))],
+    ["fx", multiply.implicit(f, x)],
+  ])("with nothing listed, %s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+});
+
+describe("a script on a function name", () => {
+  const log = constant("log");
+  test.each<[string, Node]>([
+    ["sin²x", power.onFunction(call.bare(sin, x), integer(2))],
+    ["sin²(x)", power.onFunction(call(sin, x), integer(2))],
+    [
+      "sin²x+1",
+      add(power.onFunction(call.bare(sin, x), integer(2)), integer(1)),
+    ],
+    ["log₂x", call.bare(log, x, integer(2))],
+    ["log₂(8)", call(log, integer(8), integer(2))],
+    ["log(8,2)", call(log, integer(8), integer(2))],
+    ["logx", call.bare(log, x)],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  test("a subscript on any other function name is unsupported", () => {
+    expect(parsed("sin₂x").issues).toEqual([
+      { kind: "unsupported", range: range(0, 4) },
+    ]);
+  });
+});

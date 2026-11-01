@@ -11,6 +11,7 @@ import {
   defineReader,
   fraction,
   fractionReader,
+  functionNames,
   mixedNumberReader,
   negativeReader,
   numberReader,
@@ -138,6 +139,10 @@ describe("function names", () => {
       sinh: "hyperbolic sine",
     });
     expect(read(chars("sinh+sin"), [names])).toBe("hyperbolic sine plus sine");
+  });
+
+  test("the default names are the names parsing finds", () => {
+    expect(Object.keys(defaultFunctionNames)).toEqual([...functionNames]);
   });
 
   test("the longest name at a position wins", () => {

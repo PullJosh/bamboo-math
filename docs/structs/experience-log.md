@@ -291,3 +291,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - An absolute value is an `Apply` like any other, so `|a|·b·|c|` flattens into one implicit product with the same rule as `2xy`, with no special case.
 - **Friction**:
   - Nothing records that an absolute value was written with bars rather than as `abs(x)`. The beads only write it one way, so it doesn't matter yet, but a text format that accepts both can't keep the difference without a style field (like `division` for `÷` and fraction bars).
+
+### 2026-11-01 — Parsing letters, constants and functions
+
+- **Structs**: `SymbolNode`, `Constant`, `Call` (`CallStyle.parentheses`), `Apply` (`power` with `power: "onFunction"`), `Context.functions`
+- **Task**: the letter parselet: symbols, `π`/`e`/`i` and `∞`, function names with their scripts and arguments, and calls of symbols the context lists as functions (#160)
+- **Affordances**:
+  - `call.bare(fn, arg, base)` and `power.onFunction(call, exponent)` matched the parselet exactly: `sin²x` and `log₂ x` were each one line once the name, script and argument were read.
+  - Making a logarithm's base its second argument (#152) meant `log₂(8)` and `log(8, 2)` come out the same with no special case: a comma list in the parentheses becomes the arguments, and a subscript base is appended.
+  - `Context.functions` holding `SymbolNode`s let the parselet ask "is `f` a function here?" without anything else in the context, and a multi-letter name works the same way.
+  - `constant(name)` returns a fresh object each call, so each constant gets its own source range (the shared `constants.*` objects would have shared one).
+- **Friction**:
+  - `grouped` returns a copy, so a parselet that gets `(x)` back can't recover the `x` that has a source range. For `sin(x)` and `f(x)` the letter parselet reads the parentheses itself instead of asking the bracket parselet, so the argument keeps its range.
+  - The function inside a call (`constant("sin")`) has no range of its own: the name is read in the same parselet as the argument, and only parselet results get ranges. Nothing can point at just `sin` in `sin x`.
+  - `Context.functions` lists symbols, so matching a listed `f` against a parsed one means comparing names and subscripts by hand. A subscripted function (`f₁(x)`) isn't recognized, because the subscript is read after the letter.
+- **Alternatives**: A `range` the core records for any value a parselet names (not just its result) would give `sin` and a bare argument such as `2x` in `sin 2x` their own ranges.

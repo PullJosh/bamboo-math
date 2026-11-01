@@ -1,5 +1,10 @@
 import { readRunBead, type ReadingContext, type RunReader } from "./reading.js";
-import type { Bead } from "@math-libraries/beads";
+import {
+  functionNames,
+  longestNameAt,
+  type Bead,
+  type FunctionName,
+} from "@math-libraries/beads";
 import type { EditDirection } from "./structure-edits.js";
 
 // The built-in run readers (ADR 0016, #108), built from the same public
@@ -114,11 +119,8 @@ export const negativeReader: RunReader = {
   },
 };
 
-/**
- * The function names read by default, each typed name with how it's said.
- * Spread them into `defineFunctionNames` to add or replace names.
- */
-export const defaultFunctionNames: Readonly<Record<string, string>> = {
+/** How each of the shared `functionNames` is said. */
+const spokenFunctionNames: Readonly<Record<FunctionName, string>> = {
   sin: "sine",
   cos: "cosine",
   tan: "tangent",
@@ -134,23 +136,31 @@ export const defaultFunctionNames: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The function names read by default, each typed name with how it's said:
+ * the `functionNames` parsing finds, so what's read as "sine" is what's
+ * parsed as sine. Spread them into `defineFunctionNames` to add or replace
+ * names.
+ */
+export const defaultFunctionNames: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    functionNames.map((name) => [name, spokenFunctionNames[name]]),
+  );
+
+/**
  * Defines a run reader for function names typed as letters, such as "sin"
  * read as "sine". Names match anywhere in a run of chars, case-sensitively,
- * the longest name first: "sinx" is "sine x", and "cost" is "cosine t".
+ * the longest name first, as parsing finds them (`longestNameAt`): "sinx" is
+ * "sine x", and "cost" is "cosine t".
  */
 export function defineFunctionNames(
   names: Readonly<Record<string, string>>,
 ): RunReader {
-  const longestFirst = Object.entries(names)
-    .filter(([name]) => name.length > 0)
-    .map(([name, spoken]) => ({ letters: [...name], spoken }))
-    .sort((a, b) => b.letters.length - a.letters.length);
+  const typed = Object.keys(names);
   return {
     read(strand, start) {
-      const name = longestFirst.find(({ letters }) =>
-        letters.every((letter, i) => charValue(strand[start + i]) === letter),
-      );
-      return name && { length: name.letters.length, speech: [name.spoken] };
+      const name = longestNameAt(strand, start, typed);
+      if (name === undefined) return undefined;
+      return { length: [...name].length, speech: [names[name]!] };
     },
   };
 }

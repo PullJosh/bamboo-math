@@ -19,6 +19,11 @@ export {
   sum,
   system,
 } from "./bead-types.js";
+export {
+  functionNames,
+  longestNameAt,
+  type FunctionName,
+} from "./function-names.js";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
 export {
   parseStructs,
@@ -43,7 +48,9 @@ export {
   implicitProductParselet,
   integerParselet,
   isChar,
-  letterParselet,
+  defaultLetterParselet,
+  defineLetterParselet,
+  infinityParselet,
   matrixParselet,
   minusParselet,
   missingLeftOperandParselet,
@@ -66,6 +73,7 @@ export {
   unsupportedBeadParselet,
   type BracketParseletOptions,
   type ConsumedBead,
+  type LetterParseletOptions,
   type StructsParselet,
 } from "./parselets.js";
 export {

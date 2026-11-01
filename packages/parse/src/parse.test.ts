@@ -345,6 +345,21 @@ describe("starting an operand juxtaposed after another", () => {
     expect(seen).toEqual(["a", "- juxtaposed", "b"]);
   });
 
+  test("a parselet can parse what follows as an operand juxtaposed after another", () => {
+    // `@` takes the operand after it as if it were written right after one.
+    const at: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "@") === undefined) return undefined;
+        const operand = reader.parseRight({ juxtaposed: true });
+        return operand && { pre: "@", operand };
+      },
+    });
+    seen.length = 0;
+    expect(show(calc("@ab", [letter, at, product]).result)).toBe("(@(a·b))");
+    expect(seen).toEqual(["a juxtaposed", "b juxtaposed"]);
+    expect(calc("@-a", [letter, at, negative]).result).toBeUndefined();
+  });
+
   test.each([
     ["-a", "(-a)"],
     ["a-b", "(a-b)"],

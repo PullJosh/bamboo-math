@@ -5,7 +5,7 @@ import {
   defaultParselets,
   defaultReaders,
   defaultRunReaders,
-  letterParselet,
+  defaultLetterParselet,
   type StructsParselet,
 } from "../index.js";
 import { chars } from "../fixtures/index.js";
@@ -40,8 +40,8 @@ function mount(options: Partial<CreateInputOptions> = {}) {
  */
 function counting() {
   const contexts: Context[] = [];
-  if (letterParselet.kind !== "leaf") throw new Error("Not a leaf.");
-  const { parse } = letterParselet;
+  if (defaultLetterParselet.kind !== "leaf") throw new Error("Not a leaf.");
+  const { parse } = defaultLetterParselet;
   const parselet: StructsParselet = {
     kind: "leaf",
     parse(reader) {

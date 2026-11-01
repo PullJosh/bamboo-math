@@ -35,3 +35,7 @@ _Avoid_: Template, structure
 **Position**:
 A gap before, between, or after the beads of one strand, anywhere in the contents.
 _Avoid_: Caret position, point, offset
+
+**Function name**:
+Letters that name a known function, such as `sin` in `sinx`. Parsing and the input's speech find them from one shared list, anywhere in a run of letters, the longest first.
+_Avoid_: Keyword, operator name
