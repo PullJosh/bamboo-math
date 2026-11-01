@@ -7,12 +7,16 @@ export {
 } from "./parse.js";
 export {
   defineInfixParselet,
+  defineJuxtapositionParselet,
   defineLeafParselet,
   definePostfixParselet,
+  definePrefixParselet,
   type Associativity,
   type InfixParselet,
+  type JuxtapositionParselet,
   type LeafParselet,
   type Parselet,
   type PostfixParselet,
+  type PrefixParselet,
 } from "./parselet.js";
 export type { IssueKind, ParseRightOptions, Reader } from "./reader.js";

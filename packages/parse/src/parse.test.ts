@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
   defineInfixParselet,
+  defineJuxtapositionParselet,
   defineLeafParselet,
   definePostfixParselet,
+  definePrefixParselet,
   parse,
   type Parselet,
 } from "./index.js";
@@ -14,7 +16,9 @@ type Expr =
   | { num: number }
   | { op: string; left: Expr; right: Expr }
   | { paren: Expr }
-  | { post: string; operand: Expr };
+  | { post: string; operand: Expr }
+  | { pre: string; operand: Expr }
+  | { name: string };
 
 type CalcParselet = Parselet<string, Expr, undefined>;
 
@@ -61,6 +65,8 @@ function show(expr: Expr | undefined): string {
   if ("num" in expr) return String(expr.num);
   if ("paren" in expr) return `paren${show(expr.paren)}`;
   if ("post" in expr) return `(${show(expr.operand)}${expr.post})`;
+  if ("name" in expr) return expr.name;
+  if ("pre" in expr) return `(${expr.pre}${show(expr.operand)})`;
   return `(${show(expr.left)}${expr.op}${show(expr.right)})`;
 }
 
@@ -133,6 +139,231 @@ describe("postfix parselets", () => {
     const sum = parsed.result as Extract<Expr, { op: string }>;
     expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
   });
+});
+
+describe("prefix parselets", () => {
+  /** A prefix operator written as one character. */
+  const prefix = (pre: string, bindingPower: number): CalcParselet =>
+    definePrefixParselet({
+      bindingPower,
+      parse(reader) {
+        if (reader.consume((c) => c === pre) === undefined) return undefined;
+        const operand = reader.parseRight();
+        return operand && { pre, operand };
+      },
+    });
+  const negative = prefix("-", 25);
+  const withNegative = [number, negative, plus, minus, times, power];
+
+  test.each([
+    ["-2", "(-2)"],
+    ["--2", "(-(-2))"],
+    ["-2*3", "((-2)*3)"],
+    ["-2^3", "(-(2^3))"],
+    ["2*-3", "(2*(-3))"],
+    ["1--2", "(1-(-2))"],
+    ["-2+-3", "((-2)+(-3))"],
+  ])("%s is %s", (text, expected) => {
+    expect(show(calc(text, withNegative).result)).toBe(expected);
+  });
+
+  test("a prefix result's range starts at its operator", () => {
+    const parsed = calc("1+-23", withNegative);
+    const sum = parsed.result as Extract<Expr, { op: string }>;
+    expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
+  });
+
+  test("a prefix parselet that declines is rewound", () => {
+    // `-` only before a digit.
+    const negativeNumber: CalcParselet = definePrefixParselet({
+      bindingPower: 25,
+      parse(reader) {
+        if (reader.consume((c) => c === "-") === undefined) return undefined;
+        const operand = reader.parseRight();
+        return operand && "num" in operand ? { pre: "-", operand } : undefined;
+      },
+    });
+    // The outer `-` declines once its operand is `-2`, so the parse is stuck
+    // on it, not after it.
+    const parsed = calc("--2", [negativeNumber, number]);
+    expect(parsed.issues).toEqual([
+      { kind: "unexpected", range: { path: [], start: 0, end: 1 } },
+    ]);
+    expect(parsed.fragments.map((f) => show(f.result))).toEqual(["(-2)"]);
+  });
+});
+
+describe("juxtaposition parselets", () => {
+  const isLetter = (c: string) => c >= "a" && c <= "z";
+  /** A letter is a name. */
+  const letter: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      const name = reader.consume(isLetter);
+      return name === undefined ? undefined : { name };
+    },
+  });
+  /** Two operands side by side, as a product written `·`. */
+  const product = (bindingPower: number): CalcParselet =>
+    defineJuxtapositionParselet({
+      bindingPower,
+      combine: (left, right) => ({ op: "·", left, right }),
+    });
+  const letters = [number, letter, ...calculator.slice(1), product(20)];
+
+  test.each([
+    ["2a", "(2·a)"],
+    ["ab", "(a·b)"],
+    ["a2", "(a·2)"],
+    ["abc", "((a·b)·c)"],
+    ["2a^3", "(2·(a^3))"],
+    ["2a*3", "((2·a)*3)"],
+    ["2*3a", "((2*3)·a)"],
+    ["1+2a", "(1+(2·a))"],
+    ["2a+b", "((2·a)+b)"],
+  ])("%s is %s", (text, expected) => {
+    expect(show(calc(text, letters).result)).toBe(expected);
+  });
+
+  test("a juxtaposition result's range covers both operands", () => {
+    const parsed = calc("1+2ab", letters);
+    const sum = parsed.result as Extract<Expr, { op: string }>;
+    expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
+  });
+
+  test("a juxtaposition parselet declines by combining nothing", () => {
+    // Only a number followed by a letter.
+    const coefficient: CalcParselet = defineJuxtapositionParselet({
+      bindingPower: 20,
+      combine: (left, right) =>
+        "num" in left && "name" in right ? { op: "·", left, right } : undefined,
+    });
+    expect(show(calc("2a", [number, letter, coefficient]).result)).toBe(
+      "(2·a)",
+    );
+    const parsed = calc("a2", [number, letter, coefficient]);
+    expect(parsed.issues).toEqual([
+      { kind: "unexpected", range: { path: [], start: 1, end: 2 } },
+    ]);
+  });
+
+  test("parselets at one binding power share one parse of the right operand", () => {
+    let letterParses = 0;
+    const countedLetter: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        const name = reader.consume(isLetter);
+        if (name === undefined) return undefined;
+        letterParses++;
+        return { name };
+      },
+    });
+    // A juxtaposition that only joins two letters, tried first.
+    const word: CalcParselet = defineJuxtapositionParselet({
+      bindingPower: 20,
+      combine: (left, right) =>
+        "name" in left && "name" in right
+          ? { name: left.name + right.name }
+          : undefined,
+    });
+    const parselets = [number, countedLetter, word, product(20)];
+    expect(show(calc("2a", parselets).result)).toBe("(2·a)");
+    expect(letterParses).toBe(1);
+    letterParses = 0;
+    expect(show(calc("ab", parselets).result)).toBe("ab");
+    expect(letterParses).toBe(2);
+  });
+
+  test("parselets at different binding powers each parse the right operand", () => {
+    // `#` joins tighter than `^`, and the product looser.
+    const tight: CalcParselet = defineJuxtapositionParselet({
+      bindingPower: 40,
+      combine: (left, right) =>
+        "name" in left && "name" in right
+          ? { op: "#", left, right }
+          : undefined,
+    });
+    const parselets = [...letters, tight];
+    expect(show(calc("ab^2", parselets).result)).toBe("(a·(b^2))");
+    expect(show(calc("2ab", parselets).result)).toBe("(2·(a#b))");
+  });
+});
+
+describe("starting an operand juxtaposed after another", () => {
+  const isLetter = (c: string) => c >= "a" && c <= "z";
+  /** Letters, noting whether each started an operand juxtaposed. */
+  const seen: string[] = [];
+  const letter: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      const name = reader.consume(isLetter);
+      if (name === undefined) return undefined;
+      seen.push(`${name}${reader.juxtaposed ? " juxtaposed" : ""}`);
+      return { name };
+    },
+  });
+  const product: CalcParselet = defineJuxtapositionParselet({
+    bindingPower: 20,
+    combine: (left, right) => ({ op: "·", left, right }),
+  });
+  /** `-` before an operand, but never one juxtaposed after another. */
+  const negative: CalcParselet = definePrefixParselet({
+    bindingPower: 25,
+    parse(reader) {
+      if (reader.juxtaposed) return undefined;
+      if (reader.consume((c) => c === "-") === undefined) return undefined;
+      const operand = reader.parseRight();
+      return operand && { pre: "-", operand };
+    },
+  });
+
+  test.each([
+    ["a", ["a"]],
+    ["ab", ["a", "b juxtaposed"]],
+    ["abc", ["a", "b juxtaposed", "c juxtaposed"]],
+    ["a+b", ["a", "b"]],
+    ["2a", ["a juxtaposed"]],
+    ["a^b", ["a", "b"]],
+  ])("in %s, the letters are %j", (text, expected) => {
+    seen.length = 0;
+    calc(text, [number, letter, plus, power, product]);
+    expect(seen).toEqual(expected);
+  });
+
+  test("only the parselet that starts the operand is juxtaposed", () => {
+    // A `-` that doesn't care: the letter it parses after it isn't juxtaposed.
+    const anyNegative: CalcParselet = definePrefixParselet({
+      bindingPower: 25,
+      parse(reader) {
+        if (reader.consume((c) => c === "-") === undefined) return undefined;
+        seen.push(`- ${reader.juxtaposed ? "juxtaposed" : ""}`.trim());
+        const operand = reader.parseRight();
+        return operand && { pre: "-", operand };
+      },
+    });
+    seen.length = 0;
+    const parsed = calc("a-b", [letter, anyNegative, product]);
+    expect(show(parsed.result)).toBe("(a·(-b))");
+    expect(seen).toEqual(["a", "- juxtaposed", "b"]);
+  });
+
+  test.each([
+    ["-a", "(-a)"],
+    ["a-b", "(a-b)"],
+    ["1+2a-3", "((1+(2·a))-3)"],
+    ["2a*-3", "((2·a)*(-3))"],
+  ])(
+    "a prefix that won't start a juxtaposed operand: %s is %s",
+    (text, expected) => {
+      const parsed = calc(text, [
+        number,
+        letter,
+        negative,
+        plus,
+        minus,
+        times,
+        product,
+      ]);
+      expect(show(parsed.result)).toBe(expected);
+    },
+  );
 });
 
 describe("declining and try order", () => {
