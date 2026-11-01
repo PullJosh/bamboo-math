@@ -58,7 +58,8 @@ export interface ParseResult<Result> {
  * Where the parse gets stuck, it records an issue, skips the item it's stuck
  * on and parses a new fragment after it. The issue is the one the deepest
  * parselet that tried to get past that point declined with, or `unexpected`
- * for the item if none did. An empty source is an `empty` issue.
+ * for the item if none did, unless an issue already reported covers it. An
+ * empty source is an `empty` issue.
  */
 export function parse<Item, Result, Context>(
   source: readonly Item[],
@@ -228,7 +229,7 @@ export function parse<Item, Result, Context>(
       kind: "unexpected",
       range: { path: [], start: position, end: position + 1 },
     };
-    if (!issues.some((other) => sameIssue(other, issue))) issues.push(issue);
+    if (!issues.some((other) => within(issue, other))) issues.push(issue);
     candidates.length = 0;
     position++;
   }
@@ -246,14 +247,15 @@ export function parse<Item, Result, Context>(
 }
 
 /**
- * Whether two issues are the same: the parse can run into one issue again
- * after skipping an item, and it's reported once.
+ * Whether issue `b` is about items issue `a` is already about: the parse can
+ * run into an issue again after skipping an item, or get stuck on an item an
+ * issue already covers, as on the `)` of a `()` that's `empty`. Such an issue
+ * is reported once.
  */
-function sameIssue(a: Issue, b: Issue): boolean {
+function within(b: Issue, a: Issue): boolean {
   return (
-    a.kind === b.kind &&
-    a.range.start === b.range.start &&
-    a.range.end === b.range.end &&
+    a.range.start <= b.range.start &&
+    b.range.end <= a.range.end &&
     a.range.path.length === b.range.path.length &&
     a.range.path.every((step, i) => sameStep(step, b.range.path[i]))
   );

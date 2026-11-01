@@ -249,3 +249,20 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `x₁²` is `power(symbol("x", 1), 2)`: the subscripted symbol is built inside the script parselet and never returned on its own, so it too only borrows the power's range.
   - "Is this an integer?" means checking `kind`, `style.notation` and `style.grouped` together, since an integer and a fraction are the same kind and grouping is style.
 - **Alternatives**: A `sqrt` operator, or an optional index on `root`, would leave nothing implied. A struct-level "plain integer" check (`isInteger(node)`) would save every parselet that needs one from reading style.
+
+### 2026-11-01 — Parsing brackets, commas, relations, matrices and systems
+
+- **Structs**: `GroupedStyle`, `Tuple`, `Interval`, `FiniteSet`, `Relation`, `Matrix`, `System`
+- **Task**: the beads → structs parselets for brackets, comma lists, relation chains, matrix beads and system beads (#158)
+- **Affordances**:
+  - `grouped` on every kind made brackets one line: whatever is between them comes back with its brackets as style, and `grouped` returns a new object, so `x` and `(x)` get separate source ranges for free.
+  - A point being a grouped tuple meant `(1, 2)` needed no special case: the comma parselet builds a tuple and the brackets group it like anything else. Whether a comma extends a list is "is the left a tuple with no `grouped`?", so `(1, 2), 3` stays nested.
+  - `Relation` holding parallel `operators` and `operands` arrays made chains trivial: a relation after an ungrouped relation appends to both, including chains that change direction (`1 < x > 0`).
+  - An interval reuses the tuple's elements as `lower` and `upper`, so they keep their source ranges.
+- **Friction**:
+  - `grouped` can't nest. `((x))` and `{(1, 2)}` keep only the outer brackets, since `grouped` overwrites `style.grouped`, so a struct can't say what was typed and the inner range is unreachable from the result.
+  - `{x}` is ambiguous between curly grouping and a one-element set. The parselet makes it grouping (as #158 asks) and only a comma list in braces a set, so a singleton set can't be typed with braces.
+  - `{}` is `finiteSet()` with no style, while `FiniteSetStyle.notation` has a `"braces"` value that nothing builds. It's unclear whether `{}` should carry it.
+  - `matrix()` throws on rows of different lengths and `chain()` on a bad alternation. Parsing must never throw, so the matrix parselet checks the rows first and the relation parselet builds the `Relation` object by hand.
+  - `System` takes only relations, so a line such as `2` has no struct form at all; the parselet declines with a `notARelation` issue for the whole bead, since a decline can't point at just the slot.
+- **Alternatives**: A list of brackets in `GroupedStyle` (`grouped: ["round", "round"]`) would keep `((x))` as written. A singleton-set option on the bracket parselet would cover `{x}` for set questions.

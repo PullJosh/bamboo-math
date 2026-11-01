@@ -9,8 +9,12 @@ import {
   apply,
   decimal,
   divide,
+  finiteSet,
   fraction,
+  grouped,
   integer,
+  interval,
+  matrix,
   multiply,
   operatorDefinition,
   power,
@@ -18,13 +22,24 @@ import {
   sqrt,
   subtract,
   symbol,
+  system,
+  tuple,
   type Apply,
   type ApplyStyle,
   type Context,
+  type GroupingBrackets,
   type Node,
+  type Relation,
+  type RelationOperator,
 } from "@math-libraries/structs";
 import type { BeadOf, BeadType } from "./bead-type.js";
-import { fraction as fractionBead, radical, subsup } from "./bead-types.js";
+import {
+  fraction as fractionBead,
+  matrix as matrixBead,
+  radical,
+  subsup,
+  system as systemBead,
+} from "./bead-types.js";
 import type { SlotAddressOf } from "./layout.js";
 import { slotStrand, type PathStep } from "./position.js";
 import type { Bead } from "./strand.js";
@@ -38,6 +53,10 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
 // Binding powers of the built-in levels, from loosest to tightest. Leave room
 // between them so a parselet author can place a level in between.
 
+/** Comma lists: `1, 2` is a tuple. The loosest built-in level. */
+export const commaBindingPower = 10;
+/** Relations: `=`, `≠`, `<`, `≤`, `>` and `≥`. */
+export const relationBindingPower = 20;
 /** Sums: `+` and `−`. */
 export const sumBindingPower = 30;
 /** Products: `×`, `·` and `÷`. */
@@ -195,6 +214,43 @@ export const scriptParselet: StructsParselet = definePostfixParselet({
   },
 });
 
+/** A matrix bead is a matrix of what's in its entries. */
+export const matrixParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const consumed = consumeBead(reader, matrixBead);
+    if (consumed === undefined) return undefined;
+    const rows = consumed.bead.slots.cells.map((cells, row) =>
+      cells.map((_, col) =>
+        consumed.parseSlot({ array: "cells", row, col, slot: "entry" }),
+      ),
+    );
+    const entries = rows.flat();
+    if (entries.some((entry) => entry === undefined)) return undefined;
+    if (rows.some((row) => row.length !== rows[0]!.length)) return undefined;
+    return matrix(rows as Node[][]);
+  },
+});
+
+/**
+ * A system bead is a system of the relations in its lines. A line that isn't
+ * a relation, such as `2`, is a `notARelation` issue, for the whole bead.
+ */
+export const systemParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const consumed = consumeBead(reader, systemBead);
+    if (consumed === undefined) return undefined;
+    const lines = consumed.bead.slots.equations.map((_, item) =>
+      consumed.parseSlot({ array: "equations", item, slot: "equation" }),
+    );
+    if (lines.some((line) => line === undefined)) return undefined;
+    const relations = lines.filter(
+      (line): line is Relation => line?.kind === "relation",
+    );
+    if (relations.length < lines.length) return reader.decline("notARelation");
+    return system(...relations);
+  },
+});
+
 /** Whether a node is an integer written as one, with no brackets. */
 function isPlainInteger(node: Node): node is Node & { kind: "rational" } {
   return (
@@ -226,12 +282,122 @@ export const letterParselet: StructsParselet = defineLeafParselet({
   },
 });
 
+/** Each opening bracket, with its partner and the grouping it writes. */
+const brackets: Record<string, { close: string; grouping: GroupingBrackets }> =
+  {
+    "(": { close: ")", grouping: "round" },
+    "[": { close: "]", grouping: "square" },
+    "{": { close: "}", grouping: "curly" },
+  };
+const openingBrackets = Object.keys(brackets);
+const closingBrackets = Object.values(brackets).map(({ close }) => close);
+
+export interface BracketParseletOptions {
+  /**
+   * What a pair in parentheses, as in `(a, b)`, is: a `"tuple"` with round
+   * grouping, such as a point (the default), or an open `"interval"`.
+   */
+  roundPair?: "tuple" | "interval";
+}
+
+/**
+ * Makes a parselet for brackets and what's between them. Brackets around
+ * something keep it as written, as its grouping, except around a comma list:
+ *
+ * - `[a, b]`, `(a, b]` and `[a, b)` are intervals, and so is `(a, b)` with
+ *   `roundPair: "interval"`.
+ * - `{…}` around a comma list is a finite set, and `{}` the empty set.
+ * - Any other comma list keeps its brackets as its grouping: `(a, b)` is a
+ *   point.
+ *
+ * `()` and `[]` are `empty`, and a bracket without its partner, as in `(1` or
+ * `(1]`, is an `unmatchedBracket`.
+ */
+export function defineBracketParselet(
+  options: BracketParseletOptions = {},
+): StructsParselet {
+  const roundPair = options.roundPair ?? "tuple";
+  return defineLeafParselet({
+    parse(reader) {
+      const opener = reader.consume(isChar(...openingBrackets));
+      if (opener === undefined) return undefined;
+      const open = charOf(opener)!;
+      const { close, grouping } = brackets[open]!;
+      if (reader.consume(isChar(close)) !== undefined) {
+        return open === "{" ? finiteSet() : reader.decline("empty");
+      }
+      if (reader.consume(isChar(...closingBrackets)) !== undefined) {
+        return reader.decline("unmatchedBracket");
+      }
+      const inner = reader.parseRight();
+      if (inner === undefined) {
+        // Nothing follows, so the bracket has no partner. Otherwise what
+        // follows didn't parse, and that's the issue.
+        return reader.peek() === undefined
+          ? reader.decline("unmatchedBracket")
+          : undefined;
+      }
+      const closer = reader.consume(isChar(...closingBrackets));
+      if (closer === undefined) return reader.decline("unmatchedBracket");
+      const closed = charOf(closer)!;
+      if (isBareTuple(inner) && inner.elements.length === 2) {
+        const [lower, upper] = inner.elements as [Node, Node];
+        const isInterval =
+          open !== "{" &&
+          closed !== "}" &&
+          (open !== "(" || closed !== ")" || roundPair === "interval");
+        if (isInterval) {
+          return interval(open as "(" | "[", lower, upper, closed as ")" | "]");
+        }
+      }
+      if (closed !== close) return reader.decline("unmatchedBracket");
+      if (open === "{" && isBareTuple(inner)) {
+        return finiteSet(...inner.elements);
+      }
+      return grouped(inner, grouping);
+    },
+  });
+}
+
+/**
+ * Brackets with the default options: `(a, b)` is a point, a tuple with round
+ * grouping.
+ */
+export const defaultBracketParselet = defineBracketParselet();
+
+/**
+ * A closing bracket after an operand that no bracket before it pairs with, as
+ * in `1)`, is an `unmatchedBracket`. It's tried after any operand, whatever
+ * binds it, and the bracket that pairs with a closing bracket takes it first.
+ */
+export const unmatchedClosingBracketParselet: StructsParselet =
+  definePostfixParselet({
+    bindingPower: Infinity,
+    parse(reader) {
+      if (reader.consume(isChar(...closingBrackets)) === undefined) {
+        return undefined;
+      }
+      return reader.decline("unmatchedBracket");
+    },
+  });
+
 // The characters each built-in infix operator is written with.
 const plusChars = ["+"];
 const minusChars = ["−", "-"];
 const timesChars = ["×", "*"];
 const dotChars = ["·", "⋅"];
 const obelusChars = ["÷"];
+const commaChars = [","];
+/** The relation each relation character is written for. */
+const relationOperators: Record<string, RelationOperator> = {
+  "=": "eq",
+  "≠": "ne",
+  "<": "lt",
+  "≤": "le",
+  ">": "gt",
+  "≥": "ge",
+};
+const relationChars = Object.keys(relationOperators);
 
 /**
  * An operator with nothing on its left, as in `×3`, is a `missingOperand`.
@@ -244,6 +410,8 @@ export const missingLeftOperandParselet: StructsParselet = defineLeafParselet({
       ...timesChars,
       ...dotChars,
       ...obelusChars,
+      ...commaChars,
+      ...relationChars,
     );
     if (reader.consume(operator) === undefined) return undefined;
     return reader.decline("missingOperand");
@@ -315,12 +483,60 @@ export const obelusParselet = infixOperator(
   divide.obelus,
 );
 
+/**
+ * A comma list is a tuple with no brackets: `1, 2, 3` is one tuple of three
+ * elements. With nothing after a comma, as in `1,`, it's a `missingOperand`.
+ */
+export const commaParselet: StructsParselet = defineInfixParselet({
+  bindingPower: commaBindingPower,
+  associativity: "left",
+  parse(reader, left) {
+    if (reader.consume(isChar(...commaChars)) === undefined) return undefined;
+    const right = reader.parseRight();
+    if (right === undefined) return reader.decline("missingOperand");
+    if (isBareTuple(left)) return tuple(...left.elements, right);
+    return tuple(left, right);
+  },
+});
+
+/**
+ * Any run of `=`, `≠`, `<`, `≤`, `>` and `≥` is one relation chain, even one
+ * that changes direction: `1 < x ≤ 3` and `1 < x > 0` are both one chain.
+ * With nothing after a relation, as in `x =`, it's a `missingOperand`.
+ */
+export const relationParselet: StructsParselet = defineInfixParselet({
+  bindingPower: relationBindingPower,
+  associativity: "left",
+  parse(reader, left) {
+    const written = reader.consume(isChar(...relationChars));
+    if (written === undefined) return undefined;
+    const operator = relationOperators[charOf(written)!]!;
+    const right = reader.parseRight();
+    if (right === undefined) return reader.decline("missingOperand");
+    const chained = left.kind === "relation" && left.style === undefined;
+    const relation: Relation = {
+      kind: "relation",
+      operators: chained ? [...left.operators, operator] : [operator],
+      operands: chained ? [...left.operands, right] : [left, right],
+    };
+    return relation;
+  },
+});
+
+/** Whether a node is a comma list with no brackets. */
+function isBareTuple(node: Node): node is Node & { kind: "tuple" } {
+  return node.kind === "tuple" && node.style?.grouped === undefined;
+}
+
 /** The built-in parselets, in the order they're tried. */
 export const defaultParselets: readonly StructsParselet[] = [
   decimalParselet,
   integerParselet,
   fractionParselet,
   radicalParselet,
+  matrixParselet,
+  systemParselet,
+  defaultBracketParselet,
   letterParselet,
   unsupportedBeadParselet,
   missingLeftOperandParselet,
@@ -329,5 +545,8 @@ export const defaultParselets: readonly StructsParselet[] = [
   timesParselet,
   dotParselet,
   obelusParselet,
+  relationParselet,
+  commaParselet,
+  unmatchedClosingBracketParselet,
   scriptParselet,
 ];
