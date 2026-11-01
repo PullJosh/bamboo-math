@@ -14,7 +14,9 @@ export default withGuidepup({
   // The NVDA job stops at 10 minutes (#79) and gives this step 6 after setup;
   // VoiceOver, about three times slower, gets 14 and 11. Stopping first
   // leaves the spoken log written for the upload.
-  globalTimeout: (process.platform === "darwin" ? 10 : 5) * 60 * 1000,
+  globalTimeout: process.env.NVDA_DIAG // [DEBUG-nvda7]
+    ? 0
+    : (process.platform === "darwin" ? 10 : 5) * 60 * 1000,
   timeout: 90 * 1000,
   retries: process.env.CI ? 1 : 0,
   reportSlowTests: null,

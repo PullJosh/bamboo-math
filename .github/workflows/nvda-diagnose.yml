@@ -1,0 +1,65 @@
+# [DEBUG-nvda7] Throwaway: reproduces the NVDA flakes (#136) with no retries
+# and full instrumentation. Runs only on the diagnose/nvda-flakes branch;
+# never merged.
+name: Diagnose NVDA
+
+on:
+  push:
+    branches: [diagnose/nvda-flakes]
+  workflow_dispatch:
+
+jobs:
+  nvda:
+    name: NVDA ${{ matrix.shard }}
+    runs-on: windows-2025
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/guidepup
+          key: guidepup-nvda-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm --filter @math-libraries/input exec guidepup setup --ci
+      - run: pnpm --filter @math-libraries/input exec guidepup install nvda
+      - run: pnpm --filter @math-libraries/input exec playwright install chromium
+
+      - name: Note the start time
+        shell: pwsh
+        run: echo "SUITE_START=$((Get-Date).ToString('o'))" >> $env:GITHUB_ENV
+
+      - name: Run the suite 4 times over, no retries
+        run: pnpm --filter @math-libraries/input exec playwright test -c screen-reader --repeat-each 4 --retries 0
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          NVDA_DIAG: 1
+          DIAG_SHARD: ${{ matrix.shard }}
+
+      - name: Crash and hang events during the suite
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force packages/input/screen-reader/diag | Out-Null
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = [datetime]$env:SUITE_START } -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -in 'Application Error', 'Application Hang', 'Windows Error Reporting' -or $_.Level -le 2 } |
+            ForEach-Object { "$($_.TimeCreated.ToString('o')) [$($_.ProviderName) $($_.Id)]`n$($_.Message)`n" } |
+            Tee-Object packages/input/screen-reader/diag/app-events-${{ matrix.shard }}.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-${{ matrix.shard }}
+          path: |
+            packages/input/screen-reader/diag/
+            packages/input/screen-reader/spoken-log/
+          retention-days: 7

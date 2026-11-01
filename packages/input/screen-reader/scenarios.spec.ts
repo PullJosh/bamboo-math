@@ -10,6 +10,21 @@ import { editingScenarios, scenarios } from "../src/fixtures/index.js";
 import { screenReaderRuns, type ScreenReaderPlatform } from "./runs.js";
 import { appendSpokenLog } from "./spoken-log.js";
 import { spokenIncludes } from "./spoken.js";
+import { captureDesktop, diag, watchBrowser } from "./diagnose.js"; // [DEBUG-nvda7]
+
+// [DEBUG-nvda7]
+test.beforeEach(({ browser }, testInfo) => {
+  watchBrowser(browser);
+  diag(
+    `TEST START ${testInfo.title} repeat=${testInfo.repeatEachIndex} retry=${testInfo.retry}`,
+  );
+});
+test.afterEach(({}, testInfo) => {
+  diag(
+    `TEST END ${testInfo.status} ${testInfo.error?.message?.split("\n")[0] ?? ""}`,
+  );
+  if (testInfo.status !== testInfo.expectedStatus) captureDesktop(testInfo);
+});
 
 const platform: ScreenReaderPlatform =
   process.platform === "win32" ? "windows" : "mac";
@@ -99,7 +114,11 @@ test.describe(screenReaderName, () => {
         );
         const textarea = page.locator("textarea");
         await textarea.waitFor();
+        diag(
+          `navigateToWebContent, page title ${JSON.stringify(await page.title())}`,
+        ); // [DEBUG-nvda7]
         await screenReader.navigateToWebContent();
+        diag("navigateToWebContent done"); // [DEBUG-nvda7]
 
         // Into the input with Tab, as a user would. The screen reader may say
         // nothing when focus is moved by script.
