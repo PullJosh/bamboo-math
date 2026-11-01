@@ -1,14 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { bead, defineBeadType } from "./bead-type.js";
-import { grid, slot } from "./layout.js";
 import {
+  bead,
+  defineBeadType,
+  grid,
+  slot,
   defaultBeadTypes,
   fraction,
   matrix,
   piecewise,
   radical,
   subsup,
-} from "./bead-types.js";
+} from "@math-libraries/beads";
 import {
   at,
   caret,

@@ -1,8 +1,13 @@
-import type { BeadType } from "./bead-type.js";
+import {
+  sameAddress,
+  type BeadType,
+  type LayoutNode,
+  type SlotArrayItem,
+  type SlotAddress,
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
 import type { NavigationConfig } from "./config.js";
-import type { LayoutNode, SlotArrayItem } from "./layout.js";
-import { sameAddress, type SlotAddress } from "./position.js";
-import type { Bead, Strand } from "./strand.js";
 
 export function beadType(bead: Bead, config: NavigationConfig): BeadType {
   const type = config.beadTypes.find((t) => t.name === bead.type);

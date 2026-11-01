@@ -17,9 +17,9 @@ import {
   type PathStep,
   type Position,
   type SlotAddress,
-} from "./position.js";
+  type Strand,
+} from "@math-libraries/beads";
 import type { Selection } from "./selection.js";
-import type { Strand } from "./strand.js";
 
 /**
  * What a selection covers: a strand range or a slot range. Plain data, worked

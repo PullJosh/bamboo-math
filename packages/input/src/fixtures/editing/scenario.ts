@@ -3,7 +3,7 @@ import type { KeyPress } from "../../key-press.js";
 import type { Preferences } from "../../preferences.js";
 import type { Selection } from "../../selection.js";
 import type { ExpectedAnnouncement } from "../scenarios.js";
-import type { Strand } from "../../strand.js";
+import type { Strand } from "@math-libraries/beads";
 
 /**
  * A key press as a scenario writes it: a `KeyPress`, or one with `mod` held,

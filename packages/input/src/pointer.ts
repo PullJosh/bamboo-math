@@ -6,10 +6,10 @@ import {
   strandAt,
   type PathStep,
   type Position,
-} from "./position.js";
+  type Strand,
+} from "@math-libraries/beads";
 import { compare } from "./range.js";
 import type { Selection } from "./selection.js";
-import type { Strand } from "./strand.js";
 
 // What pointer gestures do to the selection, given positions already found on
 // the drawn page (ADR 0024). Finding them is left to `@math-libraries/input/dom`.

@@ -1,5 +1,4 @@
-import { bead } from "../../bead-type.js";
-import { fraction, radical } from "../../bead-types.js";
+import { bead, fraction, radical } from "@math-libraries/beads";
 import { chars } from "../bead-types.js";
 import { caret, inSlot } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";

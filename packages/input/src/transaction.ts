@@ -9,14 +9,19 @@ import type { InputConfig, InputContext, InputReading } from "./config.js";
 import { deleteRange, insert } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
-import { unknownBeadType } from "./known-bead-types.js";
+import {
+  unknownBeadType,
+  checkPosition,
+  samePosition,
+  type PathStep,
+  type Bead,
+} from "@math-libraries/beads";
 import {
   preferenceValues,
   resolvePreference,
   type PreferenceName,
   type Preferences,
 } from "./preferences.js";
-import { checkPosition, samePosition, type PathStep } from "./position.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
@@ -27,7 +32,6 @@ import {
   type SlotArrayRemoval,
 } from "./slot-arrays.js";
 import type { InputState, Snapshot } from "./state.js";
-import type { Bead } from "./strand.js";
 import {
   removeOptionalSlot,
   unwrap,

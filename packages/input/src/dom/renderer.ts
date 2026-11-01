@@ -1,14 +1,15 @@
-import type { BeadType, PropertiesSchema } from "../bead-type.js";
 import type {
+  BeadType,
+  PropertiesSchema,
   ColArrayNode,
   ColNode,
   GridNode,
   RowArrayNode,
   RowNode,
   SlotNode,
-} from "../layout.js";
-import type { SlotAddress } from "../position.js";
-import type { SlotAddressOf } from "../layout.js";
+  SlotAddress,
+  SlotAddressOf,
+} from "@math-libraries/beads";
 
 export type { SlotAddressOf };
 import type { StandardSchemaV1 } from "@standard-schema/spec";

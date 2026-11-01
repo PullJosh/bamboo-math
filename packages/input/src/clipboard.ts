@@ -1,19 +1,22 @@
-import { bead } from "./bead-type.js";
-import { char } from "./bead-types.js";
-import type { NavigationConfig } from "./config.js";
-import { insert, setSlot, updateBead } from "./edit.js";
-import { fillSlots, findArray, type SlotArrayItem } from "./layout.js";
-import { unknownBeadType } from "./known-bead-types.js";
-import { beadType } from "./nav-tree.js";
 import {
+  bead,
+  char,
+  fillSlots,
+  findArray,
+  unknownBeadType,
   slotStrand,
   strandAt,
+  type SlotArrayItem,
   type PathStep,
   type SlotAddress,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import type { NavigationConfig } from "./config.js";
+import { insert, setSlot, updateBead } from "./edit.js";
+import { beadType } from "./nav-tree.js";
 import { rangeOf, type SlotRange } from "./range.js";
 import type { Snapshot } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 /**
  * What the clipboard holds, or what to put on it: strings by MIME type, as in
