@@ -10,9 +10,23 @@ export interface Reader<Item, Result, Context> {
    */
   consume(test?: (item: Item) => boolean): Item | undefined;
   /**
-   * Parses what follows as an operand, taking every infix parselet that binds
-   * tighter than `bindingPower`, and returns it, or nothing if it doesn't
-   * parse.
+   * The gap the next item starts at in the source being read: 0 before the
+   * first item. A parselet that parses a nested source reads it before
+   * consuming the item that holds it, to say which item it steps into.
+   */
+  readonly gap: number;
+  /**
+   * Parses `items`, a source nested in the one being read (such as a slot of
+   * a bead), as a whole, and returns the result, or nothing if it doesn't all
+   * parse. Results in it get source ranges in `items`, with `step` added to
+   * the path: a step is whatever says which nested source this is, such as a
+   * slot's name and the gap of the bead it's in.
+   */
+  parseChild(items: readonly Item[], step: unknown): Result | undefined;
+  /**
+   * Parses what follows as an operand, taking every infix and postfix
+   * parselet that binds tighter than `bindingPower`, and returns it, or
+   * nothing if it doesn't parse.
    *
    * By default `bindingPower` is the asking parselet's own, so an infix
    * parselet gets its right operand, and a leaf parselet, which has none,
@@ -23,6 +37,6 @@ export interface Reader<Item, Result, Context> {
 }
 
 export interface ParseRightOptions {
-  /** Take only infix parselets that bind tighter than this. */
+  /** Take only infix and postfix parselets that bind tighter than this. */
   bindingPower?: number;
 }

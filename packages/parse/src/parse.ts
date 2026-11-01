@@ -1,4 +1,9 @@
-import type { InfixParselet, LeafParselet, Parselet } from "./parselet.js";
+import type {
+  InfixParselet,
+  LeafParselet,
+  Parselet,
+  PostfixParselet,
+} from "./parselet.js";
 import type { Reader } from "./reader.js";
 
 /**
@@ -57,9 +62,17 @@ export function parse<Item, Result, Context>(
 ): ParseResult<Result> {
   type Leaf = LeafParselet<Item, Result, Context>;
   type Infix = InfixParselet<Item, Result, Context>;
+  type Postfix = PostfixParselet<Item, Result, Context>;
   const leaves = parselets.filter((p): p is Leaf => p.kind === "leaf");
-  const infixes = parselets.filter((p): p is Infix => p.kind === "infix");
+  /** Parselets that take a result on their left, in the order given. */
+  const followers = parselets.filter(
+    (p): p is Infix | Postfix => p.kind === "infix" || p.kind === "postfix",
+  );
 
+  // What's being read: `source`, or a source nested in it, and the steps into
+  // it. Each nested source is read with its own position.
+  let items = source;
+  let path: readonly unknown[] = [];
   let position = 0;
   /** Each result with its range, in the order they were produced. */
   const recorded: [Result, SourceRange][] = [];
@@ -80,14 +93,14 @@ export function parse<Item, Result, Context>(
       position = start;
       recorded.length = recordedBefore;
     } else {
-      recorded.push([result, { path: [], start: from, end: position }]);
+      recorded.push([result, { path, start: from, end: position }]);
     }
     return result;
   }
 
   /**
-   * Parses an operand followed by every infix parselet that binds tighter
-   * than `limit` (or as tightly, if `takeTies`).
+   * Parses an operand followed by every infix or postfix parselet that binds
+   * tighter than `limit` (or as tightly, if `takeTies`).
    */
   function parseExpression(
     limit: number,
@@ -102,12 +115,12 @@ export function parse<Item, Result, Context>(
     if (left === undefined) return undefined;
 
     extend: for (;;) {
-      for (const infix of infixes) {
-        const power = infix.bindingPower;
+      for (const follower of followers) {
+        const power = follower.bindingPower;
         if (power < limit || (power === limit && !takeTies)) continue;
         const operand: Result = left;
         const result = attempt(from, () =>
-          infix.parse(readerFor(infix), operand),
+          follower.parse(readerFor(follower), operand),
         );
         if (result !== undefined) {
           left = result;
@@ -118,19 +131,34 @@ export function parse<Item, Result, Context>(
     }
   }
 
-  function readerFor(parselet: Leaf | Infix): Reader<Item, Result, Context> {
+  function readerFor(
+    parselet: Leaf | Infix | Postfix,
+  ): Reader<Item, Result, Context> {
     const own = parselet.kind === "leaf" ? -Infinity : parselet.bindingPower;
     const rightAssociative =
       parselet.kind === "infix" && parselet.associativity === "right";
     return {
       context,
-      peek: (offset = 0) => source[position + offset],
+      peek: (offset = 0) => items[position + offset],
       consume(test) {
-        if (position >= source.length) return undefined;
-        const item = source[position]!;
+        if (position >= items.length) return undefined;
+        const item = items[position]!;
         if (test && !test(item)) return undefined;
         position++;
         return item;
+      },
+      get gap() {
+        return position;
+      },
+      parseChild(child, step) {
+        const outer = { items, path, position };
+        items = child;
+        path = [...path, step];
+        position = 0;
+        const result = parseExpression(-Infinity, false);
+        const whole = position === child.length;
+        ({ items, path, position } = outer);
+        return whole ? result : undefined;
       },
       parseRight(options = {}) {
         const limit = options.bindingPower ?? own;

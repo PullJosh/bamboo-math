@@ -8,9 +8,11 @@ export {
 export {
   defineInfixParselet,
   defineLeafParselet,
+  definePostfixParselet,
   type Associativity,
   type InfixParselet,
   type LeafParselet,
   type Parselet,
+  type PostfixParselet,
 } from "./parselet.js";
 export type { ParseRightOptions, Reader } from "./reader.js";
