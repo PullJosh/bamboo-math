@@ -1,7 +1,9 @@
 import {
   defineInfixParselet,
+  defineJuxtapositionParselet,
   defineLeafParselet,
   definePostfixParselet,
+  definePrefixParselet,
   type Parselet,
   type Reader,
 } from "@math-libraries/parse";
@@ -15,7 +17,9 @@ import {
   integer,
   interval,
   matrix,
+  mixed,
   multiply,
+  negate,
   operatorDefinition,
   power,
   root,
@@ -59,8 +63,15 @@ export const commaBindingPower = 10;
 export const relationBindingPower = 20;
 /** Sums: `+` and `−`. */
 export const sumBindingPower = 30;
-/** Products: `×`, `·` and `÷`. */
+/** Products: `×`, `·`, `÷`, and operands side by side, as in `2x`. */
 export const productBindingPower = 40;
+/** Unary minus: `-x`, which takes scripts but not products, as in `-2²`. */
+export const unaryMinusBindingPower = 50;
+/**
+ * Mixed numbers: digits followed by a fraction bead, as in 3⅝. Tighter than
+ * unary minus, so `-3⅝` is −(3⅝), and looser than scripts.
+ */
+export const mixedNumberBindingPower = 55;
 /** Scripts: a superscript or subscript on what comes before it. */
 export const scriptBindingPower = 60;
 
@@ -126,7 +137,9 @@ export const integerParselet: StructsParselet = defineLeafParselet({
  * Digits with one decimal point before, between or after them, such as `.5`,
  * `3.14` or `30.`, are a decimal, with its digits kept as written. Digits with
  * no point are left to `integerParselet`. A decimal ends before a second
- * point, so the parse gets stuck there and the point is `unexpected`.
+ * point, and one starting with a point doesn't come right after another
+ * operand, so in `1.2.3` the parse gets stuck on the second point and it's
+ * `unexpected`.
  */
 export const decimalParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
@@ -135,6 +148,9 @@ export const decimalParselet: StructsParselet = defineLeafParselet({
     while ((bead = reader.consume(isDigit)) !== undefined) {
       digits += charOf(bead);
     }
+    // A point right after an operand, as in `1.2.3`, doesn't start another
+    // decimal, so the point is `unexpected` instead of a factor.
+    if (digits === "" && reader.juxtaposed) return undefined;
     if (reader.consume(isChar(".")) === undefined) return undefined;
     digits += ".";
     while ((bead = reader.consume(isDigit)) !== undefined) {
@@ -401,10 +417,12 @@ const relationChars = Object.keys(relationOperators);
 
 /**
  * An operator with nothing on its left, as in `×3`, is a `missingOperand`.
- * Minus isn't one of them: `-3` is a negative number (#157).
+ * Minus isn't one of them: `-3` is a negative number. Right after an operand
+ * an operator isn't missing anything on its left, so this declines there.
  */
 export const missingLeftOperandParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
+    if (reader.juxtaposed) return undefined;
     const operator = isChar(
       ...plusChars,
       ...timesChars,
@@ -419,10 +437,52 @@ export const missingLeftOperandParselet: StructsParselet = defineLeafParselet({
 });
 
 /**
+ * `−` or `-` where an operand starts is unary minus, which takes scripts but
+ * not products: `-x` negates x, `-2²` negates 2², and `-2x` is the product of
+ * −2 and x. A minus directly on a number written in digits gives a negative
+ * number, as in `-2` and `3 − −2`; on anything else, such as `--2` or a
+ * fraction bead, it's a negation. Right after an operand a minus is
+ * subtraction, never the start of a factor, so this declines there.
+ */
+export const unaryMinusParselet: StructsParselet = definePrefixParselet({
+  bindingPower: unaryMinusBindingPower,
+  parse(reader) {
+    if (reader.juxtaposed) return undefined;
+    if (reader.consume(isChar(...minusChars)) === undefined) return undefined;
+    const next = reader.peek();
+    const onDigits = next !== undefined && (isDigit(next) || isChar(".")(next));
+    const operand = reader.parseRight();
+    if (operand === undefined) return reader.decline("missingOperand");
+    return (onDigits && negative(operand)) || negate(operand);
+  },
+});
+
+/**
+ * The negative of a number written in digits with no brackets, or nothing
+ * for anything else.
+ */
+function negative(node: Node): Node | undefined {
+  if (node.kind !== "rational" || node.style?.grouped !== undefined) {
+    return undefined;
+  }
+  switch (node.style?.notation) {
+    case "integer":
+      return integer(`-${node.numerator}`);
+    case "decimal":
+      return decimal(`-${node.style.digits}`);
+    case "mixed": {
+      const { whole, numerator, denominator } = node.style;
+      return mixed(`-${whole}`, numerator, denominator);
+    }
+    default:
+      return undefined;
+  }
+}
+
+/**
  * An infix operator written as one of `chars`, building its result with
- * `build`. With nothing on its right, as in `2+`, it's a `missingOperand`.
- * An operation that's associative (in the structs `Context`) takes
- * more operands written the same way: `1+2+3` is one sum of three terms.
+ * `build`, joined as `joined` says. With nothing on its right, as in `2+`,
+ * it's a `missingOperand`.
  */
 function infixOperator(
   chars: string[],
@@ -436,18 +496,32 @@ function infixOperator(
       if (reader.consume(isChar(...chars)) === undefined) return undefined;
       const right = reader.parseRight();
       if (right === undefined) return reader.decline("missingOperand");
-      const built = build(left, right);
-      if (
-        left.kind === "apply" &&
-        left.operator === built.operator &&
-        sameStyle(left.style, built.style) &&
-        operatorDefinition(built.operator, reader.context)?.associative
-      ) {
-        return apply(built.operator, [...left.args, right], built.style);
-      }
-      return built;
+      return joined(left, right, build, reader.context);
     },
   });
+}
+
+/**
+ * The operation `build` makes of `left` and `right`. An operation that's
+ * associative (in the structs `Context`) takes more operands written the
+ * same way: `1+2+3` is one sum of three terms.
+ */
+function joined(
+  left: Node,
+  right: Node,
+  build: (left: Node, right: Node) => Apply,
+  context: Context,
+): Apply {
+  const built = build(left, right);
+  if (
+    left.kind === "apply" &&
+    left.operator === built.operator &&
+    sameStyle(left.style, built.style) &&
+    operatorDefinition(built.operator, context)?.associative
+  ) {
+    return apply(built.operator, [...left.args, right], built.style);
+  }
+  return built;
 }
 
 function sameStyle(a: ApplyStyle | undefined, b: ApplyStyle | undefined) {
@@ -528,6 +602,43 @@ function isBareTuple(node: Node): node is Node & { kind: "tuple" } {
   return node.kind === "tuple" && node.style?.grouped === undefined;
 }
 
+/**
+ * Operands side by side are a product with implicit style: `2x`, `xy`, and
+ * `x2` too. Like other products, `2xy` is one product of three factors.
+ */
+export const implicitProductParselet: StructsParselet =
+  defineJuxtapositionParselet({
+    bindingPower: productBindingPower,
+    combine: (left, right, context) =>
+      joined(left, right, multiply.implicit, context),
+  });
+
+/**
+ * Digits followed by a fraction bead whose numerator is a whole number and
+ * whose denominator is a natural number, both written only in digits, are a
+ * mixed number: 3⅝, or 3 with 0 over 5. Anything else, such as 3 with 4 over
+ * 0 or with x over 2, is left to `implicitProductParselet`, and so is a mixed
+ * number when this parselet is removed.
+ */
+export const mixedNumberParselet: StructsParselet = defineJuxtapositionParselet(
+  {
+    bindingPower: mixedNumberBindingPower,
+    combine(left, right) {
+      if (!isPlainInteger(left) || !isDigits(left.numerator)) return undefined;
+      if (right.kind !== "rational" || right.style?.grouped !== undefined) {
+        return undefined;
+      }
+      if (right.style?.notation !== "fraction") return undefined;
+      const { numerator, denominator } = right.style;
+      if (!isDigits(numerator) || !isDigits(denominator)) return undefined;
+      if (/^0+$/.test(denominator)) return undefined;
+      return mixed(left.numerator, numerator, denominator);
+    },
+  },
+);
+
+const isDigits = (text: string) => /^[0-9]+$/.test(text);
+
 /** The built-in parselets, in the order they're tried. */
 export const defaultParselets: readonly StructsParselet[] = [
   decimalParselet,
@@ -540,6 +651,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   letterParselet,
   unsupportedBeadParselet,
   missingLeftOperandParselet,
+  unaryMinusParselet,
   plusParselet,
   minusParselet,
   timesParselet,
@@ -549,4 +661,6 @@ export const defaultParselets: readonly StructsParselet[] = [
   commaParselet,
   unmatchedClosingBracketParselet,
   scriptParselet,
+  mixedNumberParselet,
+  implicitProductParselet,
 ];

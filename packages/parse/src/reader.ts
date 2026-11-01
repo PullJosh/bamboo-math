@@ -2,6 +2,15 @@
 export interface Reader<Item, Result, Context> {
   /** Whatever the caller of `parse` passed in, for every parselet. */
   readonly context: Context;
+  /**
+   * Whether this parselet is starting an operand written right after a
+   * complete one, with nothing between them: the right operand a
+   * juxtaposition parselet is offered. Only parselets that start that operand
+   * see it; whatever they parse inside it isn't juxtaposed. A parselet for
+   * something that also has another meaning between operands, such as a
+   * minus sign, can decline when it's set.
+   */
+  readonly juxtaposed: boolean;
   /** The item `offset` items ahead (the next one by default), without taking it. */
   peek(offset?: number): Item | undefined;
   /**
@@ -28,12 +37,12 @@ export interface Reader<Item, Result, Context> {
    */
   parseChild(items: readonly Item[], step: unknown): Result | undefined;
   /**
-   * Parses what follows as an operand, taking every infix and postfix
-   * parselet that binds tighter than `bindingPower`, and returns it, or
-   * nothing if it doesn't parse.
+   * Parses what follows as an operand, taking every infix, postfix and
+   * juxtaposition parselet that binds tighter than `bindingPower`, and
+   * returns it, or nothing if it doesn't parse.
    *
-   * By default `bindingPower` is the asking parselet's own, so an infix
-   * parselet gets its right operand, and a leaf parselet, which has none,
+   * By default `bindingPower` is the asking parselet's own, so an infix or
+   * prefix parselet gets its operand, and a leaf parselet, which has none,
    * gets everything that follows it. A right-associative infix parselet also
    * takes ties at its own binding power.
    */
@@ -67,6 +76,9 @@ export type IssueKind =
   | (string & {});
 
 export interface ParseRightOptions {
-  /** Take only infix and postfix parselets that bind tighter than this. */
+  /**
+   * Take only infix, postfix and juxtaposition parselets that bind tighter
+   * than this.
+   */
   bindingPower?: number;
 }

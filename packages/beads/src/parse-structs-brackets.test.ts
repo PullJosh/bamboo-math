@@ -14,6 +14,8 @@ import {
   matrix,
   multiply,
   ne,
+  negate,
+  subtract,
   symbol,
   system,
   tuple,
@@ -57,6 +59,24 @@ describe("brackets", () => {
     ["(2)+1", add(grouped(integer(2)), integer(1))],
     ["2+(x+1)+3", add(integer(2), grouped(add(x, integer(1))), integer(3))],
   ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  test.each<[string, Node]>([
+    ["2(x+1)", multiply.implicit(integer(2), grouped(add(x, integer(1))))],
+    ["(a)(b)", multiply.implicit(grouped(a), grouped(b))],
+    [
+      "(x+1)(x−1)",
+      multiply.implicit(
+        grouped(add(x, integer(1))),
+        grouped(subtract(x, integer(1))),
+      ),
+    ],
+    ["(2)3", multiply.implicit(grouped(integer(2)), integer(3))],
+    ["x(1,2)", multiply.implicit(x, grouped(tuple(integer(1), integer(2))))],
+    ["-(x)", negate(grouped(x))],
+    ["(-2)", grouped(integer(-2))],
+  ])("side by side: %s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
 
