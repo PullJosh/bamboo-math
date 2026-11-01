@@ -1,0 +1,182 @@
+import { describe, expect, test } from "vitest";
+import {
+  add,
+  apply,
+  divide,
+  integer,
+  multiply,
+  nodeAt,
+  subtract,
+  symbol,
+  visit,
+  type Node,
+} from "@math-libraries/structs";
+import { defineInfixParselet } from "@math-libraries/parse";
+import {
+  defaultParselets,
+  isChar,
+  parseStructs,
+  productBindingPower,
+  sumBindingPower,
+  timesParselet,
+  type StructsParselet,
+} from "./index.js";
+import { chars } from "./fixtures/index.js";
+
+// Beads → structs (#153), through `parseStructs`. Expected structs are
+// written by hand from #150's mappings.
+
+const parsed = (text: string) =>
+  parseStructs(chars(text), defaultParselets, {});
+
+const a = symbol("a");
+const b = symbol("b");
+const c = symbol("c");
+
+describe("leaves", () => {
+  test.each<[string, Node]>([
+    ["7", integer(7)],
+    ["2026", integer(2026)],
+    ["x", symbol("x")],
+    ["θ", symbol("θ")],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+});
+
+describe("operators", () => {
+  test.each<[string, Node]>([
+    ["2+3×4", add(integer(2), multiply.times(integer(3), integer(4)))],
+    ["2×3+4", add(multiply.times(integer(2), integer(3)), integer(4))],
+    ["a−b−c", subtract(subtract(a, b), c)],
+    ["a-b-c", subtract(subtract(a, b), c)],
+    ["8÷4÷2", divide.obelus(divide.obelus(integer(8), integer(4)), integer(2))],
+    ["a+b−c", subtract(add(a, b), c)],
+    ["a−b+c", add(subtract(a, b), c)],
+    ["2*3", multiply.times(integer(2), integer(3))],
+    ["2·3", multiply.dot(integer(2), integer(3))],
+    ["2⋅3", multiply.dot(integer(2), integer(3))],
+    [
+      "2÷3×4",
+      multiply.times(divide.obelus(integer(2), integer(3)), integer(4)),
+    ],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  test.each<[string, Node]>([
+    ["a+b+c", add(a, b, c)],
+    ["2×3×4", multiply.times(integer(2), integer(3), integer(4))],
+    ["2×3*4", multiply.times(integer(2), integer(3), integer(4))],
+    ["2·3⋅4", multiply.dot(integer(2), integer(3), integer(4))],
+    ["2×3·4", multiply.dot(multiply.times(integer(2), integer(3)), integer(4))],
+  ])(
+    "an associative operation written the same way is one: %s",
+    (text, expected) => {
+      expect(parsed(text).result).toEqual(expected);
+    },
+  );
+});
+
+describe("parselets of your own", () => {
+  // `%` as an operator of the author's, binding between sums and products.
+  const mod: StructsParselet = defineInfixParselet({
+    bindingPower: (sumBindingPower + productBindingPower) / 2,
+    associativity: "left",
+    parse(reader, left) {
+      if (!reader.consume(isChar("%"))) return undefined;
+      const right = reader.parseRight();
+      return right && apply("mod", [left, right]);
+    },
+  });
+
+  test("sit beside the built-ins at a binding power between theirs", () => {
+    expect(
+      parseStructs(chars("1+2×3%4"), [...defaultParselets, mod], {}).result,
+    ).toEqual(
+      add(
+        integer(1),
+        apply("mod", [multiply.times(integer(2), integer(3)), integer(4)]),
+      ),
+    );
+  });
+
+  test("replace a built-in by leaving it out", () => {
+    const withoutTimes = defaultParselets.filter((p) => p !== timesParselet);
+    expect(parseStructs(chars("2×3"), withoutTimes, {}).result).toBeUndefined();
+  });
+});
+
+/** The range from gap `start` to gap `end` of the root strand. */
+const range = (start: number, end: number) => ({
+  start: { path: [], gap: start },
+  end: { path: [], gap: end },
+});
+
+describe("source ranges", () => {
+  test.each<[string, (string | number)[], ReturnType<typeof range>]>([
+    ["2+3×4", [], range(0, 5)],
+    ["2+3×4", ["args", 0], range(0, 1)],
+    ["2+3×4", ["args", 1], range(2, 5)],
+    ["2+3×4", ["args", 1, "args", 0], range(2, 3)],
+    ["2+3×4", ["args", 1, "args", 1], range(4, 5)],
+    ["12−345", ["args", 1], range(3, 6)],
+    ["a+b+c", ["args", 2], range(4, 5)],
+  ])("in %s, the node at %j is from %j", (text, path, expected) => {
+    expect(parsed(text).rangeAt(path)).toEqual(expected);
+  });
+
+  test.each(["2+3×4", "a−b−c", "8÷4÷2", "a+b+c", "2×3·4"])(
+    "every node in %s has a range",
+    (text) => {
+      const { result, rangeAt } = parsed(text);
+      const missing: unknown[] = [];
+      visit(result!, (_, path) => {
+        if (rangeAt(path) === undefined) missing.push(path);
+      });
+      expect(missing).toEqual([]);
+    },
+  );
+
+  test("issues and fragments have ranges in positions", () => {
+    const { result, issues, fragments } = parsed("12+");
+    expect(result).toBeUndefined();
+    expect(issues).toEqual([{ kind: "unexpected", range: range(2, 3) }]);
+    expect(fragments).toEqual([{ result: integer(12), range: range(0, 2) }]);
+  });
+
+  test("a path with no node has no range", () => {
+    expect(parsed("2+3").rangeAt(["args", 2])).toBeUndefined();
+  });
+});
+
+describe("the smallest node around a position", () => {
+  test.each<[string, number, (string | number)[]]>([
+    ["2+3×4", 0, ["args", 0]],
+    ["2+3×4", 1, ["args", 0]],
+    ["2+3×4", 2, ["args", 1, "args", 0]],
+    ["2+3×4", 3, ["args", 1, "args", 0]],
+    ["2+3×4", 4, ["args", 1, "args", 1]],
+    ["2+3×4", 5, ["args", 1, "args", 1]],
+    ["12+3", 1, ["args", 0]],
+  ])("in %s, around gap %i is the node at %j", (text, gap, path) => {
+    expect(parsed(text).nodeAround({ path: [], gap })?.path).toEqual(path);
+  });
+
+  test("the node found is the one at its path", () => {
+    const { result, nodeAround } = parsed("2+3×4");
+    const found = nodeAround({ path: [], gap: 4 });
+    expect(found?.node).toEqual(integer(4));
+    expect(found?.node).toBe(nodeAt(result!, ["args", 1, "args", 1]));
+  });
+
+  test("nothing is around a position in another strand", () => {
+    expect(
+      parsed("2+3").nodeAround({ path: [{ bead: 0, slot: "sup" }], gap: 0 }),
+    ).toBeUndefined();
+  });
+
+  test("nothing is around a position when nothing parsed", () => {
+    expect(parsed("2+").nodeAround({ path: [], gap: 0 })).toBeUndefined();
+  });
+});
