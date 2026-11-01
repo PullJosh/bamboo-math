@@ -918,6 +918,64 @@ describe("skipping and continuing", () => {
     expect(parsed.fragments.map((f) => f.range)).toEqual([range(0, 1)]);
   });
 
+  describe("past everything the stuck parselet took itself", () => {
+    /** A single letter other than `f` is a name. */
+    const letter: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        const name = reader.consume((c) => c >= "g" && c <= "z");
+        return name === undefined ? undefined : { name };
+      },
+    });
+    /** `fn` takes the operand after it, and is missing one without it. */
+    const fn: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "f") === undefined) return undefined;
+        if (reader.consume((c) => c === "n") === undefined) return undefined;
+        const operand = reader.parseRight({ bindingPower: 25 });
+        if (operand === undefined) return reader.decline("missingOperand");
+        return { pre: "fn", operand };
+      },
+    });
+    const parselets = [fn, letter, ...calculator];
+
+    test.each([
+      // Not `n` after skipping the `f`: the `n` is part of the name.
+      ["fn", [["missingOperand", range(0, 2)]], []],
+      [
+        "fn?1",
+        [
+          ["missingOperand", range(0, 2)],
+          ["unexpected", range(2, 3)],
+        ],
+        [range(3, 4)],
+      ],
+      ["2+fn", [["missingOperand", range(2, 4)]], [range(0, 1)]],
+    ])("in %s", (text, issues, fragments) => {
+      const parsed = calc(text, parselets);
+      expect(parsed.issues).toEqual(
+        issues.map(([kind, range]) => ({ kind, range })),
+      );
+      expect(parsed.fragments.map((f) => f.range)).toEqual(fragments);
+    });
+
+    test("but not past what it parsed inside it", () => {
+      // The `(` is skipped, and what follows it is a fragment.
+      const paren: CalcParselet = defineLeafParselet({
+        parse(reader) {
+          if (reader.consume((c) => c === "(") === undefined) return undefined;
+          const inner = reader.parseRight();
+          if (inner === undefined) return undefined;
+          if (reader.consume((c) => c === ")") === undefined) {
+            return reader.decline("unmatchedBracket");
+          }
+          return { paren: inner };
+        },
+      });
+      const parsed = calc("(1+2", [paren, ...calculator]);
+      expect(parsed.fragments.map((f) => f.range)).toEqual([range(1, 4)]);
+    });
+  });
+
   test("a fragment's results all have ranges", () => {
     const parsed = calc("1?2+3");
     const sum = parsed.fragments[1]!.result as Extract<Expr, { op: string }>;

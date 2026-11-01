@@ -59,7 +59,8 @@ export interface ParseResult<Result> {
  * has a bug.
  *
  * Where the parse gets stuck, it records an issue, skips the item it's stuck
- * on and parses a new fragment after it. The issue is the one the deepest
+ * on, and any more items a parselet that started there took itself before
+ * declining (such as the rest of a name), and parses a new fragment after it. The issue is the one the deepest
  * parselet that tried to get past that point declined with, or `unexpected`
  * for the item if none did, unless an issue already reported covers it. An
  * empty source is an `empty` issue.
@@ -109,6 +110,12 @@ export function parse<Item, Result, Context>(
    * issues of those tried before it there no longer matter.
    */
   const candidates: { issue: Issue; depth: number }[] = [];
+  /**
+   * For each gap of `source` a parselet started at, how far that parselet, or
+   * another that started there, took items itself, whether it then declined
+   * or not. Where the parse gets stuck, it skips that far.
+   */
+  const reach = new Map<number, number>();
 
   /**
    * Runs one parselet and records the range of its result, from `from` to
@@ -217,6 +224,9 @@ export function parse<Item, Result, Context>(
         const item = items[position]!;
         if (test && !test(item)) return undefined;
         position++;
+        if (ownPath.length === 0 && position > (reach.get(start) ?? 0)) {
+          reach.set(start, position);
+        }
         return item;
       },
       get gap() {
@@ -282,7 +292,9 @@ export function parse<Item, Result, Context>(
     issues.push({ kind: "empty", range: { path: [], start: 0, end: 0 } });
   }
   // Parse a piece; if the parse is stuck before the end, record why, skip the
-  // item it's stuck on, and parse another piece after it.
+  // item it's stuck on and whatever a parselet that started there took
+  // itself (all of a name such as `sin`, but not what a bracket parsed inside
+  // it), and parse another piece after it.
   while (position < source.length) {
     const piece = parseExpression(-Infinity, false);
     if (piece !== undefined) parsedPieces.push(piece);
@@ -293,7 +305,8 @@ export function parse<Item, Result, Context>(
     };
     if (!issues.some((other) => within(issue, other))) issues.push(issue);
     candidates.length = 0;
-    position++;
+    position = Math.max(position + 1, reach.get(position) ?? 0);
+    reach.clear();
   }
 
   const ranges = new Map(recorded);
