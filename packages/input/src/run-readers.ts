@@ -1,5 +1,5 @@
 import { readRunBead, type ReadingContext, type RunReader } from "./reading.js";
-import type { Bead } from "./strand.js";
+import type { Bead } from "@math-libraries/beads";
 import type { EditDirection } from "./structure-edits.js";
 
 // The built-in run readers (ADR 0016, #108), built from the same public

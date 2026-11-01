@@ -1,4 +1,12 @@
-import { defaultBeadTypes } from "../bead-types.js";
+import {
+  defaultBeadTypes,
+  checkKnownBeadTypes,
+  checkPosition,
+  samePosition,
+  strandAt,
+  type Position,
+  type Strand,
+} from "@math-libraries/beads";
 import { beadsMimeType } from "../clipboard.js";
 import {
   checkConfig,
@@ -12,13 +20,6 @@ import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
-import { checkKnownBeadTypes } from "../known-bead-types.js";
-import {
-  checkPosition,
-  samePosition,
-  strandAt,
-  type Position,
-} from "../position.js";
 import { growTo, selectChunk, selectTo } from "../pointer.js";
 import {
   effectivePreference,
@@ -36,7 +37,6 @@ import {
 } from "../reading.js";
 import { keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
-import type { Strand } from "../strand.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
 import { rangeOf } from "../range.js";
 import type { Selection } from "../selection.js";

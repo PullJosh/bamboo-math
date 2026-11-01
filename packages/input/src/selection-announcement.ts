@@ -5,7 +5,7 @@ import {
   samePosition,
   strandAt,
   type SlotAddress,
-} from "./position.js";
+} from "@math-libraries/beads";
 import {
   rangeOf,
   sameCoverage,

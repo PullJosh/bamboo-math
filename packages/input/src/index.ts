@@ -1,24 +1,6 @@
-export type { Bead, Strand } from "./strand.js";
-export {
-  bead,
-  defineBeadType,
-  type BeadOf,
-  type BeadType,
-  type PropertiesSchema,
-} from "./bead-type.js";
-export {
-  char,
-  defaultBeadTypes,
-  fraction,
-  integral,
-  limit,
-  matrix,
-  piecewise,
-  radical,
-  subsup,
-  sum,
-  system,
-} from "./bead-types.js";
+// The bead model lives in the beads package; its whole API is exported
+// here too, so app authors import everything from one place.
+export * from "@math-libraries/beads";
 export {
   defineInputConfig,
   type AllowedPreferences,
@@ -165,17 +147,6 @@ export {
   type UndoStep,
 } from "./state.js";
 export {
-  locateSlot,
-  sameAddress,
-  samePath,
-  samePosition,
-  strandAt,
-  type PathStep,
-  type Position,
-  type SlotAddress,
-  type SlotLocation,
-} from "./position.js";
-export {
   rangeOf,
   sameRange,
   type Range,
@@ -250,28 +221,3 @@ export {
   negativeReader,
   numberReader,
 } from "./run-readers.js";
-export {
-  col,
-  colArray,
-  grid,
-  optional,
-  row,
-  rowArray,
-  slot,
-  type ArrayLimits,
-  type ArrayTemplate,
-  type ColArrayNode,
-  type ColNode,
-  type GridLimits,
-  type GridNode,
-  type LayoutNode,
-  type RowArrayNode,
-  type RowNode,
-  type SlotArrayItem,
-  type SlotContents,
-  type ArrayNamesOf,
-  type SlotAddressOf,
-  type SlotNamesOf,
-  type SlotNode,
-  type TemplateNode,
-} from "./layout.js";

@@ -7,7 +7,9 @@ import {
   strandAt,
   type PathStep,
   type Position,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
 import {
   arrayItemName,
   checkReaders,
@@ -24,7 +26,6 @@ import type { SlotArrayRemoval } from "./slot-arrays.js";
 import { readPart, slotLabel } from "./spoken-parts.js";
 import { presentSlots } from "./structure-edits.js";
 import type { InputState } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 // The default announcement (ADR 0019): what a transaction says when its key
 // handler announced nothing, worked out from the states before and after it

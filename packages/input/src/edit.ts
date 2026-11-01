@@ -1,15 +1,16 @@
 import type { NavigationConfig } from "./config.js";
-import type { SlotArrayItem } from "./layout.js";
 import {
   slotStrand,
+  type SlotArrayItem,
   type PathStep,
   type Position,
   type SlotAddress,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
 import { rangeOf, type Range } from "./range.js";
 import type { Selection } from "./selection.js";
 import type { Snapshot } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 // Edit helpers: pure functions that key handlers build edits from. Each takes
 // a state and returns a new one, sharing whatever didn't change.

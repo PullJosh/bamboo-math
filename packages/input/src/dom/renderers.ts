@@ -9,7 +9,7 @@ import {
   subsup,
   sum,
   system,
-} from "../bead-types.js";
+} from "@math-libraries/beads";
 import {
   barShape,
   beside,

@@ -1,14 +1,15 @@
-import { bead } from "./bead-type.js";
-import { char } from "./bead-types.js";
-import { caretAt, updateStrand } from "./edit.js";
 import {
+  bead,
+  char,
   samePosition,
   strandAt,
   type PathStep,
   type Position,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import { caretAt, updateStrand } from "./edit.js";
 import type { Snapshot } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 /** A value that counts as no match when a shorthand's `test` returns it. */
 type NoMatch = false | 0 | "" | null | undefined;

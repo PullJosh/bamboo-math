@@ -1,5 +1,5 @@
-import { bead } from "../../bead-type.js";
 import {
+  bead,
   fraction,
   matrix,
   piecewise,
@@ -7,7 +7,7 @@ import {
   subsup,
   sum,
   system,
-} from "../../bead-types.js";
+} from "@math-libraries/beads";
 import { chars, piecewiseOptionalCond } from "../bead-types.js";
 import { at, caret, inCell, inItem, inSlot, select } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";

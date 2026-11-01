@@ -1,11 +1,20 @@
 import { describe, expect, test } from "vitest";
-import { bead, defineBeadType } from "./bead-type.js";
+import {
+  bead,
+  defineBeadType,
+  grid,
+  slot,
+  samePosition,
+  defaultBeadTypes,
+  fraction,
+  subsup,
+  type SlotArrayItem,
+  type PathStep,
+  type Position,
+  type Strand,
+} from "@math-libraries/beads";
 import { rangeOf, sameCoverage } from "./range.js";
-import { grid, slot, type SlotArrayItem } from "./layout.js";
-import { samePosition, type PathStep, type Position } from "./position.js";
-import type { Strand } from "./strand.js";
 import { moveSelection, type Selection } from "./selection.js";
-import { defaultBeadTypes, fraction, subsup } from "./bead-types.js";
 import {
   at,
   caret,

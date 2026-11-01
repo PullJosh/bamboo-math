@@ -1,9 +1,7 @@
-import { bead } from "../bead-type.js";
-import { subsup } from "../bead-types.js";
+import { bead, subsup, strandAt } from "@math-libraries/beads";
 import { caretAt } from "../edit.js";
 import { defineKeyHandler } from "../key-handler.js";
 import { editingSection } from "../shortcuts.js";
-import { strandAt } from "../position.js";
 import { rangeOf } from "../range.js";
 
 /**

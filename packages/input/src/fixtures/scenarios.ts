@@ -1,15 +1,5 @@
-import { bead } from "../bead-type.js";
-import type { Preferences } from "../preferences.js";
-import type { PathStep, Position } from "../position.js";
-import type {
-  Range,
-  SlotRange,
-  SlotRangeDirection,
-  StrandRange,
-} from "../range.js";
-import type { MoveKey, Selection } from "../selection.js";
-import type { Strand } from "../strand.js";
 import {
+  bead,
   fraction,
   matrix,
   piecewise,
@@ -17,7 +7,18 @@ import {
   subsup,
   sum,
   system,
-} from "../bead-types.js";
+  type PathStep,
+  type Position,
+  type Strand,
+} from "@math-libraries/beads";
+import type { Preferences } from "../preferences.js";
+import type {
+  Range,
+  SlotRange,
+  SlotRangeDirection,
+  StrandRange,
+} from "../range.js";
+import type { MoveKey, Selection } from "../selection.js";
 import {
   accent,
   chars,

@@ -1,6 +1,5 @@
-import { bead } from "../bead-type.js";
-import type { Strand } from "../strand.js";
 import {
+  bead,
   fraction,
   integral,
   limit,
@@ -10,7 +9,8 @@ import {
   subsup,
   sum,
   system,
-} from "../bead-types.js";
+  type Strand,
+} from "@math-libraries/beads";
 import {
   accent,
   chars,

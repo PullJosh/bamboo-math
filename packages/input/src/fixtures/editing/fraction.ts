@@ -1,6 +1,10 @@
-import { bead } from "../../bead-type.js";
-import { fraction, matrix, subsup } from "../../bead-types.js";
-import type { Strand } from "../../strand.js";
+import {
+  bead,
+  fraction,
+  matrix,
+  subsup,
+  type Strand,
+} from "@math-libraries/beads";
 import { chars } from "../bead-types.js";
 import { at, caret, inCell, inSlot, select } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";

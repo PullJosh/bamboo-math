@@ -1,10 +1,7 @@
-import { bead } from "../bead-type.js";
-import { fraction } from "../bead-types.js";
+import { bead, fraction, strandAt, type Strand } from "@math-libraries/beads";
 import { defineKeyHandler } from "../key-handler.js";
 import { editingSection } from "../shortcuts.js";
-import { strandAt } from "../position.js";
 import { rangeOf, type StrandRange } from "../range.js";
-import type { Strand } from "../strand.js";
 
 /**
  * Where a fraction's numerator starts, when `/` is pressed with a caret at

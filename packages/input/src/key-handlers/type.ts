@@ -1,5 +1,4 @@
-import { bead } from "../bead-type.js";
-import { char } from "../bead-types.js";
+import { bead, char } from "@math-libraries/beads";
 import { defineKeyHandler } from "../key-handler.js";
 import type { Transaction } from "../transaction.js";
 

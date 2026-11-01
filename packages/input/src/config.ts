@@ -1,8 +1,7 @@
-import type { BeadType } from "./bead-type.js";
+import { checkKnownBeadTypes, type BeadType } from "@math-libraries/beads";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
 import type { BeadReaders, RunReader } from "./reading.js";
-import { checkKnownBeadTypes } from "./known-bead-types.js";
 import {
   checkShorthandPrefixes,
   exactBeads,
