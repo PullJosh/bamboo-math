@@ -236,12 +236,12 @@ describe("radical", () => {
 
 describe("sum, integral and limit", () => {
   test.each([
-    ["sum", sum, 0.35],
-    ["integral", integral, 0.6],
-    ["limit", limit, 0],
+    ["sum", sum, ".math-sum-sign", 0.35],
+    ["integral", integral, ".math-integral-glyph", 0.32],
+    ["limit", limit, ".math-limit-sign", 0],
   ] as const)(
     "a %s's sign sits its drop below the baseline, whatever its limits",
-    (name, type, drop) => {
+    (_, type, selector, drop) => {
       for (const limits of [
         {},
         { upper: chars("n"), lower: chars("i=1") },
@@ -249,11 +249,44 @@ describe("sum, integral and limit", () => {
       ]) {
         const value = bead(type, {}, limits as never);
         const { element, base } = inLine([value]);
-        const sign = element.querySelector(`.math-${name}-sign`)!;
+        const sign = element.querySelector(selector)!;
         expect(Math.abs(lineOf(sign) - (base + drop * 32))).toBeLessThan(0.5);
       }
     },
   );
+
+  test("an integral's limits are beside its sign, and neither moves the other", () => {
+    const placed = [
+      { upper: chars("1"), lower: chars("0") },
+      { upper: half(), lower: chars("0") },
+      { upper: chars("1"), lower: half() },
+      { upper: chars("1") },
+      { lower: chars("0") },
+    ].map((limits) => {
+      const { element, base } = inLine([bead(integral, {}, limits as never)]);
+      const sign = box(element, ".math-integral-sign");
+      const upper = element.querySelector('[data-slot="upper"]');
+      const lower = element.querySelector('[data-slot="lower"]');
+      for (const slot of [upper, lower]) {
+        if (slot) {
+          expect(slot.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+            sign.right - 0.5,
+          );
+        }
+      }
+      return {
+        upper: upper && lineOf(upper) - base,
+        lower: lower && lower.getBoundingClientRect().top - base,
+      };
+    });
+    const uppers = placed.flatMap((p) => (p.upper === null ? [] : [p.upper]));
+    const lowers = placed.flatMap((p) => (p.lower === null ? [] : [p.lower]));
+    // The upper's baseline is above the sign's middle, the lower's top below.
+    expect(uppers[0]).toBeLessThan(-16);
+    expect(lowers[0]).toBeGreaterThan(0);
+    for (const y of uppers) expect(Math.abs(y - uppers[0]!)).toBeLessThan(0.5);
+    for (const y of lowers) expect(Math.abs(y - lowers[0]!)).toBeLessThan(0.5);
+  });
 });
 
 describe("matrix, piecewise and system", () => {

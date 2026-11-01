@@ -142,7 +142,7 @@ export const matrixRenderer = defineRenderer(matrix, (bead) => {
 });
 
 /** The built-in bead types drawn as a sign with limits above and below. */
-type BigOperator = typeof sum | typeof integral | typeof limit;
+type BigOperator = typeof sum | typeof limit;
 
 /**
  * A big operator: its upper limit, its sign and its lower limit, on the
@@ -173,10 +173,40 @@ export const sumRenderer = defineRenderer(sum, () =>
   bigOperator("sum", "∑", "0.35em"),
 );
 
-/** Draws an integral sign with its limits above and below. */
-export const integralRenderer = defineRenderer(integral, () =>
-  bigOperator("integral", "∫", "0.6em"),
-);
+/**
+ * Draws a narrowed integral sign, lowered, with its limits beside it, as
+ * MathQuill does. The limits hang on an empty line on the baseline: the
+ * upper raised in it, by the sign's top, and the lower below it, tucked
+ * under the sign. Neither limit moves the other, unless the upper reaches
+ * below the line.
+ */
+export const integralRenderer = defineRenderer(integral, (bead) => {
+  const { upper, lower } = bead.slots;
+  const sign = stack([h("span", { class: "math-integral-glyph" }, "∫")], {
+    baseline: { index: 0, at: "baseline" },
+    raise: "calc(-1 * var(--math-integral-drop, 0.32em))",
+    align: "start",
+    class: "math-integral-sign",
+  });
+  if (!upper && !lower) return beside([sign], { class: "math-integral" });
+  const line = h(
+    "span",
+    { class: "math-integral-line" },
+    "\u200b",
+    ...(upper
+      ? [slot("upper", { size: "script", class: "math-integral-upper" })]
+      : []),
+  );
+  const limits = stack(
+    [line, slot("lower", { size: "script", class: "math-integral-lower" })],
+    {
+      baseline: { index: 0, at: "baseline" },
+      align: "start",
+      class: "math-integral-limits",
+    },
+  );
+  return beside([sign, limits], { class: "math-integral" });
+});
 
 /** Draws "lim" with what's above and below it. */
 export const limitRenderer = defineRenderer(limit, () =>

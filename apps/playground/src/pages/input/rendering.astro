@@ -119,7 +119,7 @@ import Layout from "../../layouts/Layout.astro";
   import "katex/dist/katex.min.css";
   import katex from "katex";
   import { bead, type Strand } from "@math-libraries/input";
-  import { fraction, radical, subsup } from "@math-libraries/input";
+  import { fraction, integral, radical, subsup } from "@math-libraries/input";
   import { chars, examples } from "@math-libraries/input/fixtures";
   import { createInput } from "@math-libraries/input/dom";
   import { inputConfig } from "../../config.js";
@@ -206,6 +206,26 @@ import Layout from "../../layouts/Layout.astro";
       name: "Integral",
       latex: String.raw`\int_{0}^{1}x^2dx=\frac{1}{3}`,
       root: example("Integral"),
+    },
+    {
+      name: "Indefinite integral",
+      latex: String.raw`\int x dx`,
+      root: [bead(integral), ...chars("xdx")],
+    },
+    {
+      name: "Integral, tall limits",
+      latex: String.raw`\int_{-\frac{1}{2}}^{\frac{1}{2}}x dx`,
+      root: [
+        bead(
+          integral,
+          {},
+          {
+            upper: [frac(chars("1"), chars("2"))],
+            lower: [...chars("-"), frac(chars("1"), chars("2"))],
+          },
+        ),
+        ...chars("xdx"),
+      ],
     },
     {
       name: "Limit",

@@ -466,6 +466,9 @@ main.examples-stage {
   font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", serif;
   font-size: 44px;
   line-height: 1.1;
+  /* A math font's integral sign is wider than a text font's. */
+  --math-integral-narrow: 0.56;
+  --math-integral-width: 0.62em;
 }
 
 /* --- Main panel ---------------------------------------------------------- */
@@ -555,6 +558,9 @@ label.option {
   font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", serif;
   font-size: 44px;
   line-height: 1.1;
+  /* A math font's integral sign is wider than a text font's. */
+  --math-integral-narrow: 0.56;
+  --math-integral-width: 0.62em;
 }
 
 .prompt {

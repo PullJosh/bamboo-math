@@ -54,9 +54,8 @@
   padding: 0.1em 0.3em;
 }
 
-/* Sum, integral and limit: a sign with its limits above and below. */
+/* Sum and limit: a sign with its limits above and below. */
 [data-math-input] .math-sum,
-[data-math-input] .math-integral,
 [data-math-input] .math-limit {
   margin: 0 0.15em;
 }
@@ -66,10 +65,39 @@
   line-height: 1;
 }
 
-/* The integral sign is a short glyph in most text fonts, so it's bigger. */
+/*
+ * Integral: as MathQuill draws it, a text font's short sign doubled in size
+ * and narrowed, with its limits beside it. How wide the sign is varies from
+ * font to font, so its box has a set width, and the glyph is narrowed from
+ * its left edge and may overhang the box.
+ */
+[data-math-input] .math-integral {
+  margin: 0 0.16em 0 0.05em;
+}
+
 [data-math-input] .math-integral-sign {
-  font-size: var(--math-integral-size, 2.2em);
+  width: var(--math-integral-width, 0.55em);
+}
+
+[data-math-input] .math-integral-glyph {
+  font-size: var(--math-integral-size, 2em);
   line-height: 1;
+  transform: scaleX(var(--math-integral-narrow, 0.7));
+  transform-origin: left;
+}
+
+/*
+ * The limits start at the end of the sign's box, under the sign's top, which
+ * overhangs it. The upper is raised in the limits' line, and further right,
+ * clear of the sign's top.
+ */
+[data-math-input] .math-integral-upper {
+  vertical-align: var(--math-integral-upper-raise, 1.32em);
+  padding-left: var(--math-integral-lean, 0.45em);
+}
+
+[data-math-input] .math-integral-lower {
+  padding-top: var(--math-integral-gap, 0.13em);
 }
 
 /* Piecewise and system: a brace before a column of lines. */
