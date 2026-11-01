@@ -767,27 +767,29 @@ describe("range", () => {
     ]);
   });
 
-  test("the base CSS gives the range a background, dimmed when the input doesn't have focus", async () => {
+  test("the base CSS gives the highlight a background, dimmed when the input doesn't have focus", async () => {
     const { element, input } = mount({ value: [a, b] });
     input.focus();
     await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
-    const background = (bead: Element) =>
-      getComputedStyle(bead).backgroundColor;
-    const [unmarked, covered] = element.querySelectorAll("[data-bead]");
-    const focused = background(covered);
-    expect(focused).not.toBe(background(unmarked));
+    const background = (box: Element) => getComputedStyle(box).backgroundColor;
+    const [unmarked] = element.querySelectorAll("[data-bead]");
+    const highlight = element.querySelector("[data-highlight]")!;
+    const focused = background(highlight);
+    expect(focused).not.toBe(background(unmarked!));
     input.blur();
-    const dimmed = background(covered);
+    const dimmed = background(highlight);
     expect(dimmed).not.toBe(focused);
-    expect(dimmed).not.toBe(background(unmarked));
+    expect(dimmed).not.toBe(background(unmarked!));
   });
 
-  test("collapsing the selection removes every mark", async () => {
+  test("collapsing the selection removes every mark and the highlight", async () => {
     const { element, input } = mount({ value: [a, b, c] });
     input.focus();
     await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+    expect(element.querySelectorAll("[data-highlight]")).toHaveLength(1);
     await userEvent.keyboard("{ArrowLeft}");
     expect(marked(element)).toEqual([]);
+    expect(element.querySelectorAll("[data-highlight]")).toHaveLength(0);
   });
 });
 

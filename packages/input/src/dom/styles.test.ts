@@ -24,8 +24,8 @@ declare module "vitest/browser" {
   }
 }
 
-// What base.css and renderers.css draw: the caret, the range, empty slots and
-// the outline, and the custom properties authors theme them through.
+// What base.css and renderers.css draw: the caret, the highlight, empty slots
+// and the outline, and the custom properties authors theme them through.
 
 const links: HTMLLinkElement[] = [];
 beforeAll(async () => {
@@ -74,6 +74,13 @@ function mount(value: Strand = [], parent: HTMLElement = document.body) {
 }
 
 const chars = (text: string) => [...text].map((value) => bead(char, { value }));
+
+/** Selects the second bead of the root strand. */
+function selectSecond(input: Input) {
+  input.act((tx) =>
+    tx.select({ anchor: { path: [], gap: 1 }, head: { path: [], gap: 2 } }),
+  );
+}
 
 describe("the caret", () => {
   test("takes no width", () => {
@@ -179,13 +186,19 @@ describe("custom properties", () => {
   function themed(property: string, value: string) {
     const mounted = mount([...chars("xy"), bead(fraction)]);
     mounted.element.style.setProperty(property, value);
-    mounted.element
-      .querySelectorAll("[data-bead]")[1]!
-      .setAttribute("data-in-range", "");
+    selectSecond(mounted.input);
+    return mounted;
+  }
+  /** An input with the caret after its first bead, then an empty fraction. */
+  function themedCaret(property: string, value: string) {
+    const mounted = mount([...chars("xy"), bead(fraction)]);
+    mounted.element.style.setProperty(property, value);
     return mounted;
   }
   const inRange = (element: Element) =>
     getComputedStyle(element.querySelector("[data-in-range]")!);
+  const highlight = (element: Element) =>
+    getComputedStyle(element.querySelector("[data-highlight]")!);
   const caretLine = (element: Element) =>
     getComputedStyle(element.querySelector("[data-caret]")!, "::after");
   const red = "rgb(255, 0, 0)";
@@ -205,11 +218,12 @@ describe("custom properties", () => {
       property: "--math-input-caret-color",
       focused: true,
       drawn: (element: Element) => caretLine(element).borderLeftColor,
+      caret: true,
     },
     {
       property: "--math-input-range-color",
       focused: true,
-      drawn: (element: Element) => inRange(element).backgroundColor,
+      drawn: (element: Element) => highlight(element).backgroundColor,
     },
     {
       property: "--math-input-range-text-color",
@@ -219,7 +233,7 @@ describe("custom properties", () => {
     {
       property: "--math-input-blurred-range-color",
       focused: false,
-      drawn: (element: Element) => inRange(element).backgroundColor,
+      drawn: (element: Element) => highlight(element).backgroundColor,
     },
     {
       property: "--math-input-blurred-range-text-color",
@@ -233,14 +247,14 @@ describe("custom properties", () => {
         getComputedStyle(element.querySelector("[data-slot][data-empty]")!)
           .outlineColor,
     },
-  ])("$property sets what it draws", ({ property, focused, drawn }) => {
-    const { element, input } = themed(property, red);
+  ])("$property sets what it draws", ({ property, focused, drawn, caret }) => {
+    const { element, input } = (caret ? themedCaret : themed)(property, red);
     if (focused) input.focus();
     expect(drawn(element)).toBe(red);
   });
 
   test("--math-input-caret-width sets the caret's line", () => {
-    const { element, input } = themed("--math-input-caret-width", "3px");
+    const { element, input } = themedCaret("--math-input-caret-width", "3px");
     input.focus();
     expect(caretLine(element).borderLeftWidth).toBe("3px");
   });
@@ -294,14 +308,14 @@ describe("contrast modes", () => {
   /** An input, focused, with a range over its second bead. */
   function withRange() {
     const mounted = mount(chars("xyz"));
-    mounted.element
-      .querySelectorAll("[data-bead]")[1]!
-      .setAttribute("data-in-range", "");
+    selectSecond(mounted.input);
     mounted.input.focus();
     return mounted;
   }
   const range = (element: Element) =>
     getComputedStyle(element.querySelector("[data-in-range]")!);
+  const highlight = (element: Element) =>
+    getComputedStyle(element.querySelector("[data-highlight]")!);
   const caretLine = (element: Element) =>
     getComputedStyle(element.querySelector("[data-caret]")!, "::after");
 
@@ -309,14 +323,14 @@ describe("contrast modes", () => {
     await emulateContrast({ forcedColors: "active" });
     expect(matchMedia("(forced-colors: active)").matches).toBe(true);
     const { element } = withRange();
-    expect(range(element).backgroundColor).toBe(systemColor("Highlight"));
+    expect(highlight(element).backgroundColor).toBe(systemColor("Highlight"));
     expect(range(element).color).toBe(systemColor("HighlightText"));
-    // Opting out of forced colors keeps text backplates off the fill. WebKit
-    // has no forced-colors mode of its own, nor `forced-color-adjust`.
+    // Opting out of forced colors keeps the fill, and text backplates off it.
+    // WebKit has no forced-colors mode of its own, nor `forced-color-adjust`.
     if (CSS.supports("forced-color-adjust", "none")) {
-      expect(range(element).getPropertyValue("forced-color-adjust")).toBe(
-        "none",
-      );
+      for (const style of [highlight(element), range(element)]) {
+        expect(style.getPropertyValue("forced-color-adjust")).toBe("none");
+      }
     }
   });
 
@@ -336,7 +350,7 @@ describe("contrast modes", () => {
     expect(matchMedia("(prefers-contrast: more)").matches).toBe(true);
     const { element } = withRange();
     element.style.color = "rgb(0, 0, 0)";
-    expect(range(element).backgroundColor).toBe(systemColor("Highlight"));
+    expect(highlight(element).backgroundColor).toBe(systemColor("Highlight"));
     expect(range(element).color).toBe("rgb(0, 0, 0)");
     expect(caretLine(element).borderLeftWidth).toBe("2px");
   });
@@ -345,13 +359,13 @@ describe("contrast modes", () => {
   function fractionInRange() {
     const mounted = mount([bead(fraction, {}, { numerator: chars("1") })]);
     mounted.element.style.color = "rgb(0, 0, 0)";
-    mounted.element
-      .querySelector("[data-bead]")!
-      .setAttribute("data-in-range", "");
-    const bar = mounted.element.querySelector(".math-fraction-numerator")!;
+    mounted.input.act((tx) =>
+      tx.select({ anchor: { path: [], gap: 0 }, head: { path: [], gap: 1 } }),
+    );
+    const bar = mounted.element.querySelector(".math-mark-bar")!;
     return {
       ...mounted,
-      bar: () => getComputedStyle(bar).borderBottomColor,
+      bar: () => getComputedStyle(bar).stroke,
     };
   }
 

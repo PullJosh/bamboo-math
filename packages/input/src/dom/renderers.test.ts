@@ -314,8 +314,8 @@ describe("matrix, piecewise and system", () => {
 });
 
 describe("renderers.css", () => {
-  // Range display marks every bead in the range with `data-in-range`; here
-  // the attribute is set by hand, so only the CSS's response to it is checked.
+  // Marks are always drawn in the text's color, which the range sets with
+  // `--math-input-range-text-color` (ADR 0026).
   const marks = [
     {
       name: "a fraction's bar",
@@ -345,21 +345,28 @@ describe("renderers.css", () => {
   ];
 
   test.each(marks)(
-    "$name changes colour when its bead is in the range, dimmed without focus",
+    "$name is the text's colour, in the range too, with or without focus",
     ({ value, mark }) => {
       const { element, input } = mount(value);
       element.style.color = "rgb(0, 0, 0)";
+      element.style.setProperty(
+        "--math-input-range-text-color",
+        "rgb(255, 0, 0)",
+      );
+      element.style.setProperty(
+        "--math-input-blurred-range-text-color",
+        "rgb(0, 0, 255)",
+      );
       const markElement = element.querySelector(mark)!;
       const colour = () => getComputedStyle(markElement).stroke;
       expect(colour()).toBe("rgb(0, 0, 0)");
-      element.querySelector("[data-bead]")!.setAttribute("data-in-range", "");
       input.focus();
-      const focused = colour();
-      expect(focused).not.toBe("rgb(0, 0, 0)");
+      input.act((tx) =>
+        tx.select({ anchor: { path: [], gap: 0 }, head: { path: [], gap: 1 } }),
+      );
+      expect(colour()).toBe("rgb(255, 0, 0)");
       input.blur();
-      const dimmed = colour();
-      expect(dimmed).not.toBe(focused);
-      expect(dimmed).not.toBe("rgb(0, 0, 0)");
+      expect(colour()).toBe("rgb(0, 0, 255)");
     },
   );
 });

@@ -48,6 +48,7 @@ import {
   type DrawnStrand,
 } from "./draw.js";
 import { createAnnouncer } from "./announcer.js";
+import { highlightBoxes, type Box } from "./highlight.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
 import type { BeadRenderers } from "./renderer.js";
 import { defaultShowHelp } from "./help.js";
@@ -304,6 +305,8 @@ export function createInput(
   let drawer = new Drawer(config, renderers);
   /** The elements marked with `data-in-range`. */
   let inRange: Element[] = [];
+  /** The highlight's rectangles, drawn under the contents (ADR 0026). */
+  let highlight: HTMLElement[] = [];
   /** The root strand last passed to `onChange`. */
   let reported: Strand | undefined;
   /**
@@ -324,13 +327,36 @@ export function createInput(
     drawer.drawStrand(root, state.root);
     const selection = preview ?? state.selection;
     placeCaret(root, caret, selection.head);
-    inRange = rangeElements(root, rangeOf(state.root, selection, config));
+    const range = rangeOf(state.root, selection, config);
+    inRange = rangeElements(root, range);
     for (const covered of inRange) mark(covered, "data-in-range", true);
+    placeHighlight();
     placeTextarea();
   };
   const placeTextarea = () => {
     if (!element.contains(caret)) return;
     coverInput(element, textarea, caret);
+  };
+  /**
+   * Measures the highlight and draws it, hiding the caret while it's shown,
+   * as a text field does. Measured again whenever the contents may have
+   * moved.
+   */
+  const placeHighlight = () => {
+    // Taken out first, so old rectangles can't hold scroll area open while
+    // the contents are measured.
+    for (const box of highlight) box.remove();
+    highlight = [];
+    if (!element.contains(contents)) return;
+    const range = rangeOf(state.root, preview ?? state.selection, config);
+    const boxes = highlightBoxes(root, range);
+    mark(caret, "data-hidden", boxes.length > 0);
+    highlight = boxes.map((box) => drawBox(element, box));
+    contents.before(...highlight);
+  };
+  const placeAll = () => {
+    placeHighlight();
+    placeTextarea();
   };
 
   /** Replaces the state from code, without `onChange`. */
@@ -639,7 +665,7 @@ export function createInput(
     contents,
   );
   selectPlaceholder();
-  placeTextarea();
+  placeAll();
   textarea.addEventListener("keydown", onKeyDown);
   textarea.addEventListener("keyup", onKeyUp);
   for (const type of clipboardEvents) {
@@ -653,8 +679,12 @@ export function createInput(
   document.addEventListener("selectionchange", onSelectionChange);
   element.addEventListener("mousedown", onMouseDown);
   element.addEventListener("scroll", placeTextarea);
-  const resized = new ResizeObserver(placeTextarea);
+  // The contents move when the input or they change size, and when a font
+  // loads, which can change the contents' shape without their size.
+  const resized = new ResizeObserver(placeAll);
   resized.observe(element);
+  resized.observe(contents);
+  document.fonts.addEventListener("loadingdone", placeAll);
 
   const input: Input = {
     get element() {
@@ -765,6 +795,8 @@ export function createInput(
       endGesture();
       element.removeEventListener("scroll", placeTextarea);
       resized.disconnect();
+      document.fonts.removeEventListener("loadingdone", placeAll);
+      for (const box of highlight) box.remove();
       announcer.destroy();
       for (const help of element.querySelectorAll("[data-math-input-help]")) {
         help.remove();
@@ -857,6 +889,27 @@ function coverInput(
     paddingTop: clamp(y, height - drawn.height),
     fontSize: `${drawn.height}px`,
   });
+}
+
+/**
+ * Makes one of the highlight's rectangles over a box of the page. Absolute
+ * positions are measured from the input's padding box and scroll with the
+ * contents, so the scroll position is added back.
+ */
+function drawBox(element: HTMLElement, box: Box): HTMLElement {
+  const outer = element.getBoundingClientRect();
+  const drawn = document.createElement("span");
+  drawn.setAttribute("aria-hidden", "true");
+  drawn.setAttribute("data-highlight", "");
+  Object.assign(drawn.style, {
+    position: "absolute",
+    pointerEvents: "none",
+    left: `${box.left - (outer.left + element.clientLeft) + element.scrollLeft}px`,
+    top: `${box.top - (outer.top + element.clientTop) + element.scrollTop}px`,
+    width: `${box.right - box.left}px`,
+    height: `${box.bottom - box.top}px`,
+  });
+  return drawn;
 }
 
 /**

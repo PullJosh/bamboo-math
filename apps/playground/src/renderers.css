@@ -9,7 +9,7 @@
 /* Accent: the mark tucked just above its base. */
 [data-math-input] .fixture-accent-mark {
   height: 0.25em;
-  color: var(--math-input-mark-color);
+  color: currentColor;
   line-height: 1;
 }
 
@@ -38,9 +38,7 @@
 
 [data-math-input] .fixture-long-division-dividend {
   padding: 0.1em 0.1em 0 0.25em;
-  border-top: var(--math-input-mark-thickness) solid
-    var(--math-input-mark-color);
-  border-left: var(--math-input-mark-thickness) solid
-    var(--math-input-mark-color);
+  border-top: var(--math-input-mark-thickness) solid currentColor;
+  border-left: var(--math-input-mark-thickness) solid currentColor;
   border-top-left-radius: 0.4em 0.6em;
 }

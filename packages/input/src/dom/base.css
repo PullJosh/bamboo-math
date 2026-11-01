@@ -96,6 +96,15 @@ div[data-math-input] {
   animation: math-input-blink 1s step-end infinite;
 }
 
+/*
+ * Hidden while the highlight is shown, as a text field's caret is. The blink
+ * starts over when it comes back.
+ */
+[data-math-input] [data-caret][data-hidden] {
+  visibility: hidden;
+  animation: none;
+}
+
 @keyframes math-input-blink {
   50% {
     visibility: hidden;
@@ -103,16 +112,24 @@ div[data-math-input] {
 }
 
 /*
- * Each bead a strand range covers, and each slot a slot range covers, gets a
- * background, dimmed while the input doesn't have focus.
+ * The highlight: rectangles the input measures and places behind what the
+ * range covers (ADR 0026), dimmed while the input doesn't have focus. Each
+ * bead a strand range covers, and each slot a slot range covers, takes the
+ * range's text color, and its marks with it.
  */
-[data-math-input] [data-in-range] {
+[data-math-input] [data-highlight] {
   background-color: var(--math-input-range-color);
+}
+
+[data-math-input]:not(:focus-within) [data-highlight] {
+  background-color: var(--math-input-blurred-range-color);
+}
+
+[data-math-input] [data-in-range] {
   color: var(--math-input-range-text-color);
 }
 
 [data-math-input]:not(:focus-within) [data-in-range] {
-  background-color: var(--math-input-blurred-range-color);
   color: var(--math-input-blurred-range-text-color);
 }
 
@@ -129,55 +146,6 @@ div[data-math-input] {
 
 [data-math-input] [data-slot][data-empty]::before {
   content: "\200b";
-}
-
-/*
- * Marks that aren't text, such as the fraction bar, the radical sign and
- * delimiters, are drawn in `--math-input-mark-color`. Inside the range it
- * becomes `--math-input-range-mark-color`, `Highlight` unless set,
- * dimmed toward the text colour while the input doesn't have focus. In the
- * contrast modes it follows the range's text instead (see below).
- */
-[data-math-input] {
-  --math-input-mark-color: currentColor;
-}
-
-[data-math-input] [data-in-range] {
-  --math-input-mark-color: var(--math-input-range-mark-color, Highlight);
-}
-
-/* Dimmed while the input doesn't have focus, as the range's background is. */
-[data-math-input]:not(:focus-within) [data-in-range] {
-  --math-input-mark-color: color-mix(
-    in srgb,
-    var(--math-input-range-mark-color, Highlight) 40%,
-    currentColor
-  );
-}
-
-/*
- * With `prefers-contrast: more`, marks in the range keep the text colour, as
- * the range's text does (see base.css): the range is solid Highlight then.
- */
-@media (prefers-contrast: more) {
-  [data-math-input] {
-    --math-input-range-mark-color: currentColor;
-  }
-}
-
-/*
- * In forced-colors mode, marks in the range are HighlightText on its
- * Highlight fill, and Canvas on the GrayText fill it has without focus, as
- * the range's text is (see base.css).
- */
-@media (forced-colors: active) {
-  [data-math-input] {
-    --math-input-range-mark-color: HighlightText;
-  }
-
-  [data-math-input]:not(:focus-within) [data-in-range] {
-    --math-input-mark-color: Canvas;
-  }
 }
 
 /*
@@ -350,7 +318,7 @@ div[data-math-input] {
   height: auto;
   overflow: visible;
   fill: none;
-  stroke: var(--math-input-mark-color);
+  stroke: currentColor;
   stroke-width: var(--math-input-mark-thickness);
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -525,14 +493,18 @@ div[data-math-input] {
 
   /*
    * The range opts out of forced colors: otherwise the browser paints a
-   * Canvas backplate behind each run of text, hiding the Highlight fill
-   * everywhere but the gaps between glyphs. Everything in it is a system
-   * color already. Its empty slots and caret take its text color.
+   * Canvas backplate behind each run of text, hiding the highlight's
+   * Highlight fill everywhere but the gaps between glyphs, and replaces the
+   * fill itself. Everything in them is a system color already. The range's
+   * empty slots take its text color.
    */
+  [data-math-input] [data-highlight] {
+    forced-color-adjust: none;
+  }
+
   [data-math-input] [data-in-range] {
     forced-color-adjust: none;
     --math-input-placeholder-color: HighlightText;
-    --math-input-caret-color: HighlightText;
   }
 
   [data-math-input]:not(:focus-within) [data-in-range] {
