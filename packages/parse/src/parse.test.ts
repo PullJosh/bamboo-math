@@ -5,6 +5,7 @@ import {
   defineLeafParselet,
   definePostfixParselet,
   definePrefixParselet,
+  defineScope,
   parse,
   type Parselet,
 } from "./index.js";
@@ -364,6 +365,83 @@ describe("starting an operand juxtaposed after another", () => {
       expect(show(parsed.result)).toBe(expected);
     },
   );
+});
+
+describe("scopes", () => {
+  /** How many brackets the parse is inside. */
+  const depth = defineScope(0);
+  /** `d` is how many brackets it's inside. */
+  const depthLeaf: CalcParselet = defineLeafParselet({
+    parse: (reader) =>
+      reader.consume((c) => c === "d") === undefined
+        ? undefined
+        : { num: reader.scope(depth) },
+  });
+  /** `(`, what follows inside one more bracket, and `)`. */
+  const paren: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      if (reader.consume((c) => c === "(") === undefined) return undefined;
+      const inner = reader.withScope(depth, reader.scope(depth) + 1, () =>
+        reader.parseRight(),
+      );
+      if (reader.consume((c) => c === ")") === undefined) return undefined;
+      return inner && { paren: inner };
+    },
+  });
+  const parselets = [number, depthLeaf, paren, plus, times];
+
+  test.each([
+    ["d", "0"],
+    ["(d)", "paren1"],
+    ["((d))", "parenparen2"],
+    ["(d+(d)*d)", "paren(1+(paren2*1))"],
+    ["(d)+d", "(paren1+0)"],
+    ["d+(d)+d", "((0+paren1)+0)"],
+    ["((d)+d)*d", "(paren(paren2+1)*0)"],
+  ])("%s is %s", (text, expected) => {
+    expect(show(calc(text, parselets).result)).toBe(expected);
+  });
+
+  test("a scope set by a parselet that declines doesn't reach the next one", () => {
+    // `(` that never finds its `)`, tried before the real one.
+    const unclosed: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "(") === undefined) return undefined;
+        reader.withScope(depth, 10, () => reader.parseRight());
+        return undefined;
+      },
+    });
+    expect(show(calc("(d)", [unclosed, ...parselets]).result)).toBe("paren1");
+  });
+
+  test("a scope reaches a nested source", () => {
+    type Item = string | readonly Item[];
+    const boxDepth = defineScope("outside");
+    const word: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse: (reader) =>
+        reader.consume((i) => i === "w") === undefined
+          ? undefined
+          : { name: reader.scope(boxDepth) },
+    });
+    const box: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse(reader) {
+        const gap = reader.gap;
+        const item = reader.consume((i) => typeof i !== "string");
+        if (item === undefined || typeof item === "string") return undefined;
+        const inner = reader.withScope(boxDepth, "inside", () =>
+          reader.parseChild(item, gap),
+        );
+        return inner && { paren: inner };
+      },
+    });
+    const product: Parselet<Item, Expr, undefined> =
+      defineJuxtapositionParselet({
+        bindingPower: 20,
+        combine: (left, right) => ({ op: "·", left, right }),
+      });
+    const parsed = parse(["w", ["w"], "w"], [word, box, product], undefined);
+    expect(show(parsed.result)).toBe("((outside·pareninside)·outside)");
+  });
 });
 
 describe("declining and try order", () => {

@@ -31,6 +31,7 @@ export {
 export {
   charOf,
   commaBindingPower,
+  absoluteValueParselet,
   commaParselet,
   consumeBead,
   decimalParselet,
