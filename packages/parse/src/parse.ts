@@ -128,8 +128,7 @@ export function parse<Item, Result, Context>(
 
   /**
    * Parses an operand followed by every infix, postfix or juxtaposition
-   * parselet that binds
-   * tighter than `limit` (or as tightly, if `takeTies`).
+   * parselet that binds tighter than `limit` (or as tightly, if `takeTies`).
    */
   function parseExpression(
     limit: number,
