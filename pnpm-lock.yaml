@@ -135,6 +135,12 @@ importers:
 
   packages/beads:
     dependencies:
+      '@math-libraries/parse':
+        specifier: workspace:*
+        version: link:../parse
+      '@math-libraries/structs':
+        specifier: workspace:*
+        version: link:../structs
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -258,6 +264,15 @@ importers:
       svelte-check:
         specifier: ^4.7.6
         version: 4.7.6(picomatch@4.0.7)(svelte@5.57.1)(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@22.20.5)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.2(@types/node@22.20.5)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/parse:
+    devDependencies:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

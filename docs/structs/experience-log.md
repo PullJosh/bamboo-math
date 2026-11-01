@@ -202,3 +202,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - An operator with `debugNotation` but no `debugPrecedence` still has to print unambiguously. It parenthesizes every non-atomic argument and is parenthesized wherever it's an argument, which needed two defaults (atomic for its own arguments, loosest for itself).
   - This confirms "A LaTeX printer for the playground": the registry's precedence was only ever for `toDebugString`, and the playground's LaTeX printer already kept its own table.
+
+### 2026-10-31 — Parsing beads into sums and products
+
+- **Structs**: `Apply` (`add`, `subtract`, `multiply`, `divide`), `ApplyStyle`, `Rational` with integer style, `SymbolNode`, `PathStep`
+- **Task**: the first beads → structs parselets and `parseStructs` (#153), including a source map keyed by structs path
+- **Affordances**:
+  - The builders made parselets one-liners: an infix parselet's build step is just `subtract`, `multiply.times`, `multiply.dot` or `divide.obelus`, so each spelling's style comes from the builder named after it.
+  - `visit` and `children` give every node its structs path for free, so the source map and "smallest node around a position" needed no per-kind code.
+  - Nodes are fresh objects that builders never copy (`apply` keeps its arguments' identity), so the core could record source ranges by identity.
+  - `operatorDefinition(id, context).associative` told the parselet when to flatten `a+b+c` into one sum of three terms, using the structs `Context` the parselets already get.
+- **Friction**:
+  - Flattening needed "written the same way" to be decided by comparing whole `ApplyStyle`s, so `2×3·4` stays nested while `2×3*4` is one product. A grouped sum won't flatten either, which is right, but only because `grouped` happens to live in the same style object.
+  - Recording ranges by identity means a parselet must never return a shared node object. `constants.pi` and friends are shared, so the constant parselets will have to build a fresh node each time.
+- **Alternatives**: Keeping every operation binary (`add(add(a, b), c)`) would mirror the source exactly and give `a+b` its own range, but compute and the builders treat sums and products as n-ary, so the parser follows them.

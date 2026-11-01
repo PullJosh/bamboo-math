@@ -21,6 +21,29 @@ export {
 } from "./bead-types.js";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
 export {
+  parseStructs,
+  type LocatedNode,
+  type PositionRange,
+  type StructsFragment,
+  type StructsIssue,
+  type StructsParseResult,
+} from "./parse-structs.js";
+export {
+  charOf,
+  defaultParselets,
+  dotParselet,
+  integerParselet,
+  isChar,
+  letterParselet,
+  minusParselet,
+  obelusParselet,
+  plusParselet,
+  productBindingPower,
+  sumBindingPower,
+  timesParselet,
+  type StructsParselet,
+} from "./parselets.js";
+export {
   checkPosition,
   locateSlot,
   sameAddress,

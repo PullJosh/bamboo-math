@@ -26,6 +26,8 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
+    "@math-libraries/parse": "workspace:*",
+    "@math-libraries/structs": "workspace:*",
     "@standard-schema/spec": "^1.1.0"
   },
   "devDependencies": {
