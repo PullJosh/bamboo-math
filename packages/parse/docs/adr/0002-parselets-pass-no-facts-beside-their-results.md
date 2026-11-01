@@ -28,6 +28,8 @@ With only the rule above, `|2|x||` is |2|·x and two unpaired bars, though |2·|
 
 It's local to the bar parselet. Backtracking in the core would have fixed the same inputs, but at the cost of a new idea for every parselet author, before a second notation needs it. Like backtracking, it lets a later bar change how an earlier one reads: `|2|x|` reads its second bar as closing, and typing `|` after it makes it open. When both readings pair every bar, as in `|3|x|−1|`, the rule decides.
 
+Bars pair only within their own strand, so the scope counting open bars doesn't reach nested sources: a scope can say so with `reachesNestedSources: false`. Without that, a bar open around a fraction made a `|` after an operand in its numerator close, and `|2|x|` there failed.
+
 ## Consequences
 
 - Structs change: `grouped` moves from `ApplyStyle` to every node kind, and `compute` keeps getting style that sometimes carries meaning, as the experience log already notes.

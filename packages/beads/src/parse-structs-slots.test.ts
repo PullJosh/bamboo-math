@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  abs,
   add,
   apply,
   decimal,
@@ -180,6 +181,33 @@ const script = (scripts: { sub?: string; sup?: string }) =>
       ...(scripts.sup !== undefined && { sup: chars(scripts.sup) }),
     },
   );
+
+// Bars pair within their own strand, so a bar open around a slot doesn't
+// make a `|` inside it close.
+describe("absolute value bars in slots", () => {
+  const bar = chars("|");
+  test.each<[string, Strand, Node]>([
+    [
+      "|2|x|/3|",
+      [...bar, over("2|x|", "3"), ...bar],
+      abs(divide.fraction(multiply.implicit(integer(2), abs(x)), integer(3))),
+    ],
+    [
+      "||2|x||/3|",
+      [...bar, over("|2|x||", "3"), ...bar],
+      abs(
+        divide.fraction(abs(multiply.implicit(integer(2), abs(x))), integer(3)),
+      ),
+    ],
+    [
+      "|√x|x||",
+      [...bar, rad("x|x|"), ...bar],
+      abs(sqrt(multiply.implicit(x, abs(x)))),
+    ],
+  ])("%s", (_, strand, expected) => {
+    expect(parsed(strand).result).toEqual(expected);
+  });
+});
 
 describe("scripts", () => {
   const n = symbol("n");

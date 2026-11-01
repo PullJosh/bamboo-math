@@ -457,6 +457,31 @@ describe("scopes", () => {
     const parsed = parse(["w", ["w"], "w"], [word, box, product], undefined);
     expect(show(parsed.result)).toBe("((outside·pareninside)·outside)");
   });
+
+  test("a scope that doesn't reach nested sources starts over in one", () => {
+    type Item = string | readonly Item[];
+    const boxDepth = defineScope(0, { reachesNestedSources: false });
+    const word: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse: (reader) =>
+        reader.consume((i) => i === "w") === undefined
+          ? undefined
+          : { num: reader.scope(boxDepth) },
+    });
+    const box: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse(reader) {
+        const gap = reader.gap;
+        const item = reader.consume((i) => typeof i !== "string");
+        if (item === undefined || typeof item === "string") return undefined;
+        const depth = reader.scope(boxDepth);
+        const inner = reader.withScope(boxDepth, depth + 1, () =>
+          reader.parseChild(item, gap),
+        );
+        return inner && { paren: inner };
+      },
+    });
+    const parsed = parse([[[["w"]]]], [word, box], undefined);
+    expect(show(parsed.result)).toBe("parenparenparen0");
+  });
 });
 
 describe("declining and try order", () => {
