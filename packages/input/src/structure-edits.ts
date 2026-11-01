@@ -1,8 +1,7 @@
 import type { NavigationConfig } from "./config.js";
 import { caretAt, setSlot, updateBead, updateStrand } from "./edit.js";
-import { findSlotNode } from "./layout.js";
-import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import {
+  findSlotNode,
   locateSlot,
   sameAddress,
   samePath,
@@ -11,10 +10,12 @@ import {
   type Position,
   type SlotAddress,
   type SlotLocation,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Selection } from "./selection.js";
 import type { Snapshot } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 // Edit helpers that change a bead's structure: unwrapping it, and removing
 // an optional slot or a slot-array item. Like the other edit helpers, each

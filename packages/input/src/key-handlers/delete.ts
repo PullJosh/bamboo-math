@@ -5,7 +5,7 @@ import {
   sameAddress,
   strandAt,
   type PathStep,
-} from "../position.js";
+} from "@math-libraries/beads";
 import { rangeOf } from "../range.js";
 import { inSameItem } from "../slot-arrays.js";
 import { presentSlots, type PresentSlot } from "../structure-edits.js";

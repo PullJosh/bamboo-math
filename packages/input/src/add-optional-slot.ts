@@ -1,8 +1,12 @@
 import type { NavigationConfig } from "./config.js";
 import { caretAt, setSlot, updateBead } from "./edit.js";
-import { findSlotNode } from "./layout.js";
+import {
+  findSlotNode,
+  locateSlot,
+  slotStrand,
+  type PathStep,
+} from "@math-libraries/beads";
 import { beadType } from "./nav-tree.js";
-import { locateSlot, slotStrand, type PathStep } from "./position.js";
 import type { Snapshot } from "./state.js";
 
 /**

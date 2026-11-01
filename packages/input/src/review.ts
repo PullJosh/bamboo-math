@@ -1,18 +1,19 @@
 import type { InputReading, NavigationConfig } from "./config.js";
-import { findArray } from "./layout.js";
-import { beadType } from "./nav-tree.js";
 import {
+  findArray,
   samePosition,
   slotStrand,
   strandAt,
   type SlotAddress,
-} from "./position.js";
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import { beadType } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
 import { readAloud } from "./reading.js";
 import { rangeOf } from "./range.js";
 import { readPart, slotCount, slotLabel } from "./spoken-parts.js";
 import type { InputState } from "./state.js";
-import type { Bead, Strand } from "./strand.js";
 
 // What the review commands read (#76), as plain functions of the state, so
 // that code on the page can read the same things, as a "speak" button would.

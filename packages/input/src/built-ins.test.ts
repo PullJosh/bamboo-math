@@ -10,13 +10,12 @@ declare global {
   }
 }
 
-// The built-in bead types, key handlers and shorthands are made with the
-// package's public exports only, as an input author's own would be: there are
-// no private hooks.
+// The built-in key handlers and shorthands are made with the package's public
+// exports only, as an input author's own would be: there are no private hooks.
+// The built-in bead types are checked the same way in the beads package.
 
 const sources = import.meta.glob(
   [
-    "./bead-types.ts",
     "./default-shorthands.ts",
     "./key-handlers/*.ts",
     "!./key-handlers/*.test.ts",

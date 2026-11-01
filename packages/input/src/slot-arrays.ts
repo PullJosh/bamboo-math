@@ -3,13 +3,15 @@ import { caretAt, updateBead } from "./edit.js";
 import {
   fillSlots,
   findArray,
+  locateSlot,
   type ArrayTemplate,
   type SlotArrayItem,
   type SlotContents,
   type TemplateNode,
-} from "./layout.js";
+  type PathStep,
+  type SlotAddress,
+} from "@math-libraries/beads";
 import { beadType } from "./nav-tree.js";
-import { locateSlot, type PathStep, type SlotAddress } from "./position.js";
 import type { Snapshot } from "./state.js";
 import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";
 

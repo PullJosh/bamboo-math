@@ -1,16 +1,19 @@
-import type { BeadOf, BeadType } from "./bead-type.js";
-import type { NavigationConfig } from "./config.js";
 import {
   findArray,
+  slotStrand,
+  type BeadOf,
+  type BeadType,
   type ArrayNamesOf,
   type LayoutNode,
   type SlotAddressOf,
   type SlotNamesOf,
-} from "./layout.js";
+  type SlotAddress,
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import type { NavigationConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
-import { slotStrand, type SlotAddress } from "./position.js";
 import type { Verbosity } from "./preferences.js";
-import type { Bead, Strand } from "./strand.js";
 
 // Reading the contents aloud, MathSpeak-style, straight from the beads
 // (ADR 0016). Bead readers return plain data, words with slot markers, as

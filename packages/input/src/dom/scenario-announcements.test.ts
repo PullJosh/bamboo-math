@@ -23,7 +23,7 @@ import {
   expectedOn,
   type ExpectedAnnouncement,
 } from "../fixtures/index.js";
-import { checkKnownBeadTypes } from "../known-bead-types.js";
+import { checkKnownBeadTypes } from "@math-libraries/beads";
 import { createInput, defaultRenderers } from "./index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./base.css";
