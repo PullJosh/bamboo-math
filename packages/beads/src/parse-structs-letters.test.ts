@@ -4,6 +4,7 @@ import {
   add,
   call,
   constant,
+  divide,
   integer,
   eq,
   grouped,
@@ -80,6 +81,21 @@ describe("function names", () => {
     ["sinx=1", eq(call.bare(sin, x), integer(1))],
     ["sinx,y", tuple(call.bare(sin, x), y)],
     ["sinx×2", multiply.times(call.bare(sin, x), integer(2))],
+    ["sinx÷2", divide.obelus(call.bare(sin, x), integer(2))],
+    [
+      "sin2x÷2",
+      divide.obelus(
+        call.bare(sin, multiply.implicit(integer(2), x)),
+        integer(2),
+      ),
+    ],
+    [
+      "6÷2sinx",
+      divide.obelus(
+        integer(6),
+        multiply.implicit(integer(2), call.bare(sin, x)),
+      ),
+    ],
     ["sinx²", call.bare(sin, power(x, integer(2)))],
     ["sin(x)²", power(call(sin, x), integer(2))],
     ["xsinx", multiply.implicit(x, call.bare(sin, x))],

@@ -29,6 +29,7 @@ import {
   defaultBracketParselet,
   defaultParselets,
   defineBracketParselet,
+  finiteSetParselet,
   parseStructs,
   type PathStep,
   type Strand,
@@ -56,7 +57,6 @@ describe("brackets", () => {
     ["(x+1)", grouped(add(x, integer(1)))],
     ["(x)", grouped(x)],
     ["[x]", grouped(x, "square")],
-    ["{x}", grouped(x, "curly")],
     ["(2)+1", add(grouped(integer(2)), integer(1))],
     ["2+(x+1)+3", add(integer(2), grouped(add(x, integer(1))), integer(3))],
   ])("%s", (text, expected) => {
@@ -117,9 +117,6 @@ describe("brackets around commas", () => {
     ["(a,b]", interval("(", a, b, "]")],
     ["[a,b)", interval("[", a, b, ")")],
     ["[1,2,3]", grouped(tuple(integer(1), integer(2), integer(3)), "square")],
-    ["{1,2}", finiteSet(integer(1), integer(2))],
-    ["{a,b,x}", finiteSet(a, b, x)],
-    ["{}", finiteSet()],
     ["[a,b]+1", add(interval("[", a, b, "]"), integer(1))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
@@ -146,6 +143,41 @@ describe("brackets around commas", () => {
     expect(parse("(a,b)")).toEqual(interval("(", a, b, ")"));
     expect(parse("(a,b,x)")).toEqual(grouped(tuple(a, b, x)));
     expect(parse("[a,b)")).toEqual(interval("[", a, b, ")"));
+  });
+});
+
+describe("finite sets", () => {
+  test.each<[string, Node]>([
+    ["{}", finiteSet()],
+    ["{x}", finiteSet(x)],
+    ["{x+1}", finiteSet(add(x, integer(1)))],
+    ["{1,2}", finiteSet(integer(1), integer(2))],
+    ["{a,b,x}", finiteSet(a, b, x)],
+    ["{(1,2)}", finiteSet(grouped(tuple(integer(1), integer(2))))],
+    ["{1,2}+1", add(finiteSet(integer(1), integer(2)), integer(1))],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  describe("without the finite-set parselet, braces are curly grouping", () => {
+    const withoutSets = defaultParselets.filter(
+      (parselet) => parselet !== finiteSetParselet,
+    );
+    const parse = (text: string) => parseStructs(chars(text), withoutSets, {});
+
+    test.each<[string, Node]>([
+      ["{x}", grouped(x, "curly")],
+      ["{1,2}", grouped(tuple(integer(1), integer(2)), "curly")],
+      ["{a,b,x}", grouped(tuple(a, b, x), "curly")],
+    ])("%s", (text, expected) => {
+      expect(parse(text).result).toEqual(expected);
+    });
+
+    test("{} is empty", () => {
+      expect(parse("{}").issues).toEqual([
+        { kind: "empty", range: range([], 0, 2) },
+      ]);
+    });
   });
 });
 

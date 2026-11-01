@@ -4,13 +4,17 @@ import {
   decimal,
   divide,
   fraction as fractionOf,
+  grouped,
   mixed,
   integer,
   negate,
   subtract,
   multiply,
+  plusMinus,
   power,
+  sqrt,
   symbol,
+  eq,
   type Node,
 } from "@math-libraries/structs";
 import {
@@ -19,6 +23,7 @@ import {
   fraction,
   mixedNumberParselet,
   parseStructs,
+  radical,
   subsup,
   type Strand,
 } from "./index.js";
@@ -29,12 +34,14 @@ import { chars } from "./fixtures/index.js";
 // from #150's mappings.
 
 /**
- * The beads written by `text`, where `²` is a script bead with superscript 2
- * and `[n/d]` a fraction bead with numerator `n` and denominator `d`.
+ * The beads written by `text`, where `²` is a script bead with superscript 2,
+ * `√2` a radical bead with radicand 2, and `[n/d]` a fraction bead with
+ * numerator `n` and denominator `d`.
  */
 function beads(text: string): Strand {
-  return text.split(/(²|\[[^\]]*\])/).flatMap((part) => {
+  return text.split(/(²|√2|\[[^\]]*\])/).flatMap((part) => {
     if (part === "²") return [bead(subsup, {}, { sup: chars("2") })];
+    if (part === "√2") return [bead(radical, {}, { radicand: chars("2") })];
     const over = /^\[(.*)\/(.*)\]$/.exec(part);
     if (over) {
       const [, numerator = "", denominator = ""] = over;
@@ -75,10 +82,40 @@ describe("implicit multiplication", () => {
     ["2x+1", add(multiply.implicit(integer(2), x), integer(1))],
     ["1+2x", add(integer(1), multiply.implicit(integer(2), x))],
     ["2x×3", multiply.times(multiply.implicit(integer(2), x), integer(3))],
-    ["2×3x", multiply.implicit(multiply.times(integer(2), integer(3)), x)],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
+
+  test.each<[string, Node]>([
+    ["6÷2x", divide.obelus(integer(6), multiply.implicit(integer(2), x))],
+    ["x÷yz", divide.obelus(x, multiply.implicit(y, z))],
+    ["2×3x", multiply.times(integer(2), multiply.implicit(integer(3), x))],
+    ["2·3x", multiply.dot(integer(2), multiply.implicit(integer(3), x))],
+    [
+      "2×3x×4",
+      multiply.times(integer(2), multiply.implicit(integer(3), x), integer(4)),
+    ],
+    ["2x÷3", divide.obelus(multiply.implicit(integer(2), x), integer(3))],
+    [
+      "1÷2x+1",
+      add(
+        divide.obelus(integer(1), multiply.implicit(integer(2), x)),
+        integer(1),
+      ),
+    ],
+    [
+      "6÷2(1+2)",
+      divide.obelus(
+        integer(6),
+        multiply.implicit(integer(2), grouped(add(integer(1), integer(2)))),
+      ),
+    ],
+  ])(
+    "binds tighter than a written product or division: %s",
+    (text, expected) => {
+      expect(parsed(text).result).toEqual(expected);
+    },
+  );
 
   test("a product's factors have their own ranges", () => {
     const { rangeAt } = parsed("12xy");
@@ -124,6 +161,32 @@ describe("unary minus", () => {
     ["-", range(0, 1)],
     ["2×-", range(2, 3)],
   ])("in %s, the minus is missing an operand", (text, issueRange) => {
+    const { result, issues } = parsed(text);
+    expect(result).toBeUndefined();
+    expect(issues).toEqual([{ kind: "missingOperand", range: issueRange }]);
+  });
+});
+
+describe("unary plus-minus", () => {
+  test.each<[string, Node]>([
+    ["±3", plusMinus(integer(3))],
+    ["x=±3", eq(x, plusMinus(integer(3)))],
+    ["±√2", plusMinus(sqrt(integer(2)))],
+    ["±2²", plusMinus(power(integer(2), integer(2)))],
+    ["±x", plusMinus(x)],
+    ["±2x", multiply.implicit(plusMinus(integer(2)), x)],
+    ["2×±3", multiply.times(integer(2), plusMinus(integer(3)))],
+    ["2±3", plusMinus(integer(2), integer(3))],
+    ["1±±2", plusMinus(integer(1), plusMinus(integer(2)))],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  test.each([
+    ["±", range(0, 1)],
+    ["2±", range(1, 2)],
+    ["2×±", range(2, 3)],
+  ])("in %s, the ± is missing an operand", (text, issueRange) => {
     const { result, issues } = parsed(text);
     expect(result).toBeUndefined();
     expect(issues).toEqual([{ kind: "missingOperand", range: issueRange }]);
@@ -176,9 +239,9 @@ describe("mixed numbers", () => {
       ["-3[5/8]", multiply.implicit(integer(-3), fractionOf(5, 8))],
       [
         "2×3[5/8]",
-        multiply.implicit(
-          multiply.times(integer(2), integer(3)),
-          fractionOf(5, 8),
+        multiply.times(
+          integer(2),
+          multiply.implicit(integer(3), fractionOf(5, 8)),
         ),
       ],
     ])("%s is a product", (text, expected) => {

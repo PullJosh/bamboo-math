@@ -334,3 +334,15 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Keeping the base as an ordinary argument meant the helper is one line, and nothing else about calls changed.
 - **Friction**:
   - Because the base is positional, every consumer has to know that `log` with two arguments means "argument, then base", and three copies of that rule had appeared before anything named it. `logBase(call)` now names it; a `base` field on `Call` would make it impossible to miss, at the cost of a field only one function uses.
+
+### 2026-11-01 — Unary ±, finite sets in braces, and implicit products binding tighter
+
+- **Structs**: `Apply` (`plusMinus` with one argument, `multiply` with implicit style), `FiniteSet`, `GroupedStyle`
+- **Task**: the owner's follow-ups on #150: a prefix `±`, a removable finite-set parselet, and implicit products binding tighter than written ones (`6÷2x` is 6÷(2x))
+- **Affordances**:
+  - `plusMinus(a)` already took one argument, so the prefix `±` parselet is unary minus without the negative-number case. This settles the `±` friction in "Parsing absolute value bars" above.
+  - `{x}` as `finiteSet(x)` and as `grouped(x, "curly")` are both plain structs, so the choice between them is a choice of parselet, with nothing new in structs. This settles the `{x}` friction in the #158 entry above: with the finite-set parselet (the default), `{x}` is a one-element set; without it, braces are grouping.
+  - Implicit and written products are both `multiply`, told apart only by style, so moving implicit products to their own binding power changed no struct: `2×3x` is now `multiply.times(2, multiply.implicit(3, x))` instead of `multiply.implicit(multiply.times(2, 3), x)`, and flattening still joins only products written the same way.
+- **Friction**:
+  - Unary `±` and unary minus build different shapes for the same idea (`plusMinus(x)` against `negate(x)`), as the `±3` entry above already notes, and a `±` never becomes part of a number the way a minus does, so `±2` is an `Apply` while `-2` is a rational.
+  - A finite set of one tuple, `{(1, 2)}`, comes back as `finiteSet(grouped(tuple(…)))`, so the round grouping is the only thing telling it from `{1, 2}`; a set's elements and a tuple's elements can't both be written bare.
