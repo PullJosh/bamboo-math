@@ -378,4 +378,211 @@ describe("nested sources", () => {
     parse(["1", "+", ["2"]], [spy, ...boxes], undefined);
     expect(gaps).toEqual([0, 2, 0]);
   });
+
+  describe("that don't parse", () => {
+    /** `+` that says its operand is missing when none follows. */
+    const strictPlus: BoxParselet = defineInfixParselet({
+      bindingPower: 10,
+      associativity: "left",
+      parse(reader, left) {
+        if (reader.consume((i) => i === "+") === undefined) return undefined;
+        const right = reader.parseRight();
+        if (right === undefined) return reader.decline("missingOperand");
+        return { op: "+", left, right };
+      },
+    });
+    const strictBoxes = [digit, box, strictPlus];
+
+    test.each<[string, Item[], { kind: string; range: unknown }]>([
+      [
+        "an empty nested source is empty",
+        ["1", "+", []],
+        { kind: "empty", range: { path: [2], start: 0, end: 0 } },
+      ],
+      [
+        "a nested source stuck before its end is unexpected there",
+        ["1", "+", ["2", "?"]],
+        { kind: "unexpected", range: { path: [2], start: 1, end: 2 } },
+      ],
+      [
+        "an issue inside a nested source is the innermost one",
+        ["1", "+", ["2", "+"]],
+        { kind: "missingOperand", range: { path: [2], start: 1, end: 2 } },
+      ],
+      [
+        "issues are found in nested sources of nested sources",
+        [[[]]],
+        { kind: "empty", range: { path: [0, 0], start: 0, end: 0 } },
+      ],
+    ])("%s", (_, source, issue) => {
+      const parsed = parse(source, strictBoxes, undefined);
+      expect(parsed.result).toBeUndefined();
+      expect(parsed.issues).toEqual([issue]);
+    });
+  });
+});
+
+// Issues: what a parselet declines with, and what the core records itself.
+
+const range = (start: number, end: number) => ({ path: [], start, end });
+
+/** An infix operator that says its operand is missing when none follows. */
+const strict = (op: string, bindingPower: number): CalcParselet =>
+  defineInfixParselet({
+    bindingPower,
+    associativity: "left",
+    parse(reader, left) {
+      if (reader.consume((c) => c === op) === undefined) return undefined;
+      const right = reader.parseRight();
+      if (right === undefined) return reader.decline("missingOperand");
+      return { op, left, right };
+    },
+  });
+
+const strictPlus = strict("+", 10);
+const strictTimes = strict("*", 20);
+
+describe("declining with an issue", () => {
+  test("gives an issue of the parselet's kind, for what it consumed", () => {
+    const parsed = calc("12+", [number, strictPlus]);
+    expect(parsed.result).toBeUndefined();
+    expect(parsed.issues).toEqual([
+      { kind: "missingOperand", range: range(2, 3) },
+    ]);
+    expect(parsed.fragments).toEqual([
+      { result: { num: 12 }, range: range(0, 2) },
+    ]);
+  });
+
+  /** `(` and what follows, up to a `)` that has to be there. */
+  const paren: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      if (reader.consume((c) => c === "(") === undefined) return undefined;
+      const inner = reader.parseRight();
+      if (inner === undefined) return undefined;
+      if (reader.consume((c) => c === ")") === undefined) {
+        return reader.decline("unmatchedBracket");
+      }
+      return { paren: inner };
+    },
+  });
+
+  /** `#` is recognized, but nothing can be made of it. */
+  const unsupportedHash: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      if (reader.consume((c) => c === "#") === undefined) return undefined;
+      return reader.decline("unsupported");
+    },
+  });
+
+  /** `?` is zero. */
+  const questionAsZero: CalcParselet = defineLeafParselet({
+    parse: (reader) =>
+      reader.consume((c) => c === "?") === undefined ? undefined : { num: 0 },
+  });
+
+  /** `?` is recognized, but nothing can be made of it. */
+  const unsupportedQuestion: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      if (reader.consume((c) => c === "?") === undefined) return undefined;
+      return reader.decline("unsupported");
+    },
+  });
+
+  test("an issue of any kind a parselet names", () => {
+    const parsed = calc("(1+2", [paren, number, strictPlus]);
+    expect(parsed.issues).toEqual([
+      { kind: "unmatchedBracket", range: range(0, 4) },
+    ]);
+    expect(parsed.fragments.map((f) => [show(f.result), f.range])).toEqual([
+      ["(1+2)", range(1, 4)],
+    ]);
+  });
+
+  test("only the innermost issue is reported", () => {
+    // The bracket is unmatched because the `+` has no operand, and only the
+    // `+` is reported.
+    const parsed = calc("(1+", [paren, number, strictPlus]);
+    expect(parsed.issues).toEqual([
+      { kind: "missingOperand", range: range(2, 3) },
+    ]);
+    expect(parsed.fragments).toEqual([
+      { result: { num: 1 }, range: range(1, 2) },
+    ]);
+  });
+
+  test("an operand that declines with an issue hides its operator's", () => {
+    const parsed = calc("1+#", [unsupportedHash, number, strictPlus]);
+    expect(parsed.issues).toEqual([
+      { kind: "unsupported", range: range(2, 3) },
+    ]);
+    expect(parsed.fragments).toEqual([
+      { result: { num: 1 }, range: range(0, 1) },
+    ]);
+  });
+
+  test("an issue doesn't count once another parselet gets past it", () => {
+    const parsed = calc("?+", [
+      unsupportedQuestion,
+      questionAsZero,
+      strictPlus,
+    ]);
+    expect(parsed.issues).toEqual([
+      { kind: "missingOperand", range: range(1, 2) },
+    ]);
+  });
+
+  test("an issue doesn't count when the parselet doesn't decline", () => {
+    const changesItsMind: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "?") === undefined) return undefined;
+        reader.decline("unsupported");
+        return { num: 0 };
+      },
+    });
+    expect(calc("?+", [changesItsMind, plus]).issues).toEqual([
+      { kind: "unexpected", range: range(1, 2) },
+    ]);
+  });
+});
+
+describe("skipping and continuing", () => {
+  test("the item the parse is stuck on is skipped, and a new fragment starts after it", () => {
+    const parsed = calc("1+2?3*4");
+    expect(parsed.result).toBeUndefined();
+    expect(parsed.issues).toEqual([{ kind: "unexpected", range: range(3, 4) }]);
+    expect(parsed.fragments.map((f) => [show(f.result), f.range])).toEqual([
+      ["(1+2)", range(0, 3)],
+      ["(3*4)", range(4, 7)],
+    ]);
+  });
+
+  test.each([
+    ["?1", [range(0, 1)], [range(1, 2)]],
+    ["1?", [range(1, 2)], [range(0, 1)]],
+    ["1??2", [range(1, 2), range(2, 3)], [range(0, 1), range(3, 4)]],
+    ["?", [range(0, 1)], []],
+    [
+      "1?2?3",
+      [range(1, 2), range(3, 4)],
+      [range(0, 1), range(2, 3), range(4, 5)],
+    ],
+  ])(
+    "in %s, every stuck item is an issue between fragments",
+    (text, issues, fragments) => {
+      const parsed = calc(text);
+      expect(parsed.issues).toEqual(
+        issues.map((range) => ({ kind: "unexpected", range })),
+      );
+      expect(parsed.fragments.map((f) => f.range)).toEqual(fragments);
+    },
+  );
+
+  test("a fragment's results all have ranges", () => {
+    const parsed = calc("1?2+3");
+    const sum = parsed.fragments[1]!.result as Extract<Expr, { op: string }>;
+    expect(parsed.rangeOf(sum)).toEqual(range(2, 5));
+    expect(parsed.rangeOf(sum.left)).toEqual(range(2, 3));
+    expect(parsed.rangeOf(sum.right)).toEqual(range(4, 5));
+  });
 });

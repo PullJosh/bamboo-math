@@ -1,4 +1,4 @@
-import { parse, type SourceRange } from "@math-libraries/parse";
+import { parse, type IssueKind, type SourceRange } from "@math-libraries/parse";
 import {
   children,
   type Context,
@@ -27,8 +27,8 @@ export interface PositionRange {
 
 /** Something in the beads that keeps them from parsing. */
 export interface StructsIssue {
-  /** Such as `empty` or `unexpected`. */
-  kind: string;
+  /** Such as `empty`, `missingOperand` or `unsupported`. */
+  kind: IssueKind;
   range: PositionRange;
 }
 

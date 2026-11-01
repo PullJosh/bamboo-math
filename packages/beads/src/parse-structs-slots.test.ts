@@ -76,6 +76,15 @@ describe("decimals", () => {
     expect(parsed(chars(text)).result).toBeUndefined();
   });
 
+  test("a second point is unexpected", () => {
+    const { issues, fragments } = parsed(chars("1.2.3"));
+    expect(issues).toEqual([{ kind: "unexpected", range: range([], 3, 4) }]);
+    expect(fragments).toEqual([
+      { result: decimal("1.2"), range: range([], 0, 3) },
+      { result: integer(3), range: range([], 4, 5) },
+    ]);
+  });
+
   test("a decimal is from all its digits and its point", () => {
     expect(parsed(chars("1+3.14")).rangeAt(["args", 1])).toEqual(
       range([], 2, 6),
@@ -260,6 +269,12 @@ describe("scripts", () => {
     expect(parsed(strand).result).toBeUndefined();
   });
 
+  test("a subscript after anything but a symbol is unsupported", () => {
+    expect(parsed([...chars("2"), script({ sub: "1" })]).issues).toEqual([
+      { kind: "unsupported", range: range([], 1, 2) },
+    ]);
+  });
+
   test("a parselet of your own binds between products and scripts", () => {
     const factorial: StructsParselet = definePostfixParselet({
       bindingPower: (productBindingPower + scriptBindingPower) / 2,
@@ -363,5 +378,82 @@ describe("source ranges in slots", () => {
     expect(
       parsed(half).nodeAround({ path: [into(2, "denominator")], gap: 0 })?.path,
     ).toEqual(["args", 1]);
+  });
+});
+
+describe("slots that don't parse", () => {
+  test.each<[string, Strand, PathStep[], { kind: string; start: number }]>([
+    [
+      "a blank denominator",
+      [over("1", "")],
+      [into(0, "denominator")],
+      {
+        kind: "empty",
+        start: 0,
+      },
+    ],
+    [
+      "a blank numerator",
+      [over("", "2")],
+      [into(0, "numerator")],
+      {
+        kind: "empty",
+        start: 0,
+      },
+    ],
+    [
+      "a blank radicand",
+      [rad("")],
+      [into(0, "radicand")],
+      {
+        kind: "empty",
+        start: 0,
+      },
+    ],
+    [
+      "a blank index",
+      [rad("x", "")],
+      [into(0, "index")],
+      {
+        kind: "empty",
+        start: 0,
+      },
+    ],
+    [
+      "a blank superscript",
+      [...chars("x"), script({ sup: "" })],
+      [into(1, "sup")],
+      { kind: "empty", start: 0 },
+    ],
+    [
+      "a blank denominator in a sum",
+      [...chars("1+"), over("1", "")],
+      [into(2, "denominator")],
+      { kind: "empty", start: 0 },
+    ],
+    [
+      "a slot stuck before its end",
+      [over("1", "2.3.4")],
+      [into(0, "denominator")],
+      { kind: "unexpected", start: 3 },
+    ],
+  ])("%s gives an issue in the slot", (_, strand, path, { kind, start }) => {
+    const { result, issues } = parsed(strand);
+    expect(result).toBeUndefined();
+    const end = kind === "empty" ? start : start + 1;
+    expect(issues).toEqual([{ kind, range: range(path, start, end) }]);
+  });
+
+  test("an issue deep in a slot is the one reported", () => {
+    const strand = [over("1", ""), ...chars("+")];
+    const nested = [
+      bead(fraction, {}, { numerator: strand, denominator: chars("2") }),
+    ];
+    expect(parsed(nested).issues).toEqual([
+      {
+        kind: "empty",
+        range: range([into(0, "numerator"), into(0, "denominator")], 0, 0),
+      },
+    ]);
   });
 });

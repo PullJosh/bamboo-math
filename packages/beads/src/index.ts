@@ -39,6 +39,7 @@ export {
   isChar,
   letterParselet,
   minusParselet,
+  missingLeftOperandParselet,
   obelusParselet,
   plusParselet,
   productBindingPower,
@@ -47,6 +48,7 @@ export {
   scriptParselet,
   sumBindingPower,
   timesParselet,
+  unsupportedBeadParselet,
   type ConsumedBead,
   type StructsParselet,
 } from "./parselets.js";

@@ -4,7 +4,7 @@ import type {
   Parselet,
   PostfixParselet,
 } from "./parselet.js";
-import type { Reader } from "./reader.js";
+import type { IssueKind, Reader } from "./reader.js";
 
 /**
  * The part of a source that a result was parsed from: the path of steps into
@@ -19,11 +19,11 @@ export interface SourceRange {
 }
 
 /**
- * Something in a source that keeps it from parsing. Its kind is a string; the
- * core's own kinds are `empty` and `unexpected`.
+ * Something in a source that keeps it from parsing: its kind (see
+ * `IssueKind`) and the part of the source it's about.
  */
 export interface Issue {
-  readonly kind: string;
+  readonly kind: IssueKind;
   readonly range: SourceRange;
 }
 
@@ -54,6 +54,11 @@ export interface ParseResult<Result> {
  * `context` to every one of them. The list's order is the order parselets are
  * tried in. Never throws for anything in the source; a parselet that throws
  * has a bug.
+ *
+ * Where the parse gets stuck, it records an issue, skips the item it's stuck
+ * on and parses a new fragment after it. The issue is the one the deepest
+ * parselet that tried to get past that point declined with, or `unexpected`
+ * for the item if none did. An empty source is an `empty` issue.
  */
 export function parse<Item, Result, Context>(
   source: readonly Item[],
@@ -76,6 +81,14 @@ export function parse<Item, Result, Context>(
   let position = 0;
   /** Each result with its range, in the order they were produced. */
   const recorded: [Result, SourceRange][] = [];
+  /** How many parselets deep the one running now is. */
+  let depth = 0;
+  /**
+   * Issues that may say why the parse is stuck, with how deep the parselet
+   * that declined with each was. Once a parselet at some point succeeds, the
+   * issues of those tried before it there no longer matter.
+   */
+  const candidates: { issue: Issue; depth: number }[] = [];
 
   /**
    * Runs one parselet and records the range of its result, from `from` to
@@ -88,7 +101,9 @@ export function parse<Item, Result, Context>(
   ): Result | undefined {
     const start = position;
     const recordedBefore = recorded.length;
+    depth++;
     const result = run();
+    depth--;
     if (result === undefined) {
       position = start;
       recorded.length = recordedBefore;
@@ -108,13 +123,16 @@ export function parse<Item, Result, Context>(
   ): Result | undefined {
     const from = position;
     let left: Result | undefined;
+    let tried = candidates.length;
     for (const leaf of leaves) {
       left = attempt(from, () => leaf.parse(readerFor(leaf)));
       if (left !== undefined) break;
     }
     if (left === undefined) return undefined;
+    candidates.length = tried;
 
     extend: for (;;) {
+      tried = candidates.length;
       for (const follower of followers) {
         const power = follower.bindingPower;
         if (power < limit || (power === limit && !takeTies)) continue;
@@ -123,6 +141,7 @@ export function parse<Item, Result, Context>(
           follower.parse(readerFor(follower), operand),
         );
         if (result !== undefined) {
+          candidates.length = tried;
           left = result;
           continue extend;
         }
@@ -137,6 +156,9 @@ export function parse<Item, Result, Context>(
     const own = parselet.kind === "leaf" ? -Infinity : parselet.bindingPower;
     const rightAssociative =
       parselet.kind === "infix" && parselet.associativity === "right";
+    const start = position;
+    const ownPath = path;
+    const ownDepth = depth;
     return {
       context,
       peek: (offset = 0) => items[position + offset],
@@ -155,34 +177,89 @@ export function parse<Item, Result, Context>(
         items = child;
         path = [...path, step];
         position = 0;
-        const result = parseExpression(-Infinity, false);
-        const whole = position === child.length;
+        let result = parseExpression(-Infinity, false);
+        if (position < child.length || child.length === 0) {
+          // Stuck, or empty: the issue is the asking parselet's, so an issue
+          // from a parselet inside the child is deeper and wins.
+          const range =
+            child.length === 0
+              ? { path, start: 0, end: 0 }
+              : { path, start: position, end: position + 1 };
+          const kind = child.length === 0 ? "empty" : "unexpected";
+          candidates.push({ issue: { kind, range }, depth });
+          result = undefined;
+        }
         ({ items, path, position } = outer);
-        return whole ? result : undefined;
+        return result;
       },
       parseRight(options = {}) {
         const limit = options.bindingPower ?? own;
         return parseExpression(limit, rightAssociative && limit === own);
       },
+      decline(kind) {
+        const range = { path: ownPath, start, end: position };
+        candidates.push({ issue: { kind, range }, depth: ownDepth });
+        return undefined;
+      },
     };
   }
 
-  const parsed = parseExpression(-Infinity, false);
+  /** The issue of the deepest parselet that declined with one, if any. */
+  function innermost(): Issue | undefined {
+    let found: (typeof candidates)[number] | undefined;
+    for (const candidate of candidates) {
+      if (!found || candidate.depth > found.depth) found = candidate;
+    }
+    return found?.issue;
+  }
+
+  const issues: Issue[] = [];
+  const parsedPieces: Result[] = [];
+  if (source.length === 0) {
+    issues.push({ kind: "empty", range: { path: [], start: 0, end: 0 } });
+  }
+  // Parse a piece; if the parse is stuck before the end, record why, skip the
+  // item it's stuck on, and parse another piece after it.
+  while (position < source.length) {
+    const piece = parseExpression(-Infinity, false);
+    if (piece !== undefined) parsedPieces.push(piece);
+    if (position === source.length) break;
+    const issue = innermost() ?? {
+      kind: "unexpected",
+      range: { path: [], start: position, end: position + 1 },
+    };
+    if (!issues.some((other) => sameIssue(other, issue))) issues.push(issue);
+    candidates.length = 0;
+    position++;
+  }
+
   const ranges = new Map(recorded);
   const rangeOf = (result: Result) => ranges.get(result);
-  if (parsed !== undefined && position === source.length) {
-    return { result: parsed, issues: [], fragments: [], rangeOf };
+  if (issues.length === 0) {
+    return { result: parsedPieces[0], issues, fragments: [], rangeOf };
   }
-  // Stuck: on nothing at all, or on the item after what parsed.
-  // TODO(#155): skip the item and continue, starting a new fragment.
-  const issue: Issue =
-    source.length === 0
-      ? { kind: "empty", range: { path: [], start: 0, end: 0 } }
-      : {
-          kind: "unexpected",
-          range: { path: [], start: position, end: position + 1 },
-        };
-  const fragments =
-    parsed === undefined ? [] : [{ result: parsed, range: rangeOf(parsed)! }];
-  return { result: undefined, issues: [issue], fragments, rangeOf };
+  const fragments = parsedPieces.map((result) => ({
+    result,
+    range: rangeOf(result)!,
+  }));
+  return { result: undefined, issues, fragments, rangeOf };
+}
+
+/**
+ * Whether two issues are the same: the parse can run into one issue again
+ * after skipping an item, and it's reported once.
+ */
+function sameIssue(a: Issue, b: Issue): boolean {
+  return (
+    a.kind === b.kind &&
+    a.range.start === b.range.start &&
+    a.range.end === b.range.end &&
+    a.range.path.length === b.range.path.length &&
+    a.range.path.every((step, i) => sameStep(step, b.range.path[i]))
+  );
+}
+
+/** Steps are opaque, so plain data that looks the same is the same step. */
+function sameStep(a: unknown, b: unknown): boolean {
+  return Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
 }

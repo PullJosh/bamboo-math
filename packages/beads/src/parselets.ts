@@ -90,7 +90,6 @@ export function consumeBead<T extends BeadType>(
 
 const isDigit = (bead: Bead) => /^[0-9]$/.test(charOf(bead) ?? "");
 const isLetter = (bead: Bead) => /^\p{L}$/u.test(charOf(bead) ?? "");
-const isDigitOrPoint = (bead: Bead) => isDigit(bead) || charOf(bead) === ".";
 
 /** A run of digits is an integer. */
 export const integerParselet: StructsParselet = defineLeafParselet({
@@ -107,19 +106,22 @@ export const integerParselet: StructsParselet = defineLeafParselet({
 /**
  * Digits with one decimal point before, between or after them, such as `.5`,
  * `3.14` or `30.`, are a decimal, with its digits kept as written. Digits with
- * no point are left to `integerParselet`.
+ * no point are left to `integerParselet`. A decimal ends before a second
+ * point, so the parse gets stuck there and the point is `unexpected`.
  */
 export const decimalParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
     let digits = "";
     let bead;
-    while ((bead = reader.consume(isDigitOrPoint)) !== undefined) {
+    while ((bead = reader.consume(isDigit)) !== undefined) {
       digits += charOf(bead);
     }
-    const points = digits.split(".").length - 1;
-    // TODO(#155): decline with an `unexpected` issue at a second point.
-    if (points !== 1 || digits === ".") return undefined;
-    return decimal(digits);
+    if (reader.consume(isChar(".")) === undefined) return undefined;
+    digits += ".";
+    while ((bead = reader.consume(isDigit)) !== undefined) {
+      digits += charOf(bead);
+    }
+    return digits === "." ? undefined : decimal(digits);
   },
 });
 
@@ -165,7 +167,8 @@ export const radicalParselet: StructsParselet = defineLeafParselet({
 /**
  * A script bead after a symbol: a subscript becomes the symbol's subscript and
  * a superscript a power, and both together a power of the subscripted symbol.
- * A superscript after anything else is a power too.
+ * A superscript after anything else is a power too, and a subscript after
+ * anything else is `unsupported`.
  */
 export const scriptParselet: StructsParselet = definePostfixParselet({
   bindingPower: scriptBindingPower,
@@ -175,14 +178,12 @@ export const scriptParselet: StructsParselet = definePostfixParselet({
     const { sub, sup } = consumed.bead.slots;
     let base = left;
     if (sub !== null) {
-      // TODO(#155): decline with an `unsupported` issue after anything but a
-      // symbol with no subscript.
       if (
         left.kind !== "symbol" ||
         left.subscript !== undefined ||
         left.style?.grouped !== undefined
       ) {
-        return undefined;
+        return reader.decline("unsupported");
       }
       const subscript = consumed.parseSlot({ slot: "sub" });
       if (subscript === undefined) return undefined;
@@ -203,6 +204,20 @@ function isPlainInteger(node: Node): node is Node & { kind: "rational" } {
   );
 }
 
+/**
+ * A `sum`, `integral`, `limit` or `piecewise` bead is `unsupported` until
+ * structs has kinds for them.
+ */
+export const unsupportedBeadParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const unsupported = ["sum", "integral", "limit", "piecewise"];
+    if (reader.consume((b) => unsupported.includes(b.type)) === undefined) {
+      return undefined;
+    }
+    return reader.decline("unsupported");
+  },
+});
+
 /** A letter is a symbol named by it. */
 export const letterParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
@@ -211,9 +226,34 @@ export const letterParselet: StructsParselet = defineLeafParselet({
   },
 });
 
+// The characters each built-in infix operator is written with.
+const plusChars = ["+"];
+const minusChars = ["−", "-"];
+const timesChars = ["×", "*"];
+const dotChars = ["·", "⋅"];
+const obelusChars = ["÷"];
+
+/**
+ * An operator with nothing on its left, as in `×3`, is a `missingOperand`.
+ * Minus isn't one of them: `-3` is a negative number (#157).
+ */
+export const missingLeftOperandParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const operator = isChar(
+      ...plusChars,
+      ...timesChars,
+      ...dotChars,
+      ...obelusChars,
+    );
+    if (reader.consume(operator) === undefined) return undefined;
+    return reader.decline("missingOperand");
+  },
+});
+
 /**
  * An infix operator written as one of `chars`, building its result with
- * `build`. An operation that's associative (in the structs `Context`) takes
+ * `build`. With nothing on its right, as in `2+`, it's a `missingOperand`.
+ * An operation that's associative (in the structs `Context`) takes
  * more operands written the same way: `1+2+3` is one sum of three terms.
  */
 function infixOperator(
@@ -227,7 +267,7 @@ function infixOperator(
     parse(reader, left) {
       if (reader.consume(isChar(...chars)) === undefined) return undefined;
       const right = reader.parseRight();
-      if (right === undefined) return undefined;
+      if (right === undefined) return reader.decline("missingOperand");
       const built = build(left, right);
       if (
         left.kind === "apply" &&
@@ -247,30 +287,30 @@ function sameStyle(a: ApplyStyle | undefined, b: ApplyStyle | undefined) {
 }
 
 /** `+` is addition. */
-export const plusParselet = infixOperator(["+"], sumBindingPower, (a, b) =>
+export const plusParselet = infixOperator(plusChars, sumBindingPower, (a, b) =>
   apply("add", [a, b]),
 );
 /** `−` and `-` are subtraction. */
 export const minusParselet = infixOperator(
-  ["−", "-"],
+  minusChars,
   sumBindingPower,
   subtract,
 );
 /** `×` and `*` are multiplication with times style. */
 export const timesParselet = infixOperator(
-  ["×", "*"],
+  timesChars,
   productBindingPower,
   multiply.times,
 );
 /** `·` and `⋅` are multiplication with dot style. */
 export const dotParselet = infixOperator(
-  ["·", "⋅"],
+  dotChars,
   productBindingPower,
   multiply.dot,
 );
 /** `÷` is division with obelus style. */
 export const obelusParselet = infixOperator(
-  ["÷"],
+  obelusChars,
   productBindingPower,
   divide.obelus,
 );
@@ -282,6 +322,8 @@ export const defaultParselets: readonly StructsParselet[] = [
   fractionParselet,
   radicalParselet,
   letterParselet,
+  unsupportedBeadParselet,
+  missingLeftOperandParselet,
   plusParselet,
   minusParselet,
   timesParselet,

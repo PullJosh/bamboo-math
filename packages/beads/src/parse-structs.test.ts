@@ -13,17 +13,23 @@ import {
 } from "@math-libraries/structs";
 import { defineInfixParselet } from "@math-libraries/parse";
 import {
+  bead,
   defaultParselets,
+  integral,
   isChar,
+  limit,
   parseStructs,
+  piecewise,
   productBindingPower,
+  sum,
   sumBindingPower,
   timesParselet,
+  type Strand,
   type StructsParselet,
 } from "./index.js";
 import { chars } from "./fixtures/index.js";
 
-// Beads → structs (#153), through `parseStructs`. Expected structs are
+// Beads → structs (#153, #155), through `parseStructs`. Expected structs are
 // written by hand from #150's mappings.
 
 const parsed = (text: string) =>
@@ -141,7 +147,7 @@ describe("source ranges", () => {
   test("issues and fragments have ranges in positions", () => {
     const { result, issues, fragments } = parsed("12+");
     expect(result).toBeUndefined();
-    expect(issues).toEqual([{ kind: "unexpected", range: range(2, 3) }]);
+    expect(issues).toEqual([{ kind: "missingOperand", range: range(2, 3) }]);
     expect(fragments).toEqual([{ result: integer(12), range: range(0, 2) }]);
   });
 
@@ -179,5 +185,82 @@ describe("the smallest node around a position", () => {
 
   test("nothing is around a position when nothing parsed", () => {
     expect(parsed("2+").nodeAround({ path: [], gap: 0 })).toBeUndefined();
+  });
+});
+
+describe("issues and fragments", () => {
+  const parsedStrand = (strand: Strand) =>
+    parseStructs(strand, defaultParselets, {});
+
+  test("a blank input is empty", () => {
+    const { result, issues, fragments } = parsed("");
+    expect(result).toBeUndefined();
+    expect(issues).toEqual([{ kind: "empty", range: range(0, 0) }]);
+    expect(fragments).toEqual([]);
+  });
+
+  test.each<[string, ReturnType<typeof range>, Node, ReturnType<typeof range>]>(
+    [
+      ["2+", range(1, 2), integer(2), range(0, 1)],
+      ["2−", range(1, 2), integer(2), range(0, 1)],
+      ["2×", range(1, 2), integer(2), range(0, 1)],
+      ["2÷", range(1, 2), integer(2), range(0, 1)],
+      ["×3", range(0, 1), integer(3), range(1, 2)],
+      ["*3", range(0, 1), integer(3), range(1, 2)],
+      ["+3", range(0, 1), integer(3), range(1, 2)],
+      ["·3", range(0, 1), integer(3), range(1, 2)],
+      ["÷3", range(0, 1), integer(3), range(1, 2)],
+    ],
+  )(
+    "in %s, an operator is missing an operand",
+    (text, issueRange, fragment, fragmentRange) => {
+      const { result, issues, fragments } = parsed(text);
+      expect(result).toBeUndefined();
+      expect(issues).toEqual([{ kind: "missingOperand", range: issueRange }]);
+      expect(fragments).toEqual([{ result: fragment, range: fragmentRange }]);
+    },
+  );
+
+  test("an operand missing between two operators is reported once", () => {
+    const { issues, fragments } = parsed("2+×3");
+    expect(issues).toEqual([{ kind: "missingOperand", range: range(2, 3) }]);
+    expect(fragments).toEqual([
+      { result: integer(2), range: range(0, 1) },
+      { result: integer(3), range: range(3, 4) },
+    ]);
+  });
+
+  test("beads nothing parses are unexpected, between fragments", () => {
+    const { issues, fragments } = parsed("2+3@x−1");
+    expect(issues).toEqual([{ kind: "unexpected", range: range(3, 4) }]);
+    expect(fragments).toEqual([
+      { result: add(integer(2), integer(3)), range: range(0, 3) },
+      { result: subtract(symbol("x"), integer(1)), range: range(4, 7) },
+    ]);
+  });
+
+  test.each([
+    ["sum", bead(sum)],
+    ["integral", bead(integral)],
+    ["limit", bead(limit)],
+    ["piecewise", bead(piecewise, { separator: "," })],
+  ])("a %s bead is unsupported", (_, unsupported) => {
+    const { result, issues, fragments } = parsedStrand([unsupported]);
+    expect(result).toBeUndefined();
+    expect(issues).toEqual([{ kind: "unsupported", range: range(0, 1) }]);
+    expect(fragments).toEqual([]);
+  });
+
+  test("one bad bead doesn't hide the fragments after it", () => {
+    const { issues, fragments } = parsedStrand([
+      ...chars("1+"),
+      bead(sum),
+      ...chars("x×2"),
+    ]);
+    expect(issues).toEqual([{ kind: "unsupported", range: range(2, 3) }]);
+    expect(fragments).toEqual([
+      { result: integer(1), range: range(0, 1) },
+      { result: multiply.times(symbol("x"), integer(2)), range: range(3, 6) },
+    ]);
   });
 });

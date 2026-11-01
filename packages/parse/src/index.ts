@@ -15,4 +15,4 @@ export {
   type Parselet,
   type PostfixParselet,
 } from "./parselet.js";
-export type { ParseRightOptions, Reader } from "./reader.js";
+export type { IssueKind, ParseRightOptions, Reader } from "./reader.js";
