@@ -8,6 +8,7 @@ import {
   defaultFunctionNames,
   defaultRunReaders,
   defineFunctionNames,
+  defineLetterParselet,
   defineReader,
   fraction,
   fractionReader,
@@ -15,6 +16,7 @@ import {
   mixedNumberReader,
   negativeReader,
   numberReader,
+  parseStructs,
   readAloud,
   type Bead,
   type EditDirection,
@@ -22,6 +24,7 @@ import {
   type Strand,
   type Verbosity,
 } from "./index.js";
+import { symbol } from "@math-libraries/structs";
 import { chars } from "./fixtures/index.js";
 
 // The default run readers (#108), read inside whole-expression reading.
@@ -143,6 +146,18 @@ describe("function names", () => {
 
   test("the default names are the names parsing finds", () => {
     expect(Object.keys(defaultFunctionNames)).toEqual([...functionNames]);
+  });
+
+  test("declared symbol names win, as they do in parsing", () => {
+    const letters = { symbolNames: ["cost"] };
+    const names = defineFunctionNames(defaultFunctionNames, letters);
+    expect(read(chars("cost+cos"), [names])).toBe("cost plus cosine");
+    const parsed = parseStructs(
+      chars("cost"),
+      [defineLetterParselet(letters)],
+      {},
+    );
+    expect(parsed.result).toEqual(symbol("cost"));
   });
 
   test("the longest name at a position wins", () => {

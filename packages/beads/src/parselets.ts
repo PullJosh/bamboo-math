@@ -324,7 +324,9 @@ export interface LetterParseletOptions {
   /**
    * Names longer than one letter that are one symbol, such as `speed`. They're
    * found as function names are, the longest first, and one that's also a
-   * function name is a symbol. By default every symbol is one letter.
+   * function name is a symbol. By default every symbol is one letter. Give
+   * the same options to the input's `defineFunctionNames`, so a declared name
+   * is read aloud as the symbol it's parsed as.
    */
   symbolNames?: readonly string[];
 }

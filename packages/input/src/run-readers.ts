@@ -4,6 +4,7 @@ import {
   longestNameAt,
   type Bead,
   type FunctionName,
+  type LetterParseletOptions,
 } from "@math-libraries/beads";
 import type { EditDirection } from "./structure-edits.js";
 
@@ -151,16 +152,29 @@ export const defaultFunctionNames: Readonly<Record<string, string>> =
  * read as "sine". Names match anywhere in a run of chars, case-sensitively,
  * the longest name first, as parsing finds them (`longestNameAt`): "sinx" is
  * "sine x", and "cost" is "cosine t".
+ *
+ * Only the shared `functionNames` are parsed as functions. Any other name
+ * given here, such as `sinh`, is only read aloud: parsing reads its letters
+ * as symbols.
+ *
+ * `letters` takes the multi-letter `symbolNames` given to the letter
+ * parselet (its options object will do), so a declared name is read as the
+ * one symbol it's parsed as: with `cost` declared, "cost" is "cost", not
+ * "cosine t". As in parsing, a declared name wins over a function name of
+ * the same length.
  */
 export function defineFunctionNames(
   names: Readonly<Record<string, string>>,
+  letters: Pick<LetterParseletOptions, "symbolNames"> = {},
 ): RunReader {
-  const typed = Object.keys(names);
+  const symbolNames = letters.symbolNames ?? [];
+  const typed = [...symbolNames, ...Object.keys(names)];
   return {
     read(strand, start) {
       const name = longestNameAt(strand, start, typed);
       if (name === undefined) return undefined;
-      return { length: [...name].length, speech: [names[name]!] };
+      const speech = symbolNames.includes(name) ? name : names[name]!;
+      return { length: [...name].length, speech: [speech] };
     },
   };
 }
