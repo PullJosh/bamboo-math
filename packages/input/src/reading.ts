@@ -11,6 +11,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/beads";
+import type { StructsParseResult } from "@math-libraries/beads";
 import type { NavigationConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
@@ -36,6 +37,13 @@ export interface ReadingContext {
   verbosity: Verbosity;
   /** The beads the one being read is nested in, outermost first. */
   ancestors: readonly Bead[];
+  /**
+   * The parse result of the input's contents the beads being read are part
+   * of, when the input parses them (its config has parselets), for readings
+   * that need meaning. The contents are parsed when this is first read, not
+   * before. Readers that ignore it are unchanged (ADR 0016).
+   */
+  readonly parsed?: StructsParseResult;
 }
 
 /**
@@ -203,6 +211,12 @@ export interface ReadAloudOptions {
   /** Run readers, in priority order. None by default. */
   runReaders?: readonly RunReader[];
   verbosity: Verbosity;
+  /**
+   * Gives the parse result of the input's contents the beads being read are
+   * part of, for `ReadingContext.parsed`. Called only when a bead reader or
+   * run reader reads it. None by default.
+   */
+  parsed?: () => StructsParseResult | undefined;
 }
 
 /**
@@ -241,6 +255,17 @@ export function readAloud(
     words.push(word);
   }
 
+  function readingContext(ancestors: readonly Bead[]): ReadingContext {
+    const context = { verbosity: options.verbosity, ancestors };
+    const { parsed } = options;
+    if (!parsed) return context;
+    // A getter, so the contents are parsed only if a reader asks.
+    return Object.defineProperty(context, "parsed", {
+      get: parsed,
+      enumerable: true,
+    });
+  }
+
   function readStrand(
     strand: Strand,
     ancestors: readonly Bead[],
@@ -250,7 +275,7 @@ export function readAloud(
       say("blank", level);
       return;
     }
-    const context: ReadingContext = { verbosity: options.verbosity, ancestors };
+    const context = readingContext(ancestors);
     let i = 0;
     while (i < strand.length) {
       const run = readRun(strand, i, context);
@@ -285,7 +310,7 @@ export function readAloud(
     level: readonly ScriptLevel[],
   ): void {
     const reader = options.readers[bead.type]!;
-    const context: ReadingContext = { verbosity: options.verbosity, ancestors };
+    const context = readingContext(ancestors);
     const speech = reader.speech
       ? reader.speech(bead as never, context)
       : genericSpeech(bead, reader, config, options.verbosity);
