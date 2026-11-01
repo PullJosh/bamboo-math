@@ -3,7 +3,7 @@
 // Each step's expected announcement must appear in what was spoken; the full
 // spoken log goes to `spoken-log/`. See README.md for running it.
 
-import { screenReaderTest as test } from "@guidepup/playwright";
+import { test } from "./fixture.js";
 import { expect, type Page } from "@playwright/test";
 import type { KeyPress } from "../src/index.js";
 import { editingScenarios, scenarios } from "../src/fixtures/index.js";

@@ -10,17 +10,13 @@ on:
 
 jobs:
   nvda:
-    name: NVDA ${{ matrix.shard }} (${{ matrix.arm }})
+    name: NVDA ${{ matrix.shard }} (worker-scoped NVDA)
     runs-on: windows-2025
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { shard: 1, arm: keepalive }
-          - { shard: 2, arm: keepalive }
-          - { shard: 3, arm: nvda-once }
-          - { shard: 4, arm: nvda-once }
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -48,7 +44,6 @@ jobs:
         env:
           NVDA_DIAG: 1
           DIAG_SHARD: ${{ matrix.shard }}
-          DIAG_ARM: ${{ matrix.arm }}
           # Logs when Chrome exits, and with what code.
           DEBUG: pw:browser
 

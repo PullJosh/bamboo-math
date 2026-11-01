@@ -13,7 +13,7 @@ Stored exactly as it was built. `2/4` written as a division stays a division and
 _Avoid_: Raw, unsimplified
 
 **Style**:
-Strictly typed information on a node about how it was written, such as a decimal's exact digits, implicit multiplication, or a column vector. Style also guides output, so `compute` carries it through operations.
+Strictly typed information on a node about how it was written, such as a decimal's exact digits, parentheses around it, implicit multiplication, or a column vector. Style also guides output, so `compute` carries it through operations.
 _Avoid_: Metadata, form, format, presentation
 
 **Rational**:
