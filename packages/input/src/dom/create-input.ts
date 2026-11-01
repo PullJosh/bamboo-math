@@ -6,7 +6,9 @@ import {
   strandAt,
   type Position,
   type Strand,
+  type StructsParseResult,
 } from "@math-libraries/beads";
+import type { Context } from "@math-libraries/structs";
 import { beadsMimeType } from "../clipboard.js";
 import {
   checkConfig,
@@ -20,6 +22,7 @@ import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
+import { parseContents } from "../parsing.js";
 import { growTo, selectChunk, selectTo } from "../pointer.js";
 import {
   effectivePreference,
@@ -82,6 +85,13 @@ export interface CreateInputOptions {
    * for none. Required, even when only the built-ins are used.
    */
   runReaders: readonly RunReader[];
+  /**
+   * What symbols mean for the config's parselets, such as which name
+   * functions. It changes from question to question, so it goes here,
+   * beside the config. By default, the empty context. Only used when the
+   * config has parselets.
+   */
+  structsContext?: Context;
   /**
    * The initial contents, as a root strand. Give this or `state`; with
    * neither, the input starts empty.
@@ -173,6 +183,18 @@ export interface Input {
   readers: BeadReaders;
   /** The run readers, in priority order. */
   runReaders: readonly RunReader[];
+  /**
+   * What symbols mean for the config's parselets (see
+   * `CreateInputOptions.structsContext`).
+   */
+  structsContext: Context | undefined;
+  /**
+   * The contents parsed with the config's parselets and the structs context,
+   * or `undefined` when the config has no parselets. It follows the
+   * contents: they're parsed when this is read, at most once for the same
+   * contents, parselets and structs context.
+   */
+  readonly parsed: StructsParseResult | undefined;
   /** The input's accessible label; see `CreateInputOptions.label`. */
   label: string | undefined;
   /** The platform key presses come from. */
@@ -241,6 +263,7 @@ export function createInput(
   }
   let readers: BeadReaders = options.readers;
   let runReaders: readonly RunReader[] = options.runReaders;
+  let structsContext = options.structsContext;
   checkConfig(config);
   checkRenderers(config, renderers);
   checkReaders(config, readers);
@@ -384,6 +407,7 @@ export function createInput(
       allowedPreferences,
       // Read with to make the default announcements (ADR 0016).
       reading: { readers, runReaders },
+      ...(structsContext && { structsContext }),
     } as InputContext;
   };
 
@@ -505,8 +529,14 @@ export function createInput(
     // reads the whole expression, never the caret position (ADR 0021).
     announcer.empty();
     const { verbosity } = context().preferences as Preferences;
+    const parsed = () => input.parsed;
     announcer.say(
-      readAloud(state.root, config, { readers, runReaders, verbosity }),
+      readAloud(state.root, config, {
+        readers,
+        runReaders,
+        verbosity,
+        parsed,
+      }),
     );
   };
   const onBlur = () => {
@@ -734,6 +764,15 @@ export function createInput(
     },
     set runReaders(next) {
       runReaders = next;
+    },
+    get structsContext() {
+      return structsContext;
+    },
+    set structsContext(next) {
+      structsContext = next;
+    },
+    get parsed() {
+      return parseContents(state.root, config, structsContext);
     },
     get label() {
       return textarea.getAttribute("aria-label") ?? undefined;

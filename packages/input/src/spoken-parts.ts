@@ -11,6 +11,7 @@ import {
   arrayItemName,
   readAloud,
   slotName,
+  type ReadAloudOptions,
   type BeadReader,
   type RunReader,
   type Verbosity,
@@ -30,7 +31,7 @@ export function readPart(
   start: number,
   end: number,
   config: NavigationConfig,
-  options: InputReading & { verbosity: Verbosity },
+  options: InputReading & Pick<ReadAloudOptions, "verbosity" | "parsed">,
 ): string {
   const slice = strand.slice(start, end);
   return readAloud(slice, config, {

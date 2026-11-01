@@ -7,6 +7,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
+  type StructsParseResult,
 } from "@math-libraries/beads";
 import { beadType } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
@@ -21,6 +22,11 @@ import type { InputState } from "./state.js";
 /** What the review readings read with, and at which verbosity. */
 export interface ReviewOptions extends InputReading {
   verbosity: Verbosity;
+  /**
+   * Gives the parse result of the contents, for bead readers and run
+   * readers (see `ReadAloudOptions.parsed`). None by default.
+   */
+  parsed?: () => StructsParseResult | undefined;
 }
 
 /** The whole contents read aloud, as the read all command says them. */
