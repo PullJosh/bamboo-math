@@ -87,6 +87,10 @@ export function evaluate(
       if (fn.kind === "constant" && functions[fn.name] && args.length === 1) {
         return functions[fn.name]!(args[0]!);
       }
+      // A logarithm's base is its second argument.
+      if (fn.kind === "constant" && fn.name === "log" && args.length === 2) {
+        return Math.log(args[0]!) / Math.log(args[1]!);
+      }
       const seed = hash(keyOf(fn));
       return Math.sin(
         args.reduce((s, x, i) => s + x * (1.3 + i + seed), seed * 10),

@@ -92,6 +92,7 @@ const isFractionStyled = (node: Node) =>
 
 /** How tightly a node holds together when printed. */
 function precedence(node: Node): number {
+  if (node.style?.grouped) return ATOMIC;
   switch (node.kind) {
     case "rational":
       if (node.numerator.startsWith("-")) return NEGATIVE;
@@ -102,7 +103,7 @@ function precedence(node: Node): number {
       // `sin x` needs parentheses as a base, `(sin x)²`, but not in `2 sin x`.
       return node.style?.parentheses === false ? 65 : ATOMIC;
     case "apply": {
-      if (node.style?.grouped || isFractionStyled(node)) return ATOMIC;
+      if (isFractionStyled(node)) return ATOMIC;
       if (node.operator === "negate") return NEGATIVE;
       if (node.operator === "factorial") return 90;
       if (node.operator === "plusMinus" && node.args.length === 1) {
@@ -117,6 +118,7 @@ function precedence(node: Node): number {
 
 /** Whether a node printed as a power's base needs parentheses: `(-3)^2`, `(\frac{1}{2})^2`. */
 function needsParensAsBase(node: Node): boolean {
+  if (node.style?.grouped) return false;
   if (precedence(node) <= 80) return true;
   if (isFractionStyled(node)) return true;
   if (node.kind === "rational") {
@@ -166,6 +168,10 @@ export function toLatex(node: Node, options: LatexOptions = {}): string {
 
   const print = (n: Node, path: Path): string => {
     let text = printNode(n, path);
+    if (n.style?.grouped) {
+      const [open, close] = brackets[n.style.grouped];
+      text = `${open}${text}${close}`;
+    }
     for (const h of byPath.get(JSON.stringify(path)) ?? []) {
       if (h.style) text = `\\htmlStyle{${h.style}}{${text}}`;
       text = `\\htmlClass{${h.className}}{${text}}`;
@@ -191,13 +197,22 @@ export function toLatex(node: Node, options: LatexOptions = {}): string {
     nodes.map((child, i) => print(child, at(path, key, i))).join(", ");
 
   const printCall = (n: Call, path: Path, exponent?: [Node, Path]) => {
+    // A logarithm's base is its second argument, written as a subscript.
+    const base =
+      n.function.kind === "constant" &&
+      n.function.name === "log" &&
+      n.args.length === 2
+        ? n.args[1]!
+        : undefined;
+    const args = base ? n.args.slice(0, 1) : n.args;
     const name =
       wrap(n.function, at(path, "function"), ATOMIC) +
+      (base ? `_{${print(base, at(path, "args", 1))}}` : "") +
       (exponent ? `^{${print(...exponent)}}` : "");
-    if (n.style?.parentheses === false && n.args.length === 1) {
-      return `${name} ${wrap(n.args[0]!, at(path, "args", 0), 66)}`;
+    if (n.style?.parentheses === false && args.length === 1) {
+      return `${name} ${wrap(args[0]!, at(path, "args", 0), 66)}`;
     }
-    return `${name}\\left(${list(n.args, path, "args")}\\right)`;
+    return `${name}\\left(${list(args, path, "args")}\\right)`;
   };
 
   const printApply = (n: Apply, path: Path): string => {
@@ -281,15 +296,13 @@ export function toLatex(node: Node, options: LatexOptions = {}): string {
           ? `${symbolName(n.name)}_{${print(n.subscript, at(path, "subscript"))}}`
           : symbolName(n.name);
       case "constant":
-        return "style" in n && n.style?.notation === "inverse"
+        return n.style &&
+          "notation" in n.style &&
+          n.style.notation === "inverse"
           ? `${constants[n.name].replace("arc", "")}^{-1}`
           : constants[n.name];
-      case "apply": {
-        const text = printApply(n, path);
-        if (!n.style?.grouped) return text;
-        const [open, close] = brackets[n.style.grouped];
-        return `${open}${text}${close}`;
-      }
+      case "apply":
+        return printApply(n, path);
       case "relation":
         return n.operands
           .map((operand, i) =>
@@ -360,7 +373,8 @@ export function toLatex(node: Node, options: LatexOptions = {}): string {
         return `\\begin{${environment}} ${rows} \\end{${environment}}`;
       }
       case "tuple":
-        return `\\left(${list(n.elements, path, "elements")}\\right)`;
+        // A point's parentheses are its grouping; a bare list has none.
+        return list(n.elements, path, "elements");
     }
   };
 

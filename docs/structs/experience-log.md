@@ -169,3 +169,36 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The operator registry's precedence is only for printing, and LaTeX needed a different table anyway: a fraction-bar division is atomic in LaTeX but precedence 60 in plain text. The registry's precedence ended up unused outside `toDebugString`.
   - Implicit multiplication isn't always printable as juxtaposition: `multiply.implicit(2, 3)` would read as `23`, so the printer inserts `\cdot` before a number. Compute itself had to avoid implicit style for products of numbers it creates while distributing.
   - `plusMinus` with one argument needs its own precedence case (it borrows the binary one in the registry), as noted in "Unary plus-or-minus". Compute doesn't simplify or evaluate `plusMinus` at all yet.
+
+### 2026-10-31 — Grouping on every kind of node
+
+- **Structs**: `GroupedStyle`, every node's style, `Tuple`, `grouped()`
+- **Task**: moving `grouped` from `ApplyStyle` to every node kind for the parser (#150, ADR 0002 in `packages/parse`), so `(x)`, `(-3)`, `(sin x)²` and `(1, 2)` keep their brackets
+- **Affordances**:
+  - Every style now extends one `GroupedStyle`, so `grouped(node)` is a single generic builder and `toDebugString` groups any node in one place, before the per-kind printing. Compute needed no changes: it only reads `grouped` on sums, and still finds it there.
+  - Because grouping is style, `equals(grouped("x"), symbol("x"))` holds with no new code, and a grouped node is a new object, which is what the parser's source ranges need.
+  - This closes the gap the log noted three times ("Building the playground's structs showcase", "Square brackets and braces as grouping", "sin²x and sin x as styles").
+- **Friction**:
+  - Kinds with no style before (symbol, relation, system, set-builder, lambda, tuple) gained a `style` holding only `grouped`, and styles whose only field was required (`MatrixStyle.brackets`, `FiniteSetStyle.notation`, `IntervalStyle.openEnd`, `ApproximateStyle.notation`, `InverseTrigStyle.notation`) had that field made optional, so a node can be grouped without choosing it. `RationalStyle` became `GroupedStyle & (notation | no notation)`. Constants that aren't inverse trig now have a style too, so the printers check `"notation" in style` rather than `"style" in node`.
+  - A tuple's brackets moved into its grouping: `tuple(1, 2)` is now the bare list `1, 2`, and a point is `grouped(tuple(1, 2))`. `toDebugString` parenthesizes an ungrouped tuple inside a list or an operator so it stays readable. This is the one place where grouping changes what a node means to a reader (a point vs. a list), even though `equals` still ignores it.
+  - Grouping a node that already prints its own brackets (a set, an interval, a vector) doubles them: `({1, 2})`. That's faithful to what was written, but nothing stops a parser from grouping a set by mistake.
+- **Alternatives**: A wrapper `group` node was the other option. It would have made `(x)` a separate node without touching every style, but every reader (compute, `equals`, paths) would have had to look through it, which is what ADR 0002 rejects.
+
+### 2026-10-31 — A logarithm's base as its second argument
+
+- **Structs**: `Call` with `constants.log`
+- **Task**: representing `log₂ x`, listed under "Not yet representable" since the showcase
+- **Affordances**: No new kind or constant: `log₂ x` is `call(constants.log, "x", 2)`, and `call.bare(constants.log, "x", 2)` writes it without parentheses. Paths, traversal and equality needed nothing. Compute's evaluator only needed one case (`ln x / ln b`).
+- **Friction**:
+  - The meaning of a call's arguments now depends on the function: a second argument is a base only for `log`. Both printers (`toDebugString` and the playground's LaTeX) special-case `log` with two arguments to write the base as a subscript.
+  - `call.bare` took exactly one argument ("sin x, y isn't something people write"); it now takes an optional third, `base`, that only means something for `log`. Nothing stops `call.bare(constants.sin, "x", 2)`.
+- **Alternatives**: A `logBase` operator, or a base in `CallStyle`. An operator would split logs across `call` and `apply`; a style would put meaning in style.
+
+### 2026-10-31 — The operator registry holds only meaning
+
+- **Structs**: `OperatorDefinition`, `builtinOperators`, `toDebugString`
+- **Task**: removing `precedence`, `symbol` and `notation` from operator definitions, since binding power and spelling belong to each way of writing math (root ADR 0001)
+- **Affordances**: The built-ins keep their old values as `debugPrecedence`, `debugSymbol` and `debugNotation`, so compute's traces didn't change at all. An operator defined with none of them prints as `id(args)`, so a context can add an operator by meaning alone.
+- **Friction**:
+  - An operator with `debugNotation` but no `debugPrecedence` still has to print unambiguously. It parenthesizes every non-atomic argument and is parenthesized wherever it's an argument, which needed two defaults (atomic for its own arguments, loosest for itself).
+  - This confirms "A LaTeX printer for the playground": the registry's precedence was only ever for `toDebugString`, and the playground's LaTeX printer already kept its own table.
