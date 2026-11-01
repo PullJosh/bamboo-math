@@ -457,6 +457,28 @@ main.examples-stage {
   font-weight: 600;
 }
 
+.parsed {
+  margin-bottom: 16px;
+}
+
+.parsed-issues {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.parsed-fragment {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+.parsed-error {
+  color: var(--bad);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+}
+
 .example-input[data-math-input] {
   margin: 16px 0 6px;
   padding: 36px 24px;
