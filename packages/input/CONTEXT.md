@@ -39,11 +39,11 @@ The logical arrangement of a bead type's slots and slot arrays into rows, column
 _Avoid_: Template, structure
 
 **Bead renderer**:
-The definition of how the beads of one bead type are drawn on a page, given only the bead. It places each of the bead's slots but never draws what's around the bead, such as the caret.
+The definition of how the beads of one bead type are drawn on a page, given only the bead. It places each of the bead's slots but never draws what's around the bead, such as the caret or the highlight.
 _Avoid_: View, template, component, node view
 
 **Mark**:
-A part of a bead's drawing that is neither text nor a slot, such as a fraction bar, a radical sign or a brace. Marks are drawn in their own color, which changes when the bead is in the range.
+A part of a bead's drawing that is neither text nor a slot, such as a fraction bar, a radical sign or a brace. Marks are always drawn in the color of the text around them, including the range's text color.
 _Avoid_: Decoration, glyph, ornament, symbol
 
 **Math axis**:
@@ -98,7 +98,7 @@ _Avoid_: Cursor, highlight
 The position where a selection began, which stays put while the user extends the selection.
 
 **Head**:
-The position of a selection that the user moves, where the caret is drawn.
+The position of a selection that the user moves.
 _Avoid_: Focus, active end
 
 **Range**:
@@ -117,8 +117,12 @@ The slots a slot range covers, with their contents and their arrangement, as cop
 _Avoid_: Clip, cell range, rectangle
 
 **Caret**:
-What the user sees at the head of a selection. A selection whose anchor and head are the same position is "just a caret".
+What the user sees of a selection whose anchor and head are the same position, which is "just a caret": a line at that position. A selection that covers anything shows a highlight instead, never both.
 _Avoid_: Cursor, insertion point
+
+**Highlight**:
+What the user sees of a range: rectangles drawn behind what it covers, as few as the range's shape allows. A strand range is always one rectangle.
+_Avoid_: Selection box, range background
 
 **Reading order**:
 The order of positions in an input when its math is written out on one line, the way it is spoken or typed: by bead, then by the order a bead's slots are read, then by gap. A bead's slots aren't always read in the order they're arranged: an integral's lower limit is read before the upper limit above it.
