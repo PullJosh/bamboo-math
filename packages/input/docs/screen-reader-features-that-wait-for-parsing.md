@@ -34,8 +34,9 @@ ADR 0016 already says how parse results reach reading: as an optional field on a
 - `|…|` and `{…}` are read as characters, not StartAbsoluteValue … EndAbsoluteValue or StartSet … EndSet, because pairing them needs parsing (#68).
 - Function names match anywhere in a letter run, so "cost" reads "cosine t" (#108).
 - MathSpeak's "Baseline" between a letter and a digit ("n Baseline 2") is left out (#108).
+- The mixed-number run reader says "and" only before a fraction of 1–9 over 1–99, which can be read with ordinal words ("3 and five eighths"). The parser's mixed-number parselet takes any whole-number numerator over a natural-number denominator, so 3 followed by 12/25 means 3 12/25 but is read "3, 12 over 25".
 
-**Needs from the parser:** unary versus binary minus, paired delimiters, which letter runs are function applications, and whether a digit after a letter is a subscript-like index or a product.
+**Needs from the parser:** unary versus binary minus, paired delimiters, which letter runs are function applications, whether a digit after a letter is a subscript-like index or a product, and which digits and fractions form mixed numbers.
 
 **Plugs into:** run readers replace or refine the built-in ones and read the parse result from the same context field. Since chunks follow run readers (ADR 0017 amendment), a better run reader also changes what the chunk keys move over, with no change to the chunk keys.
 

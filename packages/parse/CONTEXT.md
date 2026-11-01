@@ -34,6 +34,10 @@ _Avoid_: Adjacency parselet, implicit operator
 How tightly a parselet holds what's around it, as a number: higher binds tighter, and equal numbers tie. It belongs to a way of writing an operation, not to the operation: division binds differently as `/` than as a fraction bar.
 _Avoid_: Precedence, priority, level
 
+**Scope**:
+A value a parselet sets for everything parsed inside it, which nothing outside it sees, such as how many absolute value bars are open. Scopes flow down into nested parsing, never back up.
+_Avoid_: Context (a context is what symbols mean, in structs), environment, state
+
 **Source range**:
 The part of a source that one result was parsed from. For results built from beads, it's given in the positions a selection uses.
 _Avoid_: Span, location, tokens
