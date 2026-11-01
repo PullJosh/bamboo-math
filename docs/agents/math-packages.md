@@ -1,6 +1,6 @@
 # Math computation packages
 
-Three related packages handle math computation. They are separate from `input`; later, a parser in `input` will turn user-entered contents into structs that these packages process. Don't build that bridge until asked.
+Three related packages handle math computation. They are separate from `input`; later, parselets in `beads`, run by the `parse` core, will turn user-entered contents into structs that these packages process (see `docs/adr/0001-one-parser-core-and-a-package-per-way-of-writing.md`). Don't build that bridge until asked.
 
 - **structs**: shared data types for mathematical expressions, equations, and objects. Every other package speaks in these types.
 - **compute**: functions that manipulate structs, in the direction of a CAS: simplifying, distributing, solving, and so on.
