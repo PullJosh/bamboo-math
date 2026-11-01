@@ -249,3 +249,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `x₁²` is `power(symbol("x", 1), 2)`: the subscripted symbol is built inside the script parselet and never returned on its own, so it too only borrows the power's range.
   - "Is this an integer?" means checking `kind`, `style.notation` and `style.grouped` together, since an integer and a fraction are the same kind and grouping is style.
 - **Alternatives**: A `sqrt` operator, or an optional index on `root`, would leave nothing implied. A struct-level "plain integer" check (`isInteger(node)`) would save every parselet that needs one from reading style.
+
+### 2026-11-01 — Implicit multiplication, unary minus and mixed numbers
+
+- **Structs**: `Apply` (`multiply.implicit`, `negate`), `Rational` with integer, decimal, fraction and mixed style, `mixed`
+- **Task**: the juxtaposition parselets for implicit products and mixed numbers, and the unary minus prefix parselet (#157): `2x`, `xy`, `-2x`, `-2²`, `3 − −2`, `3⅝`, `-3⅝`
+- **Affordances**:
+  - A negative number needs no new kind: `integer("-2")` and `decimal("-2.5")` keep the sign in the numerator and in `digits`, so "a minus directly on a number" is one rebuild of the same node with a `-` in front.
+  - `mixed(whole, n, d)` already took a negative whole part as negating the whole number, which is exactly what `-3⅝` means, so unary minus on a mixed number is `mixed("-3", "5", "8")` with no arithmetic.
+  - The fraction style keeps the numerator and denominator as written, so the mixed-number parselet checks "only digits, denominator not zero" on the strings it got from the fraction parselet, without seeing any beads.
+  - Implicit products flatten like the other associative operators (`2xy` is one product of three factors), with the same "same operator, same style, associative in the `Context`" rule, now shared by infix and juxtaposition parselets.
+- **Friction**:
+  - Whether a number was written with a sign isn't recorded apart from its value: `integer(-2)` from `-2` and a `-2` from anywhere else look the same, so unary minus has to look at the bead after the sign (a digit or a point) to tell `-2` from `--2`. A sign in the style, or a numeral node, would make "written as a negative number" visible in the struct.
+  - `-0` can't be a negative number: `integer("-0")` is plain `0`, so its sign is lost. Harmless for its value, but printing it back gives `0`.
+  - A minus on a fraction bead is `negate(½)`, not a rational with numerator `-1`, because `fraction("-1", "2")` would record the minus as written inside the bar. The struct can't say "minus written outside a fraction bar" any other way.
+- **Alternatives**: A `sign` field on `RationalStyle` (`"minus"`) would let `-½` be a negative rational that still prints with the minus outside the bar, and would let `-0` keep its sign.

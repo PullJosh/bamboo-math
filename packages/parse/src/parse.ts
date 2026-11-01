@@ -1,8 +1,10 @@
 import type {
   InfixParselet,
+  JuxtapositionParselet,
   LeafParselet,
   Parselet,
   PostfixParselet,
+  PrefixParselet,
 } from "./parselet.js";
 import type { IssueKind, Reader } from "./reader.js";
 
@@ -66,12 +68,18 @@ export function parse<Item, Result, Context>(
   context: Context,
 ): ParseResult<Result> {
   type Leaf = LeafParselet<Item, Result, Context>;
+  type Prefix = PrefixParselet<Item, Result, Context>;
   type Infix = InfixParselet<Item, Result, Context>;
   type Postfix = PostfixParselet<Item, Result, Context>;
-  const leaves = parselets.filter((p): p is Leaf => p.kind === "leaf");
+  type Juxtaposition = JuxtapositionParselet<Item, Result, Context>;
+  /** Parselets that start an operand, in the order given. */
+  const starters = parselets.filter(
+    (p): p is Leaf | Prefix => p.kind === "leaf" || p.kind === "prefix",
+  );
   /** Parselets that take a result on their left, in the order given. */
   const followers = parselets.filter(
-    (p): p is Infix | Postfix => p.kind === "infix" || p.kind === "postfix",
+    (p): p is Infix | Postfix | Juxtaposition =>
+      p.kind !== "leaf" && p.kind !== "prefix",
   );
 
   // What's being read: `source`, or a source nested in it, and the steps into
@@ -81,6 +89,11 @@ export function parse<Item, Result, Context>(
   let position = 0;
   /** Each result with its range, in the order they were produced. */
   const recorded: [Result, SourceRange][] = [];
+  /**
+   * Whether the next operand starts juxtaposed after a complete one. Only the
+   * parselets that try to start it see it; everything inside them doesn't.
+   */
+  let startsJuxtaposed = false;
   /** How many parselets deep the one running now is. */
   let depth = 0;
   /**
@@ -114,7 +127,8 @@ export function parse<Item, Result, Context>(
   }
 
   /**
-   * Parses an operand followed by every infix or postfix parselet that binds
+   * Parses an operand followed by every infix, postfix or juxtaposition
+   * parselet that binds
    * tighter than `limit` (or as tightly, if `takeTies`).
    */
   function parseExpression(
@@ -122,10 +136,12 @@ export function parse<Item, Result, Context>(
     takeTies: boolean,
   ): Result | undefined {
     const from = position;
+    const juxtaposed = startsJuxtaposed;
+    startsJuxtaposed = false;
     let left: Result | undefined;
     let tried = candidates.length;
-    for (const leaf of leaves) {
-      left = attempt(from, () => leaf.parse(readerFor(leaf)));
+    for (const starter of starters) {
+      left = attempt(from, () => starter.parse(readerFor(starter, juxtaposed)));
       if (left !== undefined) break;
     }
     if (left === undefined) return undefined;
@@ -133,13 +149,22 @@ export function parse<Item, Result, Context>(
 
     extend: for (;;) {
       tried = candidates.length;
+      /** Binding powers whose juxtaposition parselets were tried this round. */
+      const juxtaposed = new Set<number>();
       for (const follower of followers) {
         const power = follower.bindingPower;
         if (power < limit || (power === limit && !takeTies)) continue;
         const operand: Result = left;
-        const result = attempt(from, () =>
-          follower.parse(readerFor(follower), operand),
-        );
+        let result: Result | undefined;
+        if (follower.kind === "juxtaposition") {
+          if (juxtaposed.has(power)) continue;
+          juxtaposed.add(power);
+          result = attempt(from, () => juxtapose(operand, power));
+        } else {
+          result = attempt(from, () =>
+            follower.parse(readerFor(follower), operand),
+          );
+        }
         if (result !== undefined) {
           candidates.length = tried;
           left = result;
@@ -150,8 +175,26 @@ export function parse<Item, Result, Context>(
     }
   }
 
+  /**
+   * Parses the operand after `left` once, at `power`, and offers the two to
+   * each juxtaposition parselet at that power, in order.
+   */
+  function juxtapose(left: Result, power: number): Result | undefined {
+    startsJuxtaposed = true;
+    const right = parseExpression(power, false);
+    if (right === undefined) return undefined;
+    for (const follower of followers) {
+      if (follower.kind !== "juxtaposition") continue;
+      if (follower.bindingPower !== power) continue;
+      const result = follower.combine(left, right, context);
+      if (result !== undefined) return result;
+    }
+    return undefined;
+  }
+
   function readerFor(
-    parselet: Leaf | Infix | Postfix,
+    parselet: Leaf | Prefix | Infix | Postfix,
+    juxtaposed = false,
   ): Reader<Item, Result, Context> {
     const own = parselet.kind === "leaf" ? -Infinity : parselet.bindingPower;
     const rightAssociative =
@@ -161,6 +204,7 @@ export function parse<Item, Result, Context>(
     const ownDepth = depth;
     return {
       context,
+      juxtaposed,
       peek: (offset = 0) => items[position + offset],
       consume(test) {
         if (position >= items.length) return undefined;

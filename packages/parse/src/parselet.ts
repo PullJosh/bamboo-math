@@ -11,12 +11,30 @@ import type { Reader } from "./reader.js";
  */
 export type Parselet<Item, Result, Context> =
   | LeafParselet<Item, Result, Context>
+  | PrefixParselet<Item, Result, Context>
   | InfixParselet<Item, Result, Context>
-  | PostfixParselet<Item, Result, Context>;
+  | PostfixParselet<Item, Result, Context>
+  | JuxtapositionParselet<Item, Result, Context>;
 
 /** A parselet for something that stands on its own, such as a number. */
 export interface LeafParselet<Item, Result, Context> {
   readonly kind: "leaf";
+  /** Builds a result from what the reader consumes, or returns nothing. */
+  parse(reader: Reader<Item, Result, Context>): Result | undefined;
+}
+
+/**
+ * A parselet for something written before what it applies to, such as a
+ * negative sign. It's tried where an operand starts, along with leaf
+ * parselets, in the order given.
+ */
+export interface PrefixParselet<Item, Result, Context> {
+  readonly kind: "prefix";
+  /**
+   * How tightly it holds its operand: higher binds tighter. By default,
+   * `parseRight` parses its operand at this binding power.
+   */
+  readonly bindingPower: number;
   /** Builds a result from what the reader consumes, or returns nothing. */
   parse(reader: Reader<Item, Result, Context>): Result | undefined;
 }
@@ -67,11 +85,38 @@ export interface PostfixParselet<Item, Result, Context> {
   ): Result | undefined;
 }
 
+/**
+ * A parselet for two things written side by side with nothing between them,
+ * such as `2x`. Once there's a result on the left, the core parses the
+ * operand after it at this parselet's binding power, taking only what binds
+ * tighter, and offers the two to `combine`. Juxtaposition parselets at one
+ * binding power share that parse: each is offered the same operand, in the
+ * order given, and the first to combine them wins.
+ */
+export interface JuxtapositionParselet<Item, Result, Context> {
+  readonly kind: "juxtaposition";
+  /** How tightly it holds its operands: higher binds tighter. */
+  readonly bindingPower: number;
+  /** Builds a result from the two operands, or returns nothing. */
+  combine(left: Result, right: Result, context: Context): Result | undefined;
+}
+
 /** Makes a leaf parselet. */
 export function defineLeafParselet<Item, Result, Context>(
   definition: Omit<LeafParselet<Item, Result, Context>, "kind">,
 ): LeafParselet<Item, Result, Context> {
   return { kind: "leaf", parse: definition.parse };
+}
+
+/** Makes a prefix parselet. */
+export function definePrefixParselet<Item, Result, Context>(
+  definition: Omit<PrefixParselet<Item, Result, Context>, "kind">,
+): PrefixParselet<Item, Result, Context> {
+  return {
+    kind: "prefix",
+    bindingPower: definition.bindingPower,
+    parse: definition.parse,
+  };
 }
 
 /** Makes an infix parselet. */
@@ -94,5 +139,16 @@ export function definePostfixParselet<Item, Result, Context>(
     kind: "postfix",
     bindingPower: definition.bindingPower,
     parse: definition.parse,
+  };
+}
+
+/** Makes a juxtaposition parselet. */
+export function defineJuxtapositionParselet<Item, Result, Context>(
+  definition: Omit<JuxtapositionParselet<Item, Result, Context>, "kind">,
+): JuxtapositionParselet<Item, Result, Context> {
+  return {
+    kind: "juxtaposition",
+    bindingPower: definition.bindingPower,
+    combine: definition.combine,
   };
 }
