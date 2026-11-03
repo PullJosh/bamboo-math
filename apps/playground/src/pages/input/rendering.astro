@@ -106,9 +106,18 @@ import Layout from "../../layouts/Layout.astro";
     border-top: 1px dotted rgb(40 90 220 / 0.5);
   }
 
-  /* The input's outline and padding get in the way of comparing. */
+  /*
+   * The input's field look gets in the way of comparing: it's drawn in the
+   * line's font, as wide as its contents, with no border or padding.
+   */
   .rc-line [data-math-input] {
+    width: fit-content;
+    padding: 0;
+    border: none;
     outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
   }
 </style>
 

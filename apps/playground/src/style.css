@@ -1,4 +1,6 @@
 :root {
+  /* So text fields, and the inputs drawn like them, follow the theme. */
+  color-scheme: light dark;
   --bg: #fafaf8;
   --panel: #ffffff;
   --chrome: #ededf0;
@@ -481,6 +483,7 @@ main.examples-stage {
 
 .example-input[data-math-input] {
   margin: 16px 0 6px;
+  width: 100%;
   padding: 36px 24px;
   background: var(--panel);
   border-radius: 10px;
@@ -572,6 +575,7 @@ label.option {
 
 .review-input[data-math-input] {
   margin: 16px 0 6px;
+  width: 100%;
   padding: 36px 24px;
   background: var(--panel);
   border: 1px solid var(--line);

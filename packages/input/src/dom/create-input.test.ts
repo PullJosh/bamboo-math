@@ -858,7 +858,7 @@ describe("range", () => {
     ]);
   });
 
-  test("the base CSS gives the highlight a background, dimmed when the input doesn't have focus", async () => {
+  test("the base CSS gives the highlight a background, hidden when the input doesn't have focus", async () => {
     const { element, input } = mount({ value: [a, b] });
     input.focus();
     await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
@@ -868,9 +868,7 @@ describe("range", () => {
     const focused = background(highlight);
     expect(focused).not.toBe(background(unmarked!));
     input.blur();
-    const dimmed = background(highlight);
-    expect(dimmed).not.toBe(focused);
-    expect(dimmed).not.toBe(background(unmarked!));
+    expect(background(highlight)).toBe("rgba(0, 0, 0, 0)");
   });
 
   test("collapsing the selection removes every mark and the highlight", async () => {

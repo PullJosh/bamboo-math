@@ -24,8 +24,9 @@ declare module "vitest/browser" {
   }
 }
 
-// What base.css and renderers.css draw: the caret, the highlight, empty slots
-// and the outline, and the custom properties authors theme them through.
+// What base.css and renderers.css draw: the input's box, the caret, the
+// highlight and empty slots, and the custom properties authors theme them
+// through.
 
 const links: HTMLLinkElement[] = [];
 beforeAll(async () => {
@@ -74,6 +75,16 @@ function mount(value: Strand = [], parent: HTMLElement = document.body) {
 }
 
 const chars = (text: string) => [...text].map((value) => bead(char, { value }));
+
+/** A system color, as the browser resolves it right now. */
+function systemColor(name: string) {
+  const probe = document.createElement("span");
+  probe.style.color = name;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+}
 
 /** Selects the second bead of the root strand. */
 function selectSecond(input: Input) {
@@ -145,20 +156,30 @@ describe("one line", () => {
     paragraph.append(text);
     document.body.append(paragraph);
     cleanups.push(() => paragraph.remove());
-    return { text, ...mount(value, paragraph) };
+    // In the paragraph's font, so its glyphs' bottoms are on the baseline
+    // where the text's are.
+    const mounted = mount(value, paragraph);
+    mounted.element.style.font = "inherit";
+    return { text, ...mounted };
   }
 
-  test("an input wider than its container never wraps, and scrolls instead", () => {
-    const { element } = inParagraph(chars("abcdefghij".repeat(10)), "100px");
-    const tops = new Set(
-      [...element.querySelectorAll("[data-bead]")].map(
-        (glyph) => glyph.getBoundingClientRect().top,
-      ),
-    );
-    expect(tops.size).toBe(1);
-    expect(element.getBoundingClientRect().width).toBeLessThanOrEqual(100);
-    expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
-  });
+  test.each(["", "fit-content"])(
+    "contents wider than the input never wrap, and scroll instead (width: %s)",
+    (width) => {
+      const { element } = inParagraph(chars("abcdefghij".repeat(10)), "100px");
+      // As a field's, a width that fits the contents stops at the container.
+      Object.assign(element.style, { width, maxWidth: "100%" });
+      element.style.boxSizing = "border-box";
+      const tops = new Set(
+        [...element.querySelectorAll("[data-bead]")].map(
+          (glyph) => glyph.getBoundingClientRect().top,
+        ),
+      );
+      expect(tops.size).toBe(1);
+      expect(element.getBoundingClientRect().width).toBeLessThanOrEqual(100);
+      expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
+    },
+  );
 
   test.each([false, true])(
     "lines up with the text around it (with a fraction: %s)",
@@ -179,6 +200,103 @@ describe("one line", () => {
       );
     },
   );
+});
+
+describe("a text field's look", () => {
+  /** A text field beside an input, both holding "x". */
+  function besideField() {
+    const field = document.createElement("input");
+    field.value = "x";
+    document.body.append(field);
+    cleanups.push(() => field.remove());
+    return { field, ...mount(chars("x")) };
+  }
+
+  // Firefox's fields use a system font that pages can't name, so the font's
+  // family isn't compared, only what it comes to.
+  test("has a text field's font size, colors and height", () => {
+    const { field, element } = besideField();
+    const [drawn, native] = [element, field].map((e) => getComputedStyle(e));
+    for (const property of ["font-size", "color", "background-color"]) {
+      expect(drawn.getPropertyValue(property)).toBe(
+        native.getPropertyValue(property),
+      );
+    }
+    // WebKit pads its fields a little more than other browsers, 2px 5px.
+    const heights = [element, field].map(
+      (e) => e.getBoundingClientRect().height,
+    );
+    expect(Math.abs(heights[0]! - heights[1]!)).toBeLessThanOrEqual(2);
+  });
+
+  // Each browser sizes its fields by its own font's average character, so
+  // the input's 20ch only comes near it.
+  test("is about as wide as a text field, whatever its contents", () => {
+    const { field, element, input } = besideField();
+    const width = element.getBoundingClientRect().width;
+    const ratio = width / field.getBoundingClientRect().width;
+    expect(ratio).toBeGreaterThan(0.85);
+    expect(ratio).toBeLessThan(1.15);
+    input.act((tx) => tx.insert(chars("abcdefghij".repeat(5))));
+    expect(element.getBoundingClientRect().width).toBe(width);
+  });
+
+  test("width: fit-content sizes it to its contents", () => {
+    const { element, input } = besideField();
+    element.style.width = "fit-content";
+    const width = element.getBoundingClientRect().width;
+    input.act((tx) => tx.insert(chars("abcdefghij".repeat(5))));
+    expect(element.getBoundingClientRect().width).toBeGreaterThan(width);
+    expect(element.scrollWidth).toBe(element.clientWidth);
+  });
+
+  test("selects in a text field's colors, and hides the range without focus", () => {
+    const { element, input } = mount(chars("xyz"));
+    selectSecond(input);
+    input.focus();
+    const highlight = element.querySelector("[data-highlight]")!;
+    const inRange = element.querySelector("[data-in-range]")!;
+    expect(getComputedStyle(highlight).backgroundColor).toBe(
+      systemColor("Highlight"),
+    );
+    expect(getComputedStyle(inRange).color).toBe(systemColor("HighlightText"));
+    input.blur();
+    expect(getComputedStyle(highlight).backgroundColor).toBe(
+      "rgba(0, 0, 0, 0)",
+    );
+    expect(getComputedStyle(inRange).color).toBe(
+      getComputedStyle(element).color,
+    );
+  });
+
+  test("doesn't inherit the page's font, as a text field doesn't", () => {
+    const parent = document.createElement("div");
+    parent.style.font = "italic 30px serif";
+    document.body.append(parent);
+    cleanups.push(() => parent.remove());
+    const { element } = mount([], parent);
+    expect(getComputedStyle(element).fontSize).not.toBe("30px");
+    expect(getComputedStyle(element).fontStyle).toBe("normal");
+  });
+
+  test("any author's CSS overrides it", () => {
+    const style = document.createElement("style");
+    style.textContent = `
+      .themed { border: 3px dotted red; padding: 5px; font-size: 20px; }
+      .themed:focus-within { outline: 2px solid red; }
+    `;
+    document.head.append(style);
+    cleanups.push(() => style.remove());
+    const { element, input } = mount(chars("x"));
+    element.classList.add("themed");
+    input.focus();
+    const drawn = getComputedStyle(element);
+    expect(drawn.borderTopStyle).toBe("dotted");
+    expect(drawn.borderTopWidth).toBe("3px");
+    expect(drawn.paddingTop).toBe("5px");
+    expect(drawn.fontSize).toBe("20px");
+    expect(drawn.outlineStyle).toBe("solid");
+  });
 });
 
 describe("custom properties", () => {
@@ -204,16 +322,6 @@ describe("custom properties", () => {
   const red = "rgb(255, 0, 0)";
 
   test.each([
-    {
-      property: "--math-input-outline-color",
-      focused: false,
-      drawn: (element: Element) => getComputedStyle(element).outlineColor,
-    },
-    {
-      property: "--math-input-focus-color",
-      focused: true,
-      drawn: (element: Element) => getComputedStyle(element).outlineColor,
-    },
     {
       property: "--math-input-caret-color",
       focused: true,
@@ -295,16 +403,6 @@ describe("contrast modes", () => {
     });
   });
 
-  /** A system color, as the browser resolves it right now. */
-  function systemColor(name: string) {
-    const probe = document.createElement("span");
-    probe.style.color = name;
-    document.body.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
-    return color;
-  }
-
   /** An input, focused, with a range over its second bead. */
   function withRange() {
     const mounted = mount(chars("xyz"));
@@ -334,12 +432,9 @@ describe("contrast modes", () => {
     }
   });
 
-  test("in forced colors, the caret and outline are CanvasText", async () => {
+  test("in forced colors, the caret is CanvasText", async () => {
     await emulateContrast({ forcedColors: "active" });
     const { element, input } = mount(chars("x"));
-    expect(getComputedStyle(element).outlineColor).toBe(
-      systemColor("CanvasText"),
-    );
     input.focus();
     expect(caretLine(element).borderLeftColor).toBe(systemColor("CanvasText"));
     expect(caretLine(element).borderLeftWidth).toBe("2px");
@@ -369,13 +464,13 @@ describe("contrast modes", () => {
     };
   }
 
-  test("in forced colors, marks in the range are HighlightText, and Canvas without focus", async () => {
+  test("in forced colors, marks in the range are HighlightText, and CanvasText without focus", async () => {
     await emulateContrast({ forcedColors: "active" });
     const { input, bar } = fractionInRange();
     input.focus();
     expect(bar()).toBe(systemColor("HighlightText"));
     input.blur();
-    expect(bar()).toBe(systemColor("Canvas"));
+    expect(bar()).toBe(systemColor("CanvasText"));
   });
 
   test("the help screen's backdrop is darker with prefers-contrast: more, and Canvas in forced colors", async () => {

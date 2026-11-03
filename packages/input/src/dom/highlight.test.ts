@@ -47,10 +47,10 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-/** Mounts an input at 20px, inside `parent` if given. */
+/** Mounts an input in 20px serif, inside `parent` if given. */
 function mount(value: Strand, parent: HTMLElement = document.body) {
   const element = document.createElement("span");
-  element.style.fontSize = "20px";
+  element.style.font = "20px serif";
   parent.append(element);
   const input = createInput(element, {
     config,

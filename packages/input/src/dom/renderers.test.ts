@@ -115,7 +115,9 @@ const half = () => [frac(chars("1"), chars("2"))];
 function inLine(value: Strand) {
   const line = document.createElement("div");
   line.style.font = "32px / 1.5 serif";
+  // The input takes the line's font, as a text field's own doesn't.
   const element = document.createElement("span");
+  element.style.font = "inherit";
   const probe = document.createElement("span");
   probe.style.cssText = "display: inline-block; width: 0; height: 1ex";
   line.append("a ", element, " b", probe);

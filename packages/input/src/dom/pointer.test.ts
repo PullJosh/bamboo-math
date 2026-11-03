@@ -187,6 +187,7 @@ describe("click", () => {
   test("in the input's padding or below everything, at the nearest gap", () => {
     const { element, input } = mount(chars("abc"));
     element.style.padding = "20px";
+    element.style.width = "fit-content";
     const box = element.getBoundingClientRect();
     // Clear of the rounded corners, which clip a scrolling input.
     click({ x: box.left + 2, y: box.top + 12 });
