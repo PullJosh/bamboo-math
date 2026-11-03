@@ -14,11 +14,8 @@ import "@math-libraries/input/dom/base.css";
 
 <script>
   import { createInput } from "@math-libraries/input/dom";
-  import { defaultReaders, defaultRunReaders } from "@math-libraries/input";
 
   const input = createInput("#math-input", {
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
     preferenceOptions: {
       upDownToEdges: { start: true },
     },

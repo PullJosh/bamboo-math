@@ -639,7 +639,7 @@ describe("bead readers", () => {
   });
 });
 
-/** The readers every input must be given (ADR 0016). */
+/** The built-in readers, given explicitly. */
 const builtInReaders = {
   readers: defaultReaders,
   runReaders: defaultRunReaders,
@@ -658,8 +658,14 @@ describe("defaults", () => {
     return input;
   }
 
-  test("with only readers, the input has the default config and renderers", () => {
-    const input = mountWith();
+  test("with no options, the input has the default config, renderers and readers", () => {
+    const element = document.createElement("span");
+    document.body.append(element);
+    const input = createInput(element);
+    cleanups.push(() => {
+      input.destroy();
+      element.remove();
+    });
     expect(input.config).toEqual({
       beadTypes: defaultBeadTypes,
       keyHandlers: defaultKeyHandlers,
@@ -668,20 +674,6 @@ describe("defaults", () => {
     expect(input.renderers).toBe(defaultRenderers);
     expect(input.readers).toBe(defaultReaders);
     expect(input.runReaders).toBe(defaultRunReaders);
-  });
-
-  test("readers and run readers have no defaults: leaving one out throws", () => {
-    const element = document.createElement("span");
-    document.body.append(element);
-    cleanups.push(() => element.remove());
-    expect(() =>
-      // @ts-expect-error: readers are required.
-      createInput(element, { runReaders: defaultRunReaders }),
-    ).toThrow(/`readers`/);
-    expect(() =>
-      // @ts-expect-error: run readers are required.
-      createInput(element, { readers: defaultReaders }),
-    ).toThrow(/`runReaders`/);
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {

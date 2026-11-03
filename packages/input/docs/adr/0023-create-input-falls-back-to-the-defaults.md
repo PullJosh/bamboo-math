@@ -1,6 +1,6 @@
 # `createInput` falls back to the defaults
 
-- **Status:** Accepted
+- **Status:** Accepted; extended by ADR 0028 to bead readers and run readers
 - **Date:** 2026-10-11
 
 `createInput` can be called with only an element or a selector. Its options are optional, and so are the config and renderers in them. Bead types, key handlers and shorthands left out of the config are `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands`, each on its own, and renderers left out are `defaultRenderers`. That way the simplest input is one call, `createInput("#math")`. This partly supersedes ADR 0010, for `createInput` only. `InputConfig` itself still requires all three lists, as do `handleKeyPress`, `defineInputConfig` and setting `config` on a mounted input. The fallback fills in a full config before anything else sees it.
