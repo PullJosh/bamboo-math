@@ -23,7 +23,10 @@
   import { untrack } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
 
-  interface Props extends Omit<HTMLAttributes<HTMLElement>, "onchange"> {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLElement>,
+    "onchange" | "onselectionchange"
+  > {
     /**
      * The root strand, for `bind:value`. Setting it to the root strand the
      * input last reported does nothing; setting another one replaces the
@@ -43,8 +46,16 @@
      * or `[]` for none.
      */
     runReaders: readonly RunReader[];
-    /** Called with the new state after every edit the user makes. */
+    /**
+     * Called with the new state after every edit the user makes to the
+     * contents.
+     */
     onchange?: (state: InputState) => void;
+    /**
+     * Called with the new state after every edit the user makes that moves
+     * the selection, whether or not it changes the contents too.
+     */
+    onselectionchange?: (state: InputState) => void;
     /**
      * User preferences to control, for `bind:preferences`: the input uses
      * the value given for each one listed, and writes the user's change back
@@ -100,6 +111,7 @@
     readers,
     runReaders,
     onchange,
+    onselectionchange,
     preferences = $bindable(),
     onpreferencechange,
     preferenceOptions,
@@ -199,14 +211,16 @@
         ...(withAnnounce && {
           announce: (message: string) => announce?.(message),
         }),
-        onChange: (state) => {
-          reported = state.root;
-          value = state.root;
-          reportedAs = untrack(() => value);
-          onchange?.(state);
-        },
       });
     });
+    // The latest functions given are called.
+    mounted.on("input", (state) => {
+      reported = state.root;
+      value = state.root;
+      reportedAs = untrack(() => value);
+      onchange?.(state);
+    });
+    mounted.on("selectionchange", (state) => onselectionchange?.(state));
     core = mounted;
     input = mounted;
     return () => mounted.destroy();

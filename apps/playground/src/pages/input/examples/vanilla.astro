@@ -58,6 +58,7 @@ import ParsedContents from "../../../ParsedContents.svelte";
       input = create();
     }
 
+    input.on("input", (state) => contents.set(state.root));
     const stopContents = contents.listen((value) => {
       try {
         // Does nothing when it's the root strand the input just reported.
@@ -91,7 +92,6 @@ import ParsedContents from "../../../ParsedContents.svelte";
       runReaders,
       // Nanostores hand out values as readonly; the input never changes them.
       value: contents.get() as Strand,
-      onChange: (state) => contents.set(state.root),
       label: "Example",
     });
   }

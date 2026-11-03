@@ -519,22 +519,28 @@ describe("attributes", () => {
   });
 });
 
-test("onchange is called with the state after each edit the user makes", async () => {
-  const changes: InputState[] = [];
+test("onchange is called after each edit to the contents, and onselectionchange after each that moves the selection", async () => {
+  const calls: [string, string, number][] = [];
+  const record = (name: string) => (state: InputState) =>
+    calls.push([name, text(state.root), state.selection.head.gap]);
   const { before } = render({
     config,
     renderers: defaultRenderers,
     readers: defaultReaders,
     runReaders: defaultRunReaders,
     value: chars("x"),
-    onchange: (state: InputState) => changes.push(state),
+    onchange: record("onchange"),
+    onselectionchange: record("onselectionchange"),
   });
 
   before.focus();
   await userEvent.keyboard("{Tab}a{ArrowLeft}");
 
-  expect(changes.map((state) => text(state.root))).toEqual(["xa", "xa"]);
-  expect(changes[1]!.selection.head).toEqual({ path: [], gap: 1 });
+  expect(calls).toEqual([
+    ["onchange", "xa", 2],
+    ["onselectionchange", "xa", 2],
+    ["onselectionchange", "xa", 1],
+  ]);
 });
 
 describe("config and renderers", () => {

@@ -5,6 +5,7 @@ export {
   createInput,
   type CreateInputOptions,
   type Input,
+  type InputEventMap,
 } from "./create-input.js";
 export { detectPlatform } from "../config.js";
 export {

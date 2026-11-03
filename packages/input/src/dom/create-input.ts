@@ -100,14 +100,6 @@ export interface CreateInputOptions {
   /** The whole initial state: contents, selection and undo history. */
   state?: InputState;
   /**
-   * Called with the new state after every edit made by a key press or
-   * `act`, including edits that only move the selection. Not called when a
-   * press changes neither the contents nor the selection, as opening help
-   * or a review command does, nor when the state or value is replaced from
-   * code.
-   */
-  onChange?: (state: InputState) => void;
-  /**
    * The input's accessible label. Name what the input is for, such as
    * "Answer to problem 1": screen readers already follow it with "math
    * input", so a label like "Math" is heard as "Math, math input" (#139).
@@ -162,6 +154,24 @@ export interface CreateInputOptions {
   helpHint?: (keys: string) => string | undefined;
 }
 
+/**
+ * The events an input reports to listeners added with `input.on`, and what
+ * each listener is given. Each is reported after an edit made by a key press
+ * or `act`, once the input is drawn: never when the state or value is
+ * replaced from code, nor when a press changes neither the contents nor the
+ * selection, as opening help or a review command does.
+ */
+export interface InputEventMap {
+  /** The contents changed, as a text field's `input` event says. */
+  input: InputState;
+  /**
+   * The selection moved, as a text field's `selectionchange` event says,
+   * whether or not the contents changed too. After an edit that does both,
+   * it comes after `input`.
+   */
+  selectionchange: InputState;
+}
+
 /** An input mounted in an element (see `createInput`). */
 export interface Input {
   /** The element the input is mounted in. */
@@ -170,7 +180,7 @@ export interface Input {
   state: InputState;
   /**
    * The input's root strand. Setting it to the root strand last reported to
-   * `onChange` does nothing, so a value bound back to it keeps the selection
+   * an `input` listener does nothing, so a value bound back to it keeps the selection
    * and undo history. Setting anything else replaces the contents, puts the
    * caret at the end, and clears the undo history.
    */
@@ -213,12 +223,23 @@ export interface Input {
    * Takes actions on the input as the user would, from code on the page,
    * such as a button that inserts a fraction: `input.act((tx) => …)` runs
    * the same kind of transaction as a key handler, without a key press (ADR
-   * 0019). Its edits are undo steps, shorthands apply, and `onChange` is
-   * called, but `tx.setClipboard` throws. Taking no action changes nothing.
+   * 0019). Its edits are undo steps, shorthands apply, and listeners added
+   * with `on` are called, but `tx.setClipboard` throws. Taking no action changes nothing.
    * If `body`, an action or a shorthand throws, nothing is applied and the
    * error is thrown on.
    */
   act(body: (tx: Transaction) => void): void;
+  /**
+   * Calls `listener` with the new state each time the input reports `type`
+   * (see `InputEventMap`), such as `input.on("input", (state) => …)`, until
+   * the function it returns is called or the input is destroyed. Adding the
+   * same listener twice calls it once. A listener that throws doesn't stop
+   * the others: its error is reported, as from an event listener.
+   */
+  on<K extends keyof InputEventMap>(
+    type: K,
+    listener: (value: InputEventMap[K]) => void,
+  ): () => void;
   focus(): void;
   blur(): void;
   /** Removes every listener and everything the input added to the page. */
@@ -272,7 +293,6 @@ export function createInput(
   let platform = options.platform ?? detectPlatform();
   let preferenceOptions = options.preferenceOptions ?? {};
   checkPreferenceOptions(preferenceOptions);
-  const { onChange } = options;
   let showHelp = options.showHelp ?? defaultShowHelp;
   let helpHint = options.helpHint ?? defaultHelpHint;
 
@@ -330,7 +350,7 @@ export function createInput(
   let inRange: Element[] = [];
   /** The highlight's rectangles, drawn under the contents (ADR 0026). */
   let highlight: HTMLElement[] = [];
-  /** The root strand last passed to `onChange`. */
+  /** The root strand last reported to `input` listeners. */
   let reported: Strand | undefined;
   /**
    * The selection a pointer gesture under way has made so far, drawn in place
@@ -382,7 +402,7 @@ export function createInput(
     placeTextarea();
   };
 
-  /** Replaces the state from code, without `onChange`. */
+  /** Replaces the state from code, without calling listeners. */
   const replaceState = (next: InputState) => {
     checkState(next, config);
     endGesture();
@@ -422,7 +442,7 @@ export function createInput(
     }
   };
 
-  /** Applies what a transaction did, as an edit, with `onChange`. */
+  /** Applies what a transaction did, as an edit, calling listeners. */
   const applyEdit = (handled: TransactionResult) => {
     // A gesture's positions are in the old contents, so an edit to them, as
     // from code on the page, ends it.
@@ -433,13 +453,39 @@ export function createInput(
     state = handled.state;
     draw(false);
     reported = state.root;
-    const { anchor, head } = state.selection;
-    const changed =
-      state.root !== before.root ||
+    // Both events report this edit's state, even if an `input` listener
+    // replaces it.
+    const after = state;
+    const { anchor, head } = after.selection;
+    if (after.root !== before.root) report("input", after);
+    if (
       !samePosition(anchor, before.selection.anchor) ||
-      !samePosition(head, before.selection.head);
-    if (changed) onChange?.(state);
+      !samePosition(head, before.selection.head)
+    ) {
+      report("selectionchange", after);
+    }
     if (handled.showHelp) showHelp(input);
+  };
+
+  /** The listeners added with `on`, by event. */
+  const listeners: {
+    [K in keyof InputEventMap]: Set<(value: InputEventMap[K]) => void>;
+  } = { input: new Set(), selectionchange: new Set() };
+  /**
+   * Calls each listener to `type`, reporting any error as an event listener's
+   * is, so one that throws doesn't stop the others or the edit.
+   */
+  const report = <K extends keyof InputEventMap>(
+    type: K,
+    value: InputEventMap[K],
+  ) => {
+    for (const listener of [...listeners[type]]) {
+      try {
+        listener(value);
+      } catch (error) {
+        reportError(error);
+      }
+    }
   };
 
   /**
@@ -815,6 +861,12 @@ export function createInput(
       const handled = act(state, config, context(), body);
       if (handled) applyEdit(handled);
     },
+    on(type, listener) {
+      listeners[type].add(listener);
+      return () => {
+        listeners[type].delete(listener);
+      };
+    },
     focus() {
       textarea.focus();
     },
@@ -847,6 +899,8 @@ export function createInput(
       textarea.remove();
       contents.remove();
       element.removeAttribute("data-math-input");
+      listeners.input.clear();
+      listeners.selectionchange.clear();
     },
   };
   return input;

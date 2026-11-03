@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
   backspace,
@@ -17,6 +17,7 @@ import {
   defineReader,
   fraction,
   fractionReader,
+  type InputState,
   type RunReader,
   matrix,
   optional,
@@ -32,6 +33,7 @@ import {
   h,
   slot,
 } from "./index.js";
+import { recordEvents } from "./events.test-helper.js";
 import "./base.css";
 
 const config = defineInputConfig({
@@ -64,19 +66,19 @@ function mount(options: Partial<Parameters<typeof createInput>[1]> = {}) {
     runReaders: defaultRunReaders,
     ...options,
   });
+  const events = recordEvents(input);
   cleanups.push(() => {
     input.destroy();
     before.remove();
     element.remove();
     after.remove();
   });
-  return { before, element, after, input };
+  return { before, element, after, input, events };
 }
 
 describe("focus and typing", () => {
   test("Tab from the element before focuses the input, and typing edits it", async () => {
-    const onChange = vi.fn();
-    const { before, element, input } = mount({ onChange });
+    const { before, element, input, events } = mount();
     before.focus();
     await userEvent.keyboard("{Tab}");
     expect(element.contains(document.activeElement)).toBe(true);
@@ -86,13 +88,96 @@ describe("focus and typing", () => {
       { type: "char", properties: { value: "a" }, slots: {} },
       { type: "char", properties: { value: "b" }, slots: {} },
     ]);
-    expect(onChange).toHaveBeenCalledTimes(2);
-    expect(onChange).toHaveBeenLastCalledWith(input.state);
+    expect(events.mock.calls.map(([type]) => type)).toEqual([
+      "input",
+      "selectionchange",
+      "input",
+      "selectionchange",
+    ]);
+    expect(events).toHaveBeenLastCalledWith("selectionchange", input.state);
   });
 });
 
 const a = bead(char, { value: "a" });
 const b = bead(char, { value: "b" });
+
+describe("events", () => {
+  test.each([
+    {
+      edit: "typing a char",
+      keys: "c",
+      types: ["input", "selectionchange"],
+    },
+    {
+      edit: "Left",
+      keys: "{ArrowLeft}",
+      types: ["selectionchange"],
+    },
+    {
+      edit: "Shift+Left",
+      keys: "{Shift>}{ArrowLeft}{/Shift}",
+      types: ["selectionchange"],
+    },
+    {
+      edit: "Delete before a bead",
+      keys: "{ArrowLeft}{ArrowLeft}{Delete}",
+      types: ["selectionchange", "selectionchange", "input"],
+    },
+    {
+      edit: "Right at the end",
+      keys: "{ArrowRight}",
+      types: [],
+    },
+  ])("$edit dispatches $types", async ({ keys, types }) => {
+    const { events, input } = mount({ value: [a, b] });
+    input.focus();
+    await userEvent.keyboard(keys);
+    expect(events.mock.calls.map(([type]) => type)).toEqual(types);
+  });
+
+  test("a listener is called once, however often it's added, until the function on returns is called", async () => {
+    const { input } = mount();
+    const states: InputState[] = [];
+    const listener = (state: InputState) => states.push(state);
+    input.on("input", listener);
+    const stop = input.on("input", listener);
+    input.focus();
+    await userEvent.keyboard("a");
+    stop();
+    await userEvent.keyboard("b");
+    expect(states.map((state) => state.root)).toEqual([[a]]);
+  });
+
+  test("destroying the input removes its listeners", async () => {
+    const { input } = mount();
+    const states: InputState[] = [];
+    input.on("input", (state) => states.push(state));
+    input.destroy();
+    input.act((tx) => tx.insert([a]));
+    expect(states).toEqual([]);
+  });
+
+  test("a listener that throws doesn't stop the others or the edit, and its error is reported", async () => {
+    const { element, input } = mount();
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    cleanups.push(() => window.removeEventListener("error", onError));
+    const reported: string[] = [];
+    input.on("input", () => {
+      throw new Error("listener failed");
+    });
+    input.on("input", () => reported.push("input"));
+    input.on("selectionchange", () => reported.push("selectionchange"));
+    input.act((tx) => tx.insert([a]));
+    expect(errors).toEqual([expect.stringContaining("listener failed")]);
+    expect(reported).toEqual(["input", "selectionchange"]);
+    expect(element.querySelector("[data-root]")?.textContent).toBe("a");
+  });
+});
 
 describe("key presses", () => {
   test("a key press carries the physical key from the keydown", () => {
@@ -170,12 +255,11 @@ describe("Tab", () => {
 
 describe("focus", () => {
   test("key presses while another element has focus never change the input", async () => {
-    const onChange = vi.fn();
-    const { before, input } = mount({ onChange });
+    const { before, input, events } = mount();
     before.focus();
     await userEvent.keyboard("ab/");
     expect(input.value).toEqual([]);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
   test("focus() and blur() move focus to the input and away from it", () => {
@@ -356,23 +440,21 @@ describe("drawing", () => {
 
 describe("state and value", () => {
   test("setting the value to the root strand last reported does nothing", async () => {
-    const onChange = vi.fn();
-    const { input } = mount({ onChange });
+    const { input, events } = mount();
     input.focus();
     await userEvent.keyboard("ab{ArrowLeft}");
     const state = input.state;
-    input.value = onChange.mock.lastCall![0].root;
+    input.value = events.mock.lastCall![1].root;
     expect(input.state).toBe(state);
   });
 
   test("the root strand last reported does nothing even after the state was set from code", async () => {
-    const onChange = vi.fn();
-    const { input } = mount({ onChange });
+    const { input, events } = mount();
     input.focus();
     await userEvent.keyboard("ab");
     const state = createState([c]);
     input.state = state;
-    input.value = onChange.mock.lastCall![0].root;
+    input.value = events.mock.lastCall![1].root;
     expect(input.state).toBe(state);
   });
 
@@ -392,12 +474,11 @@ describe("state and value", () => {
     });
   });
 
-  test("setting another value replaces the contents, puts the caret at the end and clears the history, without onChange", async () => {
-    const onChange = vi.fn();
-    const { element, input } = mount({ onChange });
+  test("setting another value replaces the contents, puts the caret at the end and clears the history, without events", async () => {
+    const { element, input, events } = mount();
     input.focus();
     await userEvent.keyboard("a");
-    onChange.mockClear();
+    events.mockClear();
     input.value = [b, a];
     expect(input.state).toEqual({
       root: [b, a],
@@ -405,12 +486,11 @@ describe("state and value", () => {
       history: { undo: [], redo: [] },
     });
     expect(element.querySelector("[data-root]")?.textContent).toBe("ba");
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
-  test("setting the state replaces it, without onChange", () => {
-    const onChange = vi.fn();
-    const { element, input } = mount({ onChange });
+  test("setting the state replaces it, without events", () => {
+    const { element, input, events } = mount();
     const state = createState([a, b]);
     input.state = state;
     expect(input.state).toBe(state);
@@ -420,7 +500,7 @@ describe("state and value", () => {
         '<span class="math-char" data-bead="char">a</span>' +
         '<span class="math-char" data-bead="char">b</span>',
     );
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
   test("with no value or state, the input starts empty", () => {
@@ -433,30 +513,30 @@ describe("state and value", () => {
 });
 
 describe("act", () => {
-  test("takes actions as the user would: it redraws, calls onChange and is undone with Mod+Z", async () => {
-    const onChange = vi.fn();
-    const { element, input } = mount({ onChange, value: [a] });
+  test("takes actions as the user would: it redraws, dispatches events and is undone with Mod+Z", async () => {
+    const { element, input, events } = mount({ value: [a] });
     input.act((tx) => tx.insert([b]));
     expect(input.value).toEqual([a, b]);
     expect(element.querySelector("[data-root]")?.textContent).toBe("ab");
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(input.state);
+    expect(events.mock.calls).toEqual([
+      ["input", input.state],
+      ["selectionchange", input.state],
+    ]);
     input.focus();
     await userEvent.keyboard("{Control>}z{/Control}{Meta>}z{/Meta}");
     expect(input.value).toEqual([a]);
   });
 
-  test("taking no action changes nothing and calls no onChange", () => {
-    const onChange = vi.fn();
-    const { input } = mount({ onChange, value: [a] });
+  test("taking no action changes nothing and dispatches no events", () => {
+    const { input, events } = mount({ value: [a] });
     const state = input.state;
     input.act(() => {});
     expect(input.state).toBe(state);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
-  test("a throw leaves the state and history untouched, and calls no onChange", () => {
-    const onChange = vi.fn();
-    const { element, input } = mount({ onChange, value: [a] });
+  test("a throw leaves the state and history untouched, and dispatches no events", () => {
+    const { element, input, events } = mount({ value: [a] });
     const state = input.state;
     expect(() =>
       input.act((tx) => {
@@ -466,7 +546,7 @@ describe("act", () => {
     ).toThrow("failed");
     expect(input.state).toBe(state);
     expect(element.querySelector("[data-root]")?.textContent).toBe("a");
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
   test("setClipboard throws", () => {

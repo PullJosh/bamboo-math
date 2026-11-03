@@ -41,8 +41,16 @@ export interface MathInputProps extends Omit<
   value?: Strand;
   /** The initial root strand, for an uncontrolled input. */
   defaultValue?: Strand;
-  /** Called with the new state after every edit the user makes. */
+  /**
+   * Called with the new state after every edit the user makes to the
+   * contents, as React's own inputs call `onChange`.
+   */
   onChange?: (state: InputState) => void;
+  /**
+   * Called with the new state after every edit the user makes that moves
+   * the selection, whether or not it changes the contents too.
+   */
+  onSelectionChange?: (state: InputState) => void;
   config: InputConfig;
   renderers: BeadRenderers;
   /**
@@ -108,6 +116,7 @@ export function MathInput({
   value,
   defaultValue,
   onChange,
+  onSelectionChange,
   config,
   renderers,
   readers,
@@ -131,6 +140,7 @@ export function MathInput({
   // another element.
   const kept = useRef<InputState | null>(null);
   const latestOnChange = useRef(onChange);
+  const latestOnSelectionChange = useRef(onSelectionChange);
   const latestPreferences = useRef(preferences);
   const latestOnPreferenceChange = useRef(onPreferenceChange);
   const latestAnnounce = useRef(announce);
@@ -169,6 +179,7 @@ export function MathInput({
 
   useLayoutEffect(() => {
     latestOnChange.current = onChange;
+    latestOnSelectionChange.current = onSelectionChange;
     latestOnPreferenceChange.current = onPreferenceChange;
     latestAnnounce.current = announce;
     latestPreferences.current = preferences;
@@ -202,11 +213,14 @@ export function MathInput({
       ...(announcing && {
         announce: (message: string) => latestAnnounce.current?.(message),
       }),
-      onChange: (state) => {
-        latestOnChange.current?.(state);
-        setEdits((count) => count + 1);
-      },
     });
+    mounted.on("input", (state) => {
+      latestOnChange.current?.(state);
+      setEdits((count) => count + 1);
+    });
+    mounted.on("selectionchange", (state) =>
+      latestOnSelectionChange.current?.(state),
+    );
     core.current = mounted;
     return () => {
       kept.current = mounted.state;

@@ -13,6 +13,7 @@ import {
 } from "../index.js";
 import { at, caret, chars, inSlot } from "../fixtures/index.js";
 import { createInput, defaultRenderers } from "./index.js";
+import { recordEvents } from "./events.test-helper.js";
 import "./base.css";
 
 // The hidden textarea that holds the input's focus (ADR 0013): what it holds
@@ -38,22 +39,21 @@ function mount(root: Bead[], selection: Selection) {
   element.style.width = "10em";
   element.style.fontSize = "24px";
   document.body.append(field, element);
-  const onChange = vi.fn();
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
     readers: defaultReaders,
     runReaders: defaultRunReaders,
     state: { ...createState(root), selection },
-    onChange,
   });
+  const events = recordEvents(input);
   cleanups.push(() => {
     input.destroy();
     field.remove();
     element.remove();
   });
   const textarea = element.querySelector("textarea")!;
-  return { field, element, textarea, input, onChange };
+  return { field, element, textarea, input, events };
 }
 
 const spare = "​".repeat(4);
@@ -239,13 +239,16 @@ describe("rotor swipes", () => {
   }
 
   test("moving the textarea's caret left moves the input's caret as Left does, and recenters", async () => {
-    const { input, textarea, onChange } = mount(chars("abc"), caret(2));
+    const { input, textarea, events } = mount(chars("abc"), caret(2));
     withoutSelectionChange();
     input.focus();
     await settle();
     textarea.setSelectionRange(1, 1);
     await expect.poll(() => input.state.selection).toEqual(caret(1));
-    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(events).toHaveBeenCalledExactlyOnceWith(
+      "selectionchange",
+      input.state,
+    );
     expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
     // By word, to the start: still one step.
     textarea.setSelectionRange(0, 0);
@@ -273,7 +276,7 @@ describe("rotor swipes", () => {
   });
 
   test("selecting in the textarea selects nothing, and recenters", async () => {
-    const { input, textarea, onChange } = mount(chars("abc"), caret(2));
+    const { input, textarea, events } = mount(chars("abc"), caret(2));
     withoutSelectionChange();
     input.focus();
     await settle();
@@ -282,21 +285,21 @@ describe("rotor swipes", () => {
       .poll(() => [textarea.selectionStart, textarea.selectionEnd])
       .toEqual([2, 2]);
     expect(input.state.selection).toEqual(caret(2));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
   test("a move just after focus isn't taken as a swipe, since WebKit moves the caret on Tab", async () => {
-    const { input, textarea, onChange } = mount(chars("abc"), caret(2));
+    const { input, textarea, events } = mount(chars("abc"), caret(2));
     input.focus();
     textarea.setSelectionRange(0, 0);
     await settle();
     expect(input.state.selection).toEqual(caret(2));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
     expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
   });
 
   test("a key the input doesn't handle moving the textarea's caret isn't taken as a swipe", async () => {
-    const { input, textarea, onChange } = mount(chars("abc"), caret(2));
+    const { input, textarea, events } = mount(chars("abc"), caret(2));
     input.focus();
     await settle();
     // Ctrl+Home (Cmd+Left on a Mac) isn't the input's, so the browser moves
@@ -305,15 +308,15 @@ describe("rotor swipes", () => {
     textarea.setSelectionRange(0, 0);
     await settle();
     expect(input.state.selection).toEqual(caret(2));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
     expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
   });
 
   test("while the textarea doesn't have focus, its caret is left alone", async () => {
-    const { input, textarea, onChange } = mount(chars("abc"), caret(2));
+    const { input, textarea, events } = mount(chars("abc"), caret(2));
     textarea.setSelectionRange(1, 1);
     await settle();
     expect(input.state.selection).toEqual(caret(2));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 });

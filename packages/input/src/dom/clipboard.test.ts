@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { defaultReaders, defaultRunReaders } from "../index.js";
 import { userEvent } from "vitest/browser";
 import {
@@ -15,6 +15,7 @@ import {
 } from "../index.js";
 import { at, caret, chars, inSlot, select } from "../fixtures/index.js";
 import { createInput, defaultRenderers } from "./index.js";
+import { recordEvents } from "./events.test-helper.js";
 
 // Copy, cut and paste go through the browser's own copy, cut and paste
 // events, fired here by real Mod+C, Mod+X and Mod+V presses.
@@ -36,22 +37,21 @@ function mount(root: Bead[], selection: Selection) {
   field.ariaLabel = "field";
   const element = document.createElement("span");
   document.body.append(field, element);
-  const onChange = vi.fn();
   const input = createInput(element, {
     config,
     renderers: defaultRenderers,
     readers: defaultReaders,
     runReaders: defaultRunReaders,
     state: { ...createState(root), selection },
-    onChange,
   });
+  const events = recordEvents(input);
   cleanups.push(() => {
     input.destroy();
     field.remove();
     element.remove();
   });
   input.focus();
-  return { field, element, input, onChange };
+  return { field, element, input, events };
 }
 
 /**
@@ -72,14 +72,14 @@ function recordPastes() {
 
 describe("copy and paste", () => {
   test("copying a range and pasting it elsewhere in the input reproduces the beads", async () => {
-    const { input, onChange } = mount(chars("ab"), select(at(0), at(2)));
+    const { input, events } = mount(chars("ab"), select(at(0), at(2)));
     await userEvent.copy();
     expect(input.value).toEqual(chars("ab"));
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.paste();
     expect(input.value).toEqual(chars("abab"));
     expect(input.state.selection).toEqual(caret(4));
-    expect(onChange).toHaveBeenLastCalledWith(input.state);
+    expect(events).toHaveBeenLastCalledWith("selectionchange", input.state);
   });
 
   test("copying a block of slots and pasting it into another bead fills its slots", async () => {
@@ -105,10 +105,10 @@ describe("copy and paste", () => {
 
 describe("cut", () => {
   test("cutting removes the range and puts it on the clipboard", async () => {
-    const { input, onChange } = mount(chars("abc"), select(at(0), at(2)));
+    const { input, events } = mount(chars("abc"), select(at(0), at(2)));
     await userEvent.cut();
     expect(input.value).toEqual(chars("c"));
-    expect(onChange).toHaveBeenLastCalledWith(input.state);
+    expect(events).toHaveBeenLastCalledWith("selectionchange", input.state);
     await userEvent.keyboard("{ArrowRight}");
     await userEvent.paste();
     expect(input.value).toEqual(chars("cab"));
@@ -117,7 +117,7 @@ describe("cut", () => {
 
 describe("a key handler that throws", () => {
   test("leaves the state, the history and the clipboard untouched", async () => {
-    const { input, onChange } = mount(chars("ab"), select(at(0), at(2)));
+    const { input, events } = mount(chars("ab"), select(at(0), at(2)));
     await userEvent.copy();
     const failingCut = defineKeyHandler({
       keys: "Mod+x",
@@ -133,7 +133,7 @@ describe("a key handler that throws", () => {
       keyHandlers: [failingCut, ...config.keyHandlers],
     };
     const state = input.state;
-    onChange.mockClear();
+    events.mockClear();
     // The error is thrown in the event listener, so it reaches the window.
     const errors: string[] = [];
     const onError = (event: ErrorEvent) => {
@@ -145,7 +145,7 @@ describe("a key handler that throws", () => {
     await userEvent.cut();
     expect(errors).toEqual([expect.stringContaining("cut failed")]);
     expect(input.state).toBe(state);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
     input.state = { ...state, selection: caret(2) };
     await userEvent.paste();
     expect(input.value).toEqual(chars("abab"));
@@ -168,7 +168,7 @@ describe("pasting from outside", () => {
 
 describe("focus", () => {
   test("with another field focused, copy, cut and paste leave the input alone and work in that field", async () => {
-    const { field, input, onChange } = mount(chars("ab"), select(at(0), at(2)));
+    const { field, input, events } = mount(chars("ab"), select(at(0), at(2)));
     field.value = "hello";
     field.focus();
     field.setSelectionRange(0, 2);
@@ -178,7 +178,7 @@ describe("focus", () => {
     await userEvent.paste();
     expect(field.value).toBe("llohe");
     expect(input.value).toEqual(chars("ab"));
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 });
 

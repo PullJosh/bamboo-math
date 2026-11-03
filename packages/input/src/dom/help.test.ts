@@ -20,6 +20,7 @@ import {
   type CreateInputOptions,
   type Input,
 } from "./index.js";
+import { recordEvents } from "./events.test-helper.js";
 import "./base.css";
 
 // The help screen (ADR 0022): the help keys and `input.act` call the
@@ -148,9 +149,9 @@ describe("opening and closing the default help screen", () => {
   });
 
   test("opening help announces nothing and changes nothing", async () => {
-    const onChange = vi.fn();
     const announce = vi.fn();
-    const { input, textarea } = mount({ onChange, announce });
+    const { input, textarea } = mount({ announce });
+    const events = recordEvents(input);
     input.focus();
     await new Promise((resolve) => setTimeout(resolve, 20));
     announce.mockClear();
@@ -158,7 +159,7 @@ describe("opening and closing the default help screen", () => {
     press(textarea, optionShiftH);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(announce).not.toHaveBeenCalled();
-    expect(onChange).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
     expect(input.state.root).toBe(before);
   });
 

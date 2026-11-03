@@ -90,6 +90,31 @@ describe("controlled value", () => {
     expect(changes.map((state) => text(state.root))).toEqual(["xa"]);
   });
 
+  test("onChange is called after each edit to the contents, and onSelectionChange after each that moves the selection", async () => {
+    const calls: [string, string, number][] = [];
+    const record = (name: string) => (state: InputState) =>
+      calls.push([name, text(state.root), state.selection.head.gap]);
+    const { before } = render(
+      <MathInput
+        defaultValue={chars("x")}
+        onChange={record("onChange")}
+        onSelectionChange={record("onSelectionChange")}
+        config={config}
+        renderers={defaultRenderers}
+        readers={defaultReaders}
+        runReaders={defaultRunReaders}
+      />,
+    );
+
+    await type(before, "{Tab}a{ArrowLeft}");
+
+    expect(calls).toEqual([
+      ["onChange", "xa", 2],
+      ["onSelectionChange", "xa", 2],
+      ["onSelectionChange", "xa", 1],
+    ]);
+  });
+
   test("a value fed back from onChange keeps the selection", async () => {
     let shown: Strand = chars("x");
     function Controlled() {
