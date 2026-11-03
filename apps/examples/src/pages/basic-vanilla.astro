@@ -1,0 +1,34 @@
+---
+import "@math-libraries/input/dom/base.css";
+---
+
+<h1>Basic: Vanilla</h1>
+<div id="math-input" />
+<input type="text" />
+
+<style>
+  body {
+    font-family: "Comic Sans MS", "Comic Sans", cursive;
+  }
+</style>
+
+<script>
+  import { createInput } from "@math-libraries/input/dom";
+  import { defaultReaders, defaultRunReaders } from "@math-libraries/input";
+
+  const input = createInput("#math-input", {
+    readers: defaultReaders,
+    runReaders: defaultRunReaders,
+    preferenceOptions: {
+      upDownToEdges: { start: true },
+    },
+  });
+
+  input.on("input", (state) => {
+    console.log("Input changed:", state.root);
+  });
+
+  input.on("selectionchange", (state) => {
+    console.log("Selection changed:", state.selection);
+  });
+</script>
