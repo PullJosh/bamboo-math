@@ -3,7 +3,8 @@
 
 import {
   checkKnownBeadTypes,
-  defaultBeadTypes,
+  defaults,
+  resolvePlugins,
   type KeyPress,
   type Platform,
   type Preferences,
@@ -17,6 +18,11 @@ import {
   type ExpectedAnnouncement,
   type Scenario,
 } from "../src/fixtures/index.js";
+
+/** The plugins the screen reader page builds its input from. */
+export const screenReaderPlugins = [defaults()];
+
+const { beadTypes } = resolvePlugins(screenReaderPlugins);
 
 /** The platform a screen reader runs on: NVDA on Windows, VoiceOver on a Mac. */
 export type ScreenReaderPlatform = "windows" | "mac";
@@ -55,12 +61,12 @@ function step(press: KeyPress, expected: ExpectedAnnouncement | undefined) {
 
 /**
  * Throws unless the suite can run the Scenario: the screen reader page draws
- * only the built-in bead types, and presses only keys, so a clipboard step
+ * only the bead types its plugins bring, and presses only keys, so a clipboard step
  * would need a clipboard event the suite doesn't send.
  */
 function checkRunnable(scenario: Scenario | EditingScenario): void {
   try {
-    checkKnownBeadTypes(scenario.root, defaultBeadTypes);
+    checkKnownBeadTypes(scenario.root, beadTypes);
   } catch (error) {
     throw new Error(
       `"${scenario.id}" is marked for screen readers but uses a bead type that isn't built in.`,

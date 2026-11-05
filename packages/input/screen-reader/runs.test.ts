@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { bead, fraction } from "../src/index.js";
 import {
+  accent,
   caret,
   chars,
   editingScenarios,
@@ -180,6 +182,27 @@ describe("screenReaderRuns", () => {
         "windows",
       ),
     ).toThrow(/Undo › Mod\+Z/);
+  });
+
+  test("runs a marked Scenario whose bead types the defaults bring", () => {
+    const root = [
+      bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+    ];
+    const runs = screenReaderRuns(
+      { scenarios: [movement({ root })], editingScenarios: [] },
+      "mac",
+    );
+    expect(runs.map((run) => run.root)).toEqual([root]);
+  });
+
+  test("fails loudly for a marked Scenario with a bead type the defaults don't bring", () => {
+    const root = [bead(accent, { style: "hat" }, { base: chars("x") })];
+    expect(() =>
+      screenReaderRuns(
+        { scenarios: [movement({ root })], editingScenarios: [] },
+        "mac",
+      ),
+    ).toThrow(/Right › x then y/);
   });
 
   test("every Scenario marked in the fixtures runs on both screen readers", () => {
