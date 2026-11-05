@@ -1,5 +1,5 @@
 ---
-import "@math-libraries/input/dom/base.css";
+import "@math-libraries/input/dom/defaults.css";
 ---
 
 <h1>Basic: Vanilla</h1>
@@ -12,33 +12,48 @@ import "@math-libraries/input/dom/base.css";
   }
 </style>
 
+<!-- The star plugin's stylesheet. It sets the custom property the plugin
+names in `stylesheet`, so the input knows it's loaded. -->
+<style is:global>
+  [data-math-input] {
+    --examples-plugin-star: loaded;
+  }
+
+  .examples-star {
+    color: goldenrod;
+  }
+</style>
+
 <script>
   import {
     bead,
-    defaultBeadTypes,
-    defaultShorthands,
+    defaults,
     defineBead,
+    definePlugin,
     defineShorthand,
     h,
   } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
 
-  // A bead type with how it's drawn and read aloud, in one call. Typing
+  // A plugin with one bead type, drawn as ★ and read as "star". Typing
   // "star" makes one.
-  const star = defineBead({
-    name: "examples/star",
-    render: () => h("span", { class: "examples-star" }, "★"),
-    read: { name: "star" },
+  const star = definePlugin("examples/star", () => {
+    const starBead = defineBead({
+      name: "examples/star",
+      render: () => h("span", { class: "examples-star" }, "★"),
+      read: { name: "star" },
+    });
+    return {
+      beads: [starBead],
+      shorthands: [
+        defineShorthand({ match: "star", replace: [bead(starBead)] }),
+      ],
+      stylesheet: "--examples-plugin-star",
+    };
   });
 
   const input = createInput("#math-input", {
-    config: {
-      beadTypes: [...defaultBeadTypes, star],
-      shorthands: [
-        ...defaultShorthands,
-        defineShorthand({ match: "star", replace: [bead(star)] }),
-      ],
-    },
+    plugins: [defaults(), star()],
     preferenceOptions: {
       upDownToEdges: { start: true },
     },
