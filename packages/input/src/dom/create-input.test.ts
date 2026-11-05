@@ -16,6 +16,7 @@ import {
   defineInputConfig,
   defineKeyHandler,
   definePlugin,
+  definePreset,
   defineReader,
   fraction,
   fractionReader,
@@ -706,6 +707,8 @@ describe("plugins", () => {
     read: { name: "moon" },
   });
   const moons = definePlugin("acme/moon", () => ({ beads: [moon] }));
+  // Stars with no run reader, so read by their bead reading.
+  const quietStars = definePlugin("acme/star", () => ({ beads: [star] }));
 
   /** An element with an input mounted in it from `options`. */
   function mountPlugins(options: CreateInputOptions) {
@@ -769,6 +772,84 @@ describe("plugins", () => {
     expect(() => mountPlugins({ plugins: [stars()], config })).toThrow(
       /plugins or a config, not both/,
     );
+  });
+
+  test("draws and reads with its overrides, after the plugins' own", async () => {
+    const french = definePlugin("french", () => ({
+      overrides: { "acme/star": { read: { name: "étoile" } } },
+    }));
+    const { element, input } = mountPlugins({
+      plugins: [quietStars(), french()],
+      overrides: {
+        "acme/star": { render: () => h("span", { class: "acme-star" }, "*") },
+      },
+      value: [bead(star)],
+    });
+    expect(input.overrides).toEqual({ "acme/star": expect.any(Object) });
+    expect(element.querySelector(".acme-star")?.textContent).toBe("*");
+    const recorder = recordAnnouncements(element);
+    input.focus();
+    expect(await recorder.last()).toBe("Start étoile, End étoile");
+  });
+
+  test("setting overrides redraws and rereads with them", async () => {
+    const { element, input } = mountPlugins({
+      plugins: [quietStars()],
+      value: [bead(star)],
+    });
+    const overrides = {
+      "acme/star": {
+        render: () => h("span", { class: "acme-star" }, "*"),
+        read: { name: "étoile" },
+      },
+    };
+    input.overrides = overrides;
+    expect(input.overrides).toBe(overrides);
+    expect(element.querySelector(".acme-star")?.textContent).toBe("*");
+    const recorder = recordAnnouncements(element);
+    input.focus();
+    expect(await recorder.last()).toBe("Start étoile, End étoile");
+  });
+
+  test("setting plugins keeps the overrides", () => {
+    const { element, input } = mountPlugins({
+      plugins: [moons()],
+      overrides: {
+        "acme/moon": { render: () => h("span", { class: "acme-moon" }, ")") },
+      },
+    });
+    input.plugins = [moons(), stars()];
+    input.value = [bead(moon)];
+    expect(element.querySelector(".acme-moon")?.textContent).toBe(")");
+  });
+
+  test("throws on an override of a bead type no plugin defines, and keeps the old ones", () => {
+    const { input } = mountPlugins({ plugins: [stars()] });
+    expect(() => {
+      input.overrides = { "acme/starr": { read: { name: "x" } } };
+    }).toThrow(/Did you mean "acme\/star"\?/);
+    expect(input.overrides).toBe(undefined);
+  });
+
+  test("throws when given overrides without plugins", () => {
+    expect(() =>
+      mountPlugins({ config, overrides: { char: { read: { name: "x" } } } }),
+    ).toThrow(/Overrides need plugins/);
+  });
+
+  test("infers override keys from the plugin list", () => {
+    const element = document.createElement("span");
+    const sky = definePreset("sky", [stars, moons]);
+    expect(() =>
+      createInput(element, {
+        plugins: [sky()],
+        overrides: {
+          "acme/moon": { read: { name: "lune" } },
+          // @ts-expect-error: no plugin defines a bead type "acme/sun"
+          "acme/sun": { read: { name: "soleil" } },
+        },
+      }),
+    ).toThrow(/acme\/sun/);
   });
 });
 
