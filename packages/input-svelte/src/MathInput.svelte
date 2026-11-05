@@ -1,18 +1,25 @@
-<script lang="ts">
+<script
+  lang="ts"
+  generics="const Plugins extends readonly MathPlugin[] = readonly [ReturnType<typeof defaults>]"
+>
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
-  import type {
-    BeadReaders,
-    InputConfig,
-    InputState,
-    Platform,
-    PreferenceName,
-    PreferenceOptions,
-    Preferences,
-    PreferenceStore,
-    RunReader,
-    Strand,
+  import {
+    defaults,
+    type BeadReaders,
+    type InputConfig,
+    type InputState,
+    type MathPlugin,
+    type Overrides,
+    type Platform,
+    type PreferenceName,
+    type PreferenceOptions,
+    type Preferences,
+    type PreferenceStore,
+    type RunReader,
+    type Strand,
+    type UntypedOverrides,
   } from "@math-libraries/input";
   import {
     createInput,
@@ -33,19 +40,26 @@
      * contents, putting the caret at the end and clearing the undo history.
      */
     value?: Strand;
-    config: InputConfig;
-    renderers: BeadRenderers;
     /**
-     * The bead readers, keyed by bead type name, which say how beads are
-     * read aloud (ADR 0016). Every bead type in the config needs one: spread
-     * in `defaultReaders` for the built-ins.
+     * The plugins the input is made of, the whole list (ADR 0029). Compared
+     * by identity: a new list resolves the plugins again. By default,
+     * `[defaults()]`. Give this or `config`, not both.
      */
-    readers: BeadReaders;
+    plugins?: Plugins;
     /**
-     * Run readers, in priority order: `defaultRunReaders` for the built-ins,
-     * or `[]` for none.
+     * Overrides of how the plugins' bead types are drawn or read aloud,
+     * keyed by bead type name, as `createInput` takes them. Compared by
+     * identity.
      */
-    runReaders: readonly RunReader[];
+    overrides?: NoInfer<Overrides<Plugins>>;
+    /** The input's config, in place of `plugins`. To be removed. */
+    config?: InputConfig;
+    /** The bead renderers, keyed by bead type name. To be removed. */
+    renderers?: BeadRenderers;
+    /** The bead readers, keyed by bead type name. To be removed. */
+    readers?: BeadReaders;
+    /** Run readers, in priority order. To be removed. */
+    runReaders?: readonly RunReader[];
     /**
      * Called with the new state after every edit the user makes to the
      * contents.
@@ -106,6 +120,8 @@
 
   let {
     value = $bindable(),
+    plugins: ownPlugins,
+    overrides: ownOverrides,
     config,
     renderers,
     readers,
@@ -124,6 +140,14 @@
     "aria-label": label,
     ...attributes
   }: Props = $props();
+
+  // With neither plugins nor a config, the input is made of the defaults,
+  // made once so the list keeps its identity.
+  const defaultPlugins = [defaults()];
+  const plugins: readonly MathPlugin[] | undefined = $derived(
+    ownPlugins ?? (config ? undefined : defaultPlugins),
+  );
+  const overrides = $derived(ownOverrides as UntypedOverrides | undefined);
 
   let mountedIn: HTMLElement | undefined = $state();
 
@@ -192,10 +216,12 @@
     const mounted = untrack(() => {
       if (!core) reported = reportedAs = value;
       return createInput(target, {
-        config,
-        renderers,
-        readers,
-        runReaders,
+        ...(plugins && { plugins }),
+        ...(overrides && { overrides }),
+        ...(config && { config }),
+        ...(renderers && { renderers }),
+        ...(readers && { readers }),
+        ...(runReaders && { runReaders }),
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         ...(platform && { platform }),
@@ -240,19 +266,35 @@
   }
 
   $effect(() => {
-    if (core && core.config !== config) core.config = config;
+    if (!core || !plugins) return;
+    const newPlugins = core.plugins !== plugins;
+    const newOverrides = core.overrides !== overrides;
+    if (newPlugins) {
+      // The old overrides may name a bead type the new plugins don't have.
+      if (newOverrides && core.plugins) core.overrides = undefined;
+      core.plugins = plugins;
+    }
+    if (newOverrides) core.overrides = overrides;
   });
 
   $effect(() => {
-    if (core && core.renderers !== renderers) core.renderers = renderers;
+    if (core && config && core.config !== config) core.config = config;
   });
 
   $effect(() => {
-    if (core && core.readers !== readers) core.readers = readers;
+    if (core && renderers && core.renderers !== renderers) {
+      core.renderers = renderers;
+    }
   });
 
   $effect(() => {
-    if (core && core.runReaders !== runReaders) core.runReaders = runReaders;
+    if (core && readers && core.readers !== readers) core.readers = readers;
+  });
+
+  $effect(() => {
+    if (core && runReaders && core.runReaders !== runReaders) {
+      core.runReaders = runReaders;
+    }
   });
 
   $effect(() => {

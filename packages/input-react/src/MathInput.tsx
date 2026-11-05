@@ -1,17 +1,21 @@
 // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
-import type {
-  BeadReaders,
-  InputConfig,
-  InputState,
-  Platform,
-  PreferenceName,
-  PreferenceOptions,
-  Preferences,
-  PreferenceStore,
-  RunReader,
-  Strand,
+import {
+  defaults,
+  type BeadReaders,
+  type InputConfig,
+  type MathPlugin,
+  type Overrides,
+  type UntypedOverrides,
+  type InputState,
+  type Platform,
+  type PreferenceName,
+  type PreferenceOptions,
+  type Preferences,
+  type PreferenceStore,
+  type RunReader,
+  type Strand,
 } from "@math-libraries/input";
 import {
   createInput,
@@ -28,8 +32,21 @@ import {
   type HTMLAttributes,
   type Ref,
 } from "react";
+import { inProduction } from "./environment.js";
 
-export interface MathInputProps extends Omit<
+/** The plugins of an input given none: `[defaults()]`. */
+type DefaultPlugins = readonly [ReturnType<typeof defaults>];
+
+/** Made once, so an input given no plugins keeps the same list. */
+const defaultPlugins: DefaultPlugins = [defaults()];
+
+/**
+ * The `MathInput` component's props. `Plugins` is the plugin list's type,
+ * from which the keys of `overrides` are inferred.
+ */
+export interface MathInputProps<
+  Plugins extends readonly MathPlugin[] = readonly MathPlugin[],
+> extends Omit<
   HTMLAttributes<HTMLElement>,
   "onChange" | "defaultValue" | "children"
 > {
@@ -51,19 +68,26 @@ export interface MathInputProps extends Omit<
    * the selection, whether or not it changes the contents too.
    */
   onSelectionChange?: (state: InputState) => void;
-  config: InputConfig;
-  renderers: BeadRenderers;
   /**
-   * The bead readers, keyed by bead type name, which say how beads are read
-   * aloud (ADR 0016). Every bead type in the config needs one: spread in
-   * `defaultReaders` for the built-ins.
+   * The plugins the input is made of, the whole list (ADR 0029). Compared
+   * by identity, so make the list once, outside the component: a new list
+   * resolves the plugins again. By default, `[defaults()]`. Give this or
+   * `config`, not both.
    */
-  readers: BeadReaders;
+  plugins?: Plugins;
   /**
-   * Run readers, in priority order: `defaultRunReaders` for the built-ins,
-   * or `[]` for none.
+   * Overrides of how the plugins' bead types are drawn or read aloud, keyed
+   * by bead type name, as `createInput` takes them. Compared by identity.
    */
-  runReaders: readonly RunReader[];
+  overrides?: NoInfer<Overrides<Plugins>>;
+  /** The input's config, in place of `plugins`. To be removed. */
+  config?: InputConfig;
+  /** The bead renderers, keyed by bead type name. To be removed. */
+  renderers?: BeadRenderers;
+  /** The bead readers, keyed by bead type name. To be removed. */
+  readers?: BeadReaders;
+  /** Run readers, in priority order. To be removed. */
+  runReaders?: readonly RunReader[];
   /**
    * User preferences to control, like `value`: the input uses the value
    * given for each one listed, and a change the user makes goes only to
@@ -112,11 +136,15 @@ export interface MathInputProps extends Omit<
   element?: "span" | "div";
 }
 
-export function MathInput({
+export function MathInput<
+  const Plugins extends readonly MathPlugin[] = DefaultPlugins,
+>({
   value,
   defaultValue,
   onChange,
   onSelectionChange,
+  plugins: ownPlugins,
+  overrides: ownOverrides,
   config,
   renderers,
   readers,
@@ -132,7 +160,12 @@ export function MathInput({
   element: Element = "span",
   "aria-label": label,
   ...attributes
-}: MathInputProps) {
+}: MathInputProps<Plugins>) {
+  // With neither plugins nor a config, the input is made of the defaults.
+  const plugins: readonly MathPlugin[] | undefined =
+    ownPlugins ?? (config ? undefined : defaultPlugins);
+  const overrides = ownOverrides as UntypedOverrides | undefined;
+  useRebuiltListWarning(ownPlugins);
   // A span or a div; typed as both so it fits either tag.
   const mountedIn = useRef<HTMLSpanElement & HTMLDivElement>(null);
   const core = useRef<Input | null>(null);
@@ -193,10 +226,12 @@ export function MathInput({
   // date by the effects below.
   useLayoutEffect(() => {
     const mounted = createInput(mountedIn.current!, {
-      config,
-      renderers,
-      readers,
-      runReaders,
+      ...(plugins && { plugins }),
+      ...(overrides && { overrides }),
+      ...(config && { config }),
+      ...(renderers && { renderers }),
+      ...(readers && { readers }),
+      ...(runReaders && { runReaders }),
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
@@ -240,21 +275,38 @@ export function MathInput({
   }, [value, edits]);
 
   useLayoutEffect(() => {
-    if (core.current!.config !== config) core.current!.config = config;
+    const input = core.current!;
+    if (!plugins) return;
+    const newPlugins = input.plugins !== plugins;
+    const newOverrides = input.overrides !== overrides;
+    if (newPlugins) {
+      // The old overrides may name a bead type the new plugins don't have.
+      if (newOverrides && input.plugins) input.overrides = undefined;
+      input.plugins = plugins;
+    }
+    if (newOverrides) input.overrides = overrides;
+  }, [plugins, overrides]);
+
+  useLayoutEffect(() => {
+    if (config && core.current!.config !== config) {
+      core.current!.config = config;
+    }
   }, [config]);
 
   useLayoutEffect(() => {
-    if (core.current!.renderers !== renderers) {
+    if (renderers && core.current!.renderers !== renderers) {
       core.current!.renderers = renderers;
     }
   }, [renderers]);
 
   useLayoutEffect(() => {
-    if (core.current!.readers !== readers) core.current!.readers = readers;
+    if (readers && core.current!.readers !== readers) {
+      core.current!.readers = readers;
+    }
   }, [readers]);
 
   useLayoutEffect(() => {
-    if (core.current!.runReaders !== runReaders) {
+    if (runReaders && core.current!.runReaders !== runReaders) {
       core.current!.runReaders = runReaders;
     }
   }, [runReaders]);
@@ -287,6 +339,46 @@ export function MathInput({
 
   return <Element ref={mountedIn} {...attributes} />;
 }
+
+/**
+ * How many renders in a row a new plugin list with the same names takes
+ * before `MathInput` warns that the list is rebuilt on every render.
+ */
+const rebuildsBeforeWarning = 3;
+
+/**
+ * In development, warns once when `plugins` is a new list with the same
+ * names several renders in a row: each new list resolves the plugins again,
+ * so it should be made once, outside the component.
+ */
+function useRebuiltListWarning(plugins: readonly MathPlugin[] | undefined) {
+  const last = useRef(plugins);
+  const rebuilds = useRef(0);
+  const warned = useRef(false);
+  useLayoutEffect(() => {
+    if (warned.current || inProduction()) return;
+    const previous = last.current;
+    last.current = plugins;
+    const rebuilt =
+      plugins !== undefined &&
+      previous !== undefined &&
+      plugins !== previous &&
+      namesOf(plugins) === namesOf(previous);
+    rebuilds.current = rebuilt ? rebuilds.current + 1 : 0;
+    if (rebuilds.current < rebuildsBeforeWarning) return;
+    warned.current = true;
+    console.warn(
+      `MathInput was given a new plugin list with the same plugins ` +
+        `(${namesOf(plugins!)}) ${rebuildsBeforeWarning} renders in a row, ` +
+        `so it resolves them again on every render. Make the list once, ` +
+        `outside the component, or with useMemo.`,
+    );
+  });
+}
+
+/** The names of a plugin list's plugins, as text. */
+const namesOf = (plugins: readonly MathPlugin[]) =>
+  plugins.map((plugin) => plugin.name).join(", ");
 
 /** A store for a controlled preference, told when the prop changes. */
 interface ControlledStore extends PreferenceStore<unknown> {
