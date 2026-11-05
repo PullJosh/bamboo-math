@@ -90,6 +90,7 @@ export {
   type InfixOperatorParselet,
 } from "./operator-parselets.js";
 export {
+  defineUnsupportedBeadParselet,
   fractionParselet,
   matrixParselet,
   radicalParselet,
