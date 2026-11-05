@@ -1,6 +1,6 @@
 # `createInput` falls back to the default readers
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR 0029
 - **Date:** 2026-11-03
 
 `createInput` can be called with no options at all: `createInput("#math")` makes a working input. Bead readers left out are `defaultReaders` and run readers left out are `defaultRunReaders`, each on its own, as ADR 0023 already did for the config and renderers. This partly supersedes ADR 0016, for `createInput` only: setting `readers` or `runReaders` on a mounted input and passing `reading` in an `InputContext` still name them explicitly.

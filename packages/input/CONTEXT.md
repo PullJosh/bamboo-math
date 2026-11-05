@@ -24,14 +24,30 @@ _Avoid_: Decoration, glyph, ornament, symbol
 The line half an x-height above the baseline of the text around a bead, where fraction bars and the middles of matrices sit.
 _Avoid_: Center line, middle, axis height
 
+**Plugin**:
+A bundle of everything one feature of an input needs: bead types with how they're drawn and read aloud, and any shorthands, key handlers, parselets and run readers. An input is made entirely of plugins, the built-in features included. Each has a name unique in the input; a later plugin takes priority over an earlier one.
+_Avoid_: Extension, kit, module, addon
+
+**Preset**:
+A plugin made of other plugins, in an order it sets, each of which the input author can turn off or configure through the preset's options.
+_Avoid_: Plugin collection, bundle, kit
+
+**Override**:
+A replacement for how one bead type is drawn or read aloud, given by a later plugin or the input author, that leaves the rest of the bead type as it is.
+_Avoid_: Patch, customization
+
 ### People
+
+**Plugin author**:
+Someone who writes a plugin, often to publish for inputs they will never see.
+_Avoid_: Developer, extension author
 
 **Bead type author**:
 Someone who defines a bead type, possibly for use in inputs they will never see.
 _Avoid_: Developer, consumer, library user
 
 **Input author**:
-Someone who puts an input on a page and configures it, choosing its bead types and editing options.
+Someone who puts an input on a page and configures it, choosing its plugins and overrides.
 _Avoid_: Developer, consumer, integrator
 
 **User**:

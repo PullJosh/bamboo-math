@@ -1,6 +1,6 @@
 # Bead readers are passed beside the config, and script levels are declared
 
-- **Status:** Accepted; superseded in part by ADR 0028, which lets `createInput` fall back to the default readers
+- **Status:** Superseded in part by ADR 0029, in which bead readers come with the bead type from `defineBead` and run readers come from plugins; script levels stand
 - **Date:** 2026-10-13
 
 How a bead is read, in speech and in braille, is defined by a bead reader: a record keyed by bead type name, passed to the input beside the bead renderers rather than on the bead type or in the config. Every bead type, char included, has one, and the input throws if one is missing. Only its names are required: the bead's spoken name, each slot's full name and optional short name, and a name for each slot array's items. Its speech, Nemeth and UEB functions are optional and fall back to generic forms built from those names and reading order. Each function takes the bead and a context (verbosity and ancestors) and returns plain data, words or braille cells with slot markers, as a bead renderer does (ADR 0012), so every cell has a bead that owns it. Rules that span a run of beads, such as digit runs read as numbers, known names like "sine", and braille numeric indicators, belong to run readers: a list beside the bead readers, with the built-ins exported as `defaultRunReaders` and spread in explicitly (ADR 0010).

@@ -1,6 +1,6 @@
 # Key handlers and shorthands have no names or bead type declarations
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR 0029, in which plugins have names and built-ins are removed by turning their plugin off
 - **Date:** 2026-10-09
 - **Amended:** 2026-10-19, key handlers and shorthands can describe themselves for the help screen (ADR 0022)
 
