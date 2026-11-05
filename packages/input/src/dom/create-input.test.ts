@@ -11,12 +11,14 @@ import {
   defaultRunReaders,
   defaultShorthands,
   caretAt,
+  defineBead,
   defineBeadType,
   defineInputConfig,
   defineKeyHandler,
   defineReader,
   fraction,
   fractionReader,
+  readSlot,
   type InputState,
   type RunReader,
   matrix,
@@ -34,6 +36,7 @@ import {
   slot,
 } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
+import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./base.css";
 
 const config = defineInputConfig({
@@ -636,6 +639,42 @@ describe("bead readers", () => {
     input.readers = { ...defaultReaders, char: listening("second") };
     input.act((tx) => tx.move("ArrowLeft"));
     expect(heard).toEqual(["first b", "second a"]);
+  });
+});
+
+describe("bead types defined with defineBead", () => {
+  const boxed = defineBead({
+    name: "acme/boxed",
+    layout: layoutSlot("body"),
+    render: () => h("span", { class: "acme-boxed" }, "[", slot("body"), "]"),
+    read: {
+      name: "box",
+      slots: { body: { name: "contents" } },
+      speech: () => ["box", readSlot("body"), "end box"],
+    },
+  });
+  const withBoxed = { ...config, beadTypes: [char, fraction, boxed] };
+
+  test("are drawn and read by their own render and read, with no renderer or reader in the records", async () => {
+    const { element, input } = mount({
+      config: withBoxed,
+      value: [bead(boxed, {}, { body: [a] })],
+    });
+    expect(element.querySelector(".acme-boxed")?.textContent).toBe("[a]");
+    const recorder = recordAnnouncements(element);
+    // Focus reads the whole expression, by the bead's speech.
+    input.focus();
+    expect(await recorder.last()).toBe("box a end box");
+    // Moving in says the bead's and the slot's names.
+    input.act((tx) => tx.move("ArrowLeft"));
+    expect(await recorder.last()).toBe("box, contents");
+  });
+
+  test("can be in a config set on a mounted input", () => {
+    const { element, input } = mount();
+    input.config = withBoxed;
+    input.value = [bead(boxed, {}, { body: [a] })];
+    expect(element.querySelector(".acme-boxed")?.textContent).toBe("[a]");
   });
 });
 

@@ -53,10 +53,11 @@ import {
 import { createAnnouncer } from "./announcer.js";
 import { highlightBoxes, type Box } from "./highlight.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
-import type { BeadRenderers } from "./renderer.js";
+import type { BeadRenderers } from "../renderer.js";
 import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
+import { withOwnReaders, withOwnRenderers } from "../define-bead.js";
 import { defaultReaders } from "../readers.js";
 import { defaultRunReaders } from "../run-readers.js";
 
@@ -276,10 +277,14 @@ export function createInput(
   let readers: BeadReaders = options.readers ?? defaultReaders;
   let runReaders: readonly RunReader[] =
     options.runReaders ?? defaultRunReaders;
+  // What the input draws and reads with: the records, with the bead types'
+  // own `render` and `read` in place (ADR 0029).
+  let drawnWith = withOwnRenderers(config.beadTypes, renderers);
+  let readWith = withOwnReaders(config.beadTypes, readers);
   let structsContext = options.structsContext;
   checkConfig(config);
-  checkRenderers(config, renderers);
-  checkReaders(config, readers);
+  checkRenderers(config, drawnWith);
+  checkReaders(config, readWith);
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
   let platform = options.platform ?? detectPlatform();
@@ -297,7 +302,7 @@ export function createInput(
   setLabel(options.label);
   // The help key, named for the platform, while a key handler opens help.
   const setHelpHint = () => {
-    const keys = helpKeys(config, platform, { readers, runReaders });
+    const keys = helpKeys(config, platform, { readers: readWith, runReaders });
     const hint = keys === undefined ? undefined : helpHint(keys);
     if (hint === undefined) textarea.removeAttribute("aria-description");
     else textarea.setAttribute("aria-description", hint);
@@ -337,7 +342,7 @@ export function createInput(
   caret.setAttribute("data-caret", "");
 
   let root: DrawnStrand = { element: contents, beads: [] };
-  let drawer = new Drawer(config, renderers);
+  let drawer = new Drawer(config, drawnWith);
   /** The elements marked with `data-in-range`. */
   let inRange: Element[] = [];
   /** The highlight's rectangles, drawn under the contents (ADR 0026). */
@@ -357,7 +362,7 @@ export function createInput(
     if (fresh) {
       contents.replaceChildren();
       root = { element: contents, beads: [] };
-      drawer = new Drawer(config, renderers);
+      drawer = new Drawer(config, drawnWith);
     }
     drawer.drawStrand(root, state.root);
     const selection = preview ?? state.selection;
@@ -418,7 +423,7 @@ export function createInput(
       preferences,
       allowedPreferences,
       // Read with to make the default announcements (ADR 0016).
-      reading: { readers, runReaders },
+      reading: { readers: readWith, runReaders },
       ...(structsContext && { structsContext }),
     } as InputContext;
   };
@@ -570,7 +575,7 @@ export function createInput(
     const parsed = () => input.parsed;
     announcer.say(
       readAloud(state.root, config, {
-        readers,
+        readers: readWith,
         runReaders,
         verbosity,
         parsed,
@@ -779,10 +784,14 @@ export function createInput(
     },
     set config(next) {
       checkConfig(next);
-      checkRenderers(next, renderers);
-      checkReaders(next, readers);
+      const nextDrawnWith = withOwnRenderers(next.beadTypes, renderers);
+      const nextReadWith = withOwnReaders(next.beadTypes, readers);
+      checkRenderers(next, nextDrawnWith);
+      checkReaders(next, nextReadWith);
       checkState(state, next);
       config = next;
+      drawnWith = nextDrawnWith;
+      readWith = nextReadWith;
       setHelpHint();
       draw(true);
     },
@@ -790,16 +799,20 @@ export function createInput(
       return renderers;
     },
     set renderers(next) {
-      checkRenderers(config, next);
+      const nextDrawnWith = withOwnRenderers(config.beadTypes, next);
+      checkRenderers(config, nextDrawnWith);
       renderers = next;
+      drawnWith = nextDrawnWith;
       draw(true);
     },
     get readers() {
       return readers;
     },
     set readers(next) {
-      checkReaders(config, next);
+      const nextReadWith = withOwnReaders(config.beadTypes, next);
+      checkReaders(config, nextReadWith);
       readers = next;
+      readWith = nextReadWith;
     },
     get runReaders() {
       return runReaders;

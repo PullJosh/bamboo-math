@@ -7,7 +7,7 @@ import {
 } from "./renderer.js";
 
 // Helpers that lay a bead's parts out on the baseline (ADR 0025). Like `h`
-// and `slot`, they return plain element descriptions, with classes that
+// and `renderSlot`, they return plain element descriptions, with classes that
 // base.css styles: the author says where a bead's baseline is, and the
 // helper picks the display, the layout containment and any extra elements
 // that put it there.

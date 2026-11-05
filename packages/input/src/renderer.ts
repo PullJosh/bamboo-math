@@ -106,7 +106,7 @@ export type BeadRenderers = Readonly<Record<string, BeadRenderer<any>>>;
 /**
  * Defines how the beads of a bead type are drawn. `render` is given only the
  * bead (see `RenderedBead`) and returns one element, which becomes the bead
- * in the page, built with `h` and `slot`. Slot names and properties are
+ * in the page, built with `h` and `renderSlot`. Slot names and properties are
  * checked against the bead type.
  */
 export function defineRenderer<T extends BeadType>(
@@ -173,7 +173,7 @@ function isDescription(
 export type SlotSize = "script" | "fraction";
 
 /**
- * What `slot` takes beside the address: the slot's `size`, if it's drawn
+ * What `renderSlot` takes beside the address: the slot's `size`, if it's drawn
  * smaller than the text around it, and attributes for the slot's element.
  */
 export type SlotOptions = { size?: SlotSize } & Attributes;
@@ -184,7 +184,7 @@ export type SlotOptions = { size?: SlotSize } & Attributes;
  * a `data-size` attribute that base.css styles; everything else in
  * `options` is an attribute of the slot's element.
  */
-export function slot<const A extends SlotAddress | string>(
+export function renderSlot<const A extends SlotAddress | string>(
   address: A,
   options: SlotOptions = {},
 ): SlotMarker<A extends string ? { slot: A } : Extract<A, SlotAddress>> {

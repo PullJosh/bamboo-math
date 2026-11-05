@@ -13,9 +13,32 @@ import "@math-libraries/input/dom/base.css";
 </style>
 
 <script>
+  import {
+    bead,
+    defaultBeadTypes,
+    defaultShorthands,
+    defineBead,
+    defineShorthand,
+    h,
+  } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
 
+  // A bead type with how it's drawn and read aloud, in one call. Typing
+  // "star" makes one.
+  const star = defineBead({
+    name: "examples/star",
+    render: () => h("span", { class: "examples-star" }, "★"),
+    read: { name: "star" },
+  });
+
   const input = createInput("#math-input", {
+    config: {
+      beadTypes: [...defaultBeadTypes, star],
+      shorthands: [
+        ...defaultShorthands,
+        defineShorthand({ match: "star", replace: [bead(star)] }),
+      ],
+    },
     preferenceOptions: {
       upDownToEdges: { start: true },
     },

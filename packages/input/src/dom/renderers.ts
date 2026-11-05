@@ -19,17 +19,17 @@ import {
   mark,
   radicalShape,
   stack,
-} from "./drawing.js";
+} from "../drawing.js";
 import {
   defineRenderer,
   h,
-  slot,
+  renderSlot,
   type ElementDescription,
   type SlotAddressOf,
-} from "./renderer.js";
+} from "../renderer.js";
 
 // The built-in bead renderers, defined with the same public `defineRenderer`,
-// `h`, `slot` and drawing helpers bead type authors use (ADR 0025). Their
+// `h`, `renderSlot` and drawing helpers bead type authors use (ADR 0025). Their
 // classes are styled by `renderers.css`.
 
 /** Draws a character as text. */
@@ -45,12 +45,12 @@ export const charRenderer = defineRenderer(char, (bead) =>
 export const fractionRenderer = defineRenderer(fraction, () =>
   stack(
     [
-      slot("numerator", {
+      renderSlot("numerator", {
         size: "fraction",
         class: "math-fraction-numerator",
       }),
       mark(barShape),
-      slot("denominator", {
+      renderSlot("denominator", {
         size: "fraction",
         class: "math-fraction-denominator",
       }),
@@ -76,8 +76,8 @@ export const subsupRenderer = defineRenderer(subsup, (bead) => {
   if (sup && sub) {
     return stack(
       [
-        slot("sup", { size: "script", class: "math-subsup-sup" }),
-        slot("sub", { size: "script", class: "math-subsup-sub" }),
+        renderSlot("sup", { size: "script", class: "math-subsup-sup" }),
+        renderSlot("sub", { size: "script", class: "math-subsup-sub" }),
       ],
       {
         ...options,
@@ -87,19 +87,25 @@ export const subsupRenderer = defineRenderer(subsup, (bead) => {
     );
   }
   if (sub) {
-    return stack([slot("sub", { size: "script", class: "math-subsup-sub" })], {
-      ...options,
-      baseline: { index: 0, at: "above" },
-      raise: "var(--math-subscript-raise, 0.8ex)",
-    });
+    return stack(
+      [renderSlot("sub", { size: "script", class: "math-subsup-sub" })],
+      {
+        ...options,
+        baseline: { index: 0, at: "above" },
+        raise: "var(--math-subscript-raise, 0.8ex)",
+      },
+    );
   }
   // With neither script, there's nothing to draw.
   if (!sup) return h("span", { class: "math-subsup" });
-  return stack([slot("sup", { size: "script", class: "math-subsup-sup" })], {
-    ...options,
-    baseline: { index: 0, at: "below" },
-    raise: "var(--math-superscript-raise, 0.5ex)",
-  });
+  return stack(
+    [renderSlot("sup", { size: "script", class: "math-subsup-sup" })],
+    {
+      ...options,
+      baseline: { index: 0, at: "below" },
+      raise: "var(--math-superscript-raise, 0.5ex)",
+    },
+  );
 });
 
 /**
@@ -109,9 +115,9 @@ export const subsupRenderer = defineRenderer(subsup, (bead) => {
 export const radicalRenderer = defineRenderer(radical, () =>
   beside(
     [
-      slot("index", { size: "script", class: "math-radical-index" }),
+      renderSlot("index", { size: "script", class: "math-radical-index" }),
       mark(radicalShape),
-      slot("radicand", { class: "math-radical-radicand" }),
+      renderSlot("radicand", { class: "math-radical-radicand" }),
     ],
     { class: "math-radical" },
   ),
@@ -121,7 +127,7 @@ export const radicalRenderer = defineRenderer(radical, () =>
 export const matrixRenderer = defineRenderer(matrix, (bead) => {
   const { rows, cols } = bead.slots.cells;
   const entries = Array.from({ length: rows * cols }, (_, i) =>
-    slot(
+    renderSlot(
       {
         array: "cells",
         row: Math.floor(i / cols),
@@ -156,9 +162,9 @@ function bigOperator(
 ): ElementDescription<SlotAddressOf<BigOperator["layout"]>> {
   return stack(
     [
-      slot("upper", { size: "script", class: `math-${name}-upper` }),
+      renderSlot("upper", { size: "script", class: `math-${name}-upper` }),
       h("span", { class: `math-${name}-sign` }, sign),
-      slot("lower", { size: "script", class: `math-${name}-lower` }),
+      renderSlot("lower", { size: "script", class: `math-${name}-lower` }),
     ],
     {
       baseline: { index: 1, at: "baseline" },
@@ -194,11 +200,14 @@ export const integralRenderer = defineRenderer(integral, (bead) => {
     { class: "math-integral-line" },
     "\u200b",
     ...(upper
-      ? [slot("upper", { size: "script", class: "math-integral-upper" })]
+      ? [renderSlot("upper", { size: "script", class: "math-integral-upper" })]
       : []),
   );
   const limits = stack(
-    [line, slot("lower", { size: "script", class: "math-integral-lower" })],
+    [
+      line,
+      renderSlot("lower", { size: "script", class: "math-integral-lower" }),
+    ],
     {
       baseline: { index: 0, at: "baseline" },
       align: "start",
@@ -222,12 +231,12 @@ const piecewiseSeparators = { ",": ",", ";": ";", space: "", if: "if" };
 export const piecewiseRenderer = defineRenderer(piecewise, (bead) => {
   const separator = piecewiseSeparators[bead.properties.separator];
   const cases = Array.from({ length: bead.slots.cases }, (_, item) => [
-    slot(
+    renderSlot(
       { array: "cases", item, slot: "value" },
       { class: "math-piecewise-value" },
     ),
     h("span", { class: "math-piecewise-separator" }, separator),
-    slot(
+    renderSlot(
       { array: "cases", item, slot: "condition" },
       { class: "math-piecewise-condition" },
     ),
@@ -252,7 +261,7 @@ export const systemRenderer = defineRenderer(system, (bead) =>
       mark(braceShape, { class: "math-system-brace" }),
       cells(
         Array.from({ length: bead.slots.equations }, (_, item) =>
-          slot(
+          renderSlot(
             { array: "equations", item, slot: "equation" },
             { class: "math-system-equation" },
           ),

@@ -19,7 +19,7 @@ import type {
   ElementDescription,
   RenderedBead,
   SlotShape,
-} from "./renderer.js";
+} from "../renderer.js";
 
 // Draws an input's contents into an element from its bead renderers, keeping
 // a record of what it drew so that the next draw only redraws beads whose

@@ -41,11 +41,15 @@ export {
   type Part,
   type StackBaseline,
   type StackOptions,
-} from "./drawing.js";
+} from "../drawing.js";
+// The bead renderer helpers are in the main entry point, which plain data
+// lets them be (ADR 0012); they're here too until the old API goes. The main
+// entry point's `slot` is the layout's, so there `slot` is `renderSlot`.
 export {
   defineRenderer,
   h,
-  slot,
+  renderSlot,
+  renderSlot as slot,
   type Attributes,
   type AttributeValue,
   type BeadRenderer,
@@ -59,7 +63,7 @@ export {
   type SlotShape,
   type SlotShapeOf,
   type SlotSize,
-} from "./renderer.js";
+} from "../renderer.js";
 export {
   charRenderer,
   defaultRenderers,

@@ -10,6 +10,48 @@ export {
   type Platform,
 } from "./config.js";
 export {
+  defineBead,
+  type BeadDefinition,
+  type BeadReading,
+  type BeadRender,
+} from "./define-bead.js";
+export {
+  h,
+  renderSlot,
+  type Attributes,
+  type AttributeValue,
+  type Child,
+  type ElementDescription,
+  type RenderedBead,
+  type SlotMarker,
+  type SlotOptions,
+  type SlotShape,
+  type SlotShapeOf,
+  type SlotSize,
+} from "./renderer.js";
+export {
+  angleShape,
+  barShape,
+  beside,
+  braceShape,
+  bracketShape,
+  cells,
+  mark,
+  parenShape,
+  radicalShape,
+  stack,
+  type Align,
+  type BesideOptions,
+  type CellPart,
+  type CellsOptions,
+  type MarkDescription,
+  type MarkOptions,
+  type MarkShape,
+  type Part,
+  type StackBaseline,
+  type StackOptions,
+} from "./drawing.js";
+export {
   defaultPreferences,
   effectivePreference,
   memoryPreferenceStore,
