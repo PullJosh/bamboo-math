@@ -18,6 +18,7 @@ import {
   type Platform,
 } from "../config.js";
 import { defaultShorthands } from "../default-shorthands.js";
+import { development } from "../development.js";
 import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
 import { defaultKeyHandlers } from "../key-handlers/index.js";
@@ -811,6 +812,7 @@ export function createInput<
   );
   selectPlaceholder();
   placeAll();
+  warnOfMissingStylesheets(element, config);
   textarea.addEventListener("keydown", onKeyDown);
   textarea.addEventListener("keyup", onKeyUp);
   for (const type of clipboardEvents) {
@@ -845,6 +847,7 @@ export function createInput<
     runReaders = ownRunReaders ?? config.runReaders ?? defaultRunReaders;
     setHelpHint();
     draw(true);
+    warnOfMissingStylesheets(element, config);
   };
 
   const input: Input = {
@@ -1007,6 +1010,31 @@ export function createInput<
 
 /** The default help hint: "Option Shift H for math commands". */
 const defaultHelpHint = (keys: string) => `${keys} for math commands`;
+
+/** The stylesheet properties already warned about on this page. */
+const warnedStylesheets = new Set<string>();
+
+/**
+ * In development, warns about each plugin whose stylesheet isn't loaded: the
+ * custom property it defines isn't set on the input (see
+ * `PluginContents.stylesheet`). Each is warned about once a page. An input
+ * that isn't on the page yet has no styles to check.
+ */
+function warnOfMissingStylesheets(element: HTMLElement, config: InputConfig) {
+  if (!development || !element.isConnected) return;
+  const style = getComputedStyle(element);
+  for (const { plugin, property } of config.stylesheets ?? []) {
+    if (warnedStylesheets.has(property)) continue;
+    if (style.getPropertyValue(property).trim() !== "") continue;
+    warnedStylesheets.add(property);
+    console.warn(
+      `The plugin "${plugin}" has a stylesheet that isn't loaded, so its ` +
+        `bead types are drawn unstyled. Import the stylesheet its package ` +
+        `ships (it sets ${property} on [data-math-input]); for the ` +
+        `built-ins, @math-libraries/input/dom/defaults.css has them all.`,
+    );
+  }
+}
 
 /**
  * The first keys, spoken for the platform, of a key handler that opens

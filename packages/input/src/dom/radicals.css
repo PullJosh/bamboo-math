@@ -1,0 +1,26 @@
+/*
+ * Styles for the `radicals` plugin's bead from `@math-libraries/input`.
+ * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * `--math-plugin-radicals` tells the input this stylesheet is loaded (see
+ * `PluginContents.stylesheet`).
+ */
+
+[data-math-input] {
+  --math-plugin-radicals: loaded;
+}
+
+/* Radical: the index tucked into the sign, the radicand under a bar. */
+[data-math-input] .math-radical {
+  margin: 0 0.05em;
+}
+
+[data-math-input] .math-radical-index {
+  align-self: end;
+  margin-right: -0.55em;
+  margin-bottom: 0.75em;
+}
+
+[data-math-input] .math-radical-radicand {
+  padding: 0.15em 0.1em 0 0.05em;
+  border-top: var(--math-input-mark-thickness) solid currentColor;
+}

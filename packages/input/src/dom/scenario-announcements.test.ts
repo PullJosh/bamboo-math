@@ -24,7 +24,7 @@ import {
 import { checkKnownBeadTypes } from "@math-libraries/beads";
 import { createInput } from "./index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
-import "./base.css";
+import "./defaults.css";
 
 // The Scenarios' expected announcements, delivered: each step is pressed on a
 // mounted input, and what its live region says is checked at the default

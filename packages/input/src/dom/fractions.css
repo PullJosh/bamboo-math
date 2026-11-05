@@ -1,0 +1,23 @@
+/*
+ * Styles for the `fractions` plugin's bead from `@math-libraries/input`.
+ * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * `--math-plugin-fractions` tells the input this stylesheet is loaded (see
+ * `PluginContents.stylesheet`).
+ */
+
+[data-math-input] {
+  --math-plugin-fractions: loaded;
+}
+
+/* Fraction: space between each slot and the bar, which overhangs them. */
+[data-math-input] .math-fraction {
+  margin: 0 0.1em;
+}
+
+[data-math-input] .math-fraction-numerator {
+  padding: 0 0.15em var(--math-fraction-gap, 0.12em);
+}
+
+[data-math-input] .math-fraction-denominator {
+  padding: var(--math-fraction-gap, 0.12em) 0.15em 0;
+}

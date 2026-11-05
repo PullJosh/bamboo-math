@@ -85,6 +85,9 @@ import {
 // together in the `defaults` preset. A piece that touches two features is in
 // the plugin that would be meaningless without it. Within a plugin, the item
 // listed first wins; only catch-alls are marked `fallback` (ADR 0030).
+// Each plugin whose beads are drawn with classes has its stylesheet in
+// `dom/`, named for it (`fractions.css`, `piecewise-functions.css`), and
+// `defaults.css` has them all.
 
 /**
  * Typing: the char bead, typing a character (a catch-all, tried after every
@@ -227,6 +230,7 @@ export const fractions = definePlugin(
   "fractions",
   ({ slashKey = true, numerator }: FractionsOptions = {}) => ({
     beads: [fractionBead],
+    stylesheet: "--math-plugin-fractions",
     keyHandlers: !slashKey
       ? []
       : [numerator ? defineSlashFraction({ numerator }) : slashFraction],
@@ -237,6 +241,7 @@ export const fractions = definePlugin(
 /** Superscripts and subscripts, made with `^` and `_`. */
 export const scripts = definePlugin("scripts", () => ({
   beads: [subsupBead],
+  stylesheet: "--math-plugin-scripts",
   keyHandlers: scriptKeyHandlers,
   parselets: [scriptParselet],
 }));
@@ -244,6 +249,7 @@ export const scripts = definePlugin("scripts", () => ({
 /** Roots: `sqrt`, `cbrt`, whose index is a typed 3, and `root`. */
 export const radicals = definePlugin("radicals", () => ({
   beads: [radicalBead],
+  stylesheet: "--math-plugin-radicals",
   shorthands: radicalShorthands,
   parselets: [radicalParselet],
   requires: ["typing"],
@@ -252,6 +258,7 @@ export const radicals = definePlugin("radicals", () => ({
 /** Matrices: `matrix` and `[]`. */
 export const matrices = definePlugin("matrices", () => ({
   beads: [matrixBead],
+  stylesheet: "--math-plugin-matrices",
   shorthands: matrixShorthands,
   parselets: [matrixParselet],
 }));
@@ -259,18 +266,21 @@ export const matrices = definePlugin("matrices", () => ({
 /** Systems of equations. */
 export const systems = definePlugin("systems", () => ({
   beads: [systemBead],
+  stylesheet: "--math-plugin-systems",
   parselets: [systemParselet],
 }));
 
 /** Piecewise functions, which parse as unsupported for now. */
 export const piecewiseFunctions = definePlugin("piecewiseFunctions", () => ({
   beads: [piecewiseBead],
+  stylesheet: "--math-plugin-piecewise-functions",
   parselets: [defineUnsupportedBeadParselet(piecewiseBead)],
 }));
 
 /** Sums, with `sum`, which parse as unsupported for now. */
 export const sums = definePlugin("sums", () => ({
   beads: [sumBead],
+  stylesheet: "--math-plugin-sums",
   shorthands: sumShorthands,
   parselets: [defineUnsupportedBeadParselet(sumBead)],
 }));
@@ -278,6 +288,7 @@ export const sums = definePlugin("sums", () => ({
 /** Integrals, with `int`, which parse as unsupported for now. */
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],
+  stylesheet: "--math-plugin-integrals",
   shorthands: integralShorthands,
   parselets: [defineUnsupportedBeadParselet(integralBead)],
 }));
@@ -285,6 +296,7 @@ export const integrals = definePlugin("integrals", () => ({
 /** Limits, with `lim`, which parse as unsupported for now. */
 export const limits = definePlugin("limits", () => ({
   beads: [limitBead],
+  stylesheet: "--math-plugin-limits",
   shorthands: limitShorthands,
   parselets: [defineUnsupportedBeadParselet(limitBead)],
 }));

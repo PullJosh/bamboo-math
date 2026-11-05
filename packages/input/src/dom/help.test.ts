@@ -21,7 +21,7 @@ import {
   type Input,
 } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
-import "./base.css";
+import "./defaults.css";
 
 // The help screen (ADR 0022): the help keys and `input.act` call the
 // input's `showHelp`, by default a modal dialog inside the input listing

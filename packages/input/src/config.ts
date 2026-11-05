@@ -117,6 +117,12 @@ export interface InputConfig {
     keyHandlers: readonly KeyHandler[];
     shorthands: readonly Shorthand[];
   };
+  /**
+   * For a config from plugins, the custom property each plugin's stylesheet
+   * defines, with the plugin's name (see `PluginContents.stylesheet`). In
+   * development, `createInput` warns about any that isn't set on the input.
+   */
+  stylesheets?: readonly { plugin: string; property: string }[];
 }
 
 /**

@@ -19,8 +19,7 @@ import {
   type CreateInputOptions,
 } from "./index.js";
 import type { Point } from "./pointer.js";
-import "./base.css";
-import "./renderers.css";
+import "./defaults.css";
 
 // Pointer gestures (ADR 0024), pressed at points on the drawn contents.
 

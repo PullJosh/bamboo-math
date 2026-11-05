@@ -40,7 +40,7 @@ import {
 import { chars } from "../fixtures/index.js";
 import { recordEvents } from "./events.test-helper.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
-import "./base.css";
+import "./defaults.css";
 
 const config = defineInputConfig({
   beadTypes: [char, fraction],

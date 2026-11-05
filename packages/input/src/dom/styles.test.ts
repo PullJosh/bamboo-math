@@ -24,14 +24,14 @@ declare module "vitest/browser" {
   }
 }
 
-// What base.css and renderers.css draw: the input's box, the caret, the
-// highlight and empty slots, and the custom properties authors theme them
-// through.
+// What defaults.css (base.css and renderers.css) draws: the input's box, the
+// caret, the highlight and empty slots, and the custom properties authors
+// theme them through.
 
 const links: HTMLLinkElement[] = [];
 beforeAll(async () => {
   await Promise.all(
-    ["./base.css", "./renderers.css"].map((file) => {
+    ["./defaults.css"].map((file) => {
       const link = document.createElement("link");
       links.push(link);
       link.rel = "stylesheet";

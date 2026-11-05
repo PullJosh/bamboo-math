@@ -42,7 +42,7 @@ import {
 // The package's CSS files, as an input author would link them.
 beforeAll(async () => {
   await Promise.all(
-    ["./base.css", "./renderers.css"].map((file) => {
+    ["./defaults.css"].map((file) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = new URL(file, import.meta.url).href;

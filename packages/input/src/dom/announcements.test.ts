@@ -21,7 +21,7 @@ import {
   recordAnnouncements,
   settled,
 } from "./live-region.test-helper.js";
-import "./base.css";
+import "./defaults.css";
 
 // How announcements reach screen readers: the live region inside each input
 // (ADR 0021), or the `announce` option in its place.

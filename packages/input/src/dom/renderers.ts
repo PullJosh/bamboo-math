@@ -26,7 +26,7 @@ import { defineRenderer } from "../renderer.js";
 
 // The built-in bead renderers, each the drawing of a built-in bead definition
 // (see `built-in-beads.ts`), for inputs given renderers by bead type. Their
-// classes are styled by `renderers.css`.
+// classes are styled by their plugins' stylesheets, all in `renderers.css`.
 
 /** Draws a character as text. */
 export const charRenderer = defineRenderer(char, charBead.render);

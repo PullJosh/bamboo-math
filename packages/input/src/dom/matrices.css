@@ -1,0 +1,20 @@
+/*
+ * Styles for the `matrices` plugin's bead from `@math-libraries/input`.
+ * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * `--math-plugin-matrices` tells the input this stylesheet is loaded (see
+ * `PluginContents.stylesheet`).
+ */
+
+[data-math-input] {
+  --math-plugin-matrices: loaded;
+}
+
+/* Matrix: a grid of entries between square brackets. */
+[data-math-input] .math-matrix {
+  margin: 0 0.1em;
+}
+
+[data-math-input] .math-matrix-cells {
+  gap: 0.25em 0.8em;
+  padding: 0.1em 0.3em;
+}

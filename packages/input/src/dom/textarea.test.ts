@@ -14,7 +14,7 @@ import {
 import { at, caret, chars, inSlot } from "../fixtures/index.js";
 import { createInput, defaultRenderers } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
-import "./base.css";
+import "./defaults.css";
 
 // The hidden textarea that holds the input's focus (ADR 0013): what it holds
 // (ADR 0015), where it sits (ADR 0020), and how moving its caret, as a touch

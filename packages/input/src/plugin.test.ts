@@ -6,6 +6,7 @@ import {
   defineBead,
   defineKeyHandler,
   definePlugin,
+  definePreset,
   defineShorthand,
   fractionBead,
   h,
@@ -13,6 +14,7 @@ import {
   matrixBead,
   parseStructs,
   readAloud,
+  rename,
   resolvePlugins,
   type MathPlugin,
   type RunReader,
@@ -111,6 +113,21 @@ describe("resolvePlugins", () => {
       parselets: [],
       runReaders: [],
     });
+  });
+
+  test("lists each plugin's stylesheet property, under the name it has in the list", () => {
+    const stars = definePlugin("acme/star", () => ({
+      beads: [star],
+      stylesheet: "--acme-plugin-star",
+    }));
+    const plain = definePlugin("plain", () => ({}));
+    const pack = definePreset("acme/pack", [stars]);
+    expect(
+      resolvePlugins([plain(), rename(pack(), "pack")]).stylesheets,
+    ).toEqual([{ plugin: "acme/star", property: "--acme-plugin-star" }]);
+    expect(resolvePlugins([rename(stars(), "stars")]).stylesheets).toEqual([
+      { plugin: "stars", property: "--acme-plugin-star" },
+    ]);
   });
 });
 

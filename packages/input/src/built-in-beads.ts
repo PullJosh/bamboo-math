@@ -36,7 +36,8 @@ import { h, renderSlot, type ElementDescription } from "./renderer.js";
 // The built-in bead definitions: every built-in bead type with how it's
 // drawn and read aloud, defined with the same public `defineBead`, drawing
 // helpers and reading helpers plugin authors use (ADR 0029). Their classes
-// are styled by `dom/renderers.css`. The plain bead types are in `beads`, for
+// are styled by their plugins' stylesheets (`dom/fractions.css` and so on;
+// `dom/renderers.css` has them all). The plain bead types are in `beads`, for
 // servers that parse without drawing.
 /**
  * The spoken names of symbols, by character: symbol names, not glyph names

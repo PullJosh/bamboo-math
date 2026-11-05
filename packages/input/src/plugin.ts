@@ -48,6 +48,23 @@ export interface PluginContents<
    * author's. Type them with `satisfies Overrides<…>`.
    */
   overrides?: UntypedOverrides;
+  /**
+   * The custom property its stylesheet defines, if it ships one. CSS stays
+   * out of plugins (ADR 0029): a plugin package ships a stylesheet for the
+   * input author to import, and in development a mounted input warns, naming
+   * the plugin, when this property isn't set on it.
+   *
+   * The convention, so plugins' styles never collide:
+   *
+   * - The stylesheet sets `--<scope>-plugin-<name>` on `[data-math-input]`,
+   *   to any value, and nothing else sets it:
+   *   `[data-math-input] { --acme-plugin-star: loaded; }` for `acme/star`.
+   *   Built-ins use the scope `math`, as in `--math-plugin-fractions`.
+   * - Its class names take its bead type's namespace, `acme-star-…`, and so
+   *   do the custom properties it tunes its numbers with, read as
+   *   `var(--acme-star-<thing>, default)`. Built-ins keep `math-`.
+   */
+  stylesheet?: string;
 }
 
 /**
@@ -163,6 +180,12 @@ export interface PluginFactory<
  * options: `star()`. `makeFn` takes the options the factory is called with,
  * if any, and returns what the plugin brings. Options configure behavior,
  * never how a bead type is drawn or read aloud.
+ *
+ * Name a third-party plugin's bead types `scope/name`, such as `acme/star`.
+ * A plugin whose beads need styles ships a stylesheet beside it, never
+ * imported by the plugin's module, and names the custom property the
+ * stylesheet sets in `stylesheet`, so the input can warn when it's missing:
+ * see `PluginContents.stylesheet` for the naming convention.
  */
 export function definePlugin<
   const Name extends string,
@@ -282,7 +305,8 @@ export function rename<
  * in priority order (ADR 0030): a later plugin's win, and within a plugin the
  * one listed first; those marked `fallback` come after all others, by the
  * same rule. Shorthands are in the same order, so a later plugin's wins a
- * tie. The help screen lists them in plugin order (`helpOrder`). Throws if
+ * tie. The help screen lists them in plugin order (`helpOrder`), and
+ * `stylesheets` names each plugin's stylesheet property. Throws if
  * two plugins share a name, presets included, if two bead types do, if a
  * plugin requires one that isn't in the list, or if a replacement has no
  * earlier plugin to replace.
@@ -311,6 +335,9 @@ export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
     shorthands: byPriority(plugins, (plugin) => plugin.shorthands),
     parselets: byPriority(plugins, (plugin) => plugin.parselets),
     runReaders: byPriority(plugins, (plugin) => plugin.runReaders),
+    stylesheets: plugins.flatMap(({ name, stylesheet }) =>
+      stylesheet === undefined ? [] : [{ plugin: name, property: stylesheet }],
+    ),
     helpOrder: {
       keyHandlers: plugins.flatMap((plugin) => plugin.keyHandlers ?? []),
       shorthands: plugins.flatMap((plugin) => plugin.shorthands ?? []),

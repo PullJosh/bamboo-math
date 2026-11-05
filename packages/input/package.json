@@ -14,8 +14,7 @@
       "types": "./dist/dom/index.d.ts",
       "default": "./dist/dom/index.js"
     },
-    "./dom/base.css": "./dist/dom/base.css",
-    "./dom/renderers.css": "./dist/dom/renderers.css",
+    "./dom/*.css": "./dist/dom/*.css",
     "./fixtures": {
       "types": "./dist/fixtures/index.d.ts",
       "default": "./dist/fixtures/index.js"
