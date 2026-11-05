@@ -8,6 +8,8 @@ import {
   defaultShorthands,
   defineInputConfig,
   defineKeyHandler,
+  definePlugin,
+  defineShorthand,
   memoryPreferenceStore,
   showHelpKeyHandler,
   type Verbosity,
@@ -17,6 +19,7 @@ import {
   defaultRenderers,
   defaultShowHelp,
   defineShowHelp,
+  helpSections,
   type CreateInputOptions,
   type Input,
 } from "./index.js";
@@ -242,6 +245,41 @@ describe("what the default help screen lists", () => {
       dialog.getAttribute("aria-labelledby")!,
     );
     expect(title?.textContent).toBe("Math input help");
+  });
+
+  test("shortcuts and shorthands in plugin order, though later plugins win", () => {
+    const pluginOf = (name: string, key: string) =>
+      definePlugin(name, () => ({
+        keyHandlers: [
+          defineKeyHandler({
+            keys: key,
+            handle: () => {},
+            help: { name: `${name} key`, section: "Test" },
+          }),
+        ],
+        shorthands: [
+          defineShorthand({
+            match: name,
+            replace: [],
+            help: { name: `${name} shorthand`, section: "Test" },
+          }),
+        ],
+      }))();
+    const { input } = mount({
+      config: undefined,
+      plugins: [pluginOf("first", "Alt+1"), pluginOf("second", "Alt+2")],
+    });
+    expect(
+      helpSections(input).map(({ heading, items }) => [
+        heading,
+        items.map(({ name }) => name),
+      ]),
+    ).toEqual([
+      [
+        "Test",
+        ["first key", "second key", "first shorthand", "second shorthand"],
+      ],
+    ]);
   });
 });
 

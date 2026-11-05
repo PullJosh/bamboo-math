@@ -12,7 +12,7 @@ import {
   type Strand,
 } from "@math-libraries/beads";
 import type { StructsParseResult } from "@math-libraries/beads";
-import type { NavigationConfig } from "./config.js";
+import type { InputConfig, NavigationConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
 
@@ -209,7 +209,9 @@ export function readSlot<const A extends SlotAddress | string>(
 export interface ReadAloudOptions {
   /** A bead reader for every bead type in the config, keyed by its name. */
   readers: BeadReaders;
-  /** Run readers, in priority order. None by default. */
+  /**
+   * Run readers, in priority order. By default, the config's, or none.
+   */
   runReaders?: readonly RunReader[];
   verbosity: Verbosity;
   /**
@@ -227,7 +229,7 @@ export interface ReadAloudOptions {
  */
 export function readAloud(
   contents: Strand,
-  config: NavigationConfig,
+  config: NavigationConfig & Pick<InputConfig, "runReaders">,
   options: ReadAloudOptions,
 ): string {
   checkReaders(config, options.readers);
@@ -300,7 +302,7 @@ export function readAloud(
     start: number,
     context: ReadingContext,
   ): RunReading | undefined {
-    for (const runReader of options.runReaders ?? []) {
+    for (const runReader of options.runReaders ?? config.runReaders ?? []) {
       const run = runReader.read(strand, start, context);
       if (run && run.length > 0) return run;
     }

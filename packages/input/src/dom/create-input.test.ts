@@ -15,6 +15,7 @@ import {
   defineBeadType,
   defineInputConfig,
   defineKeyHandler,
+  definePlugin,
   defineReader,
   fraction,
   fractionReader,
@@ -675,6 +676,99 @@ describe("bead types defined with defineBead", () => {
     input.config = withBoxed;
     input.value = [bead(boxed, {}, { body: [a] })];
     expect(element.querySelector(".acme-boxed")?.textContent).toBe("[a]");
+  });
+});
+
+describe("plugins", () => {
+  const star = defineBead({
+    name: "acme/star",
+    render: () => h("span", { class: "acme-star" }, "★"),
+    read: { name: "star" },
+  });
+  const starKey = defineKeyHandler({
+    keys: "*",
+    handle: (_press, tx) => tx.insert([bead(star)]),
+  });
+  const twinkle: RunReader = {
+    read: (strand, start) =>
+      strand[start]?.type === star.name
+        ? { length: 1, speech: ["twinkle"] }
+        : undefined,
+  };
+  const stars = definePlugin("acme/star", () => ({
+    beads: [star],
+    keyHandlers: [starKey],
+    runReaders: [twinkle],
+  }));
+  const moon = defineBead({
+    name: "acme/moon",
+    render: () => h("span", { class: "acme-moon" }, "☾"),
+    read: { name: "moon" },
+  });
+  const moons = definePlugin("acme/moon", () => ({ beads: [moon] }));
+
+  /** An element with an input mounted in it from `options`. */
+  function mountPlugins(options: CreateInputOptions) {
+    const element = document.createElement("span");
+    document.body.append(element);
+    const input = createInput(element, options);
+    cleanups.push(() => {
+      input.destroy();
+      element.remove();
+    });
+    return { element, input };
+  }
+
+  test("an input made from a plugin list has only those plugins' pieces", async () => {
+    const plugins = [stars()];
+    const { element, input } = mountPlugins({ plugins });
+    expect(input.plugins).toBe(plugins);
+    expect(input.config).toMatchObject({
+      beadTypes: [star],
+      keyHandlers: [starKey],
+      shorthands: [],
+      parselets: [],
+      runReaders: [twinkle],
+    });
+    input.focus();
+    // Nothing types a character: there's no plugin for it.
+    await userEvent.keyboard("a*");
+    expect(input.value).toEqual([bead(star)]);
+    expect(element.querySelector(".acme-star")?.textContent).toBe("★");
+  });
+
+  test("an input made from a plugin list reads with the plugins' run readers", async () => {
+    const { element, input } = mountPlugins({
+      plugins: [stars()],
+      value: [bead(star)],
+    });
+    const recorder = recordAnnouncements(element);
+    input.focus();
+    expect(await recorder.last()).toBe("twinkle");
+  });
+
+  test("setting plugins replaces the whole list", () => {
+    const { element, input } = mountPlugins({ plugins: [stars()] });
+    const plugins = [moons()];
+    input.plugins = plugins;
+    expect(input.plugins).toBe(plugins);
+    expect(input.config).toMatchObject({
+      beadTypes: [moon],
+      keyHandlers: [],
+      runReaders: [],
+    });
+    input.value = [bead(moon)];
+    expect(element.querySelector(".acme-moon")?.textContent).toBe("☾");
+  });
+
+  test("an input made from a config has no plugin list", () => {
+    expect(mountPlugins({ config }).input.plugins).toBe(undefined);
+  });
+
+  test("throws when given both plugins and a config", () => {
+    expect(() => mountPlugins({ plugins: [stars()], config })).toThrow(
+      /plugins or a config, not both/,
+    );
   });
 });
 

@@ -55,7 +55,8 @@ export interface ShowHelpOptions {
 
 /**
  * The default sections of a help screen: the input's shortcuts (key
- * handlers with `help`, see `listShortcuts`) by section, in config order,
+ * handlers with `help`, see `listShortcuts`) by section, in the config's
+ * help order (`InputConfig.helpOrder`),
  * then its shorthands (`listShorthands`), with keys for its platform. Items
  * without a section are listed under "Other".
  */
@@ -68,7 +69,7 @@ export function helpSections(input: Input): HelpSection[] {
     items.push(item);
   };
   for (const shortcut of listShortcuts(
-    input.config.keyHandlers,
+    (input.config.helpOrder ?? input.config).keyHandlers,
     input.platform,
   )) {
     add(shortcut.section, {
@@ -79,7 +80,9 @@ export function helpSections(input: Input): HelpSection[] {
       })),
     });
   }
-  for (const shorthand of listShorthands(input.config.shorthands)) {
+  for (const shorthand of listShorthands(
+    (input.config.helpOrder ?? input.config).shorthands,
+  )) {
     add(shorthand.section, {
       name: shorthand.name,
       keys:

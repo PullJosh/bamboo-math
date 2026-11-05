@@ -102,6 +102,21 @@ export interface InputConfig {
    * parsed only when something asks for the result, at most once each.
    */
   parselets?: readonly StructsParselet[];
+  /**
+   * The run readers the input reads aloud with, in priority order. Left out,
+   * the ones in `InputContext.reading`, or none.
+   */
+  runReaders?: readonly RunReader[];
+  /**
+   * The key handlers and shorthands in the order the help screen lists
+   * them, when that isn't their priority order: for a config from plugins,
+   * plugin order (ADR 0030). Left out, the order of `keyHandlers` and
+   * `shorthands`.
+   */
+  helpOrder?: {
+    keyHandlers: readonly KeyHandler[];
+    shorthands: readonly Shorthand[];
+  };
 }
 
 /**

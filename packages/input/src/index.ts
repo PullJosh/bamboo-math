@@ -16,6 +16,15 @@ export {
   type BeadRender,
 } from "./define-bead.js";
 export {
+  definePlugin,
+  resolvePlugins,
+  type AnyBeadDefinition,
+  type MathPlugin,
+  type PluginContents,
+  type PluginFactory,
+  type WithFallback,
+} from "./plugin.js";
+export {
   h,
   renderSlot,
   type Attributes,

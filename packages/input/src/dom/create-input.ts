@@ -58,11 +58,18 @@ import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 import { withOwnReaders, withOwnRenderers } from "../define-bead.js";
+import { resolvePlugins, type MathPlugin } from "../plugin.js";
 import { defaultReaders } from "../readers.js";
 import { defaultRunReaders } from "../run-readers.js";
 
 /** What `createInput` takes. */
 export interface CreateInputOptions {
+  /**
+   * The plugins the input is made of, the whole list (ADR 0029): the input
+   * has their bead types, key handlers, shorthands, parselets and run
+   * readers, and nothing else. Give this or `config`, not both.
+   */
+  plugins?: readonly MathPlugin[];
   /**
    * The input's config. Bead types, key handlers and shorthands left out are
    * `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands` (ADR
@@ -188,13 +195,27 @@ export interface Input {
    * caret at the end, and clears the undo history.
    */
   value: Strand;
-  /** Setting it redraws everything, keeping the selection. */
+  /**
+   * The plugins the input is made of, or `undefined` when it was given a
+   * config. Setting them replaces the whole list and redraws everything,
+   * keeping the selection.
+   */
+  get plugins(): readonly MathPlugin[] | undefined;
+  set plugins(next: readonly MathPlugin[]);
+  /**
+   * Everything in the input, as one config: for an input made of plugins,
+   * what they combine into (see `resolvePlugins`). Setting it redraws
+   * everything, keeping the selection.
+   */
   config: InputConfig;
   /** Setting them redraws everything, keeping the selection. */
   renderers: BeadRenderers;
   /** The bead readers. Throws if a bead type in the config has none. */
   readers: BeadReaders;
-  /** The run readers, in priority order. */
+  /**
+   * The run readers, in priority order: those set, or else the config's, or
+   * else `defaultRunReaders`.
+   */
   runReaders: readonly RunReader[];
   /**
    * What symbols mean for the config's parselets (see
@@ -272,11 +293,19 @@ export function createInput(
   if (element.hasAttribute("data-math-input")) {
     throw new Error("An input is already mounted in this element.");
   }
-  let config = withDefaults(options.config ?? {});
+  if (options.plugins && options.config) {
+    throw new Error("Give createInput plugins or a config, not both.");
+  }
+  let plugins = options.plugins;
+  let config = plugins
+    ? resolvePlugins(plugins)
+    : withDefaults(options.config ?? {});
   let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
   let readers: BeadReaders = options.readers ?? defaultReaders;
+  // The run readers set, if any. The input reads with `runReaders`.
+  let ownRunReaders = options.runReaders;
   let runReaders: readonly RunReader[] =
-    options.runReaders ?? defaultRunReaders;
+    ownRunReaders ?? config.runReaders ?? defaultRunReaders;
   // What the input draws and reads with: the records, with the bead types'
   // own `render` and `read` in place (ADR 0029).
   let drawnWith = withOwnRenderers(config.beadTypes, renderers);
@@ -763,6 +792,22 @@ export function createInput(
   resized.observe(contents);
   document.fonts.addEventListener("loadingdone", placeAll);
 
+  /** Checks a new config, then draws and reads with it. */
+  const useConfig = (next: InputConfig) => {
+    checkConfig(next);
+    const nextDrawnWith = withOwnRenderers(next.beadTypes, renderers);
+    const nextReadWith = withOwnReaders(next.beadTypes, readers);
+    checkRenderers(next, nextDrawnWith);
+    checkReaders(next, nextReadWith);
+    checkState(state, next);
+    config = next;
+    drawnWith = nextDrawnWith;
+    readWith = nextReadWith;
+    runReaders = ownRunReaders ?? config.runReaders ?? defaultRunReaders;
+    setHelpHint();
+    draw(true);
+  };
+
   const input: Input = {
     get element() {
       return element;
@@ -783,17 +828,15 @@ export function createInput(
       return config;
     },
     set config(next) {
-      checkConfig(next);
-      const nextDrawnWith = withOwnRenderers(next.beadTypes, renderers);
-      const nextReadWith = withOwnReaders(next.beadTypes, readers);
-      checkRenderers(next, nextDrawnWith);
-      checkReaders(next, nextReadWith);
-      checkState(state, next);
-      config = next;
-      drawnWith = nextDrawnWith;
-      readWith = nextReadWith;
-      setHelpHint();
-      draw(true);
+      useConfig(next);
+      plugins = undefined;
+    },
+    get plugins(): readonly MathPlugin[] | undefined {
+      return plugins;
+    },
+    set plugins(next: readonly MathPlugin[]) {
+      useConfig(resolvePlugins(next));
+      plugins = next;
     },
     get renderers() {
       return renderers;
@@ -818,6 +861,7 @@ export function createInput(
       return runReaders;
     },
     set runReaders(next) {
+      ownRunReaders = next;
       runReaders = next;
     },
     get structsContext() {
@@ -926,7 +970,7 @@ function helpKeys(
   reading: InputContext["reading"],
 ): string | undefined {
   const state = stateHolding([]);
-  for (const handler of config.keyHandlers) {
+  for (const handler of (config.helpOrder ?? config).keyHandlers) {
     for (const entry of handler.keys ?? []) {
       const each = shortcutKeys(entry, platform);
       const physical = /^[A-Z]$/.test(each.key)
