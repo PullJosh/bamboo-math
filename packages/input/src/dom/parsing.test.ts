@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { add, integer, symbol, type Context } from "@math-libraries/structs";
 import {
   defaultParselets,
+  defaults,
   defaultReaders,
   defaultRunReaders,
   defaultLetterParselet,
@@ -53,23 +54,17 @@ function counting() {
 
 describe("the parse result", () => {
   test("with no parselets, nothing is parsed", () => {
-    const input = mount({ value: chars("2+x") });
+    const input = mount({ config: {}, value: chars("2+x") });
     expect(input.parsed).toBeUndefined();
   });
 
-  test("with parselets, it's the contents parsed", () => {
-    const input = mount({
-      config: { parselets: defaultParselets },
-      value: chars("2+x"),
-    });
+  test("with no options, it's the contents parsed with defaults()", () => {
+    const input = mount({ value: chars("2+x") });
     expect(input.parsed?.result).toEqual(add(integer(2), symbol("x")));
   });
 
   test("it follows the contents as they change", () => {
-    const input = mount({
-      config: { parselets: defaultParselets },
-      value: chars("2+"),
-    });
+    const input = mount({ plugins: [defaults()], value: chars("2+") });
     expect(input.parsed?.result).toBeUndefined();
     expect(input.parsed?.issues).not.toEqual([]);
     // An edit, made without depending on where focus is.

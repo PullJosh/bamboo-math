@@ -58,6 +58,7 @@ import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 import { withOwnReaders, withOwnRenderers } from "../define-bead.js";
+import { defaults } from "../built-in-plugins.js";
 import { resolvePlugins, type MathPlugin } from "../plugin.js";
 import { defaultReaders } from "../readers.js";
 import { defaultRunReaders } from "../run-readers.js";
@@ -67,7 +68,8 @@ export interface CreateInputOptions {
   /**
    * The plugins the input is made of, the whole list (ADR 0029): the input
    * has their bead types, key handlers, shorthands, parselets and run
-   * readers, and nothing else. Give this or `config`, not both.
+   * readers, and nothing else. Give this or `config`, not both. With
+   * neither, `[defaults()]`.
    */
   plugins?: readonly MathPlugin[];
   /**
@@ -276,8 +278,7 @@ export interface Input {
  * `data-math-input`. A hidden textarea inside the element holds focus (ADR
  * 0013), and key presses on it, copy, cut and paste among them, go to
  * `handleKeyPress`. Every option is optional: `createInput("#math")` makes
- * an input with the built-in bead types, key handlers, shorthands, bead
- * renderers and readers (ADRs 0023 and 0028). Throws if no element matches
+ * an input from `defaults()`, every built-in plugin (ADR 0029). Throws if no element matches
  * the selector, if the config is invalid, if a bead type in it has no bead renderer or bead reader, or
  * if a bead renderer or bead reader is listed under another bead type's name.
  */
@@ -296,7 +297,9 @@ export function createInput(
   if (options.plugins && options.config) {
     throw new Error("Give createInput plugins or a config, not both.");
   }
-  let plugins = options.plugins;
+  // With neither plugins nor a config, the input is made of the defaults
+  // (ADR 0029).
+  let plugins = options.plugins ?? (options.config ? undefined : [defaults()]);
   let config = plugins
     ? resolvePlugins(plugins)
     : withDefaults(options.config ?? {});

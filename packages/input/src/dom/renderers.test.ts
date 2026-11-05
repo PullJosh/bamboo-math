@@ -1,5 +1,4 @@
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
 import {
   bead,
   char,
@@ -13,10 +12,7 @@ import {
   subsupBead,
   sumBead,
   systemBead,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
-  defineInputConfig,
+  defaults,
   fraction,
   integral,
   limit,
@@ -60,28 +56,21 @@ beforeAll(async () => {
 });
 
 // The built-in bead renderers, checked through `createInput` by the DOM they
-// draw with the default config.
+// draw in an input made from `defaults()`.
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
+const plugins = [defaults()];
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-/** Mounts an input with the default config and bead renderers. */
+/** Mounts an input made from `defaults()`. */
 function mount(value: Strand = []) {
   const element = document.createElement("span");
   document.body.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     value,
   });
   cleanups.push(() => {
@@ -92,7 +81,7 @@ function mount(value: Strand = []) {
 }
 
 describe("default bead renderers", () => {
-  test("an input with the default config and defaultRenderers mounts", () => {
+  test("an input made from defaults() mounts", () => {
     expect(() => mount()).not.toThrow();
   });
 
@@ -148,10 +137,7 @@ function inLine(value: Strand) {
   line.append("a ", element, " b", probe);
   document.body.append(line);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     value,
   });
   cleanups.push(() => {

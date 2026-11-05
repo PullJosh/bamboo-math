@@ -45,6 +45,30 @@ export {
   systemBead,
 } from "./built-in-beads.js";
 export {
+  brackets,
+  defaults,
+  editing,
+  fractions,
+  greek,
+  integrals,
+  letters,
+  limits,
+  matrices,
+  numbers,
+  operators,
+  piecewiseFunctions,
+  radicals,
+  screenReader,
+  scripts,
+  sums,
+  symbols,
+  systems,
+  typing,
+  type BracketsOptions,
+  type FractionsOptions,
+  type LettersOptions,
+} from "./built-in-plugins.js";
+export {
   h,
   renderSlot,
   type Attributes,
@@ -209,7 +233,17 @@ export {
   type ShorthandHelp,
   type ShorthandMatch,
 } from "./shorthand.js";
-export { defaultShorthands } from "./default-shorthands.js";
+export {
+  defaultShorthands,
+  greekShorthands,
+  integralShorthands,
+  limitShorthands,
+  matrixShorthands,
+  radicalShorthands,
+  structureShorthands,
+  sumShorthands,
+  symbolShorthands,
+} from "./default-shorthands.js";
 export {
   createState,
   type History,

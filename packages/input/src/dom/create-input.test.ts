@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
+import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";
 import {
   backspace,
@@ -9,7 +10,6 @@ import {
   defaultKeyHandlers,
   defaultReaders,
   defaultRunReaders,
-  defaultShorthands,
   caretAt,
   defineBead,
   defineBeadType,
@@ -36,6 +36,7 @@ import {
   h,
   slot,
 } from "./index.js";
+import { chars } from "../fixtures/index.js";
 import { recordEvents } from "./events.test-helper.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./base.css";
@@ -791,22 +792,23 @@ describe("defaults", () => {
     return input;
   }
 
-  test("with no options, the input has the default config, renderers and readers", () => {
+  test('createInput("#math") gives a working input made from defaults()', async () => {
     const element = document.createElement("span");
+    element.id = "math";
     document.body.append(element);
-    const input = createInput(element);
+    const input = createInput("#math");
     cleanups.push(() => {
       input.destroy();
       element.remove();
     });
-    expect(input.config).toEqual({
-      beadTypes: defaultBeadTypes,
-      keyHandlers: defaultKeyHandlers,
-      shorthands: defaultShorthands,
-    });
-    expect(input.renderers).toBe(defaultRenderers);
-    expect(input.readers).toBe(defaultReaders);
-    expect(input.runReaders).toBe(defaultRunReaders);
+    expect(input.plugins?.map(({ name }) => name)).toEqual(["defaults"]);
+    input.focus();
+    await userEvent.keyboard("1/2");
+    expect(input.value).toEqual([
+      bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+    ]);
+    expect(element.querySelector(".math-fraction")).not.toBe(null);
+    expect(input.parsed?.result).toEqual(fractionStruct(1, 2));
   });
 
   test("bead types, key handlers and shorthands left out of the config are the defaults", () => {

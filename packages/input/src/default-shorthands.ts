@@ -32,8 +32,8 @@ const structure = (name: string) => ({ name, section: structuresSection });
 /** A caret at the start of a slot of the first bead of the replacement. */
 const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
 
-/** Shorthands for structures: roots, sums, integrals, limits and matrices. */
-export const structureShorthands: readonly Shorthand[] = [
+/** Shorthands for roots: `sqrt`, `cbrt` and `root`. */
+export const radicalShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "sqrt",
     help: structure("Square root"),
@@ -52,23 +52,39 @@ export const structureShorthands: readonly Shorthand[] = [
     replace: [bead(radical, {}, { index: [] })],
     caret: inFirst("index"),
   }),
+];
+
+/** The shorthand for a sum: `sum`. */
+export const sumShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "sum",
     help: structure("Sum"),
     replace: [bead(sum, {}, { upper: [], lower: [] })],
     caret: inFirst("lower"),
   }),
+];
+
+/** The shorthand for an integral: `int`. */
+export const integralShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "int",
     help: structure("Integral"),
     replace: [bead(integral)],
   }),
+];
+
+/** The shorthand for a limit: `lim`. */
+export const limitShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "lim",
     help: structure("Limit"),
     replace: [bead(limit, {}, { lower: [] })],
     caret: inFirst("lower"),
   }),
+];
+
+/** Shorthands for matrices: `matrix` and `[]`. */
+export const matrixShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "matrix",
     help: structure("2 by 2 matrix"),
@@ -147,6 +163,15 @@ const capitalGreek = {
   Psi: "Ψ",
   Omega: "Ω",
 };
+
+/** Shorthands for structures: roots, sums, integrals, limits and matrices. */
+export const structureShorthands: readonly Shorthand[] = [
+  ...radicalShorthands,
+  ...sumShorthands,
+  ...integralShorthands,
+  ...limitShorthands,
+  ...matrixShorthands,
+];
 
 /** Shorthands for Greek letters, by name: lowercase, and distinct capitals. */
 export const greekShorthands: readonly Shorthand[] = Object.entries({

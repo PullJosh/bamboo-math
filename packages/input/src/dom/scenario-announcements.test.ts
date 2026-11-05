@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, test } from "vitest";
 import {
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
-  defineInputConfig,
+  defaults,
   memoryPreferenceStore,
   preferenceValues,
+  resolvePlugins,
   type KeyPress,
   type Platform,
   type PreferenceName,
@@ -24,7 +22,7 @@ import {
   type ExpectedAnnouncement,
 } from "../fixtures/index.js";
 import { checkKnownBeadTypes } from "@math-libraries/beads";
-import { createInput, defaultRenderers } from "./index.js";
+import { createInput } from "./index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./base.css";
 
@@ -34,11 +32,8 @@ import "./base.css";
 // `scenarios.test.ts`. Scenarios with the fixtures' custom bead types are
 // left out, since they have no bead renderers here.
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
+const plugins = [defaults()];
+const { beadTypes } = resolvePlugins(plugins);
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -48,7 +43,7 @@ afterEach(() => {
 /** Whether the strand holds only built-in bead types. */
 function builtIn(root: Strand): boolean {
   try {
-    checkKnownBeadTypes(root, defaultBeadTypes);
+    checkKnownBeadTypes(root, beadTypes);
     return true;
   } catch {
     return false;
@@ -94,8 +89,7 @@ async function checkDelivery(
   const element = document.createElement("span");
   document.body.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
+    plugins,
     ...fixtureReading,
     platform,
     preferenceOptions: storesFor(scenario.preferences),

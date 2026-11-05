@@ -22,8 +22,9 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import {
-  defaultParselets,
+  defaults,
   parseStructs,
+  resolvePlugins,
   type PathStep,
   type StructsFragment,
   type StructsIssue,
@@ -209,6 +210,9 @@ const expectations: Record<string, Expected> = {
   },
 };
 
+// Parsed with the parselets of `defaults()`.
+const { parselets = [] } = resolvePlugins([defaults()]);
+
 describe("every example strand parses", () => {
   test("every example has an expected parse", () => {
     expect(Object.keys(expectations).sort()).toEqual(
@@ -218,11 +222,7 @@ describe("every example strand parses", () => {
 
   test.each(examples)("$name", ({ name, root: strand }) => {
     const expected = expectations[name]!;
-    const parsed = parseStructs(
-      strand,
-      defaultParselets,
-      expected.context ?? {},
-    );
+    const parsed = parseStructs(strand, parselets, expected.context ?? {});
     if ("result" in expected) {
       expect(parsed.result).toEqual(expected.result);
       expect(parsed.issues).toEqual([]);

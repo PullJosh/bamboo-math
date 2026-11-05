@@ -2,8 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
+  defaults,
   defineBeadType,
   defineInputConfig,
   defineKeyHandler,
@@ -11,6 +10,7 @@ import {
   fraction,
   handleKeyPress,
   moveRight,
+  resolvePlugins,
   undo,
   type InputConfig,
   type InputContext,
@@ -20,8 +20,10 @@ import {
 } from "./index.js";
 import { caret, chars } from "./fixtures/index.js";
 
+const builtIns = resolvePlugins([defaults()]);
+
 function configWith(keyHandlers: readonly KeyHandler[]): InputConfig {
-  return { beadTypes: defaultBeadTypes, keyHandlers, shorthands: [] };
+  return { beadTypes: builtIns.beadTypes, keyHandlers, shorthands: [] };
 }
 
 const xy = createState(chars("xy"));
@@ -36,7 +38,7 @@ describe("handleKeyPress", () => {
   });
 
   test("moves the selection with the built-in key handlers", () => {
-    const config = configWith(defaultKeyHandlers);
+    const config = configWith(builtIns.keyHandlers);
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
         ?.state,
@@ -55,7 +57,7 @@ describe("handleKeyPress", () => {
   });
 
   test("returns undefined for a key press no key handler takes", () => {
-    const config = configWith(defaultKeyHandlers);
+    const config = configWith(builtIns.keyHandlers);
     expect(
       handleKeyPress(xy, { key: "r", ctrl: true }, config, {
         platform: "other",
@@ -84,7 +86,7 @@ describe("handleKeyPress", () => {
       keys: "ArrowRight",
       handle: (_press, tx) => tx.select(caret(2)),
     });
-    const config = configWith([toEnd, ...defaultKeyHandlers]);
+    const config = configWith([toEnd, ...builtIns.keyHandlers]);
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
         ?.state.selection,
@@ -100,7 +102,7 @@ describe("handleKeyPress", () => {
     const never = defineKeyHandler({
       handle: () => {},
     });
-    const config = configWith([never, ...defaultKeyHandlers]);
+    const config = configWith([never, ...builtIns.keyHandlers]);
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
         ?.state.selection,
@@ -124,7 +126,7 @@ describe("handleKeyPress", () => {
 
   test("filtering a built-in out by reference removes it", () => {
     const config = configWith(
-      defaultKeyHandlers.filter((h) => h !== moveRight),
+      builtIns.keyHandlers.filter((h) => h !== moveRight),
     );
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
@@ -266,8 +268,8 @@ describe("config validation", () => {
   test("throws on two bead types with the same name", () => {
     const another = defineBeadType({ name: "fraction" });
     const config: InputConfig = {
-      beadTypes: [...defaultBeadTypes, another],
-      keyHandlers: defaultKeyHandlers,
+      beadTypes: [...builtIns.beadTypes, another],
+      keyHandlers: builtIns.keyHandlers,
       shorthands: [],
     };
     expect(() =>
@@ -281,8 +283,8 @@ describe("config validation", () => {
       handle: (_press, tx) => tx.insert([bead(fraction)]),
     });
     const config: InputConfig = {
-      beadTypes: defaultBeadTypes.filter((t) => t !== fraction),
-      keyHandlers: [makesFractions, ...defaultKeyHandlers],
+      beadTypes: builtIns.beadTypes.filter((t) => t.name !== fraction.name),
+      keyHandlers: [makesFractions, ...builtIns.keyHandlers],
       shorthands: [],
     };
     expect(
@@ -294,7 +296,7 @@ describe("config validation", () => {
   });
 
   test("throws on the same key handler listed twice", () => {
-    const config = configWith([undo, ...defaultKeyHandlers]);
+    const config = configWith([undo, ...builtIns.keyHandlers]);
     expect(() =>
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
     ).toThrow(/same key handler is listed twice/);
@@ -304,8 +306,8 @@ describe("config validation", () => {
 describe("defining a config", () => {
   const shorthand = (match: string) => defineShorthand({ match, replace: "∞" });
   const withShorthands = (...shorthands: Shorthand[]): InputConfig => ({
-    beadTypes: defaultBeadTypes,
-    keyHandlers: defaultKeyHandlers,
+    beadTypes: builtIns.beadTypes,
+    keyHandlers: builtIns.keyHandlers,
     shorthands,
   });
 
@@ -317,7 +319,7 @@ describe("defining a config", () => {
   });
 
   test("gives back a config that handles key presses", () => {
-    const config = defineInputConfig(configWith(defaultKeyHandlers));
+    const config = defineInputConfig(configWith(builtIns.keyHandlers));
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
         ?.state,

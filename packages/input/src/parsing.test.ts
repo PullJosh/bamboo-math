@@ -4,10 +4,10 @@ import {
   char,
   charReader,
   createState,
-  defaultKeyHandlers,
-  defaultParselets,
+  defaults,
   defineReader,
   handleKeyPress,
+  resolvePlugins,
   type Bead,
   type InputConfig,
   type InputContext,
@@ -33,12 +33,13 @@ function noting() {
   return { seen, readers: { char: reader } };
 }
 
+const builtIns = resolvePlugins([defaults()]);
 const plain: InputConfig = {
   beadTypes: [char],
-  keyHandlers: defaultKeyHandlers,
+  keyHandlers: builtIns.keyHandlers,
   shorthands: [],
 };
-const parsing: InputConfig = { ...plain, parselets: defaultParselets };
+const parsing: InputConfig = { ...plain, parselets: builtIns.parselets };
 
 function contextFor(reading: InputContext["reading"]): InputContext {
   return { platform: "other", reading };

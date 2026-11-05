@@ -3,14 +3,13 @@ import {
   bead,
   char,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
+  defaults,
   defineKeyHandler,
   defineShorthand,
   fraction,
   handleKeyPress,
   radical,
+  resolvePlugins,
   subsup,
   type Bead,
   type InputConfig,
@@ -26,14 +25,19 @@ import { caret, chars, inSlot } from "./fixtures/index.js";
 // Input authors' own shorthands, through `handleKeyPress`. The built-in
 // shorthands are in the editing scenarios.
 
-/** A config with the shorthands, and the key handlers before the built-ins. */
+const builtIns = resolvePlugins([defaults()]);
+
+/**
+ * A config with the shorthands, and the key handlers before those of
+ * `defaults()`.
+ */
 function configWith(
   shorthands: readonly Shorthand[],
   keyHandlers: readonly KeyHandler[] = [],
 ): InputConfig {
   return {
-    beadTypes: defaultBeadTypes,
-    keyHandlers: [...keyHandlers, ...defaultKeyHandlers],
+    beadTypes: builtIns.beadTypes,
+    keyHandlers: [...keyHandlers, ...builtIns.keyHandlers],
     shorthands,
   };
 }
@@ -325,9 +329,9 @@ describe("config validation", () => {
     ).toThrow(/same shorthand is listed twice/);
   });
 
-  test("a built-in shorthand is removed by filtering out its match", () => {
+  test("built-in shorthands are removed by turning their plugin off", () => {
     const config = configWith(
-      defaultShorthands.filter((s) => s.match !== "pi"),
+      resolvePlugins([defaults({ greek: false })]).shorthands,
     );
     expect(pressAll(createState([]), typing("pi"), config).root).toEqual(
       chars("pi"),

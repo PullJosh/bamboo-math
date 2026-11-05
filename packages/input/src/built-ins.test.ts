@@ -18,6 +18,7 @@ declare global {
 const sources = import.meta.glob(
   [
     "./built-in-beads.ts",
+    "./built-in-plugins.ts",
     "./default-shorthands.ts",
     "./key-handlers/*.ts",
     "!./key-handlers/*.test.ts",

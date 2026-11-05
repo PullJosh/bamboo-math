@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
+  defaults,
   defineInputConfig,
-  defaultShorthands,
   handleKeyPress,
   rangeOf,
   readAloud,
+  resolvePlugins,
   type InputConfig,
   type InputState,
   type KeyPress,
@@ -27,14 +26,13 @@ import {
 } from "./fixtures/index.js";
 
 // Runs every scenario in the fixtures, movement and editing, through
-// `handleKeyPress` with the built-in key handlers and shorthands.
+// `handleKeyPress` with the key handlers and shorthands of `defaults()`.
 
-const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
+const builtIns = resolvePlugins([defaults()]);
 
 const config: InputConfig = defineInputConfig({
-  beadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
+  ...builtIns,
+  beadTypes: [...builtIns.beadTypes, ...customBeadTypes],
 });
 
 interface ScenarioTree<T> {

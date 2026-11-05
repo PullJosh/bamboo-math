@@ -1,22 +1,19 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defaultShorthands,
+  defaults,
   defineInputConfig,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
   memoryPreferenceStore,
+  resolvePlugins,
   showHelpKeyHandler,
+  type KeyHandler,
   type Verbosity,
 } from "../index.js";
 import {
   createInput,
-  defaultRenderers,
   defaultShowHelp,
   defineShowHelp,
   helpSections,
@@ -30,11 +27,15 @@ import "./base.css";
 // input's `showHelp`, by default a modal dialog inside the input listing
 // its shortcuts, with controls for the user preferences.
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
+const builtIns = resolvePlugins([defaults()]);
+
+/** The config of `defaults()`, but with `keyHandlers` (and no help order). */
+const withKeyHandlers = (keyHandlers: readonly KeyHandler[]) =>
+  defineInputConfig({
+    beadTypes: builtIns.beadTypes,
+    keyHandlers,
+    shorthands: builtIns.shorthands,
+  });
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => localStorage.clear());
@@ -50,10 +51,7 @@ function mount(
   const element = document.createElement("span");
   parent.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins: [defaults()],
     platform: "mac",
     ...options,
   });
@@ -266,7 +264,6 @@ describe("what the default help screen lists", () => {
         ],
       }))();
     const { input } = mount({
-      config: undefined,
       plugins: [pluginOf("first", "Alt+1"), pluginOf("second", "Alt+2")],
     });
     expect(
@@ -421,10 +418,9 @@ describe("the help hint", () => {
   test("removing the help key handler removes the hint and frees the keys", () => {
     const showHelp = vi.fn();
     const { textarea, input } = mount({ showHelp });
-    input.config = defineInputConfig({
-      ...config,
-      keyHandlers: defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
-    });
+    input.config = withKeyHandlers(
+      builtIns.keyHandlers.filter((h) => h !== showHelpKeyHandler),
+    );
     expect(textarea.hasAttribute("aria-description")).toBe(false);
     input.focus();
     // Option+Shift+H now types its character, as on any text field.
@@ -440,13 +436,10 @@ describe("the help hint", () => {
       keys: "Alt+Shift+KeyQ",
       handle: (_press, tx) => tx.showHelp(),
     });
-    input.config = defineInputConfig({
-      ...config,
-      keyHandlers: [
-        openHelp,
-        ...defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
-      ],
-    });
+    input.config = withKeyHandlers([
+      openHelp,
+      ...builtIns.keyHandlers.filter((h) => h !== showHelpKeyHandler),
+    ]);
     expect(textarea.getAttribute("aria-description")).toBe(
       "Option Shift Q for math commands",
     );

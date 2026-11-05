@@ -3,6 +3,7 @@ import {
   bead,
   defaultBeadTypes,
   defaultReaders,
+  defaults,
   fraction,
   integral,
   limit,
@@ -10,6 +11,7 @@ import {
   piecewise,
   radical,
   readAloud,
+  resolvePlugins,
   subsup,
   sum,
   system,
@@ -17,16 +19,18 @@ import {
   type Strand,
   type Verbosity,
 } from "./index.js";
+import { withOwnReaders } from "./define-bead.js";
 import { chars } from "./fixtures/index.js";
 
-// The built-in bead readers, read through `readAloud` with every built-in
-// bead type. Expected strings are written by hand from MathSpeak's rules
+// The built-in bead readers, read through `readAloud` with the bead types
+// of `defaults()`, and no run readers. Expected strings are written by hand from MathSpeak's rules
 // (#68) and the words chosen in #74.
 
-const config = { beadTypes: defaultBeadTypes };
+const config = resolvePlugins([defaults()]);
+const readers = withOwnReaders(config.beadTypes, {});
 
 function read(contents: Strand, verbosity: Verbosity = "verbose"): string {
-  return readAloud(contents, config, { readers: defaultReaders, verbosity });
+  return readAloud(contents, config, { readers, runReaders: [], verbosity });
 }
 
 describe("defaultReaders", () => {
