@@ -1,14 +1,11 @@
 <script lang="ts">
-  import "@math-libraries/input/dom/base.css";
-  import "@math-libraries/input/dom/renderers.css";
+  import "@math-libraries/input/dom/defaults.css";
   import {
     defaultPreferences,
     rangeOf,
     sameRange,
   } from "@math-libraries/input";
   import { MathInput } from "@math-libraries/input-svelte";
-  import { beadTypes } from "./bead-types.js";
-  import { inputConfig } from "./config.js";
   import EditingOptions from "./EditingOptions.svelte";
   import { keyGlyph, platform } from "./keys.js";
   import { expectedText } from "./lab/checks.js";
@@ -26,9 +23,8 @@
     setComment,
     step,
   } from "./review.svelte.js";
-  import "./renderers.css";
-  import { readers, runReaders } from "./readers.js";
-  import { renderers } from "./renderers.js";
+  import "./fixtures.css";
+  import { config, plugins } from "./plugins.js";
   import { scenarios } from "./scenarios.js";
   import { keyName, saved } from "./store.svelte.js";
   import type { ExpectedEditAnnouncement } from "@math-libraries/input/fixtures";
@@ -37,7 +33,6 @@
   const done = $derived(run.step >= scenario.steps.length);
   const markValue = $derived(saved.marks[scenario.id]);
   const next = $derived(scenario.steps[run.step]);
-  const config = inputConfig();
   // Every preference is the scenario's, whatever the reviewer chose elsewhere.
   const preferences = $derived({
     ...defaultPreferences,
@@ -68,7 +63,9 @@
     const actual = run.actual[i];
     if (!actual) return null;
     const expected = scenario.steps[i];
-    const range = rangeOf(actual.root, actual.selection, { beadTypes });
+    const range = rangeOf(actual.root, actual.selection, {
+      beadTypes: config.beadTypes,
+    });
     const differs =
       !sameSelection(actual.selection, expected.selection) ||
       (expected.range !== undefined && !sameRange(range, expected.range)) ||
@@ -115,12 +112,9 @@
   <div>
     <MathInput
       bind:input={run.input}
-      {config}
+      {plugins}
       {preferences}
       platform={scenario.platform}
-      {renderers}
-      {readers}
-      {runReaders}
       onchange={() => {
         // Only the scenario's own steps change it. Anything else, such as a
         // key the textarea moved its caret for, is put back.

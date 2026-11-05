@@ -1,10 +1,15 @@
 /*
- * Styles for the bead renderers of the fixtures' custom bead types, in
- * `renderers.ts`. The drawing helpers place their parts on the baseline;
+ * The stylesheet of the fixtures plugin, in `plugins.ts`: styles for the
+ * fixtures' custom bead types. The drawing helpers place their parts on the baseline;
  * this is only what's particular to each bead. Like the built-ins, numbers
  * a font or an input author might tune are read as
  * `var(--fixture-<bead>-<thing>, default)`.
  */
+
+/* Tells the input this stylesheet is loaded. */
+[data-math-input] {
+  --playground-plugin-fixtures: loaded;
+}
 
 /* Accent: the mark tucked just above its base. */
 [data-math-input] .fixture-accent-mark {

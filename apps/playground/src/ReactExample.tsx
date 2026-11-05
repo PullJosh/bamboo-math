@@ -1,16 +1,13 @@
 // The Examples tab's input, mounted with the React adapter, as a React app
 // would. It reads and writes the contents the other islands share.
-import "@math-libraries/input/dom/base.css";
-import "@math-libraries/input/dom/renderers.css";
+import "@math-libraries/input/dom/defaults.css";
 import type { Strand } from "@math-libraries/input";
 import { MathInput } from "@math-libraries/input-react";
 import { useStore } from "@nanostores/react";
-import { Component, useMemo, type ReactNode } from "react";
-import { inputConfig } from "./config.js";
+import { Component, type ReactNode } from "react";
 import { contents, editingOptions, startOver } from "./examples-store.js";
-import "./renderers.css";
-import { readers, runReaders } from "./readers.js";
-import { renderers } from "./renderers.js";
+import "./fixtures.css";
+import { plugins } from "./plugins.js";
 
 export default function ReactExample() {
   return (
@@ -22,7 +19,6 @@ export default function ReactExample() {
 
 function Example() {
   const preferences = useStore(editingOptions);
-  const config = useMemo(() => inputConfig(), []);
   // Nanostores hand out values as readonly; the input never changes them.
   const value = useStore(contents) as Strand;
 
@@ -30,16 +26,13 @@ function Example() {
     <MathInput
       value={value}
       onChange={(state) => contents.set(state.root)}
-      config={config}
+      plugins={plugins}
       preferences={preferences}
       onPreferenceChange={(name, chosen) => {
         if (name in preferences) {
           editingOptions.set({ ...preferences, [name]: chosen });
         }
       }}
-      renderers={renderers}
-      readers={readers}
-      runReaders={runReaders}
       element="div"
       className="example-input"
       aria-label="Example"

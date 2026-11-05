@@ -2,6 +2,7 @@ import { defineReader, type BeadReaders } from "../reading.js";
 import { defaultReaders } from "../readers.js";
 import { defaultRunReaders } from "../run-readers.js";
 import type { InputReading } from "../config.js";
+import type { UntypedOverrides } from "../plugin.js";
 import {
   accent,
   longDivision,
@@ -62,3 +63,17 @@ export const fixtureReading: InputReading = {
   readers: fixtureReaders,
   runReaders: defaultRunReaders,
 };
+
+/**
+ * Overrides that read the fixtures' custom bead types as the Scenarios'
+ * expected announcements do, for an input whose plugins bring those bead
+ * types.
+ */
+export const fixtureOverrides: UntypedOverrides = Object.fromEntries(
+  Object.entries(customReaders).map(
+    ([name, { name: spoken, slots, arrays }]) => [
+      name,
+      { read: { name: spoken, slots, arrays } },
+    ],
+  ),
+);
