@@ -1,13 +1,16 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   bead,
+  charBead,
   createState,
   defineBead,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
+  fractionBead,
   h,
   handleKeyPress,
+  matrixBead,
   parseStructs,
   readAloud,
   resolvePlugins,
@@ -59,6 +62,21 @@ describe("plugin types", () => {
     expectTypeOf(stars().beads).toEqualTypeOf<
       readonly [typeof star] | undefined
     >();
+  });
+
+  test("the built-in bead definitions go in a plugin", () => {
+    const fractions = definePlugin("fractions", () => ({
+      beads: [charBead, fractionBead, matrixBead],
+    }));
+    expectTypeOf(fractions().beads).toEqualTypeOf<
+      | readonly [typeof charBead, typeof fractionBead, typeof matrixBead]
+      | undefined
+    >();
+    expect(resolvePlugins([fractions()]).beadTypes).toEqual([
+      charBead,
+      fractionBead,
+      matrixBead,
+    ]);
   });
 
   test("a factory's options are typed from makeFn's", () => {
