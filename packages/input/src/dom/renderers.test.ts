@@ -3,6 +3,16 @@ import { defaultReaders, defaultRunReaders } from "../index.js";
 import {
   bead,
   char,
+  charBead,
+  fractionBead,
+  integralBead,
+  limitBead,
+  matrixBead,
+  piecewiseBead,
+  radicalBead,
+  subsupBead,
+  sumBead,
+  systemBead,
   defaultBeadTypes,
   defaultKeyHandlers,
   defaultShorthands,
@@ -99,6 +109,21 @@ describe("default bead renderers", () => {
       piecewise: piecewiseRenderer,
       system: systemRenderer,
     });
+  });
+
+  test.each([
+    ["char", charBead],
+    ["fraction", fractionBead],
+    ["subsup", subsupBead],
+    ["radical", radicalBead],
+    ["matrix", matrixBead],
+    ["sum", sumBead],
+    ["integral", integralBead],
+    ["limit", limitBead],
+    ["piecewise", piecewiseBead],
+    ["system", systemBead],
+  ] as const)("%s draws as its bead definition does", (name, definition) => {
+    expect(defaultRenderers[name].render).toBe(definition.render);
   });
 });
 

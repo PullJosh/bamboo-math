@@ -16,6 +16,18 @@ export {
   type BeadRender,
 } from "./define-bead.js";
 export {
+  charBead,
+  fractionBead,
+  integralBead,
+  limitBead,
+  matrixBead,
+  piecewiseBead,
+  radicalBead,
+  subsupBead,
+  sumBead,
+  systemBead,
+} from "./built-in-beads.js";
+export {
   h,
   renderSlot,
   type Attributes,
