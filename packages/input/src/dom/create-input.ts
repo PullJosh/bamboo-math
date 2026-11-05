@@ -59,19 +59,39 @@ import { storeFor } from "./preference-stores.js";
 import { defaultRenderers } from "./renderers.js";
 import { withOwnReaders, withOwnRenderers } from "../define-bead.js";
 import { defaults } from "../built-in-plugins.js";
-import { resolvePlugins, type MathPlugin } from "../plugin.js";
+import {
+  resolvePlugins,
+  type MathPlugin,
+  type Overrides,
+  type UntypedOverrides,
+} from "../plugin.js";
 import { defaultReaders } from "../readers.js";
 import { defaultRunReaders } from "../run-readers.js";
 
-/** What `createInput` takes. */
-export interface CreateInputOptions {
+/** The plugins of an input given none: `[defaults()]`. */
+type DefaultPlugins = readonly [ReturnType<typeof defaults>];
+
+/**
+ * What `createInput` takes. `Plugins` is the plugin list's type, from which
+ * the keys of `overrides` are inferred.
+ */
+export interface CreateInputOptions<
+  Plugins extends readonly MathPlugin[] = readonly MathPlugin[],
+> {
   /**
    * The plugins the input is made of, the whole list (ADR 0029): the input
    * has their bead types, key handlers, shorthands, parselets and run
    * readers, and nothing else. Give this or `config`, not both. With
    * neither, `[defaults()]`.
    */
-  plugins?: readonly MathPlugin[];
+  plugins?: Plugins;
+  /**
+   * Overrides of how the plugins' bead types are drawn or read aloud, keyed
+   * by bead type name: `{ fraction: { read: … } }`. Each replaces a bead
+   * type's whole `render` or `read`, after the plugins' own overrides. With
+   * no `plugins`, of `defaults()`'s bead types. Not with `config`.
+   */
+  overrides?: NoInfer<Overrides<Plugins>>;
   /**
    * The input's config. Bead types, key handlers and shorthands left out are
    * `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands` (ADR
@@ -205,6 +225,15 @@ export interface Input {
   get plugins(): readonly MathPlugin[] | undefined;
   set plugins(next: readonly MathPlugin[]);
   /**
+   * The input author's overrides of how the plugins' bead types are drawn
+   * or read aloud, if any. Setting them redraws and rereads everything,
+   * keeping the selection; setting plugins keeps them, and setting a config
+   * clears them. Throws if one names a bead type no plugin defines, or if
+   * the input isn't made of plugins.
+   */
+  get overrides(): UntypedOverrides | undefined;
+  set overrides(next: UntypedOverrides | undefined);
+  /**
    * Everything in the input, as one config: for an input made of plugins,
    * what they combine into (see `resolvePlugins`). Setting it redraws
    * everything, keeping the selection.
@@ -282,9 +311,11 @@ export interface Input {
  * the selector, if the config is invalid, if a bead type in it has no bead renderer or bead reader, or
  * if a bead renderer or bead reader is listed under another bead type's name.
  */
-export function createInput(
+export function createInput<
+  const Plugins extends readonly MathPlugin[] = DefaultPlugins,
+>(
   target: HTMLElement | string,
-  options: CreateInputOptions = {},
+  options: CreateInputOptions<Plugins> = {},
 ): Input {
   const element =
     typeof target === "string"
@@ -297,11 +328,16 @@ export function createInput(
   if (options.plugins && options.config) {
     throw new Error("Give createInput plugins or a config, not both.");
   }
+  if (options.overrides && options.config) {
+    throw new Error("Overrides need plugins: give createInput a plugin list.");
+  }
   // With neither plugins nor a config, the input is made of the defaults
   // (ADR 0029).
-  let plugins = options.plugins ?? (options.config ? undefined : [defaults()]);
+  let plugins: readonly MathPlugin[] | undefined =
+    options.plugins ?? (options.config ? undefined : [defaults()]);
+  let overrides = options.overrides as UntypedOverrides | undefined;
   let config = plugins
-    ? resolvePlugins(plugins)
+    ? resolvePlugins(plugins, overrides)
     : withDefaults(options.config ?? {});
   let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
   let readers: BeadReaders = options.readers ?? defaultReaders;
@@ -833,13 +869,24 @@ export function createInput(
     set config(next) {
       useConfig(next);
       plugins = undefined;
+      overrides = undefined;
     },
     get plugins(): readonly MathPlugin[] | undefined {
       return plugins;
     },
     set plugins(next: readonly MathPlugin[]) {
-      useConfig(resolvePlugins(next));
+      useConfig(resolvePlugins(next, overrides));
       plugins = next;
+    },
+    get overrides(): UntypedOverrides | undefined {
+      return overrides;
+    },
+    set overrides(next: UntypedOverrides | undefined) {
+      if (!plugins) {
+        throw new Error("Overrides need plugins: set the input's plugins.");
+      }
+      useConfig(resolvePlugins(plugins, next));
+      overrides = next;
     },
     get renderers() {
       return renderers;

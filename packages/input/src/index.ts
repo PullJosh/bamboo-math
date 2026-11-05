@@ -24,12 +24,17 @@ export {
   type AnyBeadDefinition,
   type AnyPlugin,
   type AnyPluginFactory,
+  type BeadOverride,
+  type BeadsIn,
   type MathPlugin,
+  type Overrides,
   type PluginBeads,
   type PluginContents,
   type PluginFactory,
   type PresetOptions,
   type PresetPlugins,
+  type UntypedBeadOverride,
+  type UntypedOverrides,
   type WithFallback,
 } from "./plugin.js";
 export {

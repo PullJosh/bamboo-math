@@ -2,7 +2,7 @@ import type { StructsParselet } from "@math-libraries/beads";
 import type { InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
 import type { KeyHandler } from "./key-handler.js";
-import type { RunReader } from "./reading.js";
+import type { RunReader, SlotNames } from "./reading.js";
 import type { Shorthand } from "./shorthand.js";
 
 // Plugins: everything one feature of an input needs, written, installed and
@@ -42,6 +42,12 @@ export interface PluginContents<
    * never added.
    */
   requires?: readonly string[];
+  /**
+   * Overrides of how bead types are drawn or read aloud, its own or other
+   * plugins'. Plugins' overrides apply in plugin order, then the input
+   * author's. Type them with `satisfies Overrides<…>`.
+   */
+  overrides?: UntypedOverrides;
 }
 
 /**
@@ -76,10 +82,67 @@ export type AnyPlugin = MathPlugin<
 /**
  * Every bead definition a plugin brings, its plugins' included, as a union.
  */
-export type PluginBeads<Plugin> =
-  Plugin extends MathPlugin<string, infer Beads, infer Plugins>
+export type PluginBeads<Plugin> = 0 extends 1 & Plugin
+  ? AnyBeadDefinition
+  : Plugin extends MathPlugin<string, infer Beads, infer Plugins>
     ? Beads[number] | PluginBeads<Plugins[number]>
     : never;
+
+/**
+ * A replacement for how one bead type is drawn (`render`) or read aloud
+ * (`read`), typed from its definition. Each replaces the whole of the
+ * original; spread the original to change part of it.
+ */
+export interface BeadOverride<Bead extends AnyBeadDefinition> {
+  render?: Bead["render"];
+  read?: Bead["read"];
+}
+
+/**
+ * An override of a bead type TypeScript doesn't know: its slots aren't
+ * checked.
+ */
+export interface UntypedBeadOverride {
+  render?: AnyBeadDefinition["render"];
+  read?: {
+    name: string;
+    speech?: AnyBeadDefinition["read"]["speech"];
+    slots?: Readonly<Record<string, SlotNames>>;
+    arrays?: Readonly<Record<string, { item: string }>>;
+  };
+}
+
+/** Overrides of bead types TypeScript doesn't know, by any name. */
+export type UntypedOverrides = Readonly<Record<string, UntypedBeadOverride>>;
+
+/**
+ * The bead definitions in `T`: a bead definition, a plugin (its plugins'
+ * included), a plugin factory's plugin, or a list of any of those.
+ */
+export type BeadsIn<T> = T extends AnyBeadDefinition
+  ? T
+  : // A factory first: with its name, it has a plugin's shape too.
+    T extends AnyPluginFactory
+    ? PluginBeads<ReturnType<T>>
+    : T extends AnyPlugin
+      ? PluginBeads<T>
+      : T extends readonly (infer Item)[]
+        ? BeadsIn<Item>
+        : never;
+
+/**
+ * Overrides of how bead types are drawn or read aloud, keyed by bead type
+ * name: `{ fraction: { read: … } }`. `T` gives the bead types, as a bead
+ * definition, a plugin, a plugin factory or a list of them, such as
+ * `Overrides<typeof defaults>`. A plugin or list whose bead types aren't
+ * known to TypeScript, such as one annotated as a plain `MathPlugin`, allows
+ * any name.
+ */
+export type Overrides<T = AnyBeadDefinition> = [string] extends [
+  BeadsIn<T>["name"],
+]
+  ? UntypedOverrides
+  : { [Bead in BeadsIn<T> as Bead["name"]]?: BeadOverride<Bead> };
 
 /**
  * Makes a plugin, configured by at most one options object. It carries the
@@ -223,13 +286,27 @@ export function rename<
  * two plugins share a name, presets included, if two bead types do, if a
  * plugin requires one that isn't in the list, or if a replacement has no
  * earlier plugin to replace.
+ *
+ * The bead types are their definitions with their effective `render` and
+ * `read`: plugins' `overrides` apply in plugin order, then `overrides`, whose
+ * keys TypeScript infers from the list. Throws if an override names a bead
+ * type no plugin defines.
  */
-export function resolvePlugins(list: readonly MathPlugin[]): InputConfig {
+export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
+  list: Plugins,
+  overrides?: NoInfer<Overrides<Plugins>>,
+): InputConfig {
   const tree = placeAll(list);
   const plugins = leaves(tree);
   checkPlugins(allPlugins(tree), plugins);
   return {
-    beadTypes: plugins.flatMap((plugin) => plugin.beads ?? []),
+    beadTypes: overridden(
+      plugins.flatMap((plugin) => plugin.beads ?? []),
+      [
+        ...plugins.map((plugin) => plugin.overrides),
+        overrides as UntypedOverrides | undefined,
+      ],
+    ),
     keyHandlers: byPriority(plugins, (plugin) => plugin.keyHandlers),
     shorthands: byPriority(plugins, (plugin) => plugin.shorthands),
     parselets: byPriority(plugins, (plugin) => plugin.parselets),
@@ -239,6 +316,43 @@ export function resolvePlugins(list: readonly MathPlugin[]): InputConfig {
       shorthands: plugins.flatMap((plugin) => plugin.shorthands ?? []),
     },
   };
+}
+
+/**
+ * The bead definitions with each override applied, in order, so a later
+ * one wins. Throws if an override names a bead type that isn't there.
+ */
+function overridden(
+  beads: readonly AnyBeadDefinition[],
+  overrides: readonly (UntypedOverrides | undefined)[],
+): AnyBeadDefinition[] {
+  const byName = new Map<string, AnyBeadDefinition>(
+    beads.map((bead) => [bead.name, bead]),
+  );
+  for (const override of overrides) {
+    for (const [name, { render, read } = {}] of Object.entries(
+      override ?? {},
+    )) {
+      const bead = byName.get(name);
+      if (!bead) throw missingBeadType(name, [...byName.keys()]);
+      byName.set(name, {
+        ...bead,
+        ...(render && { render }),
+        // An untyped reading may leave out `slots`, as any reading of a
+        // bead type with no slots does: readers treat both alike.
+        ...(read && { read: read as AnyBeadDefinition["read"] }),
+      });
+    }
+  }
+  return [...byName.values()];
+}
+
+function missingBeadType(name: string, names: readonly string[]): Error {
+  const suggestion = closest(name, names);
+  return new Error(
+    `An override names the bead type "${name}", which no plugin defines.` +
+      (suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`),
+  );
 }
 
 /**
