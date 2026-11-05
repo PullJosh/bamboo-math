@@ -46,14 +46,40 @@ export interface PluginContents<
 
 /**
  * A plugin, as a plugin factory makes it: a name, unique in the input, and
- * what it brings. Its type carries the bead definitions it brings.
+ * what it brings. A preset brings nothing of its own, only its plugins. Its
+ * type carries the bead definitions it brings, its plugins' included (see
+ * `PluginBeads`).
  */
 export interface MathPlugin<
   Name extends string = string,
   Beads extends readonly AnyBeadDefinition[] = readonly AnyBeadDefinition[],
+  Plugins extends readonly AnyPlugin[] = readonly AnyPlugin[],
 > extends PluginContents<Beads> {
   readonly name: Name;
+  /** A preset's plugins, in order. Only presets have them. */
+  readonly plugins?: Plugins;
+  /**
+   * Set by `replace`: this plugin takes the place of the earlier plugin with
+   * its name.
+   */
+  readonly replaces?: true;
 }
+
+/** A plugin of any name and bead types, preset or not. */
+export type AnyPlugin = MathPlugin<
+  string,
+  readonly AnyBeadDefinition[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any plugins
+  readonly any[]
+>;
+
+/**
+ * Every bead definition a plugin brings, its plugins' included, as a union.
+ */
+export type PluginBeads<Plugin> =
+  Plugin extends MathPlugin<string, infer Beads, infer Plugins>
+    ? Beads[number] | PluginBeads<Plugins[number]>
+    : never;
 
 /**
  * Makes a plugin, configured by at most one options object. It carries the
@@ -63,8 +89,9 @@ export interface PluginFactory<
   Name extends string = string,
   Options extends object | undefined = object | undefined,
   Beads extends readonly AnyBeadDefinition[] = readonly AnyBeadDefinition[],
+  Plugins extends readonly MathPlugin[] = readonly [],
 > {
-  (options?: Options): MathPlugin<Name, Beads>;
+  (options?: Options): MathPlugin<Name, Beads, Plugins>;
   readonly name: Name;
 }
 
@@ -82,7 +109,9 @@ export function definePlugin<
   name: Name,
   makeFn: (options?: Options) => PluginContents<Beads>,
 ): PluginFactory<Name, Options, Beads> {
-  const factory = (options?: Options): MathPlugin<Name, Beads> => ({
+  const factory = (
+    options?: Options,
+  ): MathPlugin<Name, Beads, readonly []> => ({
     ...makeFn(options),
     name,
   });
@@ -90,19 +119,115 @@ export function definePlugin<
   return factory as PluginFactory<Name, Options, Beads>;
 }
 
+/** A plugin factory of any plugin, preset or not. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any options
+export type AnyPluginFactory = PluginFactory<string, any, any, any>;
+
+/**
+ * A preset's options: for each of its plugins, by name, `false` turns it off
+ * and an object is passed to its factory.
+ */
+export type PresetOptions<Factories extends readonly AnyPluginFactory[]> = {
+  [Factory in Factories[number] as Factory["name"]]?:
+    false | Exclude<Parameters<Factory>[0], undefined>;
+};
+
+/** The plugins a preset's factories make, in order. */
+export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
+  readonly [Index in keyof Factories]: ReturnType<Factories[Index]>;
+};
+
+/**
+ * Defines a preset: a plugin made of the plugins `factories` make, in that
+ * order, which brings nothing of its own. Its options are generated from its
+ * plugins': `defaults({ greek: false, fractions: { slashKey: false } })`
+ * turns `greek` off and passes `{ slashKey: false }` to `fractions`. Turning
+ * a plugin off removes everything it brings.
+ */
+export function definePreset<
+  const Name extends string,
+  const Factories extends readonly AnyPluginFactory[],
+>(
+  name: Name,
+  factories: Factories,
+): PluginFactory<
+  Name,
+  PresetOptions<Factories>,
+  readonly [],
+  PresetPlugins<Factories>
+> {
+  const factory = (options: PresetOptions<Factories> = {}): MathPlugin => {
+    const byName = options as Record<string, object | false | undefined>;
+    const plugins = factories.flatMap((pluginFactory) => {
+      const pluginOptions = byName[pluginFactory.name];
+      return pluginOptions === false ? [] : [pluginFactory(pluginOptions)];
+    });
+    return { name, plugins };
+  };
+  Object.defineProperty(factory, "name", { value: name });
+  return factory as unknown as PluginFactory<
+    Name,
+    PresetOptions<Factories>,
+    readonly [],
+    PresetPlugins<Factories>
+  >;
+}
+
+/**
+ * Puts `plugin` in the place of the earlier plugin named `target`, at any
+ * depth inside presets, under that name: `replace(fractions({ slashKey:
+ * false }))` reconfigures the `fractions` plugin inside `defaults()`, and
+ * `replace(myFractions(), "fractions")` swaps in another plugin. Resolving
+ * the list throws if no earlier plugin has that name.
+ */
+export function replace<
+  Name extends string,
+  Beads extends readonly AnyBeadDefinition[],
+  Plugins extends readonly AnyPlugin[],
+  const Target extends string = Name,
+>(
+  plugin: MathPlugin<Name, Beads, Plugins>,
+  target?: Target,
+): MathPlugin<Target, Beads, Plugins> {
+  return {
+    ...plugin,
+    name: target ?? plugin.name,
+    replaces: true,
+  } as MathPlugin<Target, Beads, Plugins>;
+}
+
+/**
+ * Gives `plugin` another name, as when two plugins in one input would
+ * otherwise share one.
+ */
+export function rename<
+  Beads extends readonly AnyBeadDefinition[],
+  Plugins extends readonly AnyPlugin[],
+  const Name extends string,
+>(
+  plugin: MathPlugin<string, Beads, Plugins>,
+  name: Name,
+): MathPlugin<Name, Beads, Plugins> {
+  return { ...plugin, name };
+}
+
 /**
  * Combines a plugin list into one config: every plugin's bead types, key
- * handlers, shorthands, parselets and run readers. The list is the whole
- * list: nothing is added to it. Key handlers, parselets and run readers are
+ * handlers, shorthands, parselets and run readers. Presets are flattened into
+ * their plugins, in order, and each `replace(…)` takes its target's place.
+ * The list is the whole list: nothing is added to it. Key handlers, parselets and run readers are
  * in priority order (ADR 0030): a later plugin's win, and within a plugin the
  * one listed first; those marked `fallback` come after all others, by the
  * same rule. Shorthands are in the same order, so a later plugin's wins a
  * tie. The help screen lists them in plugin order (`helpOrder`). Throws if
- * two plugins share a name, if two
- * bead types do, or if a plugin requires one that isn't in the list.
+ * two plugins share a name, presets included, if two bead types do, if a
+ * plugin requires one that isn't in the list, or if a replacement has no
+ * earlier plugin to replace.
  */
-export function resolvePlugins(plugins: readonly MathPlugin[]): InputConfig {
-  checkPlugins(plugins);
+export function resolvePlugins(list: readonly MathPlugin[]): InputConfig {
+  const tree = placeAll(list);
+  const plugins = leaves(tree);
+  checkPlugins(allPlugins(tree), plugins);
   return {
     beadTypes: plugins.flatMap((plugin) => plugin.beads ?? []),
     keyHandlers: byPriority(plugins, (plugin) => plugin.keyHandlers),
@@ -135,9 +260,112 @@ function isFallback(item: object): boolean {
   return "fallback" in item && item.fallback === true;
 }
 
-function checkPlugins(plugins: readonly MathPlugin[]): void {
+/** A plugin in the list, with a preset's plugins below it. */
+interface PluginNode {
+  plugin: MathPlugin;
+  children: PluginNode[];
+}
+
+/**
+ * Arranges a plugin list into a tree, presets' plugins below them, with each
+ * replacement in its target's place.
+ */
+function placeAll(list: readonly MathPlugin[]): PluginNode[] {
+  const tree: PluginNode[] = [];
+  const place = (plugin: MathPlugin, into: PluginNode[]): void => {
+    const node: PluginNode = { plugin, children: [] };
+    if (plugin.replaces) {
+      const target = find(tree, plugin.name);
+      if (!target) throw missingTarget(plugin.name, allPlugins(tree));
+      target.list[target.index] = node;
+    } else {
+      into.push(node);
+    }
+    for (const child of plugin.plugins ?? []) place(child, node.children);
+  };
+  for (const plugin of list) place(plugin, tree);
+  return tree;
+}
+
+function find(
+  nodes: PluginNode[],
+  name: string,
+): { list: PluginNode[]; index: number } | undefined {
+  for (const [index, node] of nodes.entries()) {
+    if (node.plugin.name === name) return { list: nodes, index };
+    const found = find(node.children, name);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** Every plugin in the tree, presets included, in order. */
+function allPlugins(nodes: readonly PluginNode[]): MathPlugin[] {
+  return nodes.flatMap((node) => [node.plugin, ...allPlugins(node.children)]);
+}
+
+/** The plugins that aren't presets, in order: what an input is made of. */
+function leaves(nodes: readonly PluginNode[]): MathPlugin[] {
+  return nodes.flatMap((node) =>
+    node.plugin.plugins ? leaves(node.children) : [node.plugin],
+  );
+}
+
+function missingTarget(target: string, earlier: readonly MathPlugin[]): Error {
+  const suggestion = closest(
+    target,
+    earlier.map(({ name }) => name),
+  );
+  return new Error(
+    `replace(…) found no earlier plugin named "${target}" to take the ` +
+      `place of.` +
+      (suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`),
+  );
+}
+
+/** The name nearest `name` by edit distance, if any is near enough. */
+function closest(name: string, names: readonly string[]): string | undefined {
+  let best: string | undefined;
+  let bestDistance = Math.max(2, Math.floor(name.length / 2)) + 1;
+  for (const candidate of names) {
+    const distance = editDistance(name, candidate);
+    if (distance < bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** Levenshtein distance: the fewest one-character edits from a to b. */
+function editDistance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (const [i, charA] of [...a].entries()) {
+    const current = [i + 1];
+    for (const [j, charB] of [...b].entries()) {
+      current.push(
+        Math.min(
+          previous[j + 1]! + 1,
+          current[j]! + 1,
+          previous[j]! + (charA === charB ? 0 : 1),
+        ),
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length]!;
+}
+
+/**
+ * Checks names across every plugin, presets included, and bead types and
+ * requirements across the plugins an input is made of.
+ */
+function checkPlugins(
+  all: readonly MathPlugin[],
+  plugins: readonly MathPlugin[],
+): void {
   const names = new Set<string>();
-  for (const { name } of plugins) {
+  for (const { name } of all) {
     if (names.has(name)) {
       throw new Error(
         `Two plugins are named "${name}". Use replace(…) to put one in the ` +

@@ -17,11 +17,19 @@ export {
 } from "./define-bead.js";
 export {
   definePlugin,
+  definePreset,
+  rename,
+  replace,
   resolvePlugins,
   type AnyBeadDefinition,
+  type AnyPlugin,
+  type AnyPluginFactory,
   type MathPlugin,
+  type PluginBeads,
   type PluginContents,
   type PluginFactory,
+  type PresetOptions,
+  type PresetPlugins,
   type WithFallback,
 } from "./plugin.js";
 export {
