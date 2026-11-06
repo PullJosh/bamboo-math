@@ -49,7 +49,7 @@ const accentBead = defineBead({
 const separators = { ",": ",", ";": ";", space: "", if: "if" };
 
 /**
- * Draws cases as the built-in piecewise bead does, styled by its classes. A
+ * Draws cases as the built-in piecewise bead does, with its own classes. A
  * case without a condition still shows the separator, and its condition's
  * cell is left empty.
  */
@@ -60,24 +60,24 @@ const piecewiseOptionalCondBead = defineBead({
     const cases = Array.from({ length: bead.slots.cases }, (_, item) => [
       slot(
         { array: "cases", item, slot: "value" },
-        { class: "math-piecewise-value" },
+        { class: "fixture-piecewise-value" },
       ),
-      h("span", { class: "math-piecewise-separator" }, separator),
+      h("span", { class: "fixture-piecewise-separator" }, separator),
       slot(
         { array: "cases", item, slot: "condition" },
-        { class: "math-piecewise-condition" },
+        { class: "fixture-piecewise-condition" },
       ),
     ]).flat();
     return beside(
       [
-        mark(braceShape, { class: "math-piecewise-brace" }),
+        mark(braceShape, { class: "fixture-piecewise-brace" }),
         cells(cases, {
           columns: 3,
           align: "start",
-          class: "math-piecewise-cases",
+          class: "fixture-piecewise-cases",
         }),
       ],
-      { class: "math-piecewise" },
+      { class: "fixture-piecewise" },
     );
   },
   read: {

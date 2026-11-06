@@ -47,3 +47,17 @@
   border-left: var(--math-input-mark-thickness) solid currentColor;
   border-top-left-radius: 0.4em 0.6em;
 }
+
+/* Piecewise with optional conditions: as the built-in piecewise bead. */
+[data-math-input] .fixture-piecewise-brace {
+  margin-right: 0.25em;
+}
+
+[data-math-input] .fixture-piecewise-cases {
+  gap: 0.25em 0.5em;
+  padding: 0.1em 0;
+}
+
+[data-math-input] .fixture-piecewise-separator {
+  font-size: 0.8em;
+}
