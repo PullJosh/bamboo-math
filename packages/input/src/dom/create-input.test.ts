@@ -766,6 +766,44 @@ describe("plugins", () => {
     expect(element.querySelector(".acme-moon")?.textContent).toBe(")");
   });
 
+  test("setPlugins sets plugins and overrides together, so the old overrides needn't fit the new plugins", () => {
+    const { element, input } = mountPlugins({
+      plugins: [stars()],
+      overrides: {
+        "acme/star": { render: () => h("span", { class: "acme-star" }, "*") },
+      },
+    });
+    const plugins = [moons()];
+    const overrides = {
+      "acme/moon": { render: () => h("span", { class: "acme-moon" }, ")") },
+    };
+    input.setPlugins(plugins, overrides);
+    expect(input.plugins).toBe(plugins);
+    expect(input.overrides).toBe(overrides);
+    input.value = [bead(moon)];
+    expect(element.querySelector(".acme-moon")?.textContent).toBe(")");
+  });
+
+  test("setPlugins with no overrides clears them", () => {
+    const { input } = mountPlugins({
+      plugins: [stars()],
+      overrides: { "acme/star": { read: { name: "étoile" } } },
+    });
+    input.setPlugins([moons()]);
+    expect(input.overrides).toBe(undefined);
+  });
+
+  test("a failed setPlugins keeps the old plugins and overrides", () => {
+    const plugins = [stars()];
+    const overrides = { "acme/star": { read: { name: "étoile" } } };
+    const { input } = mountPlugins({ plugins, overrides });
+    expect(() =>
+      input.setPlugins([moons()], { "acme/mooon": { read: { name: "x" } } }),
+    ).toThrow(/Did you mean "acme\/moon"\?/);
+    expect(input.plugins).toBe(plugins);
+    expect(input.overrides).toBe(overrides);
+  });
+
   test("throws on an override of a bead type no plugin defines, and keeps the old ones", () => {
     const { input } = mountPlugins({ plugins: [stars()] });
     expect(() => {

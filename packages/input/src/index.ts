@@ -70,6 +70,7 @@ export {
   systems,
   typing,
   type BracketsOptions,
+  type DefaultPlugins,
   type FractionsOptions,
   type LettersOptions,
 } from "./built-in-plugins.js";

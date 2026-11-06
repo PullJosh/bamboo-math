@@ -1,12 +1,13 @@
 <script
   lang="ts"
-  generics="const Plugins extends readonly MathPlugin[] = readonly [ReturnType<typeof defaults>]"
+  generics="const Plugins extends readonly MathPlugin[] = DefaultPlugins"
 >
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
   import {
     defaults,
+    type DefaultPlugins,
     type InputState,
     type MathPlugin,
     type Overrides,
@@ -245,14 +246,9 @@
 
   $effect(() => {
     if (!core) return;
-    const newPlugins = core.plugins !== plugins;
-    const newOverrides = core.overrides !== overrides;
-    if (newPlugins) {
-      // The old overrides may name a bead type the new plugins don't have.
-      if (newOverrides) core.overrides = undefined;
-      core.plugins = plugins;
+    if (core.plugins !== plugins || core.overrides !== overrides) {
+      core.setPlugins(plugins, overrides);
     }
-    if (newOverrides) core.overrides = overrides;
   });
 
   $effect(() => {

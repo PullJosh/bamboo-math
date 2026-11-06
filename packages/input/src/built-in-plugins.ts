@@ -328,3 +328,9 @@ export const defaults = definePreset("defaults", [
   greek,
   symbols,
 ]);
+
+/**
+ * The plugins of an input given none, `[defaults()]`, as a type: what the
+ * keys of its `overrides` are inferred from.
+ */
+export type DefaultPlugins = readonly [ReturnType<typeof defaults>];

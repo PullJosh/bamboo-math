@@ -3,6 +3,7 @@
 // core does all the editing.
 import {
   defaults,
+  type DefaultPlugins,
   type MathPlugin,
   type Overrides,
   type UntypedOverrides,
@@ -29,9 +30,6 @@ import {
   type Ref,
 } from "react";
 import { inProduction } from "./environment.js";
-
-/** The plugins of an input given none: `[defaults()]`. */
-type DefaultPlugins = readonly [ReturnType<typeof defaults>];
 
 /** Made once, so an input given no plugins keeps the same list. */
 const defaultPlugins: DefaultPlugins = [defaults()];
@@ -254,14 +252,9 @@ export function MathInput<
 
   useLayoutEffect(() => {
     const input = core.current!;
-    const newPlugins = input.plugins !== plugins;
-    const newOverrides = input.overrides !== overrides;
-    if (newPlugins) {
-      // The old overrides may name a bead type the new plugins don't have.
-      if (newOverrides) input.overrides = undefined;
-      input.plugins = plugins;
+    if (input.plugins !== plugins || input.overrides !== overrides) {
+      input.setPlugins(plugins, overrides);
     }
-    if (newOverrides) input.overrides = overrides;
   }, [plugins, overrides]);
 
   useLayoutEffect(() => {

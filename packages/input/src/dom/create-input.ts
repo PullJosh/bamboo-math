@@ -47,16 +47,13 @@ import { highlightBoxes, type Box } from "./highlight.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
 import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
-import { defaults } from "../built-in-plugins.js";
+import { defaults, type DefaultPlugins } from "../built-in-plugins.js";
 import {
   resolvePlugins,
   type MathPlugin,
   type Overrides,
   type UntypedOverrides,
 } from "../plugin.js";
-
-/** The plugins of an input given none: `[defaults()]`. */
-type DefaultPlugins = readonly [ReturnType<typeof defaults>];
 
 /**
  * What `createInput` takes. `Plugins` is the plugin list's type, from which
@@ -191,6 +188,16 @@ export interface Input {
    * defines.
    */
   overrides: UntypedOverrides | undefined;
+  /**
+   * Sets the plugins and the overrides together, as one change: the new
+   * overrides are checked against the new plugins only, and if either is
+   * invalid, this throws and keeps both old ones. With no overrides, it
+   * clears them.
+   */
+  setPlugins(
+    plugins: readonly MathPlugin[],
+    overrides?: UntypedOverrides,
+  ): void;
   /**
    * Everything in the input, as one config: what its plugins and overrides
    * combine into (see `resolvePlugins`).
@@ -756,7 +763,7 @@ export function createInput<
   document.fonts.addEventListener("loadingdone", placeAll);
 
   /** Checks a new config against the state, then draws and reads with it. */
-  const useConfig = (next: InputConfig) => {
+  const applyConfig = (next: InputConfig) => {
     checkState(state, next);
     config = next;
     setHelpHint();
@@ -787,15 +794,20 @@ export function createInput<
       return plugins;
     },
     set plugins(next) {
-      useConfig(resolvePlugins(next, overrides));
+      applyConfig(resolvePlugins(next, overrides));
       plugins = next;
     },
     get overrides() {
       return overrides;
     },
     set overrides(next) {
-      useConfig(resolvePlugins(plugins, next));
+      applyConfig(resolvePlugins(plugins, next));
       overrides = next;
+    },
+    setPlugins(nextPlugins, nextOverrides) {
+      applyConfig(resolvePlugins(nextPlugins, nextOverrides));
+      plugins = nextPlugins;
+      overrides = nextOverrides;
     },
     get structsContext() {
       return structsContext;
