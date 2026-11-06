@@ -1,6 +1,7 @@
 import type { StructsParselet } from "@math-libraries/beads";
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
+import { didYouMean } from "./did-you-mean.js";
 import type { KeyHandler } from "./key-handler.js";
 import type { RunReader, SlotNames } from "./reading.js";
 import type { Shorthand } from "./shorthand.js";
@@ -381,10 +382,9 @@ function overridden(
 }
 
 function missingBeadType(name: string, names: readonly string[]): Error {
-  const suggestion = closest(name, names);
   return new Error(
     `An override names the bead type "${name}", which no plugin defines.` +
-      (suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`),
+      didYouMean(name, names),
   );
 }
 
@@ -459,48 +459,14 @@ function leaves(nodes: readonly PluginNode[]): MathPlugin[] {
 }
 
 function missingTarget(target: string, earlier: readonly MathPlugin[]): Error {
-  const suggestion = closest(
-    target,
-    earlier.map(({ name }) => name),
-  );
   return new Error(
     `replace(…) found no earlier plugin named "${target}" to take the ` +
       `place of.` +
-      (suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`),
+      didYouMean(
+        target,
+        earlier.map(({ name }) => name),
+      ),
   );
-}
-
-/** The name nearest `name` by edit distance, if any is near enough. */
-function closest(name: string, names: readonly string[]): string | undefined {
-  let best: string | undefined;
-  let bestDistance = Math.max(2, Math.floor(name.length / 2)) + 1;
-  for (const candidate of names) {
-    const distance = editDistance(name, candidate);
-    if (distance < bestDistance) {
-      best = candidate;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
-
-/** Levenshtein distance: the fewest one-character edits from a to b. */
-function editDistance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (const [i, charA] of [...a].entries()) {
-    const current = [i + 1];
-    for (const [j, charB] of [...b].entries()) {
-      current.push(
-        Math.min(
-          previous[j + 1]! + 1,
-          current[j]! + 1,
-          previous[j]! + (charA === charB ? 0 : 1),
-        ),
-      );
-    }
-    previous = current;
-  }
-  return previous[b.length]!;
 }
 
 /**
