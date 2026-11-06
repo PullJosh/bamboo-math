@@ -74,7 +74,10 @@ export function defineBead<
   layout?: Layout;
   render: NoInfer<BeadRender<BeadType<Name, Properties, Layout>>>;
   read: NoInfer<BeadReading<BeadType<Name, Properties, Layout>>>;
-}): BeadDefinition<Name, Properties, Layout> {
+}): BeadDefinition<NoInfer<Name>, NoInfer<Properties>, NoInfer<Layout>> {
+  // The return type is NoInfer: inside a plugin's `beads`, the contextual
+  // type (any bead definition) would otherwise infer the layout and
+  // properties as `any`.
   const { render, read, ...type } = definition;
   return { ...defineBeadType<Name, Properties, Layout>(type), render, read };
 }

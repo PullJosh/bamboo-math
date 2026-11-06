@@ -6,6 +6,7 @@ import {
   bead,
   createState,
   defineBead,
+  definePlugin,
   defineShorthand,
   h,
   handleKeyPress,
@@ -166,6 +167,54 @@ describe("defineBead's slot names are checked against the layout", () => {
       // @ts-expect-error -- the items need a name
       read: { name: "list", slots: { item: { name: "item" } } },
     });
+  });
+});
+
+describe("defineBead inside a plugin's beads types as it does on its own", () => {
+  // A plugin's `beads` field gives `defineBead` a contextual type of any
+  // bead definition, which must not leak into its layout or properties.
+  test("a bead type with no slots needs no read.slots", () => {
+    definePlugin("acme/star", () => ({
+      beads: [
+        defineBead({
+          name: "acme/star",
+          render: () => h("span", "★"),
+          read: { name: "star" },
+        }),
+      ],
+    }));
+  });
+
+  test("a misspelled slot name is a type error", () => {
+    definePlugin("acme/pair", () => ({
+      beads: [
+        defineBead({
+          name: "acme/pair",
+          layout: row(slot("left"), slot("right")),
+          // @ts-expect-error -- there's no slot "rigth"
+          render: () => h("span", renderSlot("left"), renderSlot("rigth")),
+          read: {
+            name: "pair",
+            // @ts-expect-error -- there's no slot "rigth"
+            slots: { left: { name: "left" }, rigth: { name: "right" } },
+          },
+        }),
+      ],
+    }));
+  });
+
+  test("properties are typed from the schema", () => {
+    definePlugin("acme/tally", () => ({
+      beads: [
+        defineBead({
+          name: "acme/tally",
+          properties: z.object({ count: z.number() }),
+          // @ts-expect-error -- a tally has no property "cuont"
+          render: (tally) => h("span", String(tally.properties.cuont)),
+          read: { name: "tally" },
+        }),
+      ],
+    }));
   });
 });
 

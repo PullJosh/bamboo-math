@@ -1,5 +1,4 @@
 import {
-  char,
   defineBead,
   definePlugin,
   editing,
@@ -560,10 +559,9 @@ describe("plugins and overrides", () => {
     const star = definePlugin("star", () => ({
       beads: [
         defineBead({
-          ...char,
           name: "star",
           render: () => h("span", {}, "*"),
-          read: { name: "star", slots: {} },
+          read: { name: "star" },
         }),
       ],
     }));
