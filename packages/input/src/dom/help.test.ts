@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
   defaults,
-  defineInputConfig,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
   memoryPreferenceStore,
-  resolvePlugins,
+  replace,
+  screenReader,
   showHelpKeyHandler,
   type KeyHandler,
   type Verbosity,
@@ -27,15 +27,20 @@ import "./defaults.css";
 // input's `showHelp`, by default a modal dialog inside the input listing
 // its shortcuts, with controls for the user preferences.
 
-const builtIns = resolvePlugins([defaults()]);
-
-/** The config of `defaults()`, but with `keyHandlers` (and no help order). */
-const withKeyHandlers = (keyHandlers: readonly KeyHandler[]) =>
-  defineInputConfig({
-    beadTypes: builtIns.beadTypes,
-    keyHandlers,
-    shorthands: builtIns.shorthands,
-  });
+/**
+ * `defaults()`, with its `screenReader` plugin replaced by one with
+ * `openHelp` in place of the built-in help key handler.
+ */
+const withHelpKeys = (...openHelp: KeyHandler[]) => {
+  const reviewKeys = screenReader().keyHandlers ?? [];
+  const reader = definePlugin("screenReader", () => ({
+    keyHandlers: [
+      ...openHelp,
+      ...reviewKeys.filter((h) => h !== showHelpKeyHandler),
+    ],
+  }));
+  return [defaults(), replace(reader())];
+};
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => localStorage.clear());
@@ -418,9 +423,7 @@ describe("the help hint", () => {
   test("removing the help key handler removes the hint and frees the keys", () => {
     const showHelp = vi.fn();
     const { textarea, input } = mount({ showHelp });
-    input.config = withKeyHandlers(
-      builtIns.keyHandlers.filter((h) => h !== showHelpKeyHandler),
-    );
+    input.plugins = withHelpKeys();
     expect(textarea.hasAttribute("aria-description")).toBe(false);
     input.focus();
     // Option+Shift+H now types its character, as on any text field.
@@ -436,10 +439,7 @@ describe("the help hint", () => {
       keys: "Alt+Shift+KeyQ",
       handle: (_press, tx) => tx.showHelp(),
     });
-    input.config = withKeyHandlers([
-      openHelp,
-      ...builtIns.keyHandlers.filter((h) => h !== showHelpKeyHandler),
-    ]);
+    input.plugins = withHelpKeys(openHelp);
     expect(textarea.getAttribute("aria-description")).toBe(
       "Option Shift Q for math commands",
     );

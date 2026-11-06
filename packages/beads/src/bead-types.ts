@@ -111,17 +111,3 @@ export const system = defineBeadType({
   name: "system",
   layout: colArray("equations", slot("equation")),
 });
-
-/** Every built-in bead type. */
-export const defaultBeadTypes = [
-  char,
-  fraction,
-  subsup,
-  radical,
-  matrix,
-  sum,
-  integral,
-  limit,
-  piecewise,
-  system,
-] as const;

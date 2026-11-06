@@ -1,4 +1,4 @@
-import type { InputReading, NavigationConfig } from "./config.js";
+import type { ReadingConfig } from "./config.js";
 import {
   findArray,
   samePosition,
@@ -11,7 +11,7 @@ import {
 } from "@math-libraries/beads";
 import { beadType } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
-import { readAloud } from "./reading.js";
+import { readAloud, readerOf } from "./reading.js";
 import { rangeOf } from "./range.js";
 import { readPart, slotCount, slotLabel } from "./spoken-parts.js";
 import type { InputState } from "./state.js";
@@ -19,8 +19,8 @@ import type { InputState } from "./state.js";
 // What the review commands read (#76), as plain functions of the state, so
 // that code on the page can read the same things, as a "speak" button would.
 
-/** What the review readings read with, and at which verbosity. */
-export interface ReviewOptions extends InputReading {
+/** How the review readings read: at which verbosity, with what parse. */
+export interface ReviewOptions {
   verbosity: Verbosity;
   /**
    * Gives the parse result of the contents, for bead readers and run
@@ -32,7 +32,7 @@ export interface ReviewOptions extends InputReading {
 /** The whole contents read aloud, as the read all command says them. */
 export function readAll(
   state: Pick<InputState, "root">,
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReviewOptions,
 ): string {
   return readAloud(state.root, config, options);
@@ -50,7 +50,7 @@ export function readAll(
  */
 export function whereAmI(
   state: Pick<InputState, "root" | "selection">,
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReviewOptions,
 ): string {
   const { head } = state.selection;
@@ -58,7 +58,7 @@ export function whereAmI(
   let strand = state.root;
   for (const [i, step] of head.path.entries()) {
     const bead = strand[step.bead]!;
-    const reader = options.readers[bead.type]!;
+    const reader = readerOf(bead.type, config);
     strand = slotStrand(bead, step) as Strand;
     let label = slotLabel(bead, step, reader, config, options.verbosity);
     if (i === head.path.length - 1) {
@@ -93,7 +93,7 @@ export function whereAmI(
  */
 export function readCurrentSlot(
   state: Pick<InputState, "root" | "selection">,
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReviewOptions,
 ): string {
   const range = rangeOf(state.root, state.selection, config);
@@ -116,7 +116,7 @@ export function readCurrentSlot(
  */
 export function readSelection(
   state: Pick<InputState, "root" | "selection">,
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReviewOptions,
 ): string {
   const { anchor, head } = state.selection;
@@ -146,7 +146,7 @@ type GridAddress = Extract<SlotAddress, { row: number }>;
 function readBlock(
   bead: Bead,
   cells: readonly GridAddress[],
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReviewOptions,
 ): string {
   const rows = [...new Set(cells.map((c) => c.row))].sort((a, b) => a - b);
@@ -187,10 +187,10 @@ function readBlock(
 function readSlotOf(
   bead: Bead,
   address: SlotAddress,
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReviewOptions,
 ): string {
-  const reader = options.readers[bead.type]!;
+  const reader = readerOf(bead.type, config);
   const label = slotLabel(bead, address, reader, config, options.verbosity);
   const strand = slotStrand(bead, address) as Strand;
   return [...label, readAloud(strand, config, options)].join(", ");

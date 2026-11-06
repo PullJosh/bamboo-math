@@ -69,7 +69,6 @@ describe("definePreset", () => {
       beadTypes: [],
       keyHandlers: [{ keys: ["a"] }],
       shorthands: [],
-      parselets: [],
       runReaders: [],
     });
   });

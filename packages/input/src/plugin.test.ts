@@ -101,7 +101,10 @@ describe("plugin types", () => {
 
 describe("resolvePlugins", () => {
   test("combines every piece of the plugins, and nothing else", () => {
-    const starShorthand = defineShorthand({ match: "star", replace: "★" });
+    const starShorthand = defineShorthand({
+      match: "star",
+      replace: [bead(star)],
+    });
     const stars = definePlugin("acme/star", () => ({
       beads: [star],
       shorthands: [starShorthand],
@@ -110,7 +113,6 @@ describe("resolvePlugins", () => {
       beadTypes: [star],
       keyHandlers: [],
       shorthands: [starShorthand],
-      parselets: [],
       runReaders: [],
     });
   });
@@ -275,7 +277,6 @@ describe("priority", () => {
     }));
     expect(
       readAloud(chars("x"), resolvePlugins(plugins), {
-        readers: {},
         verbosity: "verbose",
       }),
     ).toBe(winner);

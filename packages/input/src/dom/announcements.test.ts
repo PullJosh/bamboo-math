@@ -1,21 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import {
-  bead,
-  char,
-  memoryPreferenceStore,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defineInputConfig,
-  fraction,
-} from "../index.js";
+import { bead, memoryPreferenceStore, fraction } from "../index.js";
 import { chars } from "../fixtures/index.js";
-import {
-  createInput,
-  defaultRenderers,
-  type CreateInputOptions,
-} from "./index.js";
+import { createInput, type CreateInputOptions } from "./index.js";
 import {
   liveRegionOf,
   recordAnnouncements,
@@ -25,12 +12,6 @@ import "./defaults.css";
 
 // How announcements reach screen readers: the live region inside each input
 // (ADR 0021), or the `announce` option in its place.
-
-const config = defineInputConfig({
-  beadTypes: [char, fraction],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -43,13 +24,7 @@ function mount(options: Partial<CreateInputOptions> = {}) {
   field.ariaLabel = "field";
   const element = document.createElement("span");
   document.body.append(field, element);
-  const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-    ...options,
-  });
+  const input = createInput(element, options);
   cleanups.push(() => {
     input.destroy();
     field.remove();

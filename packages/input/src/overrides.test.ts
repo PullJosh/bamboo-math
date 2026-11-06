@@ -182,11 +182,18 @@ describe("override types", () => {
           },
         },
       }),
-    ).not.toThrow();
-    resolvePlugins([pairs()], {
-      // @ts-expect-error: the slot "right" has no name
-      "acme/pair": { read: { name: "paire", slots: { left: { name: "x" } } } },
-    });
+    ).toThrow('The reading of "acme/pair" has no name for slot "right".');
+    expect(() =>
+      resolvePlugins([pairs()], {
+        "acme/pair": {
+          read: {
+            name: "paire",
+            // @ts-expect-error: the slot "right" has no name
+            slots: { left: { name: "x" } },
+          },
+        },
+      }),
+    ).toThrow('The reading of "acme/pair" has no name for slot "right".');
     ({
       "acme/pair": {
         // @ts-expect-error: there's no slot "rigth"

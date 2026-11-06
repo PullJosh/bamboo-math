@@ -3,11 +3,12 @@ import {
   bead,
   createState,
   defaults,
-  defineBeadType,
-  defineInputConfig,
+  defineBead,
   defineKeyHandler,
+  definePlugin,
   defineShorthand,
   fraction,
+  fractionBead,
   handleKeyPress,
   moveRight,
   resolvePlugins,
@@ -16,14 +17,23 @@ import {
   type InputContext,
   type KeyEntry,
   type KeyHandler,
+  type PluginContents,
   type Shorthand,
 } from "./index.js";
 import { caret, chars } from "./fixtures/index.js";
 
 const builtIns = resolvePlugins([defaults()]);
 
+/** A config of one plugin: the built-in bead types, and `contents`. */
+function configOf(contents: PluginContents): InputConfig {
+  return resolvePlugins([
+    definePlugin("test", () => ({ beads: builtIns.beadTypes, ...contents }))(),
+  ]);
+}
+
+/** The built-in bead types with only these key handlers, in this order. */
 function configWith(keyHandlers: readonly KeyHandler[]): InputConfig {
-  return { beadTypes: builtIns.beadTypes, keyHandlers, shorthands: [] };
+  return configOf({ keyHandlers });
 }
 
 const xy = createState(chars("xy"));
@@ -266,15 +276,12 @@ describe("handleKeyPress", () => {
 
 describe("config validation", () => {
   test("throws on two bead types with the same name", () => {
-    const another = defineBeadType({ name: "fraction" });
-    const config: InputConfig = {
-      beadTypes: [...builtIns.beadTypes, another],
-      keyHandlers: builtIns.keyHandlers,
-      shorthands: [],
-    };
-    expect(() =>
-      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
-    ).toThrow(/"fraction"/);
+    const another = defineBead({
+      ...fractionBead,
+      name: "fraction",
+    });
+    const other = definePlugin("other", () => ({ beads: [another] }));
+    expect(() => resolvePlugins([defaults(), other()])).toThrow(/"fraction"/);
   });
 
   test("throws on an edit that creates a bead of a bead type missing from the config", () => {
@@ -282,11 +289,12 @@ describe("config validation", () => {
       keys: "/",
       handle: (_press, tx) => tx.insert([bead(fraction)]),
     });
-    const config: InputConfig = {
-      beadTypes: builtIns.beadTypes.filter((t) => t.name !== fraction.name),
-      keyHandlers: [makesFractions, ...builtIns.keyHandlers],
-      shorthands: [],
-    };
+    const config = resolvePlugins([
+      definePlugin("test", () => ({
+        beads: builtIns.beadTypes.filter((t) => t.name !== fraction.name),
+        keyHandlers: [makesFractions, ...builtIns.keyHandlers],
+      }))(),
+    ]);
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
     ).toBeDefined();
@@ -296,30 +304,24 @@ describe("config validation", () => {
   });
 
   test("throws on the same key handler listed twice", () => {
-    const config = configWith([undo, ...builtIns.keyHandlers]);
-    expect(() =>
-      handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" }),
-    ).toThrow(/same key handler is listed twice/);
+    expect(() => configWith([undo, ...builtIns.keyHandlers])).toThrow(
+      /same key handler is listed twice/,
+    );
   });
 });
 
-describe("defining a config", () => {
+describe("combining plugins into a config", () => {
   const shorthand = (match: string) => defineShorthand({ match, replace: "∞" });
-  const withShorthands = (...shorthands: Shorthand[]): InputConfig => ({
-    beadTypes: builtIns.beadTypes,
-    keyHandlers: builtIns.keyHandlers,
-    shorthands,
-  });
+  const withShorthands = (...shorthands: Shorthand[]): InputConfig =>
+    configOf({ keyHandlers: builtIns.keyHandlers, shorthands });
 
-  test("throws as the config is defined, before any key press", () => {
+  test("throws as the plugins are combined, before any key press", () => {
     const shorthands = [shorthand("inf"), shorthand("infinity")];
-    expect(() => defineInputConfig(withShorthands(...shorthands))).toThrow(
-      /"inf".*"infinity"/,
-    );
+    expect(() => withShorthands(...shorthands)).toThrow(/"inf".*"infinity"/);
   });
 
   test("gives back a config that handles key presses", () => {
-    const config = defineInputConfig(configWith(builtIns.keyHandlers));
+    const config = configWith(builtIns.keyHandlers);
     expect(
       handleKeyPress(xy, { key: "ArrowRight" }, config, { platform: "other" })
         ?.state,
@@ -330,7 +332,7 @@ describe("defining a config", () => {
 
   test("throws on two shorthands with the same match", () => {
     const shorthands = [shorthand("inf"), shorthand("inf")];
-    expect(() => defineInputConfig(withShorthands(...shorthands))).toThrow(
+    expect(() => withShorthands(...shorthands)).toThrow(
       /"inf" is a prefix of the shorthand "inf"/,
     );
   });

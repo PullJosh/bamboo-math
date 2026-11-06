@@ -2,11 +2,9 @@
 // here too, so app authors import everything from one place.
 export * from "@math-libraries/beads";
 export {
-  defineInputConfig,
   type AllowedPreferences,
   type InputConfig,
   type InputContext,
-  type InputReading,
   type Platform,
 } from "./config.js";
 export {
@@ -45,8 +43,10 @@ export {
   matrixBead,
   piecewiseBead,
   radicalBead,
+  speakCharacter,
   subsupBead,
   sumBead,
+  symbolNames,
   systemBead,
 } from "./built-in-beads.js";
 export {
@@ -166,7 +166,6 @@ export {
   type Shortcut,
   type ShortcutKeys,
 } from "./shortcuts.js";
-export { defaultKeyHandlers } from "./key-handlers/index.js";
 export {
   moveDown,
   moveEnd,
@@ -239,7 +238,6 @@ export {
   type ShorthandMatch,
 } from "./shorthand.js";
 export {
-  defaultShorthands,
   greekShorthands,
   integralShorthands,
   limitShorthands,
@@ -286,16 +284,12 @@ export {
   type PresentSlot,
 } from "./structure-edits.js";
 export {
-  checkReaders,
-  defineReader,
   genericSpeech,
   nestingDepth,
   ordinal,
   readAloud,
   readRunBead,
   readSlot,
-  type BeadReader,
-  type BeadReaders,
   type ReadAloudOptions,
   type ReadingContext,
   type RunBeadMarker,
@@ -307,25 +301,9 @@ export {
   type SpeechSlotMarker,
 } from "./reading.js";
 export {
-  charReader,
-  defaultReaders,
-  fractionReader,
-  integralReader,
-  limitReader,
-  matrixReader,
-  piecewiseReader,
-  radicalReader,
-  speakCharacter,
-  subsupReader,
-  sumReader,
-  symbolNames,
-  systemReader,
-} from "./readers.js";
-export {
   chunkBoundary,
   defaultFunctionNameReader,
   defaultFunctionNames,
-  defaultRunReaders,
   defineFunctionNames,
   mixedNumberReader,
   negativeReader,

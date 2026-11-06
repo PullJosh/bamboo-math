@@ -1,33 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import {
-  bead,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defineInputConfig,
-  fraction,
-  matrix,
-  subsup,
-  type Bead,
-} from "../index.js";
+import { bead, fraction, matrix, subsup, type Bead } from "../index.js";
 import { at, caret, chars, inSlot, select } from "../fixtures/index.js";
-import {
-  createInput,
-  defaultRenderers,
-  type CreateInputOptions,
-} from "./index.js";
+import { createInput, type CreateInputOptions } from "./index.js";
 import type { Point } from "./pointer.js";
 import "./defaults.css";
 
 // Pointer gestures (ADR 0024), pressed at points on the drawn contents.
-
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -41,10 +20,6 @@ function mount(value: Bead[], options: Partial<CreateInputOptions> = {}) {
   document.body.append(before, element);
   const announce = vi.fn();
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
     value,
     announce,
     ...options,

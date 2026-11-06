@@ -5,7 +5,6 @@ import {
   grid,
   slot,
   samePosition,
-  defaultBeadTypes,
   fraction,
   subsup,
   type SlotArrayItem,
@@ -19,14 +18,14 @@ import {
   at,
   caret,
   chars,
-  customBeadTypes,
+  fixtureConfig,
   examples,
   inCell,
   inSlot,
   select,
 } from "./fixtures/index.js";
 
-const beadTypes = [...defaultBeadTypes, ...customBeadTypes];
+const beadTypes = fixtureConfig.beadTypes;
 
 describe("moveSelection", () => {
   test("Up and Down return the contents unchanged", () => {

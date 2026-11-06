@@ -8,10 +8,11 @@ import {
 } from "@math-libraries/beads";
 import type { EditDirection } from "./structure-edits.js";
 
-// The built-in run readers (ADR 0016, #108), built from the same public
-// `RunReader` interface input authors use. Each reads a run of char beads as
-// one; a run reader given only part of a run (a strand sliced at a selection
-// or a chunk key's stop) sees only that part.
+// The built-in run readers (#108), which the built-in plugins bring (ADR
+// 0029), built from the same public `RunReader` interface input authors use.
+// Each reads a run of char beads as one; a run reader given only part of a
+// run (a strand sliced at a selection or a chunk key's stop) sees only that
+// part.
 
 function isDigit(bead: Bead | undefined): boolean {
   const value = charOf(bead);
@@ -169,17 +170,6 @@ export function defineFunctionNames(
 /** Reads the `defaultFunctionNames`. */
 export const defaultFunctionNameReader =
   defineFunctionNames(defaultFunctionNames);
-
-/**
- * The run readers shipped by default, in priority order. Spread them into the
- * run readers an input is given, beside any of its own.
- */
-export const defaultRunReaders: readonly RunReader[] = [
-  mixedNumberReader,
-  numberReader,
-  negativeReader,
-  defaultFunctionNameReader,
-];
 
 /**
  * The next chunk boundary from a caret offset in a strand, for the chunk

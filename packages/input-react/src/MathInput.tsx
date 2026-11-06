@@ -3,8 +3,6 @@
 // core does all the editing.
 import {
   defaults,
-  type BeadReaders,
-  type InputConfig,
   type MathPlugin,
   type Overrides,
   type UntypedOverrides,
@@ -14,13 +12,11 @@ import {
   type PreferenceOptions,
   type Preferences,
   type PreferenceStore,
-  type RunReader,
   type Strand,
 } from "@math-libraries/input";
 import {
   createInput,
   defaultShowHelp,
-  type BeadRenderers,
   type Input,
 } from "@math-libraries/input/dom";
 import {
@@ -71,8 +67,7 @@ export interface MathInputProps<
   /**
    * The plugins the input is made of, the whole list (ADR 0029). Compared
    * by identity, so make the list once, outside the component: a new list
-   * resolves the plugins again. By default, `[defaults()]`. Give this or
-   * `config`, not both.
+   * resolves the plugins again. By default, `[defaults()]`.
    */
   plugins?: Plugins;
   /**
@@ -80,14 +75,6 @@ export interface MathInputProps<
    * by bead type name, as `createInput` takes them. Compared by identity.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
-  /** The input's config, in place of `plugins`. To be removed. */
-  config?: InputConfig;
-  /** The bead renderers, keyed by bead type name. To be removed. */
-  renderers?: BeadRenderers;
-  /** The bead readers, keyed by bead type name. To be removed. */
-  readers?: BeadReaders;
-  /** Run readers, in priority order. To be removed. */
-  runReaders?: readonly RunReader[];
   /**
    * User preferences to control, like `value`: the input uses the value
    * given for each one listed, and a change the user makes goes only to
@@ -145,10 +132,6 @@ export function MathInput<
   onSelectionChange,
   plugins: ownPlugins,
   overrides: ownOverrides,
-  config,
-  renderers,
-  readers,
-  runReaders,
   preferences,
   onPreferenceChange,
   preferenceOptions,
@@ -161,9 +144,8 @@ export function MathInput<
   "aria-label": label,
   ...attributes
 }: MathInputProps<Plugins>) {
-  // With neither plugins nor a config, the input is made of the defaults.
-  const plugins: readonly MathPlugin[] | undefined =
-    ownPlugins ?? (config ? undefined : defaultPlugins);
+  // With no plugins, the input is made of the defaults.
+  const plugins: readonly MathPlugin[] = ownPlugins ?? defaultPlugins;
   const overrides = ownOverrides as UntypedOverrides | undefined;
   useRebuiltListWarning(ownPlugins);
   // A span or a div; typed as both so it fits either tag.
@@ -226,12 +208,8 @@ export function MathInput<
   // date by the effects below.
   useLayoutEffect(() => {
     const mounted = createInput(mountedIn.current!, {
-      ...(plugins && { plugins }),
+      plugins,
       ...(overrides && { overrides }),
-      ...(config && { config }),
-      ...(renderers && { renderers }),
-      ...(readers && { readers }),
-      ...(runReaders && { runReaders }),
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
@@ -276,40 +254,15 @@ export function MathInput<
 
   useLayoutEffect(() => {
     const input = core.current!;
-    if (!plugins) return;
     const newPlugins = input.plugins !== plugins;
     const newOverrides = input.overrides !== overrides;
     if (newPlugins) {
       // The old overrides may name a bead type the new plugins don't have.
-      if (newOverrides && input.plugins) input.overrides = undefined;
+      if (newOverrides) input.overrides = undefined;
       input.plugins = plugins;
     }
     if (newOverrides) input.overrides = overrides;
   }, [plugins, overrides]);
-
-  useLayoutEffect(() => {
-    if (config && core.current!.config !== config) {
-      core.current!.config = config;
-    }
-  }, [config]);
-
-  useLayoutEffect(() => {
-    if (renderers && core.current!.renderers !== renderers) {
-      core.current!.renderers = renderers;
-    }
-  }, [renderers]);
-
-  useLayoutEffect(() => {
-    if (readers && core.current!.readers !== readers) {
-      core.current!.readers = readers;
-    }
-  }, [readers]);
-
-  useLayoutEffect(() => {
-    if (runReaders && core.current!.runReaders !== runReaders) {
-      core.current!.runReaders = runReaders;
-    }
-  }, [runReaders]);
 
   useLayoutEffect(() => {
     core.current!.label = label;

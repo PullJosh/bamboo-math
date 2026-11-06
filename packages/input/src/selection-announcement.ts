@@ -13,7 +13,7 @@ import {
   type SlotRange,
   type StrandRange,
 } from "./range.js";
-import { slotName } from "./reading.js";
+import { readerOf, slotName } from "./reading.js";
 import type { MoveKey } from "./selection.js";
 import type { InputState } from "./state.js";
 
@@ -163,7 +163,7 @@ class Change {
   private around(outer: StrandRange, inner: Range): string[] {
     const { bead } = beadHolding(inner, outer.path.length);
     const strand = strandAt(this.input.after.root, outer.path);
-    const name = this.input.readers[strand[bead]!.type]!.name;
+    const name = readerOf(strand[bead]!.type, this.input.config).name;
     const parts: string[] = [];
     if (outer.start < bead) {
       parts.push(this.words.read(strand, outer.start, bead));
@@ -212,7 +212,7 @@ class Change {
    */
   private slots(range: SlotRange, slots: SlotAddress[]): string[] {
     const strand = strandAt(this.input.after.root, range.path);
-    const reader = this.input.readers[strand[range.bead]!.type]!;
+    const reader = readerOf(strand[range.bead]!.type, this.input.config);
     const names: string[] = [];
     const parts: string[] = [];
     const arrays = new Map<string, SlotAddress[]>();

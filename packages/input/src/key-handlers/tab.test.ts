@@ -2,26 +2,30 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defineBeadType,
-  defineInputConfig,
+  defaults,
+  defineBead,
   fraction,
   grid,
+  h,
   handleKeyPress,
   matrix,
+  resolvePlugins,
   slot,
   subsup,
   type InputState,
   type Selection,
 } from "../index.js";
-import { at, caret, chars, inCell, inSlot, select } from "../fixtures/index.js";
+import {
+  at,
+  caret,
+  chars,
+  defaultsWith,
+  inCell,
+  inSlot,
+  select,
+} from "../fixtures/index.js";
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
+const config = resolvePlugins([defaults()]);
 
 // a, a fraction x/y, b, then x with a superscript 2: "a x/y b x²".
 const root = [
@@ -108,9 +112,15 @@ describe("Tab", () => {
   });
 
   test("follows a grid read by columns", () => {
-    const table = defineBeadType({
+    const table = defineBead({
       name: "table",
       layout: grid("cells", slot("entry"), { readBy: "columns" }),
+      render: () => h("span"),
+      read: {
+        name: "table",
+        slots: { entry: { name: "entry" } },
+        arrays: { cells: { item: "cell" } },
+      },
     });
     const entry = { entry: [] };
     const contents = [
@@ -131,10 +141,7 @@ describe("Tab", () => {
       handleKeyPress(
         { ...createState(contents), selection },
         { key: "Tab" },
-        defineInputConfig({
-          ...config,
-          beadTypes: [...defaultBeadTypes, table],
-        }),
+        defaultsWith({ beads: [table] }),
         { platform: "other" },
       )?.state.selection;
     expect(tab(caret(0, cell(0, 0)))).toEqual(caret(0, cell(1, 0)));

@@ -1,5 +1,5 @@
 import type { StructsParselet } from "@math-libraries/beads";
-import type { InputConfig } from "./config.js";
+import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
 import type { KeyHandler } from "./key-handler.js";
 import type { RunReader, SlotNames } from "./reading.js";
@@ -314,7 +314,9 @@ export function rename<
  * The bead types are their definitions with their effective `render` and
  * `read`: plugins' `overrides` apply in plugin order, then `overrides`, whose
  * keys TypeScript infers from the list. Throws if an override names a bead
- * type no plugin defines.
+ * type no plugin defines, and if the config is otherwise invalid, as when an
+ * untyped override's reading leaves out a slot's name or two shorthands
+ * clash (see `checkConfig`).
  */
 export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
   list: Plugins,
@@ -323,7 +325,8 @@ export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
   const tree = placeAll(list);
   const plugins = leaves(tree);
   checkPlugins(allPlugins(tree), plugins);
-  return {
+  const parselets = byPriority(plugins, (plugin) => plugin.parselets);
+  const config: InputConfig = {
     beadTypes: overridden(
       plugins.flatMap((plugin) => plugin.beads ?? []),
       [
@@ -333,7 +336,8 @@ export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
     ),
     keyHandlers: byPriority(plugins, (plugin) => plugin.keyHandlers),
     shorthands: byPriority(plugins, (plugin) => plugin.shorthands),
-    parselets: byPriority(plugins, (plugin) => plugin.parselets),
+    // With no parselets, the contents are never parsed.
+    ...(parselets.length > 0 && { parselets }),
     runReaders: byPriority(plugins, (plugin) => plugin.runReaders),
     stylesheets: plugins.flatMap(({ name, stylesheet }) =>
       stylesheet === undefined ? [] : [{ plugin: name, property: stylesheet }],
@@ -343,6 +347,8 @@ export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
       shorthands: plugins.flatMap((plugin) => plugin.shorthands ?? []),
     },
   };
+  checkConfig(config);
+  return config;
 }
 
 /**

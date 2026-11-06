@@ -1,17 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
-import {
-  bead,
-  char,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
-  defineInputConfig,
-  fraction,
-  matrix,
-  type Strand,
-} from "../index.js";
-import { createInput, defaultRenderers, type Input } from "./index.js";
+import { bead, char, fraction, matrix, type Strand } from "../index.js";
+import { createInput, type Input } from "./index.js";
 import { commands } from "vitest/browser";
 
 // The command vitest.config.ts adds for the contrast media queries.
@@ -45,12 +34,6 @@ beforeAll(async () => {
   );
 });
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
-
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
@@ -61,10 +44,6 @@ function mount(value: Strand = [], parent: HTMLElement = document.body) {
   const element = document.createElement("span");
   parent.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
     value,
   });
   cleanups.push(() => {

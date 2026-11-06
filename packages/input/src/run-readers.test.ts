@@ -1,24 +1,25 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  char,
-  charReader,
+  charBead,
   chunkBoundary,
   defaultFunctionNameReader,
   defaultFunctionNames,
-  defaultRunReaders,
+  defaults,
   defineFunctionNames,
   defineLetterParselet,
-  defineReader,
+  definePlugin,
   fraction,
-  fractionReader,
+  fractionBead,
   functionNames,
   mixedNumberReader,
   negativeReader,
   numberReader,
   parseStructs,
   readAloud,
+  resolvePlugins,
   type Bead,
+  type InputConfig,
   type EditDirection,
   type RunReader,
   type Strand,
@@ -27,20 +28,29 @@ import {
 import { symbol } from "@math-libraries/structs";
 import { chars } from "./fixtures/index.js";
 
-// The default run readers (#108), read inside whole-expression reading.
+// The built-in run readers (#108), read inside whole-expression reading.
 // Expected strings are written by hand from #108's resolution.
 
-const config = { beadTypes: [char, fraction] };
+/** The run readers of `defaults()`, in priority order. */
+const builtInRunReaders = resolvePlugins([defaults()]).runReaders;
+
+/** An input of chars and fractions, read with these run readers in order. */
+const readsWith = (runReaders: readonly RunReader[]) =>
+  definePlugin("reads", () => ({
+    beads: [charBead, fractionBead],
+    runReaders,
+  }));
+
 const frac = (numerator: Strand, denominator: Strand) =>
   bead(fraction, {}, { numerator, denominator });
-const readers = { char: charReader, fraction: fractionReader };
 
 function read(
   contents: Strand,
-  runReaders: readonly RunReader[] = defaultRunReaders,
+  runReaders: readonly RunReader[] = builtInRunReaders,
   verbosity: Verbosity = "verbose",
 ): string {
-  return readAloud(contents, config, { readers, runReaders, verbosity });
+  const config = resolvePlugins([readsWith(runReaders)()]);
+  return readAloud(contents, config, { verbosity });
 }
 
 describe("numbers", () => {
@@ -69,25 +79,24 @@ describe("mixed numbers", () => {
     "5/8": "five eighths",
     "1/2": "one half",
   };
-  const numericFractionReader = defineReader(fraction, {
-    ...fractionReader,
-    speech: (fractionBead, context) => {
-      const key = `${text(fractionBead.slots.numerator)}/${text(fractionBead.slots.denominator)}`;
+  const numericFraction: typeof fractionBead.read = {
+    ...fractionBead.read,
+    speech: (numericBead, context) => {
+      const key = `${text(numericBead.slots.numerator)}/${text(numericBead.slots.denominator)}`;
       return words[key]
         ? [words[key]]
-        : fractionReader.speech!(fractionBead, context);
+        : fractionBead.read.speech!(numericBead, context);
     },
-  });
+  };
 
   function readMixed(
     contents: Strand,
-    runReaders: readonly RunReader[] = defaultRunReaders,
+    runReaders: readonly RunReader[] = builtInRunReaders,
   ): string {
-    return readAloud(contents, config, {
-      readers: { char: charReader, fraction: numericFractionReader },
-      runReaders,
-      verbosity: "verbose",
+    const config = resolvePlugins([readsWith(runReaders)()], {
+      fraction: { read: numericFraction },
     });
+    return readAloud(contents, config, { verbosity: "verbose" });
   }
 
   test("a digit run before a numeric fraction reads with and", () => {
@@ -194,7 +203,7 @@ describe("negative", () => {
 });
 
 describe("priority", () => {
-  test("the default run readers read a whole expression together", () => {
+  test("the built-in run readers read a whole expression together", () => {
     expect(read(chars("-2.5sin3x=ln10-x"))).toBe(
       "negative 2.5 sine 3 x equals natural log 10 minus x",
     );
@@ -210,25 +219,28 @@ describe("priority", () => {
     );
   });
 
-  test("in the default list, a mixed number comes before a number", () => {
+  test("among the built-ins, a mixed number comes before a number", () => {
     expect(read([...chars("3"), frac(chars("5"), chars("8"))])).toBe(
       "3 and five eighths",
     );
   });
 
-  test("an author's run reader listed first wins over the defaults", () => {
+  test("an author's run reader in a plugin after the defaults wins over them", () => {
     const digitsOneByOne: RunReader = {
       read: (strand, start) =>
         /^[0-9]$/.test(text(strand.slice(start, start + 1)))
           ? { length: 1, speech: [`digit ${text([strand[start]!])}`] }
           : undefined,
     };
-    expect(read(chars("-12"), [digitsOneByOne, ...defaultRunReaders])).toBe(
+    const digits = definePlugin("digits", () => ({
+      runReaders: [digitsOneByOne],
+    }));
+    const readIn = (config: InputConfig) =>
+      readAloud(chars("-12"), config, { verbosity: "verbose" });
+    expect(readIn(resolvePlugins([defaults(), digits()]))).toBe(
       "negative digit 1 digit 2",
     );
-    expect(read(chars("-12"), [...defaultRunReaders, digitsOneByOne])).toBe(
-      "negative 12",
-    );
+    expect(readIn(resolvePlugins([digits(), defaults()]))).toBe("negative 12");
   });
 });
 
@@ -261,7 +273,7 @@ describe("chunk boundaries", () => {
   // undefined is the strand's edge.
   function boundaries(contents: Strand, direction: EditDirection) {
     return Array.from({ length: contents.length + 1 }, (_, offset) =>
-      chunkBoundary(contents, offset, direction, defaultRunReaders),
+      chunkBoundary(contents, offset, direction, builtInRunReaders),
     );
   }
 

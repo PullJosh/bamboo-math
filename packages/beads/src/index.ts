@@ -8,7 +8,6 @@ export {
 } from "./bead-type.js";
 export {
   char,
-  defaultBeadTypes,
   fraction,
   integral,
   limit,

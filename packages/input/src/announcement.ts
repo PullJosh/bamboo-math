@@ -1,4 +1,4 @@
-import type { NavigationConfig, Platform } from "./config.js";
+import type { NavigationConfig, Platform, ReadingConfig } from "./config.js";
 import {
   sameAddress,
   samePath,
@@ -13,11 +13,10 @@ import {
 } from "@math-libraries/beads";
 import {
   arrayItemName,
-  checkReaders,
+  checkReadings,
+  readerOf,
   slotName,
   type BeadReader,
-  type BeadReaders,
-  type RunReader,
   type Verbosity,
 } from "./reading.js";
 import { rangeOf } from "./range.js";
@@ -66,11 +65,8 @@ export interface AnnouncementInput {
   actions: readonly TakenAction[];
   /** Where a shorthand that fired put its replacement, if one did. */
   shorthand?: ShorthandReplacement;
-  config: NavigationConfig;
-  /** A bead reader for every bead type in the config, keyed by its name. */
-  readers: BeadReaders;
-  /** Run readers, in priority order. */
-  runReaders: readonly RunReader[];
+  /** The bead types, with how each is read, and the run readers. */
+  config: ReadingConfig;
   verbosity: Verbosity;
   /** The platform, since typed characters are only said off Windows. */
   platform: Platform;
@@ -87,12 +83,12 @@ export interface AnnouncementInput {
 
 /**
  * The default announcement for a transaction, or `undefined` when it has
- * nothing to say. Throws if a bead type in the config has no bead reader.
+ * nothing to say. Throws if a bead type's reading is missing a name.
  */
 export function defaultAnnouncement(
   input: AnnouncementInput,
 ): string | undefined {
-  checkReaders(input.config, input.readers);
+  checkReadings(input.config.beadTypes);
   const words = new Words(input);
   const { before, after, actions, shorthand } = input;
   if (shorthand) return words.shorthand(shorthand);
@@ -156,10 +152,8 @@ export class Words {
    * the transaction by default.
    */
   read(strand: Strand, start: number, end: number, root = this.root): string {
-    const { readers, runReaders, config, parsed } = this.input;
+    const { config, parsed } = this.input;
     const options = {
-      readers,
-      runReaders,
       verbosity: this.verbosity,
       ...(parsed && { parsed: () => parsed(root) }),
     };
@@ -376,16 +370,16 @@ export class Words {
       bead.type !== "char" &&
       (!onlyEmpty || empty)
     ) {
-      return this.input.readers[bead.type]!.name;
+      return readerOf(bead.type, this.input.config).name;
     }
     return this.read(strand, start, end, root);
   }
 
   /** The reader of the bead the transaction changed, as it was before. */
   private changedBead(): BeadReader {
-    const { before, after, config, readers } = this.input;
+    const { before, after, config } = this.input;
     const change = diff(before.root, after.root, config);
-    return readers[change.from[change.start]!.type]!;
+    return readerOf(change.from[change.start]!.type, config);
   }
 
   /**
@@ -483,7 +477,7 @@ export class Words {
   ): BeadReader {
     const root = before ? this.input.before.root : this.root;
     const bead: Bead = strandAt(root, outer)[step.bead]!;
-    return this.input.readers[bead.type]!;
+    return readerOf(bead.type, this.input.config);
   }
 }
 

@@ -3,29 +3,34 @@ import {
   addSlotArrayItem,
   bead,
   row,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defineInputConfig,
+  chunkKeyHandlers,
+  clipboardKeyHandlers,
   colArray,
+  defaults,
+  defineBead,
   defineBeadType,
+  definePlugin,
+  deleteKeyHandlers,
   fraction,
   grid,
+  h,
   handleKeyPress,
   matrix,
+  moveKeyHandlers,
+  replace,
+  resolvePlugins,
+  selectAll,
   slot,
-  slotArrayKeyHandlers,
+  tabKeyHandler,
+  undoKeyHandlers,
   piecewise,
   system,
-  type InputConfig,
+  type AnyBeadDefinition,
   type InputState,
 } from "../index.js";
 import { caret, chars, inCell, inItem, inSlot } from "../fixtures/index.js";
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
+const config = resolvePlugins([defaults()]);
 
 const noHistory = { undo: [], redo: [] };
 
@@ -44,7 +49,7 @@ describe("growing slot arrays", () => {
       selection: caret(0, inItem(0, "lines", 0, "right")),
     };
     const added = addSlotArrayItem(state, state.selection.head.path, "item", {
-      beadTypes: [...defaultBeadTypes, rightToLeft],
+      beadTypes: [rightToLeft],
     });
     expect(added?.selection).toEqual(caret(0, inItem(0, "lines", 1, "right")));
   });
@@ -205,18 +210,27 @@ describe("growing slot arrays", () => {
   });
 
   describe("at an array's maximum, the press does nothing to the array", () => {
-    const twoLines = defineBeadType({
+    const twoLines = defineBead({
       name: "twoLines",
       layout: colArray("lines", slot("line"), { max: 2 }),
+      render: () => h("span"),
+      read: {
+        name: "two lines",
+        slots: { line: { name: "line" } },
+        arrays: { lines: { item: "line" } },
+      },
     });
-    const smallMatrix = defineBeadType({
+    const smallMatrix = defineBead({
       name: "smallMatrix",
       layout: grid("cells", slot("entry"), { maxRows: 1, maxCols: 1 }),
+      render: () => h("span"),
+      read: {
+        name: "small matrix",
+        slots: { entry: { name: "entry" } },
+        arrays: { cells: { item: "cell" } },
+      },
     });
-    const limited: InputConfig = {
-      ...config,
-      beadTypes: [...defaultBeadTypes, twoLines, smallMatrix],
-    };
+    const limited = [twoLines, smallMatrix];
 
     test("a column slot array", () => {
       const state: InputState = {
@@ -249,7 +263,7 @@ describe("growing slot arrays", () => {
         history: noHistory,
       };
       for (const key of ["Enter", ";", ","]) {
-        expectLeftAlone(state, key, config);
+        expectLeftAlone(state, key);
       }
     });
 
@@ -264,7 +278,7 @@ describe("growing slot arrays", () => {
         ),
       };
       for (const key of ["Enter", ";", ","]) {
-        expectLeftAlone(state, key, config);
+        expectLeftAlone(state, key);
       }
     });
 
@@ -279,8 +293,8 @@ describe("growing slot arrays", () => {
         root: [bead(piecewise, { separator: "," })],
         selection: caret(0, inItem(0, "cases", 0, "condition")),
       };
-      expectLeftAlone(inSystem, ",", config);
-      expectLeftAlone(inPiecewise, ",", config);
+      expectLeftAlone(inSystem, ",");
+      expectLeftAlone(inPiecewise, ",");
     });
   });
 });
@@ -293,19 +307,33 @@ describe("growing slot arrays", () => {
 function expectLeftAlone(
   state: InputState,
   key: string,
-  inputConfig: InputConfig,
+  beads: readonly AnyBeadDefinition[] = [],
 ): void {
-  const without: InputConfig = {
-    ...inputConfig,
-    keyHandlers: inputConfig.keyHandlers.filter(
-      (h) => !slotArrayKeyHandlers.includes(h),
-    ),
-  };
+  const extra = definePlugin("extra", () => ({ beads }));
+  const withArrays = resolvePlugins([defaults(), extra()]);
+  const without = resolvePlugins([
+    defaults(),
+    replace(editingWithoutSlotArrays()),
+    extra(),
+  ]);
   expect(
-    handleKeyPress(state, { key }, inputConfig, { platform: "other" }),
+    handleKeyPress(state, { key }, withArrays, { platform: "other" }),
     key,
   ).toEqual(handleKeyPress(state, { key }, without, { platform: "other" }));
 }
+
+/** The `editing` plugin without the slot array key handlers. */
+const editingWithoutSlotArrays = definePlugin("editing", () => ({
+  keyHandlers: [
+    ...moveKeyHandlers,
+    ...chunkKeyHandlers,
+    ...undoKeyHandlers,
+    selectAll,
+    ...clipboardKeyHandlers,
+    tabKeyHandler,
+    ...deleteKeyHandlers,
+  ],
+}));
 
 function matrixOf(rows: string[][]) {
   return bead(

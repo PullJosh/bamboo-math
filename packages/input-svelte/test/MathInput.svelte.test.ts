@@ -1,32 +1,18 @@
 import {
   char,
-  charReader,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
   defineBead,
-  defineInputConfig,
   definePlugin,
   editing,
+  h,
   screenReader,
   typing,
-  type BeadReaders,
   type MathPlugin,
   type UntypedOverrides,
-  type InputConfig,
   type InputState,
   type Preferences,
-  type RunReader,
   type Strand,
 } from "@math-libraries/input";
-import {
-  defaultRenderers,
-  defineRenderer,
-  defineShowHelp,
-  h,
-  type BeadRenderers,
-  type Input,
-} from "@math-libraries/input/dom";
+import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, test } from "vitest";
@@ -35,12 +21,6 @@ import MathInput from "../src/MathInput.svelte";
 
 /** Typing and editing, made once. */
 const plugins = [typing(), editing(), screenReader()];
-
-const config: InputConfig = defineInputConfig({
-  beadTypes: [char],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 let cleanup: (() => void) | undefined;
 
@@ -611,97 +591,6 @@ describe("plugins and overrides", () => {
     flushSync();
 
     expect(element.querySelector(".my-char")?.textContent).toBe("!");
-  });
-});
-
-describe("config, renderers and readers, until they're removed", () => {
-  test("changing the config takes effect, keeping the selection", async () => {
-    const current = bound(config);
-    const input = bound<Input | undefined>(undefined);
-    const { before, element } = render({
-      get config() {
-        return current.current;
-      },
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-      value: chars("ab"),
-      get input() {
-        return input.current;
-      },
-      set input(next) {
-        input.current = next;
-      },
-    });
-    before.focus();
-    await userEvent.keyboard("{Tab}{ArrowLeft}");
-
-    const next = defineInputConfig({
-      beadTypes: [char],
-      keyHandlers: defaultKeyHandlers,
-      shorthands: [],
-    });
-    current.current = next;
-    flushSync();
-    await userEvent.keyboard("c");
-
-    expect(input.current!.config).toBe(next);
-    expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
-  });
-
-  test("changing the renderers redraws the input", () => {
-    const current = bound<BeadRenderers>(defaultRenderers);
-    const { element } = render({
-      config,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-      get renderers() {
-        return current.current;
-      },
-      value: chars("a"),
-    });
-
-    current.current = {
-      ...defaultRenderers,
-      char: defineRenderer(char, (bead) =>
-        h("b", { class: "my-char" }, bead.properties.value),
-      ),
-    };
-    flushSync();
-
-    expect(element.querySelector(".my-char")?.textContent).toBe("a");
-  });
-
-  test("readers and run readers go to the core input, and changing them updates it", () => {
-    const runReaders: RunReader[] = [{ read: () => undefined }];
-    const readers = bound<BeadReaders>(defaultReaders);
-    const runs = bound<readonly RunReader[]>(defaultRunReaders);
-    const input = bound<Input | undefined>(undefined);
-    render({
-      config,
-      renderers: defaultRenderers,
-      get readers() {
-        return readers.current;
-      },
-      get runReaders() {
-        return runs.current;
-      },
-      get input() {
-        return input.current;
-      },
-      set input(next) {
-        input.current = next;
-      },
-    });
-    expect(input.current!.readers).toBe(defaultReaders);
-    expect(input.current!.runReaders).toBe(defaultRunReaders);
-
-    const next = { char: charReader };
-    readers.current = next;
-    runs.current = runReaders;
-    flushSync();
-    expect(input.current!.readers).toBe(next);
-    expect(input.current!.runReaders).toBe(runReaders);
   });
 });
 

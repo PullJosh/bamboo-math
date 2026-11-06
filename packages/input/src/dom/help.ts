@@ -69,7 +69,7 @@ export function helpSections(input: Input): HelpSection[] {
     items.push(item);
   };
   for (const shortcut of listShortcuts(
-    (input.config.helpOrder ?? input.config).keyHandlers,
+    input.config.helpOrder.keyHandlers,
     input.platform,
   )) {
     add(shortcut.section, {
@@ -80,9 +80,7 @@ export function helpSections(input: Input): HelpSection[] {
       })),
     });
   }
-  for (const shorthand of listShorthands(
-    (input.config.helpOrder ?? input.config).shorthands,
-  )) {
+  for (const shorthand of listShorthands(input.config.helpOrder.shorthands)) {
     add(shorthand.section, {
       name: shorthand.name,
       keys:
@@ -225,7 +223,7 @@ function opensHelp(input: Input, event: KeyboardEvent): boolean {
   try {
     const handled = handleKeyPress(input.state, press, input.config, {
       platform: input.platform,
-      reading: { readers: input.readers, runReaders: input.runReaders },
+      reading: true,
     });
     return handled?.showHelp === true;
   } catch {

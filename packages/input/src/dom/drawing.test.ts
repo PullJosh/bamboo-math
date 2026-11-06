@@ -1,32 +1,23 @@
 import { afterEach, describe, expect, test } from "vitest";
 import {
-  bead,
-  char,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defaultShorthands,
-  defineInputConfig,
-  subsup,
-  type Strand,
-} from "../index.js";
-import {
   barShape,
+  bead,
   beside,
   bracketShape,
   cells,
-  createInput,
-  defaultRenderers,
-  defineRenderer,
+  char,
   h,
   mark,
   parenShape,
-  slot,
+  renderSlot as slot,
   stack,
+  subsup,
+  subsupBead,
   type ElementDescription,
   type Part,
-} from "./index.js";
+  type Strand,
+} from "../index.js";
+import { createInput } from "./index.js";
 
 // The structure the drawing helpers emit (ADR 0025). Where things end up on
 // the page is checked through the built-in renderers in renderers.test.ts.
@@ -230,32 +221,18 @@ describe("slot", () => {
 });
 
 describe("drawing", () => {
-  const config = defineInputConfig({
-    beadTypes: defaultBeadTypes,
-    keyHandlers: defaultKeyHandlers,
-    shorthands: defaultShorthands,
-  });
   const cleanups: (() => void)[] = [];
   afterEach(() => {
     for (const cleanup of cleanups.splice(0)) cleanup();
   });
 
   /** Mounts an input whose subsups are drawn by `render`. */
-  function mountWith(
-    render: Parameters<typeof defineRenderer<typeof subsup>>[1],
-    value: Strand,
-  ) {
+  function mountWith(render: typeof subsupBead.render, value: Strand) {
     const element = document.createElement("span");
     document.body.append(element);
     cleanups.push(() => element.remove());
     const input = createInput(element, {
-      config,
-      renderers: {
-        ...defaultRenderers,
-        subsup: defineRenderer(subsup, render),
-      },
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      overrides: { subsup: { render } },
       value,
     });
     cleanups.push(() => input.destroy());

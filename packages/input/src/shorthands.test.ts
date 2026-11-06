@@ -2,9 +2,11 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   char,
+  charBead,
   createState,
   defaults,
   defineKeyHandler,
+  definePlugin,
   defineShorthand,
   fraction,
   handleKeyPress,
@@ -35,11 +37,13 @@ function configWith(
   shorthands: readonly Shorthand[],
   keyHandlers: readonly KeyHandler[] = [],
 ): InputConfig {
-  return {
-    beadTypes: builtIns.beadTypes,
-    keyHandlers: [...keyHandlers, ...builtIns.keyHandlers],
-    shorthands,
-  };
+  return resolvePlugins([
+    definePlugin("test", () => ({
+      beads: builtIns.beadTypes,
+      keyHandlers: [...keyHandlers, ...builtIns.keyHandlers],
+      shorthands,
+    }))(),
+  ]);
 }
 
 /** Presses each key in turn, expecting every press to be handled. */
@@ -272,48 +276,38 @@ describe("config validation", () => {
     match: "inf",
     replace: "∞",
   });
+  /** Plugins with only chars, typed, and `shorthand`. */
+  const charsWith = (shorthand: Shorthand) =>
+    resolvePlugins([
+      definePlugin("test", () => ({
+        beads: [charBead],
+        keyHandlers: [typeCharacter],
+        shorthands: [shorthand],
+      }))(),
+    ]);
 
-  test("a shorthand that's a prefix of another throws", () => {
+  test("a shorthand that's a prefix of another throws as plugins combine", () => {
     const infinity = defineShorthand({
       match: "infinity",
       replace: "∞",
     });
-    expect(() =>
-      handleKeyPress(
-        createState([]),
-        { key: "x" },
-        configWith([inf, infinity]),
-        { platform: "other" },
-      ),
-    ).toThrow(/"inf".*"infinity"/);
+    expect(() => configWith([inf, infinity])).toThrow(/"inf".*"infinity"/);
   });
 
-  test("a string shorthand replacing its match with an unknown bead type throws", () => {
-    const config: InputConfig = {
-      beadTypes: [char],
-      keyHandlers: [typeCharacter],
-      shorthands: [
-        defineShorthand({ match: "sqrt", replace: [bead(radical)] }),
-      ],
-    };
-    expect(() =>
-      handleKeyPress(createState([]), { key: "x" }, config, {
-        platform: "other",
-      }),
-    ).toThrow(/bead type "radical" isn't in the config/);
+  test("a string shorthand replacing its match with an unknown bead type throws as plugins combine", () => {
+    const sqrt = defineShorthand({ match: "sqrt", replace: [bead(radical)] });
+    expect(() => charsWith(sqrt)).toThrow(
+      /bead type "radical" isn't in the config/,
+    );
   });
 
   test("a shorthand matching with a function is checked as it fires", () => {
-    const config: InputConfig = {
-      beadTypes: [char],
-      keyHandlers: [typeCharacter],
-      shorthands: [
-        defineShorthand({
-          match: { length: 1, test: ([b]) => b?.type === "char" },
-          replace: () => [bead(radical)],
-        }),
-      ],
-    };
+    const config = charsWith(
+      defineShorthand({
+        match: { length: 1, test: ([b]) => b?.type === "char" },
+        replace: () => [bead(radical)],
+      }),
+    );
     expect(() =>
       handleKeyPress(createState([]), { key: "x" }, config, {
         platform: "other",
@@ -321,12 +315,10 @@ describe("config validation", () => {
     ).toThrow(/bead type "radical" isn't in the config/);
   });
 
-  test("the same shorthand listed twice throws", () => {
-    expect(() =>
-      handleKeyPress(createState([]), { key: "x" }, configWith([inf, inf]), {
-        platform: "other",
-      }),
-    ).toThrow(/same shorthand is listed twice/);
+  test("the same shorthand listed twice throws as plugins combine", () => {
+    expect(() => configWith([inf, inf])).toThrow(
+      /same shorthand is listed twice/,
+    );
   });
 
   test("built-in shorthands are removed by turning their plugin off", () => {

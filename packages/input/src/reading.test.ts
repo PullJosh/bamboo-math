@@ -1,39 +1,52 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  char,
-  charReader,
+  charBead,
   col,
   colArray,
-  defaultReaders,
-  defineBeadType,
-  defineReader,
+  defineBead,
+  definePlugin,
   fraction,
-  fractionReader,
+  fractionBead,
   grid,
+  h,
   optional,
   readAloud,
   readSlot,
+  resolvePlugins,
   row,
   slot,
+  type AnyBeadDefinition,
   type Bead,
-  type BeadReaders,
-  type BeadType,
+  type InputConfig,
   type RunReader,
   type Strand,
   type Verbosity,
 } from "./index.js";
 import { chars } from "./fixtures/index.js";
 
-// Whole-expression reading, MathSpeak-style, straight from the beads
-// (ADR 0016). Expected strings are written by hand from MathSpeak's rules
-// (#68) and the words chosen in #74.
+// Whole-expression reading, MathSpeak-style, straight from the beads, with
+// the readings that come with their bead types (ADR 0029). Expected strings
+// are written by hand from MathSpeak's rules (#68) and the words chosen in
+// #74.
 
-const config = { beadTypes: [char, fraction] };
-const readers = { char: charReader, fraction: fractionReader };
+/** A config of these bead types and run readers, in one plugin. */
+function configOf(
+  beads: readonly AnyBeadDefinition[],
+  runReaders: readonly RunReader[] = [],
+): InputConfig {
+  return resolvePlugins([
+    definePlugin("test", () => ({ beads, runReaders }))(),
+  ]);
+}
+
+/** The bead types' `render`, for these tests, which only read. */
+const unrendered = () => h("span");
+
+const config = configOf([charBead, fractionBead]);
 
 function read(contents: Strand, verbosity: Verbosity = "verbose"): string {
-  return readAloud(contents, config, { readers, verbosity });
+  return readAloud(contents, config, { verbosity });
 }
 
 describe("chars", () => {
@@ -131,21 +144,21 @@ describe("fractions", () => {
 
 // A test bead type with script slots, read the way a subsup is: subscript
 // first, each slot at its script level.
-const scripts = defineBeadType({
+const scripts = defineBead({
   name: "scripts",
   layout: col({ readFrom: "bottom" }, optional("sup"), optional("sub")),
-});
-
-const scriptsReader = defineReader(scripts, {
-  name: "scripts",
-  slots: {
-    sup: { name: "superscript", short: "sup" },
-    sub: { name: "subscript", short: "sub" },
+  render: unrendered,
+  read: {
+    name: "scripts",
+    slots: {
+      sup: { name: "superscript", short: "sup" },
+      sub: { name: "subscript", short: "sub" },
+    },
+    speech: () => [
+      readSlot("sub", { level: "subscript" }),
+      readSlot("sup", { level: "superscript" }),
+    ],
   },
-  speech: () => [
-    readSlot("sub", { level: "subscript" }),
-    readSlot("sup", { level: "superscript" }),
-  ],
 });
 
 const sup = (contents: Strand) => bead(scripts, {}, { sup: contents });
@@ -155,11 +168,9 @@ function readScripts(
   contents: Strand,
   verbosity: Verbosity = "verbose",
 ): string {
-  return readAloud(
-    contents,
-    { beadTypes: [char, fraction, scripts] },
-    { readers: { ...readers, scripts: scriptsReader }, verbosity },
-  );
+  return readAloud(contents, configOf([charBead, fractionBead, scripts]), {
+    verbosity,
+  });
 }
 
 describe("script levels", () => {
@@ -258,20 +269,21 @@ describe("script levels", () => {
   });
 
   test("a cell marker drops the level at the cell's end, with no Baseline", () => {
-    const pair = defineBeadType({
+    const pair = defineBead({
       name: "pair",
       layout: row(slot("left"), slot("right")),
-    });
-    const pairReader = defineReader(pair, {
-      name: "pair",
-      slots: { left: { name: "left" }, right: { name: "right" } },
-      speech: () => [
-        "Start",
-        readSlot("left", { cell: true }),
-        "Next",
-        readSlot("right", { cell: true }),
-        "End",
-      ],
+      render: unrendered,
+      read: {
+        name: "pair",
+        slots: { left: { name: "left" }, right: { name: "right" } },
+        speech: () => [
+          "Start",
+          readSlot("left", { cell: true }),
+          "Next",
+          readSlot("right", { cell: true }),
+          "End",
+        ],
+      },
     });
     const contents = [
       bead(
@@ -285,39 +297,27 @@ describe("script levels", () => {
       ...chars("+1"),
     ];
     expect(
-      readAloud(
-        contents,
-        { beadTypes: [char, fraction, scripts, pair] },
-        {
-          readers: { ...readers, scripts: scriptsReader, pair: pairReader },
-          verbosity: "verbose",
-        },
-      ),
+      readAloud(contents, configOf([charBead, fractionBead, scripts, pair]), {
+        verbosity: "verbose",
+      }),
     ).toBe("Start x Superscript a Next y Subscript b End plus 1");
   });
 });
 
 describe("the generic fallback", () => {
   function readGeneric(
-    type: BeadType,
-    reader: BeadReaders[string],
+    type: AnyBeadDefinition,
     contents: Strand,
     verbosity: Verbosity = "verbose",
   ): string {
-    return readAloud(
-      contents,
-      { beadTypes: [char, type] },
-      { readers: { char: charReader, [type.name]: reader }, verbosity },
-    );
+    return readAloud(contents, configOf([charBead, type]), { verbosity });
   }
 
-  const absolute = defineBeadType({
+  const absolute = defineBead({
     name: "absolute",
     layout: slot("inside"),
-  });
-  const absoluteReader = defineReader(absolute, {
-    name: "absolute value",
-    slots: { inside: { name: "contents" } },
+    render: unrendered,
+    read: { name: "absolute value", slots: { inside: { name: "contents" } } },
   });
 
   test.each([
@@ -328,20 +328,18 @@ describe("the generic fallback", () => {
     "one slot is read between Start and End, %s",
     (verbosity, expected) => {
       const contents = [bead(absolute, {}, { inside: chars("x") })];
-      expect(readGeneric(absolute, absoluteReader, contents, verbosity)).toBe(
-        expected,
-      );
+      expect(readGeneric(absolute, contents, verbosity)).toBe(expected);
     },
   );
 
   test("an empty slot is blank", () => {
-    expect(readGeneric(absolute, absoluteReader, [bead(absolute)])).toBe(
+    expect(readGeneric(absolute, [bead(absolute)])).toBe(
       "Start absolute value, blank, End absolute value",
     );
   });
 
   test("several slots are each named, in reading order", () => {
-    const binomial = defineBeadType({
+    const binomial = defineBead({
       name: "binomial",
       layout: col(
         { readFrom: "bottom" },
@@ -349,32 +347,34 @@ describe("the generic fallback", () => {
         optional("middle"),
         slot("bottom"),
       ),
-    });
-    const reader = defineReader(binomial, {
-      name: "stack",
-      slots: {
-        top: { name: "top" },
-        middle: { name: "middle" },
-        bottom: { name: "bottom" },
+      render: unrendered,
+      read: {
+        name: "stack",
+        slots: {
+          top: { name: "top" },
+          middle: { name: "middle" },
+          bottom: { name: "bottom" },
+        },
       },
     });
     const contents = [
       bead(binomial, {}, { top: chars("n"), bottom: chars("k") }),
     ];
-    expect(readGeneric(binomial, reader, contents)).toBe(
+    expect(readGeneric(binomial, contents)).toBe(
       "Start stack, bottom, k, top, n, End stack",
     );
   });
 
   test("slot-array items are named by ordinal", () => {
-    const list = defineBeadType({
+    const list = defineBead({
       name: "list",
       layout: colArray("items", row(slot("key"), slot("value"))),
-    });
-    const reader = defineReader(list, {
-      name: "list",
-      slots: { key: { name: "key" }, value: { name: "value" } },
-      arrays: { items: { item: "Entry" } },
+      render: unrendered,
+      read: {
+        name: "list",
+        slots: { key: { name: "key" }, value: { name: "value" } },
+        arrays: { items: { item: "Entry" } },
+      },
     });
     const contents = [
       bead(
@@ -388,20 +388,21 @@ describe("the generic fallback", () => {
         },
       ),
     ];
-    expect(readGeneric(list, reader, contents)).toBe(
+    expect(readGeneric(list, contents)).toBe(
       "Start list, 1st Entry, key, a, 1st Entry, value, 1, 2nd Entry, key, b, 2nd Entry, value, blank, End list",
     );
   });
 
   test("grid cells are named by row and column", () => {
-    const table = defineBeadType({
+    const table = defineBead({
       name: "table",
       layout: grid("cells", slot("entry")),
-    });
-    const reader = defineReader(table, {
-      name: "table",
-      slots: { entry: { name: "entry" } },
-      arrays: { cells: { item: "cell" } },
+      render: unrendered,
+      read: {
+        name: "table",
+        slots: { entry: { name: "entry" } },
+        arrays: { cells: { item: "cell" } },
+      },
     });
     const contents = [
       bead(
@@ -415,77 +416,69 @@ describe("the generic fallback", () => {
         },
       ),
     ];
-    expect(readGeneric(table, reader, contents)).toBe(
+    expect(readGeneric(table, contents)).toBe(
       "Start table, 1st Row 1st Column, a, 1st Row 2nd Column, b, 2nd Row 1st Column, c, 2nd Row 2nd Column, blank, End table",
     );
   });
 });
 
 describe("bead readers", () => {
-  test("a missing bead reader throws, naming the bead type", () => {
-    expect(() =>
-      readAloud(chars("x"), config, {
-        readers: { char: charReader },
-        verbosity: "verbose",
-      }),
-    ).toThrow(`There's no bead reader for bead type "fraction".`);
-  });
-
-  test("a bead reader missing a slot's name throws", () => {
-    const broken = { ...fractionReader, slots: { numerator: { name: "n" } } };
-    expect(() =>
-      readAloud(chars("x"), config, {
-        readers: { char: charReader, fraction: broken as never },
-        verbosity: "verbose",
-      }),
-    ).toThrow(
-      `The bead reader for "fraction" has no name for slot "denominator".`,
-    );
-  });
-
-  test("a bead reader listed under another name throws", () => {
-    expect(() =>
-      readAloud(chars("x"), config, {
-        readers: { char: charReader, fraction: charReader },
-        verbosity: "verbose",
-      }),
-    ).toThrow(
-      `The bead reader for bead type "char" is listed under "fraction".`,
+  test("a reading missing a slot's name throws as plugins combine", () => {
+    const broken = definePlugin("broken", () => ({
+      overrides: {
+        fraction: {
+          read: { name: "fraction", slots: { numerator: { name: "n" } } },
+        },
+      },
+    }));
+    const beads = definePlugin("beads", () => ({
+      beads: [charBead, fractionBead],
+    }));
+    expect(() => resolvePlugins([beads(), broken()])).toThrow(
+      `The reading of "fraction" has no name for slot "denominator".`,
     );
   });
 
   test("slot names are checked against the bead type", () => {
-    defineReader(fraction, {
-      name: "fraction",
-      // @ts-expect-error: the fraction has no "top" slot.
-      slots: { top: { name: "top" }, denominator: { name: "denominator" } },
+    defineBead({
+      ...fraction,
+      render: unrendered,
+      read: {
+        name: "fraction",
+        // @ts-expect-error: the fraction has no "top" slot.
+        slots: { top: { name: "top" }, denominator: { name: "denominator" } },
+      },
     });
   });
 
   test("a speech function is given the verbosity and the ancestors", () => {
     const seen: string[] = [];
-    const watching = defineReader(char, {
-      name: "character",
-      slots: {},
-      speech: (character, { verbosity, ancestors }) => {
-        seen.push(`${verbosity} ${ancestors.map((a) => a.type).join(">")}`);
-        return [character.properties.value];
+    const watching = resolvePlugins(
+      [definePlugin("test", () => ({ beads: [charBead, fractionBead] }))()],
+      {
+        char: {
+          read: {
+            name: "character",
+            speech: (character, { verbosity, ancestors }) => {
+              seen.push(
+                `${verbosity} ${ancestors.map((a) => a.type).join(">")}`,
+              );
+              return [character.properties.value];
+            },
+          },
+        },
       },
-    });
-    readAloud([frac([frac(chars("x"), [])], [])], config, {
-      readers: { ...readers, char: watching },
+    );
+    readAloud([frac([frac(chars("x"), [])], [])], watching, {
       verbosity: "brief",
     });
     expect(seen).toEqual(["brief fraction>fraction"]);
   });
 
-  test("the default readers read chars and fractions", () => {
-    expect(
-      readAloud([frac(chars("1"), chars("y"))], config, {
-        readers: defaultReaders,
-        verbosity: "brief",
-      }),
-    ).toBe("StartFrac 1 Over y EndFrac");
+  test("the built-in readings read chars and fractions", () => {
+    expect(read([frac(chars("1"), chars("y"))], "brief")).toBe(
+      "StartFrac 1 Over y EndFrac",
+    );
   });
 
   test("run readers, in order, take runs of beads before bead readers do", () => {
@@ -504,13 +497,10 @@ describe("bead readers", () => {
           ? { length: 1, speech: ["one"] }
           : undefined,
     };
-    expect(
-      readAloud(chars("312+x"), config, {
-        readers,
-        runReaders: [digits, never],
-        verbosity: "verbose",
-      }),
-    ).toBe("312 plus x");
+    const runs = configOf([charBead, fractionBead], [digits, never]);
+    expect(readAloud(chars("312+x"), runs, { verbosity: "verbose" })).toBe(
+      "312 plus x",
+    );
   });
 });
 

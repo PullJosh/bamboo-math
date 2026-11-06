@@ -1,14 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
   act,
+  charBead,
   createState,
   cycleVerbosity,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defineInputConfig,
+  defaults,
+  definePlugin,
   handleKeyPress,
+  resolvePlugins,
   readAll,
   readAllCommand,
   readCurrentSlot,
@@ -22,17 +21,16 @@ import {
 } from "../index.js";
 import { chars } from "../fixtures/index.js";
 
-const reading = { readers: defaultReaders, runReaders: defaultRunReaders };
+const reading = true;
 
+/** A config of the char bead and only `keyHandlers`. */
 function configWith(keyHandlers: InputConfig["keyHandlers"]): InputConfig {
-  return defineInputConfig({
-    beadTypes: defaultBeadTypes,
-    keyHandlers,
-    shorthands: [],
-  });
+  return resolvePlugins([
+    definePlugin("test", () => ({ beads: [charBead], keyHandlers }))(),
+  ]);
 }
 
-const config = configWith(defaultKeyHandlers);
+const config = resolvePlugins([defaults()]);
 const state = createState(chars("x+1"));
 
 function pressIn(
@@ -169,7 +167,7 @@ describe("cycling verbosity", () => {
 });
 
 test("the readings behind the review commands are exported", () => {
-  const options = { ...reading, verbosity: "superbrief" as const };
+  const options = { verbosity: "superbrief" as const };
   expect(readAll(state, config, options)).toBe("x plus 1");
   expect(whereAmI(state, config, options)).toBe("start");
   expect(readCurrentSlot(state, config, options)).toBe("x plus 1");

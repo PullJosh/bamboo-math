@@ -3,8 +3,6 @@ import {
   act,
   bead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
   defineKeyHandler,
   effectivePreference,
   fraction,
@@ -15,7 +13,14 @@ import {
   type KeyHandler,
   type Transaction,
 } from "./index.js";
-import { at, caret, chars, inSlot, select } from "./fixtures/index.js";
+import {
+  at,
+  caret,
+  chars,
+  defaultsWith,
+  inSlot,
+  select,
+} from "./fixtures/index.js";
 
 // User preferences live in preference stores, outside the input (ADR 0018).
 // Each input uses the stored value if it allows it, and otherwise its own
@@ -120,18 +125,14 @@ describe("memoryPreferenceStore", () => {
 // The core takes the current preferences as plain data, beside the config,
 // and returns the ones a transaction changed for the DOM to write.
 
-const config: InputConfig = {
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-};
+const config: InputConfig = defaultsWith();
 
 /** A key handler for `key` that runs `handle`. */
 const on = (key: string, handle: (tx: Transaction) => void) =>
   defineKeyHandler({ keys: key, handle: (_press, tx) => handle(tx) });
 
 function withHandler(handler: KeyHandler): InputConfig {
-  return { ...config, keyHandlers: [handler, ...defaultKeyHandlers] };
+  return defaultsWith({ keyHandlers: [handler] });
 }
 
 const frac = (num: string, den: string) =>

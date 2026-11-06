@@ -4,7 +4,6 @@ import {
   defineBeadType,
   grid,
   slot,
-  defaultBeadTypes,
   fraction,
   matrix,
   piecewise,
@@ -15,7 +14,7 @@ import {
   at,
   caret,
   chars,
-  customBeadTypes,
+  fixtureConfig,
   inCell,
   inItem,
   longDivision,
@@ -28,7 +27,7 @@ import {
 } from "./fixtures/index.js";
 import { rangeOf } from "./range.js";
 
-const config = { beadTypes: [...defaultBeadTypes, ...customBeadTypes] };
+const config = fixtureConfig;
 
 describe("rangeOf", () => {
   test("a collapsed selection has an empty range, left to right", () => {

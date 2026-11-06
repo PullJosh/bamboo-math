@@ -1,28 +1,16 @@
 import {
   char,
-  charReader,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
   defineBead,
-  defineInputConfig,
   type MathPlugin,
   definePlugin,
   editing,
+  h,
   screenReader,
   typing,
-  type InputConfig,
   type InputState,
-  type RunReader,
   type Strand,
 } from "@math-libraries/input";
-import {
-  defaultRenderers,
-  defineRenderer,
-  defineShowHelp,
-  h,
-  type Input,
-} from "@math-libraries/input/dom";
+import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { act, createRef, StrictMode, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -43,12 +31,6 @@ vi.mock("../src/environment.js", () => ({
 
 /** Typing and editing, made once so its identity is stable. */
 const plugins = [typing(), editing(), screenReader()];
-
-const config: InputConfig = defineInputConfig({
-  beadTypes: [char],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 let root: Root | undefined;
 
@@ -645,78 +627,6 @@ describe("a plugin list rebuilt on every render", () => {
     expect(
       warningsRendering([rebuilt, rebuilt, rebuilt, rebuilt, rebuilt, rebuilt]),
     ).toEqual([]);
-  });
-});
-
-describe("config, renderers and readers, until they're removed", () => {
-  test("changing the config takes effect, keeping the selection", async () => {
-    const ref = createRef<Input>();
-    const props = {
-      ref,
-      defaultValue: chars("ab"),
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-    };
-    const { before, element, rerender } = render(
-      <MathInput config={config} {...props} />,
-    );
-    await type(before, "{Tab}{ArrowLeft}");
-
-    const next = defineInputConfig({
-      beadTypes: [char],
-      keyHandlers: defaultKeyHandlers,
-      shorthands: [],
-    });
-    rerender(<MathInput config={next} {...props} />);
-    await act(() => userEvent.keyboard("c"));
-
-    expect(ref.current!.config).toBe(next);
-    expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
-  });
-
-  test("changing the renderers redraws the input", () => {
-    const props = {
-      defaultValue: chars("a"),
-      config,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-    };
-    const { element, rerender } = render(
-      <MathInput renderers={defaultRenderers} {...props} />,
-    );
-
-    const renderers = {
-      ...defaultRenderers,
-      char: defineRenderer(char, (bead) =>
-        h("b", { class: "my-char" }, bead.properties.value),
-      ),
-    };
-    rerender(<MathInput renderers={renderers} {...props} />);
-
-    expect(element.querySelector(".my-char")?.textContent).toBe("a");
-  });
-
-  test("readers and run readers go to the core input, and changing them updates it", () => {
-    const ref = createRef<Input>();
-    const runReaders: RunReader[] = [{ read: () => undefined }];
-    const props = { ref, config, renderers: defaultRenderers };
-    const { rerender } = render(
-      <MathInput
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-        {...props}
-      />,
-    );
-    expect(ref.current!.readers).toBe(defaultReaders);
-    expect(ref.current!.runReaders).toBe(defaultRunReaders);
-
-    const readers = { char: charReader };
-    rerender(
-      <MathInput readers={readers} runReaders={runReaders} {...props} />,
-    );
-    expect(ref.current!.readers).toBe(readers);
-    expect(ref.current!.runReaders).toBe(runReaders);
   });
 });
 

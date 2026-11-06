@@ -5,9 +5,8 @@ import {
   bead,
   charBead,
   checkKnownBeadTypes,
-  defaultBeadTypes,
   defaultParselets,
-  defaultReaders,
+  defaults,
   fractionBead,
   integralBead,
   limitBead,
@@ -15,6 +14,7 @@ import {
   parseStructs,
   piecewiseBead,
   radicalBead,
+  resolvePlugins,
   subsupBead,
   sumBead,
   systemBead,
@@ -42,7 +42,21 @@ type Definition = BeadType & {
   read: { name: string; slots?: unknown; speech?: unknown };
 };
 
-const definitions: [keyof typeof defaultReaders, Definition][] = [
+/** The plain built-in bead types, from `beads`. */
+const plainBeadTypes: readonly BeadType[] = [
+  api.char,
+  api.fraction,
+  api.subsup,
+  api.radical,
+  api.matrix,
+  api.sum,
+  api.integral,
+  api.limit,
+  api.piecewise,
+  api.system,
+];
+
+const definitions: [string, Definition][] = [
   ["char", charBead],
   ["fraction", fractionBead],
   ["subsup", subsupBead],
@@ -58,14 +72,14 @@ const definitions: [keyof typeof defaultReaders, Definition][] = [
 describe("built-in bead definitions", () => {
   test("there's one for every built-in bead type", () => {
     expect(definitions.map(([name]) => name).sort()).toEqual(
-      defaultBeadTypes.map((type) => type.name).sort(),
+      plainBeadTypes.map((type) => type.name).sort(),
     );
   });
 
   test.each(definitions)(
     "%s is the built-in bead type, drawn and read",
     (name, definition) => {
-      const plain = defaultBeadTypes.find((type) => type.name === name)!;
+      const plain = plainBeadTypes.find((type) => type.name === name)!;
       expect(definition.name).toBe(name);
       expect(definition.layout).toEqual(plain.layout);
       expect(definition.properties).toBe(plain.properties);
@@ -75,12 +89,10 @@ describe("built-in bead definitions", () => {
   );
 
   test.each(definitions)(
-    "the default reader of %s is its definition's",
+    "the defaults bring %s's definition as it is",
     (name, definition) => {
-      const reader = defaultReaders[name];
-      expect(reader.name).toBe(definition.read.name);
-      expect(reader.slots).toEqual(definition.read.slots ?? {});
-      expect(reader.speech).toBe(definition.read.speech);
+      const { beadTypes } = resolvePlugins([defaults()]);
+      expect(beadTypes.find((type) => type.name === name)).toBe(definition);
     },
   );
 

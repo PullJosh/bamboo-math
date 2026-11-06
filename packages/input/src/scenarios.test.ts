@@ -1,12 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   createState,
-  defaults,
-  defineInputConfig,
   handleKeyPress,
   rangeOf,
   readAloud,
-  resolvePlugins,
   type InputConfig,
   type InputState,
   type KeyPress,
@@ -14,9 +11,8 @@ import {
   type Verbosity,
 } from "./index.js";
 import {
-  customBeadTypes,
   editingScenarios,
-  fixtureReading,
+  fixtureConfig,
   type ExpectedAnnouncement,
   expectedOn,
   keyPressOn,
@@ -26,14 +22,10 @@ import {
 } from "./fixtures/index.js";
 
 // Runs every scenario in the fixtures, movement and editing, through
-// `handleKeyPress` with the key handlers and shorthands of `defaults()`.
+// `handleKeyPress` with the plugins of `defaults()` and the fixtures' bead
+// types.
 
-const builtIns = resolvePlugins([defaults()]);
-
-const config: InputConfig = defineInputConfig({
-  ...builtIns,
-  beadTypes: [...builtIns.beadTypes, ...customBeadTypes],
-});
+const config: InputConfig = fixtureConfig;
 
 interface ScenarioTree<T> {
   scenarios: T[];
@@ -89,7 +81,7 @@ function checkFocus(scenario: Scenario | EditingScenario): void {
   if (scenario.focus === undefined) return;
   for (const verbosity of verbosities) {
     expect(
-      readAloud(scenario.root, config, { ...fixtureReading, verbosity }),
+      readAloud(scenario.root, config, { verbosity }),
       `focus, ${verbosity}`,
     ).toBe(expectedAt(scenario.focus, verbosity) ?? "");
   }
@@ -100,7 +92,7 @@ function checkMovement(scenario: Scenario): void {
   const context = {
     platform: "other",
     preferences: scenario.preferences,
-    reading: fixtureReading,
+    reading: true,
   } as const;
   let state: InputState = {
     ...createState(scenario.root),
@@ -161,7 +153,7 @@ function checkEditingOn(scenario: EditingScenario, platform: Platform): void {
   const context = {
     platform,
     preferences: scenario.preferences,
-    reading: fixtureReading,
+    reading: true,
   };
   let state: InputState = {
     ...createState(scenario.root),

@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
 import { userEvent } from "vitest/browser";
 import {
   bead,
   char,
-  defaultKeyHandlers,
-  defineInputConfig,
   fraction,
   memoryPreferenceStore,
   type PreferenceOptions,
@@ -13,7 +10,6 @@ import {
 } from "../index.js";
 import {
   createInput,
-  defaultRenderers,
   localStoragePreferenceStore,
   type CreateInputOptions,
 } from "./index.js";
@@ -21,12 +17,6 @@ import {
 // User preferences live in preference stores outside the input (ADR 0018).
 // The input reads them for every key press and `act`, and writes the ones a
 // transaction changed.
-
-const config = defineInputConfig({
-  beadTypes: [char, fraction],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 const half: Strand = [
   bead(
@@ -50,10 +40,6 @@ function mount(options: Partial<CreateInputOptions> = {}) {
   const element = document.createElement("span");
   document.body.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
     ...options,
   });
   cleanups.push(() => {

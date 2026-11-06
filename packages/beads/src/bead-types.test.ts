@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   char,
-  defaultBeadTypes,
   fraction,
   integral,
   limit,
@@ -22,21 +21,22 @@ function validate(schema: PropertiesSchema | undefined, value: unknown) {
   >;
 }
 
+const builtIns = [
+  char,
+  fraction,
+  subsup,
+  radical,
+  matrix,
+  sum,
+  integral,
+  limit,
+  piecewise,
+  system,
+];
+
 describe("built-in bead types", () => {
-  test("defaultBeadTypes holds every built-in, each exported on its own", () => {
-    expect(defaultBeadTypes).toEqual([
-      char,
-      fraction,
-      subsup,
-      radical,
-      matrix,
-      sum,
-      integral,
-      limit,
-      piecewise,
-      system,
-    ]);
-    expect(defaultBeadTypes.map((t) => t.name)).toEqual([
+  test("each built-in is named as it's exported", () => {
+    expect(builtIns.map((t) => t.name)).toEqual([
       "char",
       "fraction",
       "subsup",
@@ -71,7 +71,7 @@ describe("built-in bead types", () => {
   });
 
   test("bead types without properties take none", () => {
-    for (const type of defaultBeadTypes) {
+    for (const type of builtIns) {
       if (type === char || type === piecewise) continue;
       expect(type.properties).toBeUndefined();
     }

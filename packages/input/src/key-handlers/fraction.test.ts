@@ -2,13 +2,10 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
+  defaults,
   fraction,
   handleKeyPress,
-  defineSlashFraction,
-  slashFraction,
-  type InputConfig,
+  resolvePlugins,
   type NumeratorRule,
 } from "../index.js";
 import { caret, chars, inSlot } from "../fixtures/index.js";
@@ -17,21 +14,16 @@ import { caret, chars, inSlot } from "../fixtures/index.js";
 // show because they run with the built-in key handlers.
 
 describe("slashFraction", () => {
-  test("uses a custom numerator rule passed to the factory", () => {
+  test("uses a custom numerator rule passed to the fractions plugin", () => {
     const calls: [number, number][] = [];
     // Takes just the one bead before the caret.
     const lastBead: NumeratorRule = (strand, gap) => {
       calls.push([strand.length, gap]);
       return Math.max(0, gap - 1);
     };
-    const config: InputConfig = {
-      beadTypes: defaultBeadTypes,
-      keyHandlers: [
-        defineSlashFraction({ numerator: lastBead }),
-        ...defaultKeyHandlers.filter((h) => h !== slashFraction),
-      ],
-      shorthands: [],
-    };
+    const config = resolvePlugins([
+      defaults({ fractions: { numerator: lastBead } }),
+    ]);
     const state = { ...createState(chars("2xy")), selection: caret(2) };
     expect(
       handleKeyPress(state, { key: "/" }, config, { platform: "other" })?.state,

@@ -3,17 +3,19 @@ import {
   act,
   bead,
   char,
+  charBead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
+  defaults,
   defineKeyHandler,
+  definePlugin,
   defineShorthand,
   fraction,
+  fractionBead,
   handleKeyPress,
+  resolvePlugins,
   system,
   type InputConfig,
+  type PluginContents,
   type InputState,
   type KeyHandler,
   type KeyPress,
@@ -25,16 +27,31 @@ import { caret, chars, inItem, select, at } from "./fixtures/index.js";
 // to the undo history, shorthands and the clipboard follows from the actions
 // it takes, not from settings.
 
+const builtIns = resolvePlugins([defaults()]);
+
+/** A config of one plugin: `contents` beside these pieces of `defaults()`. */
+function pluginConfig(contents: PluginContents): InputConfig {
+  return resolvePlugins([
+    definePlugin("test", () => ({
+      beads: builtIns.beadTypes,
+      runReaders: builtIns.runReaders,
+      ...contents,
+    }))(),
+  ]);
+}
+
+/**
+ * The built-in bead types and key handlers, after `keyHandlers`, and no
+ * shorthands but any in `contents`.
+ */
 function configWith(
   keyHandlers: readonly KeyHandler[],
-  overrides: Partial<InputConfig> = {},
+  contents: PluginContents = {},
 ): InputConfig {
-  return {
-    beadTypes: defaultBeadTypes,
-    keyHandlers: [...keyHandlers, ...defaultKeyHandlers],
-    shorthands: [],
-    ...overrides,
-  };
+  return pluginConfig({
+    keyHandlers: [...keyHandlers, ...builtIns.keyHandlers],
+    ...contents,
+  });
 }
 
 const undo: KeyPress = { key: "z", ctrl: true };
@@ -296,7 +313,7 @@ describe("all or nothing", () => {
       );
     });
     const config = configWith([makesFractions], {
-      beadTypes: defaultBeadTypes.filter((t) => t !== fraction),
+      beads: builtIns.beadTypes.filter((t) => t.name !== fraction.name),
     });
     expect(() =>
       handleKeyPress(createState([]), { key: "#" }, config, {
@@ -363,17 +380,16 @@ describe("announcements", () => {
     expect(after?.announcement).toBe("one two");
   });
 
-  // With bead readers in the context, the engine works out a default
-  // announcement from the states before and after the transaction.
-  const readable: InputConfig = {
-    beadTypes: [char, fraction],
-    keyHandlers: defaultKeyHandlers,
-    shorthands: [defineShorthand({ match: "pm", replace: "±" })],
-  };
-  const reading = {
-    platform: "other",
-    reading: { readers: defaultReaders, runReaders: defaultRunReaders },
-  } as const;
+  // When the input reads aloud, the engine works out a default announcement
+  // from the states before and after the transaction.
+  const readableWith = (keyHandlers: readonly KeyHandler[]) =>
+    pluginConfig({
+      beads: [charBead, fractionBead],
+      keyHandlers,
+      shorthands: [defineShorthand({ match: "pm", replace: "±" })],
+    });
+  const readable = readableWith(builtIns.keyHandlers);
+  const reading = { platform: "other", reading: true } as const;
   const xPlus = { ...createState(chars("x+")), selection: caret(0) };
 
   test("a move says the bead the caret crossed", () => {
@@ -410,7 +426,7 @@ describe("announcements", () => {
     }
   });
 
-  test("there's no default announcement without bead readers", () => {
+  test("there's no default announcement when the input doesn't read aloud", () => {
     const after = handleKeyPress(xPlus, { key: "ArrowRight" }, readable, {
       platform: "other",
     });
@@ -426,7 +442,7 @@ describe("announcements", () => {
     const after = handleKeyPress(
       xPlus,
       { key: "ArrowRight" },
-      { ...readable, keyHandlers: [right] },
+      readableWith([right]),
       reading,
     );
     expect(after?.announcement).toBe("moved");

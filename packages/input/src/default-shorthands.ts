@@ -187,10 +187,3 @@ export const symbolShorthands: readonly Shorthand[] = [
   symbol("!=", "≠", "Symbols"),
   symbol("->", "→", "Symbols"),
 ];
-
-/** The built-in shorthands. */
-export const defaultShorthands: readonly Shorthand[] = [
-  ...structureShorthands,
-  ...greekShorthands,
-  ...symbolShorthands,
-];

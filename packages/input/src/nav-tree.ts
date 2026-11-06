@@ -7,9 +7,11 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/beads";
-import type { NavigationConfig } from "./config.js";
-
-export function beadType(bead: Bead, config: NavigationConfig): BeadType {
+/** A bead's bead type in the config. Throws if the config has none. */
+export function beadType<T extends BeadType>(
+  bead: Bead,
+  config: { beadTypes: readonly T[] },
+): T {
   const type = config.beadTypes.find((t) => t.name === bead.type);
   if (!type) throw new Error(`Unknown bead type "${bead.type}".`);
   return type;

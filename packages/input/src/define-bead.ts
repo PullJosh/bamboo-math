@@ -8,12 +8,8 @@ import {
   type SlotAddressOf,
   type SlotNamesOf,
 } from "@math-libraries/beads";
-import type { BeadReader, BeadReaders, SlotNames } from "./reading.js";
-import type {
-  BeadRenderers,
-  ElementDescription,
-  RenderedBead,
-} from "./renderer.js";
+import type { BeadReader, SlotNames } from "./reading.js";
+import type { ElementDescription, RenderedBead } from "./renderer.js";
 
 // A bead type defined together with how it's drawn and read aloud (ADR
 // 0029), so neither takes a reference to it.
@@ -81,54 +77,4 @@ export function defineBead<
 }): BeadDefinition<Name, Properties, Layout> {
   const { render, read, ...type } = definition;
   return { ...defineBeadType<Name, Properties, Layout>(type), render, read };
-}
-
-/**
- * The bead renderers, with the own `render` of each bead type in
- * `beadTypes` that has one in place of any listed for it.
- */
-export function withOwnRenderers(
-  beadTypes: readonly BeadType[],
-  renderers: BeadRenderers,
-): BeadRenderers {
-  const own = beadTypes.filter(isBeadDefinition);
-  if (own.length === 0) return renderers;
-  return {
-    ...renderers,
-    ...Object.fromEntries(
-      own.map(({ name, render }) => [name, { beadType: name, render }]),
-    ),
-  };
-}
-
-/**
- * The bead readers, with the own `read` of each bead type in `beadTypes`
- * that has one in place of any listed for it.
- */
-export function withOwnReaders(
-  beadTypes: readonly BeadType[],
-  readers: BeadReaders,
-): BeadReaders {
-  const own = beadTypes.filter(isBeadDefinition);
-  if (own.length === 0) return readers;
-  return {
-    ...readers,
-    ...Object.fromEntries(
-      own.map(({ name, read }): [string, BeadReader] => [
-        name,
-        {
-          beadType: name,
-          name: read.name,
-          slots: read.slots ?? {},
-          arrays: read.arrays ?? {},
-          ...(read.speech && { speech: read.speech }),
-        },
-      ]),
-    ),
-  };
-}
-
-/** Whether a bead type was defined with `defineBead`. */
-function isBeadDefinition(type: BeadType): type is BeadDefinition {
-  return "render" in type && "read" in type;
 }

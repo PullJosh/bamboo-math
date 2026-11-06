@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  defaultBeadTypes,
-  defaultReaders,
   defaults,
+  definePlugin,
   fraction,
   integral,
   limit,
@@ -19,28 +18,20 @@ import {
   type Strand,
   type Verbosity,
 } from "./index.js";
-import { withOwnReaders } from "./define-bead.js";
 import { chars } from "./fixtures/index.js";
 
-// The built-in bead readers, read through `readAloud` with the bead types
-// of `defaults()`, and no run readers. Expected strings are written by hand from MathSpeak's rules
-// (#68) and the words chosen in #74.
+// The built-in bead types' readings, read through `readAloud` with the bead
+// types of `defaults()` and no run readers. Expected strings are written by
+// hand from MathSpeak's rules (#68) and the words chosen in #74.
 
-const config = resolvePlugins([defaults()]);
-const readers = withOwnReaders(config.beadTypes, {});
+const { beadTypes } = resolvePlugins([defaults()]);
+const config = resolvePlugins([
+  definePlugin("beads", () => ({ beads: beadTypes }))(),
+]);
 
 function read(contents: Strand, verbosity: Verbosity = "verbose"): string {
-  return readAloud(contents, config, { readers, runReaders: [], verbosity });
+  return readAloud(contents, config, { verbosity });
 }
-
-describe("defaultReaders", () => {
-  test("has a bead reader for every built-in bead type", () => {
-    expect(Object.keys(defaultReaders).sort()).toEqual(
-      defaultBeadTypes.map((type) => type.name).sort(),
-    );
-    expect(read(chars("x"))).toBe("x");
-  });
-});
 
 const sup = (contents: Strand) => bead(subsup, {}, { sup: contents });
 const sub = (contents: Strand) => bead(subsup, {}, { sub: contents });
@@ -427,8 +418,8 @@ describe("system", () => {
 
 describe("names", () => {
   test("every slot of every built-in has a short name", () => {
-    for (const reader of Object.values(defaultReaders)) {
-      for (const names of Object.values(reader.slots) as SlotNames[]) {
+    for (const { read: reading } of beadTypes) {
+      for (const names of Object.values(reading.slots ?? {}) as SlotNames[]) {
         expect(names.short).toBeTypeOf("string");
       }
     }

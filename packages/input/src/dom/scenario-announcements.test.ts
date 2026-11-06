@@ -4,7 +4,6 @@ import {
   defaults,
   memoryPreferenceStore,
   preferenceValues,
-  resolvePlugins,
   type KeyPress,
   type Platform,
   type PreferenceName,
@@ -15,13 +14,12 @@ import {
 } from "../index.js";
 import {
   editingScenarios,
-  fixtureReading,
+  fixtureBeads,
   keyPressOn,
   scenarios,
   expectedOn,
   type ExpectedAnnouncement,
 } from "../fixtures/index.js";
-import { checkKnownBeadTypes } from "@math-libraries/beads";
 import { createInput } from "./index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./defaults.css";
@@ -29,26 +27,15 @@ import "./defaults.css";
 // The Scenarios' expected announcements, delivered: each step is pressed on a
 // mounted input, and what its live region says is checked at the default
 // verbosity. The wording itself is checked at every verbosity, headless, in
-// `scenarios.test.ts`. Scenarios with the fixtures' custom bead types are
-// left out, since they have no bead renderers here.
+// `scenarios.test.ts`. The input has the fixtures' custom bead types too,
+// as a plugin after the defaults (ADR 0029).
 
-const plugins = [defaults()];
-const { beadTypes } = resolvePlugins(plugins);
+const plugins = [defaults(), fixtureBeads()];
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
-
-/** Whether the strand holds only built-in bead types. */
-function builtIn(root: Strand): boolean {
-  try {
-    checkKnownBeadTypes(root, beadTypes);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** What an expected announcement says at the default verbosity. */
 function verbose(expected: ExpectedAnnouncement): string[] {
@@ -90,7 +77,6 @@ async function checkDelivery(
   document.body.append(element);
   const input = createInput(element, {
     plugins,
-    ...fixtureReading,
     platform,
     preferenceOptions: storesFor(scenario.preferences),
     state: { ...createState(scenario.root), selection: scenario.start },
@@ -139,9 +125,7 @@ const announced = (scenario: {
   scenario.steps.some((step) => step.announcement !== undefined);
 
 describe("movement scenarios", () => {
-  const chosen = scenarios.filter(
-    (scenario) => builtIn(scenario.root) && announced(scenario),
-  );
+  const chosen = scenarios.filter((scenario) => announced(scenario));
   test.each(chosen.map((scenario) => [scenario.id, scenario] as const))(
     "%s",
     async (_, scenario) => {
@@ -157,7 +141,6 @@ describe("movement scenarios", () => {
 describe("editing scenarios", () => {
   const chosen = editingScenarios.filter(
     (scenario) =>
-      builtIn(scenario.root) &&
       announced(scenario) &&
       // Clipboard presses need a clipboard event, not a keydown.
       scenario.steps.every((step) => !step.press.clipboard),

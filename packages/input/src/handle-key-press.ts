@@ -27,8 +27,8 @@ export type HandledKeyPress = TransactionResult;
  *
  * Throws, and nothing is applied, if a key handler, an action or a shorthand
  * throws, as when an edit leaves a bead whose bead type isn't in the config.
- * Also throws if the config is invalid (see `defineInputConfig`, which checks
- * a config as it's built).
+ * Also throws if the config is invalid (`resolvePlugins` checks a config as
+ * it's built).
  */
 export function handleKeyPress(
   state: InputState,

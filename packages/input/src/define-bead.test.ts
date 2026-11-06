@@ -5,8 +5,6 @@ import * as dom from "./dom/index.js";
 import {
   bead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
   defineBead,
   defineShorthand,
   h,
@@ -20,10 +18,9 @@ import {
   rowArray,
   slot,
   stack,
-  type InputConfig,
   type InputState,
 } from "./index.js";
-import { caret, chars } from "./fixtures/index.js";
+import { caret, chars, defaultsWith } from "./fixtures/index.js";
 
 // Bead types defined with `defineBead`, which carry how they're drawn and
 // read aloud, through the core entry point.
@@ -44,11 +41,10 @@ describe("defineBead", () => {
   });
 
   test("its result works in a shorthand", () => {
-    const config: InputConfig = {
-      beadTypes: [...defaultBeadTypes, star],
-      keyHandlers: defaultKeyHandlers,
+    const config = defaultsWith({
+      beads: [star],
       shorthands: [defineShorthand({ match: "star", replace: [bead(star)] })],
-    };
+    });
     let state: InputState = createState([]);
     for (const key of "2star") {
       state = handleKeyPress(state, { key }, config, {
@@ -174,21 +170,23 @@ describe("defineBead's slot names are checked against the layout", () => {
 });
 
 describe("the bead renderer helpers are in the core entry point", () => {
-  test.each(["h", "stack", "beside", "cells", "mark", "parenShape"])(
-    "%s, also in /dom",
-    (name) => {
-      expect(core).toHaveProperty(name);
-      expect((dom as Record<string, unknown>)[name]).toBe(
-        (core as Record<string, unknown>)[name],
-      );
-    },
-  );
-
   // The core entry point's `slot` is the layout's, from beads, so the
   // renderer's is `renderSlot` there, beside `readSlot`.
-  test("renderSlot is /dom's slot", () => {
-    expect(dom.slot).toBe(core.renderSlot);
-    expect(dom.renderSlot).toBe(core.renderSlot);
+  test.each([
+    "h",
+    "renderSlot",
+    "stack",
+    "beside",
+    "cells",
+    "mark",
+    "parenShape",
+  ])("%s, and not in /dom", (name) => {
+    expect(core).toHaveProperty(name);
+    expect(dom).not.toHaveProperty(name);
+  });
+
+  test("/dom has no slot of its own", () => {
+    expect(dom).not.toHaveProperty("slot");
   });
 
   test("they return plain data", () => {

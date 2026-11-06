@@ -10,36 +10,49 @@ import {
 import {
   bead,
   brackets,
+  chunkKeyHandlers,
+  clipboardKeyHandlers,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
+  defaultFunctionNameReader,
   defaultParselets,
-  defaultRunReaders,
-  defaultShorthands,
   defaults,
+  deleteKeyHandlers,
   fraction,
   fractions,
+  greekShorthands,
   handleKeyPress,
   integral,
   limit,
+  mixedNumberReader,
+  moveKeyHandlers,
+  negativeReader,
+  numberReader,
   piecewise,
+  reviewKeyHandlers,
+  scriptKeyHandlers,
+  selectAll,
+  slashFraction,
+  slotArrayKeyHandlers,
+  structureShorthands,
   sum,
+  symbolShorthands,
   listShorthands,
   parseStructs,
   radicals,
   readAloud,
   resolvePlugins,
+  tabKeyHandler,
+  typeKeyHandlers,
   typing,
+  undoKeyHandlers,
   unsupportedBeadParselet,
   type InputConfig,
   type Strand,
 } from "./index.js";
-import { withOwnReaders } from "./define-bead.js";
 import { caret, chars } from "./fixtures/index.js";
 
 // The built-in plugins and the `defaults` preset (ADR 0029): every built-in
-// feature as a plugin, which `defaults()` puts together into what today's
-// default lists make.
+// feature as a plugin, which `defaults()` puts together.
 
 /** An item without the `fallback` mark plugins give catch-alls. */
 function unmarked(item: object): object {
@@ -55,14 +68,40 @@ describe("defaults()", () => {
   const config = resolvePlugins([defaults()]);
 
   test("has every built-in bead type", () => {
-    expect(config.beadTypes.map(({ name }) => name).sort()).toEqual(
-      defaultBeadTypes.map(({ name }) => name).sort(),
-    );
+    expect(config.beadTypes.map(({ name }) => name).sort()).toEqual([
+      "char",
+      "fraction",
+      "integral",
+      "limit",
+      "matrix",
+      "piecewise",
+      "radical",
+      "subsup",
+      "sum",
+      "system",
+    ]);
   });
 
   test("has every built-in key handler, shorthand, parselet and run reader", () => {
-    sameItems(config.keyHandlers, defaultKeyHandlers);
-    sameItems(config.shorthands, defaultShorthands);
+    sameItems(config.keyHandlers, [
+      ...moveKeyHandlers,
+      ...chunkKeyHandlers,
+      ...undoKeyHandlers,
+      selectAll,
+      ...clipboardKeyHandlers,
+      ...reviewKeyHandlers,
+      tabKeyHandler,
+      ...slotArrayKeyHandlers,
+      slashFraction,
+      ...scriptKeyHandlers,
+      ...deleteKeyHandlers,
+      ...typeKeyHandlers,
+    ]);
+    sameItems(config.shorthands, [
+      ...structureShorthands,
+      ...greekShorthands,
+      ...symbolShorthands,
+    ]);
     // Every built-in parselet, but with one unsupported-bead parselet for
     // each of sums, integrals, limits and piecewise functions.
     const parselets = config.parselets ?? [];
@@ -76,7 +115,12 @@ describe("defaults()", () => {
       ),
     );
     expect(parselets).toHaveLength(defaultParselets.length + 3);
-    sameItems(config.runReaders ?? [], defaultRunReaders);
+    sameItems(config.runReaders, [
+      mixedNumberReader,
+      numberReader,
+      negativeReader,
+      defaultFunctionNameReader,
+    ]);
   });
 
   test.each([
@@ -164,7 +208,6 @@ describe("built-in plugin options", () => {
       add(symbol("cost"), integer(1)),
     );
     const reading = {
-      readers: withOwnReaders(config.beadTypes, {}),
       verbosity: "verbose" as const,
     };
     expect(readAloud(chars("cost"), config, reading)).toBe("cost");
@@ -175,7 +218,6 @@ describe("built-in plugin options", () => {
       defaults({ letters: { functionNames: { sinh: "hyperbolic sine" } } }),
     ]);
     const reading = {
-      readers: withOwnReaders(config.beadTypes, {}),
       verbosity: "verbose" as const,
     };
     expect(readAloud(chars("sinh"), config, reading)).toBe("hyperbolic sine");

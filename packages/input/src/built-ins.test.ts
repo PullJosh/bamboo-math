@@ -22,8 +22,6 @@ const sources = import.meta.glob(
     "./default-shorthands.ts",
     "./key-handlers/*.ts",
     "!./key-handlers/*.test.ts",
-    // Only puts the groups of built-in key handlers in order.
-    "!./key-handlers/index.ts",
   ],
   { query: "?raw", import: "default", eager: true },
 );

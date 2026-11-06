@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { add, integer, symbol, type Context } from "@math-libraries/structs";
 import {
-  defaultParselets,
   defaults,
-  defaultReaders,
-  defaultRunReaders,
+  definePlugin,
   defaultLetterParselet,
+  typing,
   type StructsParselet,
 } from "../index.js";
 import { chars } from "../fixtures/index.js";
@@ -22,11 +21,7 @@ afterEach(() => {
 function mount(options: Partial<CreateInputOptions> = {}) {
   const element = document.createElement("span");
   document.body.append(element);
-  const input = createInput(element, {
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-    ...options,
-  });
+  const input = createInput(element, options);
   cleanups.push(() => {
     input.destroy();
     element.remove();
@@ -49,12 +44,14 @@ function counting() {
       return parse(reader);
     },
   };
-  return { contexts, parselets: [parselet, ...defaultParselets] };
+  // After defaults(), so it's tried first (ADR 0030).
+  const counter = definePlugin("counter", () => ({ parselets: [parselet] }));
+  return { contexts, plugins: [defaults(), counter()] };
 }
 
 describe("the parse result", () => {
   test("with no parselets, nothing is parsed", () => {
-    const input = mount({ config: {}, value: chars("2+x") });
+    const input = mount({ plugins: [typing()], value: chars("2+x") });
     expect(input.parsed).toBeUndefined();
   });
 
@@ -78,8 +75,8 @@ describe("the parse result", () => {
   });
 
   test("the same contents are parsed at most once", () => {
-    const { contexts, parselets } = counting();
-    const input = mount({ config: { parselets }, value: chars("x") });
+    const { contexts, plugins } = counting();
+    const input = mount({ plugins, value: chars("x") });
     expect(contexts).toEqual([]);
     const first = input.parsed;
     const calls = contexts.length;
@@ -89,10 +86,10 @@ describe("the parse result", () => {
   });
 
   test("the structs context given to the input reaches the parselets", () => {
-    const { contexts, parselets } = counting();
+    const { contexts, plugins } = counting();
     const structsContext: Context = { functions: [symbol("f")] };
     const input = mount({
-      config: { parselets },
+      plugins,
       structsContext,
       value: chars("x"),
     });
@@ -102,8 +99,8 @@ describe("the parse result", () => {
   });
 
   test("changing the structs context parses again with it", () => {
-    const { contexts, parselets } = counting();
-    const input = mount({ config: { parselets }, value: chars("x") });
+    const { contexts, plugins } = counting();
+    const input = mount({ plugins, value: chars("x") });
     void input.parsed;
     const structsContext: Context = { functions: [symbol("f")] };
     input.structsContext = structsContext;

@@ -5,7 +5,7 @@ import {
   type TakenAction,
 } from "./announcement.js";
 import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
-import type { InputConfig, InputContext, InputReading } from "./config.js";
+import type { InputConfig, InputContext } from "./config.js";
 import { deleteRange, insert } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
@@ -93,13 +93,12 @@ export interface Transaction {
   /** The user preferences: read them, and change them as an action. */
   readonly preferences: TransactionPreferences;
   /**
-   * What the input reads aloud with, its bead readers and run readers, for
-   * key handlers that read part of it, such as the review commands, and for
-   * finding chunks with `chunkBoundary`: what is read as one is moved as one
-   * (ADR 0017). `undefined` when the input reads nothing aloud: then nothing
-   * is read, and every chunk is one bead.
+   * Whether the input reads aloud, for key handlers that read part of it,
+   * such as the review commands: when it doesn't, they read nothing. What
+   * it reads with, the bead types' readings and the run readers, is in
+   * `config`.
    */
-  readonly reading: InputReading | undefined;
+  readonly reading: boolean;
   /**
    * The draft's contents parsed with the config's parselets, and the structs
    * context the input was given, or `undefined` when the config has none.
@@ -354,7 +353,7 @@ export function runTransaction(
       return draft;
     },
     config,
-    reading: context.reading,
+    reading: context.reading ?? false,
     get parsed() {
       return parse(draft.root);
     },
@@ -507,19 +506,19 @@ export function runTransaction(
       ? announcements.join(" ")
       : showHelp
         ? undefined
-        : context.reading &&
-          defaultAnnouncement({
-            before: state,
-            after: next,
-            actions,
-            ...(replaced && { shorthand: replaced }),
-            config,
-            ...context.reading,
-            verbosity: get("verbosity"),
-            platform: context.platform,
-            ...(press && { key: press.key }),
-            ...(config.parselets && { parsed: parse }),
-          });
+        : !context.reading
+          ? undefined
+          : defaultAnnouncement({
+              before: state,
+              after: next,
+              actions,
+              ...(replaced && { shorthand: replaced }),
+              config,
+              verbosity: get("verbosity"),
+              platform: context.platform,
+              ...(press && { key: press.key }),
+              ...(config.parselets && { parsed: parse }),
+            });
   return {
     state: next,
     ...(announcement !== undefined && { announcement }),

@@ -13,6 +13,7 @@ import {
   sumBead,
   systemBead,
   defaults,
+  resolvePlugins,
   fraction,
   integral,
   limit,
@@ -24,20 +25,7 @@ import {
   system,
   type Strand,
 } from "../index.js";
-import {
-  charRenderer,
-  createInput,
-  defaultRenderers,
-  fractionRenderer,
-  integralRenderer,
-  limitRenderer,
-  matrixRenderer,
-  piecewiseRenderer,
-  radicalRenderer,
-  subsupRenderer,
-  sumRenderer,
-  systemRenderer,
-} from "./index.js";
+import { createInput } from "./index.js";
 
 // The package's CSS files, as an input author would link them.
 beforeAll(async () => {
@@ -85,21 +73,6 @@ describe("default bead renderers", () => {
     expect(() => mount()).not.toThrow();
   });
 
-  test("each built-in bead renderer is exported on its own", () => {
-    expect(defaultRenderers).toEqual({
-      char: charRenderer,
-      fraction: fractionRenderer,
-      subsup: subsupRenderer,
-      radical: radicalRenderer,
-      matrix: matrixRenderer,
-      sum: sumRenderer,
-      integral: integralRenderer,
-      limit: limitRenderer,
-      piecewise: piecewiseRenderer,
-      system: systemRenderer,
-    });
-  });
-
   test.each([
     ["char", charBead],
     ["fraction", fractionBead],
@@ -112,7 +85,9 @@ describe("default bead renderers", () => {
     ["piecewise", piecewiseBead],
     ["system", systemBead],
   ] as const)("%s draws as its bead definition does", (name, definition) => {
-    expect(defaultRenderers[name].render).toBe(definition.render);
+    const { beadTypes } = resolvePlugins(plugins);
+    const drawn = beadTypes.find((type) => type.name === name);
+    expect(drawn?.render).toBe(definition.render);
   });
 });
 

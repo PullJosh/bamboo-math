@@ -1,30 +1,20 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
 import { userEvent } from "vitest/browser";
 import {
   bead,
-  char,
   createState,
-  defaultKeyHandlers,
-  defineInputConfig,
   fraction,
   type Bead,
   type Selection,
 } from "../index.js";
 import { at, caret, chars, inSlot } from "../fixtures/index.js";
-import { createInput, defaultRenderers } from "./index.js";
+import { createInput } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
 import "./defaults.css";
 
 // The hidden textarea that holds the input's focus (ADR 0013): what it holds
 // (ADR 0015), where it sits (ADR 0020), and how moving its caret, as a touch
 // screen reader's rotor swipe does, moves the input's caret.
-
-const config = defineInputConfig({
-  beadTypes: [char, fraction],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -40,10 +30,6 @@ function mount(root: Bead[], selection: Selection) {
   element.style.fontSize = "24px";
   document.body.append(field, element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
     state: { ...createState(root), selection },
   });
   const events = recordEvents(input);

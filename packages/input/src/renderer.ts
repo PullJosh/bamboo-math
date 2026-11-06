@@ -8,10 +8,7 @@ import type {
   RowNode,
   SlotNode,
   SlotAddress,
-  SlotAddressOf,
 } from "@math-libraries/beads";
-
-export type { SlotAddressOf };
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 // Bead renderers return plain data (ADR 0012): an element description with
@@ -88,34 +85,6 @@ export interface RenderedBead<T extends BeadType = BeadType> {
   slots: BeadType extends T
     ? Record<string, SlotShape>
     : SlotShapeOf<T["layout"]>;
-}
-
-/** How the beads of one bead type are drawn (see `defineRenderer`). */
-export interface BeadRenderer<T extends BeadType = BeadType> {
-  /** The name of the bead type this bead renderer draws. */
-  beadType: T["name"];
-  render: (
-    bead: RenderedBead<T>,
-  ) => ElementDescription<SlotAddressOf<T["layout"]>>;
-}
-
-/** Bead renderers keyed by the name of the bead type each one draws. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- render takes its bead type as a parameter, so a specific bead renderer only fits here as BeadRenderer<any>
-export type BeadRenderers = Readonly<Record<string, BeadRenderer<any>>>;
-
-/**
- * Defines how the beads of a bead type are drawn. `render` is given only the
- * bead (see `RenderedBead`) and returns one element, which becomes the bead
- * in the page, built with `h` and `renderSlot`. Slot names and properties are
- * checked against the bead type.
- */
-export function defineRenderer<T extends BeadType>(
-  beadType: T,
-  render: (
-    bead: RenderedBead<T>,
-  ) => ElementDescription<SlotAddressOf<T["layout"]>>,
-): BeadRenderer<T> {
-  return { beadType: beadType.name, render };
 }
 
 /**
