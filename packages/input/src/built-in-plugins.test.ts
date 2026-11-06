@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   add,
+  constant,
+  le,
+  multiply,
   integer,
   grouped,
   interval,
@@ -14,7 +17,34 @@ import {
   clipboardKeyHandlers,
   createState,
   defaultFunctionNameReader,
-  defaultParselets,
+  absoluteValueParselet,
+  commaParselet,
+  decimalParselet,
+  defaultBracketParselet,
+  defaultLetterParselet,
+  dotParselet,
+  factorialParselet,
+  finiteSetParselet,
+  fractionParselet,
+  implicitProductParselet,
+  infinityParselet,
+  integerParselet,
+  leadingClosingBracketParselet,
+  matrixParselet,
+  minusParselet,
+  missingLeftOperandParselet,
+  mixedNumberParselet,
+  obelusParselet,
+  plusMinusParselet,
+  plusParselet,
+  radicalParselet,
+  relationParselet,
+  scriptParselet,
+  systemParselet,
+  timesParselet,
+  unaryMinusParselet,
+  unaryPlusMinusParselet,
+  unmatchedClosingBracketParselet,
   defaults,
   deleteKeyHandlers,
   fraction,
@@ -45,7 +75,6 @@ import {
   typeKeyHandlers,
   typing,
   undoKeyHandlers,
-  unsupportedBeadParselet,
   type InputConfig,
   type Strand,
 } from "./index.js";
@@ -102,19 +131,46 @@ describe("defaults()", () => {
       ...greekShorthands,
       ...symbolShorthands,
     ]);
-    // Every built-in parselet, but with one unsupported-bead parselet for
-    // each of sums, integrals, limits and piecewise functions.
+    // Every built-in parselet, and one unsupported-bead parselet for each
+    // of sums, integrals, limits and piecewise functions.
+    const builtIns = [
+      decimalParselet,
+      integerParselet,
+      mixedNumberParselet,
+      defaultLetterParselet,
+      infinityParselet,
+      missingLeftOperandParselet,
+      unaryMinusParselet,
+      unaryPlusMinusParselet,
+      plusParselet,
+      minusParselet,
+      plusMinusParselet,
+      timesParselet,
+      dotParselet,
+      obelusParselet,
+      relationParselet,
+      commaParselet,
+      factorialParselet,
+      implicitProductParselet,
+      finiteSetParselet,
+      defaultBracketParselet,
+      absoluteValueParselet,
+      leadingClosingBracketParselet,
+      unmatchedClosingBracketParselet,
+      fractionParselet,
+      scriptParselet,
+      radicalParselet,
+      matrixParselet,
+      systemParselet,
+    ];
     const parselets = config.parselets ?? [];
     sameItems(
       parselets.filter(
-        (parselet) =>
-          defaultParselets.includes(parselet) || "fallback" in parselet,
+        (parselet) => builtIns.includes(parselet) || "fallback" in parselet,
       ),
-      defaultParselets.filter(
-        (parselet) => parselet !== unsupportedBeadParselet,
-      ),
+      builtIns,
     );
-    expect(parselets).toHaveLength(defaultParselets.length + 3);
+    expect(parselets).toHaveLength(builtIns.length + 4);
     sameItems(config.runReaders, [
       mixedNumberReader,
       numberReader,
@@ -135,6 +191,47 @@ describe("defaults()", () => {
         range: { start: { path: [], gap: 0 }, end: { path: [], gap: 1 } },
       },
     ]);
+  });
+});
+
+describe("defaults()'s priorities", () => {
+  // Plugins later in `defaults` come first, so `greek` and `symbols`, last
+  // for the help screen's order, come before every other plugin. Where
+  // shorthands and parselets overlap, they still give what the built-in
+  // lists did before plugins.
+  const config = resolvePlugins([defaults()]);
+
+  test.each([
+    // A Greek letter whose name ends with another's ("eta").
+    ["theta", "θ", symbol("θ")],
+    ["beta", "β", symbol("β")],
+    ["zeta", "ζ", symbol("ζ")],
+    ["eta", "η", symbol("η")],
+    ["pi", "π", constant("pi")],
+    // "pi" is typed before "inf" can be.
+    [
+      "pinf",
+      "πnf",
+      multiply.implicit(constant("pi"), symbol("n"), symbol("f")),
+    ],
+    ["inf", "∞", constant("infinity")],
+    ["2inf", "2∞", multiply.implicit(integer(2), constant("infinity"))],
+    ["1+inf", "1+∞", add(integer(1), constant("infinity"))],
+    ["x<=y", "x≤y", le(symbol("x"), symbol("y"))],
+    ["<<=", "<≤", undefined],
+    ["!==", "≠=", undefined],
+    ["-->", "-→", undefined],
+  ])("%s is typed as %s", (keys, text, parsed) => {
+    let state = createState([]);
+    for (const key of keys) {
+      state = handleKeyPress(state, { key }, config, {
+        platform: "other",
+      })!.state;
+    }
+    expect(state.root).toEqual(chars(text));
+    expect(parseStructs(state.root, config.parselets!, {}).result).toEqual(
+      parsed,
+    );
   });
 });
 
