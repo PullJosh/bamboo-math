@@ -61,7 +61,7 @@ function mount(plugins: readonly MathPlugin[]) {
     input.destroy();
     element.remove();
   });
-  return input;
+  return { input, element };
 }
 
 const warnings = () => warn.mock.calls.map(([message]) => String(message));
@@ -88,7 +88,7 @@ describe("in development, a missing plugin stylesheet", () => {
   });
 
   test("is warned about when the input's plugins change", () => {
-    const input = mount([]);
+    const { input } = mount([]);
     input.plugins = [styled("acme/comet", "--acme-plugin-comet")];
     expect(warnings()).toEqual([expect.stringContaining('"acme/comet"')]);
   });
@@ -118,35 +118,49 @@ async function link(file: string) {
   });
 }
 
-// In this order: the input warns about each plugin once a page, so the
-// built-ins are warned about only in the last test.
+// Whether a stylesheet is loaded is checked by the custom properties it
+// sets, not by the warnings, which come once a page: a test that warned
+// about a plugin would leave later tests nothing to see.
+const builtInProperties = [
+  "--math-plugin-fractions",
+  "--math-plugin-scripts",
+  "--math-plugin-radicals",
+  "--math-plugin-sums",
+  "--math-plugin-integrals",
+  "--math-plugin-limits",
+  "--math-plugin-matrices",
+  "--math-plugin-systems",
+  "--math-plugin-piecewise-functions",
+];
+
 describe("the built-in plugins' stylesheets", () => {
-  test("defaults.css has every built-in plugin's", async () => {
-    await link("defaults.css");
-    mount([defaults()]);
-    expect(warnings()).toEqual([]);
-  });
-
-  test("renderers.css has every built-in plugin's, as it always has", async () => {
-    await link("renderers.css");
-    mount([defaults()]);
-    expect(warnings()).toEqual([]);
-  });
-
   test.each([
-    ["fractions.css", [fractions()]],
-    ["scripts.css", [scripts()]],
-    ["radicals.css", [typing(), radicals()]],
-    ["matrices.css", [matrices()]],
-    ["systems.css", [systems()]],
-    ["piecewise-functions.css", [piecewiseFunctions()]],
-    ["sums.css", [sums()]],
-    ["integrals.css", [integrals()]],
-    ["limits.css", [limits()]],
-  ])("%s is its plugin's", async (file, plugins) => {
+    ["defaults.css", [defaults()], builtInProperties],
+    // As it always has.
+    ["renderers.css", [defaults()], builtInProperties],
+    ["fractions.css", [fractions()], ["--math-plugin-fractions"]],
+    ["scripts.css", [scripts()], ["--math-plugin-scripts"]],
+    ["radicals.css", [typing(), radicals()], ["--math-plugin-radicals"]],
+    ["matrices.css", [matrices()], ["--math-plugin-matrices"]],
+    ["systems.css", [systems()], ["--math-plugin-systems"]],
+    [
+      "piecewise-functions.css",
+      [piecewiseFunctions()],
+      ["--math-plugin-piecewise-functions"],
+    ],
+    ["sums.css", [sums()], ["--math-plugin-sums"]],
+    ["integrals.css", [integrals()], ["--math-plugin-integrals"]],
+    ["limits.css", [limits()], ["--math-plugin-limits"]],
+  ])("%s is its plugins'", async (file, plugins, properties) => {
     await link(file);
-    mount(plugins);
-    expect(warnings()).toEqual([]);
+    const { input, element } = mount(plugins);
+    expect(input.config.stylesheets.map(({ property }) => property)).toEqual(
+      properties,
+    );
+    const style = getComputedStyle(element);
+    expect(
+      properties.filter((property) => !style.getPropertyValue(property)),
+    ).toEqual([]);
   });
 
   test("without them, the input warns about each built-in plugin that draws its beads with classes", () => {
