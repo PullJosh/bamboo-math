@@ -7,5 +7,11 @@ allowBuilds:
   # suite doesn't make.
   ffmpeg-static: false
   simple-git-hooks: false
+  # Come with vocs (in apps/docs). esbuild's binary arrives as an optional
+  # dependency, es5-ext's script only prints a message, and vue-demi's only
+  # matters to Vue apps.
+  es5-ext: false
+  esbuild: false
+  vue-demi: false
 
 engineStrict: true

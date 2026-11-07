@@ -1,5 +1,6 @@
 pnpm-lock.yaml
 .svelte-kit/
+.vocs/
 .astro/
 .turbo/
 build/
