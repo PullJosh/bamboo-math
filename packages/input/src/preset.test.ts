@@ -73,18 +73,38 @@ describe("definePreset", () => {
     });
   });
 
-  test("an options object reaches its plugin's factory", () => {
-    const keyed = definePlugin("keyed", (options: { key?: string } = {}) => ({
-      keyHandlers: [
-        defineKeyHandler({ keys: options.key ?? "k", handle: () => {} }),
-      ],
-    }));
-    const preset = definePreset("preset", [a, keyed]);
-    expect(labelsOf(resolvePlugins([preset({ keyed: { key: "z" } })]))).toEqual(
+  test.each([
+    ["left out keeps it, with no options", {}, ["a", "k"], [undefined]],
+    [
+      "true keeps it, with no options",
+      { keyed: true },
+      ["a", "k"],
+      [undefined],
+    ],
+    ["false turns it off", { keyed: false }, ["a"], []],
+    [
+      "an options object reaches its factory",
+      { keyed: { key: "z" } },
       ["a", "z"],
-    );
-    expect(labelsOf(resolvePlugins([preset()]))).toEqual(["a", "k"]);
-  });
+      [{ key: "z" }],
+    ],
+  ] as const)(
+    "a plugin's option %s",
+    (_case, presetOptions, labels, received) => {
+      const calls: unknown[] = [];
+      const keyed = definePlugin("keyed", (options?: { key?: string }) => {
+        calls.push(options);
+        return {
+          keyHandlers: [
+            defineKeyHandler({ keys: options?.key ?? "k", handle: () => {} }),
+          ],
+        };
+      });
+      const preset = definePreset("preset", [a, keyed]);
+      expect(labelsOf(resolvePlugins([preset(presetOptions)]))).toEqual(labels);
+      expect(calls).toEqual(received);
+    },
+  );
 
   test.each([
     ["two presets", [definePreset("p", [a])(), definePreset("q", [a])()]],
@@ -109,15 +129,16 @@ describe("definePreset", () => {
     expectTypeOf(preset)
       .parameter(0)
       .toEqualTypeOf<
-        { a?: false; keyed?: false | { key?: string } } | undefined
+        { a?: boolean; keyed?: boolean | { key?: string } } | undefined
       >();
     preset({ a: false, keyed: { key: "z" } });
+    preset({ a: true, keyed: true });
     // @ts-expect-error: a misspelled plugin name
     preset({ keyd: false });
     // @ts-expect-error: the key is a string
     preset({ keyed: { key: 1 } });
-    // @ts-expect-error: a plugin can only be turned off, not on
-    preset({ a: true });
+    // @ts-expect-error: a plugin is on, off or configured
+    preset({ a: "on" });
   });
 
   test("its type carries every bead definition, nested ones included", () => {

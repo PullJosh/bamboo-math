@@ -195,12 +195,13 @@ export function definePlugin<
 export type AnyPluginFactory = PluginFactory<string, any, any, any>;
 
 /**
- * A preset's options: for each of its plugins, by name, `false` turns it off
- * and an object is passed to its factory.
+ * A preset's options: for each of its plugins, by name, `false` turns it off,
+ * `true` keeps it with no options, as leaving it out does, and an object is
+ * passed to its factory.
  */
 export type PresetOptions<Factories extends readonly AnyPluginFactory[]> = {
   [Factory in Factories[number] as Factory["name"]]?:
-    false | Exclude<Parameters<Factory>[0], undefined>;
+    boolean | Exclude<Parameters<Factory>[0], undefined>;
 };
 
 /** The plugins a preset's factories make, in order. */
@@ -212,8 +213,9 @@ export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
  * Defines a preset: a plugin made of the plugins `factories` make, in that
  * order, which brings nothing of its own. Its options are generated from its
  * plugins': `defaults({ greek: false, fractions: { slashKey: false } })`
- * turns `greek` off and passes `{ slashKey: false }` to `fractions`. Turning
- * a plugin off removes everything it brings.
+ * turns `greek` off and passes `{ slashKey: false }` to `fractions`, and
+ * `true` keeps a plugin as it is. Turning a plugin off removes everything it
+ * brings.
  */
 export function definePreset<
   const Name extends string,
@@ -228,10 +230,13 @@ export function definePreset<
   PresetPlugins<Factories>
 > {
   const factory = (options: PresetOptions<Factories> = {}): MathPlugin => {
-    const byName = options as Record<string, object | false | undefined>;
+    const byName = options as Record<string, object | boolean | undefined>;
     const plugins = factories.flatMap((pluginFactory) => {
       const pluginOptions = byName[pluginFactory.name];
-      return pluginOptions === false ? [] : [pluginFactory(pluginOptions)];
+      if (pluginOptions === false) return [];
+      return [
+        pluginFactory(pluginOptions === true ? undefined : pluginOptions),
+      ];
     });
     return { name, plugins };
   };
