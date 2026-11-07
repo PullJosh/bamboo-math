@@ -46,7 +46,7 @@ import { highlightBoxes, type Box } from "./highlight.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
 import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
-import { defaults, type DefaultPlugins } from "../built-in-plugins.js";
+import { defaults, type DefaultPlugins } from "../presets/defaults.js";
 import {
   resolvePlugins,
   type MathPlugin,

@@ -37,43 +37,59 @@ export {
 } from "./plugin.js";
 export {
   charBead,
-  fractionBead,
-  integralBead,
-  limitBead,
-  matrixBead,
-  piecewiseBead,
-  radicalBead,
   speakCharacter,
-  subsupBead,
-  sumBead,
   symbolNames,
-  systemBead,
-} from "./built-in-beads.js";
-export {
-  brackets,
-  defaults,
-  editing,
-  fractions,
-  greek,
-  integrals,
-  letters,
-  limits,
-  matrices,
-  numbers,
-  operators,
-  piecewiseFunctions,
-  radicals,
-  screenReader,
-  scripts,
-  sums,
-  symbols,
-  systems,
   typing,
-  type BracketsOptions,
-  type DefaultPlugins,
-  type FractionsOptions,
+} from "./plugins/typing.js";
+export { editing } from "./plugins/editing.js";
+export { screenReader } from "./plugins/screen-reader.js";
+export {
+  mixedNumberReader,
+  negativeReader,
+  numberReader,
+  numbers,
+} from "./plugins/numbers.js";
+export {
+  defaultFunctionNameReader,
+  defaultFunctionNames,
+  defineFunctionNames,
+  letters,
   type LettersOptions,
-} from "./built-in-plugins.js";
+} from "./plugins/letters.js";
+export { greek, greekShorthands } from "./plugins/greek.js";
+export { symbols, symbolShorthands } from "./plugins/symbols.js";
+export { operators } from "./plugins/operators.js";
+export { brackets, type BracketsOptions } from "./plugins/brackets.js";
+export {
+  fractionBead,
+  fractions,
+  type FractionsOptions,
+} from "./plugins/fractions.js";
+export { scripts, subsupBead } from "./plugins/scripts.js";
+export {
+  radicalBead,
+  radicals,
+  radicalShorthands,
+} from "./plugins/radicals.js";
+export { matrices, matrixBead, matrixShorthands } from "./plugins/matrices.js";
+export { systemBead, systems } from "./plugins/systems.js";
+export {
+  piecewiseBead,
+  piecewiseFunctions,
+} from "./plugins/piecewise-functions.js";
+export { sumBead, sums, sumShorthands } from "./plugins/sums.js";
+export {
+  integralBead,
+  integrals,
+  integralShorthands,
+} from "./plugins/integrals.js";
+export { limitBead, limits, limitShorthands } from "./plugins/limits.js";
+export {
+  defaults,
+  structureShorthands,
+  type DefaultPlugins,
+} from "./presets/defaults.js";
+export { bigOperator, limitSlots, underOver } from "./big-operator.js";
 export {
   h,
   renderSlot,
@@ -239,16 +255,6 @@ export {
   type ShorthandMatch,
 } from "./shorthand.js";
 export {
-  greekShorthands,
-  integralShorthands,
-  limitShorthands,
-  matrixShorthands,
-  radicalShorthands,
-  structureShorthands,
-  sumShorthands,
-  symbolShorthands,
-} from "./default-shorthands.js";
-export {
   createState,
   type History,
   type InputState,
@@ -301,12 +307,4 @@ export {
   type Speech,
   type SpeechSlotMarker,
 } from "./reading.js";
-export {
-  chunkBoundary,
-  defaultFunctionNameReader,
-  defaultFunctionNames,
-  defineFunctionNames,
-  mixedNumberReader,
-  negativeReader,
-  numberReader,
-} from "./run-readers.js";
+export { chunkBoundary } from "./run-readers.js";

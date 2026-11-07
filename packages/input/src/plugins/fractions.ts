@@ -1,0 +1,206 @@
+import {
+  fraction,
+  fractionParselet,
+  type Bead,
+  type Strand,
+} from "@math-libraries/beads";
+import { defineBead } from "../define-bead.js";
+import { barShape, mark, stack } from "../drawing.js";
+import {
+  defineSlashFraction,
+  slashFraction,
+  type NumeratorRule,
+} from "../key-handlers/fraction.js";
+import { definePlugin } from "../plugin.js";
+import { nestingDepth, readSlot, type Verbosity } from "../reading.js";
+import { renderSlot } from "../renderer.js";
+
+// The `fractions` plugin (ADR 0029), made with the same public exports plugin
+// authors use. Its bead is styled by `fractions.css`, beside it.
+
+/** "Nest", "NestTwice", "Nest3" … by depth past the first. */
+function nestPrefix(depth: number): string {
+  if (depth <= 1) return "";
+  if (depth === 2) return "Nest";
+  if (depth === 3) return "NestTwice";
+  return `Nest${depth - 1}`;
+}
+
+function fractionWords(
+  depth: number,
+  verbosity: Verbosity,
+): [start: string, over: string, end: string] {
+  if (verbosity === "superbrief") {
+    const nest = nestPrefix(depth);
+    return [`${nest}Frac`, `${nest}Over`, `${nest}EndFrac`];
+  }
+  const word = verbosity === "verbose" ? "Fraction" : "Frac";
+  return [
+    `${"Start".repeat(depth)}${word}`,
+    "Over".repeat(depth),
+    `${"End".repeat(depth)}${word}`,
+  ];
+}
+
+/** The digits a strand holds, or `undefined` if it holds anything else. */
+function digitsIn(strand: Strand): string | undefined {
+  let digits = "";
+  for (const bead of strand) {
+    const value = bead.type === "char" ? bead.properties.value : undefined;
+    if (typeof value !== "string" || !/^\d$/.test(value)) return undefined;
+    digits += value;
+  }
+  return digits === "" ? undefined : digits;
+}
+
+const ones = [
+  "",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+];
+const tens = [
+  "",
+  "",
+  "twenty",
+  "thirty",
+  "forty",
+  "fifty",
+  "sixty",
+  "seventy",
+  "eighty",
+  "ninety",
+];
+const ordinalOnes: Readonly<Record<number, string>> = {
+  1: "first",
+  2: "second",
+  3: "third",
+  5: "fifth",
+  8: "eighth",
+  9: "ninth",
+  12: "twelfth",
+};
+
+/** "third", "twelfth", "twentieth", "twenty fifth", for 3 to 99. */
+function ordinalWord(n: number): string {
+  if (n < 20) return ordinalOnes[n] ?? `${ones[n]}th`;
+  const ten = tens[Math.floor(n / 10)]!;
+  if (n % 10 === 0) return `${ten.slice(0, -1)}ieth`;
+  return `${ten} ${ordinalWord(n % 10)}`;
+}
+
+/**
+ * The words of a fraction MathSpeak reads with ordinals, "one half" or
+ * "three twenty fifths": a numerator from 1 to 9 over a denominator from 2
+ * to 99, each written in digits only. `undefined` for any other fraction.
+ */
+function numericFraction(bead: Bead): string | undefined {
+  const numerator = digitsIn(bead.slots.numerator as Strand);
+  const denominator = digitsIn(bead.slots.denominator as Strand);
+  if (numerator === undefined || denominator === undefined) return undefined;
+  if (!/^[1-9]$/.test(numerator) || !/^[1-9]\d?$/.test(denominator)) {
+    return undefined;
+  }
+  const n = Number(numerator);
+  const d = Number(denominator);
+  if (d < 2) return undefined;
+  const plural = n > 1;
+  const part =
+    d === 2
+      ? plural
+        ? "halves"
+        : "half"
+      : `${ordinalWord(d)}${plural ? "s" : ""}`;
+  return `${ones[n]} ${part}`;
+}
+
+/**
+ * Draws a numerator over a bar over a denominator. The baseline is the
+ * bottom of the numerator, the top of the bar, raised so the bar's middle
+ * is on the math axis.
+ *
+ * Reads a fraction as MathSpeak does: "StartFraction 1 Over x EndFraction",
+ * brief "StartFrac … EndFrac", superbrief "Frac … EndFrac". A fraction with
+ * fractions directly inside it repeats its markers once per level of the
+ * deepest nesting: "StartStartFraction … OverOver … EndEndFraction", in
+ * superbrief "NestFrac … NestOver … NestEndFrac". A small fraction of digits
+ * is read with an ordinal, "one half", "three fifths", at every verbosity,
+ * and doesn't count as nested.
+ */
+export const fractionBead = defineBead({
+  ...fraction,
+  render: () =>
+    stack(
+      [
+        renderSlot("numerator", {
+          size: "fraction",
+          class: "math-fraction-numerator",
+        }),
+        mark(barShape),
+        renderSlot("denominator", {
+          size: "fraction",
+          class: "math-fraction-denominator",
+        }),
+      ],
+      {
+        baseline: { index: 0, at: "below" },
+        raise: "calc(0.5ex + var(--math-input-mark-thickness) / 2)",
+        class: "math-fraction",
+      },
+    ),
+  read: {
+    name: "fraction",
+    slots: {
+      numerator: { name: "numerator", short: "num" },
+      denominator: { name: "denominator", short: "den" },
+    },
+    speech: (bead, { verbosity }) => {
+      const numeric = numericFraction(bead);
+      if (numeric) return [numeric];
+      const depth = nestingDepth(bead, "fraction", {
+        counts: (inner) => numericFraction(inner) === undefined,
+      });
+      const [start, over, end] = fractionWords(depth, verbosity);
+      return [start, readSlot("numerator"), over, readSlot("denominator"), end];
+    },
+  },
+});
+
+/** What the `fractions` plugin takes. */
+export interface FractionsOptions {
+  /** Whether `/` makes a fraction. `true` by default. */
+  slashKey?: boolean;
+  /**
+   * What `/` puts in the numerator when nothing is selected. By default,
+   * `defaultNumerator`.
+   */
+  numerator?: NumeratorRule;
+}
+
+/** Fractions, made with `/`. */
+export const fractions = definePlugin(
+  "fractions",
+  ({ slashKey = true, numerator }: FractionsOptions = {}) => ({
+    beads: [fractionBead],
+    keyHandlers: !slashKey
+      ? []
+      : [numerator ? defineSlashFraction({ numerator }) : slashFraction],
+    parselets: [fractionParselet],
+  }),
+);

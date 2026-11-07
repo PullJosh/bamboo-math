@@ -1,4 +1,4 @@
-import { defaults } from "../built-in-plugins.js";
+import { defaults } from "../presets/defaults.js";
 import type { InputConfig } from "../config.js";
 import { defineBead } from "../define-bead.js";
 import {

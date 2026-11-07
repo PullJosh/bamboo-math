@@ -1,9 +1,9 @@
 /*
  * Styles for every built-in bead, from `@math-libraries/input`: each
- * built-in plugin's stylesheet. Everything is scoped to `[data-math-input]`.
- * How beads sit on the baseline, the marks and their colours, and slot sizes
- * are in base.css; the plugins' stylesheets have only what's particular to
- * their beads. defaults.css has this and base.css.
+ * built-in plugin's stylesheet, from `plugins/`. Everything is scoped to
+ * `[data-math-input]`. How beads sit on the baseline, the marks and their
+ * colours, and slot sizes are in base.css; the plugins' stylesheets have only
+ * what's particular to their beads. defaults.css has this and base.css.
  *
  * Each bead's numbers are read with a fallback, as
  * `var(--math-<bead>-<thing>, default)`, and defined nowhere else, so an
@@ -11,12 +11,12 @@
  * page. A custom bead tunes itself the same way, with its own prefix.
  */
 
-@import "./fractions.css";
-@import "./scripts.css";
-@import "./radicals.css";
-@import "./sums.css";
-@import "./integrals.css";
-@import "./limits.css";
-@import "./matrices.css";
-@import "./systems.css";
-@import "./piecewise-functions.css";
+@import "../plugins/fractions.css";
+@import "../plugins/scripts.css";
+@import "../plugins/radicals.css";
+@import "../plugins/sums.css";
+@import "../plugins/integrals.css";
+@import "../plugins/limits.css";
+@import "../plugins/matrices.css";
+@import "../plugins/systems.css";
+@import "../plugins/piecewise-functions.css";

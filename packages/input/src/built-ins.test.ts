@@ -10,18 +10,17 @@ declare global {
   }
 }
 
-// The built-in bead definitions, key handlers and shorthands are made with the
-// package's public exports only, as an input author's own would be: there are
-// no private hooks. The plain built-in bead types are checked the same way in
-// the beads package.
+// The built-in plugins, the presets and the key handlers they're assembled
+// from are made with the package's public exports only, as a plugin author's
+// own would be: there are no private hooks. The plain built-in bead types are
+// checked the same way in the beads package.
 
 const sources = import.meta.glob(
   [
-    "./built-in-beads.ts",
-    "./built-in-plugins.ts",
-    "./default-shorthands.ts",
+    "./plugins/*.ts",
+    "./presets/*.ts",
     "./key-handlers/*.ts",
-    "!./key-handlers/*.test.ts",
+    "!./**/*.test.ts",
   ],
   { query: "?raw", import: "default", eager: true },
 );
@@ -39,12 +38,27 @@ function importedValues(source: string): string[] {
 }
 
 describe("built-ins use only the package's exports", () => {
-  test("there are built-ins to check", () => {
-    expect(Object.keys(sources).length).toBeGreaterThan(5);
+  test.each([
+    "./plugins/fractions.ts",
+    "./presets/defaults.ts",
+    "./key-handlers/move.ts",
+  ])("%s is checked", (file) => {
+    expect(Object.keys(sources)).toContain(file);
   });
 
   test.each(Object.entries(sources))("%s", (_file, source) => {
     const missing = importedValues(source).filter((name) => !(name in api));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the core entry point, which a server imports, never imports /dom", () => {
+  const core = import.meta.glob(
+    ["./**/*.ts", "!./**/*.test.ts", "!./dom/**", "!./fixtures/**"],
+    { query: "?raw", import: "default", eager: true },
+  );
+
+  test.each(Object.entries(core))("%s", (_file, source) => {
+    expect(source).not.toMatch(/from "(\.\.?\/)+dom\//);
   });
 });

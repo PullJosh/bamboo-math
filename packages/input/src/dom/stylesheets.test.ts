@@ -26,8 +26,8 @@ import {
 import { createInput } from "./index.js";
 
 // Each built-in plugin that draws its beads with classes has its own
-// stylesheet, for the input author to import (ADR 0029); renderers.css has
-// them all, and defaults.css has it and base.css.
+// stylesheet beside it in `plugins/`, for the input author to import (ADR
+// 0029); renderers.css has them all, and defaults.css has it and base.css.
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -57,11 +57,15 @@ function selectors(sheet: CSSStyleSheet | CSSGroupingRule): Set<string> {
   );
 }
 
-/** Links the package's stylesheet `file`, and waits for it to load. */
+/**
+ * Links the package's stylesheet `file`, a path from `dom/`, and waits for it
+ * to load. The path is passed to `new URL` as it is: Vite rewrites a template
+ * literal there into an asset import that only finds files in `dom/`.
+ */
 async function link(file: string) {
   const element = document.createElement("link");
   element.rel = "stylesheet";
-  element.href = new URL(`./${file}`, import.meta.url).href;
+  element.href = new URL(file, import.meta.url).href;
   document.head.append(element);
   cleanups.push(() => element.remove());
   await new Promise((resolve, reject) => {
@@ -84,19 +88,19 @@ function mount(plugins: readonly MathPlugin[], value: readonly Bead[]) {
 }
 
 const perPlugin = [
-  ["fractions.css", [fractions()], bead(fractionBead)],
-  ["scripts.css", [scripts()], bead(subsupBead)],
-  ["radicals.css", [typing(), radicals()], bead(radicalBead)],
-  ["matrices.css", [matrices()], bead(matrixBead)],
-  ["systems.css", [systems()], bead(systemBead)],
+  ["../plugins/fractions.css", [fractions()], bead(fractionBead)],
+  ["../plugins/scripts.css", [scripts()], bead(subsupBead)],
+  ["../plugins/radicals.css", [typing(), radicals()], bead(radicalBead)],
+  ["../plugins/matrices.css", [matrices()], bead(matrixBead)],
+  ["../plugins/systems.css", [systems()], bead(systemBead)],
   [
-    "piecewise-functions.css",
+    "../plugins/piecewise-functions.css",
     [piecewiseFunctions()],
     bead(piecewiseBead, { separator: "," }),
   ],
-  ["sums.css", [sums()], bead(sumBead)],
-  ["integrals.css", [integrals()], bead(integralBead)],
-  ["limits.css", [limits()], bead(limitBead)],
+  ["../plugins/sums.css", [sums()], bead(sumBead)],
+  ["../plugins/integrals.css", [integrals()], bead(integralBead)],
+  ["../plugins/limits.css", [limits()], bead(limitBead)],
 ] as const;
 
 describe("the built-in plugins' stylesheets", () => {

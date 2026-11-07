@@ -1,6 +1,6 @@
 /*
  * Styles for the `matrices` plugin's bead from `@math-libraries/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-math-input]`; dom/base.css has what every bead shares.
  */
 
 /* Matrix: a grid of entries between square brackets. */
