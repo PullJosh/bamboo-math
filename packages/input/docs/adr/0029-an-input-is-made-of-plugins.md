@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-05
+- **Amended:** 2026-11-06, a missing stylesheet isn't warned about
 
 Everything in an input comes from plugins, the built-in features included. A plugin bundles everything one feature needs: bead types, defined with `defineBead` together with how they're drawn (`render`) and read aloud (`read`), and any shorthands, key handlers, parselets and run readers. A plugin is made by a factory, `definePlugin(name, makeFn)`, and is always used as a call with at most one options object, such as `matrices({ maxSize: [6, 6] })`. A preset, `definePreset(name, [factories])`, is a plugin made of other plugins in the order it lists them, and its options are generated from them: `false` turns one off and an object configures it, as in `defaults({ greek: false, fractions: { slashKey: false } })`. The input author passes `createInput(el, { plugins, overrides })`, and `resolvePlugins(plugins, overrides)` combines them into the one `InputConfig` that `handleKeyPress` and the rest of the core take.
 
@@ -15,7 +16,7 @@ We did this because one bead type took four registrations in four shapes (bead t
 - **`requires`** names other plugins. A missing one is an error that says what to add; it is never added automatically, since it would come with options nobody chose.
 - **Presets** are the only plugins that contain plugins, and contribute nothing of their own.
 - **A list that's passed is the whole list.** `createInput` with no `plugins` uses `[defaults()]`, but `[star()]` is only a star.
-- **CSS** stays out of plugins: a plugin package ships a stylesheet the input author imports, and a missing one is warned about in development. Class names take their bead type's namespace (`acme-star-…`); built-ins keep `math-`.
+- **CSS** stays out of plugins: a plugin package ships a stylesheet the input author imports. Class names take their bead type's namespace (`acme-star-…`); built-ins keep `math-`.
 - `defineBead` lives in `input`'s core entry point, with the bead renderer helpers moved there from `/dom`; `render` and `read` are both required. A bead definition is a bead type, so `beads` accepts it anywhere. A server that parses a third-party bead type imports its plugin, and so `input`'s core; `beads` keeps `defineBeadType` and `defaultParselets` for servers that need only the built-ins.
 
 ## Considered options
@@ -35,3 +36,9 @@ We did this because one bead type took four registrations in four shapes (bead t
 - The framework adapters take `plugins` and `overrides` props and still notice changes by identity. A plugin list written inline in a React component is rebuilt every render, so it belongs outside the component, and the adapter warns in development when the list changes identity while its plugin names stay the same.
 - A plugin factory whose return type is annotated as a plain `MathPlugin`, or a list built at runtime, loses the inferred bead type names, and its overrides fall back to untyped beads.
 - Help sections and user preferences aren't part of plugins yet.
+
+## Amendment (2026-11-06): no warning for a missing stylesheet
+
+The input doesn't warn when a plugin's stylesheet isn't loaded. Detecting one took a custom property for each plugin to name and its stylesheet to set, which plugin authors had to invent and keep in step by hand, for a warning only developers see. An unstyled bead type shows itself on the page as plainly as a warning would, so the plugin API is simpler without it.
+
+Considered: deriving the property from the plugin's name, so a plugin only says it has a stylesheet; checking each drawn bead type for a non-inheriting property set by a rule on its `[data-bead]`; and checking a bead's computed styles with and without its classes. All of these keep a contract between a plugin and its CSS, and the last guesses and warns wrongly. Like any check of computed styles, each would also warn under jsdom, which doesn't apply stylesheets.

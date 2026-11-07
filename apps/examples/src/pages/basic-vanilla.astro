@@ -12,13 +12,8 @@ import "@math-libraries/input/dom/defaults.css";
   }
 </style>
 
-<!-- The star plugin's stylesheet. It sets the custom property the plugin
-names in `stylesheet`, so the input knows it's loaded. -->
+<!-- The star plugin's stylesheet. -->
 <style is:global>
-  [data-math-input] {
-    --examples-plugin-star: loaded;
-  }
-
   .examples-star {
     color: goldenrod;
   }
@@ -48,7 +43,6 @@ names in `stylesheet`, so the input knows it's loaded. -->
       shorthands: [
         defineShorthand({ match: "star", replace: [bead(starBead)] }),
       ],
-      stylesheet: "--examples-plugin-star",
     };
   });
 

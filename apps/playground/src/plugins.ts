@@ -192,7 +192,6 @@ export const fixtures = definePlugin("playground/fixtures", () => ({
     tupleBead,
     longDivisionBead,
   ],
-  stylesheet: "--playground-plugin-fixtures",
 }));
 
 /**

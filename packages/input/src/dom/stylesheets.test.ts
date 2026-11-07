@@ -1,180 +1,124 @@
+import { afterEach, describe, expect, test } from "vitest";
 import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-  type MockInstance,
-} from "vitest";
-import {
-  defaults,
-  definePlugin,
+  bead,
+  fractionBead,
   fractions,
+  integralBead,
   integrals,
+  limitBead,
   limits,
   matrices,
+  matrixBead,
+  piecewiseBead,
   piecewiseFunctions,
+  radicalBead,
   radicals,
-  rename,
   scripts,
+  subsupBead,
+  sumBead,
   sums,
+  systemBead,
   systems,
   typing,
+  type Bead,
   type MathPlugin,
 } from "../index.js";
 import { createInput } from "./index.js";
 
-// Each plugin package ships its own stylesheet, and in development a mounted
-// input warns when one isn't loaded (ADR 0029). These plugins' properties
-// are unique to each test, since the input warns about each only once a
-// page.
+// Each built-in plugin that draws its beads with classes has its own
+// stylesheet, for the input author to import (ADR 0029); renderers.css has
+// them all, and defaults.css has it and base.css.
 
 const cleanups: (() => void)[] = [];
-let warn: MockInstance<typeof console.warn>;
-beforeEach(() => {
-  warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-});
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
-  vi.restoreAllMocks();
 });
 
-/** A plugin whose stylesheet sets `property`. */
-function styled(name: string, property: string) {
-  return definePlugin(name, () => ({ stylesheet: property }))();
+/** Whether a rule in `sheet` styles `element` or something inside it. */
+function styles(sheet: CSSStyleSheet, element: Element) {
+  return [...sheet.cssRules].some(
+    (rule) =>
+      rule instanceof CSSStyleRule &&
+      (element.matches(rule.selectorText) ||
+        element.querySelector(rule.selectorText) !== null),
+  );
 }
 
-/** Adds a stylesheet setting `property` on inputs. */
-function load(property: string) {
-  const style = document.createElement("style");
-  style.textContent = `[data-math-input] { ${property}: loaded; }`;
-  document.head.append(style);
-  cleanups.push(() => style.remove());
+/** The selectors of `sheet`'s style rules, its media queries' included. */
+function selectors(sheet: CSSStyleSheet | CSSGroupingRule): Set<string> {
+  return new Set(
+    [...sheet.cssRules].flatMap((rule) =>
+      rule instanceof CSSStyleRule
+        ? [rule.selectorText]
+        : rule instanceof CSSGroupingRule
+          ? [...selectors(rule)]
+          : [],
+    ),
+  );
 }
 
-function mount(plugins: readonly MathPlugin[]) {
+/** Links the package's stylesheet `file`, and waits for it to load. */
+async function link(file: string) {
+  const element = document.createElement("link");
+  element.rel = "stylesheet";
+  element.href = new URL(`./${file}`, import.meta.url).href;
+  document.head.append(element);
+  cleanups.push(() => element.remove());
+  await new Promise((resolve, reject) => {
+    element.onload = resolve;
+    element.onerror = reject;
+  });
+  return element.sheet!;
+}
+
+/** Mounts an input made of `plugins`, holding `value`. */
+function mount(plugins: readonly MathPlugin[], value: readonly Bead[]) {
   const element = document.createElement("span");
   document.body.append(element);
-  const input = createInput(element, { plugins });
+  const input = createInput(element, { plugins, value: [...value] });
   cleanups.push(() => {
     input.destroy();
     element.remove();
   });
-  return { input, element };
+  return element;
 }
 
-const warnings = () => warn.mock.calls.map(([message]) => String(message));
-
-describe("in development, a missing plugin stylesheet", () => {
-  test("is warned about when the input mounts, naming the plugin and its property", () => {
-    mount([styled("acme/star", "--acme-plugin-star")]);
-    expect(warnings()).toEqual([
-      expect.stringMatching(
-        /The plugin "acme\/star" has a stylesheet that isn't loaded.*--acme-plugin-star/s,
-      ),
-    ]);
-  });
-
-  test("is warned about once, however many inputs use the plugin", () => {
-    mount([styled("acme/moon", "--acme-plugin-moon")]);
-    mount([styled("acme/moon", "--acme-plugin-moon")]);
-    expect(warnings()).toHaveLength(1);
-  });
-
-  test("is named as the plugin is in the list", () => {
-    mount([rename(styled("acme/sun", "--acme-plugin-sun"), "sun")]);
-    expect(warnings()).toEqual([expect.stringContaining('The plugin "sun"')]);
-  });
-
-  test("is warned about when the input's plugins change", () => {
-    const { input } = mount([]);
-    input.plugins = [styled("acme/comet", "--acme-plugin-comet")];
-    expect(warnings()).toEqual([expect.stringContaining('"acme/comet"')]);
-  });
-
-  test("isn't warned about once the stylesheet is loaded", () => {
-    load("--acme-plugin-planet");
-    mount([styled("acme/planet", "--acme-plugin-planet")]);
-    expect(warnings()).toEqual([]);
-  });
-
-  test("isn't warned about for a plugin with no stylesheet", () => {
-    mount([definePlugin("plain", () => ({}))()]);
-    expect(warnings()).toEqual([]);
-  });
-});
-
-/** Links the package's stylesheet `file`, and waits for it to load. */
-async function link(file: string) {
-  const sheet = document.createElement("link");
-  sheet.rel = "stylesheet";
-  sheet.href = new URL(`./${file}`, import.meta.url).href;
-  document.head.append(sheet);
-  cleanups.push(() => sheet.remove());
-  await new Promise((resolve, reject) => {
-    sheet.onload = resolve;
-    sheet.onerror = reject;
-  });
-}
-
-// Whether a stylesheet is loaded is checked by the custom properties it
-// sets, not by the warnings, which come once a page: a test that warned
-// about a plugin would leave later tests nothing to see.
-const builtInProperties = [
-  "--math-plugin-fractions",
-  "--math-plugin-scripts",
-  "--math-plugin-radicals",
-  "--math-plugin-sums",
-  "--math-plugin-integrals",
-  "--math-plugin-limits",
-  "--math-plugin-matrices",
-  "--math-plugin-systems",
-  "--math-plugin-piecewise-functions",
-];
+const perPlugin = [
+  ["fractions.css", [fractions()], bead(fractionBead)],
+  ["scripts.css", [scripts()], bead(subsupBead)],
+  ["radicals.css", [typing(), radicals()], bead(radicalBead)],
+  ["matrices.css", [matrices()], bead(matrixBead)],
+  ["systems.css", [systems()], bead(systemBead)],
+  [
+    "piecewise-functions.css",
+    [piecewiseFunctions()],
+    bead(piecewiseBead, { separator: "," }),
+  ],
+  ["sums.css", [sums()], bead(sumBead)],
+  ["integrals.css", [integrals()], bead(integralBead)],
+  ["limits.css", [limits()], bead(limitBead)],
+] as const;
 
 describe("the built-in plugins' stylesheets", () => {
-  test.each([
-    ["defaults.css", [defaults()], builtInProperties],
-    // As it always has.
-    ["renderers.css", [defaults()], builtInProperties],
-    ["fractions.css", [fractions()], ["--math-plugin-fractions"]],
-    ["scripts.css", [scripts()], ["--math-plugin-scripts"]],
-    ["radicals.css", [typing(), radicals()], ["--math-plugin-radicals"]],
-    ["matrices.css", [matrices()], ["--math-plugin-matrices"]],
-    ["systems.css", [systems()], ["--math-plugin-systems"]],
-    [
-      "piecewise-functions.css",
-      [piecewiseFunctions()],
-      ["--math-plugin-piecewise-functions"],
-    ],
-    ["sums.css", [sums()], ["--math-plugin-sums"]],
-    ["integrals.css", [integrals()], ["--math-plugin-integrals"]],
-    ["limits.css", [limits()], ["--math-plugin-limits"]],
-  ])("%s is its plugins'", async (file, plugins, properties) => {
-    await link(file);
-    const { input, element } = mount(plugins);
-    expect(input.config.stylesheets.map(({ property }) => property)).toEqual(
-      properties,
-    );
-    const style = getComputedStyle(element);
-    expect(
-      properties.filter((property) => !style.getPropertyValue(property)),
-    ).toEqual([]);
-  });
+  test.each(perPlugin)(
+    "%s styles its plugin's bead",
+    async (file, plugins, value) => {
+      const sheet = await link(file);
+      expect(styles(sheet, mount(plugins, [value]))).toBe(true);
+    },
+  );
 
-  test("without them, the input warns about each built-in plugin that draws its beads with classes", () => {
-    mount([defaults()]);
-    expect(warnings().map((message) => message.match(/"(.*?)"/)?.[1])).toEqual([
-      "fractions",
-      "scripts",
-      "radicals",
-      "sums",
-      "integrals",
-      "limits",
-      "matrices",
-      "systems",
-      "piecewiseFunctions",
-    ]);
-  });
+  test.each(["renderers.css", "defaults.css"])(
+    "%s has every rule of every built-in plugin's",
+    async (file) => {
+      const all = selectors(await link(file));
+      const missing: string[] = [];
+      for (const [perPluginFile] of perPlugin) {
+        for (const selector of selectors(await link(perPluginFile))) {
+          if (!all.has(selector)) missing.push(`${perPluginFile}: ${selector}`);
+        }
+      }
+      expect(missing).toEqual([]);
+    },
+  );
 });

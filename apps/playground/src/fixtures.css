@@ -6,11 +6,6 @@
  * `var(--fixture-<bead>-<thing>, default)`.
  */
 
-/* Tells the input this stylesheet is loaded. */
-[data-math-input] {
-  --playground-plugin-fixtures: loaded;
-}
-
 /* Accent: the mark tucked just above its base. */
 [data-math-input] .fixture-accent-mark {
   height: 0.25em;

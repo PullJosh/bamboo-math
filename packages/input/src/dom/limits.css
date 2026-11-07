@@ -1,13 +1,7 @@
 /*
  * Styles for the `limits` plugin's bead from `@math-libraries/input`.
  * Scoped to `[data-math-input]`; base.css has what every bead shares.
- * `--math-plugin-limits` tells the input this stylesheet is loaded (see
- * `PluginContents.stylesheet`).
  */
-
-[data-math-input] {
-  --math-plugin-limits: loaded;
-}
 
 /* Limit: "lim" with what approaches what below it. */
 [data-math-input] .math-limit {

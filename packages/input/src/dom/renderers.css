@@ -8,9 +8,7 @@
  * Each bead's numbers are read with a fallback, as
  * `var(--math-<bead>-<thing>, default)`, and defined nowhere else, so an
  * input author (or a font's stylesheet) can set them on the input or the
- * page. A custom bead tunes itself the same way, with its own prefix. Each
- * plugin's stylesheet also sets `--math-plugin-<plugin>`, which tells the
- * input it's loaded (see `PluginContents.stylesheet`).
+ * page. A custom bead tunes itself the same way, with its own prefix.
  */
 
 @import "./fractions.css";
