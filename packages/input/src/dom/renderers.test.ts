@@ -107,6 +107,9 @@ function inLine(value: Strand) {
   // The input takes the line's font, as a text field's own doesn't.
   const element = document.createElement("span");
   element.style.font = "inherit";
+  // Sized to its contents, since a text field's 20ch in a wide font (as
+  // Linux's serif is) overflows the test page and wraps the line.
+  element.style.width = "fit-content";
   const probe = document.createElement("span");
   probe.style.cssText = "display: inline-block; width: 0; height: 1ex";
   line.append("a ", element, " b", probe);

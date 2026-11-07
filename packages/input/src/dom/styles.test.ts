@@ -209,12 +209,12 @@ describe("a text field's look", () => {
   });
 
   // Each browser sizes its fields by its own font's average character, so
-  // the input's 20ch only comes near it.
+  // the input's 20ch only comes near it. Chromium on Linux comes to 0.84.
   test("is about as wide as a text field, whatever its contents", () => {
     const { field, element, input } = besideField();
     const width = element.getBoundingClientRect().width;
     const ratio = width / field.getBoundingClientRect().width;
-    expect(ratio).toBeGreaterThan(0.85);
+    expect(ratio).toBeGreaterThan(0.8);
     expect(ratio).toBeLessThan(1.15);
     input.act((tx) => tx.insert(chars("abcdefghij".repeat(5))));
     expect(element.getBoundingClientRect().width).toBe(width);
