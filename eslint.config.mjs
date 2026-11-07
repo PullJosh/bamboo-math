@@ -12,6 +12,7 @@ export default defineConfig(
       "**/build/",
       "**/coverage/",
       "**/.svelte-kit/",
+      "**/.vocs/",
       "**/.astro/",
       "**/.turbo/",
       "**/static/",

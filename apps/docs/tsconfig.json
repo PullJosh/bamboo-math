@@ -1,7 +1,12 @@
 {
-  "extends": "$app/tsconfig",
   "compilerOptions": {
-    "strict": true
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vocs.config.ts"]
 }
