@@ -12,7 +12,18 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/react": "^7.0.1",
+    "@astrojs/svelte": "^9.0.1",
+    "@math-libraries/input": "workspace:*",
+    "@math-libraries/input-react": "workspace:*",
+    "@math-libraries/input-svelte": "workspace:*",
     "astro": "^7.4.4",
-    "@math-libraries/input": "workspace:*"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "svelte": "^5.57.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0"
   }
 }
