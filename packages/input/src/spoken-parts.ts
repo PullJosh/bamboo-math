@@ -1,4 +1,4 @@
-import type { InputReading, NavigationConfig } from "./config.js";
+import type { NavigationConfig, ReadingConfig } from "./config.js";
 import {
   findArray,
   type LayoutNode,
@@ -30,14 +30,14 @@ export function readPart(
   strand: Strand,
   start: number,
   end: number,
-  config: NavigationConfig,
-  options: InputReading & Pick<ReadAloudOptions, "verbosity" | "parsed">,
+  config: ReadingConfig,
+  options: ReadAloudOptions,
 ): string {
   const slice = strand.slice(start, end);
-  return readAloud(slice, config, {
-    ...options,
-    runReaders: options.runReaders.map((r) => within(r, strand, slice, start)),
-  });
+  const runReaders = config.runReaders.map((r) =>
+    within(r, strand, slice, start),
+  );
+  return readAloud(slice, { ...config, runReaders }, options);
 }
 
 /**

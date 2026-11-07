@@ -1,15 +1,22 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
+  chunkKeyHandlers,
+  clipboardKeyHandlers,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defineInputConfig,
+  defaults,
+  definePlugin,
+  deleteKeyHandlers,
   fraction,
   handleKeyPress,
   moveByChunk,
+  moveKeyHandlers,
+  replace,
+  resolvePlugins,
+  selectAll,
+  slotArrayKeyHandlers,
+  tabKeyHandler,
+  undoKeyHandlers,
   type InputContext,
   type InputState,
   type KeyPress,
@@ -19,17 +26,21 @@ import {
 } from "../index.js";
 import { caret, chars, inSlot } from "../fixtures/index.js";
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
+const config = resolvePlugins([defaults()]);
 
-function context(
-  platform: Platform,
-  runReaders: readonly RunReader[] = defaultRunReaders,
-): InputContext {
-  return { platform, reading: { readers: defaultReaders, runReaders } };
+/**
+ * The defaults with `runReaders` in place of the built-in run readers, which
+ * the `numbers` and `letters` plugins bring.
+ */
+function withRunReaders(runReaders: readonly RunReader[]) {
+  return resolvePlugins([
+    defaults({ numbers: false, letters: false }),
+    definePlugin("runs", () => ({ runReaders }))(),
+  ]);
+}
+
+function context(platform: Platform): InputContext {
+  return { platform, reading: true };
 }
 
 function state(root: InputState["root"], selection: Selection): InputState {
@@ -91,7 +102,12 @@ describe("run readers", () => {
   const right = { key: "ArrowRight", ctrl: true };
 
   test("without run readers, every chunk is one bead", () => {
-    const moved = handleKeyPress(from, right, config, context("other", []));
+    const moved = handleKeyPress(
+      from,
+      right,
+      withRunReaders([]),
+      context("other"),
+    );
     expect(moved).toMatchObject({ state: { selection: caret(1) } });
     expect(moved?.announcement).toBe("1");
   });
@@ -107,43 +123,56 @@ describe("run readers", () => {
       },
     };
     const at3 = state(chars("120xy"), caret(3));
-    const moved = handleKeyPress(at3, right, config, context("other", [xy]));
+    const withXy = withRunReaders([xy]);
+    const moved = handleKeyPress(at3, right, withXy, context("other"));
     expect(moved).toMatchObject({ state: { selection: caret(5) } });
     expect(moved?.announcement).toBe("ex why");
     // Without the number reader, the digits are chunks of their own.
     expect(
-      handleKeyPress(from, right, config, context("other", [xy]))?.state
-        .selection,
+      handleKeyPress(from, right, withXy, context("other"))?.state.selection,
     ).toEqual(caret(1));
   });
 
-  test("key handlers find them on the transaction", () => {
-    const runReaders = [...defaultRunReaders];
+  test("key handlers find them in the transaction's config", () => {
+    const never: RunReader = { read: () => undefined };
     let seen: unknown;
+    const spy = definePlugin("spy", () => ({
+      keyHandlers: [
+        {
+          handle: (_press, tx) => {
+            seen = tx.config.runReaders;
+          },
+        },
+      ],
+    }));
     handleKeyPress(
       from,
       { key: "q" },
-      {
-        ...config,
-        keyHandlers: [
-          {
-            handle: (_press, tx) => {
-              seen = tx.reading?.runReaders;
-            },
-          },
-        ],
-      },
-      context("other", runReaders),
+      resolvePlugins([
+        defaults({ numbers: false, letters: false }),
+        definePlugin("runs", () => ({ runReaders: [never] }))(),
+        spy(),
+      ]),
+      context("other"),
     );
-    expect(seen).toBe(runReaders);
+    expect(seen).toEqual([never]);
   });
 });
 
 test("removing a chunk key handler frees its keys", () => {
-  const without = {
-    ...config,
-    keyHandlers: config.keyHandlers.filter((h) => h !== moveByChunk),
-  };
+  const editing = definePlugin("editing", () => ({
+    keyHandlers: [
+      ...moveKeyHandlers,
+      ...chunkKeyHandlers.filter((h) => h !== moveByChunk),
+      ...undoKeyHandlers,
+      selectAll,
+      ...clipboardKeyHandlers,
+      tabKeyHandler,
+      ...slotArrayKeyHandlers,
+      ...deleteKeyHandlers,
+    ],
+  }));
+  const without = resolvePlugins([defaults(), replace(editing())]);
   expect(
     handleKeyPress(
       state(chars("12"), caret(0)),

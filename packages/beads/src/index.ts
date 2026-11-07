@@ -8,7 +8,6 @@ export {
 } from "./bead-type.js";
 export {
   char,
-  defaultBeadTypes,
   fraction,
   integral,
   limit,
@@ -90,6 +89,7 @@ export {
   type InfixOperatorParselet,
 } from "./operator-parselets.js";
 export {
+  defineUnsupportedBeadParselet,
   fractionParselet,
   matrixParselet,
   radicalParselet,

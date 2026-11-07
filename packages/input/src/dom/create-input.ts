@@ -1,5 +1,4 @@
 import {
-  defaultBeadTypes,
   checkKnownBeadTypes,
   checkPosition,
   samePosition,
@@ -11,16 +10,13 @@ import {
 import type { Context } from "@math-libraries/structs";
 import { beadsMimeType } from "../clipboard.js";
 import {
-  checkConfig,
   detectPlatform,
   type InputConfig,
   type InputContext,
   type Platform,
 } from "../config.js";
-import { defaultShorthands } from "../default-shorthands.js";
 import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
-import { defaultKeyHandlers } from "../key-handlers/index.js";
 import type { KeyPress } from "../key-press.js";
 import { parseContents } from "../parsing.js";
 import { growTo, selectChunk, selectTo } from "../pointer.js";
@@ -32,12 +28,7 @@ import {
   type PreferenceOptions,
   type Preferences,
 } from "../preferences.js";
-import {
-  checkReaders,
-  readAloud,
-  type BeadReaders,
-  type RunReader,
-} from "../reading.js";
+import { readAloud } from "../reading.js";
 import { keysSpoken, shortcutKeys } from "../shortcuts.js";
 import type { InputState } from "../state.js";
 import type { Transaction, TransactionResult } from "../transaction.js";
@@ -53,45 +44,41 @@ import {
 import { createAnnouncer } from "./announcer.js";
 import { highlightBoxes, type Box } from "./highlight.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
-import type { BeadRenderers } from "./renderer.js";
 import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
-import { defaultRenderers } from "./renderers.js";
-import { defaultReaders } from "../readers.js";
-import { defaultRunReaders } from "../run-readers.js";
+import { defaults, type DefaultPlugins } from "../presets/defaults.js";
+import {
+  resolvePlugins,
+  type MathPlugin,
+  type Overrides,
+  type UntypedOverrides,
+} from "../plugin.js";
 
-/** What `createInput` takes. */
-export interface CreateInputOptions {
+/**
+ * What `createInput` takes. `Plugins` is the plugin list's type, from which
+ * the keys of `overrides` are inferred.
+ */
+export interface CreateInputOptions<
+  Plugins extends readonly MathPlugin[] = readonly MathPlugin[],
+> {
   /**
-   * The input's config. Bead types, key handlers and shorthands left out are
-   * `defaultBeadTypes`, `defaultKeyHandlers` and `defaultShorthands` (ADR
-   * 0023).
+   * The plugins the input is made of, the whole list (ADR 0029): the input
+   * has their bead types, key handlers, shorthands, parselets and run
+   * readers, and nothing else. By default, `[defaults()]`.
    */
-  config?: Partial<InputConfig>;
+  plugins?: Plugins;
   /**
-   * The bead renderers, keyed by bead type name. Every bead type in the
-   * config needs one: spread in `defaultRenderers` for the built-ins. By
-   * default, `defaultRenderers`.
+   * Overrides of how the plugins' bead types are drawn or read aloud, keyed
+   * by bead type name: `{ fraction: { read: … } }`. Each replaces a bead
+   * type's whole `render` or `read`, after the plugins' own overrides. With
+   * no `plugins`, of `defaults()`'s bead types.
    */
-  renderers?: BeadRenderers;
+  overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * The bead readers, keyed by bead type name, which say how beads are read
-   * aloud (ADR 0016). Every bead type in the config needs one: spread in
-   * `defaultReaders` for the built-ins. By default, `defaultReaders` (ADR
-   * 0028).
-   */
-  readers?: BeadReaders;
-  /**
-   * Run readers, in priority order, which read runs of beads, such as
-   * digits, as one (ADR 0016), or `[]` for none. By default,
-   * `defaultRunReaders` (ADR 0028).
-   */
-  runReaders?: readonly RunReader[];
-  /**
-   * What symbols mean for the config's parselets, such as which name
+   * What symbols mean for the plugins' parselets, such as which name
    * functions. It changes from question to question, so it goes here,
-   * beside the config. By default, the empty context. Only used when the
-   * config has parselets.
+   * beside the plugins. By default, the empty context. Only used when the
+   * plugins have parselets.
    */
   structsContext?: Context;
   /**
@@ -143,8 +130,9 @@ export interface CreateInputOptions {
    * for Alt/Option+Shift+H or Ctrl+/, or `input.act((tx) => tx.showHelp())`
    * does (ADR 0022). By default, `defaultShowHelp`: a modal dialog listing
    * the shortcuts, with controls for the user preferences. Make one with
-   * other words or sections with `defineShowHelp`. To leave help out,
-   * filter out its key handler, `showHelpKeyHandler`.
+   * other words or sections with `defineShowHelp`. To leave help out, leave
+   * out its key handler, `showHelpKeyHandler`: replace the `screenReader`
+   * plugin with one that doesn't bring it.
    */
   showHelp?: (input: Input) => void;
   /**
@@ -187,14 +175,33 @@ export interface Input {
    * caret at the end, and clears the undo history.
    */
   value: Strand;
-  /** Setting it redraws everything, keeping the selection. */
-  config: InputConfig;
-  /** Setting them redraws everything, keeping the selection. */
-  renderers: BeadRenderers;
-  /** The bead readers. Throws if a bead type in the config has none. */
-  readers: BeadReaders;
-  /** The run readers, in priority order. */
-  runReaders: readonly RunReader[];
+  /**
+   * The plugins the input is made of. Setting them replaces the whole list
+   * and redraws everything, keeping the selection and the overrides.
+   */
+  plugins: readonly MathPlugin[];
+  /**
+   * The input author's overrides of how the plugins' bead types are drawn
+   * or read aloud, if any. Setting them redraws and rereads everything,
+   * keeping the selection. Throws if one names a bead type no plugin
+   * defines.
+   */
+  overrides: UntypedOverrides | undefined;
+  /**
+   * Sets the plugins and the overrides together, as one change: the new
+   * overrides are checked against the new plugins only, and if either is
+   * invalid, this throws and keeps both old ones. With no overrides, it
+   * clears them.
+   */
+  setPlugins(
+    plugins: readonly MathPlugin[],
+    overrides?: UntypedOverrides,
+  ): void;
+  /**
+   * Everything in the input, as one config: what its plugins and overrides
+   * combine into (see `resolvePlugins`).
+   */
+  readonly config: InputConfig;
   /**
    * What symbols mean for the config's parselets (see
    * `CreateInputOptions.structsContext`).
@@ -254,14 +261,15 @@ export interface Input {
  * `data-math-input`. A hidden textarea inside the element holds focus (ADR
  * 0013), and key presses on it, copy, cut and paste among them, go to
  * `handleKeyPress`. Every option is optional: `createInput("#math")` makes
- * an input with the built-in bead types, key handlers, shorthands, bead
- * renderers and readers (ADRs 0023 and 0028). Throws if no element matches
- * the selector, if the config is invalid, if a bead type in it has no bead renderer or bead reader, or
- * if a bead renderer or bead reader is listed under another bead type's name.
+ * an input from `defaults()`, every built-in plugin (ADR 0029). Throws if no
+ * element matches the selector, or if the plugins and overrides don't
+ * combine into a valid config (see `resolvePlugins`).
  */
-export function createInput(
+export function createInput<
+  const Plugins extends readonly MathPlugin[] = DefaultPlugins,
+>(
   target: HTMLElement | string,
-  options: CreateInputOptions = {},
+  options: CreateInputOptions<Plugins> = {},
 ): Input {
   const element =
     typeof target === "string"
@@ -271,15 +279,11 @@ export function createInput(
   if (element.hasAttribute("data-math-input")) {
     throw new Error("An input is already mounted in this element.");
   }
-  let config = withDefaults(options.config ?? {});
-  let renderers: BeadRenderers = options.renderers ?? defaultRenderers;
-  let readers: BeadReaders = options.readers ?? defaultReaders;
-  let runReaders: readonly RunReader[] =
-    options.runReaders ?? defaultRunReaders;
+  // With no plugins, the input is made of the defaults (ADR 0029).
+  let plugins: readonly MathPlugin[] = options.plugins ?? [defaults()];
+  let overrides = options.overrides as UntypedOverrides | undefined;
+  let config = resolvePlugins(plugins, overrides);
   let structsContext = options.structsContext;
-  checkConfig(config);
-  checkRenderers(config, renderers);
-  checkReaders(config, readers);
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
   let platform = options.platform ?? detectPlatform();
@@ -297,7 +301,7 @@ export function createInput(
   setLabel(options.label);
   // The help key, named for the platform, while a key handler opens help.
   const setHelpHint = () => {
-    const keys = helpKeys(config, platform, { readers, runReaders });
+    const keys = helpKeys(config, platform);
     const hint = keys === undefined ? undefined : helpHint(keys);
     if (hint === undefined) textarea.removeAttribute("aria-description");
     else textarea.setAttribute("aria-description", hint);
@@ -337,7 +341,7 @@ export function createInput(
   caret.setAttribute("data-caret", "");
 
   let root: DrawnStrand = { element: contents, beads: [] };
-  let drawer = new Drawer(config, renderers);
+  let drawer = new Drawer(config);
   /** The elements marked with `data-in-range`. */
   let inRange: Element[] = [];
   /** The highlight's rectangles, drawn under the contents (ADR 0026). */
@@ -357,7 +361,7 @@ export function createInput(
     if (fresh) {
       contents.replaceChildren();
       root = { element: contents, beads: [] };
-      drawer = new Drawer(config, renderers);
+      drawer = new Drawer(config);
     }
     drawer.drawStrand(root, state.root);
     const selection = preview ?? state.selection;
@@ -417,8 +421,8 @@ export function createInput(
       platform,
       preferences,
       allowedPreferences,
-      // Read with to make the default announcements (ADR 0016).
-      reading: { readers, runReaders },
+      // Read aloud, to make the default announcements (ADR 0019).
+      reading: true,
       ...(structsContext && { structsContext }),
     } as InputContext;
   };
@@ -568,14 +572,7 @@ export function createInput(
     announcer.empty();
     const { verbosity } = context().preferences as Preferences;
     const parsed = () => input.parsed;
-    announcer.say(
-      readAloud(state.root, config, {
-        readers,
-        runReaders,
-        verbosity,
-        parsed,
-      }),
-    );
+    announcer.say(readAloud(state.root, config, { verbosity, parsed }));
   };
   const onBlur = () => {
     clearInterval(polling);
@@ -634,7 +631,7 @@ export function createInput(
           ? chunkUnder(pressed, hit, point)
           : strandUnder(pressed, hit, point);
       gesture = {
-        follow: (to) => growTo(state.root, unit, to, runReaders),
+        follow: (to) => growTo(state.root, unit, to, config.runReaders),
         point,
       };
     }
@@ -709,7 +706,12 @@ export function createInput(
   const chunkUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
     const under = beadUnder(root, pressed, point);
     if (under)
-      return selectChunk(state.root, under.path, under.index, runReaders);
+      return selectChunk(
+        state.root,
+        under.path,
+        under.index,
+        config.runReaders,
+      );
     const { path, gap } = hit.position;
     const strand = strandAt(state.root, path);
     if (strand.length === 0) return caretAt(hit.position);
@@ -717,7 +719,7 @@ export function createInput(
       Math.max(hit.after ? gap : gap - 1, 0),
       strand.length - 1,
     );
-    return selectChunk(state.root, path, index, runReaders);
+    return selectChunk(state.root, path, index, config.runReaders);
   };
   /**
    * The strand a triple-click selects: the one holding the bead under the
@@ -758,6 +760,14 @@ export function createInput(
   resized.observe(contents);
   document.fonts.addEventListener("loadingdone", placeAll);
 
+  /** Checks a new config against the state, then draws and reads with it. */
+  const applyConfig = (next: InputConfig) => {
+    checkState(state, next);
+    config = next;
+    setHelpHint();
+    draw(true);
+  };
+
   const input: Input = {
     get element() {
       return element;
@@ -777,35 +787,24 @@ export function createInput(
     get config() {
       return config;
     },
-    set config(next) {
-      checkConfig(next);
-      checkRenderers(next, renderers);
-      checkReaders(next, readers);
-      checkState(state, next);
-      config = next;
-      setHelpHint();
-      draw(true);
+    get plugins() {
+      return plugins;
     },
-    get renderers() {
-      return renderers;
+    set plugins(next) {
+      applyConfig(resolvePlugins(next, overrides));
+      plugins = next;
     },
-    set renderers(next) {
-      checkRenderers(config, next);
-      renderers = next;
-      draw(true);
+    get overrides() {
+      return overrides;
     },
-    get readers() {
-      return readers;
+    set overrides(next) {
+      applyConfig(resolvePlugins(plugins, next));
+      overrides = next;
     },
-    set readers(next) {
-      checkReaders(config, next);
-      readers = next;
-    },
-    get runReaders() {
-      return runReaders;
-    },
-    set runReaders(next) {
-      runReaders = next;
+    setPlugins(nextPlugins, nextOverrides) {
+      applyConfig(resolvePlugins(nextPlugins, nextOverrides));
+      plugins = nextPlugins;
+      overrides = nextOverrides;
     },
     get structsContext() {
       return structsContext;
@@ -907,13 +906,9 @@ const defaultHelpHint = (keys: string) => `${keys} for math commands`;
  * in the config, or `undefined` if none does. Every key handler runs, on an
  * empty input, whenever the config or platform changes.
  */
-function helpKeys(
-  config: InputConfig,
-  platform: Platform,
-  reading: InputContext["reading"],
-): string | undefined {
+function helpKeys(config: InputConfig, platform: Platform): string | undefined {
   const state = stateHolding([]);
-  for (const handler of config.keyHandlers) {
+  for (const handler of config.helpOrder.keyHandlers) {
     for (const entry of handler.keys ?? []) {
       const each = shortcutKeys(entry, platform);
       const physical = /^[A-Z]$/.test(each.key)
@@ -929,7 +924,7 @@ function helpKeys(
       try {
         const handled = handleKeyPress(state, press, config, {
           platform,
-          ...(reading && { reading }),
+          reading: true,
         });
         if (handled?.showHelp) return keysSpoken(each);
       } catch {
@@ -1001,21 +996,6 @@ function drawBox(element: HTMLElement, box: Box): HTMLElement {
   return drawn;
 }
 
-/**
- * The config with the default bead types, key handlers and shorthands in
- * place of any left out. A config with all three is given back as it is.
- */
-function withDefaults(config: Partial<InputConfig>): InputConfig {
-  const { beadTypes, keyHandlers, shorthands } = config;
-  if (beadTypes && keyHandlers && shorthands) return config as InputConfig;
-  return {
-    ...config,
-    beadTypes: beadTypes ?? defaultBeadTypes,
-    keyHandlers: keyHandlers ?? defaultKeyHandlers,
-    shorthands: shorthands ?? defaultShorthands,
-  };
-}
-
 const preferenceNames = Object.keys(preferenceValues) as PreferenceName[];
 
 /** Throws if a preference's starting value isn't allowed, or none is. */
@@ -1055,23 +1035,4 @@ function checkState(state: InputState, config: InputConfig): void {
   checkKnownBeadTypes(state.root, config.beadTypes);
   checkPosition(state.root, state.selection.anchor);
   checkPosition(state.root, state.selection.head);
-}
-
-/**
- * Throws if a bead type in the config has no bead renderer, or if a bead
- * renderer is listed under a name other than its bead type's.
- */
-function checkRenderers(config: InputConfig, renderers: BeadRenderers): void {
-  for (const [name, renderer] of Object.entries(renderers)) {
-    if (renderer.beadType !== name) {
-      throw new Error(
-        `The bead renderer for bead type "${renderer.beadType}" is listed under "${name}".`,
-      );
-    }
-  }
-  for (const { name } of config.beadTypes) {
-    if (!Object.hasOwn(renderers, name)) {
-      throw new Error(`There's no bead renderer for bead type "${name}".`);
-    }
-  }
 }

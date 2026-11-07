@@ -12,13 +12,14 @@ import {
   type Strand,
 } from "@math-libraries/beads";
 import type { StructsParseResult } from "@math-libraries/beads";
-import type { NavigationConfig } from "./config.js";
+import type { NavigationConfig, ReadingConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
 
-// Reading the contents aloud, MathSpeak-style, straight from the beads
-// (ADR 0016). Bead readers return plain data, words with slot markers, as
-// bead renderers do (ADR 0012); the engine here fills each slot marker with
+// Reading the contents aloud, MathSpeak-style, straight from the beads, with
+// the readings that come with their bead types (ADR 0029). Bead readers
+// return plain data, words with slot markers, as bead renderers do; the
+// engine here fills each slot marker with
 // its strand, says "blank" for an empty one, and says the script-level words
 // that depend on what's around a bead.
 
@@ -41,7 +42,7 @@ export interface ReadingContext {
    * The parse result of the input's contents the beads being read are part
    * of, when the input parses them (its config has parselets), for readings
    * that need meaning. The contents are parsed when this is first read, not
-   * before. Readers that ignore it are unchanged (ADR 0016).
+   * before. Readers that ignore it are unchanged.
    */
   readonly parsed?: StructsParseResult;
 }
@@ -83,13 +84,12 @@ export interface SlotNames {
 }
 
 /**
- * How the beads of one bead type are read aloud (see `defineReader`). Only
- * the names are required; without `speech`, a bead is read in a generic form
- * built from them (see `genericSpeech`).
+ * How the beads of one bead type are read aloud, as the engine reads them:
+ * a bead type's reading (`BeadDefinition.read`) with every name it may
+ * leave out filled in. Only the names are required; without `speech`, a
+ * bead is read in a generic form built from them (see `genericSpeech`).
  */
 export interface BeadReader<T extends BeadType = BeadType> {
-  /** The name of the bead type this bead reader reads. */
-  beadType: T["name"];
   /** The bead's spoken name, such as "fraction". */
   name: string;
   /** The names of every slot, those in slot arrays' templates included. */
@@ -103,9 +103,44 @@ export interface BeadReader<T extends BeadType = BeadType> {
   ) => Speech<SlotAddressOf<T["layout"]>>;
 }
 
-/** Bead readers keyed by the name of the bead type each one reads. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- speech takes its bead type as a parameter, so a specific bead reader only fits here as BeadReader<any>
-export type BeadReaders = Readonly<Record<string, BeadReader<any>>>;
+/**
+ * What a bead reader is made from: a bead type's reading, as
+ * `BeadDefinition.read`, its bead type unchecked.
+ */
+export interface Reading {
+  name: string;
+  slots?: Readonly<Record<string, SlotNames>>;
+  arrays?: Readonly<Record<string, { item: string }>>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- speech takes its bead type as a parameter
+  speech?: (bead: any, context: ReadingContext) => Speech;
+}
+
+const readers = new WeakMap<Reading, BeadReader>();
+
+/** The bead reader made from a bead type's reading. */
+function readerFrom(reading: Reading): BeadReader {
+  let reader = readers.get(reading);
+  if (!reader) {
+    reader = {
+      name: reading.name,
+      slots: reading.slots ?? {},
+      arrays: reading.arrays ?? {},
+      ...(reading.speech && { speech: reading.speech }),
+    };
+    readers.set(reading, reader);
+  }
+  return reader;
+}
+
+/**
+ * The bead reader for the bead type named `type`, made from its reading in
+ * the config. Throws if the config has no bead type by that name.
+ */
+export function readerOf(type: string, config: ReadingConfig): BeadReader {
+  const definition = config.beadTypes.find(({ name }) => name === type);
+  if (!definition) throw new Error(`Unknown bead type "${type}".`);
+  return readerFrom(definition.read);
+}
 
 /** How a run reader reads the run it matched. */
 export interface RunReading {
@@ -154,39 +189,6 @@ export interface RunReader {
 }
 
 /**
- * The names a `defineReader` call takes. `arrays` is only needed when the
- * layout has slot arrays.
- */
-type ReaderDefinition<T extends BeadType> = {
-  name: string;
-  slots: Record<SlotNamesOf<T["layout"]>, SlotNames>;
-  speech?: BeadReader<T>["speech"];
-} & ([ArrayNamesOf<T["layout"]>] extends [never]
-  ? { arrays?: Record<string, never> }
-  : { arrays: Record<ArrayNamesOf<T["layout"]>, { item: string }> });
-
-/**
- * Defines how the beads of a bead type are read aloud: the bead's spoken
- * name, every slot's name (and optional short name), the name of each slot
- * array's items, and optionally a `speech` function. `speech` is given the
- * bead and a context (verbosity and ancestors) and returns words with slot
- * markers, built with `readSlot`. Slot names are checked against the bead
- * type.
- */
-export function defineReader<T extends BeadType>(
-  type: T,
-  definition: ReaderDefinition<T>,
-): BeadReader<T> {
-  return {
-    beadType: type.name,
-    name: definition.name,
-    slots: definition.slots,
-    arrays: (definition.arrays ?? {}) as BeadReader<T>["arrays"],
-    ...(definition.speech && { speech: definition.speech }),
-  };
-}
-
-/**
  * Marks where a slot is read: by its name, or by its slot address for a slot
  * in a slot array. With `level`, the slot is read at that script level. With
  * `cell`, the slot is a table cell, with no "Baseline" at its end.
@@ -205,12 +207,8 @@ export function readSlot<const A extends SlotAddress | string>(
   };
 }
 
-/** What `readAloud` reads with, and at which verbosity. */
+/** How `readAloud` reads: at which verbosity, and with what parse result. */
 export interface ReadAloudOptions {
-  /** A bead reader for every bead type in the config, keyed by its name. */
-  readers: BeadReaders;
-  /** Run readers, in priority order. None by default. */
-  runReaders?: readonly RunReader[];
   verbosity: Verbosity;
   /**
    * Gives the parse result of the input's contents the beads being read are
@@ -222,15 +220,16 @@ export interface ReadAloudOptions {
 
 /**
  * Reads a strand aloud, MathSpeak-style, at a verbosity, and returns the
- * words as one string. An empty strand is "blank". Throws if a bead type in
- * the config has no bead reader, or a bead reader is missing a name.
+ * words as one string, with the config's bead types' readings and run
+ * readers. An empty strand is "blank". Throws if a bead type's reading is
+ * missing a name.
  */
 export function readAloud(
   contents: Strand,
-  config: NavigationConfig,
+  config: ReadingConfig,
   options: ReadAloudOptions,
 ): string {
-  checkReaders(config, options.readers);
+  checkReadings(config.beadTypes);
   const words: string[] = [];
   let spokenLevel: readonly ScriptLevel[] = [];
   // A bead's own level, when the bead starts after a script of another bead
@@ -300,7 +299,7 @@ export function readAloud(
     start: number,
     context: ReadingContext,
   ): RunReading | undefined {
-    for (const runReader of options.runReaders ?? []) {
+    for (const runReader of config.runReaders) {
       const run = runReader.read(strand, start, context);
       if (run && run.length > 0) return run;
     }
@@ -312,7 +311,7 @@ export function readAloud(
     ancestors: readonly Bead[],
     level: readonly ScriptLevel[],
   ): void {
-    const reader = options.readers[bead.type]!;
+    const reader = readerOf(bead.type, config);
     const context = readingContext(ancestors);
     const speech = reader.speech
       ? reader.speech(bead as never, context)
@@ -345,19 +344,20 @@ export function readAloud(
 }
 
 /**
- * The generic form of a bead's speech, built from its bead reader's names
- * and the bead's reading order: "Start absolute value, x, End absolute
- * value". With several slots, each slot's name goes before its contents; a
- * slot in a slot array is named by its item ("1st Case") or, in a grid, its
- * row and column ("1st Row 1st Column"), then by its own name if the item
- * has several slots. Superbrief drops "Start".
+ * The generic form of a bead's speech, built from the names in its bead
+ * type's reading and the bead's reading order: "Start absolute value, x, End
+ * absolute value". With several slots, each slot's name goes before its
+ * contents; a slot in a slot array is named by its item ("1st Case") or, in
+ * a grid, its row and column ("1st Row 1st Column"), then by its own name if
+ * the item has several slots. Superbrief drops "Start".
  */
 export function genericSpeech(
   bead: Bead,
-  reader: BeadReader,
+  reading: Reading,
   config: NavigationConfig,
   verbosity: Verbosity,
 ): Speech {
+  const reader = readerFrom(reading);
   const layout = beadType(bead, config).layout;
   const slots = readingOrder(navTree(layout, bead.slots)).filter(
     (slot) => slot.strand !== null,
@@ -507,42 +507,34 @@ function isBead(value: unknown): boolean {
   return typeof value === "object" && value !== null && "type" in value;
 }
 
+const checkedReadings = new WeakSet<BeadType>();
+
 /**
- * Throws if a bead type in the config has no bead reader, if a bead reader
- * is listed under a name other than its bead type's, or if a bead reader
- * leaves out the name of a slot or slot array.
+ * Throws if a bead type's reading leaves out the name of a slot or slot
+ * array, as an untyped override can.
  */
-export function checkReaders(
-  config: NavigationConfig,
-  readers: BeadReaders,
+export function checkReadings(
+  beadTypes: readonly (BeadType & { read: Reading })[],
 ): void {
-  for (const [name, reader] of Object.entries(readers)) {
-    if (reader.beadType !== name) {
-      throw new Error(
-        `The bead reader for bead type "${reader.beadType}" is listed under "${name}".`,
-      );
-    }
-  }
-  for (const type of config.beadTypes) {
-    const reader = readers[type.name];
-    if (!reader || !Object.hasOwn(readers, type.name)) {
-      throw new Error(`There's no bead reader for bead type "${type.name}".`);
-    }
+  for (const type of beadTypes) {
+    if (checkedReadings.has(type)) continue;
+    const reader = readerFrom(type.read);
     const { slots, arrays } = namesIn(type.layout);
     for (const slot of slots) {
       if (!Object.hasOwn(reader.slots, slot)) {
         throw new Error(
-          `The bead reader for "${type.name}" has no name for slot "${slot}".`,
+          `The reading of "${type.name}" has no name for slot "${slot}".`,
         );
       }
     }
     for (const array of arrays) {
       if (!Object.hasOwn(reader.arrays, array)) {
         throw new Error(
-          `The bead reader for "${type.name}" has no item name for slot array "${array}".`,
+          `The reading of "${type.name}" has no item name for slot array "${array}".`,
         );
       }
     }
+    checkedReadings.add(type);
   }
 }
 

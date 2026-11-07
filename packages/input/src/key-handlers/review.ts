@@ -8,7 +8,7 @@ import {
 } from "../review.js";
 import { preferenceValues } from "../preferences.js";
 import { preferencesSection, reviewSection } from "../shortcuts.js";
-import type { NavigationConfig } from "../config.js";
+import type { ReadingConfig } from "../config.js";
 import type { InputState } from "../state.js";
 
 // The review commands (#76): key handlers that change nothing and announce
@@ -19,7 +19,7 @@ import type { InputState } from "../state.js";
 
 /**
  * A review command: Alt+Shift and `letter`, by its physical key, announces
- * what `reading` gives, read with the transaction's readers at the user's
+ * what `reading` gives, read with the config's readings at the user's
  * verbosity. It takes no action when the input reads nothing aloud.
  */
 function reviewCommand(
@@ -27,7 +27,7 @@ function reviewCommand(
   letter: string,
   reading: (
     state: InputState,
-    config: NavigationConfig,
+    config: ReadingConfig,
     options: ReviewOptions,
   ) => string,
 ): KeyHandler {
@@ -38,9 +38,7 @@ function reviewCommand(
       if (!tx.reading) return;
       const verbosity = tx.preferences.get("verbosity");
       const parsed = () => tx.parsed;
-      tx.announce(
-        reading(tx.state, tx.config, { ...tx.reading, verbosity, parsed }),
-      );
+      tx.announce(reading(tx.state, tx.config, { verbosity, parsed }));
     },
   });
 }

@@ -3,26 +3,21 @@
 // a scenario it lists the runs, to try one by hand.
 
 import {
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
   createState,
-  defineInputConfig,
   memoryPreferenceStore,
   preferenceValues,
   type PreferenceName,
   type PreferenceOptions,
   type Preferences,
 } from "../src/index.js";
-import { createInput, defaultRenderers } from "../src/dom/index.js";
+import { createInput } from "../src/dom/index.js";
+import { editingScenarios, scenarios } from "../src/fixtures/index.js";
 import {
-  editingScenarios,
-  fixtureReading,
-  scenarios,
-} from "../src/fixtures/index.js";
-import { screenReaderRuns, type ScreenReaderPlatform } from "./runs.js";
-import "../src/dom/base.css";
-import "../src/dom/renderers.css";
+  screenReaderPlugins,
+  screenReaderRuns,
+  type ScreenReaderPlatform,
+} from "./runs.js";
+import "../src/dom/defaults.css";
 
 /** In-memory stores holding the preferences, each left out its default. */
 function storesFor(preferences: Partial<Preferences> = {}): PreferenceOptions {
@@ -56,13 +51,7 @@ if (id === null) {
   if (!run) throw new Error(`No marked Scenario "${id}" on ${platform}.`);
   document.title = run.id;
   createInput(mount, {
-    config: defineInputConfig({
-      beadTypes: defaultBeadTypes,
-      keyHandlers: defaultKeyHandlers,
-      shorthands: defaultShorthands,
-    }),
-    renderers: defaultRenderers,
-    ...fixtureReading,
+    plugins: screenReaderPlugins,
     label: "Answer",
     platform: run.platform,
     preferenceOptions: storesFor(run.preferences),

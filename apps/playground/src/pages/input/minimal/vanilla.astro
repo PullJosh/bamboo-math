@@ -1,7 +1,6 @@
 ---
 import Layout from "../../../layouts/Layout.astro";
-import "@math-libraries/input/dom/base.css";
-import "@math-libraries/input/dom/renderers.css";
+import "@math-libraries/input/dom/defaults.css";
 ---
 
 <Layout packageId="input" tabId="minimal">
@@ -18,10 +17,6 @@ import "@math-libraries/input/dom/renderers.css";
 </style>
 
 <script>
-  import { defaultReaders, defaultRunReaders } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
-  const input = createInput("#my-input", {
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-  });
+  createInput("#my-input");
 </script>

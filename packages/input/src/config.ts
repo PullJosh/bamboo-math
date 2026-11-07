@@ -6,7 +6,8 @@ import {
 import type { Context } from "@math-libraries/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
-import type { BeadReaders, RunReader } from "./reading.js";
+import type { AnyBeadDefinition } from "./plugin.js";
+import { checkReadings, type RunReader } from "./reading.js";
 import {
   checkShorthandPrefixes,
   exactBeads,
@@ -43,12 +44,13 @@ export interface InputContext {
    */
   allowedPreferences?: AllowedPreferences;
   /**
-   * What the input reads aloud with. With it, a transaction that announces
+   * Whether the input reads aloud. If it does, a transaction that announces
    * nothing gets a default announcement, worked out from the states before
-   * and after it, at the current verbosity. Without it, there's no default
-   * announcement.
+   * and after it, at the current verbosity, and the review commands read.
+   * What it reads with, the bead types' readings and the run readers, comes
+   * with the config (ADR 0029).
    */
-  reading?: InputReading;
+  reading?: boolean;
   /**
    * What symbols mean for the input's parselets, such as which name
    * functions, so `f(x)` is a call in one question and a product in another.
@@ -59,75 +61,74 @@ export interface InputContext {
   structsContext?: Context;
 }
 
-/**
- * The bead readers and run readers an input reads aloud with (ADR 0016).
- * Both are named explicitly, with no implicit defaults (ADR 0010): spread in
- * `defaultReaders` and `defaultRunReaders` to use the built-ins.
- */
-export interface InputReading {
-  /** A bead reader for every bead type in the config, keyed by its name. */
-  readers: BeadReaders;
-  /** Run readers, in priority order. */
-  runReaders: readonly RunReader[];
-}
-
 /** The values an input allows for each user preference. */
 export type AllowedPreferences = {
   [K in PreferenceName]?: readonly Preferences[K][];
 };
 
 /**
- * Everything in an input: its bead types, key handlers and shorthands. The
- * three lists are required, with no implicit
- * defaults (ADR 0010): spread in `defaultBeadTypes`, `defaultKeyHandlers`
- * and `defaultShorthands` to use the built-ins. Only `createInput` fills in
- * any left out (ADR 0023).
+ * Everything in an input, as one config: what its plugins combine into
+ * (ADR 0029). Make one with `resolvePlugins`.
  */
 export interface InputConfig {
-  /** The input's bead types. Beads refer to them by name. */
-  beadTypes: readonly BeadType[];
   /**
-   * The input's key handlers, in order: the first that doesn't ignore a key
-   * press handles it.
+   * The input's bead types, each with how it's drawn and read aloud. Beads
+   * refer to them by name.
+   */
+  beadTypes: readonly AnyBeadDefinition[];
+  /**
+   * The input's key handlers, in priority order (ADR 0030): the first that
+   * doesn't ignore a key press handles it.
    */
   keyHandlers: readonly KeyHandler[];
   /** The input's shorthands. */
   shorthands: readonly Shorthand[];
   /**
-   * The parselets the input's contents are parsed with, in the order they're
-   * tried: spread in `defaultParselets` for the built-ins. Left out, the
-   * contents are never parsed. That's a deliberate exception to having no
-   * implicit defaults (ADR 0010), like leaving out reading: an input that
+   * The parselets the input's contents are parsed with, in priority order
+   * (ADR 0030). Left out, the contents are never parsed: an input that
    * parses nothing works as it would without parsing. The contents are
    * parsed only when something asks for the result, at most once each.
    */
   parselets?: readonly StructsParselet[];
+  /** The run readers the input reads aloud with, in priority order. */
+  runReaders: readonly RunReader[];
+  /**
+   * The key handlers and shorthands in the order the help screen lists
+   * them: plugin order, which isn't their priority order (ADR 0030).
+   */
+  helpOrder: {
+    keyHandlers: readonly KeyHandler[];
+    shorthands: readonly Shorthand[];
+  };
 }
 
 /**
- * What reading the contents and moving the selection need from a config: the
- * bead types.
+ * What moving the selection needs from a config: the bead types, which
+ * needn't say how they're drawn or read.
  */
-export type NavigationConfig = Pick<InputConfig, "beadTypes">;
+export interface NavigationConfig {
+  beadTypes: readonly BeadType[];
+}
+
+/**
+ * What reading aloud needs from a config: the bead types, with how each is
+ * read, and the run readers.
+ */
+export type ReadingConfig = Pick<InputConfig, "beadTypes" | "runReaders">;
 
 const checked = new WeakSet<InputConfig>();
 
 /**
- * Checks a config and gives it back, so that a mistake in it throws where the
- * config is built rather than at the first key press. `handleKeyPress` checks
- * every config too, but each config object is only checked once. Throws if
- * two bead types share a name, if the same key handler or shorthand is listed
- * twice, if one string or bead-list shorthand is a prefix of another, or if
- * one would replace its match with a bead whose bead type isn't in the
- * config. Key handlers and shorthands that match with a function can only be
- * checked for that as they make their edits (ADR 0011).
+ * Throws if the config is invalid: if two bead types share a name, if a
+ * bead type's reading leaves out the name of a slot or slot array, if the
+ * same key handler or shorthand is listed twice, if one string or bead-list
+ * shorthand is a prefix of another, or if one would replace its match with
+ * a bead whose bead type isn't in the config. Key handlers and shorthands
+ * that match with a function can only be checked for that as they make
+ * their edits (ADR 0011). `resolvePlugins` checks the config it makes, so a
+ * mistake throws where the plugins are combined, and `handleKeyPress` every
+ * config it's given, but each config object is only checked once.
  */
-export function defineInputConfig<C extends InputConfig>(config: C): C {
-  checkConfig(config);
-  return config;
-}
-
-/** Throws if the config is invalid (see `defineInputConfig`). */
 export function checkConfig(config: InputConfig): void {
   if (checked.has(config)) return;
   const names = new Set<string>();
@@ -135,6 +136,7 @@ export function checkConfig(config: InputConfig): void {
     if (names.has(name)) throw new Error(`Two bead types are named "${name}".`);
     names.add(name);
   }
+  checkReadings(config.beadTypes);
   checkListedOnce("key handler", config.keyHandlers);
   checkListedOnce("shorthand", config.shorthands);
   checkShorthandPrefixes(config.shorthands);

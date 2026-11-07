@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
-  defaultKeyHandlers,
-  defaultShorthands,
+  defaults,
+  resolvePlugins,
   defineKeyHandler,
   defineShorthand,
   keysLabel,
@@ -16,6 +16,9 @@ import {
 } from "./index.js";
 
 const handle = () => {};
+
+// The built-ins, in the order the help screen lists them.
+const { helpOrder } = resolvePlugins([defaults()]);
 
 function shortcutOf(
   handler: Parameters<typeof listShortcuts>[0][number],
@@ -73,23 +76,23 @@ describe("listShortcuts", () => {
     ]);
   });
 
-  test("the built-ins that describe themselves", () => {
-    const names = listShortcuts(defaultKeyHandlers, "other").map(
+  test("the built-ins that describe themselves, in plugin order", () => {
+    const names = listShortcuts(helpOrder.keyHandlers, "other").map(
       (shortcut) => shortcut.name,
     );
     expect(names).toEqual([
       "Move by chunk",
       "Select by chunk",
       "Delete chunk",
+      "Next or previous slot",
+      "New row",
+      "New column",
       "Read all",
       "Where am I",
       "Read slot",
       "Read selection",
       "Cycle verbosity",
       "Help",
-      "Next or previous slot",
-      "New row",
-      "New column",
       "Fraction",
       "Superscript",
       "Subscript",
@@ -180,8 +183,8 @@ describe("listShorthands", () => {
   });
 
   test("every built-in shorthand describes itself", () => {
-    const listed = listShorthands(defaultShorthands);
-    expect(listed).toHaveLength(defaultShorthands.length);
+    const listed = listShorthands(helpOrder.shorthands);
+    expect(listed).toHaveLength(helpOrder.shorthands.length);
     expect(listed).toContainEqual({
       name: "Square root",
       section: "Structures",

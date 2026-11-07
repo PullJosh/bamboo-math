@@ -20,6 +20,7 @@ import {
   defaultParselets,
   defineInfixOperatorParselet,
   defineMissingLeftOperandParselet,
+  defineUnsupportedBeadParselet,
   integral,
   isChar,
   limit,
@@ -353,6 +354,16 @@ describe("issues and fragments", () => {
     expect(result).toBeUndefined();
     expect(issues).toEqual([{ kind: "unsupported", range: range(0, 1) }]);
     expect(fragments).toEqual([]);
+  });
+
+  test("an unsupported-bead parselet makes only its own bead types unsupported", () => {
+    const parselets = [defineUnsupportedBeadParselet(sum)];
+    expect(parseStructs([bead(sum)], parselets, {}).issues).toEqual([
+      { kind: "unsupported", range: range(0, 1) },
+    ]);
+    expect(parseStructs([bead(integral)], parselets, {}).issues).toEqual([
+      { kind: "unexpected", range: range(0, 1) },
+    ]);
   });
 
   test("one bad bead doesn't hide the fragments after it", () => {

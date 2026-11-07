@@ -1,39 +1,35 @@
 import {
-  char,
-  charReader,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defineInputConfig,
-  type InputConfig,
+  defineBead,
+  type MathPlugin,
+  definePlugin,
+  editing,
+  h,
+  screenReader,
+  typing,
   type InputState,
-  type RunReader,
   type Strand,
 } from "@math-libraries/input";
-import {
-  defaultRenderers,
-  defineRenderer,
-  defineShowHelp,
-  h,
-  type Input,
-} from "@math-libraries/input/dom";
+import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { act, createRef, StrictMode, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { MathInput } from "../src/index.js";
+
+// Whether the app is built for production, which the tests decide.
+const environment = vi.hoisted(() => ({ production: false }));
+vi.mock("../src/environment.js", () => ({
+  inProduction: () => environment.production,
+}));
 
 // React only flushes updates inside `act` when it knows it's in a test.
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const config: InputConfig = defineInputConfig({
-  beadTypes: [char],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
+/** Typing and editing, made once so its identity is stable. */
+const plugins = [typing(), editing(), screenReader()];
 
 let root: Root | undefined;
 
@@ -78,10 +74,7 @@ describe("controlled value", () => {
       <MathInput
         value={chars("x")}
         onChange={(state) => changes.push(state)}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        plugins={plugins}
       />,
     );
 
@@ -99,10 +92,7 @@ describe("controlled value", () => {
         defaultValue={chars("x")}
         onChange={record("onChange")}
         onSelectionChange={record("onSelectionChange")}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        plugins={plugins}
       />,
     );
 
@@ -124,10 +114,7 @@ describe("controlled value", () => {
         <MathInput
           value={value}
           onChange={(state) => setValue(state.root)}
-          config={config}
-          renderers={defaultRenderers}
-          readers={defaultReaders}
-          runReaders={defaultRunReaders}
+          plugins={plugins}
         />
       );
     }
@@ -144,10 +131,7 @@ describe("controlled value", () => {
       <MathInput
         value={chars("x")}
         onChange={(state) => changes.push(state)}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        plugins={plugins}
       />,
     );
 
@@ -165,10 +149,7 @@ describe("controlled value", () => {
         <MathInput
           value={value}
           onChange={() => setEdits((edits) => edits + 1)}
-          config={config}
-          renderers={defaultRenderers}
-          readers={defaultReaders}
-          runReaders={defaultRunReaders}
+          plugins={plugins}
         />
       );
     }
@@ -183,10 +164,7 @@ describe("controlled value", () => {
     const changes: InputState[] = [];
     const props = {
       onChange: (state: InputState) => changes.push(state),
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     };
     const { before, element, rerender } = render(
       <MathInput value={chars("x")} {...props} />,
@@ -206,10 +184,7 @@ describe("uncontrolled defaultValue", () => {
     const changes: InputState[] = [];
     const props = {
       onChange: (state: InputState) => changes.push(state),
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     };
     const { before, element, rerender } = render(
       <MathInput defaultValue={chars("x")} {...props} />,
@@ -223,14 +198,7 @@ describe("uncontrolled defaultValue", () => {
   });
 
   test("with neither value nor defaultValue, the input starts empty", () => {
-    const { element } = render(
-      <MathInput
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />,
-    );
+    const { element } = render(<MathInput plugins={plugins} />);
 
     expect(element.querySelector("[data-root]")!.textContent).toBe("");
   });
@@ -240,14 +208,7 @@ describe("ref", () => {
   test("an object ref gives the core input", () => {
     const ref = createRef<Input>();
     const { before, element } = render(
-      <MathInput
-        ref={ref}
-        defaultValue={chars("ab")}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />,
+      <MathInput ref={ref} defaultValue={chars("ab")} plugins={plugins} />,
     );
 
     expect(ref.current?.element).toBe(element);
@@ -264,10 +225,7 @@ describe("ref", () => {
         ref={(input) => {
           inputs.push(input);
         }}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        plugins={plugins}
       />,
     );
 
@@ -290,10 +248,7 @@ describe("act", () => {
           ref={ref}
           value={value}
           onChange={(state) => setValue(state.root)}
-          config={config}
-          renderers={defaultRenderers}
-          readers={defaultReaders}
-          runReaders={defaultRunReaders}
+          plugins={plugins}
         />
       );
     }
@@ -314,14 +269,7 @@ describe("announce", () => {
   const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
 
   test("without it, the input announces through its own live region", () => {
-    const { element } = render(
-      <MathInput
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />,
-    );
+    const { element } = render(<MathInput plugins={plugins} />);
     expect(element.querySelector("[aria-live]")).not.toBeNull();
   });
 
@@ -332,10 +280,7 @@ describe("announce", () => {
     const second = (message: string) => heard.push(`second: ${message}`);
     const props = {
       ref,
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     };
     const { element, rerender } = render(
       <MathInput announce={first} {...props} />,
@@ -354,10 +299,7 @@ describe("announce", () => {
 
 describe("help", () => {
   const props = {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     platform: "mac" as const,
   };
 
@@ -433,28 +375,13 @@ describe("help", () => {
 
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
-    const { element } = render(
-      <MathInput
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />,
-    );
+    const { element } = render(<MathInput plugins={plugins} />);
 
     expect(element.tagName).toBe("SPAN");
   });
 
   test("element='div' mounts it in a div", () => {
-    const { element } = render(
-      <MathInput
-        element="div"
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />,
-    );
+    const { element } = render(<MathInput element="div" plugins={plugins} />);
 
     expect(element.tagName).toBe("DIV");
   });
@@ -464,10 +391,7 @@ describe("element", () => {
     const props = {
       ref,
       defaultValue: chars("ab"),
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     };
     const { before, rerender } = render(<MathInput {...props} />);
     await type(before, "{Tab}{ArrowLeft}");
@@ -492,10 +416,7 @@ describe("attributes", () => {
         style={{ color: "red" }}
         id="q1"
         data-question="1"
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        plugins={plugins}
       />,
     );
 
@@ -507,13 +428,7 @@ describe("attributes", () => {
 
   test("aria-label becomes the input's label", async () => {
     const { before, element } = render(
-      <MathInput
-        aria-label="Answer"
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />,
+      <MathInput aria-label="Answer" plugins={plugins} />,
     );
 
     await type(before, "{Tab}");
@@ -524,10 +439,7 @@ describe("attributes", () => {
 
   test("changing aria-label relabels the input", () => {
     const props = {
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     };
     const { element, rerender } = render(
       <MathInput aria-label="Answer" {...props} />,
@@ -541,75 +453,178 @@ describe("attributes", () => {
   });
 });
 
-describe("config and renderers", () => {
-  test("changing the config takes effect, keeping the selection", async () => {
+describe("plugins and overrides", () => {
+  test("with no plugins, the input is made of the defaults", () => {
     const ref = createRef<Input>();
-    const props = {
-      ref,
-      defaultValue: chars("ab"),
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-    };
+    render(<MathInput ref={ref} />);
+
+    expect(ref.current!.plugins?.map((plugin) => plugin.name)).toEqual([
+      "defaults",
+    ]);
+  });
+
+  test("changing the plugins takes effect, keeping the selection", async () => {
+    const ref = createRef<Input>();
+    const props = { ref, defaultValue: chars("ab") };
     const { before, element, rerender } = render(
-      <MathInput config={config} {...props} />,
+      <MathInput plugins={plugins} {...props} />,
     );
     await type(before, "{Tab}{ArrowLeft}");
 
-    const next = defineInputConfig({
-      beadTypes: [char],
-      keyHandlers: defaultKeyHandlers,
-      shorthands: [],
-    });
-    rerender(<MathInput config={next} {...props} />);
+    const next = [typing(), editing()];
+    rerender(<MathInput plugins={next} {...props} />);
     await act(() => userEvent.keyboard("c"));
 
-    expect(ref.current!.config).toBe(next);
+    expect(ref.current!.plugins).toBe(next);
     expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
   });
 
-  test("changing the renderers redraws the input", () => {
-    const props = {
-      defaultValue: chars("a"),
-      config,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-    };
-    const { element, rerender } = render(
-      <MathInput renderers={defaultRenderers} {...props} />,
-    );
-
-    const renderers = {
-      ...defaultRenderers,
-      char: defineRenderer(char, (bead) =>
-        h("b", { class: "my-char" }, bead.properties.value),
-      ),
-    };
-    rerender(<MathInput renderers={renderers} {...props} />);
-
-    expect(element.querySelector(".my-char")?.textContent).toBe("a");
-  });
-
-  test("readers and run readers go to the core input, and changing them updates it", () => {
+  test("overrides go to the core input, and changing them redraws it", () => {
     const ref = createRef<Input>();
-    const runReaders: RunReader[] = [{ read: () => undefined }];
-    const props = { ref, config, renderers: defaultRenderers };
-    const { rerender } = render(
+    const props = { ref, defaultValue: chars("a"), plugins };
+    const { element, rerender } = render(
       <MathInput
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        overrides={{
+          char: { render: (bead) => h("i", {}, bead.properties.value) },
+        }}
         {...props}
       />,
     );
-    expect(ref.current!.readers).toBe(defaultReaders);
-    expect(ref.current!.runReaders).toBe(defaultRunReaders);
+    expect(element.querySelector(".my-char")).toBeNull();
 
-    const readers = { char: charReader };
-    rerender(
-      <MathInput readers={readers} runReaders={runReaders} {...props} />,
+    const overrides = {
+      char: {
+        render: (bead: { properties: { value: string } }) =>
+          h("b", { class: "my-char" }, bead.properties.value),
+      },
+    };
+    rerender(<MathInput overrides={overrides} {...props} />);
+
+    expect(ref.current!.overrides).toBe(overrides);
+    expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+
+  test("override keys are typed from the plugins", () => {
+    // Only type-checked: these would throw.
+    const _misspelled = () => (
+      <MathInput
+        plugins={plugins}
+        // @ts-expect-error: no plugin defines "chr".
+        overrides={{ chr: { render: () => h("i", {}, "") } }}
+      />
     );
-    expect(ref.current!.readers).toBe(readers);
-    expect(ref.current!.runReaders).toBe(runReaders);
+    const _notInDefaults = () => (
+      // @ts-expect-error: defaults() has no "star" bead type.
+      <MathInput overrides={{ star: { render: () => h("i", {}, "") } }} />
+    );
+    const _inDefaults = () => (
+      <MathInput
+        overrides={{
+          fraction: {
+            read: {
+              name: "ratio",
+              slots: {
+                numerator: { name: "top" },
+                denominator: { name: "bottom" },
+              },
+            },
+          },
+        }}
+      />
+    );
+  });
+
+  test("plugins and overrides can change together", () => {
+    const star = definePlugin("star", () => ({
+      beads: [
+        defineBead({
+          name: "star",
+          render: () => h("span", {}, "*"),
+          read: { name: "star" },
+        }),
+      ],
+    }));
+    const props = { defaultValue: chars("a") };
+    const { element, rerender } = render(
+      <MathInput
+        plugins={[...plugins, star()]}
+        overrides={{ star: { render: () => h("i", {}, "*") } }}
+        {...props}
+      />,
+    );
+
+    rerender(
+      <MathInput
+        plugins={plugins}
+        overrides={{
+          char: { render: () => h("b", { class: "my-char" }, "!") },
+        }}
+        {...props}
+      />,
+    );
+
+    expect(element.querySelector(".my-char")?.textContent).toBe("!");
+  });
+});
+
+describe("a plugin list rebuilt on every render", () => {
+  afterEach(() => {
+    environment.production = false;
+    vi.restoreAllMocks();
+  });
+
+  /** Renders the input with each list in turn, giving the warnings. */
+  function warningsRendering(lists: (() => MathPlugin[])[]) {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<MathInput plugins={lists[0]!()} />);
+    for (const list of lists.slice(1)) {
+      rerender(<MathInput plugins={list()} />);
+    }
+    return warn.mock.calls.map(([message]) => String(message));
+  }
+
+  const rebuilt = () => [typing(), editing()];
+  const typingAndEditing = [typing(), editing()];
+  const stable = () => typingAndEditing;
+  const short = () => [typing()];
+
+  test("warns in development once the same names come in a new list several renders in a row", () => {
+    const warnings = warningsRendering([
+      rebuilt,
+      rebuilt,
+      rebuilt,
+      rebuilt,
+      rebuilt,
+      rebuilt,
+    ]);
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("outside the component");
+  });
+
+  test.each([
+    {
+      case: "the list keeps its identity",
+      lists: [stable, stable, stable, stable, stable, stable],
+    },
+    {
+      case: "the names change",
+      lists: [rebuilt, short, rebuilt, short, rebuilt, short],
+    },
+    {
+      case: "a new list comes only now and then",
+      lists: [rebuilt, stable, stable, rebuilt, stable, stable],
+    },
+  ])("doesn't warn when $case", ({ lists }) => {
+    expect(warningsRendering(lists)).toEqual([]);
+  });
+
+  test("doesn't warn in production", () => {
+    environment.production = true;
+
+    expect(
+      warningsRendering([rebuilt, rebuilt, rebuilt, rebuilt, rebuilt, rebuilt]),
+    ).toEqual([]);
   });
 });
 
@@ -630,10 +645,7 @@ describe("preferences", () => {
     const heard: [string, unknown][] = [];
     const props = {
       ref,
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       onPreferenceChange: (name: string, value: unknown) =>
         heard.push([name, value]),
     };
@@ -662,10 +674,7 @@ describe("preferences", () => {
     render(
       <MathInput
         ref={ref}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
+        plugins={plugins}
         preferences={{ verbosity: "brief" }}
         onPreferenceChange={(name, value) => heard.push([name, value])}
       />,
@@ -685,10 +694,7 @@ describe("preferences", () => {
     const ref = createRef<Input>();
     const props = {
       ref,
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     };
     const { rerender } = render(
       <MathInput
@@ -714,10 +720,7 @@ describe("preferences", () => {
     const ref = createRef<Input>();
     const props = {
       ref,
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       defaultValue: chars("ab"),
     };
     const { before, rerender } = render(
@@ -738,13 +741,7 @@ describe("preferences", () => {
 test("in StrictMode, one input is mounted and can be edited", async () => {
   const { before, element } = render(
     <StrictMode>
-      <MathInput
-        defaultValue={chars("x")}
-        config={config}
-        renderers={defaultRenderers}
-        readers={defaultReaders}
-        runReaders={defaultRunReaders}
-      />
+      <MathInput defaultValue={chars("x")} plugins={plugins} />
     </StrictMode>,
   );
 

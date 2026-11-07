@@ -1,12 +1,19 @@
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
 import {
   bead,
   char,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
-  defineInputConfig,
+  charBead,
+  fractionBead,
+  integralBead,
+  limitBead,
+  matrixBead,
+  piecewiseBead,
+  radicalBead,
+  subsupBead,
+  sumBead,
+  systemBead,
+  defaults,
+  resolvePlugins,
   fraction,
   integral,
   limit,
@@ -18,25 +25,12 @@ import {
   system,
   type Strand,
 } from "../index.js";
-import {
-  charRenderer,
-  createInput,
-  defaultRenderers,
-  fractionRenderer,
-  integralRenderer,
-  limitRenderer,
-  matrixRenderer,
-  piecewiseRenderer,
-  radicalRenderer,
-  subsupRenderer,
-  sumRenderer,
-  systemRenderer,
-} from "./index.js";
+import { createInput } from "./index.js";
 
 // The package's CSS files, as an input author would link them.
 beforeAll(async () => {
   await Promise.all(
-    ["./base.css", "./renderers.css"].map((file) => {
+    ["./defaults.css"].map((file) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = new URL(file, import.meta.url).href;
@@ -50,28 +44,21 @@ beforeAll(async () => {
 });
 
 // The built-in bead renderers, checked through `createInput` by the DOM they
-// draw with the default config.
+// draw in an input made from `defaults()`.
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
+const plugins = [defaults()];
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-/** Mounts an input with the default config and bead renderers. */
+/** Mounts an input made from `defaults()`. */
 function mount(value: Strand = []) {
   const element = document.createElement("span");
   document.body.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     value,
   });
   cleanups.push(() => {
@@ -82,23 +69,25 @@ function mount(value: Strand = []) {
 }
 
 describe("default bead renderers", () => {
-  test("an input with the default config and defaultRenderers mounts", () => {
+  test("an input made from defaults() mounts", () => {
     expect(() => mount()).not.toThrow();
   });
 
-  test("each built-in bead renderer is exported on its own", () => {
-    expect(defaultRenderers).toEqual({
-      char: charRenderer,
-      fraction: fractionRenderer,
-      subsup: subsupRenderer,
-      radical: radicalRenderer,
-      matrix: matrixRenderer,
-      sum: sumRenderer,
-      integral: integralRenderer,
-      limit: limitRenderer,
-      piecewise: piecewiseRenderer,
-      system: systemRenderer,
-    });
+  test.each([
+    ["char", charBead],
+    ["fraction", fractionBead],
+    ["subsup", subsupBead],
+    ["radical", radicalBead],
+    ["matrix", matrixBead],
+    ["sum", sumBead],
+    ["integral", integralBead],
+    ["limit", limitBead],
+    ["piecewise", piecewiseBead],
+    ["system", systemBead],
+  ] as const)("%s draws as its bead definition does", (name, definition) => {
+    const { beadTypes } = resolvePlugins(plugins);
+    const drawn = beadTypes.find((type) => type.name === name);
+    expect(drawn?.render).toBe(definition.render);
   });
 });
 
@@ -123,10 +112,7 @@ function inLine(value: Strand) {
   line.append("a ", element, " b", probe);
   document.body.append(line);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     value,
   });
   cleanups.push(() => {

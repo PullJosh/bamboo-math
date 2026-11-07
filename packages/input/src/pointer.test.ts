@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { bead, defaultRunReaders, fraction } from "./index.js";
+import { bead, defaults, fraction, resolvePlugins } from "./index.js";
 import { growTo, selectChunk, selectTo } from "./pointer.js";
 import { at, chars, inSlot, select } from "./fixtures/index.js";
+
+const { runReaders } = resolvePlugins([defaults()]);
 
 describe("selectTo", () => {
   test("a head inside a bead off the anchor's path goes to the gap past it", () => {
@@ -43,9 +45,7 @@ describe("selectTo", () => {
 describe("selectChunk", () => {
   test("selects the chunk holding a bead, such as a whole number", () => {
     const root = chars("x+120");
-    expect(selectChunk(root, [], 3, defaultRunReaders)).toEqual(
-      select(at(2), at(5)),
-    );
+    expect(selectChunk(root, [], 3, runReaders)).toEqual(select(at(2), at(5)));
   });
 });
 
@@ -53,23 +53,19 @@ describe("growTo", () => {
   test("dragging past a double-clicked chunk grows by whole chunks", () => {
     const root = chars("x+120");
     const unit = select(at(0), at(1));
-    expect(growTo(root, unit, at(3), defaultRunReaders)).toEqual(
-      select(at(0), at(5)),
-    );
+    expect(growTo(root, unit, at(3), runReaders)).toEqual(select(at(0), at(5)));
   });
 
   test("dragging before it grows backward from its end", () => {
     const root = chars("12+120");
     const unit = select(at(3), at(6));
-    expect(growTo(root, unit, at(1), defaultRunReaders)).toEqual(
-      select(at(6), at(0)),
-    );
+    expect(growTo(root, unit, at(1), runReaders)).toEqual(select(at(6), at(0)));
   });
 
   test("within the chunk, the chunk stays selected", () => {
     const root = chars("x+120");
     const unit = select(at(2), at(5));
-    expect(growTo(root, unit, at(4), defaultRunReaders)).toEqual(unit);
+    expect(growTo(root, unit, at(4), runReaders)).toEqual(unit);
   });
 
   test("dragging out of a triple-clicked strand covers its bead and grows on", () => {
@@ -79,7 +75,7 @@ describe("growTo", () => {
       ...chars("+12"),
     ];
     const unit = select(at(0, num), at(2, num));
-    expect(growTo(root, unit, at(3), defaultRunReaders)).toEqual(
+    expect(growTo(root, unit, at(3), runReaders)).toEqual(
       select(at(0, num), at(4)),
     );
   });

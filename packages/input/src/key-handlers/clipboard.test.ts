@@ -4,13 +4,10 @@ import {
   bead,
   colArray,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
-  defineBeadType,
-  defineInputConfig,
+  defineBead,
   fraction,
   grid,
+  h,
   handleKeyPress,
   matrix,
   piecewise,
@@ -22,28 +19,44 @@ import {
   type KeyPress,
   type Selection,
 } from "../index.js";
-import { at, caret, chars, inCell, inSlot, select } from "../fixtures/index.js";
+import {
+  at,
+  caret,
+  chars,
+  defaultsWith,
+  inCell,
+  inSlot,
+  select,
+} from "../fixtures/index.js";
 
 // Copy, cut and paste take key presses that come with the clipboard, as the
 // DOM makes them from copy, cut and paste events.
 
 /** A grid that's at most two columns wide. */
-const pair = defineBeadType({
+const pair = defineBead({
   name: "pair",
   layout: grid("cells", slot("entry"), { maxCols: 2 }),
+  render: () => h("span"),
+  read: {
+    name: "pair",
+    slots: { entry: { name: "entry" } },
+    arrays: { cells: { item: "cell" } },
+  },
 });
 
 /** A column that always has at least three lines. */
-const lines = defineBeadType({
+const lines = defineBead({
   name: "lines",
   layout: colArray("lines", slot("line"), { min: 3 }),
+  render: () => h("span"),
+  read: {
+    name: "lines",
+    slots: { line: { name: "line" } },
+    arrays: { lines: { item: "line" } },
+  },
 });
 
-const config = defineInputConfig({
-  beadTypes: [...defaultBeadTypes, pair, lines],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
+const config = defaultsWith({ beads: [pair, lines] });
 
 const copy: KeyPress = { key: "c", ctrl: true, clipboard: {} };
 const cut: KeyPress = { key: "x", ctrl: true, clipboard: {} };

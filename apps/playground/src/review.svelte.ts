@@ -5,7 +5,7 @@ import {
   type KeyPress,
 } from "@math-libraries/input";
 import type { Input } from "@math-libraries/input/dom";
-import { inputConfig } from "./config.js";
+import { config } from "./plugins.js";
 import { platform } from "./keys.js";
 import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";
 import { tick } from "svelte";
@@ -57,14 +57,13 @@ class Run {
   /** Whether the input would take a key press in the current state. */
   handles(keyPress: KeyPress): boolean {
     return (
-      handleKeyPress(this.state, keyPress, inputConfig(), contextOf()) !==
-      undefined
+      handleKeyPress(this.state, keyPress, config, contextOf()) !== undefined
     );
   }
 
   press(keyPress: KeyPress): void {
     this.state =
-      handleKeyPress(this.state, keyPress, inputConfig(), contextOf())?.state ??
+      handleKeyPress(this.state, keyPress, config, contextOf())?.state ??
       this.state;
     this.actual = [...this.actual, this.state];
     this.step++;

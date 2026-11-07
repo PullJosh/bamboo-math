@@ -1,0 +1,63 @@
+---
+import "@math-libraries/input/dom/defaults.css";
+---
+
+<a href="/">Back to Examples</a>
+<h1>Plugin: Star</h1>
+
+<p>
+  Math: <span id="math-input" />
+</p>
+<p>
+  Text: <input type="text" />
+</p>
+
+<!-- The star plugin's stylesheet. -->
+<style is:global>
+  .examples-star {
+    color: goldenrod;
+  }
+</style>
+
+<script>
+  import {
+    bead,
+    defaults,
+    defineBead,
+    definePlugin,
+    defineShorthand,
+    h,
+  } from "@math-libraries/input";
+  import { createInput } from "@math-libraries/input/dom";
+
+  // A plugin with one bead type, drawn as ★ and read as "star". Typing
+  // "star" makes one.
+  const star = definePlugin("examples/star", () => {
+    const starBead = defineBead({
+      name: "examples/star",
+      render: () => h("span", { class: "examples-star" }, "★"),
+      read: { name: "star" },
+    });
+    return {
+      beads: [starBead],
+      shorthands: [
+        defineShorthand({ match: "star", replace: [bead(starBead)] }),
+      ],
+    };
+  });
+
+  const input = createInput("#math-input", {
+    plugins: [defaults(), star()],
+    preferenceOptions: {
+      upDownToEdges: { start: true },
+    },
+  });
+
+  input.on("input", (state) => {
+    console.log("Input changed:", state.root);
+  });
+
+  input.on("selectionchange", (state) => {
+    console.log("Selection changed:", state.selection);
+  });
+</script>

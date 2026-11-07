@@ -8,6 +8,10 @@ export default defineConfig({
     port: 5174,
     host: true, // Allow dev access via Tailscale
   },
+  vite: {
+    // Fail instead of drifting to another port, so each app keeps its own.
+    server: { strictPort: true },
+  },
   redirects: {
     "/input/examples": "/input/examples/svelte",
     "/input/minimal": "/input/minimal/vanilla",

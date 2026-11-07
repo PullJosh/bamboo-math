@@ -3,7 +3,6 @@ import {
   bead,
   col,
   colArray,
-  defaultBeadTypes,
   defineBeadType,
   grid,
   integral,
@@ -19,14 +18,14 @@ import {
   type GridNode,
   type SlotAddress,
 } from "./index.js";
-import { chars } from "./fixtures/index.js";
+import { chars, fixtureConfig } from "./fixtures/index.js";
 
 // Reading order is the order the math is written out on one line, set by
 // where each group of a layout starts reading (ADR 0014). It's seen here
 // through `presentSlots`, which lists a bead's present slots in it.
 
 function order(type: BeadType, slots: Record<string, unknown>): SlotAddress[] {
-  const config = { beadTypes: [...defaultBeadTypes, type] };
+  const config = { beadTypes: [...fixtureConfig.beadTypes, type] };
   return presentSlots(bead(type, {}, slots as never) as Bead, config).map(
     (s) => s.address,
   );

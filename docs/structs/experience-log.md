@@ -346,3 +346,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - Unary `±` and unary minus build different shapes for the same idea (`plusMinus(x)` against `negate(x)`), as the `±3` entry above already notes, and a `±` never becomes part of a number the way a minus does, so `±2` is an `Apply` while `-2` is a rational.
   - A finite set of one tuple, `{(1, 2)}`, comes back as `finiteSet(grouped(tuple(…)))`, so the round grouping is the only thing telling it from `{1, 2}`; a set's elements and a tuple's elements can't both be written bare.
+
+### 2026-11-05 — Parselets as plugins: unsupported beads and priority by plugin order
+
+- **Structs**: none new; the `unsupported` issue, and every struct the default parselets build
+- **Task**: splitting the default parselets into built-in plugins (#169): `defineUnsupportedBeadParselet(...types)` so the sums, integrals, limits and piecewise-functions plugins each bring their own unsupported parselet, and parselet priority set by plugin order (later plugins first) instead of one hand-ordered list. Checked (#164 review) that `defaults()`, whose order puts `greek` and `symbols` last for the help screen, gives the same struct, issues and fragments as the old `defaultParselets` for about 3,000 typed inputs, including every shorthand alone and in pairs.
+- **Affordances**:
+  - A bead structs has no kind for is declined as `unsupported` with nothing in structs, so a bead type's parselet can ship with its plugin before its struct exists, and turning the plugin off removes it.
+  - The default parselets barely depend on their order: each starts on its own bead type or character (`∞`, a fraction bead, a bracket), so moving the infinity parselet ahead of the operator, bracket and fraction parselets changed no result. Order still matters within a plugin (decimal before integer, finite sets before other brackets, mixed numbers before plain numbers), and each plugin keeps those in its own list.
+- **Friction**:
+  - The unsupported issue doesn't say which bead type it was, only its range, so an app that wants to say "sums aren't supported yet" reads the bead at that range. A `beadType` on the issue would say it directly.
+  - Priority across plugins is implicit in the plugin list: nothing records that a parselet relies on coming before another, so an equivalence check like the one above is the only guard when plugins are reordered.

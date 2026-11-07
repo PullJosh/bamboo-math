@@ -5,6 +5,11 @@
       "name": "playground",
       "url": "http://localhost:5174",
       "port": 5174
+    },
+    {
+      "name": "examples",
+      "url": "http://localhost:5175",
+      "port": 5175
     }
   ]
 }

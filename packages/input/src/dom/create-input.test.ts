@@ -1,46 +1,42 @@
 import { afterEach, describe, expect, test } from "vitest";
+import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";
 import {
   backspace,
   bead,
   char,
+  charBead,
   createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defaultShorthands,
   caretAt,
-  defineBeadType,
-  defineInputConfig,
+  defaults,
+  defineBead,
   defineKeyHandler,
-  defineReader,
+  definePlugin,
+  definePreset,
+  editing,
   fraction,
-  fractionReader,
-  type InputState,
-  type RunReader,
+  fractionBead,
+  h,
   matrix,
+  matrixBead,
   optional,
+  readSlot,
+  renderSlot as slot,
+  replace,
   row,
   rowArray,
   slot as layoutSlot,
+  typing,
+  type Overrides,
+  type InputState,
+  type RunReader,
+  type UntypedOverrides,
 } from "../index.js";
-import {
-  createInput,
-  defaultRenderers,
-  type CreateInputOptions,
-  defineRenderer,
-  h,
-  slot,
-} from "./index.js";
+import { createInput, type CreateInputOptions } from "./index.js";
+import { chars } from "../fixtures/index.js";
 import { recordEvents } from "./events.test-helper.js";
-import "./base.css";
-
-const config = defineInputConfig({
-  beadTypes: [char, fraction],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
+import { recordAnnouncements } from "./live-region.test-helper.js";
+import "./defaults.css";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -59,13 +55,7 @@ function mount(options: Partial<Parameters<typeof createInput>[1]> = {}) {
   const after = document.createElement("input");
   after.ariaLabel = "after";
   document.body.append(before, element, after);
-  const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-    ...options,
-  });
+  const input = createInput(element, options);
   const events = recordEvents(input);
   cleanups.push(() => {
     input.destroy();
@@ -182,20 +172,19 @@ describe("events", () => {
 describe("key presses", () => {
   test("a key press carries the physical key from the keydown", () => {
     const presses: unknown[] = [];
+    const recorder = definePlugin("recorder", () => ({
+      keyHandlers: [
+        defineKeyHandler({
+          keys: "Alt+Shift+KeyR",
+          handle: (press, tx) => {
+            presses.push(press);
+            tx.select(tx.state.selection);
+          },
+        }),
+      ],
+    }));
     const { element } = mount({
-      config: defineInputConfig({
-        beadTypes: [char],
-        keyHandlers: [
-          defineKeyHandler({
-            keys: "Alt+Shift+KeyR",
-            handle: (press, tx) => {
-              presses.push(press);
-              tx.select(tx.state.selection);
-            },
-          }),
-        ],
-        shorthands: [],
-      }),
+      plugins: [typing(), recorder()],
       platform: "mac",
     });
     // Mounting presses every key handler's keys on an empty input, looking
@@ -355,28 +344,24 @@ describe("drawing", () => {
   });
 
   test("a bead renderer's slot attributes go on the slot, and an absent optional slot draws nothing", () => {
-    const noted = defineBeadType({
+    const noted = defineBead({
       name: "noted",
       layout: row(layoutSlot("body"), optional("note")),
-    });
-    const notedRenderer = defineRenderer(noted, () =>
-      h(
-        "span",
-        { class: "noted" },
-        h("span", { class: "body-wrap" }, slot("body", { title: "b" })),
-        slot("note"),
-      ),
-    );
-    const { element } = mount({
-      config: { ...config, beadTypes: [char, fraction, noted] },
-      renderers: { ...defaultRenderers, noted: notedRenderer },
-      readers: {
-        ...defaultReaders,
-        noted: defineReader(noted, {
-          name: "note",
-          slots: { body: { name: "body" }, note: { name: "note" } },
-        }),
+      render: () =>
+        h(
+          "span",
+          { class: "noted" },
+          h("span", { class: "body-wrap" }, slot("body", { title: "b" })),
+          slot("note"),
+        ),
+      read: {
+        name: "note",
+        slots: { body: { name: "body" }, note: { name: "note" } },
       },
+    });
+    const notes = definePlugin("notes", () => ({ beads: [noted] }));
+    const { element } = mount({
+      plugins: [defaults(), notes()],
       value: [bead(noted)],
     });
     expect(drawn(element)).toBe(
@@ -390,51 +375,44 @@ describe("drawing", () => {
   });
 
   test("bead renderers are type-checked against their bead type", () => {
-    // @ts-expect-error: a fraction has no slot "numeratr".
-    defineRenderer(fraction, () => h("span", slot("numeratr")));
-    // @ts-expect-error: a char has no property "val".
-    defineRenderer(char, (character) => h("span", character.properties.val));
-    // A slot array's slots are placed by their address.
-    const vector = defineBeadType({
+    const vector = {
       name: "vector",
       layout: rowArray("entries", layoutSlot("entry")),
+      read: {
+        name: "vector",
+        slots: { entry: { name: "entry" } },
+        arrays: { entries: { item: "entry" } },
+      },
+    } as const;
+    defineBead({
+      ...fraction,
+      read: fractionBead.read,
+      // @ts-expect-error: a fraction has no slot "numeratr".
+      render: () => h("span", slot("numeratr")),
     });
-    defineRenderer(vector, (vectorBead) =>
-      h(
-        "span",
-        ...Array.from({ length: vectorBead.slots.entries }, (_, item) =>
-          slot({ array: "entries", item, slot: "entry" }),
+    defineBead({
+      ...char,
+      read: charBead.read,
+      // @ts-expect-error: a char has no property "val".
+      render: (character) => h("span", character.properties.val),
+    });
+    // A slot array's slots are placed by their address.
+    defineBead({
+      ...vector,
+      render: (vectorBead) =>
+        h(
+          "span",
+          ...Array.from({ length: vectorBead.slots.entries }, (_, item) =>
+            slot({ array: "entries", item, slot: "entry" }),
+          ),
         ),
-      ),
-    );
-    defineRenderer(vector, () =>
-      // @ts-expect-error: the entries array's slot is "entry".
-      h("span", slot({ array: "entries", item: 0, slot: "entri" })),
-    );
-  });
-
-  test("a missing bead renderer throws, naming the bead type", () => {
-    expect(() => mount({ renderers: { char: defaultRenderers.char } })).toThrow(
-      /"fraction"/,
-    );
-  });
-
-  test("a bead renderer listed under another bead type's name throws", () => {
-    expect(() =>
-      mount({
-        renderers: {
-          char: defaultRenderers.char,
-          fraction: defaultRenderers.char,
-        },
-      }),
-    ).toThrow(/"fraction"/);
-  });
-
-  test("setting renderers that are missing one throws", () => {
-    const { input } = mount();
-    expect(() => {
-      input.renderers = { char: defaultRenderers.char };
-    }).toThrow(/"fraction"/);
+    });
+    defineBead({
+      ...vector,
+      render: () =>
+        // @ts-expect-error: the entries array's slot is "entry".
+        h("span", slot({ array: "entries", item: 0, slot: "entri" })),
+    });
   });
 });
 
@@ -558,74 +536,51 @@ describe("act", () => {
 });
 
 describe("bead readers", () => {
-  const boxed = defineBeadType({ name: "boxed", layout: layoutSlot("body") });
-  const boxedReader = defineReader(boxed, {
-    name: "box",
-    slots: { body: { name: "body" } },
+  const boxed = defineBead({
+    name: "boxed",
+    layout: layoutSlot("body"),
+    render: () => h("span", slot("body")),
+    read: { name: "box", slots: { body: { name: "body" } } },
   });
-  const withBoxed = { ...config, beadTypes: [char, fraction, boxed] };
-  const boxedRenderers = {
-    ...defaultRenderers,
-    boxed: defineRenderer(boxed, () => h("span", slot("body"))),
-  };
+  const boxes = definePlugin("boxes", () => ({ beads: [boxed] }));
+  /** An override whose reading of a box leaves out the slot's name. */
+  const unnamed: UntypedOverrides = { boxed: { read: { name: "box" } } };
 
-  test("a bead type with no bead reader throws, naming the bead type", () => {
+  test("a reading that leaves out a slot's name throws, naming the bead type", () => {
     expect(() =>
-      mount({ config: withBoxed, renderers: boxedRenderers }),
-    ).toThrow(`There's no bead reader for bead type "boxed".`);
+      mount({ plugins: [defaults(), boxes()], overrides: unnamed }),
+    ).toThrow(`The reading of "boxed" has no name for slot "body".`);
   });
 
-  test("a bead reader for each bead type mounts the input", () => {
-    const { input } = mount({
-      config: withBoxed,
-      renderers: boxedRenderers,
-      readers: { ...defaultReaders, boxed: boxedReader },
-    });
-    expect(input.readers.boxed).toBe(boxedReader);
-  });
-
-  test("setting a config with a bead type that has no bead reader throws", () => {
-    const { input } = mount({ renderers: boxedRenderers });
+  test("setting overrides whose reading leaves out a slot's name throws, keeping the old ones", () => {
+    const plugins = [defaults(), boxes()];
+    const { input } = mount({ plugins });
     expect(() => {
-      input.config = withBoxed;
-    }).toThrow(`There's no bead reader for bead type "boxed".`);
-    expect(input.config).toBe(config);
+      input.overrides = unnamed;
+    }).toThrow(`The reading of "boxed" has no name for slot "body".`);
+    expect(input.overrides).toBeUndefined();
+    expect(input.plugins).toBe(plugins);
   });
 
-  test("setting readers that are missing one throws", () => {
-    const { input } = mount();
-    expect(() => {
-      input.readers = { char: defaultReaders.char };
-    }).toThrow(`There's no bead reader for bead type "fraction".`);
-    expect(input.readers).toBe(defaultReaders);
-  });
-
-  test("readers and run readers can be set", () => {
-    const { input } = mount();
-    const readers = { char: defaultReaders.char, fraction: fractionReader };
-    const runReaders: RunReader[] = [{ read: () => undefined }];
-    input.readers = readers;
-    input.runReaders = runReaders;
-    expect(input.readers).toBe(readers);
-    expect(input.runReaders).toBe(runReaders);
-  });
-
-  test("key presses and act are read with the input's current readers", async () => {
-    // Moving across a char announces it, read by its bead reader.
+  test("key presses and act are read with the input's current readings", async () => {
+    // Moving across a char announces it, read by its bead type's reading.
     const heard: string[] = [];
-    const listening = (label: string) =>
-      defineReader(char, {
-        name: "character",
-        slots: {},
-        speech: (character) => {
-          heard.push(`${label} ${character.properties.value}`);
-          return [character.properties.value];
+    const listening = (label: string): Overrides<typeof charBead> => ({
+      char: {
+        read: {
+          ...charBead.read,
+          speech: (character) => {
+            const { value } = character.properties;
+            heard.push(`${label} ${value}`);
+            return [value];
+          },
         },
-      });
-    const { input } = mount({
-      value: [a, b],
-      readers: { ...defaultReaders, char: listening("first") },
+      },
     });
+    const { input } = mount({ value: [a, b], overrides: listening("first") });
+    // Mounting presses every key handler's keys on an empty input, looking
+    // for the help key, and some of them type characters.
+    heard.length = 0;
     input.focus();
     // Focus reads the whole expression.
     expect(heard).toEqual(["first a", "first b"]);
@@ -633,60 +588,295 @@ describe("bead readers", () => {
     await userEvent.keyboard("{ArrowLeft}");
     expect(heard).toEqual(["first b"]);
 
-    input.readers = { ...defaultReaders, char: listening("second") };
+    input.overrides = listening("second");
+    // Setting them looks for the help key again.
+    heard.length = 0;
     input.act((tx) => tx.move("ArrowLeft"));
-    expect(heard).toEqual(["first b", "second a"]);
+    expect(heard).toEqual(["second a"]);
   });
 });
 
-/** The built-in readers, given explicitly. */
-const builtInReaders = {
-  readers: defaultReaders,
-  runReaders: defaultRunReaders,
-};
+describe("bead types defined with defineBead", () => {
+  const boxed = defineBead({
+    name: "acme/boxed",
+    layout: layoutSlot("body"),
+    render: () => h("span", { class: "acme-boxed" }, "[", slot("body"), "]"),
+    read: {
+      name: "box",
+      slots: { body: { name: "contents" } },
+      speech: () => ["box", readSlot("body"), "end box"],
+    },
+  });
+  const boxes = definePlugin("acme/boxes", () => ({ beads: [boxed] }));
 
-describe("defaults", () => {
-  /** An element with an input mounted in it from the readers and `options`. */
-  function mountWith(options: Partial<CreateInputOptions> = {}) {
+  test("are drawn and read by their own render and read", async () => {
+    const { element, input } = mount({
+      plugins: [defaults(), boxes()],
+      value: [bead(boxed, {}, { body: [a] })],
+    });
+    expect(element.querySelector(".acme-boxed")?.textContent).toBe("[a]");
+    const recorder = recordAnnouncements(element);
+    // Focus reads the whole expression, by the bead's speech.
+    input.focus();
+    expect(await recorder.last()).toBe("box a end box");
+    // Moving in says the bead's and the slot's names.
+    input.act((tx) => tx.move("ArrowLeft"));
+    expect(await recorder.last()).toBe("box, contents");
+  });
+
+  test("can come in plugins set on a mounted input", () => {
+    const { element, input } = mount();
+    input.plugins = [defaults(), boxes()];
+    input.value = [bead(boxed, {}, { body: [a] })];
+    expect(element.querySelector(".acme-boxed")?.textContent).toBe("[a]");
+  });
+});
+
+describe("plugins", () => {
+  const star = defineBead({
+    name: "acme/star",
+    render: () => h("span", { class: "acme-star" }, "★"),
+    read: { name: "star" },
+  });
+  const starKey = defineKeyHandler({
+    keys: "*",
+    handle: (_press, tx) => tx.insert([bead(star)]),
+  });
+  const twinkle: RunReader = {
+    read: (strand, start) =>
+      strand[start]?.type === star.name
+        ? { length: 1, speech: ["twinkle"] }
+        : undefined,
+  };
+  const stars = definePlugin("acme/star", () => ({
+    beads: [star],
+    keyHandlers: [starKey],
+    runReaders: [twinkle],
+  }));
+  const moon = defineBead({
+    name: "acme/moon",
+    render: () => h("span", { class: "acme-moon" }, "☾"),
+    read: { name: "moon" },
+  });
+  const moons = definePlugin("acme/moon", () => ({ beads: [moon] }));
+  // Stars with no run reader, so read by their bead reading.
+  const quietStars = definePlugin("acme/star", () => ({ beads: [star] }));
+
+  /** An element with an input mounted in it from `options`. */
+  function mountPlugins(options: CreateInputOptions) {
     const element = document.createElement("span");
     document.body.append(element);
-    const input = createInput(element, { ...builtInReaders, ...options });
+    const input = createInput(element, options);
     cleanups.push(() => {
       input.destroy();
       element.remove();
     });
-    return input;
+    return { element, input };
   }
 
-  test("with no options, the input has the default config, renderers and readers", () => {
+  test("an input made from a plugin list has only those plugins' pieces", async () => {
+    const plugins = [stars()];
+    const { element, input } = mountPlugins({ plugins });
+    expect(input.plugins).toBe(plugins);
+    expect(input.config).toMatchObject({
+      beadTypes: [star],
+      keyHandlers: [starKey],
+      shorthands: [],
+      runReaders: [twinkle],
+    });
+    // With no parselets, the contents are never parsed.
+    expect(input.config.parselets).toBeUndefined();
+    input.focus();
+    // Nothing types a character: there's no plugin for it.
+    await userEvent.keyboard("a*");
+    expect(input.value).toEqual([bead(star)]);
+    expect(element.querySelector(".acme-star")?.textContent).toBe("★");
+  });
+
+  test("an input made from a plugin list reads with the plugins' run readers", async () => {
+    const { element, input } = mountPlugins({
+      plugins: [stars()],
+      value: [bead(star)],
+    });
+    const recorder = recordAnnouncements(element);
+    input.focus();
+    expect(await recorder.last()).toBe("twinkle");
+  });
+
+  test("setting plugins replaces the whole list", () => {
+    const { element, input } = mountPlugins({ plugins: [stars()] });
+    const plugins = [moons()];
+    input.plugins = plugins;
+    expect(input.plugins).toBe(plugins);
+    expect(input.config).toMatchObject({
+      beadTypes: [moon],
+      keyHandlers: [],
+      runReaders: [],
+    });
+    input.value = [bead(moon)];
+    expect(element.querySelector(".acme-moon")?.textContent).toBe("☾");
+  });
+
+  test("draws and reads with its overrides, after the plugins' own", async () => {
+    const french = definePlugin("french", () => ({
+      overrides: { "acme/star": { read: { name: "étoile" } } },
+    }));
+    const { element, input } = mountPlugins({
+      plugins: [quietStars(), french()],
+      overrides: {
+        "acme/star": { render: () => h("span", { class: "acme-star" }, "*") },
+      },
+      value: [bead(star)],
+    });
+    expect(input.overrides).toEqual({ "acme/star": expect.any(Object) });
+    expect(element.querySelector(".acme-star")?.textContent).toBe("*");
+    const recorder = recordAnnouncements(element);
+    input.focus();
+    expect(await recorder.last()).toBe("Start étoile, End étoile");
+  });
+
+  test("setting overrides redraws and rereads with them", async () => {
+    const { element, input } = mountPlugins({
+      plugins: [quietStars()],
+      value: [bead(star)],
+    });
+    const overrides = {
+      "acme/star": {
+        render: () => h("span", { class: "acme-star" }, "*"),
+        read: { name: "étoile" },
+      },
+    };
+    input.overrides = overrides;
+    expect(input.overrides).toBe(overrides);
+    expect(element.querySelector(".acme-star")?.textContent).toBe("*");
+    const recorder = recordAnnouncements(element);
+    input.focus();
+    expect(await recorder.last()).toBe("Start étoile, End étoile");
+  });
+
+  test("setting plugins keeps the overrides", () => {
+    const { element, input } = mountPlugins({
+      plugins: [moons()],
+      overrides: {
+        "acme/moon": { render: () => h("span", { class: "acme-moon" }, ")") },
+      },
+    });
+    input.plugins = [moons(), stars()];
+    input.value = [bead(moon)];
+    expect(element.querySelector(".acme-moon")?.textContent).toBe(")");
+  });
+
+  test("setPlugins sets plugins and overrides together, so the old overrides needn't fit the new plugins", () => {
+    const { element, input } = mountPlugins({
+      plugins: [stars()],
+      overrides: {
+        "acme/star": { render: () => h("span", { class: "acme-star" }, "*") },
+      },
+    });
+    const plugins = [moons()];
+    const overrides = {
+      "acme/moon": { render: () => h("span", { class: "acme-moon" }, ")") },
+    };
+    input.setPlugins(plugins, overrides);
+    expect(input.plugins).toBe(plugins);
+    expect(input.overrides).toBe(overrides);
+    input.value = [bead(moon)];
+    expect(element.querySelector(".acme-moon")?.textContent).toBe(")");
+  });
+
+  test("setPlugins with no overrides clears them", () => {
+    const { input } = mountPlugins({
+      plugins: [stars()],
+      overrides: { "acme/star": { read: { name: "étoile" } } },
+    });
+    input.setPlugins([moons()]);
+    expect(input.overrides).toBe(undefined);
+  });
+
+  test("a failed setPlugins keeps the old plugins and overrides", () => {
+    const plugins = [stars()];
+    const overrides = { "acme/star": { read: { name: "étoile" } } };
+    const { input } = mountPlugins({ plugins, overrides });
+    expect(() =>
+      input.setPlugins([moons()], { "acme/mooon": { read: { name: "x" } } }),
+    ).toThrow(/Did you mean "acme\/moon"\?/);
+    expect(input.plugins).toBe(plugins);
+    expect(input.overrides).toBe(overrides);
+  });
+
+  test("throws on an override of a bead type no plugin defines, and keeps the old ones", () => {
+    const { input } = mountPlugins({ plugins: [stars()] });
+    expect(() => {
+      input.overrides = { "acme/starr": { read: { name: "x" } } };
+    }).toThrow(/Did you mean "acme\/star"\?/);
+    expect(input.overrides).toBe(undefined);
+  });
+
+  test("overrides alone apply to defaults()", () => {
     const element = document.createElement("span");
     document.body.append(element);
-    const input = createInput(element);
+    const input = createInput(element, {
+      overrides: {
+        fraction: {
+          render: () =>
+            h(
+              "span",
+              { class: "ratio" },
+              slot("numerator"),
+              slot("denominator"),
+            ),
+        },
+      },
+      value: [bead(fraction, {}, { numerator: [], denominator: [] })],
+    });
     cleanups.push(() => {
       input.destroy();
       element.remove();
     });
-    expect(input.config).toEqual({
-      beadTypes: defaultBeadTypes,
-      keyHandlers: defaultKeyHandlers,
-      shorthands: defaultShorthands,
-    });
-    expect(input.renderers).toBe(defaultRenderers);
-    expect(input.readers).toBe(defaultReaders);
-    expect(input.runReaders).toBe(defaultRunReaders);
+    expect(input.plugins.map(({ name }) => name)).toEqual(["defaults"]);
+    expect(element.querySelector(".ratio")).not.toBe(null);
+    expect(() =>
+      createInput(document.createElement("span"), {
+        // @ts-expect-error: defaults() defines no bead type "fractoin"
+        overrides: { fractoin: { read: { name: "ratio" } } },
+      }),
+    ).toThrow(/fractoin/);
   });
 
-  test("bead types, key handlers and shorthands left out of the config are the defaults", () => {
-    const input = mountWith({ config: { shorthands: [] } });
-    expect(input.config).toEqual({
-      beadTypes: defaultBeadTypes,
-      keyHandlers: defaultKeyHandlers,
-      shorthands: [],
-    });
+  test("infers override keys from the plugin list", () => {
+    const element = document.createElement("span");
+    const sky = definePreset("sky", [stars, moons]);
+    expect(() =>
+      createInput(element, {
+        plugins: [sky()],
+        overrides: {
+          "acme/moon": { read: { name: "lune" } },
+          // @ts-expect-error: no plugin defines a bead type "acme/sun"
+          "acme/sun": { read: { name: "soleil" } },
+        },
+      }),
+    ).toThrow(/acme\/sun/);
   });
+});
 
-  test("a config with all three lists is used as it is", () => {
-    expect(mountWith({ config }).config).toBe(config);
+describe("defaults", () => {
+  test('createInput("#math") gives a working input made from defaults()', async () => {
+    const element = document.createElement("span");
+    element.id = "math";
+    document.body.append(element);
+    const input = createInput("#math");
+    cleanups.push(() => {
+      input.destroy();
+      element.remove();
+    });
+    expect(input.plugins.map(({ name }) => name)).toEqual(["defaults"]);
+    input.focus();
+    await userEvent.keyboard("1/2");
+    expect(input.value).toEqual([
+      bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+    ]);
+    expect(element.querySelector(".math-fraction")).not.toBe(null);
+    expect(input.parsed?.result).toEqual(fractionStruct(1, 2));
   });
 });
 
@@ -697,7 +887,7 @@ describe("selector", () => {
     const second = document.createElement("span");
     second.className = "math";
     document.body.append(first, second);
-    const input = createInput(".math", builtInReaders);
+    const input = createInput(".math");
     cleanups.push(() => {
       input.destroy();
       first.remove();
@@ -709,33 +899,34 @@ describe("selector", () => {
   });
 
   test("a selector no element matches throws, naming the selector", () => {
-    expect(() => createInput("#nowhere", builtInReaders)).toThrow(/"#nowhere"/);
+    expect(() => createInput("#nowhere")).toThrow(/"#nowhere"/);
   });
 });
 
-describe("changing config and renderers", () => {
-  test("setting the config redraws and keeps the selection", async () => {
+describe("changing plugins and overrides", () => {
+  test("setting the plugins redraws and keeps the selection", async () => {
     const { input } = mount({ value: [a, b] });
     input.focus();
     await userEvent.keyboard("{ArrowLeft}");
     const selection = input.state.selection;
-    const keyHandlers = defaultKeyHandlers.filter(
+    // Editing without Backspace, in the built-in editing plugin's place.
+    const keyHandlers = (editing().keyHandlers ?? []).filter(
       (handler) => handler !== backspace,
     );
-    input.config = { ...config, keyHandlers };
+    const noBackspace = definePlugin("editing", () => ({ keyHandlers }));
+    input.plugins = [defaults(), replace(noBackspace())];
     expect(input.state.selection).toBe(selection);
     await userEvent.keyboard("{Backspace}");
     expect(input.value).toEqual([a, b]);
   });
 
-  test("setting the renderers redraws and keeps the selection", () => {
+  test("setting the overrides redraws and keeps the selection", () => {
     const { element, input } = mount({ state: createState([a]) });
     const selection = input.state.selection;
-    input.renderers = {
-      ...defaultRenderers,
-      char: defineRenderer(char, (character) =>
-        h("b", character.properties.value),
-      ),
+    input.overrides = {
+      char: {
+        render: (character) => h("b", String(character.properties.value ?? "")),
+      },
     };
     expect(input.state.selection).toBe(selection);
     expect(drawn(element)).toBe(
@@ -783,33 +974,33 @@ describe("range", () => {
   });
 
   test("a selection across cells of a matrix marks exactly the cells of the slot range", async () => {
-    const matrixRenderer = defineRenderer(matrix, (matrixBead) =>
+    const render: typeof matrixBead.render = (drawnMatrix) =>
       h(
         "span",
-        ...Array.from({ length: matrixBead.slots.cells.rows }, (_r, rowIndex) =>
-          h(
-            "span",
-            ...Array.from(
-              { length: matrixBead.slots.cells.cols },
-              (_c, colIndex) =>
-                slot({
-                  array: "cells",
-                  row: rowIndex,
-                  col: colIndex,
-                  slot: "entry",
-                }),
+        ...Array.from(
+          { length: drawnMatrix.slots.cells.rows },
+          (_r, rowIndex) =>
+            h(
+              "span",
+              ...Array.from(
+                { length: drawnMatrix.slots.cells.cols },
+                (_c, colIndex) =>
+                  slot({
+                    array: "cells",
+                    row: rowIndex,
+                    col: colIndex,
+                    slot: "entry",
+                  }),
+              ),
             ),
-          ),
         ),
-      ),
-    );
+      );
     const cell = (entry: typeof a) => ({ entry: [entry] });
     const inCell = (rowIndex: number, colIndex: number) => [
       { bead: 0, array: "cells", row: rowIndex, col: colIndex, slot: "entry" },
     ];
     const { element, input } = mount({
-      config: { ...config, beadTypes: [char, fraction, matrix] },
-      renderers: { ...defaultRenderers, matrix: matrixRenderer },
+      overrides: { matrix: { render } },
       state: {
         root: [
           bead(
@@ -925,16 +1116,15 @@ describe("scrolling", () => {
 
   test("in an input shorter than its contents, the caret stays in view at either end", async () => {
     // A fraction drawn as a stack, so that nested fractions are tall.
-    const stacked = defineRenderer(fraction, () =>
+    const stacked: typeof fractionBead.render = () =>
       h(
         "span",
         { style: "display: inline-block; vertical-align: middle" },
         slot("numerator", { style: "display: block" }),
         slot("denominator", { style: "display: block" }),
-      ),
-    );
+      );
     const { element, input } = mount({
-      renderers: { ...defaultRenderers, fraction: stacked },
+      overrides: { fraction: { render: stacked } },
       value: [
         bead(
           fraction,

@@ -1,24 +1,13 @@
 import { describe, expect, test } from "vitest";
-import {
-  createState,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defineInputConfig,
-  handleKeyPress,
-  type InputState,
-} from "../index.js";
-import { caret, chars, fixtureReading } from "../fixtures/index.js";
+import { createState, handleKeyPress, type InputState } from "../index.js";
+import { caret, chars, fixtureConfig } from "../fixtures/index.js";
 
 describe.each(["move", "delete"] as const)("In %s mode", (mode) => {
-  const config = defineInputConfig({
-    beadTypes: defaultBeadTypes,
-    keyHandlers: defaultKeyHandlers,
-    shorthands: [],
-  });
+  const config = fixtureConfig;
   const context = {
     platform: "other",
     preferences: { backspaceAndDelete: mode },
-    reading: fixtureReading,
+    reading: true,
   } as const;
   const at = (gap: number): InputState => ({
     ...createState(chars("ab")),

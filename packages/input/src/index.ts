@@ -2,13 +2,130 @@
 // here too, so app authors import everything from one place.
 export * from "@math-libraries/beads";
 export {
-  defineInputConfig,
   type AllowedPreferences,
   type InputConfig,
   type InputContext,
-  type InputReading,
   type Platform,
 } from "./config.js";
+export {
+  defineBead,
+  type BeadDefinition,
+  type BeadReading,
+  type BeadRender,
+} from "./define-bead.js";
+export {
+  definePlugin,
+  definePreset,
+  rename,
+  replace,
+  resolvePlugins,
+  type AnyBeadDefinition,
+  type AnyPlugin,
+  type AnyPluginFactory,
+  type BeadOverride,
+  type BeadsIn,
+  type MathPlugin,
+  type Overrides,
+  type PluginBeads,
+  type PluginContents,
+  type PluginFactory,
+  type PresetOptions,
+  type PresetPlugins,
+  type UntypedBeadOverride,
+  type UntypedOverrides,
+  type WithFallback,
+} from "./plugin.js";
+export {
+  charBead,
+  speakCharacter,
+  symbolNames,
+  typing,
+} from "./plugins/typing.js";
+export { editing } from "./plugins/editing.js";
+export { screenReader } from "./plugins/screen-reader.js";
+export {
+  mixedNumberReader,
+  negativeReader,
+  numberReader,
+  numbers,
+} from "./plugins/numbers.js";
+export {
+  defaultFunctionNameReader,
+  defaultFunctionNames,
+  defineFunctionNames,
+  letters,
+  type LettersOptions,
+} from "./plugins/letters.js";
+export { greek, greekShorthands } from "./plugins/greek.js";
+export { symbols, symbolShorthands } from "./plugins/symbols.js";
+export { operators } from "./plugins/operators.js";
+export { brackets, type BracketsOptions } from "./plugins/brackets.js";
+export {
+  fractionBead,
+  fractions,
+  type FractionsOptions,
+} from "./plugins/fractions.js";
+export { scripts, subsupBead } from "./plugins/scripts.js";
+export {
+  radicalBead,
+  radicals,
+  radicalShorthands,
+} from "./plugins/radicals.js";
+export { matrices, matrixBead, matrixShorthands } from "./plugins/matrices.js";
+export { systemBead, systems } from "./plugins/systems.js";
+export {
+  piecewiseBead,
+  piecewiseFunctions,
+} from "./plugins/piecewise-functions.js";
+export { sumBead, sums, sumShorthands } from "./plugins/sums.js";
+export {
+  integralBead,
+  integrals,
+  integralShorthands,
+} from "./plugins/integrals.js";
+export { limitBead, limits, limitShorthands } from "./plugins/limits.js";
+export {
+  defaults,
+  structureShorthands,
+  type DefaultPlugins,
+} from "./presets/defaults.js";
+export { bigOperator, limitSlots, underOver } from "./big-operator.js";
+export {
+  h,
+  renderSlot,
+  type Attributes,
+  type AttributeValue,
+  type Child,
+  type ElementDescription,
+  type RenderedBead,
+  type SlotMarker,
+  type SlotOptions,
+  type SlotShape,
+  type SlotShapeOf,
+  type SlotSize,
+} from "./renderer.js";
+export {
+  angleShape,
+  barShape,
+  beside,
+  braceShape,
+  bracketShape,
+  cells,
+  mark,
+  parenShape,
+  radicalShape,
+  stack,
+  type Align,
+  type BesideOptions,
+  type CellPart,
+  type CellsOptions,
+  type MarkDescription,
+  type MarkOptions,
+  type MarkShape,
+  type Part,
+  type StackBaseline,
+  type StackOptions,
+} from "./drawing.js";
 export {
   defaultPreferences,
   effectivePreference,
@@ -66,7 +183,6 @@ export {
   type Shortcut,
   type ShortcutKeys,
 } from "./shortcuts.js";
-export { defaultKeyHandlers } from "./key-handlers/index.js";
 export {
   moveDown,
   moveEnd,
@@ -138,7 +254,6 @@ export {
   type ShorthandHelp,
   type ShorthandMatch,
 } from "./shorthand.js";
-export { defaultShorthands } from "./default-shorthands.js";
 export {
   createState,
   type History,
@@ -176,16 +291,12 @@ export {
   type PresentSlot,
 } from "./structure-edits.js";
 export {
-  checkReaders,
-  defineReader,
   genericSpeech,
   nestingDepth,
   ordinal,
   readAloud,
   readRunBead,
   readSlot,
-  type BeadReader,
-  type BeadReaders,
   type ReadAloudOptions,
   type ReadingContext,
   type RunBeadMarker,
@@ -196,28 +307,4 @@ export {
   type Speech,
   type SpeechSlotMarker,
 } from "./reading.js";
-export {
-  charReader,
-  defaultReaders,
-  fractionReader,
-  integralReader,
-  limitReader,
-  matrixReader,
-  piecewiseReader,
-  radicalReader,
-  speakCharacter,
-  subsupReader,
-  sumReader,
-  symbolNames,
-  systemReader,
-} from "./readers.js";
-export {
-  chunkBoundary,
-  defaultFunctionNameReader,
-  defaultFunctionNames,
-  defaultRunReaders,
-  defineFunctionNames,
-  mixedNumberReader,
-  negativeReader,
-  numberReader,
-} from "./run-readers.js";
+export { chunkBoundary } from "./run-readers.js";

@@ -1,36 +1,25 @@
 import {
-  char,
-  charReader,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defineInputConfig,
-  type BeadReaders,
-  type InputConfig,
+  defineBead,
+  definePlugin,
+  editing,
+  h,
+  screenReader,
+  typing,
+  type MathPlugin,
+  type UntypedOverrides,
   type InputState,
   type Preferences,
-  type RunReader,
   type Strand,
 } from "@math-libraries/input";
-import {
-  defaultRenderers,
-  defineRenderer,
-  defineShowHelp,
-  h,
-  type BeadRenderers,
-  type Input,
-} from "@math-libraries/input/dom";
+import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import MathInput from "../src/MathInput.svelte";
 
-const config: InputConfig = defineInputConfig({
-  beadTypes: [char],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
+/** Typing and editing, made once. */
+const plugins = [typing(), editing(), screenReader()];
 
 let cleanup: (() => void) | undefined;
 
@@ -93,10 +82,7 @@ describe("bind:value", () => {
   test("typing into the input updates the bound value", async () => {
     const value = bound(chars("x"));
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get value() {
         return value.current;
       },
@@ -114,10 +100,7 @@ describe("bind:value", () => {
   test("setting the bound value replaces the contents", async () => {
     const value = bound(chars("x"));
     const { before, element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get value() {
         return value.current;
       },
@@ -138,10 +121,7 @@ describe("bind:value", () => {
   test("the value the input reports, bound back to it, keeps the selection", async () => {
     const value = bound(chars("x"));
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get value() {
         return value.current;
       },
@@ -160,10 +140,7 @@ describe("bind:value", () => {
     // Deep `$state` wraps the reported root strand in a proxy.
     const value = deeplyBound(chars("x"));
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get value() {
         return value.current;
       },
@@ -180,10 +157,7 @@ describe("bind:value", () => {
 
   test("a value that isn't bound keeps the selection", async () => {
     const { before, element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       value: chars("x"),
     });
 
@@ -196,10 +170,7 @@ describe("bind:value", () => {
   test("a value fed back from onchange keeps the selection", async () => {
     const value = bound(chars("x"));
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get value() {
         return value.current;
       },
@@ -216,10 +187,7 @@ describe("bind:value", () => {
 test("bind:input gives the core input", () => {
   const input = bound<Input | undefined>(undefined);
   const { before, element } = render({
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     value: chars("ab"),
     get input() {
       return input.current;
@@ -240,10 +208,7 @@ test("act on the bound input takes actions as the user would, updating the bound
   const input = bound<Input | undefined>(undefined);
   const value = bound(chars("x"));
   const { element } = render({
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     get value() {
       return value.current;
     },
@@ -274,10 +239,7 @@ describe("announce", () => {
 
   test("without it, the input announces through its own live region", () => {
     const { element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     });
     expect(element.querySelector("[aria-live]")).not.toBeNull();
   });
@@ -289,10 +251,7 @@ describe("announce", () => {
       heard.push(`first: ${message}`);
     });
     const { element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get announce() {
         return announce.current;
       },
@@ -320,10 +279,7 @@ describe("announce", () => {
 
 describe("help", () => {
   const props = {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     platform: "mac",
   };
 
@@ -416,10 +372,7 @@ describe("help", () => {
 describe("element", () => {
   test("the input is mounted in a span by default", () => {
     const { element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
     });
 
     expect(element.tagName).toBe("SPAN");
@@ -427,10 +380,7 @@ describe("element", () => {
 
   test("element: 'div' mounts it in a div", () => {
     const { element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       element: "div",
     });
 
@@ -440,10 +390,7 @@ describe("element", () => {
   test("changing the element mounts the input again, keeping its state", async () => {
     const tag = bound<"span" | "div">("span");
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       value: chars("ab"),
       get element() {
         return tag.current;
@@ -467,10 +414,7 @@ describe("element", () => {
 describe("attributes", () => {
   test("other attributes go on the element", () => {
     const { element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       class: "answer",
       style: "color: red",
       id: "q1",
@@ -485,10 +429,7 @@ describe("attributes", () => {
 
   test("aria-label becomes the input's label", async () => {
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       "aria-label": "Answer",
     });
 
@@ -501,10 +442,7 @@ describe("attributes", () => {
   test("changing aria-label relabels the input", () => {
     const label = bound("Answer");
     const { element } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get "aria-label"() {
         return label.current;
       },
@@ -524,10 +462,7 @@ test("onchange is called after each edit to the contents, and onselectionchange 
   const record = (name: string) => (state: InputState) =>
     calls.push([name, text(state.root), state.selection.head.gap]);
   const { before } = render({
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins,
     value: chars("x"),
     onchange: record("onchange"),
     onselectionchange: record("onselectionchange"),
@@ -543,17 +478,30 @@ test("onchange is called after each edit to the contents, and onselectionchange 
   ]);
 });
 
-describe("config and renderers", () => {
-  test("changing the config takes effect, keeping the selection", async () => {
-    const current = bound(config);
+describe("plugins and overrides", () => {
+  test("with no plugins, the input is made of the defaults", () => {
+    const input = bound<Input | undefined>(undefined);
+    render({
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+
+    expect(input.current!.plugins?.map((plugin) => plugin.name)).toEqual([
+      "defaults",
+    ]);
+  });
+
+  test("changing the plugins takes effect, keeping the selection", async () => {
+    const current = bound<readonly MathPlugin[]>(plugins);
     const input = bound<Input | undefined>(undefined);
     const { before, element } = render({
-      get config() {
+      get plugins() {
         return current.current;
       },
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
       value: chars("ab"),
       get input() {
         return input.current;
@@ -565,56 +513,26 @@ describe("config and renderers", () => {
     before.focus();
     await userEvent.keyboard("{Tab}{ArrowLeft}");
 
-    const next = defineInputConfig({
-      beadTypes: [char],
-      keyHandlers: defaultKeyHandlers,
-      shorthands: [],
-    });
+    const next = [typing(), editing()];
     current.current = next;
     flushSync();
     await userEvent.keyboard("c");
 
-    expect(input.current!.config).toBe(next);
+    expect(input.current!.plugins).toBe(next);
     expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
   });
 
-  test("changing the renderers redraws the input", () => {
-    const current = bound<BeadRenderers>(defaultRenderers);
+  test("overrides go to the core input, and changing them redraws it", () => {
+    const current = bound<UntypedOverrides>({
+      char: { render: (bead) => h("i", {}, String(bead.properties.value)) },
+    });
+    const input = bound<Input | undefined>(undefined);
     const { element } = render({
-      config,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
-      get renderers() {
+      plugins,
+      get overrides() {
         return current.current;
       },
       value: chars("a"),
-    });
-
-    current.current = {
-      ...defaultRenderers,
-      char: defineRenderer(char, (bead) =>
-        h("b", { class: "my-char" }, bead.properties.value),
-      ),
-    };
-    flushSync();
-
-    expect(element.querySelector(".my-char")?.textContent).toBe("a");
-  });
-
-  test("readers and run readers go to the core input, and changing them updates it", () => {
-    const runReaders: RunReader[] = [{ read: () => undefined }];
-    const readers = bound<BeadReaders>(defaultReaders);
-    const runs = bound<readonly RunReader[]>(defaultRunReaders);
-    const input = bound<Input | undefined>(undefined);
-    render({
-      config,
-      renderers: defaultRenderers,
-      get readers() {
-        return readers.current;
-      },
-      get runReaders() {
-        return runs.current;
-      },
       get input() {
         return input.current;
       },
@@ -622,15 +540,55 @@ describe("config and renderers", () => {
         input.current = next;
       },
     });
-    expect(input.current!.readers).toBe(defaultReaders);
-    expect(input.current!.runReaders).toBe(defaultRunReaders);
+    expect(element.querySelector(".my-char")).toBeNull();
 
-    const next = { char: charReader };
-    readers.current = next;
-    runs.current = runReaders;
+    const next: UntypedOverrides = {
+      char: {
+        render: (bead) =>
+          h("b", { class: "my-char" }, String(bead.properties.value)),
+      },
+    };
+    current.current = next;
     flushSync();
-    expect(input.current!.readers).toBe(next);
-    expect(input.current!.runReaders).toBe(runReaders);
+
+    expect(input.current!.overrides).toBe(next);
+    expect(element.querySelector(".my-char")?.textContent).toBe("a");
+  });
+
+  test("plugins and overrides can change together", () => {
+    const star = definePlugin("star", () => ({
+      beads: [
+        defineBead({
+          name: "star",
+          render: () => h("span", {}, "*"),
+          read: { name: "star" },
+        }),
+      ],
+    }));
+    const current = bound<{
+      plugins: readonly MathPlugin[];
+      overrides: UntypedOverrides;
+    }>({
+      plugins: [...plugins, star()],
+      overrides: { star: { render: () => h("i", {}, "*") } },
+    });
+    const { element } = render({
+      get plugins() {
+        return current.current.plugins;
+      },
+      get overrides() {
+        return current.current.overrides;
+      },
+      value: chars("a"),
+    });
+
+    current.current = {
+      plugins,
+      overrides: { char: { render: () => h("b", { class: "my-char" }, "!") } },
+    };
+    flushSync();
+
+    expect(element.querySelector(".my-char")?.textContent).toBe("!");
   });
 });
 
@@ -651,10 +609,7 @@ describe("preferences", () => {
     const input = bound<Input | undefined>(undefined);
     const heard: [string, unknown][] = [];
     render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get preferences() {
         return preferences.current;
       },
@@ -688,10 +643,7 @@ describe("preferences", () => {
     const preferences = bound<Partial<Preferences>>({ verbosity: "brief" });
     const input = bound<Input | undefined>(undefined);
     render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       get preferences() {
         return preferences.current;
       },
@@ -718,10 +670,7 @@ describe("preferences", () => {
   test("preferenceOptions sets starting and allowed values, and platform what Mod means", async () => {
     const input = bound<Input | undefined>(undefined);
     const { before } = render({
-      config,
-      renderers: defaultRenderers,
-      readers: defaultReaders,
-      runReaders: defaultRunReaders,
+      plugins,
       value: chars("ab"),
       preferenceOptions: { verbosity: { start: "superbrief" } },
       platform: "mac",

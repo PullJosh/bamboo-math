@@ -35,8 +35,8 @@ export type ShorthandMatch<Details = true> =
 /**
  * A run of beads that, as soon as the user finishes typing it, is replaced
  * with something else. Make one with `defineShorthand`. Shorthands have no
- * names: to remove a built-in, filter it out by its `match`, as in
- * `defaultShorthands.filter((s) => s.match !== "pi")`.
+ * names, but plugins do: to remove a built-in, turn off the plugin that
+ * brings it, as in `defaults({ greek: false })` (ADR 0029).
  */
 export interface Shorthand {
   /** What the shorthand matches, as it was defined. */

@@ -8,10 +8,7 @@ import type {
   RowNode,
   SlotNode,
   SlotAddress,
-  SlotAddressOf,
 } from "@math-libraries/beads";
-
-export type { SlotAddressOf };
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 // Bead renderers return plain data (ADR 0012): an element description with
@@ -90,34 +87,6 @@ export interface RenderedBead<T extends BeadType = BeadType> {
     : SlotShapeOf<T["layout"]>;
 }
 
-/** How the beads of one bead type are drawn (see `defineRenderer`). */
-export interface BeadRenderer<T extends BeadType = BeadType> {
-  /** The name of the bead type this bead renderer draws. */
-  beadType: T["name"];
-  render: (
-    bead: RenderedBead<T>,
-  ) => ElementDescription<SlotAddressOf<T["layout"]>>;
-}
-
-/** Bead renderers keyed by the name of the bead type each one draws. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- render takes its bead type as a parameter, so a specific bead renderer only fits here as BeadRenderer<any>
-export type BeadRenderers = Readonly<Record<string, BeadRenderer<any>>>;
-
-/**
- * Defines how the beads of a bead type are drawn. `render` is given only the
- * bead (see `RenderedBead`) and returns one element, which becomes the bead
- * in the page, built with `h` and `slot`. Slot names and properties are
- * checked against the bead type.
- */
-export function defineRenderer<T extends BeadType>(
-  beadType: T,
-  render: (
-    bead: RenderedBead<T>,
-  ) => ElementDescription<SlotAddressOf<T["layout"]>>,
-): BeadRenderer<T> {
-  return { beadType: beadType.name, render };
-}
-
 /**
  * Builds an element description: its tag, then optionally its attributes,
  * then its children. A child is text, an element, or a slot marker.
@@ -173,7 +142,7 @@ function isDescription(
 export type SlotSize = "script" | "fraction";
 
 /**
- * What `slot` takes beside the address: the slot's `size`, if it's drawn
+ * What `renderSlot` takes beside the address: the slot's `size`, if it's drawn
  * smaller than the text around it, and attributes for the slot's element.
  */
 export type SlotOptions = { size?: SlotSize } & Attributes;
@@ -184,7 +153,7 @@ export type SlotOptions = { size?: SlotSize } & Attributes;
  * a `data-size` attribute that base.css styles; everything else in
  * `options` is an attribute of the slot's element.
  */
-export function slot<const A extends SlotAddress | string>(
+export function renderSlot<const A extends SlotAddress | string>(
   address: A,
   options: SlotOptions = {},
 ): SlotMarker<A extends string ? { slot: A } : Extract<A, SlotAddress>> {

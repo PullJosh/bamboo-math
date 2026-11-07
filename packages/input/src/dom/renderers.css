@@ -1,8 +1,9 @@
 /*
- * Styles for the built-in bead renderers from `@math-libraries/input/dom`.
- * Everything is scoped to `[data-math-input]`. How beads sit on the
- * baseline, the marks and their colours, and slot sizes are in base.css;
- * this is only what's particular to each built-in bead.
+ * Styles for every built-in bead, from `@math-libraries/input`: each
+ * built-in plugin's stylesheet, from `plugins/`. Everything is scoped to
+ * `[data-math-input]`. How beads sit on the baseline, the marks and their
+ * colours, and slot sizes are in base.css; the plugins' stylesheets have only
+ * what's particular to their beads. defaults.css has this and base.css.
  *
  * Each bead's numbers are read with a fallback, as
  * `var(--math-<bead>-<thing>, default)`, and defined nowhere else, so an
@@ -10,112 +11,12 @@
  * page. A custom bead tunes itself the same way, with its own prefix.
  */
 
-/* Fraction: space between each slot and the bar, which overhangs them. */
-[data-math-input] .math-fraction {
-  margin: 0 0.1em;
-}
-
-[data-math-input] .math-fraction-numerator {
-  padding: 0 0.15em var(--math-fraction-gap, 0.12em);
-}
-
-[data-math-input] .math-fraction-denominator {
-  padding: var(--math-fraction-gap, 0.12em) 0.15em 0;
-}
-
-/* Subsup. */
-[data-math-input] .math-subsup {
-  margin-right: 0.05em;
-}
-
-/* Radical: the index tucked into the sign, the radicand under a bar. */
-[data-math-input] .math-radical {
-  margin: 0 0.05em;
-}
-
-[data-math-input] .math-radical-index {
-  align-self: end;
-  margin-right: -0.55em;
-  margin-bottom: 0.75em;
-}
-
-[data-math-input] .math-radical-radicand {
-  padding: 0.15em 0.1em 0 0.05em;
-  border-top: var(--math-input-mark-thickness) solid currentColor;
-}
-
-/* Matrix: a grid of entries between square brackets. */
-[data-math-input] .math-matrix {
-  margin: 0 0.1em;
-}
-
-[data-math-input] .math-matrix-cells {
-  gap: 0.25em 0.8em;
-  padding: 0.1em 0.3em;
-}
-
-/* Sum and limit: a sign with its limits above and below. */
-[data-math-input] .math-sum,
-[data-math-input] .math-limit {
-  margin: 0 0.15em;
-}
-
-[data-math-input] .math-sum-sign {
-  font-size: var(--math-sum-size, 1.6em);
-  line-height: 1;
-}
-
-/*
- * Integral: as MathQuill draws it, a text font's short sign doubled in size
- * and narrowed, with its limits beside it. How wide the sign is varies from
- * font to font, so its box has a set width, and the glyph is narrowed from
- * its left edge and may overhang the box.
- */
-[data-math-input] .math-integral {
-  margin: 0 0.16em 0 0.05em;
-}
-
-[data-math-input] .math-integral-sign {
-  width: var(--math-integral-width, 0.55em);
-}
-
-[data-math-input] .math-integral-glyph {
-  font-size: var(--math-integral-size, 2em);
-  line-height: 1;
-  transform: scaleX(var(--math-integral-narrow, 0.7));
-  transform-origin: left;
-}
-
-/*
- * The limits start at the end of the sign's box, under the sign's top, which
- * overhangs it. The upper is raised in the limits' line, and further right,
- * clear of the sign's top.
- */
-[data-math-input] .math-integral-upper {
-  vertical-align: var(--math-integral-upper-raise, 1.32em);
-  padding-left: var(--math-integral-lean, 0.45em);
-}
-
-[data-math-input] .math-integral-lower {
-  padding-top: var(--math-integral-gap, 0.13em);
-}
-
-/* Piecewise and system: a brace before a column of lines. */
-[data-math-input] .math-piecewise-brace,
-[data-math-input] .math-system-brace {
-  margin-right: 0.25em;
-}
-
-[data-math-input] .math-piecewise-cases {
-  gap: 0.25em 0.5em;
-  padding: 0.1em 0;
-}
-
-[data-math-input] .math-piecewise-separator {
-  font-size: 0.8em;
-}
-
-[data-math-input] .math-system-equations {
-  gap: 0.25em;
-  padding: 0.1em 0;
-}
+@import "../plugins/fractions.css";
+@import "../plugins/scripts.css";
+@import "../plugins/radicals.css";
+@import "../plugins/sums.css";
+@import "../plugins/integrals.css";
+@import "../plugins/limits.css";
+@import "../plugins/matrices.css";
+@import "../plugins/systems.css";
+@import "../plugins/piecewise-functions.css";

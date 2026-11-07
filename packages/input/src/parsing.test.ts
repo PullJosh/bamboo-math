@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { add, integer, symbol } from "@math-libraries/structs";
 import {
-  char,
-  charReader,
+  charBead,
   createState,
-  defaultKeyHandlers,
-  defaultParselets,
-  defineReader,
+  defaults,
+  definePlugin,
   handleKeyPress,
+  resolvePlugins,
   type Bead,
   type InputConfig,
   type InputContext,
@@ -17,32 +16,37 @@ import { caret, chars } from "./fixtures/index.js";
 
 // Parse results in the input (#154): an input whose config has parselets
 // parses its contents when something asks, and bead readers get the result
-// on their reading context (ADR 0016).
+// on their reading context.
 
-/** Char readers that note the parse result each reading gets. */
-function noting() {
+const builtIns = resolvePlugins([defaults()]);
+
+/**
+ * An input of chars only, with the built-in key handlers and, if `parses`,
+ * parselets, and no run readers, whose chars are read by a reading that
+ * notes the parse result each reading gets.
+ */
+function noting(parses: boolean) {
   const seen: (StructsParseResult | undefined)[] = [];
-  const reader = defineReader(char, {
-    name: "character",
-    slots: {},
-    speech: (bead, context) => {
-      seen.push(context.parsed);
-      return charReader.speech!(bead, context);
+  const charsOnly = definePlugin("chars", () => ({
+    beads: [charBead],
+    keyHandlers: builtIns.keyHandlers,
+    ...(parses && { parselets: builtIns.parselets }),
+  }));
+  const config: InputConfig = resolvePlugins([charsOnly()], {
+    char: {
+      read: {
+        ...charBead.read,
+        speech: (bead, context) => {
+          seen.push(context.parsed);
+          return charBead.read.speech!(bead, context);
+        },
+      },
     },
   });
-  return { seen, readers: { char: reader } };
+  return { seen, config };
 }
 
-const plain: InputConfig = {
-  beadTypes: [char],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-};
-const parsing: InputConfig = { ...plain, parselets: defaultParselets };
-
-function contextFor(reading: InputContext["reading"]): InputContext {
-  return { platform: "other", reading };
-}
+const context: InputContext = { platform: "other", reading: true };
 
 /** A state holding `root`, with the caret at `gap` of the root strand. */
 const at = (root: Bead[], gap: number) => ({
@@ -54,12 +58,12 @@ const readAll = { key: "R", code: "KeyR", alt: true, shift: true };
 
 describe("bead readers", () => {
   test("with parselets, a bead reader sees the parse result of the contents", () => {
-    const { seen, readers } = noting();
+    const { seen, config } = noting(true);
     const handled = handleKeyPress(
       createState(chars("2+x")),
       readAll,
-      parsing,
-      contextFor({ readers, runReaders: [] }),
+      config,
+      context,
     );
     expect(handled?.announcement).toBe("2 plus x");
     expect(seen).toHaveLength(3);
@@ -69,25 +73,20 @@ describe("bead readers", () => {
   });
 
   test("with no parselets, a bead reader sees no parse result", () => {
-    const { seen, readers } = noting();
-    handleKeyPress(
-      createState(chars("2+x")),
-      readAll,
-      plain,
-      contextFor({ readers, runReaders: [] }),
-    );
+    const { seen, config } = noting(false);
+    handleKeyPress(createState(chars("2+x")), readAll, config, context);
     expect(seen).toEqual([undefined, undefined, undefined]);
   });
 });
 
 describe("default announcements", () => {
   test("a bead reader reading what was typed sees the contents after the edit", () => {
-    const { seen, readers } = noting();
+    const { seen, config } = noting(true);
     const handled = handleKeyPress(
       at(chars("2+"), 2),
       { key: "x" },
-      parsing,
-      contextFor({ readers, runReaders: [] }),
+      config,
+      context,
     );
     expect(handled?.announcement).toBe("x");
     expect(seen.map((parsed) => parsed?.result)).toEqual([
@@ -96,12 +95,12 @@ describe("default announcements", () => {
   });
 
   test("a bead reader reading what was deleted sees the contents before the edit", () => {
-    const { seen, readers } = noting();
+    const { seen, config } = noting(true);
     const handled = handleKeyPress(
       at(chars("2+x"), 3),
       { key: "Backspace" },
-      parsing,
-      contextFor({ readers, runReaders: [] }),
+      config,
+      context,
     );
     expect(handled?.announcement).toBe("x deleted");
     expect(seen.map((parsed) => parsed?.result)).toEqual([

@@ -1,23 +1,27 @@
-<script lang="ts">
+<script
+  lang="ts"
+  generics="const Plugins extends readonly MathPlugin[] = DefaultPlugins"
+>
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
-  import type {
-    BeadReaders,
-    InputConfig,
-    InputState,
-    Platform,
-    PreferenceName,
-    PreferenceOptions,
-    Preferences,
-    PreferenceStore,
-    RunReader,
-    Strand,
+  import {
+    defaults,
+    type DefaultPlugins,
+    type InputState,
+    type MathPlugin,
+    type Overrides,
+    type Platform,
+    type PreferenceName,
+    type PreferenceOptions,
+    type Preferences,
+    type PreferenceStore,
+    type Strand,
+    type UntypedOverrides,
   } from "@math-libraries/input";
   import {
     createInput,
     defaultShowHelp,
-    type BeadRenderers,
     type Input,
   } from "@math-libraries/input/dom";
   import { untrack } from "svelte";
@@ -33,19 +37,18 @@
      * contents, putting the caret at the end and clearing the undo history.
      */
     value?: Strand;
-    config: InputConfig;
-    renderers: BeadRenderers;
     /**
-     * The bead readers, keyed by bead type name, which say how beads are
-     * read aloud (ADR 0016). Every bead type in the config needs one: spread
-     * in `defaultReaders` for the built-ins.
+     * The plugins the input is made of, the whole list (ADR 0029). Compared
+     * by identity: a new list resolves the plugins again. By default,
+     * `[defaults()]`.
      */
-    readers: BeadReaders;
+    plugins?: Plugins;
     /**
-     * Run readers, in priority order: `defaultRunReaders` for the built-ins,
-     * or `[]` for none.
+     * Overrides of how the plugins' bead types are drawn or read aloud,
+     * keyed by bead type name, as `createInput` takes them. Compared by
+     * identity.
      */
-    runReaders: readonly RunReader[];
+    overrides?: NoInfer<Overrides<Plugins>>;
     /**
      * Called with the new state after every edit the user makes to the
      * contents.
@@ -106,10 +109,8 @@
 
   let {
     value = $bindable(),
-    config,
-    renderers,
-    readers,
-    runReaders,
+    plugins: ownPlugins,
+    overrides: ownOverrides,
     onchange,
     onselectionchange,
     preferences = $bindable(),
@@ -124,6 +125,12 @@
     "aria-label": label,
     ...attributes
   }: Props = $props();
+
+  // With no plugins, the input is made of the defaults, made once so the
+  // list keeps its identity.
+  const defaultPlugins = [defaults()];
+  const plugins: readonly MathPlugin[] = $derived(ownPlugins ?? defaultPlugins);
+  const overrides = $derived(ownOverrides as UntypedOverrides | undefined);
 
   let mountedIn: HTMLElement | undefined = $state();
 
@@ -192,10 +199,8 @@
     const mounted = untrack(() => {
       if (!core) reported = reportedAs = value;
       return createInput(target, {
-        config,
-        renderers,
-        readers,
-        runReaders,
+        plugins,
+        ...(overrides && { overrides }),
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         ...(platform && { platform }),
@@ -240,19 +245,10 @@
   }
 
   $effect(() => {
-    if (core && core.config !== config) core.config = config;
-  });
-
-  $effect(() => {
-    if (core && core.renderers !== renderers) core.renderers = renderers;
-  });
-
-  $effect(() => {
-    if (core && core.readers !== readers) core.readers = readers;
-  });
-
-  $effect(() => {
-    if (core && core.runReaders !== runReaders) core.runReaders = runReaders;
+    if (!core) return;
+    if (core.plugins !== plugins || core.overrides !== overrides) {
+      core.setPlugins(plugins, overrides);
+    }
   });
 
   $effect(() => {

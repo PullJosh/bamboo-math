@@ -14,14 +14,14 @@ import type { Range } from "../range.js";
 import { presentSlots } from "../structure-edits.js";
 import type {
   Attributes,
-  BeadRenderers,
   Child,
   ElementDescription,
   RenderedBead,
   SlotShape,
-} from "./renderer.js";
+} from "../renderer.js";
 
-// Draws an input's contents into an element from its bead renderers, keeping
+// Draws an input's contents into an element with its bead types' `render`
+// (ADR 0029), keeping
 // a record of what it drew so that the next draw only redraws beads whose
 // shape changed, and so that positions can be mapped to elements.
 
@@ -63,10 +63,7 @@ export function mark(element: Element, name: string, on: boolean): void {
 
 /** Draws strands into their elements, reusing what it can. */
 export class Drawer {
-  constructor(
-    private config: InputConfig,
-    private renderers: BeadRenderers,
-  ) {}
+  constructor(private config: InputConfig) {}
 
   /** Draws `strand` over the drawn strand, redrawing only what changed. */
   drawStrand(drawn: DrawnStrand, strand: Strand): void {
@@ -144,11 +141,7 @@ export class Drawer {
   }
 
   private drawBead(bead: Bead, rendered: RenderedBead, shape: string) {
-    const renderer = this.renderers[bead.type];
-    if (!renderer) {
-      throw new Error(`There's no bead renderer for bead type "${bead.type}".`);
-    }
-    const description = renderer.render(rendered);
+    const description = beadType(bead, this.config).render(rendered);
     if (
       typeof description !== "object" ||
       description === null ||

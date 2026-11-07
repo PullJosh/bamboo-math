@@ -1,30 +1,22 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
 import { userEvent } from "vitest/browser";
 import {
   bead,
   beadsMimeType,
   createState,
-  defaultKeyHandlers,
-  defineInputConfig,
+  defaults,
   defineKeyHandler,
-  char,
+  definePlugin,
   fraction,
   type Bead,
   type Selection,
 } from "../index.js";
 import { at, caret, chars, inSlot, select } from "../fixtures/index.js";
-import { createInput, defaultRenderers } from "./index.js";
+import { createInput } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
 
 // Copy, cut and paste go through the browser's own copy, cut and paste
 // events, fired here by real Mod+C, Mod+X and Mod+V presses.
-
-const config = defineInputConfig({
-  beadTypes: [char, fraction],
-  keyHandlers: defaultKeyHandlers,
-  shorthands: [],
-});
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -38,10 +30,6 @@ function mount(root: Bead[], selection: Selection) {
   const element = document.createElement("span");
   document.body.append(field, element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
     state: { ...createState(root), selection },
   });
   const events = recordEvents(input);
@@ -128,10 +116,10 @@ describe("a key handler that throws", () => {
         throw new Error("cut failed");
       },
     });
-    input.config = {
-      ...config,
-      keyHandlers: [failingCut, ...config.keyHandlers],
-    };
+    const failing = definePlugin("failing", () => ({
+      keyHandlers: [failingCut],
+    }));
+    input.plugins = [defaults(), failing()];
     const state = input.state;
     events.mockClear();
     // The error is thrown in the event listener, so it reaches the window.

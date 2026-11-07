@@ -1,6 +1,6 @@
 /*
- * Styles for the bead renderers of the fixtures' custom bead types, in
- * `renderers.ts`. The drawing helpers place their parts on the baseline;
+ * The stylesheet of the fixtures plugin, in `plugins.ts`: styles for the
+ * fixtures' custom bead types. The drawing helpers place their parts on the baseline;
  * this is only what's particular to each bead. Like the built-ins, numbers
  * a font or an input author might tune are read as
  * `var(--fixture-<bead>-<thing>, default)`.
@@ -41,4 +41,18 @@
   border-top: var(--math-input-mark-thickness) solid currentColor;
   border-left: var(--math-input-mark-thickness) solid currentColor;
   border-top-left-radius: 0.4em 0.6em;
+}
+
+/* Piecewise with optional conditions: as the built-in piecewise bead. */
+[data-math-input] .fixture-piecewise-brace {
+  margin-right: 0.25em;
+}
+
+[data-math-input] .fixture-piecewise-cases {
+  gap: 0.25em 0.5em;
+  padding: 0.1em 0;
+}
+
+[data-math-input] .fixture-piecewise-separator {
+  font-size: 0.8em;
 }

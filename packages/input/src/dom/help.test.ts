@@ -1,37 +1,46 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultReaders,
-  defaultRunReaders,
-  defaultShorthands,
-  defineInputConfig,
+  defaults,
   defineKeyHandler,
+  definePlugin,
+  defineShorthand,
   memoryPreferenceStore,
+  replace,
+  screenReader,
   showHelpKeyHandler,
+  type KeyHandler,
   type Verbosity,
 } from "../index.js";
 import {
   createInput,
-  defaultRenderers,
   defaultShowHelp,
   defineShowHelp,
+  helpSections,
   type CreateInputOptions,
   type Input,
 } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
-import "./base.css";
+import "./defaults.css";
 
 // The help screen (ADR 0022): the help keys and `input.act` call the
 // input's `showHelp`, by default a modal dialog inside the input listing
 // its shortcuts, with controls for the user preferences.
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
+/**
+ * `defaults()`, with its `screenReader` plugin replaced by one with
+ * `openHelp` in place of the built-in help key handler.
+ */
+const withHelpKeys = (...openHelp: KeyHandler[]) => {
+  const reviewKeys = screenReader().keyHandlers ?? [];
+  const reader = definePlugin("screenReader", () => ({
+    keyHandlers: [
+      ...openHelp,
+      ...reviewKeys.filter((h) => h !== showHelpKeyHandler),
+    ],
+  }));
+  return [defaults(), replace(reader())];
+};
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => localStorage.clear());
@@ -47,10 +56,7 @@ function mount(
   const element = document.createElement("span");
   parent.append(element);
   const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
+    plugins: [defaults()],
     platform: "mac",
     ...options,
   });
@@ -243,6 +249,40 @@ describe("what the default help screen lists", () => {
     );
     expect(title?.textContent).toBe("Math input help");
   });
+
+  test("shortcuts and shorthands in plugin order, though later plugins win", () => {
+    const pluginOf = (name: string, key: string) =>
+      definePlugin(name, () => ({
+        keyHandlers: [
+          defineKeyHandler({
+            keys: key,
+            handle: () => {},
+            help: { name: `${name} key`, section: "Test" },
+          }),
+        ],
+        shorthands: [
+          defineShorthand({
+            match: name,
+            replace: [],
+            help: { name: `${name} shorthand`, section: "Test" },
+          }),
+        ],
+      }))();
+    const { input } = mount({
+      plugins: [pluginOf("first", "Alt+1"), pluginOf("second", "Alt+2")],
+    });
+    expect(
+      helpSections(input).map(({ heading, items }) => [
+        heading,
+        items.map(({ name }) => name),
+      ]),
+    ).toEqual([
+      [
+        "Test",
+        ["first key", "second key", "first shorthand", "second shorthand"],
+      ],
+    ]);
+  });
 });
 
 describe("preference controls", () => {
@@ -383,10 +423,7 @@ describe("the help hint", () => {
   test("removing the help key handler removes the hint and frees the keys", () => {
     const showHelp = vi.fn();
     const { textarea, input } = mount({ showHelp });
-    input.config = defineInputConfig({
-      ...config,
-      keyHandlers: defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
-    });
+    input.plugins = withHelpKeys();
     expect(textarea.hasAttribute("aria-description")).toBe(false);
     input.focus();
     // Option+Shift+H now types its character, as on any text field.
@@ -402,13 +439,7 @@ describe("the help hint", () => {
       keys: "Alt+Shift+KeyQ",
       handle: (_press, tx) => tx.showHelp(),
     });
-    input.config = defineInputConfig({
-      ...config,
-      keyHandlers: [
-        openHelp,
-        ...defaultKeyHandlers.filter((h) => h !== showHelpKeyHandler),
-      ],
-    });
+    input.plugins = withHelpKeys(openHelp);
     expect(textarea.getAttribute("aria-description")).toBe(
       "Option Shift Q for math commands",
     );

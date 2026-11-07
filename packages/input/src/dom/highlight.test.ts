@@ -1,12 +1,7 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { defaultReaders, defaultRunReaders } from "../index.js";
 import {
   bead,
   char,
-  defaultBeadTypes,
-  defaultKeyHandlers,
-  defaultShorthands,
-  defineInputConfig,
   fraction,
   matrix,
   subsup,
@@ -16,14 +11,14 @@ import {
   type Position,
   type Strand,
 } from "../index.js";
-import { createInput, defaultRenderers, type Input } from "./index.js";
+import { createInput, type Input } from "./index.js";
 
 // The highlight: as few rectangles as a range's shape allows, measured from
 // the drawn page (ADR 0026). Checked by where they're drawn, in every engine.
 
 beforeAll(async () => {
   await Promise.all(
-    ["./base.css", "./renderers.css"].map((file) => {
+    ["./defaults.css"].map((file) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = new URL(file, import.meta.url).href;
@@ -36,12 +31,6 @@ beforeAll(async () => {
   );
 });
 
-const config = defineInputConfig({
-  beadTypes: defaultBeadTypes,
-  keyHandlers: defaultKeyHandlers,
-  shorthands: defaultShorthands,
-});
-
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
@@ -52,13 +41,7 @@ function mount(value: Strand, parent: HTMLElement = document.body) {
   const element = document.createElement("span");
   element.style.font = "20px serif";
   parent.append(element);
-  const input = createInput(element, {
-    config,
-    renderers: defaultRenderers,
-    readers: defaultReaders,
-    runReaders: defaultRunReaders,
-    value,
-  });
+  const input = createInput(element, { value });
   cleanups.push(() => {
     input.destroy();
     element.remove();

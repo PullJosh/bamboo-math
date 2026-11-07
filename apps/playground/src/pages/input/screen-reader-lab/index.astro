@@ -9,9 +9,8 @@
 // The page scrolls as one plain document, with no scrolling panes inside it,
 // so screen readers and magnifiers never have to track nested scrolling.
 import Layout from "../../../layouts/Layout.astro";
-import "@math-libraries/input/dom/base.css";
-import "@math-libraries/input/dom/renderers.css";
-import "../../../renderers.css";
+import "@math-libraries/input/dom/defaults.css";
+import "../../../fixtures.css";
 
 const screenReaders = [
   "VoiceOver (macOS)",
@@ -317,11 +316,10 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
   }
 </style>
 <script>
-  import { defaultRunReaders, type Platform } from "@math-libraries/input";
+  import type { Platform } from "@math-libraries/input";
   import { createInput, detectPlatform } from "@math-libraries/input/dom";
-  import { fixtureReaders } from "@math-libraries/input/fixtures";
-  import { inputConfig } from "../../../config.js";
-  import { renderers } from "../../../renderers.js";
+  import { fixtureOverrides } from "@math-libraries/input/fixtures";
+  import { plugins } from "../../../plugins.js";
   import { findCheck } from "../../../lab/checks.js";
   import { mountChecks } from "../../../lab/checks-view.js";
   import { labSearch, readLabUrl } from "../../../lab/lab-url.js";
@@ -353,12 +351,10 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
   const platform = (): Platform => url.platform ?? detected;
 
   const input = createInput("#lab-input", {
-    config: inputConfig(),
-    renderers,
-    // The fixtures' readers, which the checks' expected announcements are
-    // written against.
-    readers: fixtureReaders,
-    runReaders: defaultRunReaders,
+    plugins,
+    // The fixtures' custom bead types read as the checks' expected
+    // announcements are written.
+    overrides: fixtureOverrides,
     label: "Answer",
     platform: platform(),
   });

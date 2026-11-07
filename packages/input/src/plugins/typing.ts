@@ -1,0 +1,118 @@
+import { char } from "@math-libraries/beads";
+import { defineBead } from "../define-bead.js";
+import { asteriskDot, typeCharacter } from "../key-handlers/type.js";
+import { definePlugin } from "../plugin.js";
+import { h } from "../renderer.js";
+
+// The `typing` plugin (ADR 0029), made with the same public exports plugin
+// authors use.
+
+/**
+ * The spoken names of symbols, by character: symbol names, not glyph names
+ * ("minus", not "dash"). A char not listed here, such as a lowercase letter
+ * or a digit, is said as it is.
+ */
+export const symbolNames: Readonly<Record<string, string>> = {
+  "+": "plus",
+  "-": "minus",
+  "−": "minus",
+  "±": "plus or minus",
+  "∓": "minus or plus",
+  "×": "times",
+  "⋅": "times",
+  "·": "times",
+  "*": "times",
+  "÷": "divided by",
+  "/": "slash",
+  "=": "equals",
+  "≠": "not equals",
+  "<": "less than",
+  ">": "greater than",
+  "≤": "less than or equals",
+  "≥": "greater than or equals",
+  "≈": "almost equals",
+  "→": "right arrow",
+  "∞": "infinity",
+  "(": "left parenthesis",
+  ")": "right parenthesis",
+  "[": "left bracket",
+  "]": "right bracket",
+  "{": "left brace",
+  "}": "right brace",
+  "|": "vertical bar",
+  ",": "comma",
+  ";": "semicolon",
+  ":": "colon",
+  ".": "period",
+  "!": "factorial",
+  "%": "percent",
+  "'": "prime",
+  "′": "prime",
+  "°": "degree",
+  α: "alpha",
+  β: "beta",
+  γ: "gamma",
+  δ: "delta",
+  ε: "epsilon",
+  ζ: "zeta",
+  η: "eta",
+  θ: "theta",
+  ι: "iota",
+  κ: "kappa",
+  λ: "lambda",
+  μ: "mu",
+  ν: "nu",
+  ξ: "xi",
+  ο: "omicron",
+  π: "pi",
+  ρ: "rho",
+  σ: "sigma",
+  τ: "tau",
+  υ: "upsilon",
+  φ: "phi",
+  χ: "chi",
+  ψ: "psi",
+  ω: "omega",
+};
+
+/**
+ * How a character is said: its symbol name, "cap" before a capital letter
+ * ("cap X", "cap Delta"), or else the character itself.
+ */
+export function speakCharacter(value: string): string {
+  const named = symbolNames[value];
+  if (named) return named;
+  const lower = value.toLowerCase();
+  if (lower !== value) {
+    const lowerName = symbolNames[lower];
+    if (lowerName) {
+      return `cap ${lowerName[0]!.toUpperCase()}${lowerName.slice(1)}`;
+    }
+    return `cap ${value}`;
+  }
+  return value;
+}
+
+/**
+ * Draws a character as text.
+ *
+ * Reads a character by its symbol name, with "cap" for capitals.
+ */
+export const charBead = defineBead({
+  ...char,
+  render: (bead) => h("span", { class: "math-char" }, bead.properties.value),
+  read: {
+    name: "character",
+    slots: {},
+    speech: (bead) => [speakCharacter(bead.properties.value)],
+  },
+});
+
+/**
+ * Typing: the char bead, typing a character (a catch-all, tried after every
+ * other key handler), and `*` typing `⋅`.
+ */
+export const typing = definePlugin("typing", () => ({
+  beads: [charBead],
+  keyHandlers: [asteriskDot, { ...typeCharacter, fallback: true }],
+}));
