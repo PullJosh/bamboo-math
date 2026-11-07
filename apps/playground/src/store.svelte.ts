@@ -1,4 +1,4 @@
-import type { KeyPress, Preferences } from "@math-libraries/input";
+import type { KeyPress, Preferences } from "@math-libraries/type";
 import { formatContents, formatStep } from "./format.js";
 import type { ReviewScenario as Scenario } from "./scenarios.js";
 
@@ -130,7 +130,7 @@ export function exportReport(review: Saved, scenarios: Scenario[]): string {
     "",
     `Reviewed ${good + bad.length} of ${scenarios.length} scenarios by hand in the playground: ${good} feel right, ${bad.length} feel wrong.`,
     "",
-    "Movement scenarios are defined in `packages/input/src/fixtures/scenarios.ts`, and editing scenarios in `packages/input/src/fixtures/editing/`. Both run as tests in `packages/input/src/scenarios.test.ts`. Selections below are written with the fixtures' helpers. Each step is a key press and the selection the scenario expects after it, and for an editing scenario the contents too.",
+    "Movement scenarios are defined in `packages/type/src/fixtures/scenarios.ts`, and editing scenarios in `packages/type/src/fixtures/editing/`. Both run as tests in `packages/type/src/scenarios.test.ts`. Selections below are written with the fixtures' helpers. Each step is a key press and the selection the scenario expects after it, and for an editing scenario the contents too.",
   ];
   const section = (title: string, list: Scenario[], allSteps: boolean) => {
     if (list.length === 0) return;

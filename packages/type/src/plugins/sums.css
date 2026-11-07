@@ -1,0 +1,14 @@
+/*
+ * Styles for the `sums` plugin's bead from `@math-libraries/type`.
+ * Scoped to `[data-math-input]`; dom/base.css has what every bead shares.
+ */
+
+/* Sum: a sign with its limits above and below. */
+[data-math-input] .math-sum {
+  margin: 0 0.15em;
+}
+
+[data-math-input] .math-sum-sign {
+  font-size: var(--math-sum-size, 1.6em);
+  line-height: 1;
+}

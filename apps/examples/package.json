@@ -14,9 +14,9 @@
   "dependencies": {
     "@astrojs/react": "^7.0.1",
     "@astrojs/svelte": "^9.0.1",
-    "@math-libraries/input": "workspace:*",
-    "@math-libraries/input-react": "workspace:*",
-    "@math-libraries/input-svelte": "workspace:*",
+    "@math-libraries/type": "workspace:*",
+    "@math-libraries/type-react": "workspace:*",
+    "@math-libraries/type-svelte": "workspace:*",
     "astro": "^7.4.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

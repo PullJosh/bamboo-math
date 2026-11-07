@@ -1,0 +1,9 @@
+/*
+ * Styles for the `scripts` plugin's bead from `@math-libraries/type`.
+ * Scoped to `[data-math-input]`; dom/base.css has what every bead shares.
+ */
+
+/* Subsup. */
+[data-math-input] .math-subsup {
+  margin-right: 0.05em;
+}

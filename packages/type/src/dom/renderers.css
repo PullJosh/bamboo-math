@@ -1,0 +1,22 @@
+/*
+ * Styles for every built-in bead, from `@math-libraries/type`: each
+ * built-in plugin's stylesheet, from `plugins/`. Everything is scoped to
+ * `[data-math-input]`. How beads sit on the baseline, the marks and their
+ * colours, and slot sizes are in base.css; the plugins' stylesheets have only
+ * what's particular to their beads. defaults.css has this and base.css.
+ *
+ * Each bead's numbers are read with a fallback, as
+ * `var(--math-<bead>-<thing>, default)`, and defined nowhere else, so an
+ * input author (or a font's stylesheet) can set them on the input or the
+ * page. A custom bead tunes itself the same way, with its own prefix.
+ */
+
+@import "../plugins/fractions.css";
+@import "../plugins/scripts.css";
+@import "../plugins/radicals.css";
+@import "../plugins/sums.css";
+@import "../plugins/integrals.css";
+@import "../plugins/limits.css";
+@import "../plugins/matrices.css";
+@import "../plugins/systems.css";
+@import "../plugins/piecewise-functions.css";

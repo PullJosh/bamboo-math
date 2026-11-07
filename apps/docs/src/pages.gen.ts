@@ -15,13 +15,13 @@ type Page =
   | { path: '/graphing/graph'; render: 'static' }
   | { path: '/graphing'; render: 'static' }
   | { path: '/'; render: 'static' }
-  | { path: '/shared'; render: 'static' }
-  | { path: '/shared/structs'; render: 'static' }
-  | { path: '/typing'; render: 'static' }
-  | { path: '/typing/input/getting-started'; render: 'static' }
-  | { path: '/typing/input'; render: 'static' }
-  | { path: '/typing/latex'; render: 'static' }
-  | { path: '/typing/plain-text'; render: 'static' }
+  | { path: '/input-output'; render: 'static' }
+  | { path: '/input-output/latex'; render: 'static' }
+  | { path: '/input-output/plain-text'; render: 'static' }
+  | { path: '/input-output/type/getting-started'; render: 'static' }
+  | { path: '/input-output/type'; render: 'static' }
+  | { path: '/shared-packages'; render: 'static' }
+  | { path: '/shared-packages/structs'; render: 'static' }
 
 // prettier-ignore
 declare module 'waku/router' {

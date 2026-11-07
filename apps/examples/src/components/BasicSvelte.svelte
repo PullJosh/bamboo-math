@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MathInput } from "@math-libraries/input-svelte";
+  import { MathInput } from "@math-libraries/type-svelte";
 </script>
 
 <MathInput />

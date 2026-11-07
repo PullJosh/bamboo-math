@@ -1,4 +1,4 @@
-import type { KeyPress } from "@math-libraries/input";
+import type { KeyPress } from "@math-libraries/type";
 
 const keyGlyphs: Record<string, string> = {
   ArrowLeft: "←",

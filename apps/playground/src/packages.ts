@@ -17,8 +17,8 @@ export interface Package {
 
 export const packages: Package[] = [
   {
-    id: "input",
-    name: "@math-libraries/input",
+    id: "type",
+    name: "@math-libraries/type",
     tabs: [
       { id: "examples", label: "Examples", flush: true },
       { id: "review", label: "Review scenarios", flush: false },

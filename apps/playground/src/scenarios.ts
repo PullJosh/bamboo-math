@@ -5,14 +5,14 @@ import type {
   Range,
   Selection,
   Strand,
-} from "@math-libraries/input";
+} from "@math-libraries/type";
 import {
   editingScenarios,
   scenarios as movementScenarios,
   keyPressOn,
   type ExpectedAnnouncement,
   type ExpectedEditAnnouncement,
-} from "@math-libraries/input/fixtures";
+} from "@math-libraries/type/fixtures";
 import { platform } from "./keys.js";
 
 // Every scenario the review page steps through, movement and editing, in one

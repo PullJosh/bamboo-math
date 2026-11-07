@@ -63,7 +63,7 @@ Researched 2026-10-17. Each claim is marked **Confirmed** (read in a primary sou
 
 - **Confirmed (NVDA source):** typed text is sent with `SendInput` and `KEYEVENTF_UNICODE`, a down and an up per character. Windows delivers these as `WM_KEYDOWN`/`WM_KEYUP` with the virtual key `VK_PACKET`. ([Microsoft, KEYBDINPUT](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-keybdinput))
 - **Not verified:** what `KeyboardEvent.key` and `code` Chrome and Firefox report for a `VK_PACKET` keystroke. The page certainly gets the text inserted into the focused textarea; whether a `keydown` with a usable `key` comes first is unknown.
-- **Confirmed (repo):** today the input handles typing in `keydown` from `event.key` and resets the textarea on every `input` event (`packages/input/src/dom/create-input.ts`, `onKeyDown` and `selectPlaceholder`).
+- **Confirmed (repo):** today the input handles typing in `keydown` from `event.key` and resets the textarea on every `input` event (`packages/type/src/dom/create-input.ts`, `onKeyDown` and `selectPlaceholder`).
 - **Not documented:** how JAWS and VoiceOver insert braille input (keystrokes or an accessibility text-insertion API). VoiceOver and JAWS contracted input may also replace text already in the field.
 - **Inference:** a braille flat editing mode should not read printable characters from `keydown`. It should let the textarea take them and read its whole value on `input`, as Desmos does. That covers synthetic keystrokes, a word arriving at once, insertion by an accessibility API, paste and the browser's own undo.
 

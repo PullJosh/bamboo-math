@@ -6,7 +6,7 @@ import type {
   Selection,
   SlotArrayItem,
   Strand,
-} from "@math-libraries/input";
+} from "@math-libraries/type";
 
 // Contents, selections and ranges written out as text, the way the fixtures
 // write them, for describing scenarios and their steps.

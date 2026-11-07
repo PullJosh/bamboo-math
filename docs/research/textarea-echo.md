@@ -4,7 +4,7 @@ Research for [#65](https://github.com/PullJosh/math-libraries/issues/65), feedin
 
 ## The setup being asked about
 
-From `packages/input/src/dom/create-input.ts` and ADR 0013:
+From `packages/type/src/dom/create-input.ts` and ADR 0013:
 
 - Focus sits on a hidden `<textarea aria-roledescription="math input">` with an optional `aria-label`. The drawn math is `aria-hidden`.
 - The textarea always holds the placeholder `"_"`, fully selected (`setSelectionRange(0, 1)`). It's put back on `focus`, `input` and every `selectionchange` while focused.

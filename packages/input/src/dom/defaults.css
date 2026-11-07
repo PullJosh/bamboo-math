@@ -1,8 +1,0 @@
-/*
- * Every style the `defaults()` plugins need, from `@math-libraries/input`:
- * base.css, for the input itself and what every bead shares, and
- * renderers.css, which has each built-in plugin's stylesheet.
- */
-
-@import "./base.css";
-@import "./renderers.css";

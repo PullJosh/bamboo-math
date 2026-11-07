@@ -13,7 +13,7 @@ coverage/
 .vitest/
 # Worktrees Claude Code makes for agents, each a separate checkout.
 .claude/worktrees/
-# The screen reader suite's output (packages/input/screen-reader).
+# The screen reader suite's output (packages/type/screen-reader).
 spoken-log/
 test-results/
 playwright-report/

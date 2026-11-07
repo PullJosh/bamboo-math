@@ -1,7 +1,7 @@
 // What a tester heard running one of the lab's checks, as Markdown to paste
 // into an issue (#109). Nothing is saved.
 
-import type { Platform, Verbosity } from "@math-libraries/input";
+import type { Platform, Verbosity } from "@math-libraries/type";
 import { expectedText, stepKeys, type LabCheck } from "./checks.js";
 
 /** What the tester marked for one row of a check. */

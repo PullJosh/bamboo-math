@@ -1,7 +1,7 @@
 import { defineConfig } from "vocs/config";
 
 export default defineConfig({
-  title: "MathBlocks",
+  title: "math-libraries",
   groupIcons: {
     // Icons for the framework tabs in code groups. Vocs's built-in `react`
     // icon is a "JSX" badge, and it has none for "Vanilla".
@@ -13,18 +13,22 @@ export default defineConfig({
   sidebar: [
     { text: "Welcome", link: "/" },
     {
-      text: "Typing",
-      link: "/typing",
+      text: "Input & Output",
+      link: "/input-output",
       items: [
         {
-          text: "Input",
-          link: "/typing/input",
+          text: "Type Math",
+          link: "/input-output/type",
+          collapsed: true,
           items: [
-            { text: "Getting Started", link: "/typing/input/getting-started" },
+            {
+              text: "Getting Started",
+              link: "/input-output/type/getting-started",
+            },
           ],
         },
-        { text: "Plain Text", link: "/typing/plain-text" },
-        { text: "LaTeX", link: "/typing/latex" },
+        { text: "Plain Text", link: "/input-output/plain-text" },
+        { text: "LaTeX", link: "/input-output/latex" },
       ],
     },
     {
@@ -44,9 +48,9 @@ export default defineConfig({
       ],
     },
     {
-      text: "Shared",
-      link: "/shared",
-      items: [{ text: "Structs", link: "/shared/structs" }],
+      text: "Shared Packages",
+      link: "/shared-packages",
+      items: [{ text: "Structs", link: "/shared-packages/structs" }],
     },
     {
       text: "Example Apps",

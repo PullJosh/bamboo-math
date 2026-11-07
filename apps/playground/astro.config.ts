@@ -13,7 +13,7 @@ export default defineConfig({
     server: { strictPort: true },
   },
   redirects: {
-    "/input/examples": "/input/examples/svelte",
-    "/input/minimal": "/input/minimal/vanilla",
+    "/type/examples": "/type/examples/svelte",
+    "/type/minimal": "/type/minimal/vanilla",
   },
 });

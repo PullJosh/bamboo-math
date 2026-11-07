@@ -2,7 +2,7 @@
 // one at a time, built when it's opened. What a tester marks lives only in
 // this page (#109).
 
-import type { Platform, Preferences } from "@math-libraries/input";
+import type { Platform, Preferences } from "@math-libraries/type";
 import { labChecks, type LabCheck } from "./checks.js";
 import { preferencesToSet } from "./preferences.js";
 import {

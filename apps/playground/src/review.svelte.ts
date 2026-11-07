@@ -3,8 +3,8 @@ import {
   handleKeyPress,
   type InputState,
   type KeyPress,
-} from "@math-libraries/input";
-import type { Input } from "@math-libraries/input/dom";
+} from "@math-libraries/type";
+import type { Input } from "@math-libraries/type/dom";
 import { config } from "./plugins.js";
 import { platform } from "./keys.js";
 import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";

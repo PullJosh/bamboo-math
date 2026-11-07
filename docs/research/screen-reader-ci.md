@@ -50,7 +50,7 @@ These numbers come from `gh run list` on Guidepup's repos on 2026-10-11. **Confi
 
 ### Fit with our test setup (inference)
 
-- Our DOM tests run in Vitest browser mode with three headless browser instances in parallel (`packages/input/vitest.config.ts`). Real screen reader tests need the opposite: headed, serial, and one OS screen reader per job.
+- Our DOM tests run in Vitest browser mode with three headless browser instances in parallel (`packages/type/vitest.config.ts`). Real screen reader tests need the opposite: headed, serial, and one OS screen reader per job.
 - Guidepup runs in Node, so in theory a Vitest browser-mode test could reach it through [custom browser commands](https://vitest.dev/api/browser/commands), which run server-side. But Vitest runs each test inside an iframe of its orchestrator page. `navigateToWebContent()` and screen reader navigation would land in Vitest's UI chrome first, and nobody documents doing this.
 - The supported, documented path is a **separate Playwright Test project** (`@playwright/test` + `@guidepup/playwright`) that loads a playground or fixture page, in its own CI job (`macos-*` for VoiceOver, `windows-*` for NVDA). The repo already pins `playwright` 1.64.0.
 - Recommended shape for #79 if the repo goes public: one NVDA job (Windows, Chromium or Firefox) per push/PR. One VoiceOver job (macOS, Safari/WebKit or Chromium) either per push to `main` or nightly, marked non-blocking at first, with `timeout-minutes` of about 20.
@@ -93,7 +93,7 @@ Version 0.33.0 (2026-09-20), MIT. It builds its own accessibility tree from the 
 
 ### Spike: does it run in Vitest browser mode?
 
-**Yes. Confirmed by running it.** I put a scratch project (not committed) on the same versions as `packages/input`: `vitest` 5.0.3, `@vitest/browser-playwright` 5.0.3, `playwright` 1.64.0, `@guidepup/virtual-screen-reader` 0.33.0. It ran with headless Chromium, Firefox and WebKit, imported via the package's normal `import { virtual } from "@guidepup/virtual-screen-reader"`, and needed no extra config. All 9 tests (3 × 3 browsers) passed in about 1.4 s. The package also ships an ESM browser build at `@guidepup/virtual-screen-reader/browser.js` and has a Web Test Runner (real-browser) example, though its own Vitest example uses jsdom. **Confirmed**: [package.json exports](https://github.com/guidepup/virtual-screen-reader/blob/main/package.json), [examples/](https://github.com/guidepup/virtual-screen-reader/tree/main/examples).
+**Yes. Confirmed by running it.** I put a scratch project (not committed) on the same versions as `packages/type`: `vitest` 5.0.3, `@vitest/browser-playwright` 5.0.3, `playwright` 1.64.0, `@guidepup/virtual-screen-reader` 0.33.0. It ran with headless Chromium, Firefox and WebKit, imported via the package's normal `import { virtual } from "@guidepup/virtual-screen-reader"`, and needed no extra config. All 9 tests (3 × 3 browsers) passed in about 1.4 s. The package also ships an ESM browser build at `@guidepup/virtual-screen-reader/browser.js` and has a Web Test Runner (real-browser) example, though its own Vitest example uses jsdom. **Confirmed**: [package.json exports](https://github.com/guidepup/virtual-screen-reader/blob/main/package.json), [examples/](https://github.com/guidepup/virtual-screen-reader/tree/main/examples).
 
 ### What it captures
 
@@ -109,7 +109,7 @@ Each result below was the same in all three browsers.
 
 ### What that leaves it useful for (inference)
 
-Our input keeps focus in a hidden `<textarea>` with `aria-roledescription="math input"` (`packages/input/src/dom/create-input.ts`). With the virtual screen reader we can assert:
+Our input keeps focus in a hidden `<textarea>` with `aria-roledescription="math input"` (`packages/type/src/dom/create-input.ts`). With the virtual screen reader we can assert:
 
 - what the input writes to any live region (if #73 picks live regions), as a cross-browser regression test that runs in the existing `dom` Vitest project
 - the textarea's role and accessible name as a screen reader would compute them

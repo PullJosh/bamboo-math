@@ -1,4 +1,4 @@
-import { defaultPreferences } from "@math-libraries/input";
+import { defaultPreferences } from "@math-libraries/type";
 import { expect, test } from "vitest";
 import { preferencesToSet } from "./preferences.js";
 
