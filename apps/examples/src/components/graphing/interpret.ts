@@ -4,6 +4,7 @@
 // shape.
 import {
   evaluateExact,
+  evaluateFloat,
   evaluationProblems,
   scopeName,
   solveFor,
@@ -42,6 +43,13 @@ export interface RowMeaning {
   readonly curves?: readonly Curve[];
   /** What to show under the row. */
   readonly message?: string;
+  /**
+   * The value of a definition written as just a number, as in `a = −2.5`,
+   * which a slider under the row can change.
+   */
+  readonly slider?: number;
+  /** A name the row needs that no row defines, which can be given a slider. */
+  readonly missing?: string;
 }
 
 /** A definition a row makes, by name. */
@@ -106,15 +114,40 @@ function describe(problem: EvaluationProblem): string {
 
 /**
  * The first problem with evaluating `node`, in words, if there is one,
- * with `variables` given values when it's drawn.
+ * with `variables` given values when it's drawn. A missing name that a row
+ * could define as a number, one with no subscript that isn't x, y or a
+ * function's name, is given as `missing`.
  */
 function problemWith(
   node: Node,
   scope: Scope,
   variables: readonly string[] = [],
-): string | undefined {
+): RowMeaning | undefined {
   const [problem] = evaluationProblems(node, scope, { variables });
-  return problem && describe(problem);
+  if (!problem) return undefined;
+  const message = describe(problem);
+  if (problem.kind !== "unknown") return { message };
+  const { name, subscript } = problem.symbol;
+  const isFunction = context.functions?.some((f) => f.name === name);
+  return subscript || isFunction || ["x", "y"].includes(name)
+    ? { message }
+    : { message, missing: name };
+}
+
+/**
+ * The number `node` is written as, if it's only a number, as in `−2.5`: an
+ * integer or a decimal, maybe negated.
+ */
+function writtenNumber(node: Node): number | undefined {
+  if (node.kind === "apply" && node.operator === "negate") {
+    const [arg] = node.args;
+    const inner = arg && writtenNumber(arg);
+    return inner === undefined ? undefined : -inner;
+  }
+  if (node.kind !== "rational") return undefined;
+  const notation = node.style?.notation;
+  if (notation !== "integer" && notation !== "decimal") return undefined;
+  return evaluateFloat(node);
 }
 
 /** A value to show under a row: exact when it can be, else approximate. */
@@ -140,7 +173,7 @@ function curves(
 ): RowMeaning {
   for (const node of nodes) {
     const problem = problemWith(node, scope, [along]);
-    if (problem) return { message: problem };
+    if (problem) return problem;
   }
   return { curves: nodes.map((node) => ({ along, node })) };
 }
@@ -200,20 +233,22 @@ export function meaningOf(
       if (param && rest.length === 0) {
         const variables = [scopeName(param)];
         const problem = problemWith(definition.value.body, scope, variables);
-        if (problem) return { message: problem };
+        if (problem) return problem;
         const fx = call(symbol(definition.name), symbol("x"));
         return { curves: [{ along: "x", node: fx }] };
       }
       return {};
     }
+    const slider = writtenNumber(definition.value);
+    if (slider !== undefined) return { slider };
     const problem = problemWith(definition.value, scope);
-    if (problem) return { message: problem };
+    if (problem) return problem;
     return { message: valueOf(definition.value, scope) };
   }
   // A bare expression in x is drawn as y = …; one with no variables shows
   // its value.
   if (uses(node, "x", scope)) return curves([node], "x", scope);
   const problem = problemWith(node, scope);
-  if (problem) return { message: problem };
+  if (problem) return problem;
   return { message: valueOf(node, scope) };
 }

@@ -1,16 +1,10 @@
 <script lang="ts">
   // A graphing calculator: a list of expressions beside a graph.
-  import {
-    bead,
-    char,
-    subsup,
-    type Bead,
-    type Strand,
-    type StructsParseResult,
-  } from "@math-libraries/type";
+  import type { Strand, StructsParseResult } from "@math-libraries/type";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";
+  import { chars, sup } from "./strands";
 
   const colors = [
     "#c74440",
@@ -20,12 +14,6 @@
     "#fa7e19",
     "#000000",
   ];
-
-  /** Chars for each character of `text`. */
-  const chars = (text: string): Bead[] =>
-    [...text].map((value) => bead(char, { value }));
-  /** A superscript holding `text`. */
-  const sup = (text: string): Bead => bead(subsup, {}, { sup: chars(text) });
 
   interface Row {
     readonly id: number;
@@ -71,9 +59,17 @@
           initial={r.initial}
           color={r.color}
           message={meanings[i]?.message}
+          slider={meanings[i]?.slider}
+          missing={meanings[i]?.missing}
           {context}
           onparse={(result) => (parsed = { ...parsed, [r.id]: result })}
           onremove={() => (rows = rows.filter((other) => other !== r))}
+          onaddslider={(name) => {
+            // The new definition goes just above the row that needs it.
+            const at = rows.indexOf(r);
+            const added = row(chars(`${name}=1`));
+            rows = [...rows.slice(0, at), added, ...rows.slice(at)];
+          }}
         />
       {/each}
     </ol>
@@ -84,8 +80,7 @@
       Graph equations in x and y that can be solved for y or x, like
       <code>y = …</code>, <code>2x + 3y = 6</code> or
       <code>x² + y² = 16</code>, or any expression in x. Define numbers like
-      <code>a = 2</code>
-      and functions named f, g or h like
+      <code>a = 2</code>, which get a slider, and functions named f, g or h like
       <code>f(x) = …</code>.
     </p>
   </aside>
