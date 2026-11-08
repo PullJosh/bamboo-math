@@ -1,15 +1,16 @@
 <script lang="ts">
-  // The graph: a grid and axes, and each curve sampled once per pixel with
-  // compute's `compileFloat`. Drag to pan, scroll to zoom.
+  // The graph: a grid and axes, each curve sampled once per pixel with
+  // compute's `compileFloat`, and points. Drag to pan, scroll to zoom.
   import { compileFloat, type Scope } from "@math-libraries/compute";
-  import type { Curve } from "./interpret";
+  import type { Curve, Point } from "./interpret";
 
   interface Props {
     curves: readonly { curve: Curve; color: string }[];
+    points: readonly { point: Point; color: string }[];
     scope: Scope;
   }
 
-  let { curves, scope }: Props = $props();
+  let { curves, points, scope }: Props = $props();
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -136,6 +137,21 @@
     ctx.stroke();
   }
 
+  /** A dot at `point`, with a white ring so it shows over curves. */
+  function drawPoint(
+    ctx: CanvasRenderingContext2D,
+    { x, y }: Point,
+    color: string,
+  ) {
+    ctx.beginPath();
+    ctx.arc(toScreenX(x), toScreenY(y), 5, 0, 2 * Math.PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
   $effect(() => {
     if (!canvas || width === 0) return;
     const ratio = window.devicePixelRatio || 1;
@@ -149,6 +165,7 @@
     (void view.x, view.y, view.scale);
     drawGrid(ctx);
     for (const { curve, color } of curves) drawCurve(ctx, curve, color);
+    for (const { point, color } of points) drawPoint(ctx, point, color);
   });
 
   let dragFrom: { px: number; py: number; x: number; y: number } | undefined;

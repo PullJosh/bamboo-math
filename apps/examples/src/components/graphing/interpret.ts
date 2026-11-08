@@ -38,9 +38,17 @@ export interface Curve {
   readonly node: Node;
 }
 
+/** A point to draw, in graph coordinates. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface RowMeaning {
   /** Curves to draw in the row's color: two for `y = ±…`. */
   readonly curves?: readonly Curve[];
+  /** Points to draw in the row's color. */
+  readonly points?: readonly Point[];
   /** What to show under the row. */
   readonly message?: string;
   /**
@@ -178,6 +186,46 @@ function curves(
   return { curves: nodes.map((node) => ({ along, node })) };
 }
 
+/** Whether `node` is a coordinate pair written in parentheses, `(1, 2)`. */
+function isPair(node: Node): node is Node & { kind: "tuple" } {
+  return (
+    node.kind === "tuple" &&
+    node.style?.grouped === "round" &&
+    node.elements.length === 2
+  );
+}
+
+/**
+ * The coordinate pairs `node` is written as: one pair, or a list of them,
+ * `(1, 2), (3, 4)`. `undefined` if it's anything else.
+ */
+function pairsOf(node: Node): (readonly Node[])[] | undefined {
+  if (isPair(node)) return [node.elements];
+  if (node.kind === "tuple" && !node.style?.grouped) {
+    const pairs = node.elements.filter(isPair);
+    if (pairs.length === node.elements.length) {
+      return pairs.map((pair) => pair.elements);
+    }
+  }
+  return undefined;
+}
+
+/** Points at the values of each pair's coordinates, or why one can't be. */
+function points(pairs: readonly (readonly Node[])[], scope: Scope): RowMeaning {
+  for (const coordinate of pairs.flat()) {
+    const problem = problemWith(coordinate, scope);
+    if (problem) return problem;
+  }
+  const found = pairs.map(([x, y]) => ({
+    x: evaluateFloat(x!, scope),
+    y: evaluateFloat(y!, scope),
+  }));
+  if (found.some((point) => !Number.isFinite(point.x + point.y))) {
+    return { message: "A coordinate isn't a real number." };
+  }
+  return { points: found };
+}
+
 /** A problem from `solveFor`, in words. */
 function describeSolving(problem: SolveProblem, variable: string): string {
   switch (problem.kind) {
@@ -239,14 +287,18 @@ export function meaningOf(
       }
       return {};
     }
+    const pairs = pairsOf(definition.value);
+    if (pairs) return points(pairs, scope);
     const slider = writtenNumber(definition.value);
     if (slider !== undefined) return { slider };
     const problem = problemWith(definition.value, scope);
     if (problem) return problem;
     return { message: valueOf(definition.value, scope) };
   }
-  // A bare expression in x is drawn as y = …; one with no variables shows
-  // its value.
+  // Coordinate pairs are drawn as points. A bare expression in x is drawn
+  // as y = …; one with no variables shows its value.
+  const pairs = pairsOf(node);
+  if (pairs) return points(pairs, scope);
   if (uses(node, "x", scope)) return curves([node], "x", scope);
   const problem = problemWith(node, scope);
   if (problem) return problem;
