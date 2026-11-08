@@ -141,6 +141,26 @@ describe("compileFloat", () => {
     const scope = { f: lambda([x], power(x, 2)) };
     expect(compileFloat(call(f, 3), scope)(100)).toBe(9);
   });
+
+  describe("several variables", () => {
+    const y = symbol("y");
+
+    test("takes their values in order", () => {
+      const fn = compileFloat(subtract(x, y), {}, ["x", "y"]);
+      expect([fn(5, 2), fn(2, 5)]).toEqual([3, -3]);
+    });
+
+    test("definitions and functions see every variable", () => {
+      const scope = { a: multiply(x, y), f: lambda([x], add(x, y)) };
+      const fn = compileFloat(add(a, call(f, 1)), scope, ["x", "y"]);
+      expect(fn(2, 3)).toBe(10);
+    });
+
+    test("the variables hide the scope's values for them", () => {
+      const fn = compileFloat(add(x, y), { x: 100, y: 100 }, ["x", "y"]);
+      expect(fn(1, 2)).toBe(3);
+    });
+  });
 });
 
 describe("evaluateFloat", () => {

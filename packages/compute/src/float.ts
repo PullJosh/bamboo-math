@@ -50,10 +50,10 @@ const isOddDenominator = (node: Node): node is Rational =>
   node.kind === "rational" && BigInt(node.denominator) % 2n === 1n;
 
 /**
- * A compiled piece of an expression: its value given the variable's value
- * and the arguments of the lambda it's inside, if any.
+ * A compiled piece of an expression: its value given the variables' values,
+ * in order, and the arguments of the lambda it's inside, if any.
  */
-type Compiled = (value: number, args: readonly number[]) => number;
+type Compiled = (values: readonly number[], args: readonly number[]) => number;
 
 const constant =
   (n: number): Compiled =>
@@ -72,18 +72,40 @@ const noValue = constant(NaN);
  * odd denominator is real, as on paper: `(-8)^(1/3)` is -2, and `x^(2/3)`
  * is defined for every real x. `variable` hides any value the scope gives
  * it, inside definitions too.
+ *
+ * Given a list of variables, such as `["x", "y"]`, it compiles a function
+ * of all of them, taking their values in the same order.
  */
 export function compileFloat(
   node: Node,
+  scope?: Scope,
+  variable?: string,
+): (value: number) => number;
+export function compileFloat(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[],
+): (...values: number[]) => number;
+export function compileFloat(
+  node: Node,
   scope: Scope = {},
-  variable: string = "x",
-): (value: number) => number {
-  const compiled = compilerFor(scope, variable)(node, [], new Set());
-  return (value) => compiled(value, []);
+  variables: string | readonly string[] = "x",
+): (...values: number[]) => number {
+  if (typeof variables !== "string") {
+    const compiled = compilerFor(scope, variables)(node, [], new Set());
+    return (...values) => compiled(values, []);
+  }
+  const compiled = compilerFor(scope, [variables])(node, [], new Set());
+  // One array for every call, so a graph's many calls allocate nothing.
+  const values = [0];
+  return (value) => {
+    values[0] = value;
+    return compiled(values, []);
+  };
 }
 
-/** The compiler for one scope and variable, with each definition compiled once. */
-function compilerFor(scope: Scope, variable: string | undefined) {
+/** The compiler for one scope and its variables, with each definition compiled once. */
+function compilerFor(scope: Scope, variables: readonly string[]) {
   const definitions = new Map<string, Compiled>();
   const functions = new Map<string, { arity: number; body: Compiled }>();
 
@@ -103,7 +125,8 @@ function compilerFor(scope: Scope, variable: string | undefined) {
         const name = scopeName(node);
         const index = params.indexOf(name);
         if (index >= 0) return (_, args) => args[index]!;
-        if (name === variable) return (value) => value;
+        const variable = variables.indexOf(name);
+        if (variable >= 0) return (values) => values[variable]!;
         const given = scope[name];
         if (typeof given === "number") return constant(given);
         if (given === undefined || pending.has(name)) return noValue;
@@ -206,7 +229,7 @@ function compilerFor(scope: Scope, variable: string | undefined) {
     if (fn.kind !== "symbol") return undefined;
     const name = scopeName(fn);
     const given = scope[name];
-    if (params.includes(name) || name === variable) return undefined;
+    if (params.includes(name) || variables.includes(name)) return undefined;
     if (given === undefined || typeof given === "number") return undefined;
     if (given.kind !== "lambda" || pending.has(name)) return undefined;
     let compiled = functions.get(name);
@@ -233,7 +256,7 @@ function compilerFor(scope: Scope, variable: string | undefined) {
  * real value. To evaluate at many points, compile once with `compileFloat`.
  */
 export function evaluateFloat(node: Node, scope: Scope = {}): number {
-  return compilerFor(scope, undefined)(node, [], new Set())(0, []);
+  return compilerFor(scope, [])(node, [], new Set())([], []);
 }
 
 /**

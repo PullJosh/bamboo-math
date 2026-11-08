@@ -1,6 +1,6 @@
 import type { Node, RelationOperator } from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
-import { evaluateFloat } from "./float.js";
+import { compileFloat, evaluateFloat } from "./float.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
 
@@ -84,4 +84,44 @@ export function holds(node: Node, scope: Scope = {}): boolean | undefined {
   const found = orders(node.operands, scope);
   if (!found) return undefined;
   return node.operators.every((operator, i) => satisfies[operator](found[i]!));
+}
+
+/**
+ * Compiles a relation into a fast test of `variables`, for testing at many
+ * points as a graph does: `compileHolds(y > x², {}, ["x", "y"])(1, 2)` is
+ * true. It gives what `holds` does, except that the sides are always
+ * compared in floating point, with the same tolerance, and a side that
+ * isn't finite there (such as 1/0) counts as having no value.
+ */
+export function compileHolds(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[],
+): (...values: number[]) => boolean | undefined {
+  if (node.kind === "system") {
+    const tests = node.relations.map((relation) =>
+      compileHolds(relation, scope, variables),
+    );
+    return (...values) => {
+      let result = true;
+      for (const test of tests) {
+        const each = test(...values);
+        if (each === undefined) return undefined;
+        result &&= each;
+      }
+      return result;
+    };
+  }
+  if (node.kind !== "relation") return () => undefined;
+  const sides = node.operands.map((operand) =>
+    compileFloat(operand, scope, variables),
+  );
+  const checks = node.operators.map((operator) => satisfies[operator]);
+  return (...values) => {
+    const found = sides.map((side) => side(...values));
+    if (!found.every(Number.isFinite)) return undefined;
+    return checks.every((check, i) =>
+      check(compareFloats(found[i]!, found[i + 1]!)),
+    );
+  };
 }

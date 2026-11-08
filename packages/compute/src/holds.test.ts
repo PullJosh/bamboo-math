@@ -21,7 +21,7 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
-import { holds } from "./holds.js";
+import { compileHolds, holds } from "./holds.js";
 import type { Scope } from "./scope.js";
 
 const x = symbol("x");
@@ -102,5 +102,50 @@ describe("holds", () => {
     ["an expression", add(x, 1), { x: 1 }],
   ])("nothing for %s", (_, node, scope) => {
     expect(holds(node, scope)).toBeUndefined();
+  });
+});
+
+describe("compileHolds", () => {
+  const xy = ["x", "y"];
+
+  test.each<[string, Node, Scope, [number, number], boolean | undefined]>([
+    ["above a parabola", gt(y, power(x, 2)), {}, [1, 2], true],
+    ["below a parabola", gt(y, power(x, 2)), {}, [2, 2], false],
+    [
+      "≤ at the boundary",
+      le(add(power(x, 2), power(y, 2)), 25),
+      {},
+      [3, 4],
+      true,
+    ],
+    [
+      "< at the boundary",
+      lt(add(power(x, 2), power(y, 2)), 25),
+      {},
+      [3, 4],
+      false,
+    ],
+    ["an irrational boundary", eq(power(sqrt(x), 2), y), {}, [2, 2], true],
+    [
+      "a definition in the scope",
+      lt(y, a),
+      { a: multiply(2, x) },
+      [3, 5],
+      true,
+    ],
+    ["a chain", chain(0, "lt", y, "lt", x), {}, [3, 2], true],
+    [
+      "a chain false at one link",
+      chain(0, "lt", y, "lt", x),
+      {},
+      [1, 2],
+      false,
+    ],
+    ["a system", system(gt(x, 0), lt(y, x)), {}, [2, 1], true],
+    ["a side with no value", gt(divide(1, x), y), {}, [0, 0], undefined],
+    ["an even root of a negative", ge(sqrt(x), y), {}, [-1, 0], undefined],
+    ["an expression", add(x, y), {}, [1, 2], undefined],
+  ])("%s", (_, node, scope, [xValue, yValue], expected) => {
+    expect(compileHolds(node, scope, xy)(xValue, yValue)).toBe(expected);
   });
 });

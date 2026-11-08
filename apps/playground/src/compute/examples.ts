@@ -502,6 +502,13 @@ return [-2, -1, 0, 1, 2].map(f);`,
         "compileFloat compiles once, then evaluates in plain numbers with no struct per point, so a graph can call it hundreds of times a frame. 1/0 is Infinity, as in JavaScript.",
       ),
       value(
+        "Several variables",
+        `subtract("x", "y")`,
+        `const f = compileFloat(input, {}, ["x", "y"]);
+return [f(5, 2), f(2, 5)];`,
+        "Given a list of variables, compileFloat compiles a function of all of them, taking their values in the same order.",
+      ),
+      value(
         "What's missing from the scope",
         `add("a", call(symbol("f"), "x"))`,
         `evaluationProblems(input, {}, { variables: ["x"] })`,
@@ -540,7 +547,7 @@ return [-2, -1, 0, 1, 2].map(f);`,
     id: "holds",
     title: "Testing relations",
     intro:
-      "holds says whether an equation or inequality is true, with the values of its symbols in a scope: true, false, or undefined when it can't be told.",
+      "holds says whether an equation or inequality is true, with the values of its symbols in a scope: true, false, or undefined when it can't be told. compileHolds does the same at many points.",
     examples: [
       value("An inequality", `lt(power("x", 2), 5)`, `holds(input, { x: 2 })`),
       value(
@@ -587,6 +594,13 @@ return [-2, -1, 0, 1, 2].map(f);`,
         `gt(divide(1, "x"), 0)`,
         `holds(input, { x: 0 })`,
         "undefined when a side has no real value, as here, or a symbol isn't in the scope. evaluationProblems on each side says why.",
+      ),
+      value(
+        "At many points",
+        `gt(multiply.implicit("x", "y"), 1)`,
+        `const inside = compileHolds(input, {}, ["x", "y"]);
+return [inside(2, 1), inside(-2, -1), inside(-2, 1), inside(0, 5)];`,
+        "compileHolds compiles a relation into a fast test of its variables, as a graph shading a region needs. It compares in floating point only, and a side that isn't finite, such as 1/0, has no value.",
       ),
     ],
   },
