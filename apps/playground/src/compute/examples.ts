@@ -2,7 +2,8 @@
 // structs and compute (see `run.ts`): `input` builds the node a card starts
 // from, and `code` is run with it in scope as `input`. A computation card's
 // code returns a Computation, or `{ computation, rules }` when its steps come
-// from custom rules that describing them needs.
+// from custom rules that describing them needs. A value card's code returns
+// anything else, such as a number from `evaluate`, shown as it is.
 
 export type Example =
   /** Code returning a computation, shown with its trace. */
@@ -16,6 +17,14 @@ export type Example =
   /** Code returning paths, from `findMatches`, highlighted on the input. */
   | {
       kind: "matches";
+      title: string;
+      input: string;
+      code: string;
+      note?: string;
+    }
+  /** Code returning any other value, such as a number, shown as JSON. */
+  | {
+      kind: "value";
       title: string;
       input: string;
       code: string;
@@ -49,6 +58,13 @@ const computation = (
   code,
   ...(note && { note }),
 });
+
+const value = (
+  title: string,
+  input: string,
+  code: string,
+  note?: string,
+): Example => ({ kind: "value", title, input, code, ...(note && { note }) });
 
 /** A custom rule an app might define: `a - a → 0`. */
 const subtractSelfRule = `const subtractSelf = defineRule({
@@ -418,10 +434,83 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "evaluate",
+    title: "Evaluating",
+    intro:
+      "evaluate gives an expression's real value, with the values of its symbols in a scope. evaluationProblems says why an expression has no value from a scope, so an app checks once and then evaluates at as many points as it needs.",
+    examples: [
+      value(
+        "With a value for x",
+        `add(multiply.implicit(2, "x"), 1)`,
+        `evaluate(input, { x: 3 })`,
+      ),
+      value(
+        "Constants and functions",
+        `call(constants.sin, divide(constants.pi, 6))`,
+        `evaluate(input)`,
+        "Angles are in radians.",
+      ),
+      value(
+        "At many points",
+        `divide(1, "x")`,
+        `[-2, -1, 0, 1, 2].map((x) => evaluate(input, { x }))`,
+        "Floating point throughout: 1/0 is Infinity, as in JavaScript.",
+      ),
+      value(
+        "Definitions in the scope",
+        `call(symbol("f"), "a")`,
+        `evaluate(input, {
+  a: add("b", 1),
+  b: 2,
+  f: lambda(["x"], power("x", 2)),
+})`,
+        "A scope value can be a node: an expression for a symbol, or a lambda for a function.",
+      ),
+      value(
+        "Odd roots of negatives",
+        `power(-8, fraction(1, 3))`,
+        `evaluate(input)`,
+        "An exact exponent with an odd denominator gives the real root, as on paper, where JavaScript's ** gives NaN.",
+      ),
+      value(
+        "No real value",
+        `sqrt(-4)`,
+        `evaluate(input)`,
+        "NaN wherever there's no single real value, including a symbol the scope doesn't give.",
+      ),
+      value(
+        "What's missing from the scope",
+        `add("a", call(symbol("f"), "x"))`,
+        `evaluationProblems(input, { x: 1 })`,
+      ),
+      value(
+        "Circular definitions and wrong arity",
+        `add("a", call(symbol("f"), 1, 2))`,
+        `evaluationProblems(input, {
+  a: add("b", 1),
+  b: symbol("a"),
+  f: lambda(["x"], "x"),
+})`,
+      ),
+      value(
+        "Not a number",
+        `eq("x", 1)`,
+        `evaluationProblems(input, { x: 1 })`,
+        "An equation, a set, i, or ± has no single real value.",
+      ),
+      value(
+        "Naming subscripted symbols",
+        `symbol("x", 1)`,
+        `scopeName(input)`,
+        "A scope is keyed by name, and scopeName gives the key for any symbol.",
+      ),
+    ],
+  },
+  {
     id: "custom",
     title: "Custom rules",
     intro:
-      "Apps define rules with defineRule, the same API the built-in rules use, and run them with applyRule, applyUntilDone, and findMatches.",
+      "Apps define rules with defineRule, the same API the built-in rules use, and run them with applyRule, applyUntilDone, and findMatches. andThen chains computations, and describeStep and describeStepText put steps into words.",
     examples: [
       computation(
         "Defining and applying a rule",
@@ -496,6 +585,24 @@ const computation = factor(input, {
 });
 return { computation, rules: [realSquares] };`,
         "factor accepts custom methods alongside the built-in ones.",
+      ),
+      computation(
+        "One operation after another",
+        `multiply.implicit(2, grouped(add("x", 3)))`,
+        `andThen(expand(input), (node) => factor(node))`,
+        "andThen runs the next computation on the first one's result and joins the steps.",
+      ),
+      value(
+        "Steps as text",
+        `multiply.implicit(grouped(add("x", 2)), grouped(subtract("x", 3)))`,
+        `expand(input).steps.map((step) => describeStepText(step))`,
+        "describeStepText writes a step's description as plain text, with math in toDebugString's notation.",
+      ),
+      value(
+        "The built-in rules",
+        `integer(0)`,
+        `builtinRules.map((rule) => rule.id)`,
+        "builtinRules lists every built-in rule, for describing steps or applying a single rule.",
       ),
     ],
   },

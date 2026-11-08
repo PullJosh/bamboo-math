@@ -35,6 +35,9 @@ describe.each(sections)("$title", (section) => {
       case "matches":
         expect(Array.isArray(value(example.code, input))).toBe(true);
         break;
+      case "value":
+        expect(run(example.code, input).ok).toBe(true);
+        break;
       case "error":
         expect(run(example.code, input).ok).toBe(false);
         break;

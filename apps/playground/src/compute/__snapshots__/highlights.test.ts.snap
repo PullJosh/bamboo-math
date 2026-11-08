@@ -489,5 +489,21 @@ factor.completely: 3x^2 - 6  →  3(x - root(2, 2))(x + root(2, 2))
       3x^2 → x^2
       6 → 2
     app.realDifferenceOfSquares: 3(x^2 - 2)  →  3(x - root(2, 2))(x + root(2, 2))
+
+## Custom rules / One operation after another
+expand.distribute: 2(x + 3)  →  2x + 6
+  2, x → 2x
+  2, 3 → 6
+    expand.partialProducts: 2(x + 3)  →  2 · x + 2 · 3
+      2, x → 2 · x
+      2, 3 → 2 · 3
+    monomial.multiply: 2 · x + 2 · 3  →  2x + 2 · 3
+      2 · x → 2x
+    arithmetic.multiply: 2x + 2 · 3  →  2x + 6
+      2, 3 → 6
+factor.gcf: 2x + 6  →  2(x + 3)
+  gcf:  → 2
+  2x → x
+  6 → 3
 "
 `;

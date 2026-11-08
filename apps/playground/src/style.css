@@ -1012,6 +1012,11 @@ label.option {
   font-size: 20px;
 }
 
+.transform .value {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
 .paths,
 .registry {
   border-collapse: collapse;
