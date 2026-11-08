@@ -75,7 +75,7 @@ import {
   systemParselet,
   tabKeyHandler,
   timesParselet,
-  typeKeyHandlers,
+  typing,
   unaryMinusParselet,
   unaryPlusMinusParselet,
   undoKeyHandlers,
@@ -100,7 +100,9 @@ function unmarked(item: object): object {
 }
 
 const sameItems = (actual: readonly object[], expected: readonly object[]) =>
-  expect(new Set(actual.map(unmarked))).toEqual(new Set(expected));
+  expect(new Set(actual.map(unmarked))).toEqual(
+    new Set(expected.map(unmarked)),
+  );
 
 describe("defaults()", () => {
   const config = resolvePlugins([defaults()]);
@@ -133,7 +135,7 @@ describe("defaults()", () => {
       slashFraction,
       ...scriptKeyHandlers,
       ...deleteKeyHandlers,
-      ...typeKeyHandlers,
+      ...typing().keyHandlers!,
     ]);
     sameItems(config.shorthands, [
       ...structureShorthands,
@@ -229,7 +231,7 @@ describe("defaults()'s priorities", () => {
     ["x<=y", "x≤y", le(symbol("x"), symbol("y"))],
     ["<<=", "<≤", undefined],
     ["!==", "≠=", undefined],
-    ["-->", "-→", undefined],
+    ["-->", "−→", undefined],
   ])("%s is typed as %s", (keys, text, parsed) => {
     let state = createState([]);
     for (const key of keys) {

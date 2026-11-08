@@ -1,30 +1,30 @@
 import { definePreset } from "../plugin.js";
-import { brackets } from "../plugins/brackets.js";
-import { editing } from "../plugins/editing.js";
-import { fractions } from "../plugins/fractions.js";
-import { greek } from "../plugins/greek.js";
-import { integralShorthands, integrals } from "../plugins/integrals.js";
-import { letters } from "../plugins/letters.js";
-import { limitShorthands, limits } from "../plugins/limits.js";
-import { matrices, matrixShorthands } from "../plugins/matrices.js";
-import { numbers } from "../plugins/numbers.js";
-import { operators } from "../plugins/operators.js";
-import { piecewiseFunctions } from "../plugins/piecewise-functions.js";
-import { radicalShorthands, radicals } from "../plugins/radicals.js";
-import { screenReader } from "../plugins/screen-reader.js";
-import { scripts } from "../plugins/scripts.js";
-import { sumShorthands, sums } from "../plugins/sums.js";
-import { symbols } from "../plugins/symbols.js";
-import { systems } from "../plugins/systems.js";
-import { typing } from "../plugins/typing.js";
+import { brackets } from "../plugins/brackets/index.js";
+import { editing } from "../plugins/editing/index.js";
+import { fractions } from "../plugins/fractions/index.js";
+import { greek } from "../plugins/greek/index.js";
+import { integralShorthands, integrals } from "../plugins/integrals/index.js";
+import { letters } from "../plugins/letters/index.js";
+import { limitShorthands, limits } from "../plugins/limits/index.js";
+import { matrices, matrixShorthands } from "../plugins/matrices/index.js";
+import { numbers } from "../plugins/numbers/index.js";
+import { operators } from "../plugins/operators/index.js";
+import { piecewiseFunctions } from "../plugins/piecewise-functions/index.js";
+import { radicalShorthands, radicals } from "../plugins/radicals/index.js";
+import { screenReader } from "../plugins/screen-reader/index.js";
+import { scripts } from "../plugins/scripts/index.js";
+import { sumShorthands, sums } from "../plugins/sums/index.js";
+import { symbols } from "../plugins/symbols/index.js";
+import { systems } from "../plugins/systems/index.js";
+import { typing } from "../plugins/typing/index.js";
 import type { Shorthand } from "../shorthand.js";
 
 // The `defaults` preset: every built-in plugin (`plugins/`), made with the
 // same public `definePreset` plugin authors use (ADR 0029). A piece that
 // touches two features is in the plugin that would be meaningless without
 // it. Within a plugin, the item listed first wins; only catch-alls are marked
-// `fallback` (ADR 0030). Each plugin whose beads are drawn with classes has
-// its stylesheet beside it (`plugins/fractions.css`), and `dom/defaults.css`
+// `fallback` (ADR 0030). Each plugin is a folder, and one whose beads are
+// drawn with classes has its stylesheet in it (`plugins/fractions/fractions.css`), and `dom/defaults.css`
 // has them all.
 
 /**

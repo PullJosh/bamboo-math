@@ -3,8 +3,8 @@ import type { ReadingContext, RunReader } from "./reading.js";
 import type { EditDirection } from "./structure-edits.js";
 
 // Run-reader machinery shared by the chunk keys and pointer gestures. The
-// built-in run readers are in their plugins (`plugins/numbers.ts` and
-// `plugins/letters.ts`).
+// built-in run readers are in their plugins (`plugins/numbers/` and
+// `plugins/letters/`).
 
 /**
  * The next chunk boundary from a caret offset in a strand, for the chunk

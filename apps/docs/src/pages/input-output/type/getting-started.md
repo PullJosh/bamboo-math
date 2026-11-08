@@ -24,7 +24,7 @@ bun add @math-libraries/type
 
 ## Create a Math Input
 
-:::code-group
+:::code-group{syncKey="framework"}
 
 ```html [Vanilla]
 <span id="math-type"></span>

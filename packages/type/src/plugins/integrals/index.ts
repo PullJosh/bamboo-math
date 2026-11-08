@@ -1,0 +1,94 @@
+import {
+  bead,
+  defineUnsupportedBeadParselet,
+  integral,
+} from "@math-libraries/beads";
+import { limitSlots } from "../../big-operator.js";
+import { defineBead } from "../../define-bead.js";
+import { beside, stack } from "../../drawing.js";
+import { definePlugin } from "../../plugin.js";
+import { readSlot } from "../../reading.js";
+import { h, renderSlot } from "../../renderer.js";
+import { structuresSection } from "../../shortcuts.js";
+import { defineShorthand, type Shorthand } from "../../shorthand.js";
+
+// The `integrals` plugin (ADR 0029), made with the same public exports plugin
+// authors use. Its bead is styled by `integrals.css`, beside it.
+
+/** How a structure shorthand describes itself for the help screen. */
+const structure = (name: string) => ({ name, section: structuresSection });
+
+/**
+ * Draws a narrowed integral sign, lowered, with its limits beside it, as
+ * MathQuill does. The limits hang on an empty line on the baseline: the
+ * upper raised in it, by the sign's top, and the lower below it, tucked
+ * under the sign. Neither limit moves the other, unless the upper reaches
+ * below the line.
+ *
+ * Reads an integral with its limits as scripts, as screen reader users hear
+ * them elsewhere (#74): "integral Subscript 0 Superscript 1 Baseline x", the
+ * lower limit first.
+ */
+export const integralBead = defineBead({
+  ...integral,
+  render: ({ slots }) => {
+    const { upper, lower } = slots;
+    const sign = stack([h("span", { class: "math-integral-glyph" }, "∫")], {
+      baseline: { index: 0, at: "baseline" },
+      raise: "calc(-1 * var(--math-integral-drop, 0.32em))",
+      align: "start",
+      class: "math-integral-sign",
+    });
+    if (!upper && !lower) return beside([sign], { class: "math-integral" });
+    const line = h(
+      "span",
+      { class: "math-integral-line" },
+      "\u200b",
+      ...(upper
+        ? [
+            renderSlot("upper", {
+              size: "script",
+              class: "math-integral-upper",
+            }),
+          ]
+        : []),
+    );
+    const limits = stack(
+      [
+        line,
+        renderSlot("lower", { size: "script", class: "math-integral-lower" }),
+      ],
+      {
+        baseline: { index: 0, at: "baseline" },
+        align: "start",
+        class: "math-integral-limits",
+      },
+    );
+    return beside([sign, limits], { class: "math-integral" });
+  },
+  read: {
+    name: "integral",
+    slots: limitSlots,
+    speech: () => [
+      "integral",
+      readSlot("lower", { level: "subscript" }),
+      readSlot("upper", { level: "superscript" }),
+    ],
+  },
+});
+
+/** The shorthand for an integral: `int`. */
+export const integralShorthands: readonly Shorthand[] = [
+  defineShorthand({
+    match: "int",
+    help: structure("Integral"),
+    replace: [bead(integral)],
+  }),
+];
+
+/** Integrals, with `int`, which parse as unsupported for now. */
+export const integrals = definePlugin("integrals", () => ({
+  beads: [integralBead],
+  shorthands: integralShorthands,
+  parselets: [defineUnsupportedBeadParselet(integralBead)],
+}));

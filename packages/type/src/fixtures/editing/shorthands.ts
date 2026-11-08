@@ -7,6 +7,7 @@ import {
   sum,
   type Bead,
 } from "@math-libraries/beads";
+import { defaultKeyMap } from "../../plugins/typing/index.js";
 import { chars } from "../bead-types.js";
 import { caret, inCell, inSlot } from "../scenarios.js";
 import {
@@ -26,12 +27,14 @@ const emptyMatrix = bead(
 );
 
 /**
- * Steps that type `text` one character at a time after `before`, at the end
- * of the root strand, with no shorthand firing.
+ * Steps that press the keys of `text` one at a time after `before`, at the
+ * end of the root strand, with no shorthand firing. A key in the
+ * `defaultKeyMap` types its mapped character.
  */
 function typeOut(text: string, before: Bead[] = []): EditingStep[] {
+  const typed = [...text].map((key) => defaultKeyMap[key] ?? key);
   return [...text].map((key, i) => {
-    const root = [...before, ...chars(text.slice(0, i + 1))];
+    const root = [...before, ...chars(typed.slice(0, i + 1).join(""))];
     return press(key, { root, selection: caret(root.length) });
   });
 }

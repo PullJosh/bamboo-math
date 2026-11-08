@@ -16,12 +16,7 @@ declare global {
 // checked the same way in the beads package.
 
 const sources = import.meta.glob(
-  [
-    "./plugins/*.ts",
-    "./presets/*.ts",
-    "./key-handlers/*.ts",
-    "!./**/*.test.ts",
-  ],
+  ["./plugins/**/*.ts", "./presets/*.ts", "!./**/*.test.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -39,9 +34,9 @@ function importedValues(source: string): string[] {
 
 describe("built-ins use only the package's exports", () => {
   test.each([
-    "./plugins/fractions.ts",
+    "./plugins/fractions/index.ts",
     "./presets/defaults.ts",
-    "./key-handlers/move.ts",
+    "./plugins/editing/move.ts",
   ])("%s is checked", (file) => {
     expect(Object.keys(sources)).toContain(file);
   });

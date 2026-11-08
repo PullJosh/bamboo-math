@@ -88,19 +88,23 @@ function mount(plugins: readonly MathPlugin[], value: readonly Bead[]) {
 }
 
 const perPlugin = [
-  ["../plugins/fractions.css", [fractions()], bead(fractionBead)],
-  ["../plugins/scripts.css", [scripts()], bead(subsupBead)],
-  ["../plugins/radicals.css", [typing(), radicals()], bead(radicalBead)],
-  ["../plugins/matrices.css", [matrices()], bead(matrixBead)],
-  ["../plugins/systems.css", [systems()], bead(systemBead)],
+  ["../plugins/fractions/fractions.css", [fractions()], bead(fractionBead)],
+  ["../plugins/scripts/scripts.css", [scripts()], bead(subsupBead)],
   [
-    "../plugins/piecewise-functions.css",
+    "../plugins/radicals/radicals.css",
+    [typing(), radicals()],
+    bead(radicalBead),
+  ],
+  ["../plugins/matrices/matrices.css", [matrices()], bead(matrixBead)],
+  ["../plugins/systems/systems.css", [systems()], bead(systemBead)],
+  [
+    "../plugins/piecewise-functions/piecewise-functions.css",
     [piecewiseFunctions()],
     bead(piecewiseBead, { separator: "," }),
   ],
-  ["../plugins/sums.css", [sums()], bead(sumBead)],
-  ["../plugins/integrals.css", [integrals()], bead(integralBead)],
-  ["../plugins/limits.css", [limits()], bead(limitBead)],
+  ["../plugins/sums/sums.css", [sums()], bead(sumBead)],
+  ["../plugins/integrals/integrals.css", [integrals()], bead(integralBead)],
+  ["../plugins/limits/limits.css", [limits()], bead(limitBead)],
 ] as const;
 
 describe("the built-in plugins' stylesheets", () => {

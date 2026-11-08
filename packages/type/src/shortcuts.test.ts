@@ -182,9 +182,12 @@ describe("listShorthands", () => {
     ]);
   });
 
-  test("every built-in shorthand describes itself", () => {
+  test("every built-in shorthand but the −> alias describes itself", () => {
     const listed = listShorthands(helpOrder.shorthands);
-    expect(listed).toHaveLength(helpOrder.shorthands.length);
+    // `−>` makes an arrow like `->` but isn't listed, so → is listed once.
+    const unlisted = helpOrder.shorthands.filter((s) => !s.help);
+    expect(unlisted.map((s) => s.match)).toEqual(["−>"]);
+    expect(listed).toHaveLength(helpOrder.shorthands.length - 1);
     expect(listed).toContainEqual({
       name: "Square root",
       section: "Structures",

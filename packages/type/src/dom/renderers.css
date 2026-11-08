@@ -11,12 +11,12 @@
  * page. A custom bead tunes itself the same way, with its own prefix.
  */
 
-@import "../plugins/fractions.css";
-@import "../plugins/scripts.css";
-@import "../plugins/radicals.css";
-@import "../plugins/sums.css";
-@import "../plugins/integrals.css";
-@import "../plugins/limits.css";
-@import "../plugins/matrices.css";
-@import "../plugins/systems.css";
-@import "../plugins/piecewise-functions.css";
+@import "../plugins/fractions/fractions.css";
+@import "../plugins/scripts/scripts.css";
+@import "../plugins/radicals/radicals.css";
+@import "../plugins/sums/sums.css";
+@import "../plugins/integrals/integrals.css";
+@import "../plugins/limits/limits.css";
+@import "../plugins/matrices/matrices.css";
+@import "../plugins/systems/systems.css";
+@import "../plugins/piecewise-functions/piecewise-functions.css";

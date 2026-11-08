@@ -25,6 +25,21 @@ export default defineConfig({
               text: "Getting Started",
               link: "/input-output/type/getting-started",
             },
+            {
+              text: "Plugins",
+              link: "/input-output/type/plugins",
+              collapsed: true,
+              items: [
+                {
+                  text: "Built-in Plugins",
+                  link: "/input-output/type/plugins/built-in-plugins",
+                },
+                {
+                  text: "Custom Plugins",
+                  link: "/input-output/type/plugins/custom-plugins",
+                },
+              ],
+            },
           ],
         },
         { text: "Plain Text", link: "/input-output/plain-text" },

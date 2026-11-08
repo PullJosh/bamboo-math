@@ -101,12 +101,12 @@ export const typingScenarios = editingGroup("Typing", [
       start: caret(1),
       steps: [
         press("-", {
-          root: chars("x-"),
+          root: chars("x−"),
           selection: caret(2),
           announcement: typed("minus"),
         }),
         press("<", {
-          root: chars("x-<"),
+          root: chars("x−<"),
           selection: caret(3),
           announcement: typed("less than"),
         }),

@@ -20,6 +20,9 @@ type Page =
   | { path: '/input-output/plain-text'; render: 'static' }
   | { path: '/input-output/type/getting-started'; render: 'static' }
   | { path: '/input-output/type'; render: 'static' }
+  | { path: '/input-output/type/plugins/built-in-plugins'; render: 'static' }
+  | { path: '/input-output/type/plugins/custom-plugins'; render: 'static' }
+  | { path: '/input-output/type/plugins'; render: 'static' }
   | { path: '/shared-packages'; render: 'static' }
   | { path: '/shared-packages/structs'; render: 'static' }
 

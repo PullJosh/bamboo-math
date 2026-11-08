@@ -37,53 +37,59 @@ export {
 } from "./plugin.js";
 export {
   charBead,
+  defaultKeyMap,
   speakCharacter,
   symbolNames,
   typing,
-} from "./plugins/typing.js";
-export { editing } from "./plugins/editing.js";
-export { screenReader } from "./plugins/screen-reader.js";
+  type TypingOptions,
+} from "./plugins/typing/index.js";
+export { editing } from "./plugins/editing/index.js";
+export { screenReader } from "./plugins/screen-reader/index.js";
 export {
   mixedNumberReader,
   negativeReader,
   numberReader,
   numbers,
-} from "./plugins/numbers.js";
+} from "./plugins/numbers/index.js";
 export {
   defaultFunctionNameReader,
   defaultFunctionNames,
   defineFunctionNames,
   letters,
   type LettersOptions,
-} from "./plugins/letters.js";
-export { greek, greekShorthands } from "./plugins/greek.js";
-export { symbols, symbolShorthands } from "./plugins/symbols.js";
-export { operators } from "./plugins/operators.js";
-export { brackets, type BracketsOptions } from "./plugins/brackets.js";
+} from "./plugins/letters/index.js";
+export { greek, greekShorthands } from "./plugins/greek/index.js";
+export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
+export { operators } from "./plugins/operators/index.js";
+export { brackets, type BracketsOptions } from "./plugins/brackets/index.js";
 export {
   fractionBead,
   fractions,
   type FractionsOptions,
-} from "./plugins/fractions.js";
-export { scripts, subsupBead } from "./plugins/scripts.js";
+} from "./plugins/fractions/index.js";
+export { scripts, subsupBead } from "./plugins/scripts/index.js";
 export {
   radicalBead,
   radicals,
   radicalShorthands,
-} from "./plugins/radicals.js";
-export { matrices, matrixBead, matrixShorthands } from "./plugins/matrices.js";
-export { systemBead, systems } from "./plugins/systems.js";
+} from "./plugins/radicals/index.js";
+export {
+  matrices,
+  matrixBead,
+  matrixShorthands,
+} from "./plugins/matrices/index.js";
+export { systemBead, systems } from "./plugins/systems/index.js";
 export {
   piecewiseBead,
   piecewiseFunctions,
-} from "./plugins/piecewise-functions.js";
-export { sumBead, sums, sumShorthands } from "./plugins/sums.js";
+} from "./plugins/piecewise-functions/index.js";
+export { sumBead, sums, sumShorthands } from "./plugins/sums/index.js";
 export {
   integralBead,
   integrals,
   integralShorthands,
-} from "./plugins/integrals.js";
-export { limitBead, limits, limitShorthands } from "./plugins/limits.js";
+} from "./plugins/integrals/index.js";
+export { limitBead, limits, limitShorthands } from "./plugins/limits/index.js";
 export {
   defaults,
   structureShorthands,
@@ -163,7 +169,7 @@ export {
   copy,
   cut,
   paste,
-} from "./key-handlers/clipboard.js";
+} from "./plugins/editing/clipboard.js";
 export {
   defineKeyHandler,
   type KeyHandler,
@@ -191,28 +197,28 @@ export {
   moveLeft,
   moveRight,
   moveUp,
-} from "./key-handlers/move.js";
+} from "./plugins/editing/move.js";
 export {
   chunkKeyHandlers,
   deleteChunk,
   moveByChunk,
   selectByChunk,
-} from "./key-handlers/chunk.js";
+} from "./plugins/editing/chunk.js";
 export {
   backspace,
   deleteKeyHandlers,
   forwardDelete,
-} from "./key-handlers/delete.js";
+} from "./plugins/editing/delete.js";
 export {
   scriptKeyHandlers,
   subscript,
   superscript,
-} from "./key-handlers/scripts.js";
+} from "./plugins/scripts/key-handlers.js";
 export {
   addColumn,
   addRow,
   slotArrayKeyHandlers,
-} from "./key-handlers/slot-arrays.js";
+} from "./plugins/editing/slot-arrays.js";
 export {
   cycleVerbosity,
   readAllCommand,
@@ -221,7 +227,7 @@ export {
   reviewKeyHandlers,
   showHelpKeyHandler,
   whereAmICommand,
-} from "./key-handlers/review.js";
+} from "./plugins/screen-reader/key-handlers.js";
 export {
   readAll,
   readCurrentSlot,
@@ -229,15 +235,10 @@ export {
   whereAmI,
   type ReviewOptions,
 } from "./review.js";
-export { tabKeyHandler } from "./key-handlers/tab.js";
-export {
-  asteriskDot,
-  typeCharacter,
-  typeKey,
-  typeKeyHandlers,
-} from "./key-handlers/type.js";
-export { redo, undo, undoKeyHandlers } from "./key-handlers/undo.js";
-export { selectAll } from "./key-handlers/select-all.js";
+export { tabKeyHandler } from "./plugins/editing/tab.js";
+export { typeCharacter, typeKey } from "./plugins/typing/key-handlers.js";
+export { redo, undo, undoKeyHandlers } from "./plugins/editing/undo.js";
+export { selectAll } from "./plugins/editing/select-all.js";
 export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
 export { wrap } from "./wrap.js";
 export {
@@ -246,7 +247,7 @@ export {
   numeratorOperators,
   slashFraction,
   type NumeratorRule,
-} from "./key-handlers/fraction.js";
+} from "./plugins/fractions/key-handlers.js";
 export { type KeyEntry, type KeyPress, type Modifier } from "./key-press.js";
 export {
   defineShorthand,
