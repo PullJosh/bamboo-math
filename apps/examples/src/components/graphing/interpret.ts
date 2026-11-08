@@ -6,6 +6,7 @@ import {
   evaluateExact,
   evaluateFloat,
   evaluationProblems,
+  holds,
   scopeName,
   solveFor,
   type EvaluationProblem,
@@ -14,11 +15,13 @@ import {
 } from "@math-libraries/compute";
 import {
   call,
+  eq,
   lambda,
   symbol,
   toDebugString,
   type Context,
   type Node,
+  type Relation,
   type SymbolNode,
 } from "@math-libraries/structs";
 import type { StructsParseResult } from "@math-libraries/type";
@@ -36,6 +39,23 @@ export const context: Context = {
 export interface Curve {
   readonly along: "x" | "y";
   readonly node: Node;
+  /**
+   * The relation this curve is a boundary of: drawn solid where the
+   * relation holds on the curve, dashed where it holds only beside it (as
+   * for `y < x`), and not at all where it holds on neither side.
+   */
+  readonly boundary?: Node;
+}
+
+/**
+ * A region to shade: where `relation`, in x and y, holds. Its boundaries,
+ * which run along `along` as curves do, cut each line across the graph
+ * into stretches where the relation holds throughout or fails throughout.
+ */
+export interface Region {
+  readonly along: "x" | "y";
+  readonly boundaries: readonly Node[];
+  readonly relation: Node;
 }
 
 /** A point to draw, in graph coordinates. */
@@ -47,6 +67,8 @@ export interface Point {
 export interface RowMeaning {
   /** Curves to draw in the row's color: two for `y = ±…`. */
   readonly curves?: readonly Curve[];
+  /** A region to shade in the row's color. */
+  readonly region?: Region;
   /** Points to draw in the row's color. */
   readonly points?: readonly Point[];
   /** What to show under the row. */
@@ -240,17 +262,78 @@ function describeSolving(problem: SolveProblem, variable: string): string {
 }
 
 /**
- * An equation in x and y, solved for y and drawn along x, or else solved
- * for x and drawn along y.
+ * Each equation solved for y, to draw along x, or else each solved for x,
+ * to draw along y: the values for each equation, or why it can't be.
  */
+function solveAll(
+  equations: readonly Node[],
+): { along: "x" | "y"; solutions: Node[][] } | { message: string } {
+  const forY = equations.map((equation) => solveFor(equation, "y"));
+  const problemY = forY.find((solving) => solving.problem)?.problem;
+  if (!problemY) {
+    return { along: "x", solutions: forY.map((s) => [...s.solutions]) };
+  }
+  const forX = equations.map((equation) => solveFor(equation, "x"));
+  const problemX = forX.find((solving) => solving.problem)?.problem;
+  if (!problemX) {
+    return { along: "y", solutions: forX.map((s) => [...s.solutions]) };
+  }
+  return problemY.kind === "noVariable"
+    ? { message: describeSolving(problemX, "x") }
+    : { message: describeSolving(problemY, "y") };
+}
+
+/** An equation in x and y, drawn as the curves of its solutions. */
 function equationCurves(node: Node, scope: Scope): RowMeaning {
-  const forY = solveFor(node, "y");
-  if (!forY.problem) return curves(forY.solutions, "x", scope);
-  const forX = solveFor(node, "x");
-  if (!forX.problem) return curves(forX.solutions, "y", scope);
-  return forY.problem.kind === "noVariable"
-    ? { message: describeSolving(forX.problem, "x") }
-    : { message: describeSolving(forY.problem, "y") };
+  const solved = solveAll([node]);
+  if ("message" in solved) return solved;
+  return curves(solved.solutions.flat(), solved.along, scope);
+}
+
+/**
+ * An inequality in x and y, as a shaded region. Each link of a chain, made
+ * an equation, is solved for its boundary.
+ */
+function inequalityRegion(node: Relation, scope: Scope): RowMeaning {
+  for (const operand of node.operands) {
+    const problem = problemWith(operand, scope, ["x", "y"]);
+    if (problem) return problem;
+  }
+  const links = node.operators.map((_, i) =>
+    eq(node.operands[i]!, node.operands[i + 1]!),
+  );
+  const solved = solveAll(links);
+  if ("message" in solved) return solved;
+  const { along } = solved;
+  const boundaries = solved.solutions
+    .flat()
+    .map((solution) => ({ along, node: solution, boundary: node }));
+  for (const boundary of boundaries) {
+    const problem = problemWith(boundary.node, scope, [along]);
+    if (problem) return problem;
+  }
+  return {
+    curves: boundaries,
+    region: {
+      along,
+      boundaries: boundaries.map((b) => b.node),
+      relation: node,
+    },
+  };
+}
+
+/**
+ * Whether a relation with no x or y in it is true, as in `2 + 2 = 4`, or
+ * why it can't be told.
+ */
+function truthOf(node: Relation, scope: Scope): RowMeaning {
+  for (const operand of node.operands) {
+    const problem = problemWith(operand, scope);
+    if (problem) return problem;
+  }
+  const truth = holds(node, scope);
+  if (truth === undefined) return { message: "This has no real value." };
+  return { message: truth ? "This is true." : "This is false." };
 }
 
 /** What a row means, given every row's definitions. */
@@ -267,11 +350,16 @@ export function meaningOf(
       : {};
   }
   if (node.kind === "relation") {
-    if (node.operators.join() !== "eq") {
-      return { message: "Inequalities can't be graphed yet." };
-    }
     const definition = definitionOf(node);
-    if (!definition) return equationCurves(node, scope);
+    if (!definition) {
+      const graphed = node.operands.some(
+        (operand) => uses(operand, "x", scope) || uses(operand, "y", scope),
+      );
+      if (!graphed) return truthOf(node, scope);
+      return node.operators.join() === "eq"
+        ? equationCurves(node, scope)
+        : inequalityRegion(node, scope);
+    }
     if (repeated.has(definition.name)) {
       return { message: `${definition.name} is defined more than once.` };
     }

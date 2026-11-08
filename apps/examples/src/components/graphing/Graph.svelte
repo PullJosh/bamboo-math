@@ -1,16 +1,23 @@
 <script lang="ts">
-  // The graph: a grid and axes, each curve sampled once per pixel with
-  // compute's `compileFloat`, and points. Drag to pan, scroll to zoom.
-  import { compileFloat, type Scope } from "@math-libraries/compute";
-  import type { Curve, Point } from "./interpret";
+  // The graph: a grid and axes, shaded regions, each curve sampled once per
+  // pixel with compute's `compileFloat`, and points. Drag to pan, scroll to
+  // zoom.
+  import {
+    compileFloat,
+    compileHolds,
+    type Scope,
+  } from "@math-libraries/compute";
+  import type { Node } from "@math-libraries/structs";
+  import type { Curve, Point, Region } from "./interpret";
 
   interface Props {
+    regions: readonly { region: Region; color: string }[];
     curves: readonly { curve: Curve; color: string }[];
     points: readonly { point: Point; color: string }[];
     scope: Scope;
   }
 
-  let { curves, points, scope }: Props = $props();
+  let { regions, curves, points, scope }: Props = $props();
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -101,6 +108,31 @@
     }
   }
 
+  /** How a piece of a curve is drawn. */
+  type Stroke = "solid" | "dashed" | "none";
+
+  /**
+   * How a boundary is drawn at graph point (x, y), from testing its relation
+   * there and a pixel and a half to either side, across the curve: solid
+   * where the relation holds on the curve, dashed where it holds only
+   * beside it, and not at all where it holds on neither side.
+   */
+  function boundaryStroke(
+    relation: Node,
+    along: "x" | "y",
+  ): (x: number, y: number) => Stroke {
+    const holdsAt = compileHolds(relation, scope, ["x", "y"]);
+    const step = 1.5 / view.scale;
+    return (x, y) => {
+      if (holdsAt(x, y)) return "solid";
+      const beside =
+        along === "x"
+          ? holdsAt(x, y - step) || holdsAt(x, y + step)
+          : holdsAt(x - step, y) || holdsAt(x + step, y);
+      return beside ? "dashed" : "none";
+    };
+  }
+
   function drawCurve(
     ctx: CanvasRenderingContext2D,
     curve: Curve,
@@ -108,12 +140,19 @@
   ) {
     const along = curve.along;
     const valueAt = compileFloat(curve.node, scope, along);
+    const strokeAt = curve.boundary
+      ? boundaryStroke(curve.boundary, along)
+      : () => "solid" as const;
     const length = along === "x" ? width : height;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.lineJoin = "round";
-    ctx.beginPath();
+    // The curve is drawn in runs of one stroke, each its own path.
+    let stroke: Stroke = "none";
     let drawing = false;
+    const finish = () => {
+      if (stroke !== "none") ctx.stroke();
+    };
     let previous = NaN;
     for (let p = 0; p <= length; p += 0.5) {
       const t = along === "x" ? toGraphX(p) : toGraphY(p);
@@ -125,16 +164,71 @@
       if (!Number.isFinite(q) || jump) {
         drawing = false;
       }
-      if (Number.isFinite(q)) {
-        const clamped = Math.min(Math.max(q, -1e4), 1e4);
-        const [px, py] = along === "x" ? [p, clamped] : [clamped, p];
-        if (drawing) ctx.lineTo(px, py);
-        else ctx.moveTo(px, py);
-        drawing = true;
-      }
       previous = q;
+      if (!Number.isFinite(q)) continue;
+      const here = along === "x" ? strokeAt(t, v) : strokeAt(v, t);
+      const clamped = Math.min(Math.max(q, -1e4), 1e4);
+      const [px, py] = along === "x" ? [p, clamped] : [clamped, p];
+      if (here !== stroke) {
+        // End the run at this point, so runs meet without a gap.
+        if (drawing && stroke !== "none") ctx.lineTo(px, py);
+        finish();
+        stroke = here;
+        ctx.setLineDash(stroke === "dashed" ? [8, 6] : []);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+      } else if (drawing) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+      drawing = true;
     }
-    ctx.stroke();
+    finish();
+    ctx.setLineDash([]);
+  }
+
+  /**
+   * Shades where a region's relation holds. Each line of pixels across the
+   * graph (a column for a region along x, a row along y) is cut where the
+   * boundaries cross it, and the relation holds or fails throughout each
+   * piece, so one test at the middle of a piece decides all of it.
+   */
+  function drawRegion(
+    ctx: CanvasRenderingContext2D,
+    region: Region,
+    color: string,
+  ) {
+    const along = region.along;
+    const holdsAt = compileHolds(region.relation, scope, ["x", "y"]);
+    const boundaries = region.boundaries.map((node) =>
+      compileFloat(node, scope, along),
+    );
+    const length = along === "x" ? width : height;
+    const across = along === "x" ? height : width;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.25;
+    for (let p = 0; p < length; p++) {
+      const t = along === "x" ? toGraphX(p + 0.5) : toGraphY(p + 0.5);
+      const cuts = boundaries
+        .map((valueAt) => {
+          const v = valueAt(t);
+          return along === "x" ? toScreenY(v) : toScreenX(v);
+        })
+        .filter((q) => q > 0 && q < across)
+        .sort((a, b) => a - b);
+      const edges = [0, ...cuts, across];
+      for (let i = 0; i + 1 < edges.length; i++) {
+        const [from, to] = [edges[i]!, edges[i + 1]!];
+        if (to <= from) continue;
+        const middle = (from + to) / 2;
+        const inside =
+          along === "x"
+            ? holdsAt(t, toGraphY(middle))
+            : holdsAt(toGraphX(middle), t);
+        if (!inside) continue;
+        if (along === "x") ctx.fillRect(p, from, 1, to - from);
+        else ctx.fillRect(from, p, to - from, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** A dot at `point`, with a white ring so it shows over curves. */
@@ -164,6 +258,7 @@
     // Read the view so a pan or zoom redraws.
     (void view.x, view.y, view.scale);
     drawGrid(ctx);
+    for (const { region, color } of regions) drawRegion(ctx, region, color);
     for (const { curve, color } of curves) drawCurve(ctx, curve, color);
     for (const { point, color } of points) drawPoint(ctx, point, color);
   });

@@ -422,3 +422,24 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The private `exactValue` (bigint rationals) is what makes `0.1 + 0.2 = 0.3` hold, but it gives up on any irrational side, so `(√2)² = 2` falls back to floats and needs a tolerance. The tolerance makes `10⁻¹³ = 0` hold too. An exact irrational struct, as wished for under "evaluateExact falls back to an approximate value", would let more equations be decided exactly.
   - `∞` has a float value but no exact one, and `holds` follows `evaluateExact` in treating it as having no value, so `∞ > 5` is unknown. Comparisons with ∞ would need the extended reals in the exact evaluator.
   - The `and`, `or` and `not` operators are `Apply` nodes, not relations, so `x > 0 and y < 1` isn't something `holds` accepts. Logical connectives as their own kind, or `holds` reading those operators, would cover it.
+
+### 2026-11-08 — Graphing inequalities from their boundaries
+
+- **Structs**: `Relation` (`operators`, `operands`), `Apply`, `SymbolNode`
+- **Task**: shading inequalities in the graphing calculator. Compute gained `compileFloat(node, scope, ["x", "y"])`, a compiled function of several variables, and `compileHolds`, a compiled test of a relation. The calculator makes each link of an inequality's chain an equation, solves it with `solveFor` for its boundary curves, and on each column of pixels tests one point between each pair of boundaries with `compileHolds`. Inequalities aren't solved symbolically. This follows the entry "Testing whether a relation holds" above.
+- **Affordances**:
+  - A `Relation` keeps its operators apart from its operands, so turning `1 < x ≤ 3` into the boundary equations `1 = x` and `x = 3` is `eq(operands[i], operands[i + 1])` for each operator. Each link's operator says on its own whether its boundary is dashed.
+  - Because `solveFor` takes any `Node`, the boundary equations needed no new solver, and the side to shade comes from testing points. `xy > 1` is shaded correctly on both sides of x = 0 without any sign analysis, which a symbolic solve would have had to do with case splits that structs can't represent yet.
+- **Friction**:
+  - Every link of a chain has to solve for the same variable, so `x < 2 < y` (one link with only x, one with only y) can't be drawn. A boundary that's a vertical line when the rest run along x would need a curve along y in the same region.
+  - A chain's boundaries are drawn whole, so in `x < y < 2` the line y = x also shows where it doesn't border the region. Clipping a boundary to the region would mean testing the relation along the curve.
+  - `compileFloat`'s one-variable form passes values through an array internally now. The single-variable function reuses one array so graphs still allocate nothing per point, but the internal `Compiled` type is less obvious than `(value) => number` was.
+
+### 2026-11-08 — Drawing an inequality's boundary by testing it
+
+- **Structs**: `Relation`
+- **Task**: fixing `y < x < y`, which drew a dashed y = x though it holds nowhere. A boundary is now styled by testing the relation with `compileHolds` on the curve and a pixel and a half to each side of it: solid where it holds on the curve, dashed where it holds only beside it, and not drawn otherwise. This replaces styling by operator (dashed for <, > and ≠), and fixes the friction "A chain's boundaries are drawn whole" in the entry "Graphing inequalities from their boundaries" above.
+- **Affordances**:
+  - Passing the whole `Relation` along with each boundary curve, rather than a dashed flag taken from its operator, let one test cover every case: an empty chain draws nothing, `y ≤ x ≤ y` draws a solid line with no shading, and in `x < y < 2` each boundary stops where the region does. No case looks at the operators.
+- **Friction**:
+  - Testing a pixel and a half beside the curve is a numerical guess. A region thinner than that beside a boundary would be missed. Knowing which side of a solved boundary each link's inequality lies on would need inequality solving with sign conditions, which structs can't represent yet.

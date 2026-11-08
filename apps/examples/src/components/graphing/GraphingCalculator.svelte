@@ -34,6 +34,7 @@
     row(chars("f(a)")),
     row(chars("(a,f(a))")),
     row([...chars("x"), sup("2"), ...chars("+y"), sup("2"), ...chars("=16")]),
+    row(chars("y<x−1")),
     row(),
   ]);
   let parsed: Record<number, StructsParseResult | undefined> = $state.raw({});
@@ -48,6 +49,12 @@
     rows.flatMap((r, i) => {
       const found = meanings[i]?.points ?? [];
       return found.map((point) => ({ point, color: r.color }));
+    }),
+  );
+  const regions = $derived(
+    rows.flatMap((r, i) => {
+      const region = meanings[i]?.region;
+      return region ? [{ region, color: r.color }] : [];
     }),
   );
   const curves = $derived(
@@ -86,14 +93,15 @@
     <p class="hint">
       Graph equations in x and y that can be solved for y or x, like
       <code>y = …</code>, <code>2x + 3y = 6</code> or
-      <code>x² + y² = 16</code>, any expression in x, and points like
+      <code>x² + y² = 16</code>, inequalities like <code>y &gt; x²</code> or
+      <code>1 &lt; x ≤ 3</code>, any expression in x, and points like
       <code>(1, 2)</code>. Define numbers like
       <code>a = 2</code>, which get a slider, and functions named f, g or h like
       <code>f(x) = …</code>.
     </p>
   </aside>
   <main class="graph">
-    <Graph {curves} {points} scope={definitions.scope} />
+    <Graph {regions} {curves} {points} scope={definitions.scope} />
   </main>
 </div>
 
