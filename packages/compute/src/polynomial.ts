@@ -5,12 +5,12 @@ import {
   type Rational,
 } from "@math-libraries/structs";
 import * as Q from "./q.js";
-import type { RuleContext } from "./rule.js";
-import type { Path } from "./trace.js";
 
-// The polynomial view: monomials read off nodes, used only to recognize
-// patterns and choose factors. It never produces output nodes; rules build
-// those from the tree (see `output.ts`). Not exported from the package.
+// The polynomial view: terms, monomials and polynomials read off nodes. A
+// node that isn't built from numbers and symbols by `+`, `−`, `·`, whole
+// powers and division by a number is an opaque atom, so `3 sin x` is 3 times
+// the atom `sin x`. Operations compute in this view and build their output
+// nodes with `output.ts`. Not exported from the package.
 
 export const isSum = (node: Node): node is Apply =>
   node.kind === "apply" &&
@@ -19,11 +19,10 @@ export const isSum = (node: Node): node is Apply =>
 export const isRational = (node: Node): node is Rational =>
   node.kind === "rational";
 
-/** A term of a sum: its node, whether it is subtracted, and its path. */
+/** A term of a sum: its node and whether it is subtracted. */
 export interface Term {
   readonly node: Node;
   readonly negative: boolean;
-  readonly path: Path;
 }
 
 /**
@@ -31,39 +30,19 @@ export interface Term {
  * written in grouping brackets. A node that isn't a sum is its own one term.
  */
 export function termsOf(node: Node): Term[] {
-  const walk = (
-    n: Node,
-    negative: boolean,
-    path: Path,
-    top: boolean,
-  ): Term[] => {
+  const walk = (n: Node, negative: boolean, top: boolean): Term[] => {
     if (isSum(n) && (top || !n.style?.grouped)) {
       return n.args.flatMap((arg, i) =>
         walk(
           arg,
           n.operator === "subtract" && i === 1 ? !negative : negative,
-          [...path, "args", i],
           false,
         ),
       );
     }
-    return [{ node: n, negative, path }];
+    return [{ node: n, negative }];
   };
-  return walk(node, false, [], true);
-}
-
-/**
- * Whether `node` is a whole sum, not one piece of a longer one: `x + 2` in
- * `x + 2 - 3` is a piece. Sum rules match only whole sums, so a pass rewrites
- * each sum once.
- */
-export function isWholeSum(node: Node, context: RuleContext): node is Apply {
-  if (!isSum(node)) return false;
-  return (
-    node.style?.grouped !== undefined ||
-    !context.parent ||
-    !isSum(context.parent)
-  );
+  return walk(node, false, true);
 }
 
 /** A base in a monomial: a symbol, or an opaque atom such as `sin x`. */
@@ -139,47 +118,68 @@ export function smallExponent(node: Node): number | undefined {
   return Number(value.n);
 }
 
+/** The nonzero number `node` divides by, if it is a division by one. */
+function numericDivisor(node: Apply): Q.Q | undefined {
+  const divisor = node.args[1]!;
+  if (!isRational(divisor)) return undefined;
+  const value = Q.qOf(divisor);
+  return Q.isZero(value) ? undefined : value;
+}
+
 /**
- * `node` read as a monomial. Anything that isn't a product, power, or quotient
- * of numbers and symbols becomes an opaque atom, so `3 sin x` is 3 times the
- * atom `sin x` and `2(x + 1)` is 2 times the atom `x + 1`.
+ * Whether `node` is an operation the polynomial view reads through: a sum,
+ * product, negation, whole power, or division by a nonzero number. Anything
+ * else is an atom.
+ */
+export function isPolynomialOperation(node: Node): node is Apply {
+  if (node.kind !== "apply") return false;
+  switch (node.operator) {
+    case "add":
+    case "subtract":
+    case "multiply":
+    case "negate":
+      return true;
+    case "power":
+      return smallExponent(node.args[1]!) !== undefined;
+    case "divide":
+      return numericDivisor(node) !== undefined;
+    default:
+      return false;
+  }
+}
+
+/**
+ * `node` read as a monomial, without multiplying out sums: `2(x + 1)` is 2
+ * times the atom `x + 1`.
  */
 export function monomialOf(node: Node): Monomial {
-  switch (node.kind) {
-    case "rational":
-      return monomial(Q.qOf(node));
-    case "symbol":
-      return monomial(Q.ONE, [
-        { base: node, exponent: 1, key: keyOf(node), symbol: true },
-      ]);
-    case "apply": {
-      const [a, b] = node.args;
-      switch (node.operator) {
-        case "negate":
-          return scale(monomialOf(a!), Q.q(-1n));
-        case "multiply":
-          return node.args
-            .map(monomialOf)
-            .reduce(multiplyMonomials, monomial(Q.ONE));
-        case "power": {
-          const e = smallExponent(b!);
-          if (e === undefined) return atom(node);
-          const base = monomialOf(a!);
-          // 0^0 stays an atom rather than becoming 1.
-          if (e === 0 && Q.isZero(base.coefficient)) return atom(node);
-          return powerOf(base, e);
-        }
-        case "divide":
-          if (isRational(b!) && !Q.isZero(Q.qOf(b))) {
-            return scale(monomialOf(a!), Q.div(Q.ONE, Q.qOf(b)));
-          }
-          return atom(node);
-        default:
-          return atom(node);
-      }
+  if (isRational(node)) return monomial(Q.qOf(node));
+  if (node.kind === "symbol") {
+    return monomial(Q.ONE, [
+      { base: node, exponent: 1, key: keyOf(node), symbol: true },
+    ]);
+  }
+  if (!isPolynomialOperation(node)) return atom(node);
+  const [a, b] = node.args as [Node, Node];
+  switch (node.operator) {
+    case "add":
+    case "subtract":
+      return atom(node);
+    case "negate":
+      return scale(monomialOf(a), Q.q(-1n));
+    case "multiply":
+      return node.args
+        .map(monomialOf)
+        .reduce(multiplyMonomials, monomial(Q.ONE));
+    case "power": {
+      const base = monomialOf(a);
+      // 0^0 stays an atom rather than becoming 1.
+      const e = smallExponent(b)!;
+      if (e === 0 && Q.isZero(base.coefficient)) return atom(node);
+      return powerOf(base, e);
     }
     default:
-      return atom(node);
+      return scale(monomialOf(a), Q.div(Q.ONE, numericDivisor(node)!));
   }
 }
 
@@ -210,35 +210,6 @@ export function compareMonomials(a: Monomial, b: Monomial): number {
     if (ea !== eb) return eb - ea;
   }
   return 0;
-}
-
-/** The terms of a whole sum as monomials, if no two are like terms. */
-export function distinctMonomials(
-  node: Node,
-): { terms: Term[]; monomials: Monomial[] } | undefined {
-  const terms = termsOf(node);
-  const monomials = terms.map(signedMonomial);
-  const keys = new Set(monomials.map(likeKey));
-  if (keys.size !== monomials.length) return undefined;
-  if (monomials.some((m) => Q.isZero(m.coefficient))) return undefined;
-  return { terms, monomials };
-}
-
-/** `a / b`, if every base of `b` divides `a`. */
-export function divideMonomials(
-  a: Monomial,
-  b: Monomial,
-): Monomial | undefined {
-  const factors: Factor[] = [...a.factors];
-  for (const f of b.factors) {
-    const i = factors.findIndex((g) => g.key === f.key);
-    if (i < 0 || factors[i]!.exponent < f.exponent) return undefined;
-    factors[i] = {
-      ...factors[i]!,
-      exponent: factors[i]!.exponent - f.exponent,
-    };
-  }
-  return monomial(Q.div(a.coefficient, b.coefficient), factors);
 }
 
 /** The square, cube, or other root of a monomial, if it has an exact one. */
@@ -282,4 +253,103 @@ export function commonCoefficient(
   const n = coefficients.reduce((g, c) => Q.gcd(g, c.n), 0n);
   const d = coefficients.reduce((l, c) => Q.lcm(l, c.d), 1n);
   return n === 0n ? Q.ONE : Q.q(n, d);
+}
+
+/** A sum of monomials. */
+export type Polynomial = readonly Monomial[];
+
+/** Like terms combined, zeros dropped, in descending order. */
+export function combined(monomials: readonly Monomial[]): Monomial[] {
+  const byKey = new Map<string, Monomial>();
+  for (const m of monomials) {
+    const key = likeKey(m);
+    const existing = byKey.get(key);
+    byKey.set(
+      key,
+      existing
+        ? {
+            ...existing,
+            coefficient: Q.add(existing.coefficient, m.coefficient),
+          }
+        : m,
+    );
+  }
+  return [...byKey.values()]
+    .filter((m) => !Q.isZero(m.coefficient))
+    .sort(compareMonomials);
+}
+
+/** How to multiply out: combining like terms as it goes, or keeping every partial product. */
+export interface PolynomialOptions {
+  /** Combine like terms and sort in descending order. Defaults to true. */
+  readonly combine?: boolean;
+}
+
+const tidy = (monomials: Monomial[], options: PolynomialOptions): Monomial[] =>
+  options.combine === false
+    ? monomials.filter((m) => !Q.isZero(m.coefficient))
+    : combined(monomials);
+
+export const times = (
+  a: Polynomial,
+  b: Polynomial,
+  options: PolynomialOptions = {},
+): Monomial[] =>
+  tidy(
+    a.flatMap((m) => b.map((n) => multiplyMonomials(m, n))),
+    options,
+  );
+
+export const scaled = (
+  p: Polynomial,
+  c: Q.Q,
+  options: PolynomialOptions = {},
+): Monomial[] =>
+  tidy(
+    p.map((m) => scale(m, c)),
+    options,
+  );
+
+export const minus = (a: Polynomial, b: Polynomial): Monomial[] =>
+  combined([...a, ...scaled(b, Q.q(-1n))]);
+
+/**
+ * `node` multiplied out as a polynomial, reading through the operations
+ * `isPolynomialOperation` names. Anything else, such as `sin x` or `1/x`, is
+ * an opaque atom.
+ */
+export function polynomialOf(
+  node: Node,
+  options: PolynomialOptions = {},
+): Monomial[] {
+  if (!isPolynomialOperation(node)) return tidy([monomialOf(node)], options);
+  const of = (n: Node) => polynomialOf(n, options);
+  const [a, b] = node.args as [Node, Node];
+  switch (node.operator) {
+    case "add":
+    case "subtract":
+      return tidy(
+        termsOf(node).flatMap((t) =>
+          t.negative ? scaled(of(t.node), Q.q(-1n), options) : of(t.node),
+        ),
+        options,
+      );
+    case "negate":
+      return scaled(of(a), Q.q(-1n), options);
+    case "multiply":
+      return node.args
+        .map(of)
+        .reduce<Monomial[]>((p, f) => times(p, f, options), [monomial(Q.ONE)]);
+    case "power": {
+      const e = smallExponent(b)!;
+      const base = of(a);
+      // 0^0 stays an atom rather than becoming 1.
+      if (base.length === 0 && e === 0) return [monomialOf(node)];
+      let p: Monomial[] = [monomial(Q.ONE)];
+      for (let i = 0; i < e; i++) p = times(p, base, options);
+      return p;
+    }
+    default:
+      return scaled(of(a), Q.div(Q.ONE, numericDivisor(node)!), options);
+  }
 }

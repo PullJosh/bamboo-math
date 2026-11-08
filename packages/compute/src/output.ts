@@ -10,14 +10,13 @@ import {
   type Node,
   type Rational,
 } from "@math-libraries/structs";
-import { isRational, isSum, type Monomial } from "./polynomial.js";
+import { isRational, isSum, type Monomial, type Term } from "./polynomial.js";
 import * as Q from "./q.js";
-import type { Path } from "./trace.js";
 
-// Builders for the nodes rules produce. New structure uses textbook defaults:
-// `subtract` for negative terms, implicit multiplication for coefficient times
-// variable, and round brackets on sums that are factors. Style from the nodes
-// being rewritten is carried over where it applies.
+// Builders for the nodes operations produce. New structure uses textbook
+// defaults: `subtract` for negative terms, implicit multiplication for
+// coefficient times variable, and round brackets on sums that are factors.
+// Style from the nodes being rewritten is carried over where it applies.
 
 type Multiplication = NonNullable<ApplyStyle["multiplication"]>;
 
@@ -40,7 +39,7 @@ export function styledRational(
   if (notations.includes("decimal") && !fractions && Q.terminates(value)) {
     return decimal(Q.decimalDigits(value));
   }
-  if (notations.some((n) => n === "fraction" || n === "mixed")) {
+  if (fractions) {
     return rationalFromBigInts(value.n, value.d, {
       notation: "fraction",
       numerator: String(value.n),
@@ -113,27 +112,15 @@ export function monomialNode(m: Monomial, options: MonomialOptions = {}): Node {
       .find((s) => s !== undefined && s !== "implicit") ?? "implicit";
   const factors = factorNodes(m);
   const c = m.coefficient;
-  if (factors.length === 0)
-    return styledRational(c, like.flatMap(coefficientsIn));
+  const numbers = like.flatMap(coefficientsIn);
+  if (factors.length === 0) return styledRational(c, numbers);
   if (Q.isOne(c)) return product(factors, multiplication);
   if (Q.eqQ(c, Q.q(-1n))) return negate(product(factors, multiplication));
-  return product(
-    [styledRational(c, like.flatMap(coefficientsIn)), ...factors],
-    multiplication,
-  );
-}
-
-/** A term to put in a sum: a node and whether it is subtracted. */
-export interface SignedTerm {
-  readonly node: Node;
-  readonly negative: boolean;
+  return product([styledRational(c, numbers), ...factors], multiplication);
 }
 
 /** A monomial as a term: its magnitude, subtracted when negative. */
-export function monomialTerm(
-  m: Monomial,
-  options: MonomialOptions = {},
-): SignedTerm {
+export function monomialTerm(m: Monomial, options: MonomialOptions = {}): Term {
   const negative = Q.isNegative(m.coefficient);
   const magnitude = negative ? { ...m, coefficient: Q.neg(m.coefficient) } : m;
   return { node: monomialNode(magnitude, options), negative };
@@ -156,30 +143,33 @@ export function negated(node: Node): Node {
 
 /**
  * A sum of terms, with `subtract` for negative ones: `x² - x - 6`. The first
- * term, if negative, is written negated. Returns each term's path in the sum.
+ * term, if negative, is written negated. No terms is 0.
  */
-export function sumOf(terms: readonly SignedTerm[]): {
-  node: Node;
-  paths: Path[];
-} {
+export function sumOf(terms: readonly Term[]): Node {
   const [first, ...rest] = terms;
-  if (!first) return { node: integer(0), paths: [] };
+  if (!first) return integer(0);
   let node: Node = first.negative ? negated(first.node) : first.node;
-  let paths: Path[] = [[]];
   let open = false;
   for (const term of rest) {
     if (!term.negative && open && node.kind === "apply") {
-      paths.push(["args", node.args.length]);
       node = { ...node, args: [...node.args, term.node] };
       continue;
     }
-    paths = paths.map((p) => ["args", 0, ...p]);
-    paths.push(["args", 1]);
     node = apply(term.negative ? "subtract" : "add", [node, term.node]);
     open = !term.negative;
   }
-  return { node, paths };
+  return node;
 }
+
+/** A sum of terms in round brackets, as a factor. */
+export const groupedSum = (terms: readonly Term[]): Node =>
+  asFactor(sumOf(terms));
+
+/** A polynomial as a sum of monomials, each written like `like`. */
+export const polynomialNode = (
+  monomials: readonly Monomial[],
+  options: MonomialOptions = {},
+): Node => sumOf(monomials.map((m) => monomialTerm(m, options)));
 
 /** `node` with the grouping brackets of `like`, if it had any. */
 export function keepGrouping(node: Node, like: Node): Node {

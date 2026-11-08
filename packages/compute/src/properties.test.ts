@@ -31,7 +31,6 @@ import {
   combineLikeTerms,
   expand,
   factor,
-  factorAc,
   factorByGrouping,
   factorDifferenceOfCubes,
   factorDifferenceOfSquares,
@@ -40,10 +39,10 @@ import {
   factorSumOfCubes,
   factorTrinomial,
   simplifyArithmetic,
-  type Computation,
+  type FactoringMethod,
   type OperationOptions,
 } from "./index.js";
-import { expectValidTrace } from "./testing.js";
+import { expectSameValue } from "./testing.js";
 
 // Properties every operation should have, checked on many generated inputs.
 // Generation is seeded, so a failure names an input that reproduces. To
@@ -165,7 +164,23 @@ function messy(r: Random, depth = 0): Node {
   ])();
 }
 
-type Operation = (node: Node, options?: OperationOptions) => Computation;
+type Operation = (node: Node, options?: OperationOptions) => Node;
+
+/** Factoring with one method, repeated on each new factor. */
+const factorWith =
+  (method: FactoringMethod): Operation =>
+  (n, o) =>
+    factor(n, { ...o, methods: [method] });
+
+const methods: [string, FactoringMethod][] = [
+  ["factorGcf", factorGcf],
+  ["factorDifferenceOfSquares", factorDifferenceOfSquares],
+  ["factorPerfectSquare", factorPerfectSquare],
+  ["factorSumOfCubes", factorSumOfCubes],
+  ["factorDifferenceOfCubes", factorDifferenceOfCubes],
+  ["factorTrinomial", factorTrinomial],
+  ["factorByGrouping", factorByGrouping],
+];
 
 const operations: [string, Operation][] = [
   ["simplifyArithmetic", simplifyArithmetic],
@@ -174,14 +189,10 @@ const operations: [string, Operation][] = [
   ["expand without combining", (n, o) => expand(n, { ...o, combine: false })],
   ["collect", (n, o) => collect(n, "x", o)],
   ["factor", factor],
-  ["factorGcf", factorGcf],
-  ["factorDifferenceOfSquares", factorDifferenceOfSquares],
-  ["factorPerfectSquare", factorPerfectSquare],
-  ["factorSumOfCubes", factorSumOfCubes],
-  ["factorDifferenceOfCubes", factorDifferenceOfCubes],
-  ["factorTrinomial", factorTrinomial],
-  ["factorAc", factorAc],
-  ["factorByGrouping", factorByGrouping],
+  ...methods.map(([name, method]): [string, Operation] => [
+    `factor with ${name}`,
+    factorWith(method),
+  ]),
 ];
 
 /** Operations that should have nothing left to do when run on their own result. */
@@ -218,28 +229,21 @@ function forAll(cases: [string, Node][], check: (node: Node) => void): void {
 }
 
 describe.each(operations)("%s", (name, operation) => {
-  test("gives a valid trace", () => {
-    forAll(polynomials, (node) => expectValidTrace(operation(node), node));
+  test("keeps the value of a polynomial", () => {
+    forAll(polynomials, (node) => expectSameValue(node, operation(node)));
   });
 
-  test("gives a valid trace on any tree, without throwing", () => {
+  test("keeps the value of any tree, without throwing", () => {
     forAll(
       inputs(2, (r) => messy(r)),
-      (node) => expectValidTrace(operation(node), node),
+      (node) => expectSameValue(node, operation(node)),
     );
-  });
-
-  test("with nothing to do, returns the same node", () => {
-    forAll(polynomials, (node) => {
-      const done = operation(node);
-      if (done.steps.length === 0) expect(done.result).toBe(node);
-    });
   });
 
   test("leaves untouched parts as they were", () => {
     const untouched = multiply.implicit(7, "w");
     forAll(polynomials, (node) => {
-      const result = operation(eq(node, untouched)).result;
+      const result = operation(eq(node, untouched));
       expect(result.kind === "relation" && result.operands[1]).toBe(untouched);
     });
   });
@@ -247,22 +251,30 @@ describe.each(operations)("%s", (name, operation) => {
   test("with `at`, changes nothing outside it", () => {
     forAll(polynomials, (node) => {
       const other = polynomial(generator(toDebugString(node).length));
-      const done = operation(eq(other, node), { at: ["operands", 1] });
-      expectValidTrace(done);
-      expect(done.result.kind === "relation" && done.result.operands[0]).toBe(
-        other,
-      );
+      const input = eq(other, node);
+      const result = operation(input, { at: ["operands", 1] });
+      expectSameValue(input, result);
+      expect(result.kind === "relation" && result.operands[0]).toBe(other);
     });
   });
 
   if (idempotent.includes(name)) {
     test("has nothing left to do on its own result", () => {
       forAll(polynomials, (node) => {
-        const again = operation(operation(node).result);
-        expect(again.steps.map((s) => s.rule)).toEqual([]);
+        const once = operation(node);
+        expect(operation(once)).toBe(once);
       });
     });
   }
+});
+
+describe.each(methods)("%s", (_name, method) => {
+  test("gives undefined or a factored form with the same value", () => {
+    forAll([...polynomials, ...inputs(3, (r) => messy(r))], (node) => {
+      const result = method(node, {});
+      if (result) expectSameValue(node, result);
+    });
+  });
 });
 
 /**
@@ -348,25 +360,24 @@ function hasUnexpanded(node: Node): boolean {
 describe("results have the form each operation promises", () => {
   test("expand leaves no product or power of a sum", () => {
     forAll(polynomials, (node) =>
-      expect(hasUnexpanded(expand(node).result)).toBe(false),
+      expect(hasUnexpanded(expand(node))).toBe(false),
     );
   });
 
   test("expanding a factored polynomial gives back its expanded form", () => {
     forAll(polynomials, (node) => {
       // Tidied, since factoring and expanding again also tidies signs.
-      const expanded = simplifyArithmetic(expand(node).result).result;
-      const roundTrip = expand(factor(expanded).result).result;
-      // Ignoring term order and style: expanding sorts terms only when it
-      // combines some, and writes products its own way.
+      const expanded = simplifyArithmetic(expand(node));
+      const roundTrip = expand(factor(expanded));
+      // Ignoring term order and style: expanding writes products its own way.
       expect(termsOf(roundTrip)).toEqual(termsOf(expanded));
     });
   });
 
   test("combining like terms twice is the same as once", () => {
     forAll(polynomials, (node) => {
-      const once = combineLikeTerms(node).result;
-      expect(identical(combineLikeTerms(once).result, once)).toBe(true);
+      const once = combineLikeTerms(node);
+      expect(identical(combineLikeTerms(once), once)).toBe(true);
     });
   });
 });

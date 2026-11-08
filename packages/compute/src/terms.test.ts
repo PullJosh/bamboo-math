@@ -2,6 +2,7 @@ import {
   add,
   call,
   constants,
+  decimal,
   eq,
   fraction,
   grouped,
@@ -14,26 +15,20 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
-import {
-  collect,
-  combineLikeTerms,
-  describeStepText,
-  expand,
-  type Computation,
-  type Step,
-} from "./index.js";
-import { expectValidTrace } from "./testing.js";
+import { collect, combineLikeTerms, expand } from "./index.js";
+import { expectSameValue } from "./testing.js";
 
-const valid = (computation: Computation<Step>, input: Node) => {
-  expectValidTrace(computation, input);
-  return computation;
+/** `result`, after checking it has the value of `input`. */
+const valid = (input: Node, result: Node) => {
+  expectSameValue(input, result);
+  return result;
 };
 const text = (node: Node) => toDebugString(node);
 const sinX = call.bare(constants.sin, "x");
 const x2 = power("x", 2);
 
 describe("combineLikeTerms", () => {
-  const combine = (node: Node) => valid(combineLikeTerms(node), node);
+  const combine = (node: Node) => valid(node, combineLikeTerms(node));
 
   test.each<[Node, string]>([
     [add(multiply.implicit(3, "x"), 5, multiply.implicit(2, "x")), "5x + 5"],
@@ -52,118 +47,47 @@ describe("combineLikeTerms", () => {
     ],
     [subtract(add("x", x2), multiply.implicit(2, "x")), "x^2 - x"],
     [add(5, "x", x2, multiply.implicit(2, "x")), "x^2 + 3x + 5"],
+    [
+      subtract(add(multiply.implicit(3, "x"), 5), multiply.implicit(3, "x")),
+      "5",
+    ],
+    [subtract("x", "x"), "0"],
   ])("%#: %s", (node, expected) => {
-    expect(text(combine(node).result)).toBe(expected);
-  });
-
-  test("pairs each group of like terms with the term it became", () => {
-    const node = add(multiply.implicit(3, "x"), 5, multiply.implicit(2, "x"));
-    const { steps } = combine(node);
-    expect(steps).toHaveLength(1);
-    expect(steps[0]!.rule).toBe("combine.likeTerms");
-    expect(steps[0]!.highlights).toEqual([
-      {
-        before: [
-          ["args", 0],
-          ["args", 2],
-        ],
-        after: [["args", 0]],
-        role: "likeTerms",
-      },
-    ]);
-    expect(describeStepText(steps[0]!)).toBe(
-      "Combine like terms: 3x + 2x = 5x",
-    );
-  });
-
-  test("removes terms that cancel, with the cleanup as its own steps", () => {
-    const node = subtract(
-      add(multiply.implicit(3, "x"), 5),
-      multiply.implicit(3, "x"),
-    );
-    const computation = combine(node);
-    expect(text(computation.result)).toBe("5");
-    expect(computation.steps.map((s) => s.rule)).toEqual([
-      "combine.likeTerms",
-      "arithmetic.multiplyByZero",
-      "arithmetic.addZero",
-    ]);
+    expect(text(combine(node))).toBe(expected);
   });
 
   test("keeps untouched terms and the sum's brackets", () => {
     const untouched = multiply.dot(7, "y");
     const node = grouped(add("x", untouched, "x"), "square");
-    const { result } = combine(node);
+    const result = combine(node);
     expect(text(result)).toBe("[2x + 7 · y]");
     expect(nodeAt(result, ["args", 1])).toBe(untouched);
   });
 
   test("works inside equations and with `at`", () => {
     const node = eq(add("x", "x"), add("y", "y"));
-    expect(text(combine(node).result)).toBe("2x = 2y");
-    const one = valid(combineLikeTerms(node, { at: ["operands", 1] }), node);
-    expect(text(one.result)).toBe("x + x = 2y");
+    expect(text(combine(node))).toBe("2x = 2y");
+    const one = valid(node, combineLikeTerms(node, { at: ["operands", 1] }));
+    expect(text(one)).toBe("x + x = 2y");
   });
 
-  test("combines a whole sum once, not each piece", () => {
-    const node = add(subtract(add("x", 1), "x"), "x");
-    expect(
-      combine(node).steps.filter((s) => s.rule === "combine.likeTerms"),
-    ).toHaveLength(1);
+  test("reads a sum written in pieces as one sum", () => {
+    expect(text(combine(add(subtract(add("x", 1), "x"), "x")))).toBe("x + 1");
   });
 
-  test("nothing to do gives the same node and no steps", () => {
+  test("nothing to do gives the same node", () => {
     const node = add("x", "y", 1);
-    const computation = combine(node);
-    expect(computation.result).toBe(node);
-    expect(computation.steps).toEqual([]);
+    expect(combine(node)).toBe(node);
   });
 });
 
 describe("expand", () => {
   const xPlus = (n: number) => grouped(add("x", n));
   const xMinus = (n: number) => grouped(subtract("x", n));
-
-  test("expands a product of sums and combines like terms", () => {
-    const node = multiply.implicit(xPlus(2), xMinus(3));
-    const computation = valid(expand(node), node);
-    expect(text(computation.result)).toBe("x^2 - x - 6");
-    expect(computation.steps.map((s) => s.rule)).toEqual([
-      "expand.distribute",
-      "combine.likeTerms",
-    ]);
-  });
-
-  test("distributing nests multiplying out and each partial product", () => {
-    const node = multiply.implicit(xPlus(2), xMinus(3));
-    const [distribute] = valid(expand(node), node).steps;
-    expect(distribute!.substeps!.map((s) => s.rule)).toEqual([
-      "expand.partialProducts",
-      "monomial.multiply",
-      "monomial.multiply",
-      "monomial.multiply",
-      "arithmetic.multiply",
-    ]);
-    expect(text(distribute!.substeps![0]!.after)).toBe(
-      "x · x - x · 3 + 2 · x - 2 · 3",
-    );
-    // The first partial product came from the first term of each factor.
-    expect(distribute!.highlights[0]).toEqual({
-      before: [
-        ["args", 0, "args", 0],
-        ["args", 1, "args", 0],
-      ],
-      after: [["args", 0, "args", 0, "args", 0]],
-    });
-  });
-
-  test("`combine: false` leaves the distributed form", () => {
-    const node = multiply.implicit(xPlus(2), xMinus(3));
-    const computation = valid(expand(node, { combine: false }), node);
-    expect(text(computation.result)).toBe("x^2 - 3x + 2x - 6");
-  });
+  const expanded = (node: Node) => text(valid(node, expand(node)));
 
   test.each<[Node, string]>([
+    [multiply.implicit(xPlus(2), xMinus(3)), "x^2 - x - 6"],
     [power(xPlus(1), 3), "x^3 + 3x^2 + 3x + 1"],
     [multiply.implicit(3, xPlus(2)), "3x + 6"],
     [multiply.implicit(-2, xMinus(1)), "-2x + 2"],
@@ -181,8 +105,18 @@ describe("expand", () => {
     ],
     [subtract("x", grouped(add(multiply.implicit(2, "x"), 1))), "-x - 1"],
     [multiply.implicit(sinX, xPlus(1)), "xsin x + sin x"],
+    [add("x", multiply.implicit(2, xPlus(1))), "3x + 2"],
+    [multiply.dot(decimal("0.5"), xPlus(3)), "0.5x + 1.5"],
+    [call.bare(constants.sin, multiply.implicit(2, xPlus(1))), "sin (2x + 2)"],
   ])("%#: %s", (node, expected) => {
-    expect(text(valid(expand(node), node).result)).toBe(expected);
+    expect(expanded(node)).toBe(expected);
+  });
+
+  test("`combine: false` keeps every partial product, in order", () => {
+    const node = multiply.implicit(xPlus(2), xMinus(3));
+    expect(text(valid(node, expand(node, { combine: false })))).toBe(
+      "x^2 - 3x + 2x - 6",
+    );
   });
 
   test("expands both sides of an equation", () => {
@@ -190,9 +124,7 @@ describe("expand", () => {
       multiply.implicit(xPlus(1), xPlus(1)),
       multiply.implicit(2, xPlus(3)),
     );
-    expect(text(valid(expand(node), node).result)).toBe(
-      "x^2 + 2x + 1 = 2x + 6",
-    );
+    expect(expanded(node)).toBe("x^2 + 2x + 1 = 2x + 6");
   });
 
   test("expands only inside `at`", () => {
@@ -200,54 +132,58 @@ describe("expand", () => {
       multiply.implicit(xPlus(1), xPlus(1)),
       multiply.implicit(2, xPlus(3)),
     );
-    const computation = valid(expand(node, { at: ["operands", 1] }), node);
-    expect(text(computation.result)).toBe("(x + 1)(x + 1) = 2x + 6");
+    expect(text(valid(node, expand(node, { at: ["operands", 1] })))).toBe(
+      "(x + 1)(x + 1) = 2x + 6",
+    );
+  });
+
+  test("leaves expressions with nothing to multiply out as they were", () => {
+    const untouched = add(multiply.dot(3, "x"), 1);
+    const node = eq(untouched, multiply.implicit(2, xPlus(1)));
+    const result = expand(node);
+    expect(result.kind === "relation" && result.operands[0]).toBe(untouched);
+    expect(expand(untouched)).toBe(untouched);
   });
 });
 
 describe("collect", () => {
-  test("collects terms by a variable", () => {
-    const node = add(
-      multiply.implicit("a", "x"),
-      multiply.implicit("b", "x"),
-      "c",
-    );
-    const computation = valid(collect(node, "x"), node);
-    expect(text(computation.result)).toBe("(a + b)x + c");
-    expect(computation.steps[0]!.highlights).toEqual([
-      {
-        before: [
-          ["args", 0],
-          ["args", 1],
-        ],
-        after: [["args", 0]],
-        role: "collected",
-      },
-    ]);
-    expect(describeStepText(computation.steps[0]!)).toBe(
-      "Collect by x: ax + bx = (a + b)x",
-    );
-  });
+  const collected = (node: Node, variable: string) =>
+    text(valid(node, collect(node, variable)));
 
-  test("groups by each power, highest first", () => {
-    const node = add(
-      multiply.implicit("a", x2),
-      multiply.implicit("b", "x"),
-      multiply.implicit("c", x2),
-      "d",
-      multiply.implicit(2, "x"),
-    );
-    expect(text(valid(collect(node, "x"), node).result)).toBe(
+  test.each<[Node, string, string]>([
+    [
+      add(multiply.implicit("a", "x"), multiply.implicit("b", "x"), "c"),
+      "x",
+      "(a + b)x + c",
+    ],
+    [
+      add(
+        multiply.implicit("a", x2),
+        multiply.implicit("b", "x"),
+        multiply.implicit("c", x2),
+        "d",
+        multiply.implicit(2, "x"),
+      ),
+      "x",
       "(a + c)x^2 + (b + 2)x + d",
-    );
+    ],
+    [
+      subtract(
+        multiply.implicit("x", "y"),
+        multiply.implicit("x", power("y", 2)),
+      ),
+      "x",
+      "(y - y^2)x",
+    ],
+  ])("%#: by %s", (node, variable, expected) => {
+    expect(collected(node, variable)).toBe(expected);
   });
 
-  test("treats other symbols as coefficients", () => {
+  test("nothing to collect gives the same node", () => {
     const node = subtract(
       multiply.implicit("x", "y"),
       multiply.implicit("x", power("y", 2)),
     );
-    expect(text(valid(collect(node, "x"), node).result)).toBe("(y - y^2)x");
-    expect(valid(collect(node, "y"), node).steps).toEqual([]);
+    expect(collect(node, "y")).toBe(node);
   });
 });

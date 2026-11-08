@@ -163,9 +163,9 @@ function describeSolving(problem: SolveProblem, variable: string): string {
  * for x and drawn along y.
  */
 function equationCurves(node: Node, scope: Scope): RowMeaning {
-  const forY = solveFor(node, "y", { context });
+  const forY = solveFor(node, "y");
   if (!forY.problem) return curves(forY.solutions, "x", scope);
-  const forX = solveFor(node, "x", { context });
+  const forX = solveFor(node, "x");
   if (!forX.problem) return curves(forX.solutions, "y", scope);
   return forY.problem.kind === "noVariable"
     ? { message: describeSolving(forX.problem, "x") }

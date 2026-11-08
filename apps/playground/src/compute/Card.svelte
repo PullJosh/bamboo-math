@@ -1,12 +1,10 @@
 <script lang="ts">
-  import type { Path } from "@math-libraries/compute";
   import type { Node } from "@math-libraries/structs";
   import Code from "../structs/Code.svelte";
   import Json from "../structs/Json.svelte";
   import type { Example } from "./examples.js";
   import Math from "./Math.svelte";
-  import { computationOf, run, type Ran } from "./run.js";
-  import Trace from "./Trace.svelte";
+  import { run } from "./run.js";
 
   let { example }: { example: Example } = $props();
 
@@ -17,12 +15,37 @@
   });
   const outcome = $derived(run(example.code, input));
 
-  /** Whether a value is a struct, drawn as math. */
+  const nodeKinds: ReadonlySet<string> = new Set([
+    "rational",
+    "approximate",
+    "symbol",
+    "constant",
+    "apply",
+    "relation",
+    "system",
+    "finiteSet",
+    "interval",
+    "setBuilder",
+    "call",
+    "lambda",
+    "vector",
+    "matrix",
+    "tuple",
+  ] satisfies Node["kind"][]);
+
+  /**
+   * Whether a value is a struct, drawn as math. Other values have a `kind`
+   * too, such as a `SolveProblem`, so the kind must be a node's.
+   */
   const isNode = (value: unknown): value is Node =>
     typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
-    "kind" in value;
+    nodeKinds.has(String((value as { kind?: unknown }).kind));
+
+  /** Whether a value is a nonempty list of structs, drawn as math. */
+  const isNodeList = (value: unknown): value is Node[] =>
+    Array.isArray(value) && value.length > 0 && value.every(isNode);
 
   /**
    * A value in one line: numbers as JavaScript writes them (NaN and Infinity
@@ -54,42 +77,31 @@
     </div>
   {:else if example.kind === "error"}
     <div class="error">Expected this to throw, but it returned a value.</div>
-  {:else if example.kind === "value"}
+  {:else}
     <div class="transform">
       <Math node={input} />
       <span class="arrow">→</span>
       {#if isNode(outcome.value)}
         <Math node={outcome.value} />
+      {:else if isNodeList(outcome.value)}
+        {#each outcome.value as node, i (i)}
+          {#if i > 0}<span class="comma">,</span>{/if}
+          <Math {node} />
+        {/each}
       {:else}
         <code class="value">{shown(outcome.value)}</code>
       {/if}
     </div>
+    {#if outcome.value === input}
+      <p class="hint">The same node came back: there was nothing to do.</p>
+    {/if}
     {#if typeof outcome.value === "object"}
-      <Json value={outcome.value} label="Value" />
+      <Json
+        value={outcome.value}
+        label="Value"
+        open={!isNode(outcome.value) && !isNodeList(outcome.value)}
+      />
     {/if}
-  {:else if example.kind === "matches"}
-    {@const paths = outcome.value as Path[]}
-    <Math
-      node={input}
-      highlights={paths.map((path, k) => ({
-        path,
-        className: `hl hl-${k % 6}`,
-      }))}
-    />
-    <Json value={paths} label="findMatches" />
-  {:else}
-    {@const { computation, rules } = computationOf(outcome.value as Ran)}
-    <div class="transform">
-      <Math node={input} />
-      <span class="arrow">→</span>
-      <Math node={computation.result} />
-    </div>
-    {#if computation.steps.length === 0}
-      <p class="hint">No steps: nothing to do, so the same node came back.</p>
-    {:else}
-      <Trace steps={computation.steps} {rules} />
-    {/if}
-    <Json value={computation} label="Computation" open={false} />
   {/if}
 
   {#if example.note}

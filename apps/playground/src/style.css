@@ -1012,6 +1012,10 @@ label.option {
   font-size: 20px;
 }
 
+.transform .comma {
+  margin-left: -14px;
+}
+
 .transform .value {
   font-size: 15px;
   overflow-wrap: anywhere;
@@ -1103,111 +1107,3 @@ label.option {
 }
 
 /* --- Compute examples ---------------------------------------------------- */
-
-/*
- * Highlight colors: correspondence k is the same color before and after.
- * They are solid, mixed with the card's color, so rings drawn in them match
- * fills exactly even where rings overlap.
- */
-:root {
-  --hl-0: color-mix(in srgb, rgb(47, 91, 216) 18%, var(--panel));
-  --hl-1: color-mix(in srgb, rgb(214, 120, 0) 22%, var(--panel));
-  --hl-2: color-mix(in srgb, rgb(31, 138, 76) 20%, var(--panel));
-  --hl-3: color-mix(in srgb, rgb(200, 50, 44) 18%, var(--panel));
-  --hl-4: color-mix(in srgb, rgb(130, 60, 200) 18%, var(--panel));
-  --hl-5: color-mix(in srgb, rgb(0, 150, 170) 20%, var(--panel));
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --hl-0: color-mix(in srgb, rgb(124, 156, 255) 30%, var(--panel));
-    --hl-1: color-mix(in srgb, rgb(255, 166, 60) 30%, var(--panel));
-    --hl-2: color-mix(in srgb, rgb(70, 194, 123) 30%, var(--panel));
-    --hl-3: color-mix(in srgb, rgb(255, 107, 99) 30%, var(--panel));
-    --hl-4: color-mix(in srgb, rgb(180, 120, 255) 30%, var(--panel));
-    --hl-5: color-mix(in srgb, rgb(60, 210, 230) 30%, var(--panel));
-  }
-}
-
-.hl {
-  border-radius: 3px;
-  padding: 0 1px;
-}
-
-.hl-0 {
-  background: var(--hl-0);
-}
-.hl-1 {
-  background: var(--hl-1);
-}
-.hl-2 {
-  background: var(--hl-2);
-}
-.hl-3 {
-  background: var(--hl-3);
-}
-.hl-4 {
-  background: var(--hl-4);
-}
-.hl-5 {
-  background: var(--hl-5);
-}
-
-/* The part a step rewrote. */
-.hl-at {
-  border-bottom: 1.5px dashed var(--muted);
-}
-
-.inline-math .katex {
-  font-size: 1.05em;
-}
-
-.trace {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.trace-step {
-  border-left: 3px solid var(--line);
-  padding: 2px 0 2px 12px;
-}
-
-.trace-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: baseline;
-}
-
-.trace-head .rule {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.trace .transform .latex {
-  font-size: 1.05em;
-}
-
-.roles {
-  display: flex;
-  gap: 6px;
-  font-size: 11.5px;
-}
-
-.roles span {
-  padding: 0 6px;
-}
-
-.substeps summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.substeps > .trace {
-  margin-left: 4px;
-}

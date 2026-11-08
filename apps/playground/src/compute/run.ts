@@ -1,5 +1,4 @@
 import * as compute from "@math-libraries/compute";
-import type { Computation, Rule } from "@math-libraries/compute";
 import * as structs from "@math-libraries/structs";
 import type { Node } from "@math-libraries/structs";
 
@@ -35,17 +34,4 @@ export function run(code: string, input?: Node): Outcome {
       error: error instanceof Error ? error : new Error(String(error)),
     };
   }
-}
-
-/** What a computation card's code returns: a computation, or one with the custom rules its steps use. */
-export type Ran =
-  | Computation
-  | { readonly computation: Computation; readonly rules: readonly Rule[] };
-
-/** A card's computation and any custom rules needed to describe it. */
-export function computationOf(ran: Ran): {
-  computation: Computation;
-  rules: readonly Rule[];
-} {
-  return "computation" in ran ? ran : { computation: ran, rules: [] };
 }

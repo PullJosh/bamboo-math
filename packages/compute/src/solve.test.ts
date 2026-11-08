@@ -8,12 +8,13 @@ import {
   negate,
   power,
   subtract,
+  symbol,
   toDebugString,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
-import { describeStepText, solveFor, type SolveProblem } from "./index.js";
-import { expectValidTrace } from "./testing.js";
+import { solveFor, type SolveProblem } from "./index.js";
+import { expectSolutions } from "./testing.js";
 
 const times = multiply.implicit;
 const squared = (n: Node | string) => power(n, 2);
@@ -96,12 +97,12 @@ describe("solveFor", () => {
       ["(2 + root(4x, 2)) / 2", "(2 - root(4x, 2)) / 2"],
     ],
     ["one repeated solution", eq(squared(add("y", "x")), 0), "y = -x", ["-x"]],
-  ])("%s", (_name, equation, result, solutions) => {
-    const solved = solveFor(equation, "y");
-    expectValidTrace(solved, equation);
-    expect(solved.problem).toBeUndefined();
-    expect(toDebugString(solved.result)).toBe(result);
-    expect(solved.solutions.map((s) => toDebugString(s))).toEqual(solutions);
+  ])("%s", (_name, equation, solved, solutions) => {
+    const solving = solveFor(equation, "y");
+    expect(solving.problem).toBeUndefined();
+    expect(solving.solved && toDebugString(solving.solved)).toBe(solved);
+    expect(solving.solutions.map((s) => toDebugString(s))).toEqual(solutions);
+    expectSolutions(equation, symbol("y"), solving.solutions);
   });
 
   test.each<[string, Node, SolveProblem]>([
@@ -115,26 +116,18 @@ describe("solveFor", () => {
       { kind: "inside", node: call(constants.sin, "y") },
     ],
   ])("%s can't be solved", (_name, equation, problem) => {
-    const solved = solveFor(equation, "y");
-    expect(solved.problem).toEqual(problem);
-    expect(solved.solutions).toEqual([]);
-    expect(solved.result).toBe(equation);
+    const solving = solveFor(equation, "y");
+    expect(solving.problem).toEqual(problem);
+    expect(solving.solutions).toEqual([]);
+    expect(solving.solved).toBeUndefined();
   });
 
   test("solves for x", () => {
     const equation = eq(add(times(3, "x"), times(2, "y")), 6);
-    const solved = solveFor(equation, "x");
-    expectValidTrace(solved, equation);
-    expect(toDebugString(solved.result)).toBe("x = -2/3y + 2");
-  });
-
-  test("describes its steps", () => {
-    const equation = eq(add(times("x", "y"), "y"), 1);
-    const steps = solveFor(equation, "y").steps.map((s) => describeStepText(s));
-    expect(steps).toEqual([
-      "Subtract 1 from both sides",
-      "Collect by y: xy + y = (x + 1)y",
-      "Add 1 to both sides, then divide both sides by x + 1",
-    ]);
+    const solving = solveFor(equation, "x");
+    expect(solving.solved && toDebugString(solving.solved)).toBe(
+      "x = -2/3y + 2",
+    );
+    expectSolutions(equation, symbol("x"), solving.solutions);
   });
 });

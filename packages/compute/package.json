@@ -1,7 +1,7 @@
 {
   "name": "@math-libraries/compute",
   "version": "0.0.1",
-  "description": "Functions that manipulate structs, each returning a trace of its steps.",
+  "description": "Functions that manipulate structs: simplifying, expanding, factoring, solving and evaluating.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,10 +9,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./testing": {
-      "types": "./dist/testing.d.ts",
-      "default": "./dist/testing.js"
     }
   },
   "files": [

@@ -6,7 +6,6 @@ import {
   constants,
   decimal,
   divide,
-  eq,
   fraction,
   grouped,
   integer,
@@ -145,43 +144,3 @@ describe("adds the minimum parentheses", () =>
       String.raw`2x + \frac{x}{2}`,
     ],
   ]));
-
-describe("highlights", () => {
-  test("wraps the node at each path", () => {
-    const node = eq(add(multiply.implicit(3, "x"), 5), 0);
-    expect(
-      toLatex(node, {
-        highlights: [
-          { path: ["operands", 0, "args", 0], className: "a" },
-          { path: ["operands", 1], className: "b" },
-        ],
-      }),
-    ).toBe(String.raw`\htmlClass{a}{3x} + 5 = \htmlClass{b}{0}`);
-  });
-
-  test("puts added parentheses outside the highlight", () => {
-    const node = multiply.implicit(2, add("x", 1));
-    expect(
-      toLatex(node, { highlights: [{ path: ["args", 1], className: "a" }] }),
-    ).toBe(String.raw`2\left(\htmlClass{a}{x + 1}\right)`);
-  });
-
-  test("adds a style inside the class", () => {
-    expect(
-      toLatex(symbol("x"), {
-        highlights: [{ path: [], className: "hl", style: "color: red" }],
-      }),
-    ).toBe(String.raw`\htmlClass{hl}{\htmlStyle{color: red}{x}}`);
-  });
-
-  test("nests several classes on one path", () => {
-    expect(
-      toLatex(symbol("x"), {
-        highlights: [
-          { path: [], className: "a" },
-          { path: [], className: "b" },
-        ],
-      }),
-    ).toBe(String.raw`\htmlClass{b}{\htmlClass{a}{x}}`);
-  });
-});

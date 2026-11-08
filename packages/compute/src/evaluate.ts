@@ -7,8 +7,8 @@ import {
 import { realFactorial, realFunctions, realRoot } from "./float.js";
 import { keyOf } from "./polynomial.js";
 
-// A numeric evaluator for checking traces in tests: every step's before and
-// after should agree at any point. Private to the package.
+// A numeric evaluator for checking results in tests: an operation's input and
+// result should agree at any point. Private to the package.
 
 /** A stable pseudo-random value in [0, 1) for a string. */
 function hash(text: string): number {

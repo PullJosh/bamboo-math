@@ -1,45 +1,33 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: expanding, factoring, combining like terms, and solving equations that are linear or quadratic in a variable. Every function reports what it did as a trace. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, combining like terms, collecting, solving equations that are linear or quadratic in a variable, and evaluating. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
-**Computation**:
-What a compute function returns: the resulting node and the steps that produced it.
-_Avoid_: Result (the result is one part of a computation), output
-
-**Step**:
-One rewrite of a tree by one rule, recorded with the whole tree before and after, the path of the part rewritten, and any substeps it was made of. A trace is the list of steps a computation took.
-_Avoid_: Action, operation, transformation
-
-**Trace**:
-The steps of a computation, in order. Steps nest, so a trace can be read as a summary or in full detail.
-_Avoid_: Log, history, derivation
-
-**Rule**:
-A named kind of step, such as distributing or factoring a difference of squares. A rule defines what details its steps carry and how to describe them in words.
-_Avoid_: Strategy, method, transform
-
-**Validity**:
-Whether a step's after is mathematically equal to its before. Every step compute takes is valid; invalid steps are reserved for showing common mistakes.
-_Avoid_: Correctness
-
-**Factor completely**:
-Apply factoring rules in textbook order (greatest common factor first, then special patterns and trinomials) until no factor can be factored further over the integers.
-_Avoid_: Fully factor, simplify
-
-**Highlight**:
-A correspondence recorded on a step: these parts of the before became those parts of the after, optionally labeled with a role such as `"gcf"` or `"a"`. A UI colors each correspondence the same on both sides.
-_Avoid_: Mapping, link
-
 **Operation**:
-A compute function apps call, such as `expand` or `factor`: rules run by the engine, acting on every subexpression of the node it is given.
-_Avoid_: Command, transform
+A compute function that rewrites a node, such as `expand` or `factor`. It acts on every subexpression of the node it is given, or only inside the subtree at `at`.
+_Avoid_: Command, transform, rule
 
 **Factoring method**:
-A rule `factor` can try, such as the greatest common factor or the AC method. Apps can pass their own alongside the built-in ones.
-_Avoid_: Technique, strategy
+One way to factor a polynomial, such as the greatest common factor or factoring a trinomial: a function that returns the polynomial's factored form, or undefined when the method doesn't apply. `factor` tries methods in order on each polynomial and again on each new factor. Apps can pass their own alongside the built-in ones.
+_Avoid_: Technique, strategy, rule
+
+**Factor completely**:
+Apply factoring methods in textbook order (greatest common factor first, then special patterns and trinomials, then grouping) until no factor can be factored further, giving one flat product.
+_Avoid_: Fully factor, simplify
+
+**Polynomial expression**:
+The largest stretch of a tree built by `+`, `−`, `·`, whole-number powers and division by a number. Anything else inside it, such as `sin x` or `1/x`, is an atom. `expand` multiplies out a whole polynomial expression at once.
+_Avoid_: Polynomial region
+
+**Atom**:
+A part of an expression the polynomial view treats as one opaque base, like a variable: `sin x` in `3 sin x`, or `x + 1` in `2(x + 1)` when nothing multiplies it out.
+_Avoid_: Opaque node, leaf
 
 **Whole sum**:
-A chain of `+` and `−` taken as one sum, not a piece of a longer one: `x + 2` is a piece of `x + 2 − 3`. Rules that work on sums match only whole sums, so a pass rewrites each sum once.
+A chain of `+` and `−` taken as one sum, not a piece of a longer one: `x + 2` is a piece of `x + 2 − 3`. Operations on sums read a whole sum's terms together, so each sum is rewritten once.
 _Avoid_: Top-level sum
+
+**Solved equation**:
+What `solveFor` gives besides each value: `variable = …`, with `±` where there are two values.
+_Avoid_: Result
