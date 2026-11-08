@@ -4,6 +4,7 @@ import {
   type Node,
   type SymbolNode,
 } from "@math-libraries/structs";
+import { realFactorial, realFunctions, realRoot } from "./numeric.js";
 import { keyOf } from "./polynomial.js";
 
 // A numeric evaluator for checking traces in tests: every step's before and
@@ -18,28 +19,6 @@ function hash(text: string): number {
   }
   return (h >>> 0) / 2 ** 32;
 }
-
-function factorial(n: number): number {
-  if (!Number.isInteger(n) || n < 0 || n > 170) return NaN;
-  let result = 1;
-  for (let i = 2; i <= n; i++) result *= i;
-  return result;
-}
-
-const functions: Record<string, (x: number) => number> = {
-  sin: Math.sin,
-  cos: Math.cos,
-  tan: Math.tan,
-  sec: (x) => 1 / Math.cos(x),
-  csc: (x) => 1 / Math.sin(x),
-  cot: (x) => 1 / Math.tan(x),
-  arcsin: Math.asin,
-  arccos: Math.acos,
-  arctan: Math.atan,
-  ln: Math.log,
-  log: Math.log10,
-  exp: Math.exp,
-};
 
 /**
  * The value of an expression, with symbols valued by `valueOf`. Unknown
@@ -77,11 +56,11 @@ export function evaluate(
         case "power":
           return a ** b;
         case "root":
-          return a < 0 && b % 2 === 1 ? -((-a) ** (1 / b)) : a ** (1 / b);
+          return realRoot(a, b);
         case "abs":
           return Math.abs(a);
         case "factorial":
-          return factorial(a);
+          return realFactorial(a);
         default:
           return NaN;
       }
@@ -89,8 +68,12 @@ export function evaluate(
     case "call": {
       const args = node.args.map(ev);
       const fn = node.function;
-      if (fn.kind === "constant" && functions[fn.name] && args.length === 1) {
-        return functions[fn.name]!(args[0]!);
+      if (
+        fn.kind === "constant" &&
+        realFunctions[fn.name] &&
+        args.length === 1
+      ) {
+        return realFunctions[fn.name]!(args[0]!);
       }
       if (logBase(node) !== undefined) {
         return Math.log(args[0]!) / Math.log(args[1]!);

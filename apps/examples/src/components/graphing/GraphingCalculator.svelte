@@ -1,0 +1,144 @@
+<script lang="ts">
+  // A graphing calculator: a list of expressions beside a graph.
+  import {
+    bead,
+    char,
+    subsup,
+    type Bead,
+    type Strand,
+    type StructsParseResult,
+  } from "@math-libraries/type";
+  import ExpressionRow from "./ExpressionRow.svelte";
+  import Graph from "./Graph.svelte";
+  import { context, meaningOf, scopeOf } from "./interpret";
+
+  const colors = [
+    "#c74440",
+    "#2d70b3",
+    "#388c46",
+    "#6042a6",
+    "#fa7e19",
+    "#000000",
+  ];
+
+  /** Chars for each character of `text`. */
+  const chars = (text: string): Bead[] =>
+    [...text].map((value) => bead(char, { value }));
+  /** A superscript holding `text`. */
+  const sup = (text: string): Bead => bead(subsup, {}, { sup: chars(text) });
+
+  interface Row {
+    readonly id: number;
+    readonly color: string;
+    readonly initial: Strand;
+  }
+
+  let nextId = 0;
+  const row = (initial: Strand = []): Row => {
+    const id = nextId++;
+    return { id, color: colors[id % colors.length]!, initial };
+  };
+
+  let rows: Row[] = $state.raw([
+    row([...chars("f(x)=x"), sup("2"), ...chars("−3")]),
+    row(chars("a=2")),
+    row(chars("y=a·sin(x)")),
+    row(chars("f(a)")),
+    row(),
+  ]);
+  let parsed: Record<number, StructsParseResult | undefined> = $state.raw({});
+
+  const definitions = $derived(scopeOf(rows.map((r) => parsed[r.id]?.result)));
+  const meanings = $derived(
+    rows.map((r) =>
+      meaningOf(parsed[r.id], definitions.scope, definitions.repeated),
+    ),
+  );
+  const curves = $derived(
+    rows.flatMap((r, i) => {
+      const curve = meanings[i]?.curve;
+      return curve ? [{ curve, color: r.color }] : [];
+    }),
+  );
+</script>
+
+<div class="calculator">
+  <aside class="list">
+    <ol>
+      {#each rows as r, i (r.id)}
+        <ExpressionRow
+          initial={r.initial}
+          color={r.color}
+          message={meanings[i]?.message}
+          {context}
+          onparse={(result) => (parsed = { ...parsed, [r.id]: result })}
+          onremove={() => (rows = rows.filter((other) => other !== r))}
+        />
+      {/each}
+    </ol>
+    <button class="add" onclick={() => (rows = [...rows, row()])}>
+      + Add expression
+    </button>
+    <p class="hint">
+      Graph <code>y = …</code>, <code>x = …</code> or any expression in x.
+      Define numbers like <code>a = 2</code> and functions named f, g or h like
+      <code>f(x) = …</code>.
+    </p>
+  </aside>
+  <main class="graph">
+    <Graph {curves} scope={definitions.scope} />
+  </main>
+</div>
+
+<style>
+  .calculator {
+    display: flex;
+    height: 100%;
+  }
+  .list {
+    flex: none;
+    width: 22rem;
+    max-width: 45%;
+    overflow-y: auto;
+    border-right: 1px solid #ccc;
+    background: #fff;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .add {
+    margin: 0.75rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 0.375rem;
+    background: #fafafa;
+    cursor: pointer;
+  }
+  .add:hover {
+    background: #f0f0f0;
+  }
+  .hint {
+    margin: 0 0.75rem 1rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #666;
+  }
+  .graph {
+    flex: 1;
+    min-width: 0;
+  }
+  @media (max-width: 640px) {
+    .calculator {
+      flex-direction: column;
+    }
+    .list {
+      width: auto;
+      max-width: none;
+      max-height: 40%;
+      border-right: none;
+      border-bottom: 1px solid #ccc;
+    }
+  }
+</style>

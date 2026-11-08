@@ -14,6 +14,8 @@
   "dependencies": {
     "@astrojs/react": "^7.0.1",
     "@astrojs/svelte": "^9.0.1",
+    "@math-libraries/compute": "workspace:*",
+    "@math-libraries/structs": "workspace:*",
     "@math-libraries/type": "workspace:*",
     "@math-libraries/type-react": "workspace:*",
     "@math-libraries/type-svelte": "workspace:*",

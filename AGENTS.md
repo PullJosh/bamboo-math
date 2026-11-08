@@ -24,6 +24,10 @@ Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace 
 
 `structs`, `compute`, and `check` hold math computation, and the parselets in `beads` build structs. Structs are an experiment: designs may change, and agents must log their experiences with them. Read `docs/agents/math-packages.md` before working in any of them.
 
+### Example apps
+
+The apps in `apps/examples` are UI only: the math comes from the packages, and a missing math capability is reported back instead of written in the app. Read `apps/examples/AGENTS.md` before working there.
+
 ## Documentation content
 
 Agents must not edit the documentation content in `apps/docs`. It must be written by a human. If a change you make means the docs should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.

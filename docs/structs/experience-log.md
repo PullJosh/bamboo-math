@@ -357,3 +357,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - The unsupported issue doesn't say which bead type it was, only its range, so an app that wants to say "sums aren't supported yet" reads the bead at that range. A `beadType` on the issue would say it directly.
   - Priority across plugins is implicit in the plugin list: nothing records that a parselet relies on coming before another, so an equivalence check like the one above is the only guard when plugins are reordered.
+
+### 2026-11-08 — Numeric evaluation, and a graphing calculator built on it
+
+- **Structs**: `Rational`, `Approximate`, `SymbolNode`, `Constant`, `Apply`, `Call` (with `logBase`), `Lambda`, `Relation`
+- **Task**: adding a public `evaluate(node, scope)` and `evaluationProblems(node, scope)` to compute, then building the graphing calculator example on them, with no math of its own: rows like `y = …`, `x = …`, `a = 2` and `f(x) = …`, read from the input's parse result.
+- **Affordances**:
+  - Every node kind maps directly onto a floating-point operation, so the evaluator is one switch over kinds and operator ids. Operators being ids in a registry, not kinds, meant one inner switch covered all of them.
+  - `Lambda` made user-defined functions free: a row `f(x) = x² − 3` becomes `lambda([x], x² − 3)` in the scope, and calls of `f` evaluate its body with the parameter bound. No new struct was needed to hold a definition.
+  - Exact exponents stay exact in the tree, so `(-8)^(1/3)` can be evaluated as the real cube root by looking at the exponent's denominator, which a float exponent would have lost.
+  - A relation keeps its operands as plain nodes, so reading `y = expr` and `a = expr` is matching on the left operand's kind.
+- **Friction**:
+  - `SymbolNode` has no string key. The scope is keyed by name, with a subscript written as `name_` plus its debug string, which compute exposes as `scopeName`. Compute already had a private `keyOf` for the same job; structs may want one shared key for symbols.
+  - Whether `f(x)` is a call depends on the parse context, but whether `f` is a function is what the row `f(x) = …` says. That's circular, so the calculator declares `f`, `g` and `h` as functions up front. A parse that reads `name(symbols) = …` as a function definition, or a "maybe a call" node, would remove the guess.
+  - Reading a definition (`a = …`, `f(x) = …`) and `y = …` is done by matching shapes in the example app. A `definition` or `solveFor(relation, symbol)` in compute would move that out of the app and extend to `2y = x` and implicit curves, which can't be graphed now.
+  - `±` gives two values, and `evaluate` has only one number to return, so it reports `±` as not a number.

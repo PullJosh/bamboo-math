@@ -42,3 +42,10 @@ export {
   type FactorOptions,
   type OperationOptions,
 } from "./operations.js";
+export {
+  evaluate,
+  evaluationProblems,
+  scopeName,
+  type EvaluationProblem,
+  type Scope,
+} from "./numeric.js";
