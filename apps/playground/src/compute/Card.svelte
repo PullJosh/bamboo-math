@@ -17,12 +17,20 @@
   });
   const outcome = $derived(run(example.code, input));
 
+  /** Whether a value is a struct, drawn as math. */
+  const isNode = (value: unknown): value is Node =>
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    "kind" in value;
+
   /**
    * A value in one line: numbers as JavaScript writes them (NaN and Infinity
    * included, which JSON can't hold), strings quoted, and anything else by
    * its kind, a list of its kinds, or JSON.
    */
   function shown(value: unknown): string {
+    if (value === undefined) return "undefined";
     if (typeof value === "number") return String(value);
     if (typeof value === "string") return JSON.stringify(value);
     if (Array.isArray(value)) {
@@ -50,7 +58,11 @@
     <div class="transform">
       <Math node={input} />
       <span class="arrow">→</span>
-      <code class="value">{shown(outcome.value)}</code>
+      {#if isNode(outcome.value)}
+        <Math node={outcome.value} />
+      {:else}
+        <code class="value">{shown(outcome.value)}</code>
+      {/if}
     </div>
     {#if typeof outcome.value === "object"}
       <Json value={outcome.value} label="Value" />

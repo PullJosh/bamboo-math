@@ -372,3 +372,32 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Whether `f(x)` is a call depends on the parse context, but whether `f` is a function is what the row `f(x) = …` says. That's circular, so the calculator declares `f`, `g` and `h` as functions up front. A parse that reads `name(symbols) = …` as a function definition, or a "maybe a call" node, would remove the guess.
   - Reading a definition (`a = …`, `f(x) = …`) and `y = …` is done by matching shapes in the example app. A `definition` or `solveFor(relation, symbol)` in compute would move that out of the app and extend to `2y = x` and implicit curves, which can't be graphed now.
   - `±` gives two values, and `evaluate` has only one number to return, so it reports `±` as not a number.
+
+### 2026-11-08 — Exact and floating-point evaluation as structs
+
+- **Structs**: `Rational`, `Approximate` (`value`, `significantDigits`, scientific style), `Constant` (`infinity`), `Lambda`
+- **Task**: replacing compute's `evaluate` (a JavaScript number) with `evaluateExact` (a `Rational`, on bigints) and `evaluateFloat` (an `Approximate`), plus `compileFloat` returning a plain-number function for graphs. This replaces the evaluation part of the entry "Numeric evaluation, and a graphing calculator built on it" above.
+- **Affordances**:
+  - `Rational` stores bigint strings in lowest terms, so the exact evaluator is compute's existing `Q` arithmetic with `qOf` and `toRational` at the edges. Values beyond floating point, such as 10²⁰ + 1, came free.
+  - `Approximate` has the right shape for a float result: digits plus a significant-digit count, kept apart from exact rationals.
+- **Friction**:
+  - `Approximate` can't hold ±∞ or NaN, since its value must parse as a decimal. `evaluateFloat` returns the constant `infinity` (negated for −∞) and nothing for NaN, so a caller checks three shapes. An `Approximate` that allowed `"Infinity"` would make that one shape.
+  - `Approximate.value` has to be a plain decimal, so a float like 1e21 is written out with 22 digits and its scientific style only records how it was written. A mantissa and exponent in the value would be more compact.
+  - `toDebugString` prints an approximate number's raw `value` and ignores `significantDigits` and its scientific style, so `evaluateFloat(sin(π/6))` shows as `0.49999999999999994` in the graphing calculator. Apps need a printer that rounds to the significant digits.
+  - The scope gives plain numbers, so `evaluateExact` reads them back from their shortest decimal (0.1 is 1/10). A scope of `Rational` nodes would be exact without that guess.
+
+### 2026-11-08 — evaluateExact falls back to an approximate value
+
+- **Structs**: `Rational`, `Approximate`
+- **Task**: making `evaluateExact` return an `Approximate` (from `evaluateFloat`) when a value is irrational or too large to work out exactly, instead of nothing. This updates the entry "Exact and floating-point evaluation as structs" above.
+- **Affordances**:
+  - Exact and approximate numbers are different kinds, so a caller tells "exactly 1/3" from "about 1.414" by `kind` alone. The graphing calculator writes `=` or `≈` with no other check.
+- **Friction**:
+  - Exactness is decided by the expression, not the value: `a·a` with `a = √2` comes back as an approximate `2.0000000000000004`, because the evaluator can't see that √2·√2 is rational. A struct for exact irrationals (or a simplifier that runs first) would be needed to get 2.
+
+### 2026-11-08 — evaluateFloat returns a number again
+
+- **Structs**: `Approximate`
+- **Task**: making `evaluateFloat` return a JavaScript number instead of a struct, at the owner's request. `evaluateExact` still returns an `Approximate` for an irrational value, built from that number. This updates the entry "Exact and floating-point evaluation as structs" above.
+- **Affordances**:
+  - With the struct only on `evaluateExact`'s side, the ±∞ friction noted above goes away for `evaluateFloat`: a number holds ±Infinity and NaN itself. `evaluateExact` returns nothing for a value that isn't finite, so it has two shapes (`Rational` or `Approximate`) plus nothing.

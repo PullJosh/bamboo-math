@@ -22,19 +22,18 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
-import {
-  evaluate,
-  evaluationProblems,
-  type EvaluationProblem,
-  type Scope,
-} from "./numeric.js";
+import { compileFloat, evaluateFloat } from "./float.js";
+import type { Scope } from "./scope.js";
 
 const x = symbol("x");
 const f = symbol("f");
 const a = symbol("a");
 const b = symbol("b");
 
-describe("evaluate", () => {
+/** The value of `node` with nothing for a variable, so `x` comes from the scope. */
+const float = (node: Node, scope: Scope) => compileFloat(node, scope, "t")(0);
+
+describe("compileFloat", () => {
   test.each<[string, Node, Scope, number]>([
     ["a rational", fraction(3, 4), {}, 0.75],
     ["a decimal", decimal("-2.5"), {}, -2.5],
@@ -96,7 +95,7 @@ describe("evaluate", () => {
       16,
     ],
   ])("%s", (_, node, scope, expected) => {
-    expect(evaluate(node, scope)).toBeCloseTo(expected, 12);
+    expect(float(node, scope)).toBeCloseTo(expected, 12);
   });
 
   test.each<[string, Node, Scope]>([
@@ -122,47 +121,38 @@ describe("evaluate", () => {
       { f: lambda([x], a), a: x },
     ],
   ])("%s is NaN", (_, node, scope) => {
-    expect(evaluate(node, scope)).toBeNaN();
+    expect(float(node, scope)).toBeNaN();
+  });
+
+  test("the variable takes each value given", () => {
+    const fn = compileFloat(divide(1, x));
+    expect([-2, -1, 0, 1, 2].map(fn)).toEqual([-0.5, -1, Infinity, 1, 0.5]);
+  });
+
+  test("the variable hides the scope's value for it", () => {
+    expect(compileFloat(x, { x: 100 })(3)).toBe(3);
+  });
+
+  test("definitions see the variable", () => {
+    expect(compileFloat(add(a, 1), { a: multiply(2, x) })(3)).toBe(7);
+  });
+
+  test("a function's parameter hides the variable", () => {
+    const scope = { f: lambda([x], power(x, 2)) };
+    expect(compileFloat(call(f, 3), scope)(100)).toBe(9);
   });
 });
 
-describe("evaluationProblems", () => {
-  test.each<[string, Node, Scope, EvaluationProblem[]]>([
-    ["every symbol given", add(x, 1), { x: 1 }, []],
-    ["a parameter is bound", call(f, 1), { f: lambda([x], x) }, []],
-    [
-      "an unknown symbol, once",
-      multiply(a, a, x),
-      { x: 1 },
-      [{ kind: "unknown", symbol: a }],
-    ],
-    [
-      "an unknown symbol inside a definition",
-      a,
-      { a: add(b, 1) },
-      [{ kind: "unknown", symbol: b }],
-    ],
-    ["an unknown function", call(f, 1), {}, [{ kind: "unknown", symbol: f }]],
-    [
-      "a circular definition",
-      a,
-      { a: add(b, 1), b: a },
-      [{ kind: "circular", symbol: a }],
-    ],
-    [
-      "a function called with the wrong arity",
-      call(f, 1, 2),
-      { f: lambda([x], x) },
-      [{ kind: "arity", symbol: f, expected: 1, given: 2 }],
-    ],
-    ["i", constants.i, {}, [{ kind: "notANumber", node: constants.i }]],
-    [
-      "an equation",
-      eq(x, 1),
-      { x: 1 },
-      [{ kind: "notANumber", node: eq(x, 1) }],
-    ],
+describe("evaluateFloat", () => {
+  test.each<[string, Node, Scope, number]>([
+    ["a rational", fraction(3, 4), {}, 0.75],
+    ["a symbol from the scope", multiply(2, x), { x: 1.5 }, 3],
+    ["a definition", add(a, 1), { a: multiply(2, b), b: 3 }, 7],
+    ["infinity", divide(1, 0), {}, Infinity],
+    ["negative infinity", divide(-1, 0), {}, -Infinity],
+    ["no real value", sqrt(-1), {}, NaN],
+    ["a symbol the scope doesn't give", x, {}, NaN],
   ])("%s", (_, node, scope, expected) => {
-    expect(evaluationProblems(node, scope)).toEqual(expected);
+    expect(evaluateFloat(node, scope)).toBe(expected);
   });
 });

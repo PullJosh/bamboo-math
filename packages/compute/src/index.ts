@@ -42,10 +42,11 @@ export {
   type FactorOptions,
   type OperationOptions,
 } from "./operations.js";
+export { evaluateExact } from "./exact.js";
+export { compileFloat, evaluateFloat } from "./float.js";
 export {
-  evaluate,
   evaluationProblems,
-  scopeName,
   type EvaluationProblem,
-  type Scope,
-} from "./numeric.js";
+  type EvaluationProblemsOptions,
+} from "./problems.js";
+export { scopeName, type Scope } from "./scope.js";

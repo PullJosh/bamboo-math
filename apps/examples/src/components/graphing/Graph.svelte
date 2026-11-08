@@ -1,8 +1,7 @@
 <script lang="ts">
   // The graph: a grid and axes, and each curve sampled once per pixel with
-  // compute's `evaluate`. Drag to pan, scroll to zoom.
-  import { evaluate, type Scope } from "@math-libraries/compute";
-  import type { Node } from "@math-libraries/structs";
+  // compute's `compileFloat`. Drag to pan, scroll to zoom.
+  import { compileFloat, type Scope } from "@math-libraries/compute";
   import type { Curve } from "./interpret";
 
   interface Props {
@@ -107,7 +106,7 @@
     color: string,
   ) {
     const along = curve.along;
-    const values: Record<string, number | Node> = { ...scope, [along]: 0 };
+    const valueAt = compileFloat(curve.node, scope, along);
     const length = along === "x" ? width : height;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
@@ -117,8 +116,7 @@
     let previous = NaN;
     for (let p = 0; p <= length; p += 0.5) {
       const t = along === "x" ? toGraphX(p) : toGraphY(p);
-      values[along] = t;
-      const v = evaluate(curve.node, values);
+      const v = valueAt(t);
       const q = along === "x" ? toScreenY(v) : toScreenX(v);
       // Lift the pen where there's no value, or where the curve jumps
       // farther than the whole graph between two samples (an asymptote).

@@ -2,7 +2,7 @@
 // value to show. The math (evaluating, and finding what keeps an expression
 // from evaluating) is compute's; this only sorts rows by their shape.
 import {
-  evaluate,
+  evaluateExact,
   evaluationProblems,
   scopeName,
   type EvaluationProblem,
@@ -12,6 +12,7 @@ import {
   call,
   lambda,
   symbol,
+  toDebugString,
   type Context,
   type Node,
   type SymbolNode,
@@ -91,14 +92,34 @@ function describe(problem: EvaluationProblem): string {
     case "arity":
       return `${scopeName(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}.`;
     case "notANumber":
+    case "noValue":
       return "This isn't a real number.";
+    case "inexact":
+      return "This has no exact value.";
+    case "tooLarge":
+      return "This is too large to work out.";
   }
 }
 
-/** The first problem with evaluating `node`, in words, if there is one. */
-function problemWith(node: Node, scope: Scope): string | undefined {
-  const [problem] = evaluationProblems(node, scope);
+/**
+ * The first problem with evaluating `node`, in words, if there is one,
+ * with `variables` given values when it's drawn.
+ */
+function problemWith(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[] = [],
+): string | undefined {
+  const [problem] = evaluationProblems(node, scope, { variables });
   return problem && describe(problem);
+}
+
+/** A value to show under a row: exact when it can be, else approximate. */
+function valueOf(node: Node, scope: Scope): string {
+  const value = evaluateExact(node, scope);
+  if (!value) return "This has no real value.";
+  const sign = value.kind === "rational" ? "=" : "≈";
+  return `${sign} ${toDebugString(value)}`;
 }
 
 /** Whether `node` needs a value for `name` to be evaluated. */
@@ -108,17 +129,9 @@ function uses(node: Node, name: string, scope: Scope): boolean {
   );
 }
 
-/** A number as a short decimal. */
-export function format(value: number): string {
-  if (Number.isNaN(value)) return "undefined";
-  if (!Number.isFinite(value)) return value > 0 ? "∞" : "−∞";
-  const rounded = Number(value.toPrecision(10));
-  return String(rounded).replace("-", "−");
-}
-
 /** A curve along `along`, or why it can't be drawn. */
 function curve(node: Node, along: "x" | "y", scope: Scope): RowMeaning {
-  const problem = problemWith(node, { ...scope, [along]: 0 });
+  const problem = problemWith(node, scope, [along]);
   return problem ? { message: problem } : { curve: { along, node } };
 }
 
@@ -159,8 +172,8 @@ export function meaningOf(
       const [param, ...rest] = definition.value.params;
       // A function of one variable is drawn as y = f(x).
       if (param && rest.length === 0) {
-        const at = { ...scope, [scopeName(param)]: 0 };
-        const problem = problemWith(definition.value.body, at);
+        const variables = [scopeName(param)];
+        const problem = problemWith(definition.value.body, scope, variables);
         if (problem) return { message: problem };
         const fx = call(symbol(definition.name), symbol("x"));
         return { curve: { along: "x", node: fx } };
@@ -169,12 +182,12 @@ export function meaningOf(
     }
     const problem = problemWith(definition.value, scope);
     if (problem) return { message: problem };
-    return { message: `= ${format(evaluate(definition.value, scope))}` };
+    return { message: valueOf(definition.value, scope) };
   }
   // A bare expression in x is drawn as y = …; one with no variables shows
   // its value.
   if (uses(node, "x", scope)) return curve(node, "x", scope);
   const problem = problemWith(node, scope);
   if (problem) return { message: problem };
-  return { message: `= ${format(evaluate(node, scope))}` };
+  return { message: valueOf(node, scope) };
 }

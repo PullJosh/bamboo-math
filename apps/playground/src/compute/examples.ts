@@ -437,29 +437,66 @@ export const sections: Section[] = [
     id: "evaluate",
     title: "Evaluating",
     intro:
-      "evaluate gives an expression's real value, with the values of its symbols in a scope. evaluationProblems says why an expression has no value from a scope, so an app checks once and then evaluates at as many points as it needs.",
+      "evaluateExact gives an expression's value as a struct, with the values of its symbols in a scope: an exact rational when there is one, and an approximate number when not. evaluateFloat gives it as a JavaScript number. compileFloat turns an expression into a fast function of one variable, for evaluating at many points. evaluationProblems says why an expression has no value from a scope, so an app checks once and then evaluates as often as it needs.",
     examples: [
       value(
-        "With a value for x",
-        `add(multiply.implicit(2, "x"), 1)`,
-        `evaluate(input, { x: 3 })`,
+        "Exactly",
+        `add(fraction(1, 3), fraction(2, 3), divide("x", 4))`,
+        `evaluateExact(input, { x: 2 })`,
+        "Exact rational arithmetic on bigints: 1/3 + 2/3 is exactly 1.",
+      ),
+      value(
+        "Beyond floating point",
+        `add(power(10, 20), 1)`,
+        `evaluateExact(input)`,
+        "A float can't hold 10²⁰ + 1; an exact rational can.",
+      ),
+      value(
+        "Exact roots",
+        `add(sqrt(fraction(4, 9)), power(-8, fraction(1, 3)))`,
+        `evaluateExact(input)`,
+        "Roots and rational powers are exact when the answer is rational, and odd roots of negatives are real.",
+      ),
+      value(
+        "Numbers in the scope",
+        `multiply("x", 3)`,
+        `evaluateExact(input, { x: 0.1 })`,
+        "A number in the scope is read as it's written, so 0.1 is 1/10, not the float nearest it.",
+      ),
+      value(
+        "Irrational values",
+        `add(1, sqrt(2))`,
+        `evaluateExact(input)`,
+        "An irrational value, or one too large to work out exactly, comes back as an approximate number, with at most 15 significant digits: a double holds 15 to 17, and rounding can spoil the last.",
+      ),
+      value(
+        "No real value",
+        `divide(1, subtract(2, 2))`,
+        `evaluateExact(input)`,
+        "Nothing comes back when there's no real value.",
+      ),
+      value(
+        "In floating point",
+        `add(1, sqrt(2))`,
+        `evaluateFloat(input)`,
+        "A JavaScript number, for code that computes with the value rather than shows it.",
       ),
       value(
         "Constants and functions",
         `call(constants.sin, divide(constants.pi, 6))`,
-        `evaluate(input)`,
+        `evaluateFloat(input)`,
         "Angles are in radians.",
       ),
       value(
-        "At many points",
-        `divide(1, "x")`,
-        `[-2, -1, 0, 1, 2].map((x) => evaluate(input, { x }))`,
-        "Floating point throughout: 1/0 is Infinity, as in JavaScript.",
+        "Infinity",
+        `divide(-1, 0)`,
+        `evaluateFloat(input)`,
+        "Floating point throughout: 1/0 is ±Infinity, as in JavaScript, and NaN where there's no real value.",
       ),
       value(
         "Definitions in the scope",
         `call(symbol("f"), "a")`,
-        `evaluate(input, {
+        `evaluateFloat(input, {
   a: add("b", 1),
   b: 2,
   f: lambda(["x"], power("x", 2)),
@@ -467,21 +504,17 @@ export const sections: Section[] = [
         "A scope value can be a node: an expression for a symbol, or a lambda for a function.",
       ),
       value(
-        "Odd roots of negatives",
-        `power(-8, fraction(1, 3))`,
-        `evaluate(input)`,
-        "An exact exponent with an odd denominator gives the real root, as on paper, where JavaScript's ** gives NaN.",
-      ),
-      value(
-        "No real value",
-        `sqrt(-4)`,
-        `evaluate(input)`,
-        "NaN wherever there's no single real value, including a symbol the scope doesn't give.",
+        "At many points",
+        `divide(1, "x")`,
+        `const f = compileFloat(input, {}, "x");
+return [-2, -1, 0, 1, 2].map(f);`,
+        "compileFloat compiles once, then evaluates in plain numbers with no struct per point, so a graph can call it hundreds of times a frame. 1/0 is Infinity, as in JavaScript.",
       ),
       value(
         "What's missing from the scope",
         `add("a", call(symbol("f"), "x"))`,
-        `evaluationProblems(input, { x: 1 })`,
+        `evaluationProblems(input, {}, { variables: ["x"] })`,
+        "variables names the symbols a compiled function will be given values for.",
       ),
       value(
         "Circular definitions and wrong arity",
@@ -497,6 +530,12 @@ export const sections: Section[] = [
         `eq("x", 1)`,
         `evaluationProblems(input, { x: 1 })`,
         "An equation, a set, i, or ± has no single real value.",
+      ),
+      value(
+        "Why there's no exact value",
+        `add(1, sqrt(2))`,
+        `evaluationProblems(input, {}, { exact: true })`,
+        "With exact, one more problem says where an exact value fails, and why: inexact, noValue or tooLarge.",
       ),
       value(
         "Naming subscripted symbols",

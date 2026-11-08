@@ -4,7 +4,7 @@ import {
   type Node,
   type SymbolNode,
 } from "@math-libraries/structs";
-import { realFactorial, realFunctions, realRoot } from "./numeric.js";
+import { realFactorial, realFunctions, realRoot } from "./float.js";
 import { keyOf } from "./polynomial.js";
 
 // A numeric evaluator for checking traces in tests: every step's before and
