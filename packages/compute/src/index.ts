@@ -50,3 +50,9 @@ export {
   type EvaluationProblemsOptions,
 } from "./problems.js";
 export { scopeName, type Scope } from "./scope.js";
+export {
+  solveFor,
+  type SolveOptions,
+  type SolveProblem,
+  type Solving,
+} from "./solve.js";

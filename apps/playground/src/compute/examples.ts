@@ -241,6 +241,45 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "solve",
+    title: "Solving",
+    intro:
+      "solveFor solves an equation for a variable when it is linear or quadratic in it, treating every other symbol as a number. It returns the steps to variable = …, each value with no ±, and a problem when it can't solve.",
+    examples: [
+      computation(
+        "Linear",
+        `eq(add(multiply.implicit(2, "x"), multiply.implicit(3, "y")), 6)`,
+        `solveFor(input, "y")`,
+      ),
+      computation(
+        "A coefficient with another variable",
+        `eq(add(multiply.implicit("x", "y"), "y"), 1)`,
+        `solveFor(input, "y")`,
+      ),
+      computation(
+        "A square root",
+        `eq(add(power("x", 2), power("y", 2)), 16)`,
+        `solveFor(input, "y")`,
+      ),
+      computation(
+        "The quadratic formula",
+        `eq(add(power("y", 2), "y"), "x")`,
+        `solveFor(input, "y")`,
+      ),
+      value(
+        "Each value",
+        `eq(add(power("y", 2), multiply.implicit(3, "y"), 2), 0)`,
+        `solveFor(input, "y").solutions`,
+      ),
+      value(
+        "A problem",
+        `eq(power("y", 3), "x")`,
+        `solveFor(input, "y").problem`,
+        "Solving for x instead works: x = y³.",
+      ),
+    ],
+  },
+  {
     id: "gcf",
     title: "Greatest common factor",
     intro:

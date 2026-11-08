@@ -44,6 +44,7 @@
     row(chars("a=2")),
     row(chars("y=a·sin(x)")),
     row(chars("f(a)")),
+    row([...chars("x"), sup("2"), ...chars("+y"), sup("2"), ...chars("=16")]),
     row(),
   ]);
   let parsed: Record<number, StructsParseResult | undefined> = $state.raw({});
@@ -56,8 +57,8 @@
   );
   const curves = $derived(
     rows.flatMap((r, i) => {
-      const curve = meanings[i]?.curve;
-      return curve ? [{ curve, color: r.color }] : [];
+      const found = meanings[i]?.curves ?? [];
+      return found.map((curve) => ({ curve, color: r.color }));
     }),
   );
 </script>
@@ -80,8 +81,11 @@
       + Add expression
     </button>
     <p class="hint">
-      Graph <code>y = …</code>, <code>x = …</code> or any expression in x.
-      Define numbers like <code>a = 2</code> and functions named f, g or h like
+      Graph equations in x and y that can be solved for y or x, like
+      <code>y = …</code>, <code>2x + 3y = 6</code> or
+      <code>x² + y² = 16</code>, or any expression in x. Define numbers like
+      <code>a = 2</code>
+      and functions named f, g or h like
       <code>f(x) = …</code>.
     </p>
   </aside>

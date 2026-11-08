@@ -1,12 +1,15 @@
-// What each row of the calculator means: a definition, a curve to plot, or a
-// value to show. The math (evaluating, and finding what keeps an expression
-// from evaluating) is compute's; this only sorts rows by their shape.
+// What each row of the calculator means: a definition, curves to plot, or a
+// value to show. The math (solving, evaluating, and finding what keeps an
+// expression from evaluating) is compute's; this only sorts rows by their
+// shape.
 import {
   evaluateExact,
   evaluationProblems,
   scopeName,
+  solveFor,
   type EvaluationProblem,
   type Scope,
+  type SolveProblem,
 } from "@math-libraries/compute";
 import {
   call,
@@ -35,8 +38,8 @@ export interface Curve {
 }
 
 export interface RowMeaning {
-  /** A curve to draw in the row's color. */
-  readonly curve?: Curve;
+  /** Curves to draw in the row's color: two for `y = ±…`. */
+  readonly curves?: readonly Curve[];
   /** What to show under the row. */
   readonly message?: string;
 }
@@ -129,10 +132,44 @@ function uses(node: Node, name: string, scope: Scope): boolean {
   );
 }
 
-/** A curve along `along`, or why it can't be drawn. */
-function curve(node: Node, along: "x" | "y", scope: Scope): RowMeaning {
-  const problem = problemWith(node, scope, [along]);
-  return problem ? { message: problem } : { curve: { along, node } };
+/** Curves along `along`, or why one can't be drawn. */
+function curves(
+  nodes: readonly Node[],
+  along: "x" | "y",
+  scope: Scope,
+): RowMeaning {
+  for (const node of nodes) {
+    const problem = problemWith(node, scope, [along]);
+    if (problem) return { message: problem };
+  }
+  return { curves: nodes.map((node) => ({ along, node })) };
+}
+
+/** A problem from `solveFor`, in words. */
+function describeSolving(problem: SolveProblem, variable: string): string {
+  switch (problem.kind) {
+    case "notEquation":
+    case "noVariable":
+      return "This has no x or y to graph.";
+    case "degree":
+      return `${variable} is raised to the power ${problem.degree}. Only equations up to ${variable}² can be graphed yet.`;
+    case "inside":
+      return `${variable} is inside ${toDebugString(problem.node)}, so it can't be solved for.`;
+  }
+}
+
+/**
+ * An equation in x and y, solved for y and drawn along x, or else solved
+ * for x and drawn along y.
+ */
+function equationCurves(node: Node, scope: Scope): RowMeaning {
+  const forY = solveFor(node, "y", { context });
+  if (!forY.problem) return curves(forY.solutions, "x", scope);
+  const forX = solveFor(node, "x", { context });
+  if (!forX.problem) return curves(forX.solutions, "y", scope);
+  return forY.problem.kind === "noVariable"
+    ? { message: describeSolving(forX.problem, "x") }
+    : { message: describeSolving(forY.problem, "y") };
 }
 
 /** What a row means, given every row's definitions. */
@@ -152,19 +189,8 @@ export function meaningOf(
     if (node.operators.join() !== "eq") {
       return { message: "Inequalities can't be graphed yet." };
     }
-    const [left, right] = node.operands as [Node, Node];
-    if (left.kind === "symbol" && scopeName(left) === "y") {
-      return curve(right, "x", scope);
-    }
-    if (left.kind === "symbol" && scopeName(left) === "x") {
-      return curve(right, "y", scope);
-    }
     const definition = definitionOf(node);
-    if (!definition) {
-      return {
-        message: "Only y = …, x = …, and definitions can be graphed.",
-      };
-    }
+    if (!definition) return equationCurves(node, scope);
     if (repeated.has(definition.name)) {
       return { message: `${definition.name} is defined more than once.` };
     }
@@ -176,7 +202,7 @@ export function meaningOf(
         const problem = problemWith(definition.value.body, scope, variables);
         if (problem) return { message: problem };
         const fx = call(symbol(definition.name), symbol("x"));
-        return { curve: { along: "x", node: fx } };
+        return { curves: [{ along: "x", node: fx }] };
       }
       return {};
     }
@@ -186,7 +212,7 @@ export function meaningOf(
   }
   // A bare expression in x is drawn as y = …; one with no variables shows
   // its value.
-  if (uses(node, "x", scope)) return curve(node, "x", scope);
+  if (uses(node, "x", scope)) return curves([node], "x", scope);
   const problem = problemWith(node, scope);
   if (problem) return { message: problem };
   return { message: valueOf(node, scope) };

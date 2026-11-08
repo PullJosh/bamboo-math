@@ -86,6 +86,12 @@ export const highlightRelations: {
     h.role === "common" ? "sameValue" : { timesRole: "common" },
   // Its work is in its substeps, which are checked; it has no highlights.
   "factor.completely": always("unchecked"),
+  "solve.swapSides": always("same"),
+  "solve.subtractRightSide": always("sameValue"),
+  // These rewrite the whole equation and have no highlights.
+  "solve.linear": always("unchecked"),
+  "solve.squareRoot": always("unchecked"),
+  "solve.quadraticFormula": always("unchecked"),
 };
 
 const close = (a: number, b: number) =>

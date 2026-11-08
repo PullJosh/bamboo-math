@@ -15,6 +15,7 @@ import {
 import { commonBinomial, groupPairs } from "./rules/factor/grouping.js";
 import { splitMiddle } from "./rules/factor/trinomials.js";
 import { combineLikeTermsRule } from "./rules/likeTerms.js";
+import { solvingRules } from "./rules/solve.js";
 
 /** Every rule compute defines, used to describe built-in steps. */
 export const builtinRules = [
@@ -31,6 +32,7 @@ export const builtinRules = [
   groupPairs,
   commonBinomial,
   factorCompletelyRule,
+  ...solvingRules,
 ] as const;
 
 /**
