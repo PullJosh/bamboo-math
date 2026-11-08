@@ -536,4 +536,58 @@ return [-2, -1, 0, 1, 2].map(f);`,
       ),
     ],
   },
+  {
+    id: "holds",
+    title: "Testing relations",
+    intro:
+      "holds says whether an equation or inequality is true, with the values of its symbols in a scope: true, false, or undefined when it can't be told.",
+    examples: [
+      value("An inequality", `lt(power("x", 2), 5)`, `holds(input, { x: 2 })`),
+      value(
+        "At the boundary",
+        `ge("y", power("x", 2))`,
+        `[holds(input, { x: 2, y: 4 }), holds(gt("y", power("x", 2)), { x: 2, y: 4 })]`,
+        "≥ holds where the sides are equal, and > doesn't.",
+      ),
+      value(
+        "Exactly",
+        `eq(add(decimal("0.1"), decimal("0.2")), decimal("0.3"))`,
+        `holds(input)`,
+        "Sides with exact values are compared exactly, so this holds, though 0.1 + 0.2 !== 0.3 in JavaScript.",
+      ),
+      value(
+        "Irrational sides",
+        `eq(power(sqrt(2), 2), 2)`,
+        `holds(input)`,
+        "Otherwise the sides are compared in floating point, where values within about 12 significant digits count as equal. (√2)² is 2.0000000000000004 as a float.",
+      ),
+      value(
+        "A chain",
+        `chain(1, "lt", "x", "le", 3)`,
+        `[0, 1, 2, 3, 4].map((x) => holds(input, { x }))`,
+        "A chain holds when every link does.",
+      ),
+      value(
+        "A system",
+        `system(gt("x", 0), lt("y", "x"))`,
+        `holds(input, { x: 2, y: 1 })`,
+        "A system holds when every relation in it does.",
+      ),
+      value(
+        "Definitions in the scope",
+        `lt(call(symbol("f"), "a"), 10)`,
+        `holds(input, {
+  a: add("b", 1),
+  b: 2,
+  f: lambda(["x"], power("x", 2)),
+})`,
+      ),
+      value(
+        "Can't be told",
+        `gt(divide(1, "x"), 0)`,
+        `holds(input, { x: 0 })`,
+        "undefined when a side has no real value, as here, or a symbol isn't in the scope. evaluationProblems on each side says why.",
+      ),
+    ],
+  },
 ];

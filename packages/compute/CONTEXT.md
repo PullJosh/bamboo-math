@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, combining like terms, collecting, solving equations that are linear or quadratic in a variable, and evaluating. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, and testing whether an equation or inequality holds. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 

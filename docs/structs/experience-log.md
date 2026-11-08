@@ -409,3 +409,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Without a parent pointer in nodes, "is this sum a piece of a longer one?" still needs the parent from the walk. The walker passes it, so this is contained, but a `parent` lookup or a flattened n-ary sum would remove the concept of a "whole sum" altogether.
   - Writing `-x(x + 1)` as `negate(multiply(x, (x + 1)))` is the natural tree (the same as `-xy` for a monomial), but `toDebugString` prints it as `-(x(x + 1))`. Traces had pushed the minus onto the first factor so a highlight could point at the GCF. The printer's parentheses are a debugging quirk, but tests read through them.
   - Operations that return a node can't say _which_ parts changed. That was a trace's job, and an app wanting "what did expand touch?" now has to diff the trees. Identity makes the diff cheap (an unchanged subtree is the same object), but there is no API for it.
+
+### 2026-11-08 — Testing whether a relation holds
+
+- **Structs**: `Relation` (`operators`, `operands`), `System`
+- **Task**: adding `holds(node, scope)` to compute, which says whether an equation or inequality is true once its symbols have values, as a first step toward graphing inequalities. It's a separate function rather than a relation case in `evaluateFloat` or `evaluateExact`, since those return a number and would have to return a boolean too.
+- **Affordances**:
+  - A `Relation` is a chain of operands with one operator between each pair, so `1 < x ≤ 3` and `y > x²` are the same code: evaluate every operand once, then check each operator against its neighbours. Equations and inequalities needed no separate cases, and neither did chains.
+  - The operators are a closed union (`eq`, `ne`, `lt`, `le`, `gt`, `ge`), so a `Record<RelationOperator, …>` covers every one and the type checker catches a new one.
+  - `System` holding a list of relations made "every relation holds" a loop over `holds`.
+- **Friction**:
+  - The private `exactValue` (bigint rationals) is what makes `0.1 + 0.2 = 0.3` hold, but it gives up on any irrational side, so `(√2)² = 2` falls back to floats and needs a tolerance. The tolerance makes `10⁻¹³ = 0` hold too. An exact irrational struct, as wished for under "evaluateExact falls back to an approximate value", would let more equations be decided exactly.
+  - `∞` has a float value but no exact one, and `holds` follows `evaluateExact` in treating it as having no value, so `∞ > 5` is unknown. Comparisons with ∞ would need the extended reals in the exact evaluator.
+  - The `and`, `or` and `not` operators are `Apply` nodes, not relations, so `x > 0 and y < 1` isn't something `holds` accepts. Logical connectives as their own kind, or `holds` reading those operators, would cover it.
