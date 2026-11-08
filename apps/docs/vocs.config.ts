@@ -1,7 +1,18 @@
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 import { defineConfig } from "vocs/config";
+
+import remarkDisplayMath from "./remark-display-math";
 
 export default defineConfig({
   title: "math-libraries",
+  // Renders `$…$` and `$$…$$` math with KaTeX. Its stylesheet is imported in
+  // src/pages/_root.css. Keep the `katex` dependency on the same version that
+  // rehype-katex renders with, or the stylesheet's class names won't match.
+  markdown: {
+    remarkPlugins: [remarkMath, remarkDisplayMath],
+    rehypePlugins: [rehypeKatex],
+  },
   groupIcons: {
     // Icons for the framework tabs in code groups. Vocs's built-in `react`
     // icon is a "JSX" badge, and it has none for "Vanilla".
@@ -65,7 +76,10 @@ export default defineConfig({
     {
       text: "Shared Packages",
       link: "/shared-packages",
-      items: [{ text: "Structs", link: "/shared-packages/structs" }],
+      items: [
+        { text: "Beads", link: "/shared-packages/beads" },
+        { text: "Structs", link: "/shared-packages/structs" },
+      ],
     },
     {
       text: "Example Apps",

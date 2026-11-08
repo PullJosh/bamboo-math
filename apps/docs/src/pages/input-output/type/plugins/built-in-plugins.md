@@ -276,6 +276,50 @@ createInput("#math-type", {
 
 Defines parselets and run readers for parsing and reading numbers, including integers, decimals, and fractions/mixed numbers.
 
+### Parselets
+
+The numbers plugin registers number-parsing parselets that are defined in `@math-libraries/beads`.
+
+| Name         | Description                                                             | Example                                        |
+| ------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |
+| Decimal      | Parses decimal numbers into `decimal` structs                           | Parses "3.14" into `decimal(3.14)`             |
+| Integer      | Parses integer numbers into `integer` structs                           | Parses "5" into `integer(5)`                   |
+| Mixed Number | Combines integers followed by plain fractions into mixed number structs | Combines $1 \frac{2}{3}$ into `mixed(1, 2, 3)` |
+
+### Run readers
+
+These run readers help screen readers read typed numbers naturally, as opposed to reading each digit individually.
+
+| Name         | Description                                      | Example                                                            |
+| ------------ | ------------------------------------------------ | ------------------------------------------------------------------ |
+| Mixed Number | Reads fractions & mixed numbers                  | Reads $2 \frac{1}{3}$ as "two and one third"                       |
+| Number       | Reads a number                                   | Reads 123 as "one hundred twenty-three" instead of "one two three" |
+| Negative     | Reads a minus sign as negative where appropriate | Reads -2 as "negative two" instead of "minus two"                  |
+
+### Usage
+
+```ts
+import { numbers } from "@math-libraries/type";
+```
+
+:::code-group{syncKey="framework"}
+
+```ts [Vanilla]
+createInput("#math-type", {
+  plugins: [numbers()],
+});
+```
+
+```tsx [React]
+<MathInput plugins={[numbers()]} />
+```
+
+```svelte [Svelte]
+<MathInput plugins={[numbers()]} />
+```
+
+:::
+
 ## Letters
 
 ## Operators
