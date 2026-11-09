@@ -60,7 +60,7 @@
   const curves = $derived(
     rows.flatMap((r, i) => {
       const found = meanings[i]?.curves ?? [];
-      return found.map((curve) => ({ curve, color: r.color }));
+      return found.map((curve) => ({ curve, color: r.color, row: r.id }));
     }),
   );
 </script>

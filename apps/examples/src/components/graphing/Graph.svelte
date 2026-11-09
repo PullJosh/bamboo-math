@@ -1,10 +1,13 @@
 <script lang="ts">
-  // The graph: a grid and axes, shaded regions, each curve sampled once per
-  // pixel with compute's `compileFloat`, and points. Drag to pan, scroll to
-  // zoom.
+  // The graph: a grid and axes, shaded regions, each curve sampled twice per
+  // pixel with compute's `compileCurve` (which also finds its holes, ends and
+  // asymptotes), and points. Drag to pan, scroll to zoom.
   import {
+    compileCurve,
     compileFloat,
     compileHolds,
+    type CurvePoint,
+    type CurveSample,
     type Scope,
   } from "@math-libraries/compute";
   import type { Node } from "@math-libraries/structs";
@@ -12,12 +15,27 @@
 
   interface Props {
     regions: readonly { region: Region; color: string }[];
-    curves: readonly { curve: Curve; color: string }[];
+    /**
+     * Curves to draw, with the row each is from: where two curves from one
+     * row meet end to end, as the halves of a circle do, neither end gets
+     * a dot.
+     */
+    curves: readonly { curve: Curve; color: string; row: number }[];
     points: readonly { point: Point; color: string }[];
     scope: Scope;
   }
 
   let { regions, curves, points, scope }: Props = $props();
+
+  /** Each curve compiled once, finding its special points, until it changes. */
+  const compiled = $derived(
+    curves.map(({ curve, color, row }) => ({
+      curve,
+      color,
+      row,
+      sample: compileCurve(curve.node, scope, curve.along),
+    })),
+  );
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -133,56 +151,131 @@
     };
   }
 
+  /** The screen coordinate across a curve for value `v`, kept near the canvas. */
+  function across(v: number, along: "x" | "y") {
+    const q = along === "x" ? toScreenY(v) : toScreenX(v);
+    return Math.min(Math.max(q, -1e4), 1e4);
+  }
+
+  /** A curve's sample over the part of the graph on screen. */
+  function sampleOnScreen(
+    sample: (from: number, to: number, step: number) => CurveSample,
+    along: "x" | "y",
+  ): CurveSample {
+    const [from, to] =
+      along === "x"
+        ? [toGraphX(0), toGraphX(width)]
+        : [toGraphY(height), toGraphY(0)];
+    return sample(from, to, 0.5 / view.scale);
+  }
+
+  /** A light dashed line across the graph at each asymptote. */
+  function drawAsymptotes(
+    ctx: CanvasRenderingContext2D,
+    { asymptotes }: CurveSample,
+    along: "x" | "y",
+  ) {
+    ctx.strokeStyle = "#bbb";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    for (const t of asymptotes) {
+      if (along === "x") {
+        const px = toScreenX(t);
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, height);
+      } else {
+        const py = toScreenY(t);
+        ctx.moveTo(0, py);
+        ctx.lineTo(width, py);
+      }
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   function drawCurve(
     ctx: CanvasRenderingContext2D,
     curve: Curve,
+    { pieces }: CurveSample,
     color: string,
   ) {
     const along = curve.along;
-    const valueAt = compileFloat(curve.node, scope, along);
     const strokeAt = curve.boundary
       ? boundaryStroke(curve.boundary, along)
       : () => "solid" as const;
-    const length = along === "x" ? width : height;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.lineJoin = "round";
-    // The curve is drawn in runs of one stroke, each its own path.
-    let stroke: Stroke = "none";
-    let drawing = false;
-    const finish = () => {
-      if (stroke !== "none") ctx.stroke();
-    };
-    let previous = NaN;
-    for (let p = 0; p <= length; p += 0.5) {
-      const t = along === "x" ? toGraphX(p) : toGraphY(p);
-      const v = valueAt(t);
-      const q = along === "x" ? toScreenY(v) : toScreenX(v);
-      // Lift the pen where there's no value, or where the curve jumps
-      // farther than the whole graph between two samples (an asymptote).
-      const jump = Math.abs(q - previous) > Math.max(width, height);
-      if (!Number.isFinite(q) || jump) {
-        drawing = false;
+    for (const piece of pieces) {
+      // A piece is drawn in runs of one stroke, each its own path.
+      let stroke: Stroke = "none";
+      const finish = () => {
+        if (stroke !== "none") ctx.stroke();
+      };
+      const strokes = piece.map(({ t, v }): Stroke | undefined =>
+        !Number.isFinite(v)
+          ? undefined
+          : along === "x"
+            ? strokeAt(t, v)
+            : strokeAt(v, t),
+      );
+      for (const [i, { t, v }] of piece.entries()) {
+        const p = along === "x" ? toScreenX(t) : toScreenY(t);
+        const q = across(v, along);
+        const [px, py] = along === "x" ? [p, q] : [q, p];
+        // An end at a pole has no point to test, so takes the stroke of the
+        // point beside it: the next one at the start of a piece.
+        const here: Stroke =
+          strokes[i] ?? strokes[i === 0 ? 1 : i - 1] ?? "solid";
+        if (i === 0 || here !== stroke) {
+          // End the run at this point, so runs meet without a gap.
+          if (i > 0 && stroke !== "none") ctx.lineTo(px, py);
+          finish();
+          stroke = here;
+          ctx.setLineDash(stroke === "dashed" ? [8, 6] : []);
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+        } else ctx.lineTo(px, py);
       }
-      previous = q;
-      if (!Number.isFinite(q)) continue;
-      const here = along === "x" ? strokeAt(t, v) : strokeAt(v, t);
-      const clamped = Math.min(Math.max(q, -1e4), 1e4);
-      const [px, py] = along === "x" ? [p, clamped] : [clamped, p];
-      if (here !== stroke) {
-        // End the run at this point, so runs meet without a gap.
-        if (drawing && stroke !== "none") ctx.lineTo(px, py);
-        finish();
-        stroke = here;
-        ctx.setLineDash(stroke === "dashed" ? [8, 6] : []);
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-      } else if (drawing) ctx.lineTo(px, py);
-      else ctx.moveTo(px, py);
-      drawing = true;
+      finish();
     }
-    finish();
     ctx.setLineDash([]);
+  }
+
+  /** A curve's point `(t, v)` on screen. */
+  function onScreen({ t, v }: CurvePoint, along: "x" | "y"): [number, number] {
+    const [x, y] = along === "x" ? [t, v] : [v, t];
+    return [toScreenX(x), toScreenY(y)];
+  }
+
+  /**
+   * Open circles where a curve has holes, and dots at its ends, leaving out
+   * the ends in `joined`, where it meets another curve from its row.
+   */
+  function drawMarks(
+    ctx: CanvasRenderingContext2D,
+    { holes, dots }: CurveSample,
+    along: "x" | "y",
+    color: string,
+    joined: (px: number, py: number) => boolean,
+  ) {
+    ctx.lineWidth = 2;
+    for (const [marks, fill] of [
+      [holes, "#fff"],
+      [dots, color],
+    ] as const) {
+      for (const point of marks) {
+        const [px, py] = onScreen(point, along);
+        if (marks === dots && joined(px, py)) continue;
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, 2 * Math.PI);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.stroke();
+      }
+    }
   }
 
   /**
@@ -259,7 +352,31 @@
     (void view.x, view.y, view.scale);
     drawGrid(ctx);
     for (const { region, color } of regions) drawRegion(ctx, region, color);
-    for (const { curve, color } of curves) drawCurve(ctx, curve, color);
+    const sampled = compiled.map(({ curve, color, row, sample }) => ({
+      curve,
+      color,
+      row,
+      sample: sampleOnScreen(sample, curve.along),
+    }));
+    for (const { curve, sample } of sampled) {
+      drawAsymptotes(ctx, sample, curve.along);
+    }
+    for (const { curve, color, sample } of sampled) {
+      drawCurve(ctx, curve, sample, color);
+    }
+    for (const { curve, color, row, sample } of sampled) {
+      const joined = (px: number, py: number) =>
+        sampled.some(
+          (other) =>
+            other.sample !== sample &&
+            other.row === row &&
+            other.sample.dots.some((dot) => {
+              const [qx, qy] = onScreen(dot, other.curve.along);
+              return Math.hypot(px - qx, py - qy) < 1;
+            }),
+        );
+      drawMarks(ctx, sample, curve.along, color, joined);
+    }
     for (const { point, color } of points) drawPoint(ctx, point, color);
   });
 

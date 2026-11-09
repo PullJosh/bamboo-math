@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, and testing whether an equation or inequality holds. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, and finding where a curve starts, stops or breaks so it can be sampled for a graph. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -31,3 +31,23 @@ _Avoid_: Top-level sum
 **Solved equation**:
 What `solveFor` gives besides each value: `variable = …`, with `±` where there are two values.
 _Avoid_: Result
+
+**Restriction**:
+A condition an expression puts on a variable to have a real value, such as `x ≠ 0` from `1/x` or `x ≥ 0` from `√x`, written as a relation. Restrictions match where `compileFloat` gives NaN, so solving each one's boundary as an equation finds where a curve may break. The domain is read from the expression as written: `x²/x` has the restriction `x ≠ 0` though it simplifies to `x`.
+_Avoid_: Constraint, domain condition
+
+**Solution set**:
+Every value of a variable that solves an equation, as a set struct, from `solveSet`: a finite set for what `solveFor` solves, and a set-builder over the integers for the endless solutions of a trigonometric equation, as `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`. `elementsBetween` lists the ones in a range.
+_Avoid_: Solutions (that's `solveFor`'s list), general solution
+
+**Special point**:
+A solution of a restriction's boundary where a curve isn't simply continuous: a **hole** (no value, the same finite limit from both sides), a **pole** (running off to ±∞ from a side), a **jump** (different finite limits), an **edge** (a value on one side only; closed when there's a value at the point too), or an **isolated** point.
+_Avoid_: Singularity, discontinuity (a special point needn't be either)
+
+**Piece**:
+An unbroken stretch of a sampled curve, drawn as one polyline. Pieces end exactly at special points, at their limits there, and next to a pole with a value of ±∞.
+_Avoid_: Segment, branch
+
+**Included boundary**:
+A boundary point of a `≤` or `≥` restriction, which is in the domain, as 0 is for `√x`. A boundary of `≠`, `<` or `>` is not. Whether a special point has a value is read from this, not from the float at that point, which rounding can put just across the boundary.
+_Avoid_: Closed point

@@ -25,3 +25,18 @@ export {
   type EvaluationProblemsOptions,
 } from "./problems.js";
 export { scopeName, type Scope } from "./scope.js";
+export { restrictions } from "./restrictions.js";
+export {
+  compileCurve,
+  specialPoints,
+  type CurvePoint,
+  type CurveSample,
+  type Limit,
+  type SpecialPoint,
+} from "./curve.js";
+export {
+  elementsBetween,
+  solveSet,
+  type SetElement,
+  type SetSolving,
+} from "./solveSet.js";

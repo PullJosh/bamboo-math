@@ -443,3 +443,31 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Passing the whole `Relation` along with each boundary curve, rather than a dashed flag taken from its operator, let one test cover every case: an empty chain draws nothing, `y ≤ x ≤ y` draws a solid line with no shading, and in `x < y < 2` each boundary stops where the region does. No case looks at the operators.
 - **Friction**:
   - Testing a pixel and a half beside the curve is a numerical guess. A region thinner than that beside a boundary would be missed. Knowing which side of a solved boundary each link's inequality lies on would need inequality solving with sign conditions, which structs can't represent yet.
+
+### 2026-11-09 — Restrictions and special points for graphing
+
+- **Structs**: `Relation`, `Apply`, `Call`, `Lambda`, `SymbolNode`, `Rational`
+- **Task**: making the graphing calculator draw √x from exactly (0, 0), 1/x off the top and bottom of the graph at any zoom, and a hole in x²/x. Compute gained `restrictions` (the conditions an expression puts on a variable, as relations), `specialPoints` (each restriction's boundary solved with `solveFor`, then sorted into holes, poles, jumps, edges and isolated points by the values just beside it), and `compileCurve`, which samples a curve in pieces cut at those points, with a numeric search for poles and edges it couldn't solve.
+- **Affordances**:
+  - Writing restrictions as `Relation`s (`x ≠ 0`, `x ≥ 0`, `−1 ≤ x ≤ 1`) meant no new type, and each link's boundary is `eq(operands[i], operands[i + 1])`, the same move the inequality boundaries use. `solveFor` took them as they were, including ones with a parameter, such as `x − a ≠ 0`, solved to `x = a` and then valued from the scope.
+  - `equals` made each restriction appear once, so `1/x + 2/x` gives `x ≠ 0` once.
+  - `Lambda` keeping its params as symbols made writing a function's body out in terms of its argument a map from param name to argument node, so restrictions inside `f(2x)` with `f(t) = 1/t` come out as `2x ≠ 0`.
+- **Friction**:
+  - Whether a power is real for a negative base depends on how its exponent is written, not just its value: a `Rational` exponent with an odd denominator is real there, but `1 ÷ 3` written as a division is not, because that's how `compileFloat` evaluates it. The restriction has to inspect the node's kind to agree, so `x^(1/3)` typed as a fraction can have a different domain from one that parsed as a `Rational`. A rule that reads the exponent's exact value would be simpler, but would disagree with `compileFloat`.
+  - Restrictions built with `ne(b, 0)` hold an integer 0 with `notation: "integer"`, while `integer(0)` has no style, so `toEqual` in tests sees them as different. Two ways to build the same number with different styles is easy to trip over.
+  - `cos x ≠ 0` under `tan x` can't be solved, so its poles are left to sampling. The struct for its solutions already exists: `setBuilder(add(divide(pi, 2), multiply("k", pi)), [["k", constants.integers]])` is `{π/2 + kπ | k ∈ ℤ}`. What's missing is in compute: `solveFor` returns a list of values, not a set, and nothing lists a set-builder's elements between two bounds, which a graph would need to cut a curve at each one.
+  - There's no struct for a limit or a one-sided value, so special points carry plain floats (`left`, `right`, `value`) beside the exact location node. Limits found exactly, such as 2 for (x² − 1)/(x − 1) at 1, would need a way to cancel common factors in a quotient, which `factor` gets close to.
+
+### 2026-11-09 — Periodic solutions as set-builders
+
+- **Structs**: `SetBuilder` (`element`, `bindings`, `conditions`), `Binding`, `FiniteSet`, `Apply` (`union`), the `integers` constant
+- **Task**: finding the holes in sin x / sin x, the asymptotes of ln|cos x| and the ends of √(sin x)'s arcs, which sampling missed. Compute gained `solveSet`, which solves an equation as a set: a finite set for what `solveFor` solves, and set-builders over the integers for `sin u = c`, `cos u = c` and `tan u = c`, with `|u| = 0`, `√u = 0`, `uⁿ = 0` and products equal to 0 reduced first. `elementsBetween` lists a set's elements in a range. `specialPoints` and `compileCurve` now solve restriction boundaries with these, so they list special points per range. This follows the entry "Restrictions and special points for graphing" above, whose friction about periodic solutions was corrected there to say the struct already existed.
+- **Affordances**:
+  - `setBuilder(add(divide(pi, 2), multiply("k", pi)), [["k", constants.integers]])` held `{π/2 + kπ | k ∈ ℤ}` with no new struct. A binding's optional `domain` was exactly the place to say k is an integer.
+  - Because the element is an ordinary node with k as a free symbol, `solveFor` produced it: solving `x = π/2 + kπ` (or `2x = kπ`) for x treats k as one more parameter. Listing elements is evaluating the element with k in the scope, and an exact element is the element with k replaced by an integer via `mapNodes`.
+  - `union` as an `Apply` over sets let several families (the two of `sin x = ½`) and finite sets from a product's factors combine with no special case.
+- **Friction**:
+  - Nothing in a set-builder says its element is evenly spaced in k, so `elementsBetween` checks numerically, evaluating at k = 0, 1 and 2. `{±√(kπ) | k ∈ ℤ}` (from `sin x² = 0`) is valid but can't be listed this way. It also needs the condition k ≥ 0 to be right, which `solveSet` doesn't add; it's left unsolved instead.
+  - A set can list an element twice, for `x sin x = 0` (0 from both factors) or a union of overlapping families, so `elementsBetween` sorts and drops repeats by value. A canonical union, or `finiteSet` keeping its elements distinct, would remove that step.
+  - The integer has to be named so it doesn't clash with the equation's symbols, including an app's slider named k. Choosing `k`, then `k₁`, `k₂` from the equation's free symbols works, but a binding that can't be captured (a fresh, nameless variable) would be sturdier.
+  - There's no struct for "every real except these", so a restriction's boundary set doesn't say on its own whether its points are in the domain. That comes from the relation's operator (`≤` and `≥` include their boundary), carried beside the set.
