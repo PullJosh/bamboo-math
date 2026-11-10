@@ -490,6 +490,84 @@ return factor(input, { methods: [...factoringMethods, realSquares] });`,
     ],
   },
   {
+    id: "cancel",
+    title: "Cancelling",
+    intro:
+      "cancel divides out the common factors of each fraction: both sides are factored completely, as factor does, and factors on both sides cancel, as do common numbers. A factor cancels with its opposite too, leaving −1. What remains is left factored.",
+    examples: [
+      value("A monomial", `divide(power("x", 2), "x")`, `cancel(input)`),
+      value(
+        "A difference of squares",
+        `divide(subtract(power("x", 2), 1), subtract("x", 1))`,
+        `cancel(input)`,
+      ),
+      value(
+        "Two trinomials",
+        `divide(
+  add(subtract(power("x", 2), multiply.implicit(5, "x")), 6),
+  subtract(power("x", 2), 4),
+)`,
+        `cancel(input)`,
+        "x² − 5x + 6 is (x − 2)(x − 3) and x² − 4 is (x − 2)(x + 2), so x − 2 cancels.",
+      ),
+      value(
+        "Opposite factors",
+        `divide(subtract(1, "x"), subtract("x", 1))`,
+        `cancel(input)`,
+        "1 − x is −(x − 1), so they cancel to −1.",
+      ),
+      value(
+        "A sign left over",
+        `divide(subtract("x", 1), power(grouped(subtract(1, "x")), 2))`,
+        `cancel(input)`,
+        "The minus sign goes on the numerator.",
+      ),
+      value(
+        "Numbers",
+        `divide(multiply.implicit(6, "x"), multiply.implicit(4, power("x", 2)))`,
+        `cancel(input)`,
+        "Common numbers cancel to lowest terms.",
+      ),
+      value(
+        "A sum of cubes",
+        `divide(add(power("x", 3), 1), add(subtract(power("x", 2), "x"), 1))`,
+        `cancel(input)`,
+        "x³ + 1 is (x + 1)(x² − x + 1).",
+      ),
+      value(
+        "Two variables",
+        `divide(subtract(power("x", 2), power("y", 2)), subtract("x", "y"))`,
+        `cancel(input)`,
+      ),
+      value(
+        "Atoms",
+        `divide(
+  multiply.implicit("x", call.bare(constants.sin, "x")),
+  multiply.implicit(power("x", 2), call.bare(constants.sin, "x")),
+)`,
+        `cancel(input)`,
+        "Anything factor treats as an atom, such as sin x, cancels like a symbol.",
+      ),
+      value(
+        "Nothing in common",
+        `divide(add("x", 1), add("x", 2))`,
+        `cancel(input)`,
+      ),
+      value(
+        "Inside an expression",
+        `add(1, divide(power("x", 2), "x"))`,
+        `cancel(input)`,
+        "Every fraction is cancelled, innermost first. Pass at to cancel only one.",
+      ),
+      value(
+        "Cancelling widens the domain",
+        `divide(power("x", 2), "x")`,
+        `[cancel(input), ...restrictions(input, {}, "x")]`,
+        "x²/x has no value at 0, but x does. restrictions on the original says what it excluded.",
+      ),
+    ],
+  },
+  {
     id: "evaluate",
     title: "Evaluating",
     intro:

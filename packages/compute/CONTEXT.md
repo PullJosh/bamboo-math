@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, and finding where a curve starts, stops or breaks so it can be sampled for a graph. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, and finding where a curve starts, stops or breaks so it can be sampled for a graph. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -15,6 +15,10 @@ _Avoid_: Technique, strategy, rule
 **Factor completely**:
 Apply factoring methods in textbook order (greatest common factor first, then special patterns and trinomials, then grouping) until no factor can be factored further, giving one flat product.
 _Avoid_: Fully factor, simplify
+
+**Cancel**:
+Divide out the factors a fraction's numerator and denominator have in common, after factoring both completely, along with common numbers. A factor cancels with its opposite (`x − 1` with `1 − x`), leaving −1. What remains is left factored. Cancelling can widen the domain: `x²/x` has no value at 0, but `x` does.
+_Avoid_: Reduce, simplify (both say too little about what happens)
 
 **Polynomial expression**:
 The largest stretch of a tree built by `+`, `−`, `·`, whole-number powers and division by a number. Anything else inside it, such as `sin x` or `1/x`, is an atom. `expand` multiplies out a whole polynomial expression at once.

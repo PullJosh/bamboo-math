@@ -40,3 +40,4 @@ export {
   type SetElement,
   type SetSolving,
 } from "./solveSet.js";
+export { cancel } from "./cancel.js";

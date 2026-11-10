@@ -496,3 +496,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Substituting under binders needed renaming to avoid capture (`a ↦ x` in `x ↦ x + a`), which no helper did before. Renaming picks a numbered subscript, so `x` becomes `x₁`; a symbol with a subscript already can't be told apart from an indexed one by name alone.
   - A set-builder's element and conditions share its bindings, but are separate fields, so `substitute` wraps them in a tuple to treat them as one body. A single `body` field on binders would make them walk alike.
   - Prime and dot notation don't name their variable, so a derivative built from `y′` needs one filled in by whoever builds it; the struct can't record "unnamed, taken from the context".
+
+### 2026-11-10 — Cancelling common factors
+
+- **Structs**: `Apply` (`divide`, `multiply`, `power`, `negate`), `Rational`
+- **Task**: adding `cancel` to compute, which factors each side of a fraction completely with `factor` and divides out common factors and numbers, as the first step toward limits and tidy derivatives.
+- **Affordances**:
+  - Because `factor` returns an ordinary node, reading a side as a number times powers of factors was a short walk over `negate`, `multiply` and `power`, the same shape `factor` reads its own methods' results in.
+  - The polynomial view gave each factor a canonical form for free: `polynomialOf` combined and sorted, then flipped to lead with a positive coefficient, matches `x − 1` with `1 − x` and `(x + 1)` with `x + 1` however each was written or grouped.
+  - Keeping the original `divide` node and replacing only its `args` kept its style (a fraction stays a fraction, a slash a slash) with no style code.
+- **Friction**:
+  - A factor taken out of a product keeps the round brackets it was written with, so a lone `(x + 1)` left as a whole numerator printed with brackets. `cancel` strips `grouped` from a side that's one factor. Grouping being style on the node, rather than something a parent adds when it needs it, means every operation that moves a node out of a product has to think about it.
+  - A sign can end up outside a fraction (`−(1/(1 − x))`), on its numerator (`−1/(1 − x)`), or be absorbed by flipping a factor (`1/(x − 1)`). All are the same value and structs has no preferred form, so `cancel` picks the numerator. A teacher may want the last.
+  - Only `divide` nodes are fractions here. `x · x⁻¹` and `x · (1/x)` are the same value but aren't read as fractions, so they don't cancel. A single representation of a quotient (a product with negative powers, say) would make these one case, at the cost of keeping how a fraction was written as style.
