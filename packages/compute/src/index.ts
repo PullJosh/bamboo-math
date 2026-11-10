@@ -41,3 +41,4 @@ export {
   type SetSolving,
 } from "./solveSet.js";
 export { cancel } from "./cancel.js";
+export { differentiate, type DifferentiateOptions } from "./differentiate.js";

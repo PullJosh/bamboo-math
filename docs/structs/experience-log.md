@@ -509,3 +509,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A factor taken out of a product keeps the round brackets it was written with, so a lone `(x + 1)` left as a whole numerator printed with brackets. `cancel` strips `grouped` from a side that's one factor. Grouping being style on the node, rather than something a parent adds when it needs it, means every operation that moves a node out of a product has to think about it.
   - A sign can end up outside a fraction (`−(1/(1 − x))`), on its numerator (`−1/(1 − x)`), or be absorbed by flipping a factor (`1/(x − 1)`). All are the same value and structs has no preferred form, so `cancel` picks the numerator. A teacher may want the last.
   - Only `divide` nodes are fractions here. `x · x⁻¹` and `x · (1/x)` are the same value but aren't read as fractions, so they don't cancel. A single representation of a quotient (a product with negative powers, say) would make these one case, at the cost of keeping how a fraction was written as style.
+
+### 2026-11-10 — Differentiating
+
+- **Structs**: `Derivative`, `FunctionDerivative`, `Lambda`, `Call`, `Relation`, `Apply`; `substitute`
+- **Task**: adding `differentiate` to compute: the derivative in a variable by the rules, carrying out derivatives written in a tree, and evaluating them in `compileFloat`, `evaluateExact` and `evaluationProblems`. Compute's `inline` (behind `restrictions`) moved to `substitute`, carrying out a function body's derivatives before putting its arguments in, which fixes the friction "every package that replaced symbols with mapNodes" in the entry "Adding derivatives and limits" above.
+- **Affordances**:
+  - `FunctionDerivative` paid off at once: the chain rule on a function with no definition gives `f′(u)·u′` as an ordinary call, `f′(u)` differentiated again raises its order, and a defined function's derivative is carried out by differentiating its lambda body. No unevaluated "derivative of a call" was needed.
+  - A derivative's list of variables made "differentiate again" appending one: `dy/dx` differentiated in x is `d²y/dx²`, and implicit differentiation of `x² + y² = 25` gives `2x + 2y dy/dx = 0` with `dy/dx` as a real node, ready to be solved for once `solveFor` accepts a non-symbol unknown.
+  - `substitute` refusing to reach inside a derivative's variable caught the order of operations: `inline` must carry out `d/dt t³` before putting 2x in for t, and the throw makes forgetting that loud rather than wrong.
+  - Relations differentiating side by side was one case, because a relation's operands are just nodes.
+- **Friction**:
+  - The rules produce ugly trees (`cos(x²) · (2 · x^1)`), and no struct says which of several equal forms to prefer. Small constructors that fold numbers, drop zeros and ones, reduce numbers across a fraction, order factors (numbers, symbols, sums, then calls) and put a sign on the numerator did most of the work, with `simplifyArithmetic` and `combineLikeTerms` after. Factor order is a guess at textbook style: `2x cos(x²)` and `x² cos x`, not `cos(x²) 2x`.
+  - Grouping as style on a node keeps leaking: a sum built as a factor carries round brackets into a fraction's numerator, so the quotient rule drew \frac{(x² − 2x − 1)}{…} until the constructor stripped them. The same fix is in `cancel`.
+  - `x²/x` differentiates to `x²/x²`, which is honest for an expression with no value at 0, but most people want `1`. Whether to cancel is a domain question structs can't record: a result with "x ≠ 0" attached would let `cancel` be safe.
+  - `solveFor` takes a symbol, so `2x + 2y dy/dx = 0` can't be solved for `dy/dx` yet. Letting any node stand as the unknown, compared with `equals`, would finish implicit differentiation.

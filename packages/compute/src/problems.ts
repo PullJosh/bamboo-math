@@ -3,6 +3,7 @@ import {
   type Node,
   type SymbolNode,
 } from "@math-libraries/structs";
+import { carriedOut } from "./differentiate.js";
 import { exactValue } from "./exact.js";
 import { realFunctions } from "./float.js";
 import { scopeName, type Scope } from "./scope.js";
@@ -87,6 +88,16 @@ export function evaluationProblems(
     }
     walk(value, bound, new Set(pending).add(name));
   };
+  /** A derivative's problems are those of what it is once carried out. */
+  const derivativeOf = (
+    n: Node,
+    bound: ReadonlySet<string>,
+    pending: ReadonlySet<string>,
+  ) => {
+    const out = carriedOut(n, scope, [...bound, ...variables]);
+    if (out) walk(out, bound, pending);
+    else report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
+  };
   const walk = (
     n: Node,
     bound: ReadonlySet<string>,
@@ -120,7 +131,14 @@ export function evaluationProblems(
         }
         each(n.args);
         return;
+      case "derivative":
+        derivativeOf(n, bound, pending);
+        return;
       case "call": {
+        if (n.function.kind === "functionDerivative") {
+          derivativeOf(n, bound, pending);
+          return;
+        }
         each(n.args);
         const fn = n.function;
         if (fn.kind === "constant") {

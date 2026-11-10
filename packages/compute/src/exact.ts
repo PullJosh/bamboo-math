@@ -1,5 +1,6 @@
 import type { Approximate, Node, Rational } from "@math-libraries/structs";
 import { approximateOf, evaluateFloat, plainDecimal } from "./float.js";
+import { carriedOut } from "./differentiate.js";
 import * as Q from "./q.js";
 import { scopeName, type Scope } from "./scope.js";
 
@@ -79,6 +80,11 @@ export function exactValue(
     }
     return values;
   };
+  /** A derivative's value, once carried out. */
+  const carriedValue = () => {
+    const out = carriedOut(node, scope, [...locals.keys()]);
+    return out ? ev(out) : fail("noValue");
+  };
   switch (node.kind) {
     case "rational":
       return Q.qOf(node);
@@ -132,7 +138,10 @@ export function exactValue(
           return fail("noValue");
       }
     }
+    case "derivative":
+      return carriedValue();
     case "call": {
+      if (node.function.kind === "functionDerivative") return carriedValue();
       const fn = node.function;
       // Known functions such as sin and log are exact only at a few points,
       // which aren't worked out here.

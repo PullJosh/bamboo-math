@@ -20,6 +20,14 @@ _Avoid_: Fully factor, simplify
 Divide out the factors a fraction's numerator and denominator have in common, after factoring both completely, along with common numbers. A factor cancels with its opposite (`x − 1` with `1 − x`), leaving −1. What remains is left factored. Cancelling can widen the domain: `x²/x` has no value at 0, but `x` does.
 _Avoid_: Reduce, simplify (both say too little about what happens)
 
+**Differentiate**:
+Take the derivative of an expression with respect to a variable by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's a **dependent symbol**, one that depends on the variable, whose derivative stays as written, `dy/dx`, as implicit differentiation needs. The result is tidied (numbers folded and reduced, like terms combined, a quotient's numerator multiplied out) but not factored or cancelled.
+_Avoid_: Derive (that's the internal rule-by-rule step), diff
+
+**Carry out**:
+Replace a derivative written in a tree, such as `d/dx x³` or `f′(2)`, with what it is, `3x²` or `12`. Evaluating a derivative carries it out first. The derivative of a lone symbol, `dy/dx`, names a quantity and is never carried out.
+_Avoid_: Evaluate (that gives a number), expand
+
 **Polynomial expression**:
 The largest stretch of a tree built by `+`, `−`, `·`, whole-number powers and division by a number. Anything else inside it, such as `sin x` or `1/x`, is an atom. `expand` multiplies out a whole polynomial expression at once.
 _Avoid_: Polynomial region

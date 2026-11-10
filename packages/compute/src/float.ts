@@ -5,6 +5,7 @@ import {
   type Node,
   type Rational,
 } from "@math-libraries/structs";
+import { carriedOut } from "./differentiate.js";
 import { scopeName, type Scope } from "./scope.js";
 
 // Floating-point evaluation. An expression is compiled once into a function
@@ -188,7 +189,12 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
             return noValue;
         }
       }
+      case "derivative":
+        return compileDerivative(node, params, pending);
       case "call": {
+        if (node.function.kind === "functionDerivative") {
+          return compileDerivative(node, params, pending);
+        }
         const args = each(node.args);
         const fn = node.function;
         if (fn.kind === "constant") {
@@ -212,6 +218,20 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
       default:
         return noValue;
     }
+  };
+
+  /**
+   * A derivative compiled as what it is once carried out, which sees the
+   * variables and the lambda parameters around it, not the scope's values
+   * for them.
+   */
+  const compileDerivative = (
+    node: Node,
+    params: readonly string[],
+    pending: ReadonlySet<string>,
+  ): Compiled => {
+    const out = carriedOut(node, scope, [...variables, ...params]);
+    return out ? compile(out, params, pending) : noValue;
   };
 
   /** A function's compiled body and arity, if `fn` names or is a lambda. */

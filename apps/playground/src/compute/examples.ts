@@ -568,6 +568,120 @@ return factor(input, { methods: [...factoringMethods, realSquares] });`,
     ],
   },
   {
+    id: "differentiate",
+    title: "Differentiating",
+    intro:
+      "differentiate takes the derivative of an expression with respect to a variable, by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's dependent. The result has its arithmetic done, like terms combined and a quotient's numerator multiplied out, but isn't factored or cancelled. Given no variable, it carries out the derivatives written in a tree; compileFloat, evaluateExact and evaluationProblems do the same.",
+    examples: [
+      value(
+        "A polynomial",
+        `add(subtract(add(power("x", 3), multiply.implicit(2, power("x", 2))), "x"), 7)`,
+        `differentiate(input, "x")`,
+      ),
+      value(
+        "The chain rule",
+        `power(add(power("x", 2), 1), 3)`,
+        `differentiate(input, "x")`,
+        "3(x² + 1)² times the derivative of the inside, 2x, with the numbers multiplied in front.",
+      ),
+      value(
+        "The product rule",
+        `multiply.implicit(power("x", 2), call.bare(constants.sin, "x"))`,
+        `differentiate(input, "x")`,
+        "Each factor is differentiated in its place.",
+      ),
+      value(
+        "The quotient rule",
+        `divide(add(power("x", 2), 1), subtract("x", 1))`,
+        `differentiate(input, "x")`,
+        "The numerator is multiplied out and its like terms combined.",
+      ),
+      value(
+        "A known function, inside another",
+        `call(constants.sin, power("x", 2))`,
+        `differentiate(input, "x")`,
+      ),
+      value(
+        "A logarithm",
+        `call(constants.ln, add(power("x", 2), 1))`,
+        `differentiate(input, "x")`,
+      ),
+      value(
+        "x to the x",
+        `power("x", "x")`,
+        `differentiate(input, "x")`,
+        "A variable base and exponent: x^x = e^(x ln x).",
+      ),
+      value(
+        "Numbers reduced",
+        `sqrt(add(power("x", 2), 1))`,
+        `differentiate(input, "x")`,
+        "2x/(2√(x² + 1)) with its 2s cancelled.",
+      ),
+      value(
+        "A defined function",
+        `call(symbol("f"), multiply.implicit(3, "x"))`,
+        `differentiate(input, "x", { scope: { f: lambda(["t"], power("t", 2)) } })`,
+        "f(3x) = 9x², so 18x.",
+      ),
+      value(
+        "A function with no definition",
+        `call(symbol("f"), power("x", 2))`,
+        `differentiate(input, "x")`,
+        "The chain rule with f′, a function derivative.",
+      ),
+      value(
+        "Other symbols are constants",
+        `multiply.implicit("a", power("x", 2))`,
+        `differentiate(input, "x")`,
+      ),
+      value(
+        "Implicit differentiation",
+        `eq(add(power("x", 2), power("y", 2)), 25)`,
+        `differentiate(input, "x", { dependent: ["y"] })`,
+        "Both sides of an equation are differentiated, and y, dependent on x, has derivative dy/dx.",
+      ),
+      value(
+        "Carrying out a derivative",
+        `derivative(power("x", 3), "x", "x")`,
+        `differentiate(input)`,
+        "With no variable, the derivatives written in the tree are carried out: here, the second.",
+      ),
+      value(
+        "A function's derivative",
+        `call(functionDerivative(symbol("f")), 2)`,
+        `differentiate(input, { scope: { f: lambda(["t"], power("t", 3)) } })`,
+        "f′(2) with f(t) = t³ is 3 · 2².",
+      ),
+      value(
+        "dy/dx stays as written",
+        `derivative("y", "x")`,
+        `differentiate(input)`,
+        "The derivative of a lone symbol names a quantity, so it's left as it is.",
+      ),
+      value(
+        "Evaluating a derivative",
+        `derivative(power("x", 3), "x")`,
+        `const slope = compileFloat(input, {}, "x");
+return [1, 2, 3].map(slope);`,
+        "compileFloat carries out a derivative before compiling it.",
+      ),
+      value(
+        "Restrictions see through it",
+        `derivative(call.bare(constants.ln, "x"), "x")`,
+        `restrictions(input, {}, "x")`,
+        "ln x needs x > 0, and its derivative, 1/x, needs x ≠ 0.",
+      ),
+      {
+        kind: "error",
+        title: "No derivative",
+        input: `factorial("x")`,
+        code: `differentiate(input, "x")`,
+        note: "A factorial has no derivative by these rules, nor does a limit yet: differentiate throws.",
+      },
+    ],
+  },
+  {
     id: "evaluate",
     title: "Evaluating",
     intro:

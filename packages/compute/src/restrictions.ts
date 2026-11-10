@@ -10,7 +10,9 @@ import {
   type Node,
   type Relation,
 } from "@math-libraries/structs";
+import { carryOut } from "./differentiate.js";
 import { exactValue } from "./exact.js";
+import { inline } from "./inline.js";
 import { evaluateFloat } from "./float.js";
 import * as Q from "./q.js";
 import { scopeName, type Scope } from "./scope.js";
@@ -19,71 +21,6 @@ import { scopeName, type Scope } from "./scope.js";
 // put on it: a denominator isn't 0, a square root's radicand isn't negative,
 // and so on. These match where `compileFloat` gives NaN, so solving them
 // finds where a graph can start, stop, or break.
-
-/**
- * `node` with every definition and function from `scope` written out in
- * terms of `variable`: `f(2x)` with `f(t) = 1/t` is `1/(2x)`. Symbols the
- * scope gives as numbers stay as they are. A definition that refers back
- * to itself gives nothing.
- */
-export function inline(
-  node: Node,
-  scope: Scope,
-  variable: string,
-): Node | undefined {
-  const walk = (
-    n: Node,
-    bound: ReadonlyMap<string, Node>,
-    pending: ReadonlySet<string>,
-  ): Node | undefined => {
-    const each = (nodes: readonly Node[]) => {
-      const mapped = nodes.map((child) => walk(child, bound, pending));
-      return mapped.every((m) => m !== undefined) ? mapped : undefined;
-    };
-    switch (n.kind) {
-      case "symbol": {
-        const name = scopeName(n);
-        const argument = bound.get(name);
-        if (argument) return argument;
-        if (name === variable) return n;
-        const value = scope[name];
-        if (value === undefined || typeof value === "number") return n;
-        if (value.kind === "lambda") return n;
-        if (pending.has(name)) return undefined;
-        return walk(value, new Map(), new Set(pending).add(name));
-      }
-      case "apply": {
-        const args = each(n.args);
-        return args && { ...n, args };
-      }
-      case "call": {
-        const args = each(n.args);
-        if (!args) return undefined;
-        const fn = n.function;
-        if (fn.kind === "constant") return { ...n, args };
-        let lambda: Node | undefined = fn;
-        let name: string | undefined;
-        if (fn.kind === "symbol") {
-          name = scopeName(fn);
-          const value = scope[name];
-          lambda = typeof value === "number" ? undefined : value;
-          if (pending.has(name)) return undefined;
-        }
-        if (lambda?.kind !== "lambda" || lambda.params.length !== args.length) {
-          return { ...n, args };
-        }
-        const params = new Map(
-          lambda.params.map((p, i) => [scopeName(p), args[i]!]),
-        );
-        const inner = name ? new Set(pending).add(name) : pending;
-        return walk(lambda.body, params, inner);
-      }
-      default:
-        return n;
-    }
-  };
-  return walk(node, new Map(), new Set());
-}
 
 /**
  * The conditions `node` puts on `variable` to have a real value, inner ones
@@ -96,7 +33,9 @@ export function inline(
  * - a logarithm's argument is positive, and its base positive and not 1;
  * - the cosine is not 0 under `tan` and `sec`, nor the sine under `cot` and
  *   `csc`;
- * - `arcsin` and `arccos` take values from −1 to 1.
+ * - `arcsin` and `arccos` take values from −1 to 1;
+ * - a derivative needs what's differentiated, and its result, to have
+ *   values.
  *
  * Conditions without `variable` in them are left out. `restrictions(1/x²)`
  * is `[x² ≠ 0]`, and solving each one's boundary as an equation finds where
@@ -107,7 +46,7 @@ export function restrictions(
   scope: Scope = {},
   variable = "x",
 ): Relation[] {
-  const inlined = inline(node, scope, variable);
+  const inlined = inline(node, scope, [variable]);
   if (!inlined) return [];
   const found: Relation[] = [];
   const has = (n: Node) =>
@@ -120,6 +59,23 @@ export function restrictions(
   const zero = 0;
 
   const walk = (n: Node): void => {
+    const isDerivative =
+      n.kind === "derivative" ||
+      (n.kind === "call" && n.function.kind === "functionDerivative");
+    if (isDerivative) {
+      // What's differentiated needs a value, and so does its derivative:
+      // d/dx ln x needs x > 0 from ln x, and x ≠ 0 from 1/x.
+      if (n.kind === "derivative") walk(n.body);
+      else n.args.forEach(walk);
+      let out: Node = n;
+      try {
+        out = carryOut(n);
+      } catch (error) {
+        if (!(error instanceof TypeError)) throw error;
+      }
+      if (out !== n) walk(out);
+      return;
+    }
     if (n.kind === "apply") {
       n.args.forEach(walk);
       const [a, b] = n.args;
