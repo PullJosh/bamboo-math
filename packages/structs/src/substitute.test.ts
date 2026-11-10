@@ -1,0 +1,126 @@
+import { describe, expect, test } from "vitest";
+import {
+  add,
+  constants,
+  derivative,
+  lambda,
+  limit,
+  multiply,
+  power,
+  setBuilder,
+  symbol,
+} from "./build.js";
+import type { Node } from "./node.js";
+import { substitute, substituteAll } from "./substitute.js";
+
+const x = symbol("x");
+const x1 = symbol("x", 1);
+const k1 = symbol("k", 1);
+
+describe("substitute", () => {
+  test.each<[string, Node, string, Node, Node]>([
+    [
+      "every free occurrence",
+      add(multiply(2, "x"), "x"),
+      "x",
+      symbol("t"),
+      add(multiply(2, "t"), "t"),
+    ],
+    [
+      "inside a subscript",
+      symbol("x", "i"),
+      "i",
+      symbol("n"),
+      symbol("x", "n"),
+    ],
+    [
+      "not a lambda's parameter",
+      add("x", lambda(["x"], add("x", "a"))),
+      "x",
+      symbol("t"),
+      add("t", lambda(["x"], add("x", "a"))),
+    ],
+    [
+      "a lambda's parameter renamed so it doesn't capture",
+      lambda(["x"], add("x", "a")),
+      "a",
+      x,
+      lambda([x1], add(x1, "x")),
+    ],
+    [
+      "a set-builder's domain but not its variable",
+      setBuilder(multiply("k", "a"), [["k", "a"]]),
+      "a",
+      symbol("b"),
+      setBuilder(multiply("k", "b"), [["k", "b"]]),
+    ],
+    [
+      "a set-builder's variable renamed so it doesn't capture",
+      setBuilder(multiply("k", "a"), [["k", constants.integers]]),
+      "a",
+      symbol("k"),
+      setBuilder(multiply(k1, "k"), [[k1, constants.integers]]),
+    ],
+    [
+      "a limit's point but not its variable",
+      limit(multiply("x", "a"), "x", "x"),
+      "x",
+      symbol("a"),
+      limit(multiply("x", "a"), "x", "a"),
+    ],
+    [
+      "a limit's variable renamed so it doesn't capture",
+      limit(multiply("x", "a"), "x", 2),
+      "a",
+      x,
+      limit(multiply(x1, "x"), x1, 2),
+    ],
+    [
+      "into a derivative, when it doesn't involve its variable",
+      derivative(multiply("a", "x"), "x"),
+      "a",
+      symbol("b"),
+      derivative(multiply("b", "x"), "x"),
+    ],
+    [
+      "a derivative of a body without its variable",
+      derivative(5, "x"),
+      "x",
+      symbol("t"),
+      derivative(5, "x"),
+    ],
+  ])("%s", (_, root, name, replacement, expected) => {
+    expect(substitute(root, name, replacement)).toEqual(expected);
+  });
+
+  test("gives back the same node where nothing is replaced", () => {
+    const f = lambda(["x"], power("x", 2));
+    expect(substitute(f, "x", 3)).toBe(f);
+  });
+
+  test("replaces several symbols at once", () => {
+    expect(
+      substituteAll(add("x", "y"), [
+        [symbol("x"), symbol("y")],
+        [symbol("y"), symbol("x")],
+      ]),
+    ).toEqual(add("y", "x"));
+  });
+
+  test.each<[string, Node, string, Node]>([
+    [
+      "a derivative's variable",
+      derivative(power("x", 2), "x"),
+      "x",
+      symbol("t"),
+    ],
+    [
+      "something with a derivative's variable in it",
+      derivative(multiply("a", "x"), "x"),
+      "a",
+      x,
+    ],
+  ])("refuses to replace %s before differentiating", (_, root, name, value) => {
+    expect(() => substitute(root, name, value)).toThrow(/differentiate/);
+  });
+});

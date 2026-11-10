@@ -6,12 +6,15 @@ import type {
   Call,
   ConstantOf,
   ConstantName,
+  Derivative,
+  FunctionDerivative,
   InverseTrigName,
   InverseTrigStyle,
   FiniteSet,
   GroupingBrackets,
   Interval,
   Lambda,
+  Limit,
   Matrix,
   MatrixStyle,
   Node,
@@ -452,6 +455,65 @@ export function lambda(
     kind: "lambda",
     params: params.map((p) => (typeof p === "string" ? symbol(p) : p)),
     body: toNode(body),
+  };
+}
+
+// Calculus
+
+const toSymbol = (s: string | SymbolNode): SymbolNode =>
+  typeof s === "string" ? symbol(s) : s;
+
+/**
+ * The derivative of `body` with respect to each of `variables` in order:
+ * `derivative(power("x", 2), "x")` is `d/dx (x²)`, and
+ * `derivative("y", "x", "x")` is `d²y/dx²`. Give its notation with
+ * `withStyle`.
+ */
+export function derivative(
+  body: NodeLike,
+  ...variables: (string | SymbolNode)[]
+): Derivative {
+  if (variables.length === 0) {
+    throw new TypeError("A derivative needs a variable");
+  }
+  return {
+    kind: "derivative",
+    body: toNode(body),
+    variables: variables.map(toSymbol),
+  };
+}
+
+/**
+ * The derivative of a function, `f′`, differentiated `order` times:
+ * `call(functionDerivative("f"), "x")` is `f′(x)`.
+ */
+export function functionDerivative(
+  fn: NodeLike,
+  order = 1,
+): FunctionDerivative {
+  if (!Number.isInteger(order) || order < 1) {
+    throw new TypeError("A function's derivative has a positive whole order");
+  }
+  return { kind: "functionDerivative", function: toNode(fn), order };
+}
+
+/**
+ * The limit of `body` as `variable` approaches `point`, from both sides
+ * unless `side` says: `limit(divide(1, "x"), "x", 0, "right")` is
+ * `lim_{x→0⁺} 1/x`.
+ */
+export function limit(
+  body: NodeLike,
+  variable: string | SymbolNode,
+  point: NodeLike,
+  side?: "left" | "right",
+): Limit {
+  return {
+    kind: "limit",
+    body: toNode(body),
+    variable: toSymbol(variable),
+    point: toNode(point),
+    ...(side && { side }),
   };
 }
 

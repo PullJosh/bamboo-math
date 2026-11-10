@@ -12,6 +12,7 @@ import {
   sqrt,
   subtract,
   symbol,
+  toDebugString,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
@@ -106,6 +107,14 @@ describe("solveSet", () => {
 });
 
 describe("elementsBetween", () => {
+  test("each element is exact, with its arithmetic done", () => {
+    const { set } = solveSet(eq(cos(x), 0), "x");
+    const exact = elementsBetween(set!, {}, -5, 5)!.map((e) =>
+      toDebugString(e.exact),
+    );
+    expect(exact).toEqual(["-3/2π", "-1/2π", "π / 2", "3/2π"]);
+  });
+
   test("a set-builder that isn't evenly spaced can't be listed", () => {
     // x² = kπ gives x = ±√(kπ).
     expect(solutionsBetween(eq(sin(power(x, 2)), 0), -4, 4)).toBeUndefined();

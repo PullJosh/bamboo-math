@@ -471,3 +471,28 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A set can list an element twice, for `x sin x = 0` (0 from both factors) or a union of overlapping families, so `elementsBetween` sorts and drops repeats by value. A canonical union, or `finiteSet` keeping its elements distinct, would remove that step.
   - The integer has to be named so it doesn't clash with the equation's symbols, including an app's slider named k. Choosing `k`, then `k₁`, `k₂` from the equation's free symbols works, but a binding that can't be captured (a fresh, nameless variable) would be sturdier.
   - There's no struct for "every real except these", so a restriction's boundary set doesn't say on its own whether its points are in the domain. That comes from the relation's operator (`≤` and `≥` include their boundary), carried beside the set.
+
+### 2026-11-09 — Showing solution sets in the playground
+
+- **Structs**: `SetBuilder`, `Apply` (`union`), `Relation`
+- **Task**: adding playground cards for `solveSet`, `elementsBetween`, `restrictions`, `specialPoints` and `compileCurve`. Seeing the output drawn showed two rough edges, both now fixed in compute: elements listed with k put in read `π/2 + −2·π`, and √x's first sampled point was 2.7 × 10⁻²⁰, not 0. This follows the entry "Periodic solutions as set-builders" above.
+- **Affordances**:
+  - The playground's LaTeX printer already drew `setBuilder`, `union` and the `integers` constant, so `{π/2 + kπ | k ∈ ℤ}` showed correctly with no change to the app.
+  - An element with k put in is an ordinary node, so `simplifyArithmetic` then `combineLikeTerms` turned `π/2 + −2·π` into `−3/2 π` with no new code.
+- **Friction**:
+  - `arcsin(½)` stays as written in `sin x = ½`'s solutions. Knowing the exact values of inverse trig functions at ½, √2/2 and √3/2 would give π/6, and would need `evaluateExact` or a simplifying operation to recognise those radicals.
+  - `simplifyArithmetic` leaves `π/2` as a division while `combineLikeTerms` writes `3/2 π` as a coefficient, so neighbouring elements in one list print in two styles.
+
+### 2026-11-10 — Adding derivatives and limits
+
+- **Structs**: new `Derivative`, `FunctionDerivative` and `Limit` kinds; `Lambda`, `SetBuilder` (as binders); new `substitute` and `substituteAll`
+- **Task**: representing derivatives and limits ahead of `differentiate` and `limit` in compute. We chose new kinds over `apply` operators, since an operator's arguments are all operands to every generic walk, and the variable of d/dx or lim isn't one. A derivative lists one variable per differentiation (`[x, x]` for d²/dx², `[x, y]` for a mixed partial), with notation as style; f′ is its own kind, a function, since f′(2x) is not d/dx f(2x); a limit binds its variable and carries its side as data. No symbolic order and no two-variable limits for now. An "evaluated at" node, f′(x)|ₓ₌₃ or [F(x)] from a to b, was considered and left until that notation is parsed.
+- **Affordances**:
+  - `children`, `freeSymbols` and the debug printer each needed one case per kind and nothing else; `equals`, `identical`, `mapNodes`, `replaceAt` and `visit` worked on the new kinds unchanged, since they go through `children`.
+  - Unknown kinds in compute (`compileFloat`, `evaluationProblems`, `exactValue`) already fall through to "no value", so adding kinds broke nothing there; only the playground's LaTeX printer had an exhaustive switch.
+  - A list of variables made the order, repeated differentiation and mixed partials one field, and printing `dx^2 dy` is grouping runs of the list.
+- **Friction**:
+  - A derivative is neither a binder nor an ordinary node: its variables are free, since its value depends on them, but nothing can be put in for them before differentiating. No existing idea in structs covered that. `substitute` now throws there, but every package that replaced symbols with `mapNodes` (compute's `inline`, used by `restrictions`, and the playground's mapNodes card) would silently get d/d(2x) or d/dx 9. Compute's `inline` should move to `substitute`, and differentiate first, once `differentiate` exists.
+  - Substituting under binders needed renaming to avoid capture (`a ↦ x` in `x ↦ x + a`), which no helper did before. Renaming picks a numbered subscript, so `x` becomes `x₁`; a symbol with a subscript already can't be told apart from an indexed one by name alone.
+  - A set-builder's element and conditions share its bindings, but are separate fields, so `substitute` wraps them in a tuple to treat them as one body. A single `body` field on binders would make them walk alike.
+  - Prime and dot notation don't name their variable, so a derivative built from `y′` needs one filled in by whoever builds it; the struct can't record "unnamed, taken from the context".

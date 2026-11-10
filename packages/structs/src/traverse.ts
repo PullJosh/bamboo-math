@@ -53,6 +53,16 @@ export function children(node: Node): [Node, PathStep[]][] {
       ];
     case "lambda":
       return [...list("params", node.params), [node.body, ["body"]]];
+    case "derivative":
+      return [[node.body, ["body"]], ...list("variables", node.variables)];
+    case "functionDerivative":
+      return [[node.function, ["function"]]];
+    case "limit":
+      return [
+        [node.body, ["body"]],
+        [node.variable, ["variable"]],
+        [node.point, ["point"]],
+      ];
     case "vector":
       return list("entries", node.entries);
     case "matrix":
@@ -135,8 +145,9 @@ export function replaceAt(
 
 /**
  * The symbols that occur free in `root`, in order of first appearance. A
- * symbol is bound inside a lambda that has it as a parameter, or a set-builder
- * that binds it.
+ * symbol is bound inside a lambda that has it as a parameter, a set-builder
+ * that binds it, or a limit's body as its variable. A derivative's variables
+ * stay free, since its value depends on them.
  */
 export function freeSymbols(root: Node): SymbolNode[] {
   const found: SymbolNode[] = [];
@@ -150,6 +161,10 @@ export function freeSymbols(root: Node): SymbolNode[] {
         return;
       case "lambda":
         walk(node.body, [...bound, ...node.params]);
+        return;
+      case "limit":
+        walk(node.point, bound);
+        walk(node.body, [...bound, node.variable]);
         return;
       case "setBuilder": {
         const inner = [...bound, ...node.bindings.map((b) => b.variable)];

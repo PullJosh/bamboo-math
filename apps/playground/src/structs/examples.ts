@@ -958,6 +958,91 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "calculus",
+    title: "Calculus",
+    intro:
+      "A derivative is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself. A limit binds its variable in its body and may come from one side.",
+    examples: [
+      {
+        kind: "node",
+        title: "Derivative",
+        latex: String.raw`\frac{d}{dx} x^2`,
+        code: `derivative(power("x", 2), "x")`,
+      },
+      {
+        kind: "node",
+        title: "Derivative as a fraction",
+        latex: String.raw`\frac{dy}{dx}`,
+        code: `withStyle(derivative("y", "x"), { notation: "fraction" })`,
+      },
+      {
+        kind: "node",
+        title: "Second derivative",
+        latex: String.raw`\frac{d^2y}{dx^2}`,
+        code: `withStyle(derivative("y", "x", "x"), { notation: "fraction" })`,
+        note: "One variable per differentiation: the order is how many there are.",
+      },
+      {
+        kind: "node",
+        title: "Mixed partial derivative",
+        latex: String.raw`\frac{\partial^2 f}{\partial x \, \partial y}`,
+        code: `withStyle(derivative("f", "x", "y"), {
+  notation: "fraction",
+  partial: true,
+})`,
+        note: "∂ instead of d is style: the value is the same.",
+      },
+      {
+        kind: "node",
+        title: "Prime notation",
+        latex: "y''",
+        code: `withStyle(derivative("y", "x", "x"), { notation: "prime" })`,
+        note: "Primes don't name the variable, so whoever builds this fills it in.",
+      },
+      {
+        kind: "node",
+        title: "Dot notation",
+        latex: String.raw`\dot{y}`,
+        code: `withStyle(derivative("y", "t"), { notation: "dot" })`,
+      },
+      {
+        kind: "node",
+        title: "A function's derivative",
+        latex: "f'(x)",
+        code: `call(functionDerivative("f"), "x")`,
+        note: "f′ is a function, called on x. It isn't the derivative of f(x): f′(2x) is not d/dx f(2x).",
+      },
+      {
+        kind: "node",
+        title: "A function's fourth derivative",
+        latex: "f^{(4)}(x)",
+        code: `call(
+  withStyle(functionDerivative("f", 4), { notation: "parenthesizedOrder" }),
+  "x",
+)`,
+      },
+      {
+        kind: "node",
+        title: "Limit",
+        latex: String.raw`\lim_{x \to 0} \frac{\sin x}{x}`,
+        code: `limit(divide(call.bare(constants.sin, "x"), "x"), "x", 0)`,
+      },
+      {
+        kind: "node",
+        title: "One-sided limit",
+        latex: String.raw`\lim_{x \to 0^+} \ln x`,
+        code: `limit(call.bare(constants.ln, "x"), "x", 0, "right")`,
+        note: "The side changes the value, so it's part of the node, not style.",
+      },
+      {
+        kind: "node",
+        title: "Limit at infinity",
+        latex: String.raw`\lim_{x \to \infty} \frac{1}{x}`,
+        code: `limit(divide(1, "x"), "x", constants.infinity)`,
+      },
+    ],
+  },
+  {
     id: "collections",
     title: "Vectors, matrices, and tuples",
     intro: "Ordered collections. Orientation and brackets are style.",
@@ -1328,6 +1413,20 @@ return {
       },
       {
         kind: "free",
+        title: "A limit binds its variable in its body",
+        latex: String.raw`\lim_{x \to a} x^2`,
+        code: `limit(power("x", 2), "x", "a")`,
+        note: "The point a is outside the binding, so it is free.",
+      },
+      {
+        kind: "free",
+        title: "A derivative doesn't bind its variable",
+        latex: String.raw`\frac{d}{dx} (x^2 + c)`,
+        code: `derivative(add(power("x", 2), "c"), "x")`,
+        note: "Its value, 2x, depends on x, so x stays free.",
+      },
+      {
+        kind: "free",
         title: "Same name, bound inside and free outside",
         latex: String.raw`(x \mapsto x)(x)`,
         code: `call(lambda(["x"], "x"), "x")`,
@@ -1356,12 +1455,45 @@ return {
   ),
 };`,
       },
+      {
+        kind: "transform",
+        title: "substitute respects binders",
+        before: String.raw`x + (x \mapsto x^2)`,
+        after: String.raw`3 + (x \mapsto x^2)`,
+        code: `const before = add("x", lambda(["x"], power("x", 2)));
+return { before, after: substitute(before, "x", 3) };`,
+        note: "Unlike replacing symbols with mapNodes, substitute leaves bound symbols alone.",
+      },
+      {
+        kind: "transform",
+        title: "substitute renames to avoid capture",
+        before: String.raw`\lim_{x \to 2} a x`,
+        after: String.raw`\lim_{x_1 \to 2} x \, x_1`,
+        code: `const before = limit(multiply("a", "x"), "x", 2);
+return { before, after: substitute(before, "a", "x") };`,
+        note: "Putting x in for a would be captured by the limit's x, so that x is renamed first.",
+      },
+      {
+        kind: "transform",
+        title: "substituteAll replaces at once",
+        before: "x + y",
+        after: "y + x",
+        code: `const before = add("x", "y");
+return {
+  before,
+  after: substituteAll(before, [
+    [symbol("x"), symbol("y")],
+    [symbol("y"), symbol("x")],
+  ]),
+};`,
+      },
     ],
   },
   {
     id: "errors",
     title: "Rejected by builders",
-    intro: "Builders throw on input that can't be a valid node.",
+    intro:
+      "Builders throw on input that can't be a valid node, and substitute on a replacement it can't make.",
     examples: [
       {
         kind: "error",
@@ -1401,6 +1533,24 @@ return {
         kind: "error",
         title: "Unfinished chain",
         code: `chain(1, "lt")`,
+      },
+      {
+        kind: "error",
+        title: "A derivative with no variable",
+        code: `derivative(power("x", 2))`,
+      },
+      {
+        kind: "error",
+        title: "A function's derivative of order 0",
+        code: `functionDerivative("f", 0)`,
+        note: "The order is a positive whole number.",
+      },
+      {
+        kind: "error",
+        title: "Substituting before differentiating",
+        latex: String.raw`\frac{d}{dx} x^2 \text{ at } x = 3`,
+        code: `substitute(derivative(power("x", 2), "x"), "x", 3)`,
+        note: "d/dx x² at 3 is 6, not d/dx 9. Differentiate first.",
       },
     ],
   },
@@ -1464,12 +1614,6 @@ return {
     examples: [
       {
         kind: "missing",
-        title: "Derivatives",
-        latex: String.raw`\frac{d}{dx} x^2 \qquad f'(x)`,
-        note: "No derivative node. Leibniz notation binds a variable, so it needs a binder like lambda.",
-      },
-      {
-        kind: "missing",
         title: "Integrals",
         latex: String.raw`\int_0^1 x^2 \, dx`,
         note: "Binds x. Needs a binder node and freeSymbols support.",
@@ -1479,12 +1623,6 @@ return {
         title: "Sums and products",
         latex: String.raw`\sum_{k=1}^{n} k \qquad \prod_{k=1}^{n} k`,
         note: "Binders over an index.",
-      },
-      {
-        kind: "missing",
-        title: "Limits",
-        latex: String.raw`\lim_{x \to 0} \frac{\sin x}{x}`,
-        note: "Binds x, and needs a direction (from the left or right).",
       },
       {
         kind: "missing",

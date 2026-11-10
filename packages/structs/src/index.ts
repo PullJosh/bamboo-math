@@ -27,3 +27,4 @@ export {
   type PathStep,
 } from "./traverse.js";
 export { toDebugString } from "./print.js";
+export { substitute, substituteAll, type Replacement } from "./substitute.js";

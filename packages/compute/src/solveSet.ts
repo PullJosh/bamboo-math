@@ -18,8 +18,10 @@ import {
   type Node,
   type SymbolNode,
 } from "@math-libraries/structs";
+import { simplifyArithmetic } from "./arithmetic.js";
 import { exactValue } from "./exact.js";
 import { evaluateFloat } from "./float.js";
+import { combineLikeTerms } from "./likeTerms.js";
 import * as Q from "./q.js";
 import { scopeName, type Scope } from "./scope.js";
 import { solveFor, type SolveProblem } from "./solve.js";
@@ -172,7 +174,10 @@ export function solveSet(
 export interface SetElement {
   /** Its value, in floating point. */
   readonly at: number;
-  /** It exactly, with the set-builder's integer put in. */
+  /**
+   * It exactly, with the set-builder's integer put in and the arithmetic
+   * done: `π/2 + kπ` at k = 1 is `3/2 π`.
+   */
   readonly exact: Node;
 }
 
@@ -242,7 +247,9 @@ export function elementsBetween(
           if (value < from || value > to) continue;
           found.push({
             at: value,
-            exact: substitute(s.element, name, integer(k)),
+            exact: combineLikeTerms(
+              simplifyArithmetic(substitute(s.element, name, integer(k))),
+            ),
           });
         }
         return true;

@@ -16,6 +16,9 @@ export type Node =
   | SetBuilder
   | Call
   | Lambda
+  | Derivative
+  | FunctionDerivative
+  | Limit
   | Vector
   | Matrix
   | Tuple;
@@ -290,6 +293,70 @@ export interface Lambda {
   readonly kind: "lambda";
   readonly params: readonly SymbolNode[];
   readonly body: Node;
+  readonly style?: GroupedStyle;
+}
+
+// Calculus
+
+/**
+ * The derivative of an expression, as written: `d/dx (x²)`, `dy/dx`, `y′`
+ * or `∂f/∂x`. It is differentiated with respect to each of `variables` in
+ * order, so `d²y/dx²` has `[x, x]` and `∂²f/∂x∂y` has `[x, y]`; the order
+ * is the list's length.
+ *
+ * Not a binder: the value depends on its variables, so they stay free. But
+ * a value can't be put in for one of them before differentiating, since
+ * `d/dx x²` at 3 is 6, not `d/dx 9`. `substitute` refuses to.
+ */
+export interface Derivative {
+  readonly kind: "derivative";
+  readonly body: Node;
+  readonly variables: readonly SymbolNode[];
+  readonly style?: DerivativeStyle;
+}
+
+export interface DerivativeStyle extends GroupedStyle {
+  /**
+   * How it was written: as an operator, `d/dx (x²)`; as a fraction,
+   * `dy/dx`; with primes, `y′`; or with dots, `ẏ`. Primes and dots don't
+   * name the variable, so a parser fills it in.
+   */
+  readonly notation?: "operator" | "fraction" | "prime" | "dot";
+  /** Written with `∂`, as a partial derivative. */
+  readonly partial?: boolean;
+}
+
+/**
+ * The derivative of a function, a function itself: `f′`, `f″`, or `f⁽⁴⁾`.
+ * `f′(x)` is a call of it. It isn't a derivative of the call `f(x)`, since
+ * `f′(2x)` is not `d/dx f(2x)`.
+ */
+export interface FunctionDerivative {
+  readonly kind: "functionDerivative";
+  /** A function: a symbol naming one, a lambda, or a known constant. */
+  readonly function: Node;
+  /** How many times it's differentiated: a positive integer. */
+  readonly order: number;
+  readonly style?: FunctionDerivativeStyle;
+}
+
+export interface FunctionDerivativeStyle extends GroupedStyle {
+  /** Written with primes, `f″`, its order in parentheses, `f⁽⁴⁾`, or dots. */
+  readonly notation?: "prime" | "parenthesizedOrder" | "dot";
+}
+
+/**
+ * The limit of `body` as `variable` approaches `point`, from both sides or
+ * from one: `lim_{x→2} x²`, or `lim_{x→0⁺} ln x`. `point` may be `∞` or
+ * `−∞`. Binds `variable` in `body`, but not in `point`.
+ */
+export interface Limit {
+  readonly kind: "limit";
+  readonly body: Node;
+  readonly variable: SymbolNode;
+  readonly point: Node;
+  /** From below (`left`, x → a⁻) or above (`right`, x → a⁺) only. */
+  readonly side?: "left" | "right";
   readonly style?: GroupedStyle;
 }
 

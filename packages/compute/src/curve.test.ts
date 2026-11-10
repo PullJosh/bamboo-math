@@ -183,8 +183,8 @@ describe("compileCurve", () => {
   test("a square root starts exactly at its edge, with a dot", () => {
     const sample = compileCurve(sqrt(x), {}, "x")(-1, 1, 0.3);
     expect(sample.pieces).toHaveLength(1);
+    expect(sample.pieces[0]![0]).toEqual({ t: 0, v: 0 });
     const piece = sample.pieces[0]!.map(roundPoint);
-    expect(piece[0]).toEqual({ t: 0, v: 0 });
     expect(piece.at(-1)).toEqual({ t: 1, v: 1 });
     expect(sample.dots).toEqual([{ t: 0, v: 0 }]);
     expect(sample.holes).toEqual([]);

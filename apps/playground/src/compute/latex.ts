@@ -88,6 +88,13 @@ function precedence(node: Node): number {
     case "call":
       // `sin x` needs parentheses as a base, `(sin x)²`, but not in `2 sin x`.
       return node.style?.parentheses === false ? 65 : ATOMIC;
+    case "limit":
+      // Like `sin x`: `\lim_{x \to 0} x` takes what follows it.
+      return 65;
+    case "derivative": {
+      const notation = node.style?.notation ?? "operator";
+      return notation === "operator" ? 65 : ATOMIC;
+    }
     case "apply": {
       if (isFractionStyled(node)) return ATOMIC;
       if (node.operator === "negate") return NEGATIVE;
@@ -101,6 +108,14 @@ function precedence(node: Node): number {
       return ATOMIC;
   }
 }
+
+/** `text` with `order` dots over it, or its order in parentheses past two. */
+const dotted = (text: string, order: number) =>
+  order === 1
+    ? `\\dot{${text}}`
+    : order === 2
+      ? `\\ddot{${text}}`
+      : `${text}^{(${order})}`;
 
 /** Whether a node printed as a power's base needs parentheses: `(-3)^2`, `(\frac{1}{2})^2`. */
 function needsParensAsBase(node: Node): boolean {
@@ -308,6 +323,47 @@ export function toLatex(node: Node): string {
       case "lambda": {
         const params = list(n.params);
         return `${n.params.length === 1 ? params : `\\left(${params}\\right)`} \\mapsto ${print(n.body)}`;
+      }
+      case "derivative": {
+        const order = n.variables.length;
+        const notation = n.style?.notation ?? "operator";
+        if (notation === "prime")
+          return wrap(n.body, ATOMIC) + "'".repeat(order);
+        if (notation === "dot") return dotted(print(n.body), order);
+        const d = n.style?.partial ? String.raw`\partial ` : "d";
+        const top = order === 1 ? d : `${d}^{${order}}`;
+        const runs: [string, number][] = [];
+        for (const variable of n.variables) {
+          const name = print(variable);
+          const last = runs.at(-1);
+          if (last?.[0] === name) last[1]++;
+          else runs.push([name, 1]);
+        }
+        const bottom = runs
+          .map(
+            ([name, count]) => `${d}${name}${count === 1 ? "" : `^{${count}}`}`,
+          )
+          .join(" ");
+        if (notation === "fraction") {
+          return `\\frac{${top}${print(n.body)}}{${bottom}}`;
+        }
+        return `\\frac{${top}}{${bottom}} ${wrap(n.body, 61)}`;
+      }
+      case "functionDerivative": {
+        const name = wrap(n.function, ATOMIC);
+        switch (n.style?.notation) {
+          case "parenthesizedOrder":
+            return `${name}^{(${n.order})}`;
+          case "dot":
+            return dotted(name, n.order);
+          default:
+            return name + "'".repeat(n.order);
+        }
+      }
+      case "limit": {
+        const side =
+          n.side === "left" ? "^{-}" : n.side === "right" ? "^{+}" : "";
+        return `\\lim_{${print(n.variable)} \\to ${wrap(n.point, ATOMIC)}${side}} ${wrap(n.body, 61)}`;
       }
       case "vector": {
         if (n.style?.brackets === "angle") {

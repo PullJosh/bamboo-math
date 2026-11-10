@@ -3,6 +3,7 @@ import { operatorDefinition, type Context } from "./context.js";
 import type {
   Apply,
   Call,
+  Derivative,
   ConstantName,
   GroupingBrackets,
   Node,
@@ -146,6 +147,27 @@ function printUngrouped(node: Node, context: Context): string {
         node.params.length === 1 ? all(node.params) : `(${all(node.params)})`;
       return `${params} ↦ ${print(node.body, context)}`;
     }
+    case "derivative":
+      return printDerivative(node, context);
+    case "functionDerivative": {
+      const name = wrap(node.function, atomic, context);
+      switch (node.style?.notation) {
+        case "parenthesizedOrder":
+          return `${name}^(${node.order})`;
+        case "dot":
+          return dots(name, node.order);
+        default:
+          return name + "′".repeat(node.order);
+      }
+    }
+    case "limit": {
+      const side =
+        node.side === "left" ? "^-" : node.side === "right" ? "^+" : "";
+      const point = wrap(node.point, atomic, context);
+      const approach = `${print(node.variable, context)} → ${point}${side}`;
+      // Tighter than multiplication, as a call without parentheses is.
+      return `lim_{${approach}} ${wrap(node.body, 61, context)}`;
+    }
     case "vector": {
       const separator = node.style?.orientation === "column" ? "; " : ", ";
       const entries = node.entries
@@ -228,6 +250,41 @@ function subscript(node: Node, context: Context): string {
  * argument, is written as a subscript on its name, as in `log_2 x`. An
  * exponent written on the function, as in `sin^2 x`, goes after the name.
  */
+/** `text` with `order` dots over it, as Newton wrote derivatives in time. */
+function dots(text: string, order: number): string {
+  return order === 1
+    ? `${text}\u0307`
+    : order === 2
+      ? `${text}\u0308`
+      : `${text}^(${order})`;
+}
+
+function printDerivative(node: Derivative, context: Context): string {
+  const order = node.variables.length;
+  const body = wrap(node.body, atomic, context);
+  switch (node.style?.notation) {
+    case "prime":
+      return body + "′".repeat(order);
+    case "dot":
+      return dots(body, order);
+  }
+  const d = node.style?.partial ? "∂" : "d";
+  const top = order === 1 ? d : `${d}^${order}`;
+  // Each run of one variable once, with its count: dx^2 dy.
+  const runs: [string, number][] = [];
+  for (const variable of node.variables) {
+    const name = print(variable, context);
+    const last = runs.at(-1);
+    if (last?.[0] === name) last[1]++;
+    else runs.push([name, 1]);
+  }
+  const bottom = runs
+    .map(([name, n]) => `${d}${name}${n === 1 ? "" : `^${n}`}`)
+    .join(" ");
+  if (node.style?.notation === "fraction") return `${top}${body}/${bottom}`;
+  return `${top}/${bottom} ${wrap(node.body, 61, context)}`;
+}
+
 function printCall(node: Call, context: Context, exponent?: Node): string {
   const base = logBase(node);
   const args = base ? node.args.slice(0, 1) : node.args;

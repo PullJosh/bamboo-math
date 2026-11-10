@@ -5,10 +5,13 @@ import {
   constant,
   constants,
   decimal,
+  derivative,
   divide,
   fraction,
+  functionDerivative,
   grouped,
   integer,
+  limit,
   mixed,
   multiply,
   negate,
@@ -22,6 +25,7 @@ import {
   symbol,
   root,
   tuple,
+  withStyle,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
@@ -142,5 +146,37 @@ describe("adds the minimum parentheses", () =>
     [
       add(multiply.implicit(2, "x"), divide("x", 2)),
       String.raw`2x + \frac{x}{2}`,
+    ],
+  ]));
+
+describe("calculus", () =>
+  cases([
+    [derivative(power("x", 2), "x"), String.raw`\frac{d}{dx} x^{2}`],
+    [derivative(add("x", 1), "x"), String.raw`\frac{d}{dx} \left(x + 1\right)`],
+    [
+      withStyle(derivative("y", "x", "x"), { notation: "fraction" }),
+      String.raw`\frac{d^{2}y}{dx^{2}}`,
+    ],
+    [
+      withStyle(derivative("f", "x", "y"), {
+        notation: "fraction",
+        partial: true,
+      }),
+      String.raw`\frac{\partial ^{2}f}{\partial x \partial y}`,
+    ],
+    [withStyle(derivative("y", "x"), { notation: "prime" }), "y'"],
+    [
+      withStyle(derivative("y", "t", "t"), { notation: "dot" }),
+      String.raw`\ddot{y}`,
+    ],
+    [call(functionDerivative("f", 2), "x"), String.raw`f''\left(x\right)`],
+    [
+      withStyle(functionDerivative("f", 4), { notation: "parenthesizedOrder" }),
+      "f^{(4)}",
+    ],
+    [limit(power("x", 2), "x", 2), String.raw`\lim_{x \to 2} x^{2}`],
+    [
+      limit(divide(1, "x"), "x", constants.infinity, "left"),
+      String.raw`\lim_{x \to \infty^{-}} \frac{1}{x}`,
     ],
   ]));

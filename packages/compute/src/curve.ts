@@ -335,13 +335,27 @@ export function compileCurve(
       }
     }
 
+    /**
+     * Where a piece ends at a special point: its limit from that side, or
+     * the value at the point when they agree, which is exact where the
+     * limit, extrapolated, carries a little noise.
+     */
+    const endAt = (p: SpecialPoint, limit: Limit): Limit =>
+      limit !== undefined && p.value !== undefined && same(limit, p.value)
+        ? p.value
+        : limit;
+
     // Each stretch between special points is sampled on its own, starting
     // and ending at its limits there.
     const ends = [from, ...inside.map((p) => p.at), to];
     for (let s = 0; s + 1 < ends.length; s++) {
       const [lo, hi] = [ends[s]!, ends[s + 1]!];
-      const startLimit = s === 0 ? value(lo) : inside[s - 1]!.right;
-      const endLimit = s + 1 === ends.length - 1 ? value(hi) : inside[s]!.left;
+      const startLimit =
+        s === 0 ? value(lo) : endAt(inside[s - 1]!, inside[s - 1]!.right);
+      const endLimit =
+        s + 1 === ends.length - 1
+          ? value(hi)
+          : endAt(inside[s]!, inside[s]!.left);
       const samples: CurvePoint[] = [{ t: lo, v: startLimit ?? NaN }];
       for (let k = Math.floor(lo / step) + 1; k * step < hi; k++) {
         samples.push({ t: k * step, v: value(k * step) });

@@ -53,9 +53,24 @@ A separate value describing what the symbols in a tree mean: which are variables
 _Avoid_: Scope (a scope is a parser's, in the parse context), environment
 
 **Binder**:
-A node that binds variables in part of its tree: a lambda binds its parameters and a set-builder binds its bindings. A symbol not bound by any binder is **free**.
+A node that binds variables in part of its tree: a lambda binds its parameters, a set-builder binds its bindings, and a limit binds its variable in its body (not in its point). A symbol not bound by any binder is **free**. A derivative is not a binder: its value depends on its variables, so they stay free.
 _Avoid_: Scope (a scope is a parser's, in the parse context)
 
 **Path**:
 The property names and array indices leading from a root node to a node inside it, such as `["args", 1]`. How diagnostics will point at part of an answer.
 _Avoid_: Location, address, span
+
+**Derivative**:
+The derivative of an expression with respect to a list of variables, one per differentiation, as written: `d/dx (x²)`, `dy/dx`, `y′`, `ẏ` or `∂²f/∂x∂y`. The order is the list's length. How it's written (operator, fraction, primes, dots, ∂) is style.
+_Avoid_: Differential, d/dx node
+
+**Function derivative**:
+The derivative of a function, a function itself: `f′`, or `f⁽⁴⁾`. `f′(x)` is a call of it, which isn't the derivative of the call `f(x)`, since `f′(2x)` is not `d/dx f(2x)`.
+_Avoid_: Prime (a prime is one way to write a derivative of either kind)
+
+**Limit**:
+The value `body` approaches as `variable` approaches `point`, from both sides or one (`side`, which is part of the value, not style). `point` may be `∞` or `−∞`.
+
+**Substitute**:
+Put nodes in for free symbols, respecting binders: bound symbols are left alone, and a binder's variable is renamed (with a numbered subscript) where a replacement would be captured. A derivative's variables can't be substituted before differentiating, since `d/dx x²` at 3 is 6, not `d/dx 9`, so `substitute` throws there. Packages should substitute with it, not by replacing symbols with `mapNodes`.
+_Avoid_: Replace (that's `replaceAt`, by path), plug in

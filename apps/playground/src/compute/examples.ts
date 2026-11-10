@@ -219,6 +219,71 @@ export const sections: Section[] = [
     ],
   },
   {
+    id: "solveSet",
+    title: "Solution sets",
+    intro:
+      "solveSet solves an equation for every value of a variable, as a set: a finite set for what solveFor solves, and set-builders over the integers for the endless solutions of sin, cos and tan. It reduces |u| = 0, √u = 0, uⁿ = 0 and a product equal to 0 first. elementsBetween lists a set's elements in a range, in order and each once.",
+    examples: [
+      value(
+        "A finite set",
+        `eq(power("x", 2), 4)`,
+        `solveSet(input, "x").set`,
+        "What solveFor solves, as a set.",
+      ),
+      value(
+        "Endless solutions",
+        `eq(call(constants.cos, "x"), 0)`,
+        `solveSet(input, "x").set`,
+        "A set-builder over the integers, the existing set-builder struct with k bound to ℤ.",
+      ),
+      value(
+        "Two families",
+        `eq(call(constants.sin, "x"), fraction(1, 2))`,
+        `solveSet(input, "x").set`,
+        "sin u = c has two families of solutions, joined with a union. arcsin ½ isn't worked out to π/6 yet.",
+      ),
+      value(
+        "Inside a function",
+        `eq(call(constants.cos, multiply.implicit(2, "x")), 0)`,
+        `solveSet(input, "x").set`,
+        "What's inside is solved with solveFor, with k as one more parameter.",
+      ),
+      value(
+        "A product equal to 0",
+        `eq(multiply.implicit("x", call(constants.sin, "x")), 0)`,
+        `solveSet(input, "x").set`,
+        "Each factor with x in it, equal to 0. |u| = 0, √u = 0 and uⁿ = 0 become u = 0 the same way.",
+      ),
+      value(
+        "A problem",
+        `eq(call(constants.sin, power("x", 3)), 0)`,
+        `solveSet(input, "x").problem`,
+        "x³ = kπ is past what solveFor solves.",
+      ),
+      value(
+        "Elements in a range",
+        `eq(call(constants.cos, "x"), 0)`,
+        `const { set } = solveSet(input, "x");
+return elementsBetween(set, {}, -5, 5).map((e) => e.exact);`,
+        "Each element exactly, with an integer put in for k. Each also has its value as a float, at.",
+      ),
+      value(
+        "Values from the scope",
+        `eq(call(constants.sin, subtract("x", "a")), 0)`,
+        `const { set } = solveSet(input, "x");
+return elementsBetween(set, { a: 1 }, 0, 7).map((e) => e.at);`,
+        "Elements are valued with a scope, here a = 1.",
+      ),
+      value(
+        "Can't be listed",
+        `eq(call(constants.sin, power("x", 2)), 0)`,
+        `const { set } = solveSet(input, "x");
+return elementsBetween(set, {}, -4, 4);`,
+        "x = ±√(kπ) isn't evenly spaced in k, so there's no way to tell which k are in range. Nothing comes back, as it also does for more than 4096 elements.",
+      ),
+    ],
+  },
+  {
     id: "gcf",
     title: "Greatest common factor",
     intro:
@@ -601,6 +666,110 @@ return [f(5, 2), f(2, 5)];`,
         `const inside = compileHolds(input, {}, ["x", "y"]);
 return [inside(2, 1), inside(-2, -1), inside(-2, 1), inside(0, 5)];`,
         "compileHolds compiles a relation into a fast test of its variables, as a graph shading a region needs. It compares in floating point only, and a side that isn't finite, such as 1/0, has no value.",
+      ),
+    ],
+  },
+  {
+    id: "domain",
+    title: "Domains",
+    intro:
+      "restrictions lists the conditions an expression puts on a variable to have a real value, read from the expression as written. specialPoints solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. compileCurve samples a curve for a graph in pieces cut exactly at those points.",
+    examples: [
+      value(
+        "Restrictions",
+        `divide(sqrt("x"), subtract("x", 2))`,
+        `restrictions(input, {}, "x")`,
+        "A denominator isn't 0, and a square root's radicand isn't negative. Logarithms, inverse sines, tan and negative or fractional powers have theirs too.",
+      ),
+      value(
+        "As written",
+        `divide(power("x", 2), "x")`,
+        `restrictions(input, {}, "x")`,
+        "x²/x simplifies to x, but as written it has no value at 0.",
+      ),
+      value(
+        "Through definitions",
+        `call(symbol("f"), multiply.implicit(2, "x"))`,
+        `restrictions(input, { f: lambda(["t"], divide(1, "t")) }, "x")`,
+        "A function's restrictions, with its argument put in.",
+      ),
+      value(
+        "Trigonometric",
+        `call(constants.tan, "x")`,
+        `restrictions(input, {}, "x")`,
+      ),
+      value(
+        "A hole",
+        `divide(subtract(power("x", 2), 1), subtract("x", 1))`,
+        `specialPoints(input, {}, "x", -10, 10).points.map((p) =>
+  [p.kind, p.at, p.left, p.right],
+)`,
+        "No value at 1, but the same limit, 2, from each side. left and right are the limits from below and above.",
+      ),
+      value(
+        "Poles",
+        `divide(1, "x")`,
+        `specialPoints(input, {}, "x", -10, 10).points.map((p) =>
+  [p.kind, p.at, p.left, p.right],
+)`,
+        "A limit of ±Infinity is a pole, with the way it runs off on each side. A logarithm's slow growth counts too.",
+      ),
+      value(
+        "Edges",
+        `sqrt(subtract(power("x", 2), 4))`,
+        `specialPoints(input, {}, "x", -10, 10).points.map((p) =>
+  [p.kind, p.at, p.value, p.left, p.right],
+)`,
+        "A value on one side only. These edges are closed, with a value at the point: an undefined limit means no value on that side.",
+      ),
+      value(
+        "A jump",
+        `divide(abs("x"), "x")`,
+        `specialPoints(input, {}, "x", -10, 10).points.map((p) =>
+  [p.kind, p.at, p.left, p.right],
+)`,
+      ),
+      value(
+        "Endlessly many",
+        `call(constants.tan, "x")`,
+        `specialPoints(input, {}, "x", -5, 5).points.map((p) => p.exact)`,
+        "Boundaries are solved with solveSet, so tan x has a pole at every π/2 + kπ in the range. Each point's exact place is given beside its float.",
+      ),
+      value(
+        "Unsolved",
+        `call(constants.tan, power("x", 3))`,
+        `specialPoints(input, {}, "x", -5, 5).unsolved`,
+        "A restriction whose boundary can't be solved, or has too many solutions in the range, comes back unsolved. compileCurve searches for its points instead.",
+      ),
+      value(
+        "Sampling a curve",
+        `sqrt("x")`,
+        `const sample = compileCurve(input, {}, "x")(-1, 1, 0.25);
+return sample.pieces.map((piece) => piece.map(({ t, v }) => [t, v]));`,
+        "compileCurve solves once, then samples a range at every multiple of a step. Each piece of the curve starts and ends exactly at a special point, so √x starts at (0, 0) however it's sampled.",
+      ),
+      value(
+        "Running off to infinity",
+        `divide(1, "x")`,
+        `const sample = compileCurve(input, {}, "x")(-1, 1, 0.25);
+const [left, right] = sample.pieces;
+const ends = [left.at(-1), right[0]].map(({ t, v }) => [t, v]);
+return [ends, sample.asymptotes];`,
+        "A piece next to a pole ends at ±Infinity, the way it runs off, and the pole is an asymptote.",
+      ),
+      value(
+        "Holes and dots",
+        `divide(call(constants.sin, "x"), call(constants.sin, "x"))`,
+        `const sample = compileCurve(input, {}, "x")(-4, 4, 0.1);
+return sample.holes.map(({ t, v }) => [t, v]);`,
+        "Holes are drawn as open circles. Edges and lone points come back as dots, drawn filled.",
+      ),
+      value(
+        "Searching",
+        `call(constants.tan, power("x", 3))`,
+        `const sample = compileCurve(input, {}, "x")(1, 1.3, 0.01);
+return sample.asymptotes;`,
+        "An unsolved pole is found between samples, by bisection where they change sign and a search for a peak where they don't. This one is at the cube root of π/2. Holes, and poles that grow as slowly as a logarithm, can't be found this way.",
       ),
     ],
   },

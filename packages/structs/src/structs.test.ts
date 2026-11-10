@@ -9,6 +9,7 @@ import {
   constant,
   constants,
   decimal,
+  derivative,
   divide,
   emptySet,
   eq,
@@ -16,11 +17,13 @@ import {
   finiteSet,
   fraction,
   freeSymbols,
+  functionDerivative,
   grouped,
   identical,
   integer,
   interval,
   lambda,
+  limit,
   logBase,
   mapNodes,
   matrix,
@@ -187,6 +190,24 @@ describe("traversal", () => {
     const evens = setBuilder(multiply(2, "k"), [["k", constants.integers]]);
     expect(freeSymbols(evens)).toEqual([]);
     expect(freeSymbols(add(symbol("x", 1), symbol("x", 2)))).toHaveLength(2);
+    // A limit binds its variable in its body, but not in its point.
+    expect(freeSymbols(limit(multiply("x", "a"), "x", "x"))).toEqual([
+      symbol("x"),
+      symbol("a"),
+    ]);
+    expect(freeSymbols(limit(power("x", 2), "x", 2))).toEqual([]);
+    // A derivative's value depends on its variable, so it stays free.
+    expect(freeSymbols(derivative(power("x", 2), "x"))).toEqual([symbol("x")]);
+  });
+
+  test("builds derivatives and limits", () => {
+    expect(derivative("y", "x", "x").variables).toEqual([
+      symbol("x"),
+      symbol("x"),
+    ]);
+    expect(() => derivative("y")).toThrow(TypeError);
+    expect(() => functionDerivative("f", 0)).toThrow(TypeError);
+    expect(limit("x", "x", 0)).not.toHaveProperty("side");
   });
 });
 
@@ -267,6 +288,30 @@ describe("toDebugString", () => {
       setBuilder(multiply(2, "k"), [["k", constants.integers]]),
       "{2 * k | k ∈ ℤ}",
     ],
+    [derivative(power("x", 2), "x"), "d/dx x^2"],
+    [derivative(add("x", 1), "x"), "d/dx (x + 1)"],
+    [withStyle(derivative("y", "x"), { notation: "fraction" }), "dy/dx"],
+    [
+      withStyle(derivative("y", "x", "x"), { notation: "fraction" }),
+      "d^2y/dx^2",
+    ],
+    [
+      withStyle(derivative("f", "x", "y"), {
+        notation: "fraction",
+        partial: true,
+      }),
+      "∂^2f/∂x ∂y",
+    ],
+    [withStyle(derivative("y", "x", "x"), { notation: "prime" }), "y′′"],
+    [withStyle(derivative("y", "t"), { notation: "dot" }), "y\u0307"],
+    [call(functionDerivative("f"), "x"), "f′(x)"],
+    [
+      withStyle(functionDerivative("f", 4), { notation: "parenthesizedOrder" }),
+      "f^(4)",
+    ],
+    [limit(power("x", 2), "x", 2), "lim_{x → 2} x^2"],
+    [limit(divide(1, "x"), "x", 0, "right"), "lim_{x → 0^+} (1 / x)"],
+    [limit(divide(1, "x"), "x", constants.infinity), "lim_{x → ∞} (1 / x)"],
   ];
 
   test.each(cases)("%#: %s", (node, expected) => {
