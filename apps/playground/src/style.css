@@ -850,6 +850,30 @@ label.option {
   margin: 0 0 8px;
 }
 
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.card-head h3 {
+  margin: 0;
+}
+
+.open-editor {
+  flex: none;
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.open-editor:hover,
+.open-editor:focus-visible {
+  text-decoration: underline;
+}
+
 .card-grid {
   display: grid;
   grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);

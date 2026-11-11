@@ -1,0 +1,8 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Editor from "../../compute/Editor.svelte";
+---
+
+<Layout packageId="compute" tabId="editor">
+  <Editor client:only="svelte" />
+</Layout>

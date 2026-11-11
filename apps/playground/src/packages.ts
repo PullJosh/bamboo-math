@@ -37,7 +37,10 @@ export const packages: Package[] = [
   {
     id: "compute",
     name: "@math-libraries/compute",
-    tabs: [{ id: "examples", label: "Examples", flush: true }],
+    tabs: [
+      { id: "examples", label: "Examples", flush: true },
+      { id: "editor", label: "Editor", flush: true },
+    ],
   },
 ];
 
