@@ -1,11 +1,14 @@
 import {
   approximate,
+  freeSymbols,
   logBase,
   type Approximate,
+  type Limit,
   type Node,
   type Rational,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
+import { findLimit } from "./limit.js";
 import { scopeName, type Scope } from "./scope.js";
 
 // Floating-point evaluation. An expression is compiled once into a function
@@ -191,6 +194,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
       }
       case "derivative":
         return compileDerivative(node, params, pending);
+      case "limit":
+        return compileLimit(node, params);
       case "call": {
         if (node.function.kind === "functionDerivative") {
           return compileDerivative(node, params, pending);
@@ -232,6 +237,27 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
   ): Compiled => {
     const out = carriedOut(node, scope, [...variables, ...params]);
     return out ? compile(out, params, pending) : noValue;
+  };
+
+  /**
+   * A limit's value, from `findLimit`: found once if it doesn't depend on
+   * the variables or the lambda parameters around it, and otherwise at
+   * each call, with their values in the scope.
+   */
+  const compileLimit = (node: Limit, params: readonly string[]): Compiled => {
+    const outer = [...variables, ...params];
+    const depends = freeSymbols(node).some((s) => outer.includes(scopeName(s)));
+    const valueIn = (values: Scope) => {
+      const found = findLimit(node, { scope: values });
+      return found.value ? evaluateFloat(found.value, values) : NaN;
+    };
+    if (!depends) return constant(valueIn(scope));
+    return (v, l) => {
+      const values: Record<string, number | Node> = { ...scope };
+      variables.forEach((name, i) => (values[name] = v[i]!));
+      params.forEach((name, i) => (values[name] = l[i]!));
+      return valueIn(values);
+    };
   };
 
   /** A function's compiled body and arity, if `fn` names or is a lambda. */

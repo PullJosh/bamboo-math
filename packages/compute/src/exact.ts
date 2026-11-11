@@ -1,6 +1,13 @@
-import type { Approximate, Node, Rational } from "@math-libraries/structs";
+import type {
+  Approximate,
+  Call,
+  Node,
+  Rational,
+} from "@math-libraries/structs";
 import { approximateOf, evaluateFloat, plainDecimal } from "./float.js";
 import { carriedOut } from "./differentiate.js";
+import { findLimit } from "./limit.js";
+import { polynomialOf } from "./polynomial.js";
 import * as Q from "./q.js";
 import { scopeName, type Scope } from "./scope.js";
 
@@ -140,12 +147,17 @@ export function exactValue(
     }
     case "derivative":
       return carriedValue();
+    case "limit": {
+      // Its value from findLimit, with any lambda arguments as numbers.
+      const values: Record<string, number | Node> = { ...scope };
+      for (const [name, q] of locals) values[name] = Q.toNumber(q);
+      const found = findLimit(node, { scope: values });
+      return found.value ? ev(found.value) : fail("noValue");
+    }
     case "call": {
       if (node.function.kind === "functionDerivative") return carriedValue();
       const fn = node.function;
-      // Known functions such as sin and log are exact only at a few points,
-      // which aren't worked out here.
-      if (fn.kind === "constant") return fail("inexact");
+      if (fn.kind === "constant") return knownValue(node, fn.name, ev);
       const lambda =
         fn.kind === "lambda"
           ? fn
@@ -173,6 +185,130 @@ export function exactValue(
     default:
       return fail("noValue");
   }
+}
+
+/**
+ * A known function's value where it's rational: sin, cos and tan at
+ * rational multiples of π where they're rational, e⁰ = 1, ln 1 = 0,
+ * log_b bᵏ = k, and the inverse functions at their zeros. Anything else is
+ * inexact, or has no value where the function has none.
+ */
+function knownValue(
+  node: Call,
+  name: string,
+  ev: (n: Node) => Q.Q | ExactFailure,
+): Q.Q | ExactFailure {
+  const [arg, base] = node.args;
+  const inexact: ExactFailure = { reason: "inexact", node };
+  const noValue: ExactFailure = { reason: "noValue", node };
+  if (!arg) return noValue;
+  const trig = ["sin", "cos", "tan", "sec", "csc", "cot"];
+  if (trig.includes(name)) {
+    const turns = piMultiple(arg, ev);
+    if (!turns) return inexact;
+    const [sin, cos] = [sinOfPi(turns), sinOfPi(Q.add(turns, Q.q(1n, 2n)))];
+    const ratio = (top: Q.Q | undefined, bottom: Q.Q | undefined) =>
+      top && bottom
+        ? Q.isZero(bottom)
+          ? noValue
+          : Q.div(top, bottom)
+        : inexact;
+    switch (name) {
+      case "sin":
+        return sin ?? inexact;
+      case "cos":
+        return cos ?? inexact;
+      case "tan":
+        // tan has no value where cos is 0: at π/2 + kπ.
+        if (cos && Q.isZero(cos)) return noValue;
+        return tanOfPi(turns) ?? inexact;
+      case "sec":
+        return ratio(Q.ONE, cos);
+      case "csc":
+        return ratio(Q.ONE, sin);
+      case "cot": {
+        const tan = tanOfPi(turns);
+        if (tan === undefined) {
+          // cot is 0 where tan has no value: at π/2 + kπ.
+          return cos && Q.isZero(cos) ? Q.ZERO : inexact;
+        }
+        return Q.isZero(tan) ? noValue : Q.div(Q.ONE, tan);
+      }
+    }
+  }
+  const value = ev(arg);
+  if ("reason" in value) return value.reason === "noValue" ? value : inexact;
+  switch (name) {
+    case "exp":
+      return Q.isZero(value) ? Q.ONE : inexact;
+    case "ln":
+      if (Q.isNegative(value) || Q.isZero(value)) return noValue;
+      return Q.isOne(value) ? Q.ZERO : inexact;
+    case "log": {
+      const b = base ? ev(base) : Q.q(10n);
+      if ("reason" in b) return b.reason === "noValue" ? b : inexact;
+      if (Q.isNegative(value) || Q.isZero(value)) return noValue;
+      // log_b v is the whole k with bᵏ = v, if there is one.
+      for (let k = -64; k <= 64; k++) {
+        if (!Q.isZero(b) && Q.eqQ(Q.pow(b, k), value)) return Q.q(BigInt(k));
+      }
+      return inexact;
+    }
+    case "arcsin":
+    case "arctan":
+      return Q.isZero(value) ? Q.ZERO : inexact;
+    case "arccos":
+      return Q.isOne(value) ? Q.ZERO : inexact;
+  }
+  return inexact;
+}
+
+/** `node` as a rational times π, the rational, if it's exactly that. */
+function piMultiple(
+  node: Node,
+  ev: (n: Node) => Q.Q | ExactFailure,
+): Q.Q | undefined {
+  const exact = ev(node);
+  if (!("reason" in exact)) return Q.isZero(exact) ? Q.ZERO : undefined;
+  const p = polynomialOf(node);
+  const [m] = p;
+  if (p.length !== 1 || !m || m.factors.length !== 1) return undefined;
+  const [f] = m.factors;
+  const isPi = f!.base.kind === "constant" && f!.base.name === "pi";
+  return isPi && f!.exponent === 1 ? m.coefficient : undefined;
+}
+
+/** `q` reduced into [0, `period`). */
+function modulo(q: Q.Q, period: Q.Q): Q.Q {
+  const turns = Q.div(q, period);
+  let whole = turns.n / turns.d;
+  if (turns.n < 0n && turns.n % turns.d !== 0n) whole -= 1n;
+  return Q.sub(q, Q.mul(Q.q(whole), period));
+}
+
+/** sin(qπ), where it's rational: at multiples of π/6 and π/2. */
+function sinOfPi(q: Q.Q): Q.Q | undefined {
+  const r = modulo(q, Q.q(2n));
+  const table: [bigint, bigint, Q.Q][] = [
+    [0n, 1n, Q.ZERO],
+    [1n, 6n, Q.q(1n, 2n)],
+    [1n, 2n, Q.ONE],
+    [5n, 6n, Q.q(1n, 2n)],
+    [1n, 1n, Q.ZERO],
+    [7n, 6n, Q.q(-1n, 2n)],
+    [3n, 2n, Q.q(-1n)],
+    [11n, 6n, Q.q(-1n, 2n)],
+  ];
+  return table.find(([n, d]) => Q.eqQ(r, Q.q(n, d)))?.[2];
+}
+
+/** tan(qπ), where it's rational: at multiples of π/4 other than π/2. */
+function tanOfPi(q: Q.Q): Q.Q | undefined {
+  const r = modulo(q, Q.ONE);
+  if (Q.isZero(r)) return Q.ZERO;
+  if (Q.eqQ(r, Q.q(1n, 4n))) return Q.ONE;
+  if (Q.eqQ(r, Q.q(3n, 4n))) return Q.q(-1n);
+  return undefined;
 }
 
 /**

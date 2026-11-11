@@ -1,5 +1,6 @@
 import { eq, type Node, type Relation } from "@math-libraries/structs";
-import { compileFloat } from "./float.js";
+import { compileFloat, evaluateFloat } from "./float.js";
+import { findLimit } from "./limit.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet, type SetElement } from "./solveSet.js";
@@ -57,6 +58,20 @@ function limitOf(f: (t: number) => number, at: number, direction: 1 | -1) {
   const [far, middle, near] = [1e-4, 1e-6, 1e-8].map((h) =>
     f(at + direction * h * scale),
   ) as [number, number, number];
+  return extrapolated(far, middle, near);
+}
+
+/**
+ * The value three samples approach, taken ever closer to a point at
+ * geometric steps: undefined if the nearest has none, ±Infinity if they
+ * keep moving away from 0 at least as fast as a logarithm, and otherwise
+ * their extrapolation by Aitken's Δ².
+ */
+export function extrapolated(
+  far: number,
+  middle: number,
+  near: number,
+): number | undefined {
   if (Number.isNaN(near)) return undefined;
   if (!Number.isFinite(near)) return near;
   if (Number.isNaN(far) || Number.isNaN(middle)) return near;
@@ -153,6 +168,7 @@ function pointsBetween(
   scope: Scope,
   from: number,
   to: number,
+  refine?: (p: SpecialPoint) => SpecialPoint,
 ): { points: SpecialPoint[]; unsolved: Relation[] } {
   const found: (SetElement & { included: boolean })[] = [];
   const unsolved: Relation[] = [];
@@ -181,7 +197,52 @@ function pointsBetween(
   const points = merged
     .map(({ at, exact, included }) => classify(f, at, exact, included))
     .filter((p): p is SpecialPoint => p !== undefined);
-  return { points, unsolved };
+  // Exact limits are worth finding for a few points, not for every pole of
+  // tan x zoomed far out.
+  const refined =
+    refine && points.length <= maxRefined ? points.map(refine) : points;
+  return { points: refined, unsolved };
+}
+
+/** How many special points in a range have their limits found exactly. */
+const maxRefined = 64;
+
+/**
+ * A refiner for `node`'s special points: each finite limit beside a hole,
+ * jump or edge found exactly by `findLimit`, where it can be, in place of
+ * the estimate from values nearby. Remembers what it finds, so a graph
+ * refining the same points frame after frame finds each once.
+ */
+function refinerFor(
+  node: Node,
+  scope: Scope,
+  variable: string,
+): (p: SpecialPoint) => SpecialPoint {
+  const known = new Map<string, number | undefined>();
+  const exactly = (point: Node, side: "left" | "right") => {
+    const key = `${side} ${JSON.stringify(point)}`;
+    if (!known.has(key)) {
+      const found = findLimit(node, variable, point, { side, scope });
+      const value =
+        found.value && found.value.kind !== "approximate"
+          ? evaluateFloat(found.value, scope)
+          : undefined;
+      known.set(key, Number.isFinite(value) ? value : undefined);
+    }
+    return known.get(key);
+  };
+  return (p) => {
+    if (p.kind === "pole" || p.kind === "isolated") return p;
+    const sharpen = (limit: Limit, side: "left" | "right") =>
+      limit === undefined || !Number.isFinite(limit)
+        ? limit
+        : (exactly(p.exact, side) ?? limit);
+    return {
+      ...p,
+      left: sharpen(p.left, "left"),
+      right: sharpen(p.right, "right"),
+    };
+  };
 }
 
 /**
@@ -201,7 +262,8 @@ export function specialPoints(
 ): { points: SpecialPoint[]; unsolved: Relation[] } {
   const f = compileFloat(node, scope, variable);
   const boundaries = boundariesOf(node, scope, variable);
-  return pointsBetween(f, boundaries, scope, from, to);
+  const refine = refinerFor(node, scope, variable);
+  return pointsBetween(f, boundaries, scope, from, to, refine);
 }
 
 /**
@@ -254,6 +316,7 @@ export function compileCurve(
 ): (from: number, to: number, step: number) => CurveSample {
   const f = compileFloat(node, scope, variable);
   const boundaries = boundariesOf(node, scope, variable);
+  const refine = refinerFor(node, scope, variable);
   const value = (t: number) => {
     const v = f(t);
     return Number.isFinite(v) ? v : NaN;
@@ -317,9 +380,14 @@ export function compileCurve(
       }
     };
 
-    const inside = pointsBetween(f, boundaries, scope, from, to).points.filter(
-      (p) => p.at > from && p.at < to,
-    );
+    const inside = pointsBetween(
+      f,
+      boundaries,
+      scope,
+      from,
+      to,
+      refine,
+    ).points.filter((p) => p.at > from && p.at < to);
     for (const p of inside) {
       if (p.kind === "pole") asymptotes.push(p.at);
       if (p.value !== undefined) dots.push({ t: p.at, v: p.value });

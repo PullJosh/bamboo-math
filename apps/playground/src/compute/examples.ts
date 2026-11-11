@@ -682,6 +682,120 @@ return [1, 2, 3].map(slope);`,
     ],
   },
   {
+    id: "limit",
+    title: "Limits",
+    intro:
+      "findLimit finds the limit of an expression as a variable approaches a point, from both sides or one, by the algebra of limits: each part's limit, combined, cancelling and then L'Hôpital's rule where that meets 0/0 or ∞/∞. Values are exact where they can be; what the rules can't decide is estimated from nearby values and comes back approximate. When there's no limit, a problem says why. It also finds a written limit, and compileFloat, evaluateExact and evaluationProblems use it.",
+    examples: [
+      value(
+        "By putting the point in",
+        `power("x", 2)`,
+        `findLimit(input, "x", 3).value`,
+      ),
+      value(
+        "A hole, by cancelling",
+        `divide(subtract(power("x", 2), 1), subtract("x", 1))`,
+        `findLimit(input, "x", 1).value`,
+      ),
+      value(
+        "sin x / x",
+        `divide(call.bare(constants.sin, "x"), "x")`,
+        `findLimit(input, "x", 0).value`,
+        "0/0, so L'Hôpital's rule: cos x / 1, which is exactly 1 at 0.",
+      ),
+      value(
+        "L'Hôpital twice",
+        `divide(subtract(1, call.bare(constants.cos, "x")), power("x", 2))`,
+        `findLimit(input, "x", 0).value`,
+      ),
+      value(
+        "0 · ∞",
+        `multiply.implicit("x", call.bare(constants.ln, "x"))`,
+        `findLimit(input, "x", 0, { side: "right" }).value`,
+        "Rewritten as ln x / (1/x), which is ∞/∞.",
+      ),
+      value(
+        "1^∞",
+        `power(add(1, divide(1, "x")), "x")`,
+        `findLimit(input, "x", constants.infinity).value`,
+        "As e^(x ln(1 + 1/x)), whose exponent goes to 1.",
+      ),
+      value(
+        "A rational function at ∞",
+        `divide(
+  add(multiply.implicit(3, power("x", 2)), 1),
+  subtract(multiply.implicit(2, power("x", 2)), "x"),
+)`,
+        `findLimit(input, "x", constants.infinity).value`,
+        "The bottom is ∞ − ∞, settled by taking 2x² out.",
+      ),
+      value(
+        "Growth rates",
+        `divide(power(constants.e, "x"), power("x", 2))`,
+        `findLimit(input, "x", constants.infinity).value`,
+      ),
+      value(
+        "An exact value",
+        `call.bare(constants.arctan, "x")`,
+        `findLimit(input, "x", constants.infinity).value`,
+      ),
+      value(
+        "Bounded over growing",
+        `divide(call.bare(constants.sin, "x"), "x")`,
+        `findLimit(input, "x", constants.infinity).value`,
+        "sin x has no limit at ∞, but it stays between −1 and 1, so over x it goes to 0.",
+      ),
+      value(
+        "From one side",
+        `divide(1, "x")`,
+        `[
+  findLimit(input, "x", 0, { side: "left" }).value,
+  findLimit(input, "x", 0, { side: "right" }).value,
+]`,
+      ),
+      value(
+        "Sides that differ",
+        `divide(abs("x"), "x")`,
+        `findLimit(input, "x", 0).problem`,
+        "Each side's limit comes with the problem.",
+      ),
+      value(
+        "No value on one side",
+        `sqrt("x")`,
+        `findLimit(input, "x", 0).problem`,
+        "√x has no value left of 0. From the right, its limit is 0.",
+      ),
+      value(
+        "Oscillating",
+        `call(constants.sin, divide(1, "x"))`,
+        `findLimit(input, "x", 0).problem`,
+      ),
+      value(
+        "Estimated",
+        `subtract(sqrt(add(power("x", 2), "x")), "x")`,
+        `findLimit(input, "x", constants.infinity).value`,
+        "∞ − ∞ the rules can't settle here, so it's estimated from values for large x, and comes back as an approximate number.",
+      ),
+      value(
+        "A written limit",
+        `limit(divide(call.bare(constants.sin, "x"), "x"), "x", 0)`,
+        `findLimit(input).value`,
+      ),
+      value(
+        "Evaluating a written limit",
+        `limit(power("t", 2), "t", "x")`,
+        `const f = compileFloat(input, {}, "x");
+return [1, 2, 3].map(f);`,
+        "lim_{t→x} t² is x², so compileFloat gives x² at each x.",
+      ),
+      value(
+        "A limit with no value",
+        `limit(divide(1, "t"), "t", 0)`,
+        `evaluationProblems(input)`,
+      ),
+    ],
+  },
+  {
     id: "evaluate",
     title: "Evaluating",
     intro:

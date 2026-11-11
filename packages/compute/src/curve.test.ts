@@ -157,6 +157,12 @@ describe("specialPoints", () => {
     ).toEqual(expected);
   });
 
+  test("finite limits are exact where findLimit can find them", () => {
+    const hole = divide(subtract(power(x, 2), 1), subtract(x, 1));
+    const [point] = specialPoints(hole, {}, "x", -10, 10).points;
+    expect([point!.left, point!.right]).toEqual([2, 2]);
+  });
+
   test("a boundary that can't be solved is given back", () => {
     const tan = call(constants.tan, power(x, 3));
     expect(specialPoints(tan, {}, "x", -10, 10)).toEqual({

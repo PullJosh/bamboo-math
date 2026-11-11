@@ -1,9 +1,11 @@
 import {
+  freeSymbols,
   toDebugString,
   type Node,
   type SymbolNode,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
+import { findLimit } from "./limit.js";
 import { exactValue } from "./exact.js";
 import { realFunctions } from "./float.js";
 import { scopeName, type Scope } from "./scope.js";
@@ -134,6 +136,20 @@ export function evaluationProblems(
       case "derivative":
         derivativeOf(n, bound, pending);
         return;
+      case "limit": {
+        const before = problems.length;
+        walk(n.point, bound, pending);
+        walk(n.body, new Set(bound).add(scopeName(n.variable)), pending);
+        // With everything it needs, a limit that doesn't exist has no value.
+        const free = freeSymbols(n).map(scopeName);
+        const given = !free.some((s) => bound.has(s) || variables.includes(s));
+        if (problems.length === before && given) {
+          if (findLimit(n, { scope }).problem) {
+            report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
+          }
+        }
+        return;
+      }
       case "call": {
         if (n.function.kind === "functionDerivative") {
           derivativeOf(n, bound, pending);

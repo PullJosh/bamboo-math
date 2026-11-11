@@ -1,0 +1,216 @@
+import {
+  abs,
+  add,
+  call,
+  constants,
+  derivative,
+  divide,
+  limit,
+  multiply,
+  negate,
+  power,
+  sqrt,
+  subtract,
+  symbol,
+  toDebugString,
+  type Node,
+  type NodeLike,
+} from "@math-libraries/structs";
+import { describe, expect, test } from "vitest";
+import {
+  compileFloat,
+  evaluateExact,
+  evaluateFloat,
+  evaluationProblems,
+  findLimit,
+  type LimitProblem,
+} from "./index.js";
+import type { Scope } from "./scope.js";
+
+const { sin, cos, ln, exp, arctan, tan, e, infinity } = constants;
+const x = symbol("x");
+const minusInfinity = negate(infinity);
+const recip = (n: NodeLike) => divide(1, n);
+
+/** The limit's value as text (≈ if estimated), or its problem's kind. */
+function limitText(
+  node: Node,
+  point: NodeLike,
+  side?: "left" | "right",
+  scope: Scope = {},
+): string {
+  const found = findLimit(node, "x", point, { side, scope });
+  if (!found.value) return `(${found.problem.kind})`;
+  // An estimate is marked, so a case can't pass by numbers alone.
+  const mark = found.value.kind === "approximate" ? "≈" : "";
+  return mark + toDebugString(found.value);
+}
+
+describe("findLimit", () => {
+  test.each<[string, Node, NodeLike, "left" | "right" | undefined, string]>([
+    ["by putting the point in", power("x", 2), 2, undefined, "4"],
+    [
+      "a hole, by cancelling",
+      divide(subtract(power("x", 2), 1), subtract("x", 1)),
+      1,
+      undefined,
+      "2",
+    ],
+    ["sin x / x", divide(call.bare(sin, "x"), "x"), 0, undefined, "1"],
+    [
+      "L'Hôpital twice",
+      divide(subtract(1, call.bare(cos, "x")), power("x", 2)),
+      0,
+      undefined,
+      "1/2",
+    ],
+    ["(eˣ − 1)/x", divide(subtract(power(e, "x"), 1), "x"), 0, undefined, "1"],
+    ["0 · ∞", multiply.implicit("x", call.bare(ln, "x")), 0, "right", "0"],
+    ["0⁰", power("x", "x"), 0, "right", "1"],
+    ["1^∞", power(add(1, recip("x")), "x"), infinity, undefined, "e"],
+    ["1/x at ∞", recip("x"), infinity, undefined, "0"],
+    [
+      "a rational function at ∞",
+      divide(
+        add(multiply.implicit(3, power("x", 2)), 1),
+        subtract(multiply.implicit(2, power("x", 2)), "x"),
+      ),
+      infinity,
+      undefined,
+      "3/2",
+    ],
+    [
+      "at −∞",
+      divide(
+        add(multiply.implicit(3, power("x", 2)), 1),
+        subtract(multiply.implicit(2, power("x", 2)), "x"),
+      ),
+      minusInfinity,
+      undefined,
+      "3/2",
+    ],
+    [
+      "eˣ beats x²",
+      divide(power(e, "x"), power("x", 2)),
+      infinity,
+      undefined,
+      "∞",
+    ],
+    ["x beats ln x", divide(call.bare(ln, "x"), "x"), infinity, undefined, "0"],
+    ["eˣ at −∞", power(e, "x"), minusInfinity, undefined, "0"],
+    ["arctan at ∞", call.bare(arctan, "x"), infinity, undefined, "π / 2"],
+    [
+      "bounded over growing",
+      divide(call.bare(sin, "x"), "x"),
+      infinity,
+      undefined,
+      "0",
+    ],
+    [
+      "bounded times shrinking",
+      multiply.implicit("x", call(sin, recip("x"))),
+      0,
+      undefined,
+      "0",
+    ],
+    ["a pole on both sides", recip(power("x", 2)), 0, undefined, "∞"],
+    ["a pole from the right", recip("x"), 0, "right", "∞"],
+    ["a pole from the left", recip("x"), 0, "left", "-∞"],
+    ["ln at 0", call.bare(ln, "x"), 0, "right", "-∞"],
+    [
+      "tan at π/2 from the left",
+      call.bare(tan, "x"),
+      divide(constants.pi, 2),
+      "left",
+      "∞",
+    ],
+    ["an edge, from inside", sqrt("x"), 0, "right", "0"],
+    ["e^x at a point", call(exp, "x"), 0, undefined, "1"],
+    ["sides that differ", recip("x"), 0, undefined, "(sidesDiffer)"],
+    ["a jump", divide(abs("x"), "x"), 0, undefined, "(sidesDiffer)"],
+    ["no value on one side", sqrt("x"), 0, undefined, "(noValue)"],
+    ["no value nearby", sqrt("x"), -1, undefined, "(noValue)"],
+    ["oscillating", call(sin, recip("x")), 0, "right", "(oscillates)"],
+    [
+      "oscillating at ∞",
+      call.bare(sin, "x"),
+      infinity,
+      undefined,
+      "(oscillates)",
+    ],
+  ])("%s", (_, node, point, side, expected) => {
+    expect(limitText(node, point, side)).toBe(expected);
+  });
+
+  test("sides that differ say what each is", () => {
+    expect(findLimit(divide(abs("x"), "x"), "x", 0).problem).toEqual({
+      kind: "sidesDiffer",
+      left: findLimit(divide(abs("x"), "x"), "x", 0, { side: "left" }).value!,
+      right: findLimit(divide(abs("x"), "x"), "x", 0, { side: "right" }).value!,
+    } satisfies LimitProblem);
+  });
+
+  test("each side of a jump, exactly", () => {
+    const jump = divide(abs("x"), "x");
+    expect(limitText(jump, 0, "left")).toBe("-1");
+    expect(limitText(jump, 0, "right")).toBe("1");
+  });
+
+  test("no value on one side says which", () => {
+    expect(findLimit(sqrt("x"), "x", 0).problem).toEqual({
+      kind: "noValue",
+      side: "left",
+    });
+  });
+
+  test("a point and symbols from the scope", () => {
+    const node = divide(
+      subtract(power("x", 2), power("a", 2)),
+      subtract("x", "a"),
+    );
+    expect(limitText(node, "a", undefined, { a: 3 })).toBe("6");
+  });
+
+  test("what the rules can't find, estimated numerically", () => {
+    // ∞ − ∞, which the rules leave alone.
+    const node = subtract(sqrt(add(power("x", 2), "x")), "x");
+    const found = findLimit(node, "x", infinity);
+    expect(found.value?.kind).toBe("approximate");
+    expect(evaluateFloat(found.value!)).toBeCloseTo(0.5, 6);
+  });
+
+  test("a written limit", () => {
+    const written = limit(divide(call.bare(sin, "x"), "x"), "x", 0);
+    expect(toDebugString(findLimit(written).value!)).toBe("1");
+  });
+});
+
+describe("evaluating a written limit", () => {
+  const written = limit(divide(call.bare(sin, "t"), "t"), "t", 0);
+
+  test("in floating point", () => {
+    expect(evaluateFloat(add(written, 1))).toBe(2);
+  });
+
+  test("exactly", () => {
+    expect(toDebugString(evaluateExact(written)!)).toBe("1");
+  });
+
+  test("with its point from a compiled variable", () => {
+    // lim_{t→x} t² is x².
+    const f = compileFloat(limit(power("t", 2), "t", "x"), {}, "x");
+    expect([1, 2, 3].map(f)).toEqual([1, 4, 9]);
+  });
+
+  test("with no limit has no value", () => {
+    const none = limit(recip("t"), "t", 0);
+    expect(evaluateFloat(none)).toBeNaN();
+    expect(evaluationProblems(none)).toEqual([
+      { kind: "notANumber", node: none },
+    ]);
+  });
+
+  test("differentiated, as a constant when it doesn't depend on x", () => {
+    expect(evaluateFloat(derivative(add(written, x), "x"))).toBe(1);
+  });
+});

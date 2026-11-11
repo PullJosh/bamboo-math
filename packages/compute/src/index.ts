@@ -42,3 +42,9 @@ export {
 } from "./solveSet.js";
 export { cancel } from "./cancel.js";
 export { differentiate, type DifferentiateOptions } from "./differentiate.js";
+export {
+  findLimit,
+  type FindLimitOptions,
+  type LimitProblem,
+  type LimitResult,
+} from "./limit.js";

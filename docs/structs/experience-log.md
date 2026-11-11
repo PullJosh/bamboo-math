@@ -524,3 +524,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Grouping as style on a node keeps leaking: a sum built as a factor carries round brackets into a fraction's numerator, so the quotient rule drew \frac{(x² − 2x − 1)}{…} until the constructor stripped them. The same fix is in `cancel`.
   - `x²/x` differentiates to `x²/x²`, which is honest for an expression with no value at 0, but most people want `1`. Whether to cancel is a domain question structs can't record: a result with "x ≠ 0" attached would let `cancel` be safe.
   - `solveFor` takes a symbol, so `2x + 2y dy/dx = 0` can't be solved for `dy/dx` yet. Letting any node stand as the unknown, compared with `equals`, would finish implicit differentiation.
+
+### 2026-11-10 — Finding limits
+
+- **Structs**: `Limit`, `Approximate`, `Constant` (`infinity`), `Apply`, `Call`; `substitute`
+- **Task**: adding `findLimit` to compute: one- and two-sided limits at a point or ±∞, by the algebra of limits with cancelling and L'Hôpital's rule, a numeric estimate as the last resort, and evaluating a written `limit` in `compileFloat`, `evaluateExact` and `evaluationProblems`. `specialPoints` now finds a hole's or jump's limits exactly where it can. Getting `sin x / x` → 1 exactly also needed `evaluateExact` to know sin, cos and tan at rational multiples of π, e⁰, ln 1 and log_b bᵏ.
+- **Affordances**:
+  - `constants.infinity` and its negation were enough to give ±∞ as a value, so a limit of 1/x² at 0 is an ordinary node, `∞`, with nothing new in structs. Results that aren't values (sides differ, oscillates, no value on a side) went in compute's return type, beside the value, as planned.
+  - The `Approximate` kind made "estimated" honest for free: a limit from numbers is an approximate number with six significant digits, never mistaken for an exact one, and a test can tell them apart by kind.
+  - `Limit` binding its variable meant compiling `lim_{t→x} t²` needed only the point's free symbols to decide whether it can be found once or must be found at each x.
+- **Friction**:
+  - An approximate 0 and an exact 0 print the same in a debug string, so a test that compared text passed for an estimate it should have caught. The tests now mark estimates; a printer that showed approximation would have made that unnecessary.
+  - The rules rewrite trees (0·∞ as 0/(1/∞), (a/b)/(c/d) as ad/(bc), |u| as ±u on a side), and two rewrites undid each other, which looped until a depth limit after 13 seconds. Keying a memo on `JSON.stringify` of a node works but is a stand-in for a structural hash structs doesn't offer.
+  - Bringing nested fractions into one, and taking a dominant term out of ∞ − ∞, are both "rearrange without changing the value" moves the polynomial view can't express, since anything with 1/x in it is an atom there. A rational-function view, numerator and denominator as polynomials, would make both one step.
+  - There's no struct for "every value from −1 to 1, again and again", so oscillation is a problem kind; a bounded-but-undetermined value lives only inside the algorithm.

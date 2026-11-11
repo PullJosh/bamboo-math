@@ -28,6 +28,10 @@ _Avoid_: Derive (that's the internal rule-by-rule step), diff
 Replace a derivative written in a tree, such as `d/dx x³` or `f′(2)`, with what it is, `3x²` or `12`. Evaluating a derivative carries it out first. The derivative of a lone symbol, `dy/dx`, names a quantity and is never carried out.
 _Avoid_: Evaluate (that gives a number), expand
 
+**Find a limit**:
+Work out the value an expression approaches as a variable approaches a point, by the algebra of limits: each part's limit, combined. Where that meets an **indeterminate form** (0/0 or ∞/∞, or 0·∞, ∞ − ∞, 0⁰, ∞⁰ and 1^∞, which are rewritten into them), it cancels, then uses L'Hôpital's rule. A limit the rules can't settle is **estimated** from values near the point and comes back as an approximate number, never as an exact one. With no limit, a problem says why: no value on a side, sides that differ, oscillation, or unknown.
+_Avoid_: Evaluate a limit (evaluating gives a number at a point), compute a limit
+
 **Polynomial expression**:
 The largest stretch of a tree built by `+`, `−`, `·`, whole-number powers and division by a number. Anything else inside it, such as `sin x` or `1/x`, is an atom. `expand` multiplies out a whole polynomial expression at once.
 _Avoid_: Polynomial region

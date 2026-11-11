@@ -27,6 +27,7 @@ import type { Scope } from "./scope.js";
 const x = symbol("x");
 const f = symbol("f");
 const a = symbol("a");
+const pi = constants.pi;
 
 describe("evaluateExact", () => {
   test.each<[string, Node, Scope, Rational]>([
@@ -37,6 +38,31 @@ describe("evaluateExact", () => {
       rational(1),
     ],
     ["a decimal", multiply(decimal("0.1"), 3), {}, rational(3, 10)],
+    ["sin 0", call(constants.sin, 0), {}, rational(0)],
+    ["sin π/6", call(constants.sin, divide(pi, 6)), {}, rational(1, 2)],
+    ["cos π", call(constants.cos, pi), {}, rational(-1)],
+    ["cos π/2", call(constants.cos, divide(pi, 2)), {}, rational(0)],
+    [
+      "sin of a large multiple of π",
+      call(constants.sin, multiply(fraction(-17, 6), pi)),
+      {},
+      rational(-1, 2),
+    ],
+    [
+      "tan 3π/4",
+      call(constants.tan, multiply(fraction(3, 4), pi)),
+      {},
+      rational(-1),
+    ],
+    ["sec 0", call(constants.sec, 0), {}, rational(1)],
+    ["cot π/2", call(constants.cot, divide(pi, 2)), {}, rational(0)],
+    ["sin of a scope value", call(constants.sin, x), { x: 0 }, rational(0)],
+    ["exp 0", call(constants.exp, 0), {}, rational(1)],
+    ["ln 1", call(constants.ln, 1), {}, rational(0)],
+    ["log 1000", call(constants.log, 1000), {}, rational(3)],
+    ["log₂ 1/8", call(constants.log, fraction(1, 8), 2), {}, rational(-3)],
+    ["arctan 0", call(constants.arctan, 0), {}, rational(0)],
+    ["arccos 1", call(constants.arccos, 1), {}, rational(0)],
     ["a quotient", divide(1, 3), {}, rational(1, 3)],
     [
       "a negation and absolute value",
@@ -83,7 +109,12 @@ describe("evaluateExact", () => {
   test.each<[string, Node, Scope, Approximate]>([
     ["an irrational root", sqrt(2), {}, approximate("1.4142135623730951", 15)],
     ["π", constants.pi, {}, approximate("3.141592653589793", 15)],
-    ["sin", call(constants.sin, 0), {}, approximate("0", 1)],
+    [
+      "sin where it's irrational",
+      call(constants.sin, 1),
+      {},
+      approximate("0.8414709848078965", 15),
+    ],
     [
       "an approximate number",
       multiply(approximate("3.14", 3), 2),
@@ -146,6 +177,8 @@ describe("evaluateExact", () => {
       {},
     ],
     ["a power too large to work out at all", power(2, power(10, 9)), {}],
+    ["tan π/2", call(constants.tan, divide(pi, 2)), {}],
+    ["ln 0", call(constants.ln, 0), {}],
   ])("%s has no value", (_, node, scope) => {
     expect(evaluateExact(node, scope)).toBeUndefined();
   });
