@@ -1,0 +1,33 @@
+{
+  "name": "@math-libraries/parse-latex",
+  "version": "0.0.1",
+  "description": "Parselets that read LaTeX math into beads.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "vitest run --dir src"
+  },
+  "dependencies": {
+    "@math-libraries/beads": "workspace:*",
+    "@math-libraries/parse": "workspace:*"
+  },
+  "devDependencies": {
+    "@math-libraries/structs": "workspace:*",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}
