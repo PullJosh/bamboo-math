@@ -1,0 +1,30 @@
+---
+---
+
+<a href="/">Back to Examples</a>
+<h1>LaTeX</h1>
+
+<p>
+  LaTeX: <input type="text" id="latex-input" />
+</p>
+
+<script>
+  import { defaultParselets, parseStructs } from "@math-libraries/beads";
+  import { parse } from "@math-libraries/parse";
+  import {
+    defineLatexParselets,
+    tokenizeLatex,
+  } from "@math-libraries/parse-latex";
+
+  const latexInput = document.getElementById("latex-input");
+
+  latexInput!.addEventListener("input", (event) => {
+    const input = event.target as HTMLInputElement;
+    console.log(input.value);
+    const tokens = tokenizeLatex(input.value);
+    const { result: strand } = parse(tokens, defineLatexParselets(), undefined);
+    const { result } = parseStructs(strand!, defaultParselets, {});
+
+    console.log(tokens, strand, result);
+  });
+</script>
