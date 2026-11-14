@@ -9,7 +9,7 @@ import {
   piecewise,
   radical,
   subsup,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import {
   at,
   caret,

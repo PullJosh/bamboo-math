@@ -14,8 +14,8 @@ import {
   sum,
   system,
   type Strand,
-} from "@math-libraries/beads";
-import { chars } from "@math-libraries/beads/fixtures";
+} from "@math-libraries/strands";
+import { chars } from "@math-libraries/strands/fixtures";
 import {
   abs,
   add,

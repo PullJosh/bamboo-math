@@ -25,7 +25,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Snapshot } from "./state.js";
 

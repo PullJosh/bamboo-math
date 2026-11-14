@@ -14,7 +14,7 @@ import {
   sum,
   system,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import {
   awaitedCloser,
   declineUnclosed,

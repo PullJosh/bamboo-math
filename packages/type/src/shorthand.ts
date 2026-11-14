@@ -7,7 +7,7 @@ import {
   type Position,
   type Bead,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { caretAt, updateStrand } from "./edit.js";
 import type { Snapshot } from "./state.js";
 

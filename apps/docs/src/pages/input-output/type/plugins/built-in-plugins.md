@@ -278,7 +278,7 @@ Defines parselets and run readers for parsing and reading numbers, including int
 
 ### Parselets
 
-The numbers plugin registers number-parsing parselets that are defined in `@math-libraries/beads`.
+The numbers plugin registers number-parsing parselets that are defined in `@math-libraries/strands`.
 
 | Name         | Description                                                             | Example                                        |
 | ------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |

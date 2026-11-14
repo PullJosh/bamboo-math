@@ -2,7 +2,7 @@ import {
   bead,
   defineUnsupportedBeadParselet,
   integral,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { limitSlots } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, stack } from "../../drawing.js";

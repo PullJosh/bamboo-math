@@ -1,6 +1,6 @@
 // The bead model lives in the beads package; its whole API is exported
 // here too, so app authors import everything from one place.
-export * from "@math-libraries/beads";
+export * from "@math-libraries/strands";
 export {
   type AllowedPreferences,
   type InputConfig,

@@ -1,4 +1,4 @@
-import { scriptParselet, subsup, type Strand } from "@math-libraries/beads";
+import { scriptParselet, subsup, type Strand } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { stack } from "../../drawing.js";
 import { scriptKeyHandlers } from "./key-handlers.js";

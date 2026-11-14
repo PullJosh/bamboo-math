@@ -3,7 +3,7 @@ import {
   type Strand,
   type StructsParselet,
   type StructsParseResult,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { Context } from "@math-libraries/structs";
 import type { InputConfig } from "./config.js";
 

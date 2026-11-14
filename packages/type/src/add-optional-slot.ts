@@ -5,7 +5,7 @@ import {
   locateSlot,
   slotStrand,
   type PathStep,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { beadType } from "./nav-tree.js";
 import type { Snapshot } from "./state.js";
 

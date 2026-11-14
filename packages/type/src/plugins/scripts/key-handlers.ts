@@ -1,4 +1,4 @@
-import { bead, subsup, strandAt } from "@math-libraries/beads";
+import { bead, subsup, strandAt } from "@math-libraries/strands";
 import { caretAt } from "../../edit.js";
 import { defineKeyHandler } from "../../key-handler.js";
 import { editingSection } from "../../shortcuts.js";

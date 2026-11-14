@@ -10,7 +10,7 @@ Customizable math inputs for the browser. The contents of an input are modeled a
 The thing on a page that a user types math into. It has contents, a selection and an undo history.
 _Avoid_: Editor, field, widget
 
-Strands, beads, bead types, slots, slot arrays, layouts and positions are defined in the [Beads](../beads/CONTEXT.md) context.
+Strands, beads, bead types, slots, slot arrays, layouts and positions are defined in the [Strands](../strands/CONTEXT.md) context.
 
 **Bead renderer**:
 The definition of how the beads of one bead type are drawn on a page, given only the bead. It places each of the bead's slots but never draws what's around the bead, such as the caret or the highlight.

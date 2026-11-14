@@ -1,7 +1,7 @@
 import { caretAt } from "../../edit.js";
 import { defineKeyHandler } from "../../key-handler.js";
 import { editingSection, movingSection } from "../../shortcuts.js";
-import { samePath, samePosition, strandAt } from "@math-libraries/beads";
+import { samePath, samePosition, strandAt } from "@math-libraries/strands";
 import { chunkBoundary } from "../../run-readers.js";
 import { backspace, forwardDelete } from "./delete.js";
 

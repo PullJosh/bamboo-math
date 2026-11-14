@@ -18,7 +18,7 @@ import {
   type Position,
   type SlotAddress,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { Selection } from "./selection.js";
 
 /**

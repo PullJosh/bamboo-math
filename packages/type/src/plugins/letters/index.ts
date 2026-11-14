@@ -4,7 +4,7 @@ import {
   longestNameAt,
   type FunctionName,
   type LetterParseletOptions,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { definePlugin } from "../../plugin.js";
 import type { RunReader } from "../../reading.js";
 

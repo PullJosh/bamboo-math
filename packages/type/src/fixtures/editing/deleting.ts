@@ -7,7 +7,7 @@ import {
   subsup,
   sum,
   system,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { chars, piecewiseOptionalCond } from "../bead-types.js";
 import { at, caret, inCell, inItem, inSlot, select } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";

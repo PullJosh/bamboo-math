@@ -8,7 +8,7 @@ import type {
   RowNode,
   SlotNode,
   SlotAddress,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 // Bead renderers return plain data (ADR 0012): an element description with

@@ -1,4 +1,4 @@
-import type { StructsParselet } from "@math-libraries/beads";
+import type { StructsParselet } from "@math-libraries/strands";
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
 import { didYouMean } from "./did-you-mean.js";

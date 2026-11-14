@@ -1,4 +1,4 @@
-import { bead, char, fraction, matrix } from "@math-libraries/beads";
+import { bead, char, fraction, matrix } from "@math-libraries/strands";
 import { chars } from "../bead-types.js";
 import { at, caret, inCell, inSlot, select } from "../scenarios.js";
 import { editingGroup, press, typed } from "./scenario.js";

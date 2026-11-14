@@ -22,7 +22,7 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
-    "@math-libraries/beads": "workspace:*",
+    "@math-libraries/strands": "workspace:*",
     "@math-libraries/parse": "workspace:*"
   },
   "devDependencies": {

@@ -90,7 +90,7 @@ import { chars } from "../fixtures/index.js";
 // The `defaults` preset (ADR 0029): every built-in feature as a plugin, which
 // `defaults()` puts together, and every built-in bead type's definition, made
 // with the public `defineBead`, carrying its built-in drawing and reading. The
-// plain bead types stay in `beads` for servers, which parse without drawing.
+// plain bead types stay in `strands` for servers, which parse without drawing.
 
 /** An item without the `fallback` mark plugins give catch-alls. */
 function unmarked(item: object): object {
@@ -281,7 +281,7 @@ type Definition = BeadType & {
   read: { name: string; slots?: unknown; speech?: unknown };
 };
 
-/** The plain built-in bead types, from `beads`. */
+/** The plain built-in bead types, from `strands`. */
 const plainBeadTypes: readonly BeadType[] = [
   api.char,
   api.fraction,

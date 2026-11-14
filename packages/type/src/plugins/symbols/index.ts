@@ -1,4 +1,4 @@
-import { infinityParselet } from "@math-libraries/beads";
+import { infinityParselet } from "@math-libraries/strands";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 import { definePlugin } from "../../plugin.js";
 

@@ -1,4 +1,4 @@
-import type { PathStep, Position } from "@math-libraries/beads";
+import type { PathStep, Position } from "@math-libraries/strands";
 import type { DrawnStrand } from "./draw.js";
 
 // Finds where on the drawn contents a pointer is (ADR 0024). This is the one

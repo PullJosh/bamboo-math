@@ -3,7 +3,7 @@ import {
   fractionParselet,
   type Bead,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { barShape, mark, stack } from "../../drawing.js";
 import {

@@ -1,4 +1,4 @@
-import { samePosition } from "@math-libraries/beads";
+import { samePosition } from "@math-libraries/strands";
 import type { Selection } from "./selection.js";
 import type { History, InputState, Snapshot } from "./state.js";
 

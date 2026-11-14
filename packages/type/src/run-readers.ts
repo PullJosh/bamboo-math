@@ -1,4 +1,4 @@
-import type { Bead } from "@math-libraries/beads";
+import type { Bead } from "@math-libraries/strands";
 import type { ReadingContext, RunReader } from "./reading.js";
 import type { EditDirection } from "./structure-edits.js";
 

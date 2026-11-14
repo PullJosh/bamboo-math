@@ -10,7 +10,7 @@ import {
   type Bead,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import {
   arrayItemName,
   checkReadings,

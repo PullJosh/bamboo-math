@@ -1,5 +1,5 @@
 {
-  "name": "@math-libraries/beads",
+  "name": "@math-libraries/strands",
   "version": "0.0.1",
   "description": "An input's contents as plain data: strands, beads and bead types.",
   "type": "module",

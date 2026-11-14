@@ -7,7 +7,7 @@ import {
   type RowNode,
   type SlotAddressOf,
   type SlotNamesOf,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { BeadReader, SlotNames } from "./reading.js";
 import type { ElementDescription, RenderedBead } from "./renderer.js";
 

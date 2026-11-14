@@ -83,9 +83,6 @@ importers:
       '@astrojs/svelte':
         specifier: ^9.0.1
         version: 9.0.1(@types/node@24.19.2)(astro@7.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
-      '@math-libraries/beads':
-        specifier: workspace:*
-        version: link:../../packages/beads
       '@math-libraries/compute':
         specifier: workspace:*
         version: link:../../packages/compute
@@ -95,6 +92,9 @@ importers:
       '@math-libraries/parse-latex':
         specifier: workspace:*
         version: link:../../packages/parse-latex
+      '@math-libraries/strands':
+        specifier: workspace:*
+        version: link:../../packages/strands
       '@math-libraries/structs':
         specifier: workspace:*
         version: link:../../packages/structs
@@ -144,12 +144,12 @@ importers:
       '@astrojs/svelte':
         specifier: ^9.0.1
         version: 9.0.1(@types/node@24.19.2)(astro@7.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
-      '@math-libraries/beads':
-        specifier: workspace:*
-        version: link:../../packages/beads
       '@math-libraries/compute':
         specifier: workspace:*
         version: link:../../packages/compute
+      '@math-libraries/strands':
+        specifier: workspace:*
+        version: link:../../packages/strands
       '@math-libraries/structs':
         specifier: workspace:*
         version: link:../../packages/structs
@@ -209,28 +209,6 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/beads:
-    dependencies:
-      '@math-libraries/parse':
-        specifier: workspace:*
-        version: link:../parse
-      '@math-libraries/structs':
-        specifier: workspace:*
-        version: link:../structs
-      '@standard-schema/spec':
-        specifier: ^1.1.0
-        version: 1.1.0
-    devDependencies:
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.0.3
-        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.5
-
   packages/compute:
     dependencies:
       '@math-libraries/structs':
@@ -255,12 +233,12 @@ importers:
 
   packages/parse-latex:
     dependencies:
-      '@math-libraries/beads':
-        specifier: workspace:*
-        version: link:../beads
       '@math-libraries/parse':
         specifier: workspace:*
         version: link:../parse
+      '@math-libraries/strands':
+        specifier: workspace:*
+        version: link:../strands
     devDependencies:
       '@math-libraries/structs':
         specifier: workspace:*
@@ -271,6 +249,28 @@ importers:
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/strands:
+    dependencies:
+      '@math-libraries/parse':
+        specifier: workspace:*
+        version: link:../parse
+      '@math-libraries/structs':
+        specifier: workspace:*
+        version: link:../structs
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.7
 
   packages/structs:
     devDependencies:
@@ -283,9 +283,9 @@ importers:
 
   packages/type:
     dependencies:
-      '@math-libraries/beads':
+      '@math-libraries/strands':
         specifier: workspace:*
-        version: link:../beads
+        version: link:../strands
       '@math-libraries/structs':
         specifier: workspace:*
         version: link:../structs

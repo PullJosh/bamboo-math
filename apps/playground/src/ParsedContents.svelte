@@ -9,7 +9,7 @@
     type PositionRange,
     type Strand,
     type StructsParseResult,
-  } from "@math-libraries/beads";
+  } from "@math-libraries/strands";
   import { toDebugString, type Node } from "@math-libraries/structs";
   import { toLatex } from "./compute/latex.js";
   import { contents } from "./examples-store.js";

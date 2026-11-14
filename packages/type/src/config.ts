@@ -2,7 +2,7 @@ import {
   checkKnownBeadTypes,
   type BeadType,
   type StructsParselet,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { Context } from "@math-libraries/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";

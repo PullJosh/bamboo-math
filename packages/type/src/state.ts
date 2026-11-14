@@ -1,6 +1,6 @@
 import { caretAt } from "./edit.js";
 import type { Selection } from "./selection.js";
-import type { Strand } from "@math-libraries/beads";
+import type { Strand } from "@math-libraries/strands";
 
 /** An input's contents and selection at one moment. Plain data. */
 export interface Snapshot {

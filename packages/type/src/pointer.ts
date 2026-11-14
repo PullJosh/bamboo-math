@@ -7,7 +7,7 @@ import {
   type PathStep,
   type Position,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { compare } from "./range.js";
 import type { Selection } from "./selection.js";
 

@@ -23,9 +23,9 @@ type Page =
   | { path: '/input-output/type/plugins/built-in-plugins'; render: 'static' }
   | { path: '/input-output/type/plugins/custom-plugins'; render: 'static' }
   | { path: '/input-output/type/plugins'; render: 'static' }
-  | { path: '/shared-packages/beads'; render: 'static' }
-  | { path: '/shared-packages'; render: 'static' }
-  | { path: '/shared-packages/structs'; render: 'static' }
+  | { path: '/representations'; render: 'static' }
+  | { path: '/representations/strands'; render: 'static' }
+  | { path: '/representations/structs'; render: 'static' }
 
 // prettier-ignore
 declare module 'waku/router' {

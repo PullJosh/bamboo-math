@@ -12,7 +12,7 @@ import {
   type SlotLocation,
   type Bead,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Selection } from "./selection.js";
 import type { Snapshot } from "./state.js";

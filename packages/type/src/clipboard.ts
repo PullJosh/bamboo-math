@@ -11,7 +11,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { NavigationConfig } from "./config.js";
 import { insert, setSlot, updateBead } from "./edit.js";
 import { beadType } from "./nav-tree.js";

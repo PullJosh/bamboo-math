@@ -1,4 +1,4 @@
-import { bead, fraction, strandAt, type Strand } from "@math-libraries/beads";
+import { bead, fraction, strandAt, type Strand } from "@math-libraries/strands";
 import { defineKeyHandler } from "../../key-handler.js";
 import { editingSection } from "../../shortcuts.js";
 import { rangeOf, type StrandRange } from "../../range.js";

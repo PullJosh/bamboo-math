@@ -13,7 +13,7 @@
   "dependencies": {
     "@astrojs/react": "^7.0.1",
     "@astrojs/svelte": "^9.0.1",
-    "@math-libraries/beads": "workspace:*",
+    "@math-libraries/strands": "workspace:*",
     "@math-libraries/compute": "workspace:*",
     "@math-libraries/type": "workspace:*",
     "@math-libraries/type-react": "workspace:*",

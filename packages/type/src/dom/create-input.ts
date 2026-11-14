@@ -6,7 +6,7 @@ import {
   type Position,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import type { Context } from "@math-libraries/structs";
 import { beadsMimeType } from "../clipboard.js";
 import {

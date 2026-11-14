@@ -4,7 +4,7 @@ import {
   matrix,
   subsup,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { chars } from "../bead-types.js";
 import { at, caret, inCell, inSlot, select } from "../scenarios.js";
 import { editingGroup, press } from "./scenario.js";

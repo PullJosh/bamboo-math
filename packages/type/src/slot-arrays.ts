@@ -10,7 +10,7 @@ import {
   type TemplateNode,
   type PathStep,
   type SlotAddress,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { beadType } from "./nav-tree.js";
 import type { Snapshot } from "./state.js";
 import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";

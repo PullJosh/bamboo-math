@@ -1,4 +1,4 @@
-import type { Strand } from "@math-libraries/beads";
+import type { Strand } from "@math-libraries/strands";
 import { stack } from "./drawing.js";
 import { readSlot, type Speech } from "./reading.js";
 import { h, renderSlot, type ElementDescription } from "./renderer.js";

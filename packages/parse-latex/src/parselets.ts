@@ -1,5 +1,5 @@
 import { defineScope, type Parselet, type Reader } from "@math-libraries/parse";
-import { bead, char, type Strand } from "@math-libraries/beads";
+import { bead, char, type Strand } from "@math-libraries/strands";
 import type { LatexToken } from "./tokens.js";
 
 /**

@@ -62,7 +62,7 @@ Spellings in at least AsciiMath, UnicodeMath and the student guidance (STACK, Pu
 Notes:
 
 - **Matrices.** Both markup formats spell rows as bracketed, comma- or `&`-separated lists inside an outer bracket. The calculators' `{{…},{…}}` is the same shape with braces. Desmos has no typed spelling for a filled matrix; it is a template. (Confirmed.)
-- **Piecewise.** The AsciiMath form puts `if` inside the row as a cell, `(1, if x>=0)`. Our `piecewise` bead has two slots per case (value, condition) and a `separator` property with options `,`, `;`, `space` and `if` (`packages/beads/src/bead-types.ts`). AsciiMath's `, if` matches the `if` separator. Desmos puts the condition first with `:`, the reverse order. (Confirmed facts; the comparison is Inference.)
+- **Piecewise.** The AsciiMath form puts `if` inside the row as a cell, `(1, if x>=0)`. Our `piecewise` bead has two slots per case (value, condition) and a `separator` property with options `,`, `;`, `space` and `if` (`packages/strands/src/bead-types.ts`). AsciiMath's `, if` matches the `if` separator. Desmos puts the condition first with `:`, the reverse order. (Confirmed facts; the comparison is Inference.)
 - **Large operators.** AsciiMath and UnicodeMath treat sum, integral and limit as a base with `_` and `^`, and the summand or integrand is simply what follows. That matches our beads, where `sum`, `integral` and `limit` hold only `upper` and `lower` slots and the body is after the bead. UnicodeMath also accepts `_` for `lim`, `max`, `min` and similar below-scripts (Sec. 3.3). (Confirmed; the match is Inference.)
 - **Sub before sup.** AsciiMath requires `_` before `^` on the same base. UnicodeMath and MathQuill accept either order for a single base. (Confirmed.)
 

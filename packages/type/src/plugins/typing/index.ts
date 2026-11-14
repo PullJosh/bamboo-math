@@ -1,4 +1,4 @@
-import { char } from "@math-libraries/beads";
+import { char } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { typeCharacter, typeKey } from "./key-handlers.js";
 import { definePlugin } from "../../plugin.js";

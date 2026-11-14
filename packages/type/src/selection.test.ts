@@ -11,7 +11,7 @@ import {
   type PathStep,
   type Position,
   type Strand,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { rangeOf, sameCoverage } from "./range.js";
 import { moveSelection, type Selection } from "./selection.js";
 import {

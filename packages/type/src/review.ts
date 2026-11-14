@@ -8,7 +8,7 @@ import {
   type Bead,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { beadType } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
 import { readAloud, readerOf } from "./reading.js";

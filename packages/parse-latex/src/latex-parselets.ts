@@ -29,7 +29,7 @@ export interface LatexParseletOptions {
  * `options`, in the order they're tried. Pass them to `parse` from
  * `@math-libraries/parse` with the tokens from `tokenizeLatex`; they read no
  * context. The result is a strand, which `parseStructs` from
- * `@math-libraries/beads` reads into structs:
+ * `@math-libraries/strands` reads into structs:
  *
  * ```ts
  * const tokens = tokenizeLatex("\\frac{1}{2}x^2");

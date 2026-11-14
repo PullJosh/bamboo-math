@@ -1,6 +1,6 @@
 # Parse LaTeX
 
-Parselets that read LaTeX math into beads, run by the `parse` core. `defineLatexParselets(options)` returns the parselets to pass to `parse`, along with tokens from `tokenizeLatex`. The result is a strand: the beads the input would hold had someone typed the same math. `parseStructs` from `beads` then reads that strand into structs, so what the math means is decided once, by the beads parselets (see `docs/adr/0001-one-parser-core-and-a-package-per-way-of-writing.md`).
+Parselets that read LaTeX math into beads, run by the `parse` core. `defineLatexParselets(options)` returns the parselets to pass to `parse`, along with tokens from `tokenizeLatex`. The result is a strand: the beads the input would hold had someone typed the same math. `parseStructs` from `strands` then reads that strand into structs, so what the math means is decided once, by the strands parselets (see `docs/adr/0001-one-parser-core-and-a-package-per-way-of-writing.md`).
 
 ## Language
 

@@ -4,7 +4,7 @@ import {
   integerParselet,
   mixedNumberParselet,
   type Bead,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { definePlugin } from "../../plugin.js";
 import { readRunBead, type RunReader } from "../../reading.js";
 

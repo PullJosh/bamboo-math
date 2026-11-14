@@ -3,7 +3,7 @@ import {
   matrix,
   matrixParselet,
   type SlotAddressOf,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { beside, bracketShape, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";

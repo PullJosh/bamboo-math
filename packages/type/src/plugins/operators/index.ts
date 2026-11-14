@@ -12,7 +12,7 @@ import {
   timesParselet,
   unaryMinusParselet,
   unaryPlusMinusParselet,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { definePlugin } from "../../plugin.js";
 
 // The `operators` plugin (ADR 0029), made with the same public exports plugin

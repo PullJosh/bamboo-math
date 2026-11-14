@@ -5,7 +5,7 @@ import {
   samePosition,
   strandAt,
   type SlotAddress,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import {
   rangeOf,
   sameCoverage,

@@ -1,4 +1,4 @@
-# Beads
+# Strands
 
 The contents of an input, as plain data: nested strands of typed beads, and the bead types that define them. Also what beads mean as math: parselets that turn beads into structs. Like the plaintext and latex packages, it owns the conversions to and from its own way of writing math. Editing beads is the input package's job.
 

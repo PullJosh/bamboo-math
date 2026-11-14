@@ -4,7 +4,7 @@ import {
   radical,
   radicalParselet,
   type SlotAddressOf,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { beside, mark, radicalShape } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";

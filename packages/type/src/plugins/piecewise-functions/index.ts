@@ -2,7 +2,7 @@ import {
   defineUnsupportedBeadParselet,
   piecewise,
   type SlotAddressOf,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { beside, braceShape, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";

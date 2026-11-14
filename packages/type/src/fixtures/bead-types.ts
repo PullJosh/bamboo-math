@@ -7,7 +7,7 @@ import {
   row,
   rowArray,
   slot,
-} from "@math-libraries/beads";
+} from "@math-libraries/strands";
 
 // Custom bead types for the playground and tests, mixed with the built-ins
 // the way an input author would. They are not a standard bead set.
@@ -55,4 +55,4 @@ export const customBeadTypes = [
 ];
 
 // `chars` builds only beads, so it lives in the beads package's fixtures.
-export { chars } from "@math-libraries/beads/fixtures";
+export { chars } from "@math-libraries/strands/fixtures";

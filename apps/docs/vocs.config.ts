@@ -74,11 +74,11 @@ export default defineConfig({
       ],
     },
     {
-      text: "Shared Packages",
-      link: "/shared-packages",
+      text: "Representations",
+      link: "/representations",
       items: [
-        { text: "Beads", link: "/shared-packages/beads" },
-        { text: "Structs", link: "/shared-packages/structs" },
+        { text: "Strands", link: "/representations/strands" },
+        { text: "Structs", link: "/representations/structs" },
       ],
     },
     {

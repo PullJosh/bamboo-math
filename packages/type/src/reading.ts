@@ -10,8 +10,8 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/beads";
-import type { StructsParseResult } from "@math-libraries/beads";
+} from "@math-libraries/strands";
+import type { StructsParseResult } from "@math-libraries/strands";
 import type { NavigationConfig, ReadingConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
