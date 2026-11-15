@@ -1,0 +1,24 @@
+import { defineLeafParselet } from "@math-libraries/parse";
+import { system, type Relation } from "@math-libraries/structs";
+import { system as systemBead } from "../../bead-types.js";
+import { consumeBead, type StructsParselet } from "../shared.js";
+
+/**
+ * A system bead is a system of the relations in its lines. A line that isn't
+ * a relation, such as `2`, is a `notARelation` issue, for the whole bead.
+ */
+export const systemParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const consumed = consumeBead(reader, systemBead);
+    if (consumed === undefined) return undefined;
+    const lines = consumed.bead.slots.equations.map((_, item) =>
+      consumed.parseSlot({ array: "equations", item, slot: "equation" }),
+    );
+    if (lines.some((line) => line === undefined)) return undefined;
+    const relations = lines.filter(
+      (line): line is Relation => line?.kind === "relation",
+    );
+    if (relations.length < lines.length) return reader.decline("notARelation");
+    return system(...relations);
+  },
+});

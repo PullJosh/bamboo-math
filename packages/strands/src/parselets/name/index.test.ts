@@ -26,8 +26,8 @@ import {
   subsup,
   type Strand,
   type StructsParselet,
-} from "./index.js";
-import { chars } from "./fixtures/index.js";
+} from "../../index.js";
+import { chars } from "../../fixtures/index.js";
 
 // Letters, constants and functions (#160), through `parseStructs`. Expected
 // structs are written by hand from #150's defaults. Beads hold no spaces, so
@@ -61,9 +61,21 @@ const range = (start: number, end: number) => ({
 });
 
 const x = symbol("x");
+
 const y = symbol("y");
+
 const sin = constant("sin");
+
 const cos = constant("cos");
+
+describe("letters", () => {
+  test.each<[string, Node]>([
+    ["x", symbol("x")],
+    ["θ", symbol("θ")],
+  ])("%s", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+});
 
 describe("function names", () => {
   test.each<[string, Node]>([

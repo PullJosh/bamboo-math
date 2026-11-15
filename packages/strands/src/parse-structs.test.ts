@@ -2,17 +2,12 @@ import { describe, expect, test } from "vitest";
 import {
   add,
   apply,
-  divide,
-  factorial,
   integer,
   multiply,
-  negate,
   nodeAt,
-  plusMinus,
   subtract,
   symbol,
   visit,
-  type Node,
 } from "@math-libraries/structs";
 import { defineInfixParselet } from "@math-libraries/parse";
 import {
@@ -20,12 +15,8 @@ import {
   defaultParselets,
   defineInfixOperatorParselet,
   defineMissingLeftOperandParselet,
-  defineUnsupportedBeadParselet,
-  integral,
   isChar,
-  limit,
   parseStructs,
-  piecewise,
   productBindingPower,
   sum,
   sumBindingPower,
@@ -33,7 +24,6 @@ import {
   type Strand,
   type StructsParselet,
 } from "./index.js";
-import * as beads from "./index.js";
 import { chars } from "./fixtures/index.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
@@ -42,81 +32,10 @@ import { chars } from "./fixtures/index.js";
 const parsed = (text: string) =>
   parseStructs(chars(text), defaultParselets, {});
 
-const a = symbol("a");
-const b = symbol("b");
-const c = symbol("c");
-
-describe("leaves", () => {
-  test.each<[string, Node]>([
-    ["7", integer(7)],
-    ["2026", integer(2026)],
-    ["x", symbol("x")],
-    ["θ", symbol("θ")],
-  ])("%s", (text, expected) => {
-    expect(parsed(text).result).toEqual(expected);
-  });
-});
-
-describe("operators", () => {
-  test.each<[string, Node]>([
-    ["2+3×4", add(integer(2), multiply.times(integer(3), integer(4)))],
-    ["2×3+4", add(multiply.times(integer(2), integer(3)), integer(4))],
-    ["a−b−c", subtract(subtract(a, b), c)],
-    ["a-b-c", subtract(subtract(a, b), c)],
-    ["8÷4÷2", divide.obelus(divide.obelus(integer(8), integer(4)), integer(2))],
-    ["a+b−c", subtract(add(a, b), c)],
-    ["a−b+c", add(subtract(a, b), c)],
-    ["a±b", plusMinus(a, b)],
-    ["a±b±c", plusMinus(plusMinus(a, b), c)],
-    ["a+b±c", plusMinus(add(a, b), c)],
-    ["a±2b", plusMinus(a, multiply.implicit(integer(2), b))],
-    ["3!", factorial(integer(3))],
-    ["2n!", multiply.implicit(integer(2), factorial(symbol("n")))],
-    ["-3!", negate(factorial(integer(3)))],
-    ["n!+1", add(factorial(symbol("n")), integer(1))],
-    ["3!!", factorial(factorial(integer(3)))],
-    ["2*3", multiply.times(integer(2), integer(3))],
-    ["2·3", multiply.dot(integer(2), integer(3))],
-    ["2⋅3", multiply.dot(integer(2), integer(3))],
-    [
-      "2÷3×4",
-      multiply.times(divide.obelus(integer(2), integer(3)), integer(4)),
-    ],
-  ])("%s", (text, expected) => {
-    expect(parsed(text).result).toEqual(expected);
-  });
-
-  test.each<[string, Node]>([
-    ["a+b+c", add(a, b, c)],
-    ["2×3×4", multiply.times(integer(2), integer(3), integer(4))],
-    ["2×3*4", multiply.times(integer(2), integer(3), integer(4))],
-    ["2·3⋅4", multiply.dot(integer(2), integer(3), integer(4))],
-    ["2×3·4", multiply.dot(multiply.times(integer(2), integer(3)), integer(4))],
-  ])(
-    "an associative operation written the same way is one: %s",
-    (text, expected) => {
-      expect(parsed(text).result).toEqual(expected);
-    },
-  );
-});
-
-describe("built-in binding powers", () => {
-  test("are exported by name, from loosest to tightest as #150 lists them", () => {
-    const loosestFirst = [
-      "commaBindingPower",
-      "relationBindingPower",
-      "sumBindingPower",
-      "productBindingPower",
-      "implicitProductBindingPower",
-      "unaryMinusBindingPower",
-      "scriptBindingPower",
-    ] as const;
-    const powers = loosestFirst.map((name) => beads[name]);
-    for (const power of powers) expect(power).toBeTypeOf("number");
-    powers.slice(1).forEach((power, i) => {
-      expect(power).toBeGreaterThan(powers[i]!);
-    });
-  });
+/** The range from gap `start` to gap `end` of the root strand. */
+const range = (start: number, end: number) => ({
+  start: { path: [], gap: start },
+  end: { path: [], gap: end },
 });
 
 describe("parselets of your own", () => {
@@ -178,12 +97,6 @@ describe("parselets of your own", () => {
     const withoutTimes = defaultParselets.filter((p) => p !== timesParselet);
     expect(parseStructs(chars("2×3"), withoutTimes, {}).result).toBeUndefined();
   });
-});
-
-/** The range from gap `start` to gap `end` of the root strand. */
-const range = (start: number, end: number) => ({
-  start: { path: [], gap: start },
-  end: { path: [], gap: end },
 });
 
 describe("source ranges", () => {
@@ -303,29 +216,6 @@ describe("issues and fragments", () => {
     expect(fragments).toEqual([]);
   });
 
-  test.each<[string, ReturnType<typeof range>, Node, ReturnType<typeof range>]>(
-    [
-      ["2+", range(1, 2), integer(2), range(0, 1)],
-      ["2−", range(1, 2), integer(2), range(0, 1)],
-      ["2×", range(1, 2), integer(2), range(0, 1)],
-      ["2÷", range(1, 2), integer(2), range(0, 1)],
-      ["2±", range(1, 2), integer(2), range(0, 1)],
-      ["×3", range(0, 1), integer(3), range(1, 2)],
-      ["*3", range(0, 1), integer(3), range(1, 2)],
-      ["+3", range(0, 1), integer(3), range(1, 2)],
-      ["·3", range(0, 1), integer(3), range(1, 2)],
-      ["÷3", range(0, 1), integer(3), range(1, 2)],
-    ],
-  )(
-    "in %s, an operator is missing an operand",
-    (text, issueRange, fragment, fragmentRange) => {
-      const { result, issues, fragments } = parsed(text);
-      expect(result).toBeUndefined();
-      expect(issues).toEqual([{ kind: "missingOperand", range: issueRange }]);
-      expect(fragments).toEqual([{ result: fragment, range: fragmentRange }]);
-    },
-  );
-
   test("an operand missing between two operators is reported once", () => {
     const { issues, fragments } = parsed("2+×3");
     expect(issues).toEqual([{ kind: "missingOperand", range: range(2, 3) }]);
@@ -341,28 +231,6 @@ describe("issues and fragments", () => {
     expect(fragments).toEqual([
       { result: add(integer(2), integer(3)), range: range(0, 3) },
       { result: subtract(symbol("x"), integer(1)), range: range(4, 7) },
-    ]);
-  });
-
-  test.each([
-    ["sum", bead(sum)],
-    ["integral", bead(integral)],
-    ["limit", bead(limit)],
-    ["piecewise", bead(piecewise, { separator: "," })],
-  ])("a %s bead is unsupported", (_, unsupported) => {
-    const { result, issues, fragments } = parsedStrand([unsupported]);
-    expect(result).toBeUndefined();
-    expect(issues).toEqual([{ kind: "unsupported", range: range(0, 1) }]);
-    expect(fragments).toEqual([]);
-  });
-
-  test("an unsupported-bead parselet makes only its own bead types unsupported", () => {
-    const parselets = [defineUnsupportedBeadParselet(sum)];
-    expect(parseStructs([bead(sum)], parselets, {}).issues).toEqual([
-      { kind: "unsupported", range: range(0, 1) },
-    ]);
-    expect(parseStructs([bead(integral)], parselets, {}).issues).toEqual([
-      { kind: "unexpected", range: range(0, 1) },
     ]);
   });
 

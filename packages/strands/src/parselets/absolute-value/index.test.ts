@@ -10,8 +10,10 @@ import {
   symbol,
   type Node,
 } from "@math-libraries/structs";
-import { defaultParselets, parseStructs } from "./index.js";
-import { chars } from "./fixtures/index.js";
+import { defaultParselets, parseStructs } from "../../index.js";
+import { chars } from "../../fixtures/index.js";
+import { divide, sqrt } from "@math-libraries/structs";
+import { bead, fraction, radical, type Strand } from "../../index.js";
 
 // Absolute value bars (#159), through `parseStructs`. Expected structs are
 // written by hand from #150's rule: a `|` opens where an operand is expected
@@ -23,9 +25,13 @@ const parsed = (text: string) =>
   parseStructs(chars(text), defaultParselets, {});
 
 const x = symbol("x");
+
 const y = symbol("y");
+
 const a = symbol("a");
+
 const b = symbol("b");
+
 const c = symbol("c");
 
 /** The range from gap `start` to gap `end` of the root strand. */
@@ -110,5 +116,42 @@ describe("unpaired bars", () => {
     expect(parsed("|x+1").fragments).toEqual([
       { result: add(x, integer(1)), range: range(1, 4) },
     ]);
+  });
+});
+
+// Bars pair within their own strand, so a bar open around a slot doesn't
+// make a `|` inside it close.
+describe("absolute value bars in slots", () => {
+  const bar = chars("|");
+  /** A fraction bead with the text of its numerator and denominator. */
+  const over = (numerator: string, denominator: string) =>
+    bead(
+      fraction,
+      {},
+      { numerator: chars(numerator), denominator: chars(denominator) },
+    );
+  /** A radical bead with the text of its radicand. */
+  const rad = (radicand: string) =>
+    bead(radical, {}, { radicand: chars(radicand) });
+  test.each<[string, Strand, Node]>([
+    [
+      "|2|x|/3|",
+      [...bar, over("2|x|", "3"), ...bar],
+      abs(divide.fraction(multiply.implicit(integer(2), abs(x)), integer(3))),
+    ],
+    [
+      "||2|x||/3|",
+      [...bar, over("|2|x||", "3"), ...bar],
+      abs(
+        divide.fraction(abs(multiply.implicit(integer(2), abs(x))), integer(3)),
+      ),
+    ],
+    [
+      "|√x|x||",
+      [...bar, rad("x|x|"), ...bar],
+      abs(sqrt(multiply.implicit(x, abs(x)))),
+    ],
+  ])("%s", (_, strand, expected) => {
+    expect(parseStructs(strand, defaultParselets, {}).result).toEqual(expected);
   });
 });

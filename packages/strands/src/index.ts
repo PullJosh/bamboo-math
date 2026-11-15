@@ -47,56 +47,56 @@ export {
   unaryMinusBindingPower,
   type ConsumedBead,
   type StructsParselet,
-} from "./parselets.js";
+} from "./parselets/shared.js";
+export { absoluteValueParselet } from "./parselets/absolute-value/index.js";
 export {
-  absoluteValueParselet,
   defaultBracketParselet,
   defineBracketParselet,
-  finiteSetParselet,
-  leadingClosingBracketParselet,
-  unmatchedClosingBracketParselet,
   type BracketParseletOptions,
-} from "./bracket-parselets.js";
-export { defaultParselets } from "./default-parselets.js";
-export {
-  defaultNameParselet,
-  defineNameParselet,
-  type NameParseletOptions,
-} from "./name-parselets.js";
-export {
-  decimalParselet,
-  integerParselet,
-  mixedNumberParselet,
-} from "./number-parselets.js";
+} from "./parselets/bracket/index.js";
+export { decimalParselet } from "./parselets/decimal/index.js";
+export { defaultParselets } from "./parselets/default-parselets.js";
+export { factorialParselet } from "./parselets/factorial/index.js";
+export { finiteSetParselet } from "./parselets/finite-set/index.js";
+export { fractionParselet } from "./parselets/fraction/index.js";
+export { implicitProductParselet } from "./parselets/implicit-product/index.js";
 export {
   commaParselet,
   defineInfixOperatorParselet,
-  defineMissingLeftOperandParselet,
   dotParselet,
-  factorialParselet,
-  implicitProductParselet,
   joinOperation,
   minusParselet,
-  missingLeftOperandParselet,
   obelusParselet,
   plusMinusParselet,
   plusParselet,
   relationParselet,
   timesParselet,
-  unaryMinusParselet,
-  unaryPlusMinusParselet,
   type InfixOperatorOptions,
   type InfixOperatorParselet,
-} from "./operator-parselets.js";
+} from "./parselets/infix-operator/index.js";
+export { integerParselet } from "./parselets/integer/index.js";
+export { leadingClosingBracketParselet } from "./parselets/leading-closing-bracket/index.js";
+export { matrixParselet } from "./parselets/matrix/index.js";
+export {
+  defineMissingLeftOperandParselet,
+  missingLeftOperandParselet,
+} from "./parselets/missing-left-operand/index.js";
+export { mixedNumberParselet } from "./parselets/mixed-number/index.js";
+export {
+  defaultNameParselet,
+  defineNameParselet,
+  type NameParseletOptions,
+} from "./parselets/name/index.js";
+export { radicalParselet } from "./parselets/radical/index.js";
+export { scriptParselet } from "./parselets/script/index.js";
+export { systemParselet } from "./parselets/system/index.js";
+export { unaryMinusParselet } from "./parselets/unary-minus/index.js";
+export { unaryPlusMinusParselet } from "./parselets/unary-plus-minus/index.js";
+export { unmatchedClosingBracketParselet } from "./parselets/unmatched-closing-bracket/index.js";
 export {
   defineUnsupportedBeadParselet,
-  fractionParselet,
-  matrixParselet,
-  radicalParselet,
-  scriptParselet,
-  systemParselet,
   unsupportedBeadParselet,
-} from "./slot-parselets.js";
+} from "./parselets/unsupported-bead/index.js";
 export {
   checkPosition,
   locateSlot,

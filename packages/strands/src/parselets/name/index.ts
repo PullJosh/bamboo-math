@@ -9,14 +9,14 @@ import {
   type Context,
   type Node,
 } from "@math-libraries/structs";
-import { subsup } from "./bead-types.js";
+import { subsup } from "../../bead-types.js";
 import {
   isKnownFunction,
   knownFunctions,
   longestNameAt,
-} from "./function-names.js";
-import type { Bead } from "./strand.js";
-import { joinOperation } from "./operator-parselets.js";
+} from "../../function-names.js";
+import type { Bead } from "../../strand.js";
+import { joinOperation } from "../infix-operator/index.js";
 import {
   charOf,
   consumeBead,
@@ -26,7 +26,7 @@ import {
   isLetter,
   implicitProductBindingPower,
   type StructsParselet,
-} from "./parselets.js";
+} from "../shared.js";
 
 export interface NameParseletOptions {
   /**
