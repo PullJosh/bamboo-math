@@ -75,8 +75,8 @@ export default defineConfig({
       text: "Representations",
       link: "/representations",
       items: [
-        { text: "Strands", link: "/representations/strands" },
         { text: "Structs", link: "/representations/structs" },
+        { text: "Strands", link: "/representations/strands" },
         { text: "Plain Text", link: "/representations/plain-text" },
         { text: "LaTeX", link: "/representations/latex" },
       ],
