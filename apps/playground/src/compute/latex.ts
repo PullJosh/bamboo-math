@@ -32,6 +32,13 @@ const constants: Record<ConstantName, string> = {
   arcsin: String.raw`\arcsin`,
   arccos: String.raw`\arccos`,
   arctan: String.raw`\arctan`,
+  sinh: String.raw`\sinh`,
+  cosh: String.raw`\cosh`,
+  tanh: String.raw`\tanh`,
+  // LaTeX has no \sech or \csch.
+  sech: String.raw`\operatorname{sech}`,
+  csch: String.raw`\operatorname{csch}`,
+  coth: String.raw`\coth`,
   ln: String.raw`\ln`,
   log: String.raw`\log`,
   exp: String.raw`\exp`,

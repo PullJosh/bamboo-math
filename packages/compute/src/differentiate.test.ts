@@ -32,6 +32,7 @@ import {
 import type { Scope } from "./scope.js";
 
 const { sin, cos, tan, ln, log, arctan, arcsin, e } = constants;
+const { sinh, cosh, tanh, sech, csch, coth } = constants;
 const f = symbol("f");
 
 /**
@@ -104,6 +105,13 @@ describe("differentiate", () => {
     ["cos", call.bare(cos, "x"), "-sin x"],
     ["arctan", call.bare(arctan, "x"), "1 / (1 + x^2)"],
     ["arcsin", call.bare(arcsin, "x"), "1 / root(1 - x^2, 2)"],
+    ["sinh", call.bare(sinh, "x"), "cosh x"],
+    ["cosh", call.bare(cosh, "x"), "sinh x"],
+    ["tanh", call.bare(tanh, "x"), "sech^2 x"],
+    ["sech", call.bare(sech, "x"), "-(sech xtanh x)"],
+    ["csch", call.bare(csch, "x"), "-(csch xcoth x)"],
+    ["coth", call.bare(coth, "x"), "-csch^2 x"],
+    ["a chain through sinh", call(sinh, power("x", 2)), "2xcosh(x^2)"],
     ["an absolute value", abs("x"), "x / abs(x)"],
     ["a negation", negate(power("x", 3)), "-3x^2"],
     [

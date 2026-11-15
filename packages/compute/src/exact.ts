@@ -259,6 +259,17 @@ function knownValue(
       return Q.isZero(value) ? Q.ZERO : inexact;
     case "arccos":
       return Q.isOne(value) ? Q.ZERO : inexact;
+    // The hyperbolic functions are exact only at 0, where csch and coth have
+    // no value.
+    case "sinh":
+    case "tanh":
+      return Q.isZero(value) ? Q.ZERO : inexact;
+    case "cosh":
+    case "sech":
+      return Q.isZero(value) ? Q.ONE : inexact;
+    case "csch":
+    case "coth":
+      return Q.isZero(value) ? noValue : inexact;
   }
   return inexact;
 }

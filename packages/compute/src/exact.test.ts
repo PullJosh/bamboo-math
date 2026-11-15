@@ -63,6 +63,10 @@ describe("evaluateExact", () => {
     ["log₂ 1/8", call(constants.log, fraction(1, 8), 2), {}, rational(-3)],
     ["arctan 0", call(constants.arctan, 0), {}, rational(0)],
     ["arccos 1", call(constants.arccos, 1), {}, rational(0)],
+    ["sinh 0", call(constants.sinh, 0), {}, rational(0)],
+    ["cosh 0", call(constants.cosh, 0), {}, rational(1)],
+    ["tanh 0", call(constants.tanh, 0), {}, rational(0)],
+    ["sech 0", call(constants.sech, 0), {}, rational(1)],
     ["a quotient", divide(1, 3), {}, rational(1, 3)],
     [
       "a negation and absolute value",
@@ -179,6 +183,8 @@ describe("evaluateExact", () => {
     ["a power too large to work out at all", power(2, power(10, 9)), {}],
     ["tan π/2", call(constants.tan, divide(pi, 2)), {}],
     ["ln 0", call(constants.ln, 0), {}],
+    ["csch 0", call(constants.csch, 0), {}],
+    ["coth 0", call(constants.coth, 0), {}],
   ])("%s has no value", (_, node, scope) => {
     expect(evaluateExact(node, scope)).toBeUndefined();
   });

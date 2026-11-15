@@ -350,6 +350,18 @@ function deriveCall(
         );
       case "arctan":
         return over(du, sum(one(), pow(u, integer(2))));
+      case "sinh":
+        return times(du, like("cosh"));
+      case "cosh":
+        return times(du, like("sinh"));
+      case "tanh":
+        return times(du, squared(node, c.sech, u));
+      case "sech":
+        return negated(times(du, like("sech"), like("tanh")));
+      case "csch":
+        return negated(times(du, like("csch"), like("coth")));
+      case "coth":
+        return negated(times(du, squared(node, c.csch, u)));
       case "ln":
         return over(du, u);
       case "log": {

@@ -171,6 +171,12 @@ export type ConstantName =
   | "arcsin"
   | "arccos"
   | "arctan"
+  | "sinh"
+  | "cosh"
+  | "tanh"
+  | "sech"
+  | "csch"
+  | "coth"
   | "ln"
   /** Base 10 when called on one argument; a second argument is the base. */
   | "log"

@@ -28,6 +28,7 @@ import {
 import type { Scope } from "./scope.js";
 
 const { sin, cos, ln, exp, arctan, tan, e, infinity } = constants;
+const { sinh, cosh, tanh, sech, csch, coth } = constants;
 const x = symbol("x");
 const minusInfinity = negate(infinity);
 const recip = (n: NodeLike) => divide(1, n);
@@ -99,6 +100,15 @@ describe("findLimit", () => {
     ["x beats ln x", divide(call.bare(ln, "x"), "x"), infinity, undefined, "0"],
     ["eˣ at −∞", power(e, "x"), minusInfinity, undefined, "0"],
     ["arctan at ∞", call.bare(arctan, "x"), infinity, undefined, "π / 2"],
+    ["sinh at −∞", call.bare(sinh, "x"), minusInfinity, undefined, "-∞"],
+    ["cosh at −∞", call.bare(cosh, "x"), minusInfinity, undefined, "∞"],
+    ["tanh at ∞", call.bare(tanh, "x"), infinity, undefined, "1"],
+    ["tanh at −∞", call.bare(tanh, "x"), minusInfinity, undefined, "-1"],
+    ["sech at ∞", call.bare(sech, "x"), infinity, undefined, "0"],
+    ["cosh at 0", call.bare(cosh, "x"), 0, undefined, "1"],
+    ["csch at 0 from the right", call.bare(csch, "x"), 0, "right", "∞"],
+    ["coth at 0 from the left", call.bare(coth, "x"), 0, "left", "-∞"],
+    ["coth at ∞", call.bare(coth, "x"), infinity, undefined, "1"],
     [
       "bounded over growing",
       divide(call.bare(sin, "x"), "x"),

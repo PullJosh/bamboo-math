@@ -410,6 +410,30 @@ function limitBy(whole: Node, approach: Approach): Lim {
       case "arccos":
         if (lu.kind !== "finite" || Math.abs(lu.value) > 1) return none;
         return finite(call(fn, lu.node));
+      // The hyperbolic functions are continuous, and keep bounded inputs
+      // bounded, except csch and coth at 0.
+      case "sinh":
+        if (lu.kind === "infinite") return lu;
+        return lu.kind === "bounded" ? bounded : finite(call(fn, lu.node));
+      case "cosh":
+        if (lu.kind === "infinite") return infinite(1);
+        return lu.kind === "bounded" ? bounded : finite(call(fn, lu.node));
+      case "tanh":
+        if (lu.kind === "infinite") return finite(integer(lu.sign));
+        return lu.kind === "bounded" ? bounded : finite(call(fn, lu.node));
+      case "sech":
+        if (lu.kind === "infinite") return finite(integer(0));
+        return lu.kind === "bounded" ? bounded : finite(call(fn, lu.node));
+      case "csch":
+        if (lu.kind === "infinite") return finite(integer(0));
+        if (lu.kind === "finite" && !isZero(lu))
+          return finite(call(fn, lu.node));
+        return lim(divide(1, call(c.sinh, u)), depth);
+      case "coth":
+        if (lu.kind === "infinite") return finite(integer(lu.sign));
+        if (lu.kind === "finite" && !isZero(lu))
+          return finite(call(fn, lu.node));
+        return lim(divide(call(c.cosh, u), call(c.sinh, u)), depth);
     }
     return unknown;
   };
