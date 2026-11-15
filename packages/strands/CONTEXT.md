@@ -37,5 +37,5 @@ A gap before, between, or after the beads of one strand, anywhere in the content
 _Avoid_: Caret position, point, offset
 
 **Function name**:
-Letters that name a known function, such as `sin` in `sinx`. Parsing and the input's speech find them from one shared list, anywhere in a run of letters, the longest first. A name an input reads aloud beyond that list, such as `sinh`, is only read aloud: parsing reads its letters as symbols. A multi-letter symbol name declared to the letter parselet, such as `cost`, wins over a function name in both.
+Letters that name a function, such as `sin` in `sinx`, found anywhere in a run of letters, the longest first. The name parselet takes them as its `functions` option, by default the `knownFunctions`, and the input's `names` plugin gives the same list to parsing and speech, so a name is read aloud only as the function it's parsed as. One of the `knownFunctions`, such as `sin` or `sinh`, parses to its constant; any other, such as `lcm`, to a call on a symbol of that name. A multi-letter symbol declared in the name parselet's `symbols`, such as `cost`, wins over a function name in both.
 _Avoid_: Keyword, operator name

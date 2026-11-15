@@ -1,15 +1,20 @@
 import { describe, expect, test } from "vitest";
-import { add, integer, symbol } from "@math-libraries/structs";
+import {
+  add,
+  call,
+  constant,
+  integer,
+  multiply,
+  symbol,
+} from "@math-libraries/structs";
 import {
   charBead,
-  defaultFunctionNameReader,
-  defaultFunctionNames,
+  defaultFunctions,
   defaults,
-  defineFunctionNames,
-  defineLetterParselet,
+  defineNameParselet,
   definePlugin,
   fractionBead,
-  functionNames,
+  knownFunctions,
   parseStructs,
   readAloud,
   resolvePlugins,
@@ -18,9 +23,10 @@ import {
   type Strand,
   type Verbosity,
 } from "../../index.js";
+import { defaultNameReader, nameReader } from "./index.js";
 import { chars } from "../../fixtures/index.js";
 
-// The `letters` plugin: its function names, read inside whole-expression
+// The `names` plugin: its function names, read inside whole-expression
 // reading (#108), and its options.
 
 /** The run readers of `defaults()`, in priority order. */
@@ -56,55 +62,46 @@ describe("function names", () => {
     ["cost", "cosine t"],
     ["Sin", "cap S i n"],
     ["si", "s i"],
-    ["sinh", "sine h"],
+    ["sinh", "hyperbolic sine"],
+    ["sinhx", "hyperbolic sine x"],
   ])("%s reads as %s", (text, expected) => {
-    expect(read(chars(text), [defaultFunctionNameReader])).toBe(expected);
+    expect(read(chars(text), [defaultNameReader])).toBe(expected);
   });
 
-  test("authors add names with defineFunctionNames", () => {
-    const names = defineFunctionNames({
-      ...defaultFunctionNames,
-      sinh: "hyperbolic sine",
-    });
-    expect(read(chars("sinh+sin"), [names])).toBe("hyperbolic sine plus sine");
+  test("the default functions are the known functions", () => {
+    expect(Object.keys(defaultFunctions)).toEqual([...knownFunctions]);
   });
 
-  test("the default names are the names parsing finds", () => {
-    expect(Object.keys(defaultFunctionNames)).toEqual([...functionNames]);
-  });
-
-  test("declared symbol names win, as they do in parsing", () => {
-    const letters = { symbolNames: ["cost"] };
-    const names = defineFunctionNames(defaultFunctionNames, letters);
-    expect(read(chars("cost+cos"), [names])).toBe("cost plus cosine");
+  test("declared symbols win, as they do in parsing", () => {
+    const symbols = ["cost"];
+    const reader = nameReader(defaultFunctions, symbols);
+    expect(read(chars("cost+cos"), [reader])).toBe("cost plus cosine");
     const parsed = parseStructs(
       chars("cost"),
-      [defineLetterParselet(letters)],
+      [defineNameParselet({ symbols })],
       {},
     );
     expect(parsed.result).toEqual(symbol("cost"));
   });
 
   test("the longest name at a position wins", () => {
-    const names = defineFunctionNames({ ab: "short", abc: "long" });
-    expect(read(chars("abcab"), [names])).toBe("long short");
+    const reader = nameReader({ ab: "short", abc: "long" });
+    expect(read(chars("abcab"), [reader])).toBe("long short");
   });
 });
 
-describe("letters options", () => {
+describe("names options", () => {
   /** The contents parsed with a config's parselets. */
   const parse = (config: InputConfig, contents: Strand) =>
     parseStructs(contents, config.parselets!, {}).result;
 
-  test("letters({ constants }) chooses the constants", () => {
-    const config = resolvePlugins([defaults({ letters: { constants: [] } })]);
+  test("names({ constants }) chooses the constants", () => {
+    const config = resolvePlugins([defaults({ names: { constants: [] } })]);
     expect(parse(config, chars("e"))).toEqual(symbol("e"));
   });
 
-  test("letters({ symbolNames }) parses and reads a name as one symbol", () => {
-    const config = resolvePlugins([
-      defaults({ letters: { symbolNames: ["cost"] } }),
-    ]);
+  test("names({ symbols }) parses and reads a name as one symbol", () => {
+    const config = resolvePlugins([defaults({ names: { symbols: ["cost"] } })]);
     expect(parse(config, chars("cost+1"))).toEqual(
       add(symbol("cost"), integer(1)),
     );
@@ -114,13 +111,35 @@ describe("letters options", () => {
     expect(readAloud(chars("cost"), config, reading)).toBe("cost");
   });
 
-  test("letters({ functionNames }) reads the given function names", () => {
+  test("names({ functions }) parses and reads an added name alike", () => {
     const config = resolvePlugins([
-      defaults({ letters: { functionNames: { sinh: "hyperbolic sine" } } }),
+      defaults({
+        names: { functions: { ...defaultFunctions, lcm: "L C M" } },
+      }),
     ]);
-    const reading = {
-      verbosity: "verbose" as const,
-    };
-    expect(readAloud(chars("sinh"), config, reading)).toBe("hyperbolic sine");
+    expect(parse(config, chars("lcm(4,6)"))).toEqual(
+      call(symbol("lcm"), integer(4), integer(6)),
+    );
+    expect(readAloud(chars("lcmx"), config, { verbosity: "verbose" })).toBe(
+      "L C M x",
+    );
+  });
+
+  test("names({ functions }) leaves a name out of both", () => {
+    const { log: _, ...withoutLog } = defaultFunctions;
+    const config = resolvePlugins([
+      defaults({ names: { functions: withoutLog } }),
+    ]);
+    expect(parse(config, chars("logx"))).toEqual(
+      multiply.implicit(symbol("l"), symbol("o"), symbol("g"), symbol("x")),
+    );
+    expect(readAloud(chars("logx"), config, { verbosity: "verbose" })).toBe(
+      "l o g x",
+    );
+  });
+
+  test("∞ parses without the symbols plugin", () => {
+    const config = resolvePlugins([defaults({ symbols: false })]);
+    expect(parse(config, chars("∞"))).toEqual(constant("infinity"));
   });
 });

@@ -19,9 +19,10 @@ export {
   system,
 } from "./bead-types.js";
 export {
-  functionNames,
+  isKnownFunction,
+  knownFunctions,
   longestNameAt,
-  type FunctionName,
+  type KnownFunction,
 } from "./function-names.js";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
 export {
@@ -58,11 +59,10 @@ export {
 } from "./bracket-parselets.js";
 export { defaultParselets } from "./default-parselets.js";
 export {
-  defaultLetterParselet,
-  defineLetterParselet,
-  infinityParselet,
-  type LetterParseletOptions,
-} from "./letter-parselets.js";
+  defaultNameParselet,
+  defineNameParselet,
+  type NameParseletOptions,
+} from "./name-parselets.js";
 export {
   decimalParselet,
   integerParselet,

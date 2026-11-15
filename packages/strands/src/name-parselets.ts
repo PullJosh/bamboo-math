@@ -11,9 +11,9 @@ import {
 } from "@math-libraries/structs";
 import { subsup } from "./bead-types.js";
 import {
-  functionNames,
+  isKnownFunction,
+  knownFunctions,
   longestNameAt,
-  type FunctionName,
 } from "./function-names.js";
 import type { Bead } from "./strand.js";
 import { joinOperation } from "./operator-parselets.js";
@@ -28,7 +28,7 @@ import {
   type StructsParselet,
 } from "./parselets.js";
 
-export interface LetterParseletOptions {
+export interface NameParseletOptions {
   /**
    * Which of the letters `e` and `i` are constants, Euler's number and the
    * imaginary unit. The others are symbols. By default `e` is a constant and
@@ -37,23 +37,35 @@ export interface LetterParseletOptions {
   constants?: readonly ("e" | "i")[];
   /**
    * Names longer than one letter that are one symbol, such as `speed`. They're
-   * found as function names are, the longest first, and one that's also a
-   * function name is a symbol. By default every symbol is one letter. Give
-   * the same options to the input's `defineFunctionNames`, so a declared name
-   * is read aloud as the symbol it's parsed as.
+   * found as functions are, the longest first, and one that's also a function
+   * is a symbol. By default every symbol is one letter.
    */
-  symbolNames?: readonly string[];
+  symbols?: readonly string[];
+  /**
+   * The names that are functions, such as `sin`. By default, the
+   * `knownFunctions`. One of those is its known constant: `sin x` calls the
+   * constant `sin`. Any other, such as `lcm`, is a function with no known
+   * meaning, called as a symbol of that name: `lcm(4, 6)` calls the symbol
+   * `lcm`.
+   */
+  functions?: readonly string[];
 }
 
+/** Characters that are each a constant on their own, by the constant's name. */
+const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
+  π: "pi",
+  "∞": "infinity",
+};
+
 /**
- * Makes a parselet for letters. Each letter is its own symbol, and letters
- * side by side multiply. `π` is always pi, and `e` and `i` are constants as
- * the options say.
+ * Makes a parselet for names: letters, and the characters `π` and `∞`. Each
+ * letter is its own symbol, and letters side by side multiply. `π` is always
+ * pi, `∞` infinity, and `e` and `i` are constants as the options say.
  *
- * A function name from the shared `functionNames` is found anywhere in a run
- * of letters, the longest first, as the input's function-name run reader
- * finds it: `sinx` is sin(x). It takes an optional script on the name and
- * its argument: what's in the parentheses after it, or else the implicit
+ * A function from the `functions` option is found anywhere in a run of
+ * letters, the longest first, as the input's `names` plugin reads it aloud:
+ * `sinx` is sin(x). It takes an optional script on the name and its
+ * argument: what's in the parentheses after it, or else the implicit
  * product after it, which stops before `+`, `−`, a relation, a comma or
  * another function. So `sin 2x + 1` is sin(2x) + 1, `sin x cos x` is
  * sin(x)·cos(x), `sin²x` is (sin x)², and `log₂ x` is a log with base 2.
@@ -62,28 +74,34 @@ export interface LetterParseletOptions {
  * `functions`, and only with parentheses: then `f(x)` is a call, and `f x` is
  * a product.
  */
-export function defineLetterParselet(
-  options: LetterParseletOptions = {},
+export function defineNameParselet(
+  options: NameParseletOptions = {},
 ): StructsParselet {
   const constants: readonly string[] = options.constants ?? ["e"];
-  const symbolNames = options.symbolNames ?? [];
-  // Declared names come first, so one that's also a function name is a
-  // symbol: a name of the same length given first wins.
-  const names = [...symbolNames, ...functionNames];
-  const longest = Math.max(...names.map((name) => [...name].length));
-  const isFunctionName = (name: string): name is FunctionName =>
-    !symbolNames.includes(name) &&
-    (functionNames as readonly string[]).includes(name);
+  const symbols = options.symbols ?? [];
+  const functions = options.functions ?? knownFunctions;
+  // Declared symbols come first, so one that's also a function is a symbol:
+  // a name of the same length given first wins.
+  const names = [...symbols, ...functions];
+  const longest = Math.max(1, ...names.map((name) => [...name].length));
+  const isFunction = (name: string) =>
+    !symbols.includes(name) && functions.includes(name);
 
   /**
-   * The name of what starts at the next bead, without taking it: a function
-   * name, a declared symbol name, or a letter. Nothing if it's not a letter.
+   * The name of what starts at the next bead, without taking it: a function,
+   * a declared symbol, a letter, or a constant character. Nothing if it's
+   * none of those.
    */
   function nameAhead(reader: Reader<Bead, Node, Context>): string | undefined {
     const name = longestNameAt(ahead(reader, longest), 0, names);
     if (name !== undefined) return name;
     const next = reader.peek();
-    return next !== undefined && isLetter(next) ? charOf(next) : undefined;
+    if (next === undefined) return undefined;
+    const value = charOf(next);
+    if (isLetter(next) || (value !== undefined && value in constantChars)) {
+      return value;
+    }
+    return undefined;
   }
 
   /**
@@ -93,7 +111,7 @@ export function defineLetterParselet(
   function startsFunction(reader: Reader<Bead, Node, Context>): boolean {
     const name = nameAhead(reader);
     if (name === undefined) return false;
-    if (isFunctionName(name)) return true;
+    if (isFunction(name)) return true;
     const after = reader.peek([...name].length);
     return (
       namesFunction(reader.context, name) &&
@@ -107,10 +125,11 @@ export function defineLetterParselet(
       const name = nameAhead(reader);
       if (name === undefined) return undefined;
       for (const _ of name) reader.consume();
-      if (isFunctionName(name)) {
+      if (isFunction(name)) {
         return functionCall(reader, name, startsFunction);
       }
-      if (name === "π") return constant("pi");
+      const constantChar = constantChars[name];
+      if (constantChar !== undefined) return constant(constantChar);
       if ((name === "e" || name === "i") && constants.includes(name)) {
         return constant(name);
       }
@@ -138,17 +157,18 @@ function namesFunction(context: Context, name: string): boolean {
 
 /**
  * The call of the function `name`, just consumed, on what follows it: an
- * optional script on the name, then the argument. A superscript is a power of
+ * optional script on the name, then the argument. A known function name is
+ * its constant, and any other a symbol of that name. A superscript is a power of
  * the call, as in `sin²x` for (sin x)², and a subscript on `log` its base, as
  * in `log₂ x`. A subscript on any other name is `unsupported`. With nothing
  * to call it on, as in `sin + 1`, it's a `missingOperand`.
  */
 function functionCall(
   reader: Reader<Bead, Node, Context>,
-  name: FunctionName,
+  name: string,
   startsFunction: (reader: Reader<Bead, Node, Context>) => boolean,
 ): Node | undefined {
-  const fn = constant(name);
+  const fn = isKnownFunction(name) ? constant(name) : symbol(name);
   let base: Node | undefined;
   let exponent: Node | undefined;
   const script = consumeBead(reader, subsup);
@@ -234,18 +254,11 @@ function parenthesizedArguments(
 }
 
 /**
- * Letters with the default options: `e` is a constant and `i` a symbol, and
- * every symbol is one letter.
+ * The name parselet with the default options: `e` is a constant and `i` a
+ * symbol, every symbol is one letter, and the functions are the
+ * `knownFunctions`.
  */
-export const defaultLetterParselet = defineLetterParselet();
-
-/** `∞` is infinity. */
-export const infinityParselet: StructsParselet = defineLeafParselet({
-  parse(reader) {
-    if (reader.consume(isChar("∞")) === undefined) return undefined;
-    return constant("infinity");
-  },
-});
+export const defaultNameParselet = defineNameParselet();
 
 /** Up to the next `count` beads, without taking them. */
 function ahead(reader: Reader<Bead, Node, Context>, count: number): Bead[] {

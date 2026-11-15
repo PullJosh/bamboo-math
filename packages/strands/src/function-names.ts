@@ -2,12 +2,12 @@ import type { ConstantName } from "@math-libraries/structs";
 import type { Bead } from "./strand.js";
 
 /**
- * The function names typed as letters, each the name of the known constant it
- * means: `sin` is the constant `sin`. Parsing finds them with
- * `longestNameAt`, and the input's function-name run reader reads them, so
- * what's read as "sine" is what's parsed as sine.
+ * The functions structs knows, each typed as the name of its constant: `sin`
+ * is the constant `sin`. They're the name parselet's `functions` by default,
+ * and the input's `names` plugin gives the same names to parsing and reading
+ * aloud, so what's read as "sine" is what's parsed as sine.
  */
-export const functionNames = [
+export const knownFunctions = [
   "sin",
   "cos",
   "tan",
@@ -17,13 +17,24 @@ export const functionNames = [
   "arcsin",
   "arccos",
   "arctan",
+  "sinh",
+  "cosh",
+  "tanh",
+  "sech",
+  "csch",
+  "coth",
   "log",
   "ln",
   "exp",
 ] as const satisfies readonly ConstantName[];
 
-/** One of the `functionNames`. */
-export type FunctionName = (typeof functionNames)[number];
+/** One of the `knownFunctions`: a function name that's a known constant. */
+export type KnownFunction = (typeof knownFunctions)[number];
+
+/** Whether `name` is one of the `knownFunctions`. */
+export function isKnownFunction(name: string): name is KnownFunction {
+  return (knownFunctions as readonly string[]).includes(name);
+}
 
 /**
  * The longest of `names` spelled by the char beads from `start` in a strand,

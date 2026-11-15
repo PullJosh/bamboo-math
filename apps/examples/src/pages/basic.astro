@@ -13,6 +13,13 @@ import "@math-libraries/type/dom/defaults.css";
 </p>
 
 <script>
+  import { defaults } from "@math-libraries/type";
   import { createInput } from "@math-libraries/type/dom";
-  createInput("#math-input");
+  createInput("#math-input", {
+    plugins: [
+      defaults({
+        names: {},
+      }),
+    ],
+  });
 </script>

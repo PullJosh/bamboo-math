@@ -11,7 +11,7 @@ import {
   systemParselet,
   unsupportedBeadParselet,
 } from "./slot-parselets.js";
-import { defaultLetterParselet, infinityParselet } from "./letter-parselets.js";
+import { defaultNameParselet } from "./name-parselets.js";
 import {
   absoluteValueParselet,
   defaultBracketParselet,
@@ -40,8 +40,7 @@ export const defaultParselets: readonly StructsParselet[] = [
   finiteSetParselet,
   defaultBracketParselet,
   absoluteValueParselet,
-  defaultLetterParselet,
-  infinityParselet,
+  defaultNameParselet,
   unsupportedBeadParselet,
   leadingClosingBracketParselet,
   missingLeftOperandParselet,

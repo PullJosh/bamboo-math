@@ -1,4 +1,3 @@
-import { infinityParselet } from "@math-libraries/strands";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 import { definePlugin } from "../../plugin.js";
 
@@ -29,9 +28,11 @@ export const symbolShorthands: readonly Shorthand[] = [
   defineShorthand({ match: "−>", replace: "→" }),
 ];
 
-/** Symbols: `inf` for ∞, `<=` for ≤ and so on, and parsing ∞. */
+/**
+ * Symbols: `inf` for ∞, `<=` for ≤ and so on. Parsing ∞ is the `names`
+ * plugin's, as parsing π is.
+ */
 export const symbols = definePlugin("symbols", () => ({
   shorthands: symbolShorthands,
-  parselets: [infinityParselet],
   requires: ["typing"],
 }));

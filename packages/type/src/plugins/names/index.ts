@@ -1,23 +1,22 @@
 import {
-  defaultLetterParselet,
-  defineLetterParselet,
+  defaultNameParselet,
+  defineNameParselet,
   longestNameAt,
-  type FunctionName,
-  type LetterParseletOptions,
+  type KnownFunction,
+  type NameParseletOptions,
 } from "@math-libraries/strands";
 import { definePlugin } from "../../plugin.js";
 import type { RunReader } from "../../reading.js";
 
-// The `letters` plugin (ADR 0029), made with the same public exports plugin
+// The `names` plugin (ADR 0029), made with the same public exports plugin
 // authors use.
 
 /**
- * The function names read by default, each typed name with how it's said:
- * every one of the `functionNames` parsing finds, so what's read as "sine"
- * is what's parsed as sine. Spread them into `defineFunctionNames` to add or
- * replace names.
+ * The functions by default, each typed name with how it's said: every one of
+ * the `knownFunctions`. Spread them into the `names` plugin's `functions` to
+ * add or replace names.
  */
-export const defaultFunctionNames: Readonly<Record<FunctionName, string>> = {
+export const defaultFunctions: Readonly<Record<KnownFunction, string>> = {
   sin: "sine",
   cos: "cosine",
   tan: "tangent",
@@ -27,71 +26,81 @@ export const defaultFunctionNames: Readonly<Record<FunctionName, string>> = {
   arcsin: "arc sine",
   arccos: "arc cosine",
   arctan: "arc tangent",
+  sinh: "hyperbolic sine",
+  cosh: "hyperbolic cosine",
+  tanh: "hyperbolic tangent",
+  sech: "hyperbolic secant",
+  csch: "hyperbolic cosecant",
+  coth: "hyperbolic cotangent",
   log: "log",
   ln: "natural log",
   exp: "exp",
 };
 
 /**
- * Defines a run reader for function names typed as letters, such as "sin"
- * read as "sine". Names match anywhere in a run of chars, case-sensitively,
- * the longest name first, as parsing finds them (`longestNameAt`): "sinx" is
- * "sine x", and "cost" is "cosine t".
+ * A run reader for the names the name parselet finds, so each is read aloud
+ * as what it's parsed as: a function as how it's said ("sin" is "sine"), and
+ * a declared symbol as it's typed. Names match as parsing finds them
+ * (`longestNameAt`), and a declared symbol wins over a function of the same
+ * length: "sinx" is "sine x", and "cost" is "cosine t" unless `cost` is
+ * declared.
  *
- * Only the shared `functionNames` are parsed as functions. Any other name
- * given here, such as `sinh`, is only read aloud: parsing reads its letters
- * as symbols.
- *
- * `letters` takes the multi-letter `symbolNames` given to the letter
- * parselet (its options object will do), so a declared name is read as the
- * one symbol it's parsed as: with `cost` declared, "cost" is "cost", not
- * "cosine t". As in parsing, a declared name wins over a function name of
- * the same length.
+ * Not exported from the package: the `names` plugin gives this and the name
+ * parselet the same names, and a reader made apart from the parselet could
+ * read a name aloud as a function it isn't parsed as.
  */
-export function defineFunctionNames(
-  names: Readonly<Record<string, string>>,
-  letters: Pick<LetterParseletOptions, "symbolNames"> = {},
+export function nameReader(
+  functions: Readonly<Record<string, string>>,
+  symbols: readonly string[] = [],
 ): RunReader {
-  const symbolNames = letters.symbolNames ?? [];
-  const typed = [...symbolNames, ...Object.keys(names)];
+  const typed = [...symbols, ...Object.keys(functions)];
   return {
     read(strand, start) {
       const name = longestNameAt(strand, start, typed);
       if (name === undefined) return undefined;
-      const speech = symbolNames.includes(name) ? name : names[name]!;
+      const speech = symbols.includes(name) ? name : functions[name]!;
       return { length: [...name].length, speech: [speech] };
     },
   };
 }
 
-/** Reads the `defaultFunctionNames`. */
-export const defaultFunctionNameReader =
-  defineFunctionNames(defaultFunctionNames);
+/** Reads the `defaultFunctions`. */
+export const defaultNameReader = nameReader(defaultFunctions);
 
-/** What the `letters` plugin takes. */
-export interface LettersOptions extends LetterParseletOptions {
+/** What the `names` plugin takes. */
+export interface NamesOptions extends Omit<NameParseletOptions, "functions"> {
   /**
-   * The function names read aloud, each typed name with how it's said. By
-   * default, `defaultFunctionNames`.
+   * The names that are functions, each with how it's said, as in
+   * `{ ...defaultFunctions, lcm: "L C M" }`. They're parsed and read aloud
+   * alike: a name left out is letters to both. One of the `knownFunctions` is
+   * its known constant, and any other a function with no known meaning. By
+   * default, `defaultFunctions`.
    */
-  functionNames?: Readonly<Record<string, string>>;
+  functions?: Readonly<Record<string, string>>;
 }
 
 /**
- * Letters: each a symbol, or a constant as `constants` says, and function
- * names, parsed and read aloud. A multi-letter name in `symbolNames` is one
- * symbol, both parsed and read aloud as one.
+ * Names: what letters and the characters `π` and `∞` name, parsed and read
+ * aloud from the same options so the two always agree. The `functions`, such
+ * as `sin`, are functions; `π`, `∞` and the `constants` are constants; and
+ * each of the `symbols` is one symbol. Any other letter is a symbol of its
+ * own, and letters side by side multiply.
  */
-export const letters = definePlugin("letters", (options?: LettersOptions) => {
+export const names = definePlugin("names", (options?: NamesOptions) => {
   if (!options) {
     return {
-      parselets: [defaultLetterParselet],
-      runReaders: [defaultFunctionNameReader],
+      parselets: [defaultNameParselet],
+      runReaders: [defaultNameReader],
     };
   }
-  const { functionNames = defaultFunctionNames, ...letterOptions } = options;
+  const { functions = defaultFunctions, ...nameOptions } = options;
   return {
-    parselets: [defineLetterParselet(letterOptions)],
-    runReaders: [defineFunctionNames(functionNames, letterOptions)],
+    parselets: [
+      defineNameParselet({
+        ...nameOptions,
+        functions: Object.keys(functions),
+      }),
+    ],
+    runReaders: [nameReader(functions, nameOptions.symbols)],
   };
 });

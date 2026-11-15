@@ -3,7 +3,7 @@ import { add, integer, symbol, type Context } from "@math-libraries/structs";
 import {
   defaults,
   definePlugin,
-  defaultLetterParselet,
+  defaultNameParselet,
   typing,
   type StructsParselet,
 } from "../index.js";
@@ -30,13 +30,13 @@ function mount(options: Partial<CreateInputOptions> = {}) {
 }
 
 /**
- * A letter parselet that notes the structs context of every call. The
+ * A name parselet that notes the structs context of every call. The
  * number of calls shows when the contents are parsed again.
  */
 function counting() {
   const contexts: Context[] = [];
-  if (defaultLetterParselet.kind !== "leaf") throw new Error("Not a leaf.");
-  const { parse } = defaultLetterParselet;
+  if (defaultNameParselet.kind !== "leaf") throw new Error("Not a leaf.");
+  const { parse } = defaultNameParselet;
   const parselet: StructsParselet = {
     kind: "leaf",
     parse(reader) {

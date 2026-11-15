@@ -30,11 +30,11 @@ const config = resolvePlugins([defaults()]);
 
 /**
  * The defaults with `runReaders` in place of the built-in run readers, which
- * the `numbers` and `letters` plugins bring.
+ * the `numbers` and `names` plugins bring.
  */
 function withRunReaders(runReaders: readonly RunReader[]) {
   return resolvePlugins([
-    defaults({ numbers: false, letters: false }),
+    defaults({ numbers: false, names: false }),
     definePlugin("runs", () => ({ runReaders }))(),
   ]);
 }
@@ -149,7 +149,7 @@ describe("run readers", () => {
       from,
       { key: "q" },
       resolvePlugins([
-        defaults({ numbers: false, letters: false }),
+        defaults({ numbers: false, names: false }),
         definePlugin("runs", () => ({ runReaders: [never] }))(),
         spy(),
       ]),

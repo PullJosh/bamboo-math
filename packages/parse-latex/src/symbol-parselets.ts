@@ -1,5 +1,5 @@
 import { defineLeafParselet } from "@math-libraries/parse";
-import { functionNames } from "@math-libraries/strands";
+import { knownFunctions } from "@math-libraries/strands";
 import {
   awaitedCloser,
   charBeads,
@@ -109,7 +109,7 @@ export const defaultSymbols: Readonly<Record<string, string>> = {
   "\\Psi": "Ψ",
   "\\Omega": "Ω",
   // Functions, by the letters of their names
-  ...Object.fromEntries(functionNames.map((name) => [`\\${name}`, name])),
+  ...Object.fromEntries(knownFunctions.map((name) => [`\\${name}`, name])),
 };
 
 /** A token as it's written in `symbols`: `\times`, or `x`. */

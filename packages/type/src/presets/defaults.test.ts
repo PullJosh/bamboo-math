@@ -20,8 +20,7 @@ import {
   createState,
   decimalParselet,
   defaultBracketParselet,
-  defaultFunctionNameReader,
-  defaultLetterParselet,
+  defaultNameParselet,
   defaultParselets,
   defaults,
   deleteKeyHandlers,
@@ -33,7 +32,6 @@ import {
   greekShorthands,
   handleKeyPress,
   implicitProductParselet,
-  infinityParselet,
   integerParselet,
   integral,
   integralBead,
@@ -85,6 +83,7 @@ import {
   type SlotNames,
   type Strand,
 } from "../index.js";
+import { defaultNameReader } from "../plugins/names/index.js";
 import { chars } from "../fixtures/index.js";
 
 // The `defaults` preset (ADR 0029): every built-in feature as a plugin, which
@@ -148,8 +147,7 @@ describe("defaults()", () => {
       decimalParselet,
       integerParselet,
       mixedNumberParselet,
-      defaultLetterParselet,
-      infinityParselet,
+      defaultNameParselet,
       missingLeftOperandParselet,
       unaryMinusParselet,
       unaryPlusMinusParselet,
@@ -186,7 +184,7 @@ describe("defaults()", () => {
       mixedNumberReader,
       numberReader,
       negativeReader,
-      defaultFunctionNameReader,
+      defaultNameReader,
     ]);
   });
 

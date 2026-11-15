@@ -19,9 +19,9 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
-  defaultLetterParselet,
+  defaultNameParselet,
   defaultParselets,
-  defineLetterParselet,
+  defineNameParselet,
   parseStructs,
   subsup,
   type Strand,
@@ -48,10 +48,10 @@ function beads(text: string): Strand {
 const parsed = (text: string, context: Context = {}) =>
   parseStructs(beads(text), defaultParselets, context);
 
-/** The default parselets, with `letters` in place of the default letters. */
-const withLetters = (letters: StructsParselet) =>
+/** The default parselets, with `names` in place of the default name parselet. */
+const withNames = (names: StructsParselet) =>
   defaultParselets.map((parselet) =>
-    parselet === defaultLetterParselet ? letters : parselet,
+    parselet === defaultNameParselet ? names : parselet,
   );
 
 /** The range from gap `start` to gap `end` of the root strand. */
@@ -170,9 +170,9 @@ describe("source ranges of a call", () => {
 describe("declared multi-letter symbol names", () => {
   const speed = symbol("speed");
   const cost = symbol("cost");
-  const letters = defineLetterParselet({ symbolNames: ["speed", "cost"] });
+  const names = defineNameParselet({ symbols: ["speed", "cost"] });
   const declared = (text: string, context: Context = {}) =>
-    parseStructs(beads(text), withLetters(letters), context);
+    parseStructs(beads(text), withNames(names), context);
 
   test.each<[string, Node]>([
     ["speed", speed],
@@ -207,6 +207,9 @@ describe("constants", () => {
     ["2πr", multiply.implicit(integer(2), constant("pi"), symbol("r"))],
     ["e²", power(constant("e"), integer(2))],
     ["-∞", negate(constant("infinity"))],
+    ["2∞", multiply.implicit(integer(2), constant("infinity"))],
+    ["sin∞", call.bare(sin, constant("infinity"))],
+    ["π∞", multiply.implicit(constant("pi"), constant("infinity"))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
@@ -216,7 +219,7 @@ describe("constants", () => {
     ["i", constant("i")],
     ["π", constant("pi")],
   ])("with i a constant and e a symbol, %s", (text, expected) => {
-    const parselets = withLetters(defineLetterParselet({ constants: ["i"] }));
+    const parselets = withNames(defineNameParselet({ constants: ["i"] }));
     expect(parseStructs(beads(text), parselets, {}).result).toEqual(expected);
   });
 });
@@ -267,5 +270,48 @@ describe("a script on a function name", () => {
     expect(parsed("sin₂x").issues).toEqual([
       { kind: "unsupported", range: range(0, 4) },
     ]);
+  });
+});
+
+describe("function names", () => {
+  test.each<[string, Node]>([
+    ["sinhx", call.bare(constant("sinh"), x)],
+    ["cosh(x)", call(constant("cosh"), x)],
+    ["tanh²x", power.onFunction(call.bare(constant("tanh"), x), integer(2))],
+  ])("%s calls a known hyperbolic function", (text, expected) => {
+    expect(parsed(text).result).toEqual(expected);
+  });
+
+  const lcm = symbol("lcm");
+  const names = defineNameParselet({ functions: ["sin", "lcm"] });
+  const given = (text: string) =>
+    parseStructs(beads(text), withNames(names), {}).result;
+
+  test.each<[string, Node]>([
+    ["lcm(4,6)", call(lcm, integer(4), integer(6))],
+    ["lcmx", call.bare(lcm, x)],
+    ["lcm²x", power.onFunction(call.bare(lcm, x), integer(2))],
+    ["sinx", call.bare(sin, x)],
+  ])("%s calls a given name", (text, expected) => {
+    expect(given(text)).toEqual(expected);
+  });
+
+  test("a name left out is letters", () => {
+    expect(given("cosx")).toEqual(
+      multiply.implicit(symbol("c"), symbol("o"), symbol("s"), x),
+    );
+  });
+
+  test("a subscript on a given name is unsupported", () => {
+    expect(given("lcm₂x")).toBeUndefined();
+  });
+
+  test("a declared symbol name wins over a function name", () => {
+    const both = defineNameParselet({
+      functions: ["lcm"],
+      symbols: ["lcm"],
+    });
+    const result = parseStructs(beads("lcm"), withNames(both), {}).result;
+    expect(result).toEqual(lcm);
   });
 });

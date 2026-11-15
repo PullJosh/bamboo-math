@@ -52,12 +52,10 @@ export {
   numbers,
 } from "./plugins/numbers/index.js";
 export {
-  defaultFunctionNameReader,
-  defaultFunctionNames,
-  defineFunctionNames,
-  letters,
-  type LettersOptions,
-} from "./plugins/letters/index.js";
+  defaultFunctions,
+  names,
+  type NamesOptions,
+} from "./plugins/names/index.js";
 export { greek, greekShorthands } from "./plugins/greek/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
 export { operators } from "./plugins/operators/index.js";

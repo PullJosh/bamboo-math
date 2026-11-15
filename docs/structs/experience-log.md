@@ -538,3 +538,24 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The rules rewrite trees (0·∞ as 0/(1/∞), (a/b)/(c/d) as ad/(bc), |u| as ±u on a side), and two rewrites undid each other, which looped until a depth limit after 13 seconds. Keying a memo on `JSON.stringify` of a node works but is a stand-in for a structural hash structs doesn't offer.
   - Bringing nested fractions into one, and taking a dominant term out of ∞ − ∞, are both "rearrange without changing the value" moves the polynomial view can't express, since anything with 1/x in it is an atom there. A rational-function view, numerator and denominator as polynomials, would make both one step.
   - There's no struct for "every value from −1 to 1, again and again", so oscillation is a problem kind; a bounded-but-undetermined value lives only inside the algorithm.
+
+### 2026-11-14 — Hyperbolic functions, and function names that aren't constants
+
+- **Structs**: `Constant` (`ConstantName`), `Call`, `SymbolNode`; `constants`, `call.bare`, `power.onFunction`
+- **Task**: keeping what the input reads aloud in step with what it parses. The input could read `sinh` as "hyperbolic sine" while the name parselet parsed it as sin(h·x), because a function name could only become a known constant, and `sinh` wasn't one. Added `sinh`, `cosh`, `tanh`, `sech`, `csch` and `coth` to `ConstantName`, with compute's float values, exact values at 0, derivatives and limits. The name parselet now takes its function names as an option, and a name that isn't a known constant parses as a call on a symbol of that name: `lcm(4, 6)` is `call(symbol("lcm"), 4, 6)`.
+- **Affordances**:
+  - A new constant is a few lines in each of compute's switches, and the `Record<ConstantName, …>` in `print.ts` and the `constants` table made the compiler point at every place that needed one.
+  - A call on a symbol was already a valid struct, and compute already treats one honestly: `differentiate` gives `f′(u)·u′`, `evaluateExact` looks the symbol up in the scope, and `findLimit` says it can't tell. So an unknown function name needed no new kind.
+- **Friction**:
+  - Which functions exist is decided in three places: `ConstantName` in structs, the `functionNames` list in strands, and the spoken names in the input. The strands list can't be derived from `ConstantName` (a union type has no runtime values), so it's kept in step by `satisfies` and a test, not by construction.
+  - A function name parsed as a symbol and a symbol listed in the `Context`'s `functions` are both "a symbol that's a function", but they're declared in different places and parse differently: a function name takes an argument without parentheses (`lcm x`), and a context function only with them (`f(x)`). One declaration of "names that are functions" in the context would remove the split.
+  - Compute's `evaluate` gives a call on an unknown symbol a made-up value from a hash of its name, so an app that adds `lcm` gets numbers that look real but mean nothing. A failure, as `evaluateExact` gives, would be more honest.
+
+### 2026-11-14 — `∞` and `π` as constant characters in the name parselet
+
+- **Structs**: `Constant` (`pi`, `infinity`)
+- **Task**: folding `infinityParselet` into the name parselet, so `π` and `∞` are both characters that name a constant, and renaming the parselet's options to `constants`, `symbols` and `functions`.
+- **Affordances**:
+  - A constant is a plain node built from its name, so a table from character to `ConstantName` was all `∞` needed beside `π`.
+- **Friction**:
+  - Parse results are tracked by node, so each parse has to build a fresh constant rather than share one node per character. Nothing in structs says whether a node may be shared; an immutable node that can appear twice in a tree would make tables like this one simpler.

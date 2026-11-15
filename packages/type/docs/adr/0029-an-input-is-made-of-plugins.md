@@ -42,3 +42,13 @@ We did this because one bead type took four registrations in four shapes (bead t
 The input doesn't warn when a plugin's stylesheet isn't loaded. Detecting one took a custom property for each plugin to name and its stylesheet to set, which plugin authors had to invent and keep in step by hand, for a warning only developers see. An unstyled bead type shows itself on the page as plainly as a warning would, so the plugin API is simpler without it.
 
 Considered: deriving the property from the plugin's name, so a plugin only says it has a stylesheet; checking each drawn bead type for a non-inheriting property set by a rule on its `[data-bead]`; and checking a bead's computed styles with and without its classes. All of these keep a contract between a plugin and its CSS, and the last guesses and warns wrongly. Like any check of computed styles, each would also warn under jsdom, which doesn't apply stylesheets.
+
+## Amendment (2026-11-14): `letters` is `names`
+
+The `letters` plugin is renamed `names`, and `LettersOptions` is `NamesOptions`. Typing letters never needed it; what it brings is the known names in a run of letters (function names, constants and declared multi-letter symbols), parsed and read aloud as what they name, with every other letter a symbol. `symbols` was considered and rejected: that name belongs to the plugin for `∞`, `≤` and the like, and most of what this plugin finds are constants and functions, not structs `symbol`s.
+
+## Amendment (2026-11-14): the `names` plugin's options, and `∞`
+
+The `names` plugin takes `functions` (each typed name with how it's said), `symbols` and `constants`, with no `Names` suffix inside a plugin already called `names`. It gives the same names to the name parselet and its run reader, and that reader is no longer exported: `defineFunctionNames` and `defaultFunctionNameReader` are gone, an exception to keeping the built-in pieces exported, because a function-name reader made apart from the parselet let an input read `sinh` as "hyperbolic sine" while parsing it as sin(h·x). `defaultFunctionNames` is `defaultFunctions`.
+
+`∞` is parsed by the name parselet, beside `π`, and `infinityParselet` is gone. The `symbols` plugin brings only shorthands: whether a character parses doesn't depend on the plugin that gives a shortcut for typing it, as `π` already didn't depend on `greek`.

@@ -4,9 +4,9 @@ import { editing } from "../plugins/editing/index.js";
 import { fractions } from "../plugins/fractions/index.js";
 import { greek } from "../plugins/greek/index.js";
 import { integralShorthands, integrals } from "../plugins/integrals/index.js";
-import { letters } from "../plugins/letters/index.js";
 import { limitShorthands, limits } from "../plugins/limits/index.js";
 import { matrices, matrixShorthands } from "../plugins/matrices/index.js";
+import { names } from "../plugins/names/index.js";
 import { numbers } from "../plugins/numbers/index.js";
 import { operators } from "../plugins/operators/index.js";
 import { piecewiseFunctions } from "../plugins/piecewise-functions/index.js";
@@ -39,7 +39,7 @@ export const defaults = definePreset("defaults", [
   editing,
   screenReader,
   numbers,
-  letters,
+  names,
   operators,
   brackets,
   fractions,
