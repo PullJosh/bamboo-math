@@ -559,3 +559,19 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A constant is a plain node built from its name, so a table from character to `ConstantName` was all `∞` needed beside `π`.
 - **Friction**:
   - Parse results are tracked by node, so each parse has to build a fresh constant rather than share one node per character. Nothing in structs says whether a node may be shared; an immutable node that can appear twice in a tree would make tables like this one simpler.
+
+### 2026-11-14 — A math explorer that asks every question of one entry
+
+- **Structs**: every kind the parser gives (`Relation`, `Apply`, `Rational`, `Approximate`, `FiniteSet`, `SetBuilder`, `Call`, `Limit`, `Derivative`); `freeSymbols`, `equals`, `toDebugString`
+- **Task**: the `explorer` example app, which parses one entry and shows everything compute can say about it: its value, alternate forms from each operation, domain, roots, derivatives, critical and special points, end behavior, a plot, and for an equation its solutions, each put back in with `holds`. The work runs in a Web Worker, one section at a time.
+- **Affordances**:
+  - Structs are plain data, so a parsed node crossed into a worker with `postMessage` as it was, bigints and all, with no serializer. That's what let the app keep typing responsive: a slow analysis runs off the main thread and is thrown away when the entry changes.
+  - Asking every question needed only the node's `kind` and `freeSymbols`: one switch decides whether it's a number, an expression in one variable, an equation, an inequality, a limit or a derivative. The variables to solve and differentiate for came straight from `freeSymbols`, with the bound variable of a limit already left out.
+  - `equals` made "skip a form that changed nothing" one call, beside compute giving back the same node where it did nothing.
+  - `SetBuilder` and `elementsBetween` meant `cos x = 1/2` lists its six solutions between −10 and 10 with no special casing in the app, and `SpecialPoint` came with each side's limit ready to show.
+- **Friction**:
+  - There's no printer meant for users. Every answer is shown with `toDebugString`, whose `x^2`, `root(x, 2)` and `2 * k * π` read as debug output; the app swaps hyphens for minus signs and nothing more. A struct-to-strand (or struct-to-text) printer would let results be shown as math, in the same look as the input.
+  - An `Approximate` prints all the digits it holds (`0.45464871341284085`) although `evaluateExact` says it keeps at most 15 significant ones, so the app reformats approximate values from their float.
+  - Solving stops at what `solveFor` reads as a polynomial of degree 2 or less in the variable. `x³ − 8 = 0` isn't solved though `factor` gives `(x − 2)(x² + 2x + 4)` and `solveSet` already solves a product equal to 0; and `1/(x − 2) = 0` and `(x² − 1)/(x − 1) = 0` say the variable is "inside" a fraction. Solving rational equations and factoring before giving up would both live in `solveSet`.
+  - `arccos(1/2)` stays as written in a solution set rather than becoming `π/3`: compute has exact values of `sin` and `cos` at some angles but not of their inverses at those values.
+  - There's no inequality solving, so an inequality gets only its boundary (each link solved as an equation). A solution set as intervals, built from the boundary and `holds` between, would belong in compute beside `solveSet`.

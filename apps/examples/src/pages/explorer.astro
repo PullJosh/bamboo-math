@@ -1,0 +1,39 @@
+---
+import "@math-libraries/input/dom/defaults.css";
+import Explorer from "../components/explorer/Explorer.svelte";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Math Explorer</title>
+  </head>
+  <body>
+    <header>
+      <a href="/">Back to Examples</a>
+      <h1>Math Explorer</h1>
+    </header>
+    <Explorer client:only="svelte" />
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #f7f7f8;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid #ccc;
+    background: #fff;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+</style>
