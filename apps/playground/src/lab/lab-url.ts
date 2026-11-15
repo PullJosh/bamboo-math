@@ -1,7 +1,7 @@
 // What the screen reader lab keeps in its URL, so an issue can link to a
 // setup or straight to a check (#109). Typed math is never kept.
 
-import type { Platform } from "@math-libraries/type";
+import type { Platform } from "@math-libraries/input";
 
 export interface LabUrl {
   /** The platform the input is told it's on. Left out, it's detected. */

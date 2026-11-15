@@ -12,14 +12,14 @@ import {
   resolvePlugins,
   stack,
   type InputConfig,
-} from "@math-libraries/type";
+} from "@math-libraries/input";
 import {
   accent,
   longDivision,
   piecewiseOptionalCond,
   prescript,
   tuple,
-} from "@math-libraries/type/fixtures";
+} from "@math-libraries/input/fixtures";
 
 // The fixtures' custom bead types as a plugin, drawn with the same helpers as
 // the built-ins (ADR 0025) and read aloud by name only, so beads are read in

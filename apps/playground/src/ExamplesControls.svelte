@@ -2,7 +2,7 @@
   // Everything on the input's Examples tab but the input itself: the example
   // list, the framework picker and the editing options. The input is another
   // island, of the chosen framework; the two share nanostores.
-  import { examples } from "@math-libraries/type/fixtures";
+  import { examples } from "@math-libraries/input/fixtures";
   import EditingOptions from "./EditingOptions.svelte";
   import {
     chooseExample,

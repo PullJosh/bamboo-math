@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Preferences } from "@math-libraries/type";
+  import type { Preferences } from "@math-libraries/input";
   import type {
     ChosenOption,
     Choices,

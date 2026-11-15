@@ -1,0 +1,29 @@
+import { Card, Cards } from "vocs";
+
+# Plugins
+
+Almost everything in `@math-libraries/input` is implemented as a plugin. This makes the input highly configurable and extensible.
+
+Plugins can do the following things:
+
+- Define new bead types
+- Register new shorthands
+- Register new key handlers
+- Register new parselets
+- Register new run readers
+- Override behavior from other plugins
+
+<Cards>
+  <Card
+    title="Built-in Plugins"
+    icon="puzzle"
+    description="Explore the built-in plugins that define the default behavior of the input"
+    to="/typing/input/plugins/built-in-plugins"
+  />
+  <Card
+    title="Custom Plugins"
+    icon="wrench"
+    description="Learn how to create your own plugins to extend the input"
+    to="/typing/input/plugins/custom-plugins"
+  />
+</Cards>

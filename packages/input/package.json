@@ -1,0 +1,62 @@
+{
+  "name": "@math-libraries/input",
+  "version": "0.0.1",
+  "description": "Customizable math inputs for the browser.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./dom": {
+      "types": "./dist/dom/index.d.ts",
+      "default": "./dist/dom/index.js"
+    },
+    "./dom/*.css": "./dist/dom/*.css",
+    "./plugins/*.css": "./dist/plugins/*/*.css",
+    "./fixtures": {
+      "types": "./dist/fixtures/index.d.ts",
+      "default": "./dist/fixtures/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && pnpm copy-css",
+    "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
+    "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/ && cd src && for f in plugins/*/*.css; do mkdir -p ../dist/${f%/*} && cp $f ../dist/$f; done",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p screen-reader",
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "test:screen-reader": "playwright test -c screen-reader"
+  },
+  "devDependencies": {
+    "@guidepup/guidepup": "^0.36.4",
+    "@guidepup/playwright": "0.20.0",
+    "@guidepup/setup": "^0.29.3",
+    "@playwright/test": "1.64.0",
+    "@types/node": "^22.20.5",
+    "@vitest/browser-playwright": "5.0.3",
+    "playwright": "1.64.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3",
+    "zod": "^4.6.5"
+  },
+  "dependencies": {
+    "@math-libraries/strands": "workspace:*",
+    "@math-libraries/structs": "workspace:*",
+    "@standard-schema/spec": "^1.1.0"
+  },
+  "peerDependencies": {
+    "zod": "^4.6.5"
+  },
+  "peerDependenciesMeta": {
+    "zod": {
+      "optional": true
+    }
+  }
+}

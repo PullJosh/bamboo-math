@@ -8,8 +8,8 @@ import {
   preferenceValues,
   type PreferenceName,
   type Preferences,
-} from "@math-libraries/type";
-import { defaultPreferenceStore } from "@math-libraries/type/dom";
+} from "@math-libraries/input";
+import { defaultPreferenceStore } from "@math-libraries/input/dom";
 
 const names = Object.keys(preferenceValues) as PreferenceName[];
 

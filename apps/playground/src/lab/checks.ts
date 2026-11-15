@@ -11,7 +11,7 @@ import {
   type ShortcutKeys,
   type Strand,
   type Verbosity,
-} from "@math-libraries/type";
+} from "@math-libraries/input";
 import {
   editingScenarios,
   expectedOn,
@@ -20,7 +20,7 @@ import {
   type ExpectedAnnouncement,
   type ExpectedEditAnnouncement,
   type StepPress,
-} from "@math-libraries/type/fixtures";
+} from "@math-libraries/input/fixtures";
 
 /** A key press in a check, and what it should say, if checked. */
 export interface LabStep {

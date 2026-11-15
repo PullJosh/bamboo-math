@@ -1,0 +1,18 @@
+/*
+ * Styles for the `piecewiseFunctions` plugin's bead from `@math-libraries/input`.
+ * Scoped to `[data-math-input]`; dom/base.css has what every bead shares.
+ */
+
+/* Piecewise: a brace before a column of cases. */
+[data-math-input] .math-piecewise-brace {
+  margin-right: 0.25em;
+}
+
+[data-math-input] .math-piecewise-cases {
+  gap: 0.25em 0.5em;
+  padding: 0.1em 0;
+}
+
+[data-math-input] .math-piecewise-separator {
+  font-size: 0.8em;
+}

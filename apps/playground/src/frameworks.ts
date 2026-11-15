@@ -1,5 +1,5 @@
 // The frameworks the input's Examples tab can mount its input with. Each one
-// has its own page, so the choice is in the URL: `/type/examples/svelte`.
+// has its own page, so the choice is in the URL: `/input/examples/svelte`.
 
 export interface Framework {
   id: string;
@@ -14,5 +14,5 @@ export const frameworks: Framework[] = [
 
 /** The Examples page that mounts the input with a framework. */
 export function frameworkHref(id: string): string {
-  return `/type/examples/${id}`;
+  return `/input/examples/${id}`;
 }

@@ -24,37 +24,35 @@ export default defineConfig({
   sidebar: [
     { text: "Welcome", link: "/" },
     {
-      text: "Input & Output",
-      link: "/input-output",
+      text: "Typing",
+      link: "/typing",
       items: [
         {
-          text: "Type Math",
-          link: "/input-output/type",
+          text: "Input",
+          link: "/typing/input",
           collapsed: true,
           items: [
             {
               text: "Getting Started",
-              link: "/input-output/type/getting-started",
+              link: "/typing/input/getting-started",
             },
             {
               text: "Plugins",
-              link: "/input-output/type/plugins",
+              link: "/typing/input/plugins",
               collapsed: true,
               items: [
                 {
                   text: "Built-in Plugins",
-                  link: "/input-output/type/plugins/built-in-plugins",
+                  link: "/typing/input/plugins/built-in-plugins",
                 },
                 {
                   text: "Custom Plugins",
-                  link: "/input-output/type/plugins/custom-plugins",
+                  link: "/typing/input/plugins/custom-plugins",
                 },
               ],
             },
           ],
         },
-        { text: "Plain Text", link: "/input-output/plain-text" },
-        { text: "LaTeX", link: "/input-output/latex" },
       ],
     },
     {
@@ -79,6 +77,8 @@ export default defineConfig({
       items: [
         { text: "Strands", link: "/representations/strands" },
         { text: "Structs", link: "/representations/structs" },
+        { text: "Plain Text", link: "/representations/plain-text" },
+        { text: "LaTeX", link: "/representations/latex" },
       ],
     },
     {

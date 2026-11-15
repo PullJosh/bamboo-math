@@ -1,9 +1,0 @@
-/*
- * Styles for the `limits` plugin's bead from `@math-libraries/type`.
- * Scoped to `[data-math-input]`; dom/base.css has what every bead shares.
- */
-
-/* Limit: "lim" with what approaches what below it. */
-[data-math-input] .math-limit {
-  margin: 0 0.15em;
-}

@@ -26,7 +26,7 @@ Not read in full: the _Rules of Unified English Braille_ 2024 and ICEB's new GTM
 
 ## 1. The built-in bead types
 
-From `packages/strands/src/bead-types.ts` and how `packages/type/src/dom/renderers.ts` draws them, which matters because both codes transcribe what print shows:
+From `packages/strands/src/bead-types.ts` and how `packages/input/src/dom/renderers.ts` draws them, which matters because both codes transcribe what print shows:
 
 | Bead type   | Slots                                                                                 | Drawn as                                                                          |
 | ----------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |

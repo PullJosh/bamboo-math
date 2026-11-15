@@ -1,19 +1,19 @@
 # Newer CSS features for laying out an editable math input
 
-Follow-up to [How math libraries lay out math in the browser with CSS](./css-math-layout.md). That note concluded that `packages/type` should lay math out in flow CSS with em offsets, as MathQuill does, rather than with KaTeX/MathLive vlists, MathJax, native MathML or canvas. MathQuill's layout was designed in about 2011–2014. This note asks which CSS features that have since reached [Baseline](https://web-platform-dx.github.io/web-features/) would change the best way to do that, and ends with a concrete layout convention that built-in and custom bead renderers can follow.
+Follow-up to [How math libraries lay out math in the browser with CSS](./css-math-layout.md). That note concluded that `packages/input` should lay math out in flow CSS with em offsets, as MathQuill does, rather than with KaTeX/MathLive vlists, MathJax, native MathML or canvas. MathQuill's layout was designed in about 2011–2014. This note asks which CSS features that have since reached [Baseline](https://web-platform-dx.github.io/web-features/) would change the best way to do that, and ends with a concrete layout convention that built-in and custom bead renderers can follow.
 
 Researched 2026-10-30. Claims are marked as in the earlier note: **Confirmed** (read in a primary source, cited), **Inference** (our reasoning, not stated by a source), **Measured** (checked in a browser for this note) and **Unverified** (plausible, not checked).
 
 Sources:
 
-| Source                                                                                                                          | Version                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`web-features`](https://www.npmjs.com/package/web-features) (the data behind Baseline, [webstatus.dev](https://webstatus.dev)) | 3.44.0, read from its `data.json`                                                            |
-| [`@mdn/browser-compat-data`](https://www.npmjs.com/package/@mdn/browser-compat-data) (BCD)                                      | 8.1.7, 2026-10-22                                                                            |
-| CSS Box Alignment 3, Flexbox 1, Grid 2, Containment 2, Inline Layout 3                                                          | Editor's Drafts at drafts.csswg.org, fetched 2026-10-30 (Inline 3 dated 14 October 2026)     |
-| [MathML Core](https://www.w3.org/TR/mathml-core/)                                                                               | W3C Candidate Recommendation Snapshot, 24 June 2025                                          |
-| [wpt.fyi](https://wpt.fyi) results                                                                                              | Stable runs of 2026-10-30: Chrome 156, Firefox 159, Safari 27.2                              |
-| Demos: [`apps/playground/src/pages/type/baseline-lab.astro`](../../apps/playground/src/pages/type/baseline-lab.astro)           | The playground's "Baseline lab" tab (`/type/baseline-lab`). Measured in Chromium 152, macOS. |
+| Source                                                                                                                          | Version                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`web-features`](https://www.npmjs.com/package/web-features) (the data behind Baseline, [webstatus.dev](https://webstatus.dev)) | 3.44.0, read from its `data.json`                                                             |
+| [`@mdn/browser-compat-data`](https://www.npmjs.com/package/@mdn/browser-compat-data) (BCD)                                      | 8.1.7, 2026-10-22                                                                             |
+| CSS Box Alignment 3, Flexbox 1, Grid 2, Containment 2, Inline Layout 3                                                          | Editor's Drafts at drafts.csswg.org, fetched 2026-10-30 (Inline 3 dated 14 October 2026)      |
+| [MathML Core](https://www.w3.org/TR/mathml-core/)                                                                               | W3C Candidate Recommendation Snapshot, 24 June 2025                                           |
+| [wpt.fyi](https://wpt.fyi) results                                                                                              | Stable runs of 2026-10-30: Chrome 156, Firefox 159, Safari 27.2                               |
+| Demos: [`apps/playground/src/pages/input/baseline-lab.astro`](../../apps/playground/src/pages/input/baseline-lab.astro)         | The playground's "Baseline lab" tab (`/input/baseline-lab`). Measured in Chromium 152, macOS. |
 
 Every "Baseline" status below is web-features 3.44.0's. "Newly available" is `baseline: "low"` and "Widely available" is `baseline: "high"`, 30 months after the low date. Browser versions are the first version that web-features (from BCD) counts as supporting the feature; Edge is listed only where it differs from Chrome.
 
@@ -261,7 +261,7 @@ The convention is public API through `defineRenderer`, so once chosen it should 
 
 ## What building it showed
 
-Added 2026-10-31, after the built-in renderers were rewritten to this convention (commit `159c43a`) and a drawing API for bead renderers was designed on it (`packages/type/docs/adr/0025-bead-renderers-lay-out-with-stack-beside-cells-and-mark.md`). **Measured** here means measured with Playwright in Chromium 156, Firefox 157 and WebKit 27.2, unless a line says otherwise. Two playground tabs hold the demos: "Rendering" (`/type/rendering`) draws the input beside KaTeX and MathQuill, and "Baseline basics" (`/type/baseline-basics`) shows each technique with plain rectangles, a pass/fail readout and toggles to break it.
+Added 2026-10-31, after the built-in renderers were rewritten to this convention (commit `159c43a`) and a drawing API for bead renderers was designed on it (`packages/input/docs/adr/0025-bead-renderers-lay-out-with-stack-beside-cells-and-mark.md`). **Measured** here means measured with Playwright in Chromium 156, Firefox 157 and WebKit 27.2, unless a line says otherwise. Two playground tabs hold the demos: "Rendering" (`/input/rendering`) draws the input beside KaTeX and MathQuill, and "Baseline basics" (`/input/baseline-basics`) shows each technique with plain rectangles, a pass/fail readout and toggles to break it.
 
 **The convention holds in all three engines. Measured.** At 32px, every fraction bar was within 0.5px of the math axis whatever its slots held (Chromium −0.45, Firefox −0.46, WebKit −0.2, constant across five fractions), every radicand's baseline was exactly on the line, and matrices, piecewise functions and systems had their middles within 0.02px of the axis. This closes the Chromium-only caveat above for fractions, radicals and axis-centred constructs.
 

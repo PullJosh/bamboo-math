@@ -86,6 +86,15 @@ importers:
       '@math-libraries/compute':
         specifier: workspace:*
         version: link:../../packages/compute
+      '@math-libraries/input':
+        specifier: workspace:*
+        version: link:../../packages/input
+      '@math-libraries/input-react':
+        specifier: workspace:*
+        version: link:../../packages/input-react
+      '@math-libraries/input-svelte':
+        specifier: workspace:*
+        version: link:../../packages/input-svelte
       '@math-libraries/parse':
         specifier: workspace:*
         version: link:../../packages/parse
@@ -98,15 +107,6 @@ importers:
       '@math-libraries/structs':
         specifier: workspace:*
         version: link:../../packages/structs
-      '@math-libraries/type':
-        specifier: workspace:*
-        version: link:../../packages/type
-      '@math-libraries/type-react':
-        specifier: workspace:*
-        version: link:../../packages/type-react
-      '@math-libraries/type-svelte':
-        specifier: workspace:*
-        version: link:../../packages/type-svelte
       astro:
         specifier: ^7.4.4
         version: 7.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
@@ -147,21 +147,21 @@ importers:
       '@math-libraries/compute':
         specifier: workspace:*
         version: link:../../packages/compute
+      '@math-libraries/input':
+        specifier: workspace:*
+        version: link:../../packages/input
+      '@math-libraries/input-react':
+        specifier: workspace:*
+        version: link:../../packages/input-react
+      '@math-libraries/input-svelte':
+        specifier: workspace:*
+        version: link:../../packages/input-svelte
       '@math-libraries/strands':
         specifier: workspace:*
         version: link:../../packages/strands
       '@math-libraries/structs':
         specifier: workspace:*
         version: link:../../packages/structs
-      '@math-libraries/type':
-        specifier: workspace:*
-        version: link:../../packages/type
-      '@math-libraries/type-react':
-        specifier: workspace:*
-        version: link:../../packages/type-react
-      '@math-libraries/type-svelte':
-        specifier: workspace:*
-        version: link:../../packages/type-svelte
       '@nanostores/persistent':
         specifier: ^1.3.5
         version: 1.3.5(nanostores@1.5.5)
@@ -222,6 +222,112 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/input:
+    dependencies:
+      '@math-libraries/strands':
+        specifier: workspace:*
+        version: link:../strands
+      '@math-libraries/structs':
+        specifier: workspace:*
+        version: link:../structs
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+    devDependencies:
+      '@guidepup/guidepup':
+        specifier: ^0.36.4
+        version: 0.36.4
+      '@guidepup/playwright':
+        specifier: 0.20.0
+        version: 0.20.0(@guidepup/guidepup@0.36.4)(@playwright/test@1.64.0)
+      '@guidepup/setup':
+        specifier: ^0.29.3
+        version: 0.29.3
+      '@playwright/test':
+        specifier: 1.64.0
+        version: 1.64.0
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      '@vitest/browser-playwright':
+        specifier: 5.0.3
+        version: 5.0.3(playwright@1.64.0)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.0.3)
+      playwright:
+        specifier: 1.64.0
+        version: 1.64.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.3.2
+        version: 8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@22.20.5)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.7
+
+  packages/input-react:
+    devDependencies:
+      '@math-libraries/input':
+        specifier: workspace:*
+        version: link:../input
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitest/browser-playwright':
+        specifier: 5.0.3
+        version: 5.0.3(playwright@1.64.0)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.0.3)
+      playwright:
+        specifier: 1.64.0
+        version: 1.64.0
+      react:
+        specifier: ^19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/input-svelte:
+    devDependencies:
+      '@math-libraries/input':
+        specifier: workspace:*
+        version: link:../input
+      '@sveltejs/package':
+        specifier: ^3.0.0
+        version: 3.0.0(svelte@5.57.1(@typescript-eslint/types@8.72.1))(typescript@6.0.3)
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^7.3.1
+        version: 7.3.1(svelte@5.57.1(@typescript-eslint/types@8.72.1))(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      '@vitest/browser-playwright':
+        specifier: 5.0.3
+        version: 5.0.3(playwright@1.64.0)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.0.3)
+      playwright:
+        specifier: 1.64.0
+        version: 1.64.0
+      svelte:
+        specifier: ^5.57.1
+        version: 5.57.1(@typescript-eslint/types@8.72.1)
+      svelte-check:
+        specifier: ^4.7.6
+        version: 4.7.6(picomatch@4.0.7)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/parse:
     devDependencies:
       typescript:
@@ -274,112 +380,6 @@ importers:
 
   packages/structs:
     devDependencies:
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.0.3
-        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/type:
-    dependencies:
-      '@math-libraries/strands':
-        specifier: workspace:*
-        version: link:../strands
-      '@math-libraries/structs':
-        specifier: workspace:*
-        version: link:../structs
-      '@standard-schema/spec':
-        specifier: ^1.1.0
-        version: 1.1.0
-    devDependencies:
-      '@guidepup/guidepup':
-        specifier: ^0.36.4
-        version: 0.36.4
-      '@guidepup/playwright':
-        specifier: 0.20.0
-        version: 0.20.0(@guidepup/guidepup@0.36.4)(@playwright/test@1.64.0)
-      '@guidepup/setup':
-        specifier: ^0.29.3
-        version: 0.29.3
-      '@playwright/test':
-        specifier: 1.64.0
-        version: 1.64.0
-      '@types/node':
-        specifier: ^22.20.5
-        version: 22.20.5
-      '@vitest/browser-playwright':
-        specifier: 5.0.3
-        version: 5.0.3(playwright@1.64.0)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.0.3)
-      playwright:
-        specifier: 1.64.0
-        version: 1.64.0
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vite:
-        specifier: ^8.3.2
-        version: 8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
-      vitest:
-        specifier: ^5.0.3
-        version: 5.0.3(@types/node@22.20.5)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.5
-        version: 4.6.7
-
-  packages/type-react:
-    devDependencies:
-      '@math-libraries/type':
-        specifier: workspace:*
-        version: link:../type
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitest/browser-playwright':
-        specifier: 5.0.3
-        version: 5.0.3(playwright@1.64.0)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.0.3)
-      playwright:
-        specifier: 1.64.0
-        version: 1.64.0
-      react:
-        specifier: ^19.3.0
-        version: 19.3.0
-      react-dom:
-        specifier: ^19.3.0
-        version: 19.3.0(react@19.3.0)
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.0.3
-        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/type-svelte:
-    devDependencies:
-      '@math-libraries/type':
-        specifier: workspace:*
-        version: link:../type
-      '@sveltejs/package':
-        specifier: ^3.0.0
-        version: 3.0.0(svelte@5.57.1(@typescript-eslint/types@8.72.1))(typescript@6.0.3)
-      '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.3.1
-        version: 7.3.1(svelte@5.57.1(@typescript-eslint/types@8.72.1))(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      '@vitest/browser-playwright':
-        specifier: 5.0.3
-        version: 5.0.3(playwright@1.64.0)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.0.3)
-      playwright:
-        specifier: 1.64.0
-        version: 1.64.0
-      svelte:
-        specifier: ^5.57.1
-        version: 5.57.1(@typescript-eslint/types@8.72.1)
-      svelte-check:
-        specifier: ^4.7.6
-        version: 4.7.6(picomatch@4.0.7)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(typescript@6.0.3)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

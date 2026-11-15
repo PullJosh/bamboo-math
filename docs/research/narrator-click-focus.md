@@ -6,7 +6,7 @@ Researched 2026-10-11 against Gecko's source on `main`, Mozilla's bug tracker, M
 
 ## Short answer
 
-- **Most likely cause: the textarea's `pointer-events: none`.** Firefox marks any accessible whose frame doesn't receive pointer events as **off-screen**, and exposes that to Narrator as UIA `IsOffscreen = TRUE`. The input's hidden textarea is styled `pointer-events: none` (`packages/type/src/dom/create-input.ts`), so to Narrator the focused element is an off-screen edit field. The likely result is that Narrator doesn't move its cursor there, so it stays on the radio button, stays in scan mode, and eats the letter keys as navigation commands. This is a strong inference from Gecko's source, not a confirmed Narrator behavior.
+- **Most likely cause: the textarea's `pointer-events: none`.** Firefox marks any accessible whose frame doesn't receive pointer events as **off-screen**, and exposes that to Narrator as UIA `IsOffscreen = TRUE`. The input's hidden textarea is styled `pointer-events: none` (`packages/input/src/dom/create-input.ts`), so to Narrator the focused element is an off-screen edit field. The likely result is that Narrator doesn't move its cursor there, so it stays on the radio button, stays in scan mode, and eats the letter keys as navigation commands. This is a strong inference from Gecko's source, not a confirmed Narrator behavior.
 - **Not the `mousedown` handler, most likely.** Firefox raises the UIA focus event for every focus change, script-driven or not, and the same handler works with Narrator in Chrome, NVDA and JAWS.
 - **Not Narrator's scan mode by itself.** Scan mode explains why typing does nothing, but only because Narrator never treated the textarea as focused. Scan mode turns off on its own in an edit field Narrator does land on.
 - **Other screen readers and browsers**: none of the other combinations in #72 showed it. NVDA and JAWS use IAccessible2 in Firefox, not UIA, and Chrome doesn't mark `pointer-events: none` elements off-screen.
@@ -65,7 +65,7 @@ UIA's own definition: `IsOffscreen` means "entirely scrolled out of view ... or 
 
 ## Steps to verify by hand
 
-Use the rough screen reader lab (`/type/screen-reader-lab`, from the branch of [#81](https://github.com/PullJosh/math-libraries/issues/81)) on the Windows PC. Record the Firefox and Windows versions this time.
+Use the rough screen reader lab (`/input/screen-reader-lab`, from the branch of [#81](https://github.com/PullJosh/math-libraries/issues/81)) on the Windows PC. Record the Firefox and Windows versions this time.
 
 1. **Which path Narrator uses.** In Firefox, open `about:config` and note `accessibility.uia.enable` (expect `2`, meaning native UIA unless NVDA or JAWS is running). Quit NVDA and JAWS completely first; if either is running, Firefox turns UIA off.
 2. **Reproduce, and widen.** With Narrator on: click a radio button in the method switch, then click the input, then type `a`. Note what Narrator says and whether `a` appears. Repeat starting from (a) a click on plain page text, (b) Tab into the input from the method switch with no mouse, (c) a click on the input with no prior click. This tells whether it is click-only and whether the radio button matters.

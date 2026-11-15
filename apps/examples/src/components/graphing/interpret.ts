@@ -24,7 +24,7 @@ import {
   type Relation,
   type SymbolNode,
 } from "@math-libraries/structs";
-import type { StructsParseResult } from "@math-libraries/type";
+import type { StructsParseResult } from "@math-libraries/input";
 
 /** What symbols mean in every row: `f`, `g` and `h` name functions. */
 export const context: Context = {

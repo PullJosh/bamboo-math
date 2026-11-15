@@ -16,7 +16,7 @@ function objectSchema<T extends Record<string, unknown>>(checks: {
   return {
     "~standard": {
       version: 1,
-      vendor: "@math-libraries/type",
+      vendor: "@math-libraries/input",
       validate(value) {
         if (typeof value !== "object" || value === null) {
           return { issues: [{ message: "Expected an object" }] };

@@ -2,11 +2,11 @@
   // One row of the expression list: a math input, its color, and a message
   // saying what the row means (or why it can't be graphed). A row defining a
   // name as a number has a slider that rewrites the number.
-  import { charOf, type StructsParseResult } from "@math-libraries/type";
+  import { charOf, type StructsParseResult } from "@math-libraries/input";
   import type { Context } from "@math-libraries/structs";
-  import { MathInput } from "@math-libraries/type-svelte";
-  import type { Input } from "@math-libraries/type/dom";
-  import type { Strand } from "@math-libraries/type";
+  import { MathInput } from "@math-libraries/input-svelte";
+  import type { Input } from "@math-libraries/input/dom";
+  import type { Strand } from "@math-libraries/input";
   import { untrack } from "svelte";
   import { chars } from "./strands";
 

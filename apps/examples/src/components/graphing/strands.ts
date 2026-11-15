@@ -1,6 +1,6 @@
 // Building rows' contents from text, for the starting rows and the rows and
 // numbers sliders write.
-import { bead, char, subsup, type Bead } from "@math-libraries/type";
+import { bead, char, subsup, type Bead } from "@math-libraries/input";
 
 /** Chars for each character of `text`. */
 export const chars = (text: string): Bead[] =>

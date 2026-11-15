@@ -1,6 +1,6 @@
 # How math libraries lay out math in the browser with CSS
 
-Research for the CSS layout of `packages/type`. For each library: which layout technique it uses for a run of symbols, fractions, scripts, radicals, big operators, matrices and stretchy delimiters; how it keeps the math's baseline on the surrounding text's baseline; whether it measures with JavaScript or relies on CSS alone; how it handles font metrics; and the problems its own sources and issue trackers record. Then a comparison with what `packages/type/src/dom` does today, and the trade-offs that matter for an editable input.
+Research for the CSS layout of `packages/input`. For each library: which layout technique it uses for a run of symbols, fractions, scripts, radicals, big operators, matrices and stretchy delimiters; how it keeps the math's baseline on the surrounding text's baseline; whether it measures with JavaScript or relies on CSS alone; how it handles font metrics; and the problems its own sources and issue trackers record. Then a comparison with what `packages/input/src/dom` does today, and the trade-offs that matter for an editable input.
 
 Researched 2026-10-30. Each claim is marked **Confirmed** (read in a primary source, cited) or **Inference** (our reasoning, not stated by a source). **Measured** marks something checked in a browser for this note.
 
@@ -18,7 +18,7 @@ Sources are read at these commits (links below are permalinks):
 | [Khan/perseus](https://github.com/Khan/perseus) `math-input`      | `e0afd53b93` | Editable, wraps a MathQuill fork            |
 | [MathML Core](https://w3c.github.io/mathml-core/)                 | ED, Oct 2026 | Spec: what browsers do natively             |
 | CSS 2.2, CSS Flexbox 1                                            | REC / CR     | Spec: baselines and `vertical-align` rules  |
-| This repo, `packages/type/src/dom`                                | `e2319b3`    | `renderers.css`, `base.css`, `draw.ts`, ... |
+| This repo, `packages/input/src/dom`                               | `e2319b3`    | `renderers.css`, `base.css`, `draw.ts`, ... |
 
 ## Summary
 
@@ -123,7 +123,7 @@ MathLive's renderer is KaTeX's design ported to TypeScript, inside an editor.
 
 ## This repo today
 
-**Confirmed (repo).** From `packages/type/src/dom`:
+**Confirmed (repo).** From `packages/input/src/dom`:
 
 - The input is `display: inline-flex`, one line, `white-space: nowrap`, scrolling sideways. The comment explains that "an inline-block that scrolls sits on its bottom edge instead of lining up with the text around it" (`base.css` L41-56), which is the CSS 2.2 overflow rule above. The drawn contents are a `<span data-root>` with `position: relative` (`create-input.ts` L294-299). As a flex item it is blockified, so the root strand's beads lay out as **inline** content.
 - Every non-char bead, and every slot of a bead, is `display: inline-flex; align-items: center; vertical-align: middle` (`renderers.css` L54-60). Char beads are plain spans (`renderers.ts` L26-28).

@@ -1,6 +1,6 @@
 <script lang="ts">
   // A graphing calculator: a list of expressions beside a graph.
-  import type { Strand, StructsParseResult } from "@math-libraries/type";
+  import type { Strand, StructsParseResult } from "@math-libraries/input";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";

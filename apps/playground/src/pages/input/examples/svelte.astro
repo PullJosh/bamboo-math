@@ -1,0 +1,17 @@
+---
+// The input's Examples tab with the input mounted by the Svelte adapter.
+import ExamplesControls from "../../../ExamplesControls.svelte";
+import SvelteExample from "../../../SvelteExample.svelte";
+import Layout from "../../../layouts/Layout.astro";
+import ParsedContents from "../../../ParsedContents.svelte";
+---
+
+<Layout packageId="input" tabId="examples">
+  <div class="layout examples-layout">
+    <ExamplesControls framework="svelte" client:only="svelte" />
+    <main class="examples-stage">
+      <SvelteExample client:only="svelte" />
+      <ParsedContents client:only="svelte" />
+    </main>
+  </div>
+</Layout>

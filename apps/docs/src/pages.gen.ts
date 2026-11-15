@@ -15,17 +15,17 @@ type Page =
   | { path: '/graphing/graph'; render: 'static' }
   | { path: '/graphing'; render: 'static' }
   | { path: '/'; render: 'static' }
-  | { path: '/input-output'; render: 'static' }
-  | { path: '/input-output/latex'; render: 'static' }
-  | { path: '/input-output/plain-text'; render: 'static' }
-  | { path: '/input-output/type/getting-started'; render: 'static' }
-  | { path: '/input-output/type'; render: 'static' }
-  | { path: '/input-output/type/plugins/built-in-plugins'; render: 'static' }
-  | { path: '/input-output/type/plugins/custom-plugins'; render: 'static' }
-  | { path: '/input-output/type/plugins'; render: 'static' }
   | { path: '/representations'; render: 'static' }
+  | { path: '/representations/latex'; render: 'static' }
+  | { path: '/representations/plain-text'; render: 'static' }
   | { path: '/representations/strands'; render: 'static' }
   | { path: '/representations/structs'; render: 'static' }
+  | { path: '/typing'; render: 'static' }
+  | { path: '/typing/input/getting-started'; render: 'static' }
+  | { path: '/typing/input'; render: 'static' }
+  | { path: '/typing/input/plugins/built-in-plugins'; render: 'static' }
+  | { path: '/typing/input/plugins/custom-plugins'; render: 'static' }
+  | { path: '/typing/input/plugins'; render: 'static' }
 
 // prettier-ignore
 declare module 'waku/router' {
