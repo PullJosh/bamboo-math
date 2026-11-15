@@ -78,13 +78,14 @@ import {
   unaryPlusMinusParselet,
   undoKeyHandlers,
   unmatchedClosingBracketParselet,
+  unsupportedBeadParselet,
   type BeadType,
   type InputConfig,
   type SlotNames,
   type Strand,
 } from "../index.js";
 import { defaultNameReader } from "../plugins/names/index.js";
-import { chars } from "../fixtures/index.js";
+import { chars, examples } from "../fixtures/index.js";
 
 // The `defaults` preset (ADR 0029): every built-in feature as a plugin, which
 // `defaults()` puts together, and every built-in bead type's definition, made
@@ -339,6 +340,67 @@ describe("built-in bead definitions", () => {
     ).toEqual(
       bead(api.fraction, {}, { numerator: chars("1"), denominator: [] }),
     );
+  });
+});
+
+// `defaultParselets` from strands is how a server, which has no input,
+// parses with the built-ins. It must parse as `defaults()` does.
+describe("defaultParselets", () => {
+  const parselets = resolvePlugins([defaults()]).parselets ?? [];
+
+  test("are the parselets the defaults() plugins bring", () => {
+    const shared = defaultParselets.filter(
+      (parselet) => parselet !== unsupportedBeadParselet,
+    );
+    expect(parselets.map(unmarked)).toEqual(
+      expect.arrayContaining(shared.map(unmarked)),
+    );
+    // Where defaultParselets has one unsupported-bead parselet for sums,
+    // integrals, limits and piecewise functions, each of those plugins brings
+    // its own.
+    expect(parselets).toHaveLength(defaultParselets.length + 3);
+  });
+
+  const over = (numerator: string, denominator: string) =>
+    bead(
+      fractionBead,
+      {},
+      { numerator: chars(numerator), denominator: chars(denominator) },
+    );
+  const squared = bead(subsupBead, {}, { sup: chars("2") });
+
+  test.each<[string, Strand]>([
+    ...[
+      "2x+1",
+      "x=±3",
+      "-3!",
+      "1.5x−.5",
+      "1..2",
+      "|x|y|",
+      "(1,2]",
+      "{1,2}",
+      "{}",
+      "(1",
+      "1)",
+      ")1",
+      "×3",
+      "2+",
+      "sinx+cosx",
+      "π∞e",
+      "a≤b<c",
+      "2÷3·4×5*6",
+      "x,y",
+    ].map((text): [string, Strand] => [text, chars(text)]),
+    ["3½", [...chars("3"), over("1", "2")]],
+    ["x²", [...chars("x"), squared]],
+    ["−x²", [...chars("−x"), squared]],
+    ...examples.map(({ name, root }): [string, Strand] => [name, root]),
+  ])("parse %s as defaults() does", (_, contents) => {
+    const expected = parseStructs(contents, parselets, {});
+    const actual = parseStructs(contents, defaultParselets, {});
+    expect(actual.result).toEqual(expected.result);
+    expect(actual.issues).toEqual(expected.issues);
+    expect(actual.fragments).toEqual(expected.fragments);
   });
 });
 
