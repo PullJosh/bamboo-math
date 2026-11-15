@@ -10,7 +10,7 @@ All of the built-in plugins are bundled together in a single preset called `defa
 import { createInput } from "@math-libraries/input/dom";
 
 // The defaults() preset is automatically applied
-createInput("#math-type");
+createInput("#math-input");
 ```
 
 ### Defaults can be configured
@@ -24,7 +24,7 @@ import { createInput } from "@math-libraries/input/dom";
 import { defaultKeyMap, defaults } from "@math-libraries/input";
 import { myCustomPlugin } from "./my-custom-plugin";
 
-createInput("#math-type", {
+createInput("#math-input", {
   plugins: [
     defaults({
       // Disable a default plugin
@@ -87,7 +87,7 @@ Using `defaults` is equivalent to manually adding all of the built-in plugins as
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
-createInput("#math-type", {
+createInput("#math-input", {
   plugins: [
     typing(),
     editing(),
@@ -176,7 +176,7 @@ The plugin accepts a `keyMap` option that allows you to customize the character 
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
-createInput("#math-type", {
+createInput("#math-input", {
   plugins: [typing({ keyMap: { ...defaultKeyMap, "/": "÷" } })],
 });
 ```
@@ -222,7 +222,7 @@ import { editing } from "@math-libraries/input";
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
-createInput("#math-type", {
+createInput("#math-input", {
   plugins: [editing()],
 });
 ```
@@ -257,7 +257,7 @@ import { screenReader } from "@math-libraries/input";
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
-createInput("#math-type", {
+createInput("#math-input", {
   plugins: [screenReader()],
 });
 ```
@@ -305,7 +305,7 @@ import { numbers } from "@math-libraries/input";
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
-createInput("#math-type", {
+createInput("#math-input", {
   plugins: [numbers()],
 });
 ```

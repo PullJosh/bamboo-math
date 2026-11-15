@@ -27,13 +27,13 @@ bun add @math-libraries/input
 :::code-group{syncKey="framework"}
 
 ```html [Vanilla]
-<span id="math-type"></span>
+<span id="math-input"></span>
 
 <script type="module">
   import { createInput } from "@math-libraries/input/dom";
   import "@math-libraries/input/dom/defaults.css";
 
-  createInput("#math-type");
+  createInput("#math-input");
 </script>
 ```
 
