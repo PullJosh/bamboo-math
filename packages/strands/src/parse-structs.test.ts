@@ -12,7 +12,6 @@ import {
 import { defineInfixParselet } from "@math-libraries/parse";
 import {
   bead,
-  defaultParselets,
   defineInfixOperatorParselet,
   defineMissingLeftOperandParselet,
   isChar,
@@ -24,13 +23,13 @@ import {
   type Strand,
   type StructsParselet,
 } from "./index.js";
-import { chars } from "./fixtures/index.js";
+import { chars, defaultGrammarParselets } from "./fixtures/index.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
 // written by hand from #150's mappings.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 /** The range from gap `start` to gap `end` of the root strand. */
 const range = (start: number, end: number) => ({
@@ -52,7 +51,8 @@ describe("parselets of your own", () => {
 
   test("sit beside the built-ins at a binding power between theirs", () => {
     expect(
-      parseStructs(chars("1+2×3%4"), [...defaultParselets, mod], {}).result,
+      parseStructs(chars("1+2×3%4"), [...defaultGrammarParselets, mod], {})
+        .result,
     ).toEqual(
       add(
         integer(1),
@@ -68,7 +68,7 @@ describe("parselets of your own", () => {
       bindingPower: sumBindingPower,
       build: (left, right) => apply("add", [left, right]),
     });
-    const parselets = [...defaultParselets, and];
+    const parselets = [...defaultGrammarParselets, and];
     expect(parseStructs(chars("1&2&3"), parselets, {}).result).toEqual(
       add(integer(1), integer(2), integer(3)),
     );
@@ -85,7 +85,7 @@ describe("parselets of your own", () => {
     });
     const parselets = [
       defineMissingLeftOperandParselet([and]),
-      ...defaultParselets,
+      ...defaultGrammarParselets,
       and,
     ];
     expect(parseStructs(chars("&3"), parselets, {}).issues).toEqual([
@@ -94,7 +94,9 @@ describe("parselets of your own", () => {
   });
 
   test("replace a built-in by leaving it out", () => {
-    const withoutTimes = defaultParselets.filter((p) => p !== timesParselet);
+    const withoutTimes = defaultGrammarParselets.filter(
+      (p) => p !== timesParselet,
+    );
     expect(parseStructs(chars("2×3"), withoutTimes, {}).result).toBeUndefined();
   });
 });
@@ -207,7 +209,7 @@ describe("the smallest node around a position", () => {
 
 describe("issues and fragments", () => {
   const parsedStrand = (strand: Strand) =>
-    parseStructs(strand, defaultParselets, {});
+    parseStructs(strand, defaultGrammarParselets, {});
 
   test("a blank input is empty", () => {
     const { result, issues, fragments } = parsed("");

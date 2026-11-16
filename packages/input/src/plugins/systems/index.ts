@@ -1,8 +1,4 @@
-import {
-  system,
-  systemParselet,
-  type SlotAddressOf,
-} from "@math-libraries/strands";
+import { system, type SlotAddressOf } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { beside, braceShape, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
@@ -76,5 +72,4 @@ export const systemBead = defineBead({
 /** Systems of equations. */
 export const systems = definePlugin("systems", () => ({
   beads: [systemBead],
-  parselets: [systemParselet],
 }));

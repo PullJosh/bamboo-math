@@ -13,7 +13,6 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
-  defaultParselets,
   fraction,
   mixedNumberParselet,
   parseStructs,
@@ -21,7 +20,7 @@ import {
   subsup,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Mixed numbers (#157), through `parseStructs`. Expected structs are written by
 // hand from #150's mappings.
@@ -51,7 +50,7 @@ function beads(text: string): Strand {
 }
 
 const parsed = (text: string) =>
-  parseStructs(beads(text), defaultParselets, {});
+  parseStructs(beads(text), defaultGrammarParselets, {});
 
 const x = symbol("x");
 
@@ -98,7 +97,7 @@ describe("mixed numbers", () => {
   });
 
   describe("without the mixed-number parselet", () => {
-    const withoutMixed = defaultParselets.filter(
+    const withoutMixed = defaultGrammarParselets.filter(
       (parselet) => parselet !== mixedNumberParselet,
     );
     test.each<[string, Node]>([

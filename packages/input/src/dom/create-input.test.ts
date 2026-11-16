@@ -684,8 +684,6 @@ describe("plugins", () => {
       shorthands: [],
       runReaders: [twinkle],
     });
-    // With no parselets, the contents are never parsed.
-    expect(input.config.parselets).toBeUndefined();
     input.focus();
     // Nothing types a character: there's no plugin for it.
     await userEvent.keyboard("a*");

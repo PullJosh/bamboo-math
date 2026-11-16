@@ -4,8 +4,10 @@ import {
   charBead,
   createState,
   defaults,
+  defaultGrammar,
   definePlugin,
   handleKeyPress,
+  resolveGrammar,
   resolvePlugins,
   type Bead,
   type InputConfig,
@@ -14,7 +16,7 @@ import {
 } from "./index.js";
 import { caret, chars } from "./fixtures/index.js";
 
-// Parse results in the input (#154): an input whose config has parselets
+// Parse results in the input (#154): an input whose config has a grammar
 // parses its contents when something asks, and bead readers get the result
 // on their reading context.
 
@@ -22,7 +24,7 @@ const builtIns = resolvePlugins([defaults()]);
 
 /**
  * An input of chars only, with the built-in key handlers and, if `parses`,
- * parselets, and no run readers, whose chars are read by a reading that
+ * the default grammar, and no run readers, whose chars are read by a reading that
  * notes the parse result each reading gets.
  */
 function noting(parses: boolean) {
@@ -30,9 +32,8 @@ function noting(parses: boolean) {
   const charsOnly = definePlugin("chars", () => ({
     beads: [charBead],
     keyHandlers: builtIns.keyHandlers,
-    ...(parses && { parselets: builtIns.parselets }),
   }));
-  const config: InputConfig = resolvePlugins([charsOnly()], {
+  const plugged: InputConfig = resolvePlugins([charsOnly()], {
     char: {
       read: {
         ...charBead.read,
@@ -43,6 +44,9 @@ function noting(parses: boolean) {
       },
     },
   });
+  const config: InputConfig = parses
+    ? { ...plugged, grammar: resolveGrammar([defaultGrammar()]) }
+    : plugged;
   return { seen, config };
 }
 
@@ -57,7 +61,7 @@ const at = (root: Bead[], gap: number) => ({
 const readAll = { key: "R", code: "KeyR", alt: true, shift: true };
 
 describe("bead readers", () => {
-  test("with parselets, a bead reader sees the parse result of the contents", () => {
+  test("with a grammar, a bead reader sees the parse result of the contents", () => {
     const { seen, config } = noting(true);
     const handled = handleKeyPress(
       createState(chars("2+x")),
@@ -72,7 +76,7 @@ describe("bead readers", () => {
     }
   });
 
-  test("with no parselets, a bead reader sees no parse result", () => {
+  test("with no grammar, a bead reader sees no parse result", () => {
     const { seen, config } = noting(false);
     handleKeyPress(createState(chars("2+x")), readAll, config, context);
     expect(seen).toEqual([undefined, undefined, undefined]);

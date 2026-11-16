@@ -1,8 +1,4 @@
-import {
-  defineUnsupportedBeadParselet,
-  piecewise,
-  type SlotAddressOf,
-} from "@math-libraries/strands";
+import { piecewise, type SlotAddressOf } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { beside, braceShape, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
@@ -89,8 +85,7 @@ export const piecewiseBead = defineBead({
   },
 });
 
-/** Piecewise functions, which parse as unsupported for now. */
+/** Piecewise functions. The default grammar gives them no meaning yet. */
 export const piecewiseFunctions = definePlugin("piecewiseFunctions", () => ({
   beads: [piecewiseBead],
-  parselets: [defineUnsupportedBeadParselet(piecewiseBead)],
 }));

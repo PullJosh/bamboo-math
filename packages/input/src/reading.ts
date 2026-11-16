@@ -11,7 +11,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
-import type { StructsParseResult } from "@math-libraries/strands";
+import type { Grammar, StructsParseResult } from "@math-libraries/strands";
 import type { NavigationConfig, ReadingConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
@@ -39,8 +39,14 @@ export interface ReadingContext {
   /** The beads the one being read is nested in, outermost first. */
   ancestors: readonly Bead[];
   /**
+   * The grammar the input's contents are parsed with, if any: run readers
+   * find names in runs of letters with its `names`, so a name is read as it's
+   * parsed.
+   */
+  readonly grammar?: Grammar;
+  /**
    * The parse result of the input's contents the beads being read are part
-   * of, when the input parses them (its config has parselets), for readings
+   * of, when the input parses them (its config has a grammar), for readings
    * that need meaning. The contents are parsed when this is first read, not
    * before. Readers that ignore it are unchanged.
    */
@@ -257,10 +263,11 @@ export function readAloud(
 
   function readingContext(ancestors: readonly Bead[]): ReadingContext {
     const { verbosity, parsed } = options;
-    if (!parsed) return { verbosity, ancestors };
+    const { grammar } = config;
+    const base = { verbosity, ancestors, ...(grammar && { grammar }) };
+    if (!parsed) return base;
     return {
-      verbosity,
-      ancestors,
+      ...base,
       // A getter, so the contents are parsed only if a reader asks.
       get parsed() {
         return parsed();

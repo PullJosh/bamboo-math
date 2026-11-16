@@ -9,8 +9,8 @@ import {
   symbol,
   type Node,
 } from "@math-libraries/structs";
-import { defaultParselets, parseStructs } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 import {
   chain,
   eq,
@@ -27,7 +27,7 @@ import {
 // Expected structs are written by hand from #150's mappings.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 const x = symbol("x");
 const a = symbol("a");

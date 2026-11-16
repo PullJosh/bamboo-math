@@ -24,19 +24,26 @@ import {
   type RunReader,
   type Selection,
 } from "../../index.js";
-import { caret, chars, inSlot } from "../../fixtures/index.js";
+import {
+  caret,
+  chars,
+  inSlot,
+  withDefaultGrammar,
+} from "../../fixtures/index.js";
 
-const config = resolvePlugins([defaults()]);
+const config = withDefaultGrammar(resolvePlugins([defaults()]));
 
 /**
  * The defaults with `runReaders` in place of the built-in run readers, which
- * the `numbers` and `names` plugins bring.
+ * the `screenReader` plugin brings.
  */
 function withRunReaders(runReaders: readonly RunReader[]) {
-  return resolvePlugins([
-    defaults({ numbers: false, names: false }),
-    definePlugin("runs", () => ({ runReaders }))(),
-  ]);
+  return withDefaultGrammar(
+    resolvePlugins([
+      defaults({ screenReader: false }),
+      definePlugin("runs", () => ({ runReaders }))(),
+    ]),
+  );
 }
 
 function context(platform: Platform): InputContext {
@@ -149,7 +156,7 @@ describe("run readers", () => {
       from,
       { key: "q" },
       resolvePlugins([
-        defaults({ numbers: false, names: false }),
+        defaults({ screenReader: false }),
         definePlugin("runs", () => ({ runReaders: [never] }))(),
         spy(),
       ]),

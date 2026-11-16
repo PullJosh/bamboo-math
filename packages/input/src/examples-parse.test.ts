@@ -22,9 +22,9 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import {
-  defaults,
+  defaultGrammar,
   parseStructs,
-  resolvePlugins,
+  resolveGrammar,
   type PathStep,
   type StructsFragment,
   type StructsIssue,
@@ -137,10 +137,10 @@ const expectations: Record<string, Expected> = {
     fragments: [fragment(abs(x), 0, 3)],
   },
   "Piecewise with an optional condition": {
-    // The fixture's piecewise bead type has no parselet, so nothing parses
-    // after the `=`, and the bead itself is unexpected.
+    // No grammar piece claims the fixture's piecewise bead type, so the bead
+    // is unsupported, which is why nothing parses after the `=`.
     context: { functions: [f] },
-    issues: [issue("missingOperand", 4, 5), issue("unexpected", 5, 6)],
+    issues: [issue("unsupported", 5, 6)],
     fragments: [fragment(call(f, x), 0, 4)],
   },
   "System of equations": {
@@ -150,14 +150,14 @@ const expectations: Record<string, Expected> = {
     ),
   },
   Accents: {
-    // An accent bead has no parselet, so each is unexpected, and the
-    // operators between them have nothing on their left.
+    // No grammar piece claims the accent bead type, so each is unsupported,
+    // and the operators between them have nothing on their left.
     issues: [
-      issue("unexpected", 0, 1),
+      issue("unsupported", 0, 1),
       issue("missingOperand", 1, 2),
-      issue("unexpected", 2, 3),
+      issue("unsupported", 2, 3),
       issue("missingOperand", 3, 4),
-      issue("unexpected", 4, 5),
+      issue("unsupported", 4, 5),
     ],
     fragments: [],
   },
@@ -178,19 +178,21 @@ const expectations: Record<string, Expected> = {
     ],
   },
   Prescripts: {
+    // The prescript beads are unsupported: no grammar piece claims them.
     issues: [
-      issue("unexpected", 0, 1),
+      issue("unsupported", 0, 1),
       issue("unexpected", 1, 2),
-      issue("unexpected", 2, 3),
+      issue("unsupported", 2, 3),
     ],
     fragments: [],
   },
   Tuple: {
-    issues: [issue("missingOperand", 1, 2), issue("unexpected", 2, 3)],
+    // The tuple bead is unsupported: no grammar piece claims it.
+    issues: [issue("unsupported", 2, 3)],
     fragments: [fragment(v, 0, 1)],
   },
   "Long division": {
-    issues: [issue("unexpected", 0, 1)],
+    issues: [issue("unsupported", 0, 1)],
     fragments: [],
   },
   Nested: {
@@ -210,8 +212,8 @@ const expectations: Record<string, Expected> = {
   },
 };
 
-// Parsed with the parselets of `defaults()`.
-const { parselets = [] } = resolvePlugins([defaults()]);
+// Parsed with the parselets of `defaultGrammar()`.
+const { parselets } = resolveGrammar([defaultGrammar()]);
 
 describe("every example strand parses", () => {
   test("every example has an expected parse", () => {

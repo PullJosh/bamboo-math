@@ -1,10 +1,11 @@
 <script lang="ts">
   // Below the Examples tab's input: its contents parsed into structs with the
-  // default parselets, as an app would parse them, kept up to date as the
+  // default grammar, as an app would parse them, kept up to date as the
   // contents change.
   import {
-    defaultParselets,
+    defaultGrammar,
     parseStructs,
+    resolveGrammar,
     type PathStep,
     type PositionRange,
     type Strand,
@@ -16,10 +17,12 @@
   import Json from "./structs/Json.svelte";
   import Latex from "./structs/Latex.svelte";
 
+  const { parselets } = resolveGrammar([defaultGrammar()]);
+
   const parsed = $derived.by((): StructsParseResult | { error: string } => {
     try {
       // Nanostores hand out values as readonly; parsing never changes them.
-      return parseStructs($contents as Strand, defaultParselets, {});
+      return parseStructs($contents as Strand, parselets, {});
     } catch (error) {
       return { error: String(error) };
     }

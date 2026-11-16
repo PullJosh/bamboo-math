@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { integer, type Node } from "@math-libraries/structs";
-import { defaultParselets, parseStructs } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Operators with nothing on their left (#155), through `parseStructs`.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 /** The range from gap `start` to gap `end` of the root strand. */
 const range = (start: number, end: number) => ({

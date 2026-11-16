@@ -16,8 +16,6 @@ export {
 export {
   definePlugin,
   definePreset,
-  rename,
-  replace,
   resolvePlugins,
   type AnyBeadDefinition,
   type AnyPlugin,
@@ -29,11 +27,9 @@ export {
   type PluginBeads,
   type PluginContents,
   type PluginFactory,
-  type PresetOptions,
   type PresetPlugins,
   type UntypedBeadOverride,
   type UntypedOverrides,
-  type WithFallback,
 } from "./plugin.js";
 export {
   charBead,
@@ -44,22 +40,20 @@ export {
   type TypingOptions,
 } from "./plugins/typing/index.js";
 export { editing } from "./plugins/editing/index.js";
-export { screenReader } from "./plugins/screen-reader/index.js";
 export {
+  screenReader,
+  type ScreenReaderOptions,
+} from "./plugins/screen-reader/index.js";
+export {
+  defaultNameReader,
+  defaultSpokenFunctions,
+  defineNameReader,
   mixedNumberReader,
   negativeReader,
   numberReader,
-  numbers,
-} from "./plugins/numbers/index.js";
-export {
-  defaultFunctions,
-  names,
-  type NamesOptions,
-} from "./plugins/names/index.js";
+} from "./plugins/screen-reader/run-readers.js";
 export { greek, greekShorthands } from "./plugins/greek/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
-export { operators } from "./plugins/operators/index.js";
-export { brackets, type BracketsOptions } from "./plugins/brackets/index.js";
 export {
   fractionBead,
   fractions,
@@ -306,4 +300,4 @@ export {
   type Speech,
   type SpeechSlotMarker,
 } from "./reading.js";
-export { chunkBoundary } from "./run-readers.js";
+export { chunkBoundary, type ChunkConfig } from "./run-readers.js";

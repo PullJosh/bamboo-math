@@ -11,14 +11,13 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
-  defaultParselets,
   fraction,
   parseStructs,
   radical,
   subsup,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Unary plus-minus (#157), through `parseStructs`. Expected structs are written
 // by hand from #150's mappings.
@@ -48,7 +47,7 @@ function beads(text: string): Strand {
 }
 
 const parsed = (text: string) =>
-  parseStructs(beads(text), defaultParselets, {});
+  parseStructs(beads(text), defaultGrammarParselets, {});
 
 const x = symbol("x");
 

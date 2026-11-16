@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-05
+- **Amended by:** ADR 0031: parselets moved to grammar pieces, which follow the same rule
 
 When plugins compete, the one later in the plugin list wins, for everything: overrides, replacement, and the first-match lists of key handlers, parselets and run readers. Within one plugin, the item it lists first wins, so a plugin orders its own pairs, such as `decimal` before `integer`, by writing them in that order. An item marked `fallback: true` is tried after every item that isn't, by the same rule; only catch-alls, such as typing a character and implicit product, need it. The help screen still lists shortcuts in plugin order: what's shown first and what wins are separate.
 

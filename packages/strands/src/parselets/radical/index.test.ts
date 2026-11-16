@@ -10,14 +10,13 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
-  defaultParselets,
   parseStructs,
   radical,
   type PathStep,
   type Position,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Radical beads (#156), through `parseStructs`. Expected structs are written by
 // hand from #150's mappings.
@@ -31,7 +30,8 @@ const range = (path: PathStep[], start: number, end: number) => ({
 // Beads with slots, and decimals (#156), through `parseStructs`. Expected
 // structs are written by hand from #150's mappings.
 
-const parsed = (strand: Strand) => parseStructs(strand, defaultParselets, {});
+const parsed = (strand: Strand) =>
+  parseStructs(strand, defaultGrammarParselets, {});
 
 const x = symbol("x");
 

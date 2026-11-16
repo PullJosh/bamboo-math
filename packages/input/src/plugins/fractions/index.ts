@@ -1,9 +1,4 @@
-import {
-  fraction,
-  fractionParselet,
-  type Bead,
-  type Strand,
-} from "@math-libraries/strands";
+import { fraction, type Bead, type Strand } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { barShape, mark, stack } from "../../drawing.js";
 import {
@@ -201,6 +196,5 @@ export const fractions = definePlugin(
     keyHandlers: !slashKey
       ? []
       : [numerator ? defineSlashFraction({ numerator }) : slashFraction],
-    parselets: [fractionParselet],
   }),
 );

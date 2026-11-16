@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { visit } from "@math-libraries/structs";
 import {
   bead,
-  defaultParselets,
   fraction,
   parseStructs,
   radical,
@@ -11,7 +10,7 @@ import {
   type Position,
   type Strand,
 } from "./index.js";
-import { chars } from "./fixtures/index.js";
+import { chars, defaultGrammarParselets } from "./fixtures/index.js";
 
 /** A path step into slot `slot` of the bead at `index`. */
 const into = (index: number, slot: string) => ({ bead: index, slot });
@@ -25,7 +24,8 @@ const range = (path: PathStep[], start: number, end: number) => ({
 // Slots (#156), through `parseStructs`: where in its slots each node is from,
 // and issues inside slots.
 
-const parsed = (strand: Strand) => parseStructs(strand, defaultParselets, {});
+const parsed = (strand: Strand) =>
+  parseStructs(strand, defaultGrammarParselets, {});
 
 /** A fraction bead with the text of its numerator and denominator. */
 const over = (numerator: string, denominator: string) =>

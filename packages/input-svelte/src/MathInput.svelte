@@ -6,7 +6,9 @@
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
   import {
+    defaultGrammar,
     defaults,
+    type GrammarPiece,
     type DefaultPlugins,
     type InputState,
     type MathPlugin,
@@ -49,6 +51,12 @@
      * identity.
      */
     overrides?: NoInfer<Overrides<Plugins>>;
+    /**
+     * The grammar pieces the contents are parsed with, apart from the
+     * plugins (ADR 0031), as `createInput` takes them. Compared by identity.
+     * By default, `[defaultGrammar()]`; `null` parses nothing.
+     */
+    grammar?: readonly GrammarPiece[] | null;
     /**
      * Called with the new state after every edit the user makes to the
      * contents.
@@ -111,6 +119,7 @@
     value = $bindable(),
     plugins: ownPlugins,
     overrides: ownOverrides,
+    grammar: ownGrammar,
     onchange,
     onselectionchange,
     preferences = $bindable(),
@@ -131,6 +140,11 @@
   const defaultPlugins = [defaults()];
   const plugins: readonly MathPlugin[] = $derived(ownPlugins ?? defaultPlugins);
   const overrides = $derived(ownOverrides as UntypedOverrides | undefined);
+  // With no grammar, the default one, made once for the same reason.
+  const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
+  const grammar = $derived(
+    ownGrammar === undefined ? defaultGrammarPieces : ownGrammar,
+  );
 
   let mountedIn: HTMLElement | undefined = $state();
 
@@ -201,6 +215,7 @@
       return createInput(target, {
         plugins,
         ...(overrides && { overrides }),
+        grammar,
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         ...(platform && { platform }),
@@ -249,6 +264,10 @@
     if (core.plugins !== plugins || core.overrides !== overrides) {
       core.setPlugins(plugins, overrides);
     }
+  });
+
+  $effect(() => {
+    if (core && core.grammar !== grammar) core.grammar = grammar;
   });
 
   $effect(() => {

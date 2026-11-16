@@ -11,13 +11,11 @@ import {
   h,
   handleKeyPress,
   matrixBead,
-  parseStructs,
   readAloud,
   resolvePlugins,
   type MathPlugin,
   type RunReader,
 } from "./index.js";
-import { symbol } from "@math-libraries/structs";
 import { chars } from "./fixtures/index.js";
 
 // Plugins (ADR 0029) and how a plugin list combines into one config (ADR
@@ -170,7 +168,7 @@ describe("priority", () => {
 
   function pluginsOf(
     lists: Lists,
-    key: "keyHandlers" | "parselets" | "runReaders",
+    key: "keyHandlers" | "runReaders",
     item: (label: string) => object,
   ): MathPlugin[] {
     return Object.entries(lists).map(([name, labels]) =>
@@ -238,20 +236,6 @@ describe("priority", () => {
     expect(handled?.state.root).toEqual([
       { type: winner, properties: {}, slots: {} },
     ]);
-  });
-
-  test.each(cases)("parselets: %s", (_case, lists, winner) => {
-    const plugins = pluginsOf(lists, "parselets", (label) => ({
-      kind: "leaf",
-      parse: (reader: { consume(): unknown }) => {
-        reader.consume();
-        return symbol(label);
-      },
-    }));
-    const { parselets = [] } = resolvePlugins(plugins);
-    expect(parseStructs(chars("x"), parselets, {}).result).toEqual(
-      symbol(winner),
-    );
   });
 
   test.each(cases)("run readers: %s", (_case, lists, winner) => {

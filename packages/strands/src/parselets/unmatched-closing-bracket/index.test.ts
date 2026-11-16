@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { defaultParselets, parseStructs, type PathStep } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs, type PathStep } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Closing brackets after an operand with no partner (#158), through `parseStructs`.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 /** The range from gap `start` to gap `end` of the strand at `path`. */
 const range = (path: PathStep[], start: number, end: number) => ({

@@ -8,19 +8,14 @@ import {
   tuple,
   type Node,
 } from "@math-libraries/structs";
-import {
-  defaultParselets,
-  finiteSetParselet,
-  parseStructs,
-  type PathStep,
-} from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { finiteSetParselet, parseStructs, type PathStep } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Braces as finite sets (#158), through `parseStructs`. Expected structs are
 // written by hand from #150's mappings.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 /** The range from gap `start` to gap `end` of the strand at `path`. */
 const range = (path: PathStep[], start: number, end: number) => ({
@@ -48,7 +43,7 @@ describe("finite sets", () => {
   });
 
   describe("without the finite-set parselet, braces are curly grouping", () => {
-    const withoutSets = defaultParselets.filter(
+    const withoutSets = defaultGrammarParselets.filter(
       (parselet) => parselet !== finiteSetParselet,
     );
     const parse = (text: string) => parseStructs(chars(text), withoutSets, {});

@@ -10,13 +10,12 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
-  defaultParselets,
   parseStructs,
   system as systemBead,
   type PathStep,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Systems (#158), through `parseStructs`. Expected structs are written by
 // hand from #150's mappings.
@@ -45,7 +44,7 @@ describe("systems", () => {
     slot: "equation",
   });
   const parseBeads = (strand: Strand) =>
-    parseStructs(strand, defaultParselets, {});
+    parseStructs(strand, defaultGrammarParselets, {});
 
   test("a system bead of equations is a system", () => {
     const parsedSystem = parseBeads([...chars("2×"), lines("x+y=2", "x<y")]);

@@ -1,4 +1,4 @@
-import { scriptParselet, subsup, type Strand } from "@math-libraries/strands";
+import { subsup, type Strand } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { stack } from "../../drawing.js";
 import { scriptKeyHandlers } from "./key-handlers.js";
@@ -101,5 +101,4 @@ export const subsupBead = defineBead({
 export const scripts = definePlugin("scripts", () => ({
   beads: [subsupBead],
   keyHandlers: scriptKeyHandlers,
-  parselets: [scriptParselet],
 }));

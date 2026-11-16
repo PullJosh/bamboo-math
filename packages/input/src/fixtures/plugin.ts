@@ -1,3 +1,4 @@
+import { defaultGrammar, resolveGrammar } from "@math-libraries/strands";
 import { defaults } from "../presets/defaults.js";
 import type { InputConfig } from "../config.js";
 import { defineBead } from "../define-bead.js";
@@ -126,19 +127,32 @@ export const fixtureBeads = definePlugin("fixtures", () => ({
 }));
 
 /**
- * The config of `defaults()` and, after it so that it wins, a plugin
- * bringing `contents`, as a test's input is made: its own key handlers,
- * shorthands, bead types and so on, beside the built-ins.
+ * A config with `defaultGrammar()` added, as `createInput` adds it when it's
+ * given no grammar (ADR 0031).
  */
-export function defaultsWith(contents: PluginContents = {}): InputConfig {
-  return resolvePlugins([defaults(), definePlugin("test", () => contents)()]);
+export function withDefaultGrammar(config: InputConfig): InputConfig {
+  return { ...config, grammar: resolveGrammar([defaultGrammar()]) };
 }
 
-/** The config of `defaults()` and the fixtures' custom bead types. */
-export const fixtureConfig: InputConfig = resolvePlugins([
-  defaults(),
-  fixtureBeads(),
-]);
+/**
+ * The config of `defaults()` and, after it so that it wins, a plugin
+ * bringing `contents`, as a test's input is made: its own key handlers,
+ * shorthands, bead types and so on, beside the built-ins, parsed with
+ * `defaultGrammar()`.
+ */
+export function defaultsWith(contents: PluginContents = {}): InputConfig {
+  return withDefaultGrammar(
+    resolvePlugins([defaults(), definePlugin("test", () => contents)()]),
+  );
+}
+
+/**
+ * The config of `defaults()` and the fixtures' custom bead types, parsed with
+ * `defaultGrammar()`.
+ */
+export const fixtureConfig: InputConfig = withDefaultGrammar(
+  resolvePlugins([defaults(), fixtureBeads()]),
+);
 
 /**
  * Overrides that read the fixtures' custom bead types as the Scenarios'

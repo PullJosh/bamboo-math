@@ -1,0 +1,33 @@
+---
+import "@math-libraries/input/dom/defaults.css";
+---
+
+<a href="/">Back to Examples</a>
+<h1>Parse</h1>
+
+<p>
+  Math: <span id="math-input" />
+</p>
+<pre></pre>
+
+<script>
+  import { defaultGrammar, knownFunctions } from "@math-libraries/input";
+  import { createInput } from "@math-libraries/input/dom";
+  const input = createInput("#math-input", {
+    grammar: [
+      defaultGrammar({
+        names: {
+          functions: [...knownFunctions, "f"],
+          symbols: ["speed"],
+        },
+      }),
+    ],
+  });
+
+  const pre = document.querySelector("pre")!;
+
+  input.on("input", (value) => {
+    console.log("Parsed:", input.parsed);
+    pre.textContent = JSON.stringify(input.parsed, null, 2);
+  });
+</script>

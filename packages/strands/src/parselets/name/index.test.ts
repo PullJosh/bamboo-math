@@ -20,14 +20,13 @@ import {
 import {
   bead,
   defaultNameParselet,
-  defaultParselets,
   defineNameParselet,
   parseStructs,
   subsup,
   type Strand,
   type StructsParselet,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Letters, constants and functions (#160), through `parseStructs`. Expected
 // structs are written by hand from #150's defaults. Beads hold no spaces, so
@@ -46,11 +45,11 @@ function beads(text: string): Strand {
 }
 
 const parsed = (text: string, context: Context = {}) =>
-  parseStructs(beads(text), defaultParselets, context);
+  parseStructs(beads(text), defaultGrammarParselets, context);
 
 /** The default parselets, with `names` in place of the default name parselet. */
 const withNames = (names: StructsParselet) =>
-  defaultParselets.map((parselet) =>
+  defaultGrammarParselets.map((parselet) =>
     parselet === defaultNameParselet ? names : parselet,
   );
 

@@ -1,8 +1,12 @@
 import {
   checkKnownBeadTypes,
   checkPosition,
+  defaultGrammar,
+  resolveGrammar,
   samePosition,
   strandAt,
+  type Grammar,
+  type GrammarPiece,
   type Position,
   type Strand,
   type StructsParseResult,
@@ -63,10 +67,16 @@ export interface CreateInputOptions<
 > {
   /**
    * The plugins the input is made of, the whole list (ADR 0029): the input
-   * has their bead types, key handlers, shorthands, parselets and run
-   * readers, and nothing else. By default, `[defaults()]`.
+   * has their bead types, key handlers, shorthands and run readers, and
+   * nothing else. By default, `[defaults()]`.
    */
   plugins?: Plugins;
+  /**
+   * The grammar pieces the input's contents are parsed with, apart from its
+   * plugins (ADR 0031), combined as `resolveGrammar` does. By default,
+   * `[defaultGrammar()]`; `null` parses nothing.
+   */
+  grammar?: readonly GrammarPiece[] | null;
   /**
    * Overrides of how the plugins' bead types are drawn or read aloud, keyed
    * by bead type name: `{ fraction: { read: … } }`. Each replaces a bead
@@ -75,10 +85,9 @@ export interface CreateInputOptions<
    */
   overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * What symbols mean for the plugins' parselets, such as which name
-   * functions. It changes from question to question, so it goes here,
-   * beside the plugins. By default, the empty context. Only used when the
-   * plugins have parselets.
+   * What symbols mean for the grammar, such as which name functions. It
+   * changes from question to question, so it goes here, beside the grammar.
+   * By default, the empty context. Only used when the input has a grammar.
    */
   structsContext?: Context;
   /**
@@ -198,20 +207,27 @@ export interface Input {
     overrides?: UntypedOverrides,
   ): void;
   /**
+   * The grammar pieces the contents are parsed with, or `null` for none (see
+   * `CreateInputOptions.grammar`). Setting them rereads the contents, keeping
+   * the selection. Throws if they don't combine into a grammar, keeping the
+   * old ones.
+   */
+  grammar: readonly GrammarPiece[] | null;
+  /**
    * Everything in the input, as one config: what its plugins and overrides
-   * combine into (see `resolvePlugins`).
+   * combine into (see `resolvePlugins`), with its grammar.
    */
   readonly config: InputConfig;
   /**
-   * What symbols mean for the config's parselets (see
+   * What symbols mean for the grammar (see
    * `CreateInputOptions.structsContext`).
    */
   structsContext: Context | undefined;
   /**
-   * The contents parsed with the config's parselets and the structs context,
-   * or `undefined` when the config has no parselets. It follows the
-   * contents: they're parsed when this is read, at most once for the same
-   * contents, parselets and structs context.
+   * The contents parsed with the grammar and the structs context, or
+   * `undefined` when the input has no grammar. It follows the contents:
+   * they're parsed when this is read, at most once for the same contents,
+   * grammar and structs context.
    */
   readonly parsed: StructsParseResult | undefined;
   /** The input's accessible label; see `CreateInputOptions.label`. */
@@ -261,9 +277,11 @@ export interface Input {
  * `data-math-input`. A hidden textarea inside the element holds focus (ADR
  * 0013), and key presses on it, copy, cut and paste among them, go to
  * `handleKeyPress`. Every option is optional: `createInput("#math")` makes
- * an input from `defaults()`, every built-in plugin (ADR 0029). Throws if no
- * element matches the selector, or if the plugins and overrides don't
- * combine into a valid config (see `resolvePlugins`).
+ * an input from `defaults()`, every built-in plugin (ADR 0029), parsed with
+ * `defaultGrammar()` (ADR 0031). Throws if no element matches the selector,
+ * if the plugins and overrides don't combine into a valid config (see
+ * `resolvePlugins`), or if the grammar pieces don't combine into a grammar
+ * (see `resolveGrammar`).
  */
 export function createInput<
   const Plugins extends readonly MathPlugin[] = DefaultPlugins,
@@ -282,7 +300,18 @@ export function createInput<
   // With no plugins, the input is made of the defaults (ADR 0029).
   let plugins: readonly MathPlugin[] = options.plugins ?? [defaults()];
   let overrides = options.overrides as UntypedOverrides | undefined;
-  let config = resolvePlugins(plugins, overrides);
+  // With no grammar, the input parses with the default one (ADR 0031).
+  let grammar: readonly GrammarPiece[] | null =
+    options.grammar === undefined ? [defaultGrammar()] : options.grammar;
+  let resolvedGrammar: Grammar | undefined = grammar
+    ? resolveGrammar(grammar)
+    : undefined;
+  /** A config from the plugins, with the input's grammar. */
+  const withGrammar = (base: InputConfig): InputConfig => {
+    const { grammar: _, ...plugged } = base;
+    return resolvedGrammar ? { ...plugged, grammar: resolvedGrammar } : plugged;
+  };
+  let config = withGrammar(resolvePlugins(plugins, overrides));
   let structsContext = options.structsContext;
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
@@ -631,7 +660,7 @@ export function createInput<
           ? chunkUnder(pressed, hit, point)
           : strandUnder(pressed, hit, point);
       gesture = {
-        follow: (to) => growTo(state.root, unit, to, config.runReaders),
+        follow: (to) => growTo(state.root, unit, to, config),
         point,
       };
     }
@@ -705,13 +734,7 @@ export function createInput<
    */
   const chunkUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
     const under = beadUnder(root, pressed, point);
-    if (under)
-      return selectChunk(
-        state.root,
-        under.path,
-        under.index,
-        config.runReaders,
-      );
+    if (under) return selectChunk(state.root, under.path, under.index, config);
     const { path, gap } = hit.position;
     const strand = strandAt(state.root, path);
     if (strand.length === 0) return caretAt(hit.position);
@@ -719,7 +742,7 @@ export function createInput<
       Math.max(hit.after ? gap : gap - 1, 0),
       strand.length - 1,
     );
-    return selectChunk(state.root, path, index, config.runReaders);
+    return selectChunk(state.root, path, index, config);
   };
   /**
    * The strand a triple-click selects: the one holding the bead under the
@@ -791,20 +814,28 @@ export function createInput<
       return plugins;
     },
     set plugins(next) {
-      applyConfig(resolvePlugins(next, overrides));
+      applyConfig(withGrammar(resolvePlugins(next, overrides)));
       plugins = next;
     },
     get overrides() {
       return overrides;
     },
     set overrides(next) {
-      applyConfig(resolvePlugins(plugins, next));
+      applyConfig(withGrammar(resolvePlugins(plugins, next)));
       overrides = next;
     },
     setPlugins(nextPlugins, nextOverrides) {
-      applyConfig(resolvePlugins(nextPlugins, nextOverrides));
+      applyConfig(withGrammar(resolvePlugins(nextPlugins, nextOverrides)));
       plugins = nextPlugins;
       overrides = nextOverrides;
+    },
+    get grammar() {
+      return grammar;
+    },
+    set grammar(next) {
+      resolvedGrammar = next ? resolveGrammar(next) : undefined;
+      grammar = next;
+      applyConfig(withGrammar(config));
     },
     get structsContext() {
       return structsContext;

@@ -224,6 +224,9 @@ importers:
 
   packages/input:
     dependencies:
+      '@math-libraries/parse':
+        specifier: workspace:*
+        version: link:../parse
       '@math-libraries/strands':
         specifier: workspace:*
         version: link:../strands

@@ -8,8 +8,8 @@ import { backspace, forwardDelete } from "./delete.js";
 // The chunk keys (ADR 0017): the platform's keys for moving by word,
 // Ctrl+Left/Right, or Option+Left/Right on a Mac, move past one chunk, a bead
 // or a run of beads that a run reader reads as one, such as "120" or "sin".
-// Chunks are found with `chunkBoundary` from the input's run readers, so what
-// is read as one is moved as one.
+// Chunks are found with `chunkBoundary` from the input's run readers and
+// grammar, so what is read as one is moved as one.
 
 const left = { key: "Ctrl+ArrowLeft", mac: "Alt+ArrowLeft" };
 const right = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
@@ -31,7 +31,7 @@ export const moveByChunk = defineKeyHandler({
           strandAt(tx.state.root, head.path),
           head.gap,
           key === "ArrowLeft" ? "backward" : "forward",
-          tx.config.runReaders,
+          tx.config,
         )
       : undefined;
     if (boundary === undefined) {
@@ -62,7 +62,7 @@ export const selectByChunk = defineKeyHandler({
       strandAt(tx.state.root, head.path),
       head.gap,
       key === "ArrowLeft" ? "backward" : "forward",
-      tx.config.runReaders,
+      tx.config,
     );
     if (boundary === undefined) {
       tx.move(key, { shift: true });
@@ -96,7 +96,7 @@ export const deleteChunk = defineKeyHandler({
           strandAt(tx.state.root, head.path),
           head.gap,
           forward ? "forward" : "backward",
-          tx.config.runReaders,
+          tx.config,
         )
       : undefined;
     if (boundary === undefined) {

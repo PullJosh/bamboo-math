@@ -10,57 +10,37 @@ import {
   symbol,
 } from "@math-libraries/structs";
 import {
-  absoluteValueParselet,
+  defaultGrammar,
+  defaultNameReader,
   bead,
   charBead,
   checkKnownBeadTypes,
   chunkKeyHandlers,
   clipboardKeyHandlers,
-  commaParselet,
   createState,
-  decimalParselet,
-  defaultBracketParselet,
-  defaultNameParselet,
-  defaultParselets,
   defaults,
   deleteKeyHandlers,
-  dotParselet,
-  factorialParselet,
-  finiteSetParselet,
   fractionBead,
-  fractionParselet,
   greekShorthands,
   handleKeyPress,
-  implicitProductParselet,
-  integerParselet,
   integral,
   integralBead,
-  leadingClosingBracketParselet,
   limit,
   limitBead,
   listShorthands,
   matrixBead,
-  matrixParselet,
-  minusParselet,
-  missingLeftOperandParselet,
-  mixedNumberParselet,
   mixedNumberReader,
   moveKeyHandlers,
   negativeReader,
   numberReader,
-  obelusParselet,
   parseStructs,
   piecewise,
   piecewiseBead,
-  plusMinusParselet,
-  plusParselet,
   radicalBead,
-  radicalParselet,
-  relationParselet,
+  resolveGrammar,
   resolvePlugins,
   reviewKeyHandlers,
   scriptKeyHandlers,
-  scriptParselet,
   selectAll,
   slashFraction,
   slotArrayKeyHandlers,
@@ -70,27 +50,23 @@ import {
   sumBead,
   symbolShorthands,
   systemBead,
-  systemParselet,
   tabKeyHandler,
-  timesParselet,
   typing,
-  unaryMinusParselet,
-  unaryPlusMinusParselet,
   undoKeyHandlers,
-  unmatchedClosingBracketParselet,
-  unsupportedBeadParselet,
   type BeadType,
   type InputConfig,
   type SlotNames,
   type Strand,
 } from "../index.js";
-import { defaultNameReader } from "../plugins/names/index.js";
-import { chars, examples } from "../fixtures/index.js";
+import { chars } from "../fixtures/index.js";
 
 // The `defaults` preset (ADR 0029): every built-in feature as a plugin, which
 // `defaults()` puts together, and every built-in bead type's definition, made
 // with the public `defineBead`, carrying its built-in drawing and reading. The
 // plain bead types stay in `strands` for servers, which parse without drawing.
+
+/** The parselets of `defaultGrammar()`, as an input parses with by default. */
+const { parselets } = resolveGrammar([defaultGrammar()]);
 
 /** An item without the `fallback` mark plugins give catch-alls. */
 function unmarked(item: object): object {
@@ -142,45 +118,8 @@ describe("defaults()", () => {
       ...greekShorthands,
       ...symbolShorthands,
     ]);
-    // Every built-in parselet, and one unsupported-bead parselet for each
-    // of sums, integrals, limits and piecewise functions.
-    const builtIns = [
-      decimalParselet,
-      integerParselet,
-      mixedNumberParselet,
-      defaultNameParselet,
-      missingLeftOperandParselet,
-      unaryMinusParselet,
-      unaryPlusMinusParselet,
-      plusParselet,
-      minusParselet,
-      plusMinusParselet,
-      timesParselet,
-      dotParselet,
-      obelusParselet,
-      relationParselet,
-      commaParselet,
-      factorialParselet,
-      implicitProductParselet,
-      finiteSetParselet,
-      defaultBracketParselet,
-      absoluteValueParselet,
-      leadingClosingBracketParselet,
-      unmatchedClosingBracketParselet,
-      fractionParselet,
-      scriptParselet,
-      radicalParselet,
-      matrixParselet,
-      systemParselet,
-    ];
-    const parselets = config.parselets ?? [];
-    sameItems(
-      parselets.filter(
-        (parselet) => builtIns.includes(parselet) || "fallback" in parselet,
-      ),
-      builtIns,
-    );
-    expect(parselets).toHaveLength(builtIns.length + 4);
+    // What the contents mean comes from the grammar, never from plugins.
+    expect(config.grammar).toBeUndefined();
     sameItems(config.runReaders, [
       mixedNumberReader,
       numberReader,
@@ -194,8 +133,8 @@ describe("defaults()", () => {
     ["an integral", bead(integral)],
     ["a limit", bead(limit)],
     ["a piecewise function", bead(piecewise, { separator: "," })],
-  ])("parses %s as unsupported", (_, unsupported) => {
-    expect(parseStructs([unsupported], config.parselets!, {}).issues).toEqual([
+  ])("defaultGrammar() parses %s as unsupported", (_, unsupported) => {
+    expect(parseStructs([unsupported], parselets, {}).issues).toEqual([
       {
         kind: "unsupported",
         range: { start: { path: [], gap: 0 }, end: { path: [], gap: 1 } },
@@ -239,9 +178,7 @@ describe("defaults()'s priorities", () => {
       })!.state;
     }
     expect(state.root).toEqual(chars(text));
-    expect(parseStructs(state.root, config.parselets!, {}).result).toEqual(
-      parsed,
-    );
+    expect(parseStructs(state.root, parselets, {}).result).toEqual(parsed);
   });
 });
 
@@ -343,71 +280,10 @@ describe("built-in bead definitions", () => {
   });
 });
 
-// `defaultParselets` from strands is how a server, which has no input,
-// parses with the built-ins. It must parse as `defaults()` does.
-describe("defaultParselets", () => {
-  const parselets = resolvePlugins([defaults()]).parselets ?? [];
-
-  test("are the parselets the defaults() plugins bring", () => {
-    const shared = defaultParselets.filter(
-      (parselet) => parselet !== unsupportedBeadParselet,
-    );
-    expect(parselets.map(unmarked)).toEqual(
-      expect.arrayContaining(shared.map(unmarked)),
-    );
-    // Where defaultParselets has one unsupported-bead parselet for sums,
-    // integrals, limits and piecewise functions, each of those plugins brings
-    // its own.
-    expect(parselets).toHaveLength(defaultParselets.length + 3);
-  });
-
-  const over = (numerator: string, denominator: string) =>
-    bead(
-      fractionBead,
-      {},
-      { numerator: chars(numerator), denominator: chars(denominator) },
-    );
-  const squared = bead(subsupBead, {}, { sup: chars("2") });
-
-  test.each<[string, Strand]>([
-    ...[
-      "2x+1",
-      "x=±3",
-      "-3!",
-      "1.5x−.5",
-      "1..2",
-      "|x|y|",
-      "(1,2]",
-      "{1,2}",
-      "{}",
-      "(1",
-      "1)",
-      ")1",
-      "×3",
-      "2+",
-      "sinx+cosx",
-      "π∞e",
-      "a≤b<c",
-      "2÷3·4×5*6",
-      "x,y",
-    ].map((text): [string, Strand] => [text, chars(text)]),
-    ["3½", [...chars("3"), over("1", "2")]],
-    ["x²", [...chars("x"), squared]],
-    ["−x²", [...chars("−x"), squared]],
-    ...examples.map(({ name, root }): [string, Strand] => [name, root]),
-  ])("parse %s as defaults() does", (_, contents) => {
-    const expected = parseStructs(contents, parselets, {});
-    const actual = parseStructs(contents, defaultParselets, {});
-    expect(actual.result).toEqual(expected.result);
-    expect(actual.issues).toEqual(expected.issues);
-    expect(actual.fragments).toEqual(expected.fragments);
-  });
-});
-
 describe("a server", () => {
   const beadTypes = definitions.map(([, definition]) => definition);
 
-  test("checks and parses saved contents with the bead definitions and parselets", () => {
+  test("checks and parses saved contents with the bead definitions and grammar", () => {
     const saved = JSON.stringify([
       bead(
         fractionBead,
@@ -417,7 +293,7 @@ describe("a server", () => {
     ]);
     const contents = JSON.parse(saved) as Strand;
     expect(() => checkKnownBeadTypes(contents, beadTypes)).not.toThrow();
-    expect(parseStructs(contents, defaultParselets, {}).result).toEqual(
+    expect(parseStructs(contents, parselets, {}).result).toEqual(
       fractionStruct(1, 2),
     );
   });

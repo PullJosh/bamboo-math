@@ -1,7 +1,7 @@
 import {
   checkKnownBeadTypes,
   type BeadType,
-  type StructsParselet,
+  type Grammar,
 } from "@math-libraries/strands";
 import type { Context } from "@math-libraries/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
@@ -52,11 +52,11 @@ export interface InputContext {
    */
   reading?: boolean;
   /**
-   * What symbols mean for the input's parselets, such as which name
+   * What symbols mean for the input's grammar, such as which name
    * functions, so `f(x)` is a call in one question and a product in another.
    * It changes from question to question, so it goes here, beside the
-   * config. Without it, the empty context. Only used when the config has
-   * parselets.
+   * config. Without it, the empty context. Only used when the config has a
+   * grammar.
    */
   structsContext?: Context;
 }
@@ -68,7 +68,8 @@ export type AllowedPreferences = {
 
 /**
  * Everything in an input, as one config: what its plugins combine into
- * (ADR 0029). Make one with `resolvePlugins`.
+ * (ADR 0029), and the grammar its contents are parsed with (ADR 0031). Make
+ * one with `resolvePlugins`, and add a grammar made with `resolveGrammar`.
  */
 export interface InputConfig {
   /**
@@ -84,12 +85,14 @@ export interface InputConfig {
   /** The input's shorthands. */
   shorthands: readonly Shorthand[];
   /**
-   * The parselets the input's contents are parsed with, in priority order
-   * (ADR 0030). Left out, the contents are never parsed: an input that
-   * parses nothing works as it would without parsing. The contents are
-   * parsed only when something asks for the result, at most once each.
+   * The grammar the input's contents are parsed with, apart from its
+   * plugins (ADR 0031): run readers find names with its `names`, so they're
+   * read aloud and moved past as they're parsed. Left out, the contents are
+   * never parsed: an input that parses nothing works as it would without
+   * parsing. The contents are parsed only when something asks for the
+   * result, at most once each.
    */
-  parselets?: readonly StructsParselet[];
+  grammar?: Grammar;
   /** The run readers the input reads aloud with, in priority order. */
   runReaders: readonly RunReader[];
   /**
@@ -112,9 +115,12 @@ export interface NavigationConfig {
 
 /**
  * What reading aloud needs from a config: the bead types, with how each is
- * read, and the run readers.
+ * read, the run readers, and the grammar they find names with.
  */
-export type ReadingConfig = Pick<InputConfig, "beadTypes" | "runReaders">;
+export type ReadingConfig = Pick<
+  InputConfig,
+  "beadTypes" | "runReaders" | "grammar"
+>;
 
 const checked = new WeakSet<InputConfig>();
 

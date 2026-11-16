@@ -9,13 +9,18 @@
 </p>
 
 <script>
-  import { defaultParselets, parseStructs } from "@math-libraries/strands";
+  import {
+    defaultGrammar,
+    parseStructs,
+    resolveGrammar,
+  } from "@math-libraries/strands";
   import { parse } from "@math-libraries/parse";
   import {
     defineLatexParselets,
     tokenizeLatex,
   } from "@math-libraries/parse-latex";
 
+  const { parselets } = resolveGrammar([defaultGrammar()]);
   const latexInput = document.getElementById("latex-input");
 
   latexInput!.addEventListener("input", (event) => {
@@ -23,7 +28,7 @@
     console.log(input.value);
     const tokens = tokenizeLatex(input.value);
     const { result: strand } = parse(tokens, defineLatexParselets(), undefined);
-    const { result } = parseStructs(strand!, defaultParselets, {});
+    const { result } = parseStructs(strand!, parselets, {});
 
     console.log(tokens, strand, result);
   });

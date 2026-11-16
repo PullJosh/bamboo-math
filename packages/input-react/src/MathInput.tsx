@@ -2,8 +2,10 @@
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
 import {
+  defaultGrammar,
   defaults,
   type DefaultPlugins,
+  type GrammarPiece,
   type MathPlugin,
   type Overrides,
   type UntypedOverrides,
@@ -33,6 +35,9 @@ import { inProduction } from "./environment.js";
 
 /** Made once, so an input given no plugins keeps the same list. */
 const defaultPlugins: DefaultPlugins = [defaults()];
+
+/** Made once, so an input given no grammar keeps the same pieces. */
+const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
 
 /**
  * The `MathInput` component's props. `Plugins` is the plugin list's type,
@@ -73,6 +78,13 @@ export interface MathInputProps<
    * by bead type name, as `createInput` takes them. Compared by identity.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
+  /**
+   * The grammar pieces the contents are parsed with, apart from the plugins
+   * (ADR 0031), as `createInput` takes them. Compared by identity, so make
+   * the list once, outside the component. By default, `[defaultGrammar()]`;
+   * `null` parses nothing.
+   */
+  grammar?: readonly GrammarPiece[] | null;
   /**
    * User preferences to control, like `value`: the input uses the value
    * given for each one listed, and a change the user makes goes only to
@@ -130,6 +142,7 @@ export function MathInput<
   onSelectionChange,
   plugins: ownPlugins,
   overrides: ownOverrides,
+  grammar: ownGrammar,
   preferences,
   onPreferenceChange,
   preferenceOptions,
@@ -145,6 +158,7 @@ export function MathInput<
   // With no plugins, the input is made of the defaults.
   const plugins: readonly MathPlugin[] = ownPlugins ?? defaultPlugins;
   const overrides = ownOverrides as UntypedOverrides | undefined;
+  const grammar = ownGrammar === undefined ? defaultGrammarPieces : ownGrammar;
   useRebuiltListWarning(ownPlugins);
   // A span or a div; typed as both so it fits either tag.
   const mountedIn = useRef<HTMLSpanElement & HTMLDivElement>(null);
@@ -208,6 +222,7 @@ export function MathInput<
     const mounted = createInput(mountedIn.current!, {
       plugins,
       ...(overrides && { overrides }),
+      grammar,
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
@@ -256,6 +271,11 @@ export function MathInput<
       input.setPlugins(plugins, overrides);
     }
   }, [plugins, overrides]);
+
+  useLayoutEffect(() => {
+    const input = core.current!;
+    if (input.grammar !== grammar) input.grammar = grammar;
+  }, [grammar]);
 
   useLayoutEffect(() => {
     core.current!.label = label;

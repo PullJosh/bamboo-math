@@ -1,8 +1,4 @@
-import {
-  bead,
-  defineUnsupportedBeadParselet,
-  limit,
-} from "@math-libraries/strands";
+import { bead, limit } from "@math-libraries/strands";
 import { bigOperator, limitSlots, underOver } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { definePlugin } from "../../plugin.js";
@@ -44,9 +40,8 @@ export const limitShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Limits, with `lim`, which parse as unsupported for now. */
+/** Limits, with `lim`. The default grammar gives them no meaning yet. */
 export const limits = definePlugin("limits", () => ({
   beads: [limitBead],
   shorthands: limitShorthands,
-  parselets: [defineUnsupportedBeadParselet(limitBead)],
 }));

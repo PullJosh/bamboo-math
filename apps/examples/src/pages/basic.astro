@@ -8,18 +8,8 @@ import "@math-libraries/input/dom/defaults.css";
 <p>
   Math: <span id="math-input" />
 </p>
-<p>
-  Text: <input type="text" />
-</p>
 
 <script>
-  import { defaults } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
-  createInput("#math-input", {
-    plugins: [
-      defaults({
-        names: {},
-      }),
-    ],
-  });
+  createInput("#math-input");
 </script>

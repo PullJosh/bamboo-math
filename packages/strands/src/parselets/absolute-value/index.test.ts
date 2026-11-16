@@ -10,8 +10,8 @@ import {
   symbol,
   type Node,
 } from "@math-libraries/structs";
-import { defaultParselets, parseStructs } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 import { divide, sqrt } from "@math-libraries/structs";
 import { bead, fraction, radical, type Strand } from "../../index.js";
 
@@ -22,7 +22,7 @@ import { bead, fraction, radical, type Strand } from "../../index.js";
 // not.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 const x = symbol("x");
 
@@ -152,6 +152,8 @@ describe("absolute value bars in slots", () => {
       abs(sqrt(multiply.implicit(x, abs(x)))),
     ],
   ])("%s", (_, strand, expected) => {
-    expect(parseStructs(strand, defaultParselets, {}).result).toEqual(expected);
+    expect(parseStructs(strand, defaultGrammarParselets, {}).result).toEqual(
+      expected,
+    );
   });
 });

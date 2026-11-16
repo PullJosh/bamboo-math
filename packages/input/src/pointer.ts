@@ -1,5 +1,4 @@
-import type { RunReader } from "./reading.js";
-import { chunkBoundary } from "./run-readers.js";
+import { chunkBoundary, type ChunkConfig } from "./run-readers.js";
 import {
   samePath,
   sharedDepth,
@@ -44,11 +43,11 @@ export function selectChunk(
   root: Strand,
   path: readonly PathStep[],
   index: number,
-  runReaders: readonly RunReader[],
+  config: ChunkConfig,
 ): Selection {
   const strand = strandAt(root, path);
-  const start = chunkBoundary(strand, index + 1, "backward", runReaders)!;
-  const end = chunkBoundary(strand, index, "forward", runReaders)!;
+  const start = chunkBoundary(strand, index + 1, "backward", config)!;
+  const end = chunkBoundary(strand, index, "forward", config)!;
   return {
     anchor: { path: [...path], gap: start },
     head: { path: [...path], gap: end },
@@ -65,7 +64,7 @@ export function growTo(
   root: Strand,
   unit: Selection,
   hit: Position,
-  runReaders: readonly RunReader[],
+  config: ChunkConfig,
 ): Selection {
   const path = unit.anchor.path;
   const start = { path, gap: Math.min(unit.anchor.gap, unit.head.gap) };
@@ -83,7 +82,7 @@ export function growTo(
     anchor,
     head: {
       path: head.path,
-      gap: chunkEdge(strand, head.gap, backward, runReaders),
+      gap: chunkEdge(strand, head.gap, backward, config),
     },
   };
 }
@@ -96,16 +95,14 @@ function chunkEdge(
   strand: Strand,
   gap: number,
   backward: boolean,
-  runReaders: readonly RunReader[],
+  config: ChunkConfig,
 ): number {
   if (backward) {
     if (gap === 0) return gap;
-    const end = chunkBoundary(strand, gap - 1, "forward", runReaders)!;
-    return end > gap
-      ? chunkBoundary(strand, gap, "backward", runReaders)!
-      : gap;
+    const end = chunkBoundary(strand, gap - 1, "forward", config)!;
+    return end > gap ? chunkBoundary(strand, gap, "backward", config)! : gap;
   }
   if (gap === strand.length) return gap;
-  const start = chunkBoundary(strand, gap + 1, "backward", runReaders)!;
-  return start < gap ? chunkBoundary(strand, gap, "forward", runReaders)! : gap;
+  const start = chunkBoundary(strand, gap + 1, "backward", config)!;
+  return start < gap ? chunkBoundary(strand, gap, "forward", config)! : gap;
 }

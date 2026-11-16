@@ -100,7 +100,7 @@ export interface Transaction {
    */
   readonly reading: boolean;
   /**
-   * The draft's contents parsed with the config's parselets, and the structs
+   * The draft's contents parsed with the config's grammar, and the structs
    * context the input was given, or `undefined` when the config has none.
    * Parsed when first read, at most once for the same contents.
    */
@@ -246,8 +246,8 @@ export function runTransaction(
   const get = <K extends PreferenceName>(name: K): Preferences[K] =>
     current[name] as Preferences[K];
   /**
-   * A root strand parsed with the config's parselets and the structs
-   * context, or `undefined` when the config has no parselets.
+   * A root strand parsed with the config's grammar and the structs
+   * context, or `undefined` when the config has no grammar.
    */
   const parse = (root: Strand) =>
     parseContents(root, config, context.structsContext);
@@ -517,7 +517,7 @@ export function runTransaction(
               verbosity: get("verbosity"),
               platform: context.platform,
               ...(press && { key: press.key }),
-              ...(config.parselets && { parsed: parse }),
+              ...(config.grammar && { parsed: parse }),
             });
   return {
     state: next,

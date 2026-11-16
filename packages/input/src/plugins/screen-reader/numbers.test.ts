@@ -17,7 +17,7 @@ import {
 } from "../../index.js";
 import { chars } from "../../fixtures/index.js";
 
-// The `numbers` plugin's run readers (#108), read inside whole-expression
+// The screen reader's number run readers (#108), read inside whole-expression
 // reading. Expected strings are written by hand from #108's resolution.
 
 /** The run readers of `defaults()`, in priority order. */

@@ -1,9 +1,4 @@
-import {
-  bead,
-  matrix,
-  matrixParselet,
-  type SlotAddressOf,
-} from "@math-libraries/strands";
+import { bead, matrix, type SlotAddressOf } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
 import { beside, bracketShape, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
@@ -120,5 +115,4 @@ export const matrixShorthands: readonly Shorthand[] = [
 export const matrices = definePlugin("matrices", () => ({
   beads: [matrixBead],
   shorthands: matrixShorthands,
-  parselets: [matrixParselet],
 }));

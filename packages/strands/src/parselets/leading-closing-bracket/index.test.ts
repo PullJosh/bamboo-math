@@ -1,17 +1,16 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  defaultParselets,
   fraction as fractionBead,
   parseStructs,
   type PathStep,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Closing brackets at the start of a strand (#158), through `parseStructs`.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 /** The range from gap `start` to gap `end` of the strand at `path`. */
 const range = (path: PathStep[], start: number, end: number) => ({
@@ -40,7 +39,7 @@ describe("a closing bracket at the start of a strand", () => {
         { numerator: chars(")"), denominator: chars("2") },
       ),
     ];
-    expect(parseStructs(strand, defaultParselets, {}).issues).toEqual([
+    expect(parseStructs(strand, defaultGrammarParselets, {}).issues).toEqual([
       {
         kind: "unmatchedBracket",
         range: range([{ bead: 0, slot: "numerator" }], 0, 1),

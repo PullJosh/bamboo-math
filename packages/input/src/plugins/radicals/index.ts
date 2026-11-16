@@ -2,7 +2,6 @@ import {
   bead,
   char,
   radical,
-  radicalParselet,
   type SlotAddressOf,
 } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
@@ -108,6 +107,5 @@ export const radicalShorthands: readonly Shorthand[] = [
 export const radicals = definePlugin("radicals", () => ({
   beads: [radicalBead],
   shorthands: radicalShorthands,
-  parselets: [radicalParselet],
   requires: ["typing"],
 }));

@@ -1,17 +1,16 @@
 import {
   charOf,
-  decimalParselet,
-  integerParselet,
-  mixedNumberParselet,
+  longestNameAt,
   type Bead,
+  type KnownFunction,
 } from "@math-libraries/strands";
-import { definePlugin } from "../../plugin.js";
 import { readRunBead, type RunReader } from "../../reading.js";
 
-// The `numbers` plugin (ADR 0029), made with the same public exports plugin
-// authors use. Its run readers each read a run of char beads as one; a
+// The screen reader's run readers. Each reads a run of char beads as one; a
 // run reader given only part of a run (a strand sliced at a selection or a
-// chunk key's stop) sees only that part (#108).
+// chunk key's stop) sees only that part (#108). They read what can be
+// written, never decide what it means: names come from the input's grammar
+// (ADR 0031).
 
 function isDigit(bead: Bead | undefined): boolean {
   const value = charOf(bead);
@@ -114,10 +113,56 @@ export const negativeReader: RunReader = {
 };
 
 /**
- * Numbers: decimals and integers, negative numbers, and mixed numbers, which
- * need `fractions` to ever match.
+ * How each of the `knownFunctions` is said. Spread them into the
+ * `screenReader` plugin's `spokenFunctions` to add or replace one.
  */
-export const numbers = definePlugin("numbers", () => ({
-  parselets: [decimalParselet, integerParselet, mixedNumberParselet],
-  runReaders: [mixedNumberReader, numberReader, negativeReader],
-}));
+export const defaultSpokenFunctions: Readonly<Record<KnownFunction, string>> = {
+  sin: "sine",
+  cos: "cosine",
+  tan: "tangent",
+  sec: "secant",
+  csc: "cosecant",
+  cot: "cotangent",
+  arcsin: "arc sine",
+  arccos: "arc cosine",
+  arctan: "arc tangent",
+  sinh: "hyperbolic sine",
+  cosh: "hyperbolic cosine",
+  tanh: "hyperbolic tangent",
+  sech: "hyperbolic secant",
+  csch: "hyperbolic cosecant",
+  coth: "hyperbolic cotangent",
+  log: "log",
+  ln: "natural log",
+  exp: "exp",
+};
+
+/**
+ * Makes a run reader for the names the input's grammar finds in runs of
+ * letters (its `names`), found as the name parselet finds them
+ * (`longestNameAt`, a declared symbol winning over a function of the same
+ * length), so each is read aloud as what it's parsed as: a function as
+ * `spokenFunctions` says it, or as it's typed if they don't, and a declared
+ * symbol as it's typed. "sinx" is "sine x", and "cost" is "cosine t" unless
+ * the grammar declares `cost`. With no grammar, it reads no names.
+ */
+export function defineNameReader(
+  spokenFunctions: Readonly<Record<string, string>> = defaultSpokenFunctions,
+): RunReader {
+  return {
+    read(strand, start, context) {
+      const names = context.grammar?.names;
+      if (!names) return undefined;
+      const { functions, symbols } = names;
+      const name = longestNameAt(strand, start, [...symbols, ...functions]);
+      if (name === undefined) return undefined;
+      const speech = symbols.includes(name)
+        ? name
+        : (spokenFunctions[name] ?? name);
+      return { length: [...name].length, speech: [speech] };
+    },
+  };
+}
+
+/** Reads names with the `defaultSpokenFunctions`. */
+export const defaultNameReader = defineNameReader();

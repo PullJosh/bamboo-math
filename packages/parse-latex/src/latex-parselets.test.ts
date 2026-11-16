@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { parse } from "@math-libraries/parse";
 import {
   bead,
-  defaultParselets,
+  defaultGrammar,
   fraction,
   integral,
   limit,
@@ -10,6 +10,7 @@ import {
   parseStructs,
   piecewise,
   radical,
+  resolveGrammar,
   subsup,
   sum,
   system,
@@ -281,7 +282,11 @@ describe("issues", () => {
 describe("chained into structs", () => {
   const x = symbol("x");
   const structsOf = (latex: string) =>
-    parseStructs(beadsOf(latex)!, defaultParselets, {}).result;
+    parseStructs(
+      beadsOf(latex)!,
+      resolveGrammar([defaultGrammar()]).parselets,
+      {},
+    ).result;
 
   test.each<[string, Node]>([
     ["2x+1", add(multiply.implicit(integer(2), x), integer(1))],

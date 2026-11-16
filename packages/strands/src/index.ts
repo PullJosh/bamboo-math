@@ -24,6 +24,35 @@ export {
   longestNameAt,
   type KnownFunction,
 } from "./function-names.js";
+export {
+  bracketsGrammar,
+  defaultGrammar,
+  fractionsGrammar,
+  matricesGrammar,
+  namesGrammar,
+  numbersGrammar,
+  operatorsGrammar,
+  radicalsGrammar,
+  scriptsGrammar,
+  systemsGrammar,
+} from "./default-grammar.js";
+export {
+  defineGrammarPiece,
+  defineGrammarPreset,
+  resolveGrammar,
+  type Grammar,
+  type GrammarNames,
+  type GrammarPiece,
+  type GrammarPieceContents,
+  type GrammarPieceFactory,
+} from "./grammar.js";
+export {
+  didYouMean,
+  rename,
+  replace,
+  type PresetOptions,
+  type WithFallback,
+} from "@math-libraries/parse";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
 export {
   parseStructs,
@@ -55,7 +84,6 @@ export {
   type BracketParseletOptions,
 } from "./parselets/bracket/index.js";
 export { decimalParselet } from "./parselets/decimal/index.js";
-export { defaultParselets } from "./parselets/default-parselets.js";
 export { factorialParselet } from "./parselets/factorial/index.js";
 export { finiteSetParselet } from "./parselets/finite-set/index.js";
 export { fractionParselet } from "./parselets/fraction/index.js";
@@ -94,8 +122,8 @@ export { unaryMinusParselet } from "./parselets/unary-minus/index.js";
 export { unaryPlusMinusParselet } from "./parselets/unary-plus-minus/index.js";
 export { unmatchedClosingBracketParselet } from "./parselets/unmatched-closing-bracket/index.js";
 export {
+  defineUnclaimedBeadParselet,
   defineUnsupportedBeadParselet,
-  unsupportedBeadParselet,
 } from "./parselets/unsupported-bead/index.js";
 export {
   checkPosition,

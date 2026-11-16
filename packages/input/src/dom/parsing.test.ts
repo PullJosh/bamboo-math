@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { add, integer, symbol, type Context } from "@math-libraries/structs";
 import {
-  defaults,
-  definePlugin,
+  defaultGrammar,
+  defineGrammarPiece,
   defaultNameParselet,
   typing,
   type StructsParselet,
@@ -44,24 +44,37 @@ function counting() {
       return parse(reader);
     },
   };
-  // After defaults(), so it's tried first (ADR 0030).
-  const counter = definePlugin("counter", () => ({ parselets: [parselet] }));
-  return { contexts, plugins: [defaults(), counter()] };
+  // After defaultGrammar(), so it's tried first (ADR 0030).
+  const counter = defineGrammarPiece("counter", () => ({
+    parselets: [parselet],
+  }));
+  return { contexts, grammar: [defaultGrammar(), counter()] };
 }
 
 describe("the parse result", () => {
-  test("with no parselets, nothing is parsed", () => {
-    const input = mount({ plugins: [typing()], value: chars("2+x") });
+  test("with no grammar, nothing is parsed", () => {
+    const input = mount({ grammar: null, value: chars("2+x") });
     expect(input.parsed).toBeUndefined();
   });
 
-  test("with no options, it's the contents parsed with defaults()", () => {
+  test("with only plugins, it's parsed with defaultGrammar()", () => {
+    const input = mount({ plugins: [typing()], value: chars("2+x") });
+    expect(input.parsed?.result).toEqual(add(integer(2), symbol("x")));
+  });
+
+  test("setting the grammar to null stops parsing", () => {
+    const input = mount({ value: chars("2+x") });
+    input.grammar = null;
+    expect(input.parsed).toBeUndefined();
+  });
+
+  test("with no options, it's the contents parsed with defaultGrammar()", () => {
     const input = mount({ value: chars("2+x") });
     expect(input.parsed?.result).toEqual(add(integer(2), symbol("x")));
   });
 
   test("it follows the contents as they change", () => {
-    const input = mount({ plugins: [defaults()], value: chars("2+") });
+    const input = mount({ value: chars("2+") });
     expect(input.parsed?.result).toBeUndefined();
     expect(input.parsed?.issues).not.toEqual([]);
     // An edit, made without depending on where focus is.
@@ -75,8 +88,8 @@ describe("the parse result", () => {
   });
 
   test("the same contents are parsed at most once", () => {
-    const { contexts, plugins } = counting();
-    const input = mount({ plugins, value: chars("x") });
+    const { contexts, grammar } = counting();
+    const input = mount({ grammar, value: chars("x") });
     expect(contexts).toEqual([]);
     const first = input.parsed;
     const calls = contexts.length;
@@ -86,10 +99,10 @@ describe("the parse result", () => {
   });
 
   test("the structs context given to the input reaches the parselets", () => {
-    const { contexts, plugins } = counting();
+    const { contexts, grammar } = counting();
     const structsContext: Context = { functions: [symbol("f")] };
     const input = mount({
-      plugins,
+      grammar,
       structsContext,
       value: chars("x"),
     });
@@ -99,8 +112,8 @@ describe("the parse result", () => {
   });
 
   test("changing the structs context parses again with it", () => {
-    const { contexts, plugins } = counting();
-    const input = mount({ plugins, value: chars("x") });
+    const { contexts, grammar } = counting();
+    const input = mount({ grammar, value: chars("x") });
     void input.parsed;
     const structsContext: Context = { functions: [symbol("f")] };
     input.structsContext = structsContext;

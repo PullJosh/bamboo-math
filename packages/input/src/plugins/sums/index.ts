@@ -1,8 +1,4 @@
-import {
-  bead,
-  defineUnsupportedBeadParselet,
-  sum,
-} from "@math-libraries/strands";
+import { bead, sum } from "@math-libraries/strands";
 import { bigOperator, limitSlots, underOver } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { definePlugin } from "../../plugin.js";
@@ -45,9 +41,8 @@ export const sumShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Sums, with `sum`, which parse as unsupported for now. */
+/** Sums, with `sum`. The default grammar gives them no meaning yet. */
 export const sums = definePlugin("sums", () => ({
   beads: [sumBead],
   shorthands: sumShorthands,
-  parselets: [defineUnsupportedBeadParselet(sumBead)],
 }));

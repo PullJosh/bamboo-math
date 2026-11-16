@@ -1,6 +1,6 @@
 # Strands
 
-The contents of an input, as plain data: nested strands of typed beads, and the bead types that define them. Also what beads mean as math: parselets that turn beads into structs. Like the plaintext and latex packages, it owns the conversions to and from its own way of writing math. Editing beads is the input package's job.
+The contents of an input, as plain data: nested strands of typed beads, and the bead types that define them. Also what beads mean as math: grammars, made of parselets that turn beads into structs. Like the plaintext and latex packages, it owns the conversions to and from its own way of writing math. Editing beads is the input package's job.
 
 ## Language
 
@@ -36,6 +36,14 @@ _Avoid_: Template, structure
 A gap before, between, or after the beads of one strand, anywhere in the contents.
 _Avoid_: Caret position, point, offset
 
+**Grammar**:
+What beads mean, as one value: the parselets beads are parsed with, in the order they're tried, the names they find in runs of letters, and the bead types they claim. It's combined from grammar pieces, and an input is given one beside its plugins; a server parses with the same grammar without an input.
+_Avoid_: Parser config, parselet list, language
+
+**Grammar piece**:
+A named bundle of parselets for one way of writing something, such as numbers or brackets, configured by at most one options object, which may claim the bead types its parselets read. A grammar preset, such as `defaultGrammar`, is a grammar piece made of other pieces. A bead of a type no piece claims is `unsupported`.
+_Avoid_: Grammar plugin, rule set, module
+
 **Function name**:
-Letters that name a function, such as `sin` in `sinx`, found anywhere in a run of letters, the longest first. The name parselet takes them as its `functions` option, by default the `knownFunctions`, and the input's `names` plugin gives the same list to parsing and speech, so a name is read aloud only as the function it's parsed as. One of the `knownFunctions`, such as `sin` or `sinh`, parses to its constant; any other, such as `lcm`, to a call on a symbol of that name. A multi-letter symbol declared in the name parselet's `symbols`, such as `cost`, wins over a function name in both.
+Letters that name a function, such as `sin` in `sinx`, found anywhere in a run of letters, the longest first. The name parselet takes them as its `functions` option, by default the `knownFunctions`, and the grammar's `names` piece lists them in the grammar's names, where the input's run readers find them, so a name is read aloud only as the function it's parsed as. One of the `knownFunctions`, such as `sin` or `sinh`, parses to its constant; any other, such as `lcm`, to a call on a symbol of that name. A multi-letter symbol declared in the name parselet's `symbols`, such as `cost`, wins over a function name in both.
 _Avoid_: Keyword, operator name

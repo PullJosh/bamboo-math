@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { integer, type Node } from "@math-libraries/structs";
-import { defaultParselets, parseStructs } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Integers (#155), through `parseStructs`. Expected structs are written by hand
 // from #150's mappings.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 describe("integers", () => {
   test.each<[string, Node]>([

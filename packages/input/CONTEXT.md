@@ -25,7 +25,7 @@ The line half an x-height above the baseline of the text around a bead, where fr
 _Avoid_: Center line, middle, axis height
 
 **Plugin**:
-A bundle of everything one feature of an input needs: bead types with how they're drawn and read aloud, and any shorthands, key handlers, parselets and run readers. An input is made entirely of plugins, the built-in features included. Each has a name unique in the input; a later plugin takes priority over an earlier one.
+A bundle of everything one feature of an input's editing needs: bead types with how they're drawn and their structure read aloud, and any shorthands, key handlers and run readers. An input is made entirely of plugins, the built-in features included. Each has a name unique in the input; a later plugin takes priority over an earlier one. What the contents mean is never a plugin's: it comes from the input's grammar (see [Strands](../strands/CONTEXT.md)), which plugins may read but never define.
 _Avoid_: Extension, kit, module, addon
 
 **Preset**:
@@ -169,7 +169,7 @@ The definition of how the beads of one bead type are read aloud, given only the 
 _Avoid_: Speaker, describer, speech rule
 
 **Run reader**:
-A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents.
+A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents, and never decides what they mean: it finds names with the input's grammar, so a name is read as it's parsed.
 _Avoid_: Run rule, heuristic, speech rule
 
 **Script level**:

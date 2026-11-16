@@ -3,6 +3,7 @@ import {
   bead,
   charBead,
   chunkBoundary,
+  defaultGrammar,
   defaults,
   definePlugin,
   fraction,
@@ -10,6 +11,7 @@ import {
   mixedNumberReader,
   numberReader,
   readAloud,
+  resolveGrammar,
   resolvePlugins,
   type Bead,
   type EditDirection,
@@ -26,6 +28,9 @@ import { chars } from "./fixtures/index.js";
 /** The run readers of `defaults()`, in priority order. */
 const builtInRunReaders = resolvePlugins([defaults()]).runReaders;
 
+/** The grammar the name reader finds names with. */
+const grammar = resolveGrammar([defaultGrammar()]);
+
 /** An input of chars and fractions, read with these run readers in order. */
 const readsWith = (runReaders: readonly RunReader[]) =>
   definePlugin("reads", () => ({
@@ -41,7 +46,7 @@ function read(
   runReaders: readonly RunReader[] = builtInRunReaders,
   verbosity: Verbosity = "verbose",
 ): string {
-  const config = resolvePlugins([readsWith(runReaders)()]);
+  const config = { ...resolvePlugins([readsWith(runReaders)()]), grammar };
   return readAloud(contents, config, { verbosity });
 }
 
@@ -79,7 +84,7 @@ describe("priority", () => {
       runReaders: [digitsOneByOne],
     }));
     const readIn = (config: InputConfig) =>
-      readAloud(chars("-12"), config, { verbosity: "verbose" });
+      readAloud(chars("-12"), { ...config, grammar }, { verbosity: "verbose" });
     expect(readIn(resolvePlugins([defaults(), digits()]))).toBe(
       "negative digit 1 digit 2",
     );
@@ -116,7 +121,10 @@ describe("chunk boundaries", () => {
   // undefined is the strand's edge.
   function boundaries(contents: Strand, direction: EditDirection) {
     return Array.from({ length: contents.length + 1 }, (_, offset) =>
-      chunkBoundary(contents, offset, direction, builtInRunReaders),
+      chunkBoundary(contents, offset, direction, {
+        runReaders: builtInRunReaders,
+        grammar,
+      }),
     );
   }
 
@@ -182,8 +190,12 @@ describe("chunk boundaries", () => {
   });
 
   test("chunks follow the run readers given", () => {
-    expect(chunkBoundary(chars("312"), 0, "forward", [])).toBe(1);
-    expect(chunkBoundary(chars("sin"), 3, "backward", [])).toBe(2);
+    expect(chunkBoundary(chars("312"), 0, "forward", { runReaders: [] })).toBe(
+      1,
+    );
+    expect(chunkBoundary(chars("sin"), 3, "backward", { runReaders: [] })).toBe(
+      2,
+    );
   });
 });
 

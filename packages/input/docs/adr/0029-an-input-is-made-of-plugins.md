@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-05
+- **Superseded in part by:** ADR 0031: parselets are no longer in plugins, and `defaultParselets` is gone; what the contents mean comes from a grammar
 - **Amended:** 2026-11-06, a missing stylesheet isn't warned about, and a preset's options take `true` to keep a plugin
 
 Everything in an input comes from plugins, the built-in features included. A plugin bundles everything one feature needs: bead types, defined with `defineBead` together with how they're drawn (`render`) and read aloud (`read`), and any shorthands, key handlers, parselets and run readers. A plugin is made by a factory, `definePlugin(name, makeFn)`, and is always used as a call with at most one options object, such as `matrices({ maxSize: [6, 6] })`. A preset, `definePreset(name, [factories])`, is a plugin made of other plugins in the order it lists them, and its options are generated from them: `false` turns one off, `true` keeps it as leaving it out does, and an object configures it, as in `defaults({ greek: false, fractions: { slashKey: false } })`. The input author passes `createInput(el, { plugins, overrides })`, and `resolvePlugins(plugins, overrides)` combines them into the one `InputConfig` that `handleKeyPress` and the rest of the core take.

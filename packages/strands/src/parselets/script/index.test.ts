@@ -13,7 +13,6 @@ import {
 import { definePostfixParselet } from "@math-libraries/parse";
 import {
   bead,
-  defaultParselets,
   fraction,
   isChar,
   parseStructs,
@@ -25,7 +24,7 @@ import {
   type Strand,
   type StructsParselet,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Script beads (#156), through `parseStructs`. Expected structs are written by
 // hand from #150's mappings.
@@ -42,7 +41,8 @@ const range = (path: PathStep[], start: number, end: number) => ({
 // Beads with slots, and decimals (#156), through `parseStructs`. Expected
 // structs are written by hand from #150's mappings.
 
-const parsed = (strand: Strand) => parseStructs(strand, defaultParselets, {});
+const parsed = (strand: Strand) =>
+  parseStructs(strand, defaultGrammarParselets, {});
 
 /** A fraction bead with the text of its numerator and denominator. */
 const over = (numerator: string, denominator: string) =>
@@ -149,7 +149,7 @@ describe("scripts", () => {
     });
     const strand = [...chars("2×x"), script({ sup: "2" }), ...chars("!")];
     expect(
-      parseStructs(strand, [...defaultParselets, factorial], {}).result,
+      parseStructs(strand, [...defaultGrammarParselets, factorial], {}).result,
     ).toEqual(
       multiply.times(integer(2), apply("factorial", [power(x, integer(2))])),
     );

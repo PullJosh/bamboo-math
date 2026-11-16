@@ -3,12 +3,11 @@ import { integer, matrix, symbol } from "@math-libraries/structs";
 import {
   bead,
   matrix as matrixBead,
-  defaultParselets,
   parseStructs,
   type PathStep,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Matrix beads (#158), through `parseStructs`. Expected structs are written by
 // hand from #150's mappings.
@@ -37,7 +36,7 @@ describe("matrices", () => {
     slot: "entry",
   });
   const parseBeads = (strand: Strand) =>
-    parseStructs(strand, defaultParselets, {});
+    parseStructs(strand, defaultGrammarParselets, {});
 
   test("a matrix bead is a matrix", () => {
     expect(parseBeads([grid(["1", "x"], ["2", "3"])]).result).toEqual(

@@ -93,7 +93,7 @@ createInput("#math-input", {
     editing(),
     screenReader(),
     numbers(),
-    letters(),
+    names(),
     operators(),
     brackets(),
     fractions(),
@@ -118,7 +118,7 @@ createInput("#math-input", {
     editing(),
     screenReader(),
     numbers(),
-    letters(),
+    names(),
     operators(),
     brackets(),
     fractions(),
@@ -143,7 +143,7 @@ createInput("#math-input", {
     editing(),
     screenReader(),
     numbers(),
-    letters(),
+    names(),
     operators(),
     brackets(),
     fractions(),
@@ -320,7 +320,7 @@ createInput("#math-input", {
 
 :::
 
-## Letters
+## Names
 
 ## Operators
 

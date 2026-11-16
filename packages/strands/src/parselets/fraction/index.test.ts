@@ -8,19 +8,14 @@ import {
   symbol,
   type Node,
 } from "@math-libraries/structs";
-import {
-  bead,
-  defaultParselets,
-  fraction,
-  parseStructs,
-  type Strand,
-} from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { bead, fraction, parseStructs, type Strand } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Fraction beads (#156), through `parseStructs`. Expected structs are written
 // by hand from #150's mappings.
 
-const parsed = (strand: Strand) => parseStructs(strand, defaultParselets, {});
+const parsed = (strand: Strand) =>
+  parseStructs(strand, defaultGrammarParselets, {});
 
 /** A fraction bead with the text of its numerator and denominator. */
 const over = (numerator: string, denominator: string) =>

@@ -34,7 +34,8 @@ export interface LatexParseletOptions {
  * ```ts
  * const tokens = tokenizeLatex("\\frac{1}{2}x^2");
  * const { result: strand } = parse(tokens, defineLatexParselets(), undefined);
- * const { result } = parseStructs(strand!, defaultParselets, {});
+ * const { parselets } = resolveGrammar([defaultGrammar()]);
+ * const { result } = parseStructs(strand!, parselets, {});
  * ```
  *
  * The beads are what the input would hold had someone typed the math, so

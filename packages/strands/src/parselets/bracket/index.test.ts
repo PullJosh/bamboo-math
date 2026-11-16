@@ -13,18 +13,17 @@ import {
 } from "@math-libraries/structs";
 import {
   defaultBracketParselet,
-  defaultParselets,
   defineBracketParselet,
   parseStructs,
   type PathStep,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Brackets and what's between them (#158), through `parseStructs`. Expected
 // structs are written by hand from #150's mappings.
 
 const parsed = (text: string) =>
-  parseStructs(chars(text), defaultParselets, {});
+  parseStructs(chars(text), defaultGrammarParselets, {});
 
 /** The range from gap `start` to gap `end` of the strand at `path`. */
 const range = (path: PathStep[], start: number, end: number) => ({
@@ -101,7 +100,7 @@ describe("brackets around commas", () => {
 
   test("an option makes (a, b) an open interval", () => {
     const openPairs = defineBracketParselet({ roundPair: "interval" });
-    const parselets = defaultParselets.map((parselet) =>
+    const parselets = defaultGrammarParselets.map((parselet) =>
       parselet === defaultBracketParselet ? openPairs : parselet,
     );
     const parse = (text: string) =>

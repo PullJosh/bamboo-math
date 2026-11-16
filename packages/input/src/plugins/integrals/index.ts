@@ -1,8 +1,4 @@
-import {
-  bead,
-  defineUnsupportedBeadParselet,
-  integral,
-} from "@math-libraries/strands";
+import { bead, integral } from "@math-libraries/strands";
 import { limitSlots } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, stack } from "../../drawing.js";
@@ -86,9 +82,8 @@ export const integralShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Integrals, with `int`, which parse as unsupported for now. */
+/** Integrals, with `int`. The default grammar gives them no meaning yet. */
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],
   shorthands: integralShorthands,
-  parselets: [defineUnsupportedBeadParselet(integralBead)],
 }));

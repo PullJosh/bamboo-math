@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  defaultParselets,
   defineUnsupportedBeadParselet,
   integral,
   limit,
@@ -10,6 +9,7 @@ import {
   sum,
   type Strand,
 } from "../../index.js";
+import { defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Bead types structs has no kind for yet, through `parseStructs`.
 
@@ -21,7 +21,7 @@ const range = (start: number, end: number) => ({
 
 describe("unsupported beads", () => {
   const parsedStrand = (strand: Strand) =>
-    parseStructs(strand, defaultParselets, {});
+    parseStructs(strand, defaultGrammarParselets, {});
 
   test.each([
     ["sum", bead(sum)],

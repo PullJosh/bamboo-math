@@ -6,13 +6,8 @@ import {
   multiply,
   type Node,
 } from "@math-libraries/structs";
-import {
-  defaultParselets,
-  parseStructs,
-  type PathStep,
-  type Strand,
-} from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs, type PathStep, type Strand } from "../../index.js";
+import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 
 // Decimals (#156), through `parseStructs`. Expected structs are written by
 // hand from #150's mappings.
@@ -26,7 +21,8 @@ const range = (path: PathStep[], start: number, end: number) => ({
 // Beads with slots, and decimals (#156), through `parseStructs`. Expected
 // structs are written by hand from #150's mappings.
 
-const parsed = (strand: Strand) => parseStructs(strand, defaultParselets, {});
+const parsed = (strand: Strand) =>
+  parseStructs(strand, defaultGrammarParselets, {});
 
 describe("decimals", () => {
   test.each<[string, Node]>([
