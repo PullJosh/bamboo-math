@@ -2,8 +2,11 @@ export type * from "./node.js";
 export { isKind } from "./node.js";
 export * from "./build.js";
 export {
+  defaultLetterConstants,
+  isLetterConstant,
   operatorDefinition,
   type Context,
+  type LetterConstant,
   type VariableDeclaration,
 } from "./context.js";
 export {

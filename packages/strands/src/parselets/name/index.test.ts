@@ -118,7 +118,7 @@ describe("function names", () => {
     ["arcsinx", call.bare(constant("arcsin"), x)],
     ["cost", call.bare(cos, symbol("t"))],
     ["lnx", call.bare(constant("ln"), x)],
-    ["Sinx", multiply.implicit(symbol("S"), symbol("i"), symbol("n"), x)],
+    ["Sinx", multiply.implicit(symbol("S"), constant("i"), symbol("n"), x)],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
@@ -214,7 +214,7 @@ describe("constants", () => {
     ["π", constant("pi")],
     ["∞", constant("infinity")],
     ["e", constant("e")],
-    ["i", symbol("i")],
+    ["i", constant("i")],
     ["2πr", multiply.implicit(integer(2), constant("pi"), symbol("r"))],
     ["e²", power(constant("e"), integer(2))],
     ["-∞", negate(constant("infinity"))],
@@ -229,9 +229,25 @@ describe("constants", () => {
     ["e", symbol("e")],
     ["i", constant("i")],
     ["π", constant("pi")],
-  ])("with i a constant and e a symbol, %s", (text, expected) => {
-    const parselets = withNames(defineNameParselet({ constants: ["i"] }));
-    expect(parseStructs(beads(text), parselets, {}).result).toEqual(expected);
+  ])("with a context's constants of only i, %s", (text, expected) => {
+    const context: Context = { constants: ["i"] };
+    expect(
+      parseStructs(beads(text), defaultGrammarParselets, context).result,
+    ).toEqual(expected);
+  });
+
+  const e = symbol("e");
+  const i = symbol("i");
+  test.each<[string, Context, Node]>([
+    ["e", { variables: [{ symbol: e }] }, e],
+    ["i", { constants: ["e", "i"], variables: [{ symbol: i }] }, i],
+    ["e(x)", { functions: [e] }, call(e, x)],
+    ["e", { variables: [{ symbol: symbol("e", integer(1)) }] }, constant("e")],
+    ["i", { constants: ["e", "i"] }, constant("i")],
+  ])("%s in the context %j", (text, context, expected) => {
+    expect(
+      parseStructs(beads(text), defaultGrammarParselets, context).result,
+    ).toEqual(expected);
   });
 });
 

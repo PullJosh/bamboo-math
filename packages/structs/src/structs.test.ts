@@ -10,6 +10,7 @@ import {
   constants,
   decimal,
   derivative,
+  isLetterConstant,
   divide,
   emptySet,
   eq,
@@ -447,5 +448,23 @@ describe("a logarithm's base", () => {
     [call(symbol("f"), "x", 2), undefined],
   ])("%#", (node, base) => {
     expect(logBase(node)).toEqual(base);
+  });
+});
+
+describe("isLetterConstant", () => {
+  const e = symbol("e");
+  const i = symbol("i");
+  test.each<[string, Context, boolean]>([
+    ["e", {}, true],
+    ["i", {}, true],
+    ["x", {}, false],
+    ["i", { constants: ["e", "i"] }, true],
+    ["e", { constants: [] }, false],
+    ["e", { variables: [{ symbol: e }] }, false],
+    ["e", { functions: [e] }, false],
+    ["i", { constants: ["i"], variables: [{ symbol: i }] }, false],
+    ["e", { variables: [{ symbol: symbol("e", integer(1)) }] }, true],
+  ])("%s in %j is %s", (letter, context, expected) => {
+    expect(isLetterConstant(letter, context)).toBe(expected);
   });
 });

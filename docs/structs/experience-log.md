@@ -575,3 +575,25 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Solving stops at what `solveFor` reads as a polynomial of degree 2 or less in the variable. `x³ − 8 = 0` isn't solved though `factor` gives `(x − 2)(x² + 2x + 4)` and `solveSet` already solves a product equal to 0; and `1/(x − 2) = 0` and `(x² − 1)/(x − 1) = 0` say the variable is "inside" a fraction. Solving rational equations and factoring before giving up would both live in `solveSet`.
   - `arccos(1/2)` stays as written in a solution set rather than becoming `π/3`: compute has exact values of `sin` and `cos` at some angles but not of their inverses at those values.
   - There's no inequality solving, so an inequality gets only its boundary (each link solved as an equation). A solution set as intervals, built from the boundary and `holds` between, would belong in compute beside `solveSet`.
+
+### 2026-11-16 — Letter constants move into the `Context`
+
+- **Structs**: `Context`, `Constant` (`e`, `i`), `Symbol`
+- **Task**: moving the name parselet's `constants` option (which of `e` and `i` are constants) out of the grammar and into the structs `Context` as `constants`, with `isLetterConstant`, after the grammar was separated from the input's plugins (input ADR 0031).
+- **Affordances**:
+  - The `Context` was already "what symbols mean, beside the tree", and the parser already received it, so the new field needed no new plumbing: the name parselet reads `reader.context`, and the input's parse cache is already keyed by context.
+  - `variables` and `functions` already declare what a letter is, so "a declared letter is never a constant" fell out of data the `Context` already held: `{ variables: [{ symbol: symbol("i") }] }` makes `i` a variable with no second setting to keep in step.
+  - The tree records the outcome (`constant("e")` or `symbol("e")`), so compute and check needed no change: they never see the context's `constants`, only what the parser built from them.
+- **Friction**:
+  - A `Constant` is documented as "a name with a fixed meaning that no context can rebind", yet for `e` and `i` the context now decides whether a constant is built at all. That's consistent (the decision is made once, at parse time, and the tree is then fixed), but it's a second kind of context dependence beside symbols' and worth naming if more letter constants appear.
+  - "Functions" now means two things in two places: the grammar's function names (`sin`, `lcm`, written without parentheses, deciding how letters group) and the `Context`'s `functions` (`f`, called only with parentheses). They can't simply merge, since the input's run readers need the grammar's list to find names; a merge would need readers to see the context too.
+
+### 2026-11-16 — `i` is a letter constant by default
+
+- **Structs**: `Context` (`constants`), `Constant` (`i`)
+- **Task**: making the imaginary unit a default letter constant (`defaultLetterConstants` is `["e", "i"]`), so complex-number problems such as "write (3 + 5i)(4 + 3i) in a + bi form" parse without a context.
+- **Affordances**:
+  - The override rule paid off at once: the two example strands that use `i` as an index (a sum's index and `z_i`) keep it a symbol by declaring it in `variables`, with no new setting.
+- **Friction**:
+  - An index is the common use of `i` that a default can't see: `z_i` and a sum's `i` now become the imaginary unit unless the context declares `i`. The `Context`'s `indexed` field says which names take subscripts as indices, but nothing says "this letter is an index", so a sum's bound variable has no way to shadow the constant on its own; once sums parse, their bound variable should.
+  - Compute has no rules for `constant("i")` yet: no complex arithmetic, so `i²` doesn't become −1 and an equation with `i` in it can't be solved for anything that involves it.

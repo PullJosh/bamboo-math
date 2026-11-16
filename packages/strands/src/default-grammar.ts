@@ -51,10 +51,12 @@ export const numbersGrammar = defineGrammarPiece("numbers", () => ({
 /**
  * Names: what letters and the characters `π` and `∞` name (see
  * `defineNameParselet`). The `functions`, by default the `knownFunctions`,
- * are functions; `π`, `∞` and the `constants` are constants; and each of the
- * `symbols` is one symbol. Any other letter is a symbol of its own, and
- * letters side by side multiply. The grammar's `names` are the functions and
- * symbols, so readers find the names it parses.
+ * are functions; `π`, `∞`, and `e` and `i` as the structs `Context` says,
+ * are constants; and each of the `symbols` is one symbol, so its letters
+ * group into one name. Any other letter is a symbol of its own, and letters
+ * side by side multiply. The grammar's `names` are the functions and
+ * symbols, so readers find the names it parses: how letters group into
+ * names is the grammar's, and what a single letter means is the context's.
  */
 export const namesGrammar = defineGrammarPiece(
   "names",

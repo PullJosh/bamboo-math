@@ -49,8 +49,12 @@ A chain such as `1 < x ≤ 3`. An equation is a relation with one `=`.
 _Avoid_: Comparison, constraint
 
 **Context**:
-A separate value describing what the symbols in a tree mean: which are variables and over what domains, which have subscripts that are indices, which name functions, and which extra operators exist. Never stored in a tree.
+A separate value describing what the symbols in a tree mean: which are variables and over what domains, which have subscripts that are indices, which name functions, which of the letters `e` and `i` are constants (a letter constant), and which extra operators exist. Never stored in a tree.
 _Avoid_: Scope (a scope is a parser's, in the parse context), environment
+
+**Letter constant**:
+A constant written as a single letter that could just as well be a symbol: `e` (Euler's number) or `i` (the imaginary unit). The context's `constants` say which are constants, by default both, and a letter the context declares as a variable or function never is one. Other constants, such as `π`, `∞` or `sin`, are written unambiguously.
+_Avoid_: Reserved letter, special symbol
 
 **Binder**:
 A node that binds variables in part of its tree: a lambda binds its parameters, a set-builder binds its bindings, and a limit binds its variable in its body (not in its point). A symbol not bound by any binder is **free**. A derivative is not a binder: its value depends on its variables, so they stay free.

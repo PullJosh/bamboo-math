@@ -84,6 +84,9 @@ const expectations: Record<string, Expected> = {
     ),
   },
   Sum: {
+    // `i` is the sum's index, declared as a variable so it isn't the
+    // imaginary unit.
+    context: { variables: [{ symbol: i }] },
     issues: [issue("unsupported", 0, 1)],
     fragments: [
       fragment(
@@ -162,7 +165,9 @@ const expectations: Record<string, Expected> = {
     fragments: [],
   },
   "Subscripts and superscripts": {
-    // The script bead after `w` has neither script.
+    // The script bead after `w` has neither script. `i` in `z_i` is an
+    // index, declared as a variable so it isn't the imaginary unit.
+    context: { variables: [{ symbol: i }] },
     issues: [issue("unexpected", 10, 11)],
     fragments: [
       fragment(

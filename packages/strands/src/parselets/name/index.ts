@@ -2,6 +2,7 @@ import { defineLeafParselet, type Reader } from "@math-libraries/parse";
 import {
   call,
   constant,
+  isLetterConstant,
   multiply,
   power,
   symbol,
@@ -30,12 +31,6 @@ import {
 
 export interface NameParseletOptions {
   /**
-   * Which of the letters `e` and `i` are constants, Euler's number and the
-   * imaginary unit. The others are symbols. By default `e` is a constant and
-   * `i` a symbol.
-   */
-  constants?: readonly ("e" | "i")[];
-  /**
    * Names longer than one letter that are one symbol, such as `speed`. They're
    * found as functions are, the longest first, and one that's also a function
    * is a symbol. By default every symbol is one letter.
@@ -60,7 +55,8 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
 /**
  * Makes a parselet for names: letters, and the characters `π` and `∞`. Each
  * letter is its own symbol, and letters side by side multiply. `π` is always
- * pi, `∞` infinity, and `e` and `i` are constants as the options say.
+ * pi, `∞` infinity, and `e` and `i` are constants as the structs `Context`
+ * says (see `isLetterConstant`): by default both are.
  *
  * A function from the `functions` option is found anywhere in a run of
  * letters, the longest first, as the input's `names` plugin reads it aloud:
@@ -77,7 +73,6 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
 export function defineNameParselet(
   options: NameParseletOptions = {},
 ): StructsParselet {
-  const constants: readonly string[] = options.constants ?? ["e"];
   const symbols = options.symbols ?? [];
   const functions = options.functions ?? knownFunctions;
   // Declared symbols come first, so one that's also a function is a symbol:
@@ -130,9 +125,7 @@ export function defineNameParselet(
       }
       const constantChar = constantChars[name];
       if (constantChar !== undefined) return constant(constantChar);
-      if ((name === "e" || name === "i") && constants.includes(name)) {
-        return constant(name);
-      }
+      if (isLetterConstant(name, reader.context)) return constant(name);
       const named = symbol(name);
       if (namesFunction(reader.context, name) && startsWith(reader, "(")) {
         const args = parenthesizedArguments(reader);

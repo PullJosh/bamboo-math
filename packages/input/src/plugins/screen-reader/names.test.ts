@@ -130,13 +130,6 @@ describe("the grammar and the screen reader together", () => {
   const readIn = (config: InputConfig, contents: Strand) =>
     readAloud(contents, config, { verbosity: "verbose" });
 
-  test("the grammar's constants choose what e is", () => {
-    const config = configOf(
-      grammarOf([defaultGrammar({ names: { constants: [] } })]),
-    );
-    expect(parse(config, chars("e"))).toEqual(symbol("e"));
-  });
-
   test("a declared symbol is parsed and read as one symbol", () => {
     const config = configOf(
       grammarOf([defaultGrammar({ names: { symbols: ["cost"] } })]),
