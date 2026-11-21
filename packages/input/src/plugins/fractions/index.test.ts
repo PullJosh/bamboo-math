@@ -95,10 +95,10 @@ describe("fractions options", () => {
     expect(keyHandlersFor(config, "/")).toEqual([]);
   });
 
-  test("fractions({ numerator }) decides what / puts in the numerator", () => {
+  test("fractions({ numeratorRule }) decides what / puts in the numerator", () => {
     const config = resolvePlugins([
       typing(),
-      fractions({ numerator: (_strand, gap) => gap }),
+      fractions({ numeratorRule: (_strand, gap) => gap }),
     ]);
     const state = { ...createState(chars("2x")), selection: caret(2) };
     expect(

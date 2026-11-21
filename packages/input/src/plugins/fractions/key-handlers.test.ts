@@ -22,7 +22,7 @@ describe("slashFraction", () => {
       return Math.max(0, gap - 1);
     };
     const config = resolvePlugins([
-      defaults({ fractions: { numerator: lastBead } }),
+      defaults({ fractions: { numeratorRule: lastBead } }),
     ]);
     const state = { ...createState(chars("2xy")), selection: caret(2) };
     expect(

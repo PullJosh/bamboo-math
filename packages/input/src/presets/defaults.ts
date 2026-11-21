@@ -20,8 +20,8 @@ import type { Shorthand } from "../shorthand.js";
 // touches two features is in the plugin that would be meaningless without
 // it. Within a plugin, the item listed first wins; only catch-alls are marked
 // `fallback` (ADR 0030). Each plugin is a folder, and one whose beads are
-// drawn with classes has its stylesheet in it (`plugins/fractions/fractions.css`), and `dom/defaults.css`
-// has them all.
+// drawn with classes has its stylesheet in `dom/`, named for the plugin
+// (`dom/fractions.css`), and `dom/defaults.css` has them all.
 
 /**
  * Every built-in plugin: what `createInput` uses when it's given no plugins.

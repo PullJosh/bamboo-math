@@ -26,8 +26,9 @@ import {
 import { createInput } from "./index.js";
 
 // Each built-in plugin that draws its beads with classes has its own
-// stylesheet beside it in `plugins/`, for the input author to import (ADR
-// 0029); renderers.css has them all, and defaults.css has it and base.css.
+// stylesheet in `dom/`, named for the plugin, for the input author to import
+// as `@math-libraries/input/dom/fractions.css` (ADR 0029); renderers.css has
+// them all, and defaults.css has it and base.css.
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -88,23 +89,19 @@ function mount(plugins: readonly MathPlugin[], value: readonly Bead[]) {
 }
 
 const perPlugin = [
-  ["../plugins/fractions/fractions.css", [fractions()], bead(fractionBead)],
-  ["../plugins/scripts/scripts.css", [scripts()], bead(subsupBead)],
+  ["./fractions.css", [fractions()], bead(fractionBead)],
+  ["./scripts.css", [scripts()], bead(subsupBead)],
+  ["./radicals.css", [typing(), radicals()], bead(radicalBead)],
+  ["./matrices.css", [matrices()], bead(matrixBead)],
+  ["./systems.css", [systems()], bead(systemBead)],
   [
-    "../plugins/radicals/radicals.css",
-    [typing(), radicals()],
-    bead(radicalBead),
-  ],
-  ["../plugins/matrices/matrices.css", [matrices()], bead(matrixBead)],
-  ["../plugins/systems/systems.css", [systems()], bead(systemBead)],
-  [
-    "../plugins/piecewise-functions/piecewise-functions.css",
+    "./piecewise-functions.css",
     [piecewiseFunctions()],
     bead(piecewiseBead, { separator: "," }),
   ],
-  ["../plugins/sums/sums.css", [sums()], bead(sumBead)],
-  ["../plugins/integrals/integrals.css", [integrals()], bead(integralBead)],
-  ["../plugins/limits/limits.css", [limits()], bead(limitBead)],
+  ["./sums.css", [sums()], bead(sumBead)],
+  ["./integrals.css", [integrals()], bead(integralBead)],
+  ["./limits.css", [limits()], bead(limitBead)],
 ] as const;
 
 describe("the built-in plugins' stylesheets", () => {

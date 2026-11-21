@@ -1,5 +1,7 @@
 ---
-import "@math-libraries/input/dom/defaults.css";
+// import "@math-libraries/input/dom/defaults.css";
+import "@math-libraries/input/dom/base.css";
+import "@math-libraries/input/dom/scripts.css";
 ---
 
 <a href="/">Back to Examples</a>
@@ -10,6 +12,9 @@ import "@math-libraries/input/dom/defaults.css";
 </p>
 
 <script>
+  import { defaults } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
-  createInput("#math-input");
+  createInput("#math-input", {
+    plugins: [defaults()],
+  });
 </script>

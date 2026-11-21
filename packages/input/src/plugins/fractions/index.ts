@@ -185,16 +185,20 @@ export interface FractionsOptions {
    * What `/` puts in the numerator when nothing is selected. By default,
    * `defaultNumerator`.
    */
-  numerator?: NumeratorRule;
+  numeratorRule?: NumeratorRule;
 }
 
 /** Fractions, made with `/`. */
 export const fractions = definePlugin(
   "fractions",
-  ({ slashKey = true, numerator }: FractionsOptions = {}) => ({
+  ({ slashKey = true, numeratorRule }: FractionsOptions = {}) => ({
     beads: [fractionBead],
     keyHandlers: !slashKey
       ? []
-      : [numerator ? defineSlashFraction({ numerator }) : slashFraction],
+      : [
+          numeratorRule
+            ? defineSlashFraction({ numerator: numeratorRule })
+            : slashFraction,
+        ],
   }),
 );

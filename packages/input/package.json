@@ -15,7 +15,6 @@
       "default": "./dist/dom/index.js"
     },
     "./dom/*.css": "./dist/dom/*.css",
-    "./plugins/*.css": "./dist/plugins/*/*.css",
     "./fixtures": {
       "types": "./dist/fixtures/index.d.ts",
       "default": "./dist/fixtures/index.js"
@@ -27,7 +26,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && pnpm copy-css",
     "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
-    "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/ && cd src && for f in plugins/*/*.css; do mkdir -p ../dist/${f%/*} && cp $f ../dist/$f; done",
+    "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/",
     "typecheck": "tsc --noEmit && tsc --noEmit -p screen-reader",
     "clean": "rm -rf dist",
     "test": "vitest run",

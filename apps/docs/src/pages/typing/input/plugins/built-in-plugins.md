@@ -8,6 +8,7 @@ All of the built-in plugins are bundled together in a single preset called `defa
 
 ```ts
 import { createInput } from "@math-libraries/input/dom";
+import "@math-libraries/input/dom/defaults.css";
 
 // The defaults() preset is automatically applied
 createInput("#math-input");
@@ -23,6 +24,7 @@ You can disable or customize any of the built-in plugins by passing an options o
 import { createInput } from "@math-libraries/input/dom";
 import { defaultKeyMap, defaults } from "@math-libraries/input";
 import { myCustomPlugin } from "./my-custom-plugin";
+import "@math-libraries/input/dom/defaults.css";
 
 createInput("#math-input", {
   plugins: [
@@ -42,6 +44,7 @@ createInput("#math-input", {
 import { MathInput } from "@math-libraries/input-react";
 import { defaultKeyMap, defaults } from "@math-libraries/input";
 import { myCustomPlugin } from "./my-custom-plugin";
+import "@math-libraries/input/dom/defaults.css";
 
 <MathInput
   plugins={[
@@ -62,6 +65,7 @@ import { myCustomPlugin } from "./my-custom-plugin";
   import { MathInput } from "@math-libraries/input-svelte";
   import { defaultKeyMap, defaults } from "@math-libraries/input";
   import { myCustomPlugin } from "./my-custom-plugin";
+  import "@math-libraries/input/dom/defaults.css";
 </script>
 
 <MathInput
@@ -87,15 +91,22 @@ Using `defaults` is equivalent to manually adding all of the built-in plugins as
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
+import "@math-libraries/input/dom/base.css";
+import "@math-libraries/input/dom/fractions.css";
+import "@math-libraries/input/dom/scripts.css";
+import "@math-libraries/input/dom/radicals.css";
+import "@math-libraries/input/dom/sums.css";
+import "@math-libraries/input/dom/integrals.css";
+import "@math-libraries/input/dom/limits.css";
+import "@math-libraries/input/dom/matrices.css";
+import "@math-libraries/input/dom/systems.css";
+import "@math-libraries/input/dom/piecewise-functions.css";
+
 createInput("#math-input", {
   plugins: [
     typing(),
     editing(),
     screenReader(),
-    numbers(),
-    names(),
-    operators(),
-    brackets(),
     fractions(),
     scripts(),
     radicals(),
@@ -112,15 +123,22 @@ createInput("#math-input", {
 ```
 
 ```tsx [React]
+import "@math-libraries/input/dom/base.css";
+import "@math-libraries/input/dom/fractions.css";
+import "@math-libraries/input/dom/scripts.css";
+import "@math-libraries/input/dom/radicals.css";
+import "@math-libraries/input/dom/sums.css";
+import "@math-libraries/input/dom/integrals.css";
+import "@math-libraries/input/dom/limits.css";
+import "@math-libraries/input/dom/matrices.css";
+import "@math-libraries/input/dom/systems.css";
+import "@math-libraries/input/dom/piecewise-functions.css";
+
 <MathInput
   plugins={[
     typing(),
     editing(),
     screenReader(),
-    numbers(),
-    names(),
-    operators(),
-    brackets(),
     fractions(),
     scripts(),
     radicals(),
@@ -133,19 +151,28 @@ createInput("#math-input", {
     greek(),
     symbols(),
   ]}
-/>
+/>;
 ```
 
 ```svelte [Svelte]
+<script>
+  import "@math-libraries/input/dom/base.css";
+  import "@math-libraries/input/dom/fractions.css";
+  import "@math-libraries/input/dom/scripts.css";
+  import "@math-libraries/input/dom/radicals.css";
+  import "@math-libraries/input/dom/sums.css";
+  import "@math-libraries/input/dom/integrals.css";
+  import "@math-libraries/input/dom/limits.css";
+  import "@math-libraries/input/dom/matrices.css";
+  import "@math-libraries/input/dom/systems.css";
+  import "@math-libraries/input/dom/piecewise-functions.css";
+</script>
+
 <MathInput
   plugins={[
     typing(),
     editing(),
     screenReader(),
-    numbers(),
-    names(),
-    operators(),
-    brackets(),
     fractions(),
     scripts(),
     radicals(),
@@ -167,38 +194,99 @@ createInput("#math-input", {
 
 Allows typing characters by pressing keys on the keyboard.
 
-```ts
-import { defaultKeyMap, typing } from "@math-libraries/input";
-```
+### Key Map
+
+Some keyboard keys should produce math-specific characters when pressed. For example, pressing the `*` key should produce a dot multiplication symbol `⋅` instead of an asterisk. The `typing` plugin defines a default key map that handles these cases.
+
+#### Default Key Map
+
+The `defaultKeyMap` exported by `@math-libraries/input` defines the following mappings.
+
+| Key | Inserted Character         |
+| --- | -------------------------- |
+| `*` | `⋅` (Dot Operator, U+22C5) |
+| `-` | `−` (Minus Sign, U+2212)   |
+
+#### Custom Key Map
 
 The plugin accepts a `keyMap` option that allows you to customize the character that is created when a key is pressed. You can replace or extend the `defaultKeyMap` with your own key mappings.
 
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
+import { defaultKeyMap, typing } from "@math-libraries/input";
+
 createInput("#math-input", {
-  plugins: [typing({ keyMap: { ...defaultKeyMap, "/": "÷" } })],
+  plugins: [
+    typing({
+      keyMap: {
+        ...defaultKeyMap,
+        "/": "÷",
+      },
+    }),
+  ],
 });
 ```
 
 ```tsx [React]
-<MathInput plugins={[typing({ keyMap: { ...defaultKeyMap, "/": "÷" } })]} />
+import { defaultKeyMap, typing } from "@math-libraries/input";
+
+<MathInput
+  plugins={[
+    typing({
+      keyMap: {
+        ...defaultKeyMap,
+        "/": "÷",
+      },
+    }),
+  ]}
+/>;
 ```
 
 ```svelte [Svelte]
-<MathInput plugins={[typing({ keyMap: { ...defaultKeyMap, "/": "÷" } })]} />
+<script>
+  import { defaultKeyMap, typing } from "@math-libraries/input";
+</script>
+
+<MathInput
+  plugins={[
+    typing({
+      keyMap: {
+        ...defaultKeyMap,
+        "/": "÷",
+      },
+    }),
+  ]}
+/>
 ```
 
 :::
 
-### Default Key Map
+### Usage
 
-The `defaultKeyMap` exported by `@math-libraries/input` defines the following mappings.
+The `typing` plugin is included in the `defaults` preset. It can also be used independently:
 
-| Key Pressed    | Character Created        |
-| -------------- | ------------------------ |
-| `*` (asterisk) | `⋅` (dot multiplication) |
-| `-` (dash)     | `−` (subtraction symbol) |
+```ts
+import { defaultKeyMap, typing } from "@math-libraries/input";
+```
+
+:::code-group{syncKey="framework"}
+
+```ts [Vanilla]
+createInput("#math-input", {
+  plugins: [typing()],
+});
+```
+
+```tsx [React]
+<MathInput plugins={[typing()]} />
+```
+
+```svelte [Svelte]
+<MathInput plugins={[typing()]} />
+```
+
+:::
 
 ## Editing
 
@@ -214,6 +302,10 @@ Defines key handlers for editing operations.
 | Tab key navigation             | `tab`, `shift+tab`                        |
 | Insert row/col in arrays       | `,`, `;`, `enter`                         |
 | Delete                         | `backspace`, `delete`                     |
+
+### Usage
+
+The `editing` plugin is included in the `defaults` preset. It can also be used independently:
 
 ```ts
 import { editing } from "@math-libraries/input";
@@ -250,6 +342,10 @@ Defines key handlers for screen reader operations.
 | Cycle Verbosity | Changes the verbosity user preference (between verbose, brief, or superbrief) | `alt+shift+v`, `option+shift+v` (mac)           |
 | Show Help       | Opens the help screen                                                         | `ctrl+/`, `alt+shift+h`, `option+shift+h` (mac) |
 
+### Usage
+
+The `screenReader` plugin is included in the `defaults` preset. It can also be used independently:
+
 ```ts
 import { screenReader } from "@math-libraries/input";
 ```
@@ -272,63 +368,127 @@ createInput("#math-input", {
 
 :::
 
-## Numbers
+## Fractions
 
-Defines parselets and run readers for parsing and reading numbers, including integers, decimals, and fractions/mixed numbers.
+Defines the fraction bead and registers a key handler to create a fraction when the `/` key is pressed.
 
-### Parselets
+### Fraction Bead
 
-The numbers plugin registers number-parsing parselets that are defined in `@math-libraries/strands`.
+The fraction bead has two slots, `numerator` and `denominator`.
 
-| Name         | Description                                                             | Example                                        |
-| ------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |
-| Decimal      | Parses decimal numbers into `decimal` structs                           | Parses "3.14" into `decimal(3.14)`             |
-| Integer      | Parses integer numbers into `integer` structs                           | Parses "5" into `integer(5)`                   |
-| Mixed Number | Combines integers followed by plain fractions into mixed number structs | Combines $1 \frac{2}{3}$ into `mixed(1, 2, 3)` |
+### Slash (`/`) Key Handler
 
-### Run readers
+When the `/` key is pressed, a new fraction bead is created at the cursor. In some cases, existing input content is moved into the numerator.
 
-These run readers help screen readers read typed numbers naturally, as opposed to reading each digit individually.
+- If some content is selected, it is moved into the numerator of the new fraction.
+- If content before the cursor matches the `numeratorRule` in the plugin options, it is moved into the numerator of the new fraction.
 
-| Name         | Description                                      | Example                                                            |
-| ------------ | ------------------------------------------------ | ------------------------------------------------------------------ |
-| Mixed Number | Reads fractions & mixed numbers                  | Reads $2 \frac{1}{3}$ as "two and one third"                       |
-| Number       | Reads a number                                   | Reads 123 as "one hundred twenty-three" instead of "one two three" |
-| Negative     | Reads a minus sign as negative where appropriate | Reads -2 as "negative two" instead of "minus two"                  |
+The default numerator rule grabs content after the last operator, and it respects parentheses. For example:
+
+- If the input contains `1 + 2` and the cursor is at the end, pressing `/` will create a fraction with `2` in the numerator.
+- If the input contains `1 + (2 + 3)` and the cursor is at the end, pressing `/` will create a fraction with `(2 + 3)` in the numerator.
+
+The numerator rule can be customized by passing a `numeratorRule` option to the plugin:
+
+:::code-group{syncKey="framework"}
+
+```ts [Vanilla]
+createInput("#math-input", {
+  plugins: [
+    defaults({
+      fractions: {
+        numeratorRule: (strand, gap) => {
+          return gap - 1; // Always move the one previous bead into the numerator
+        },
+      },
+    }),
+  ],
+});
+```
+
+```tsx [React]
+<MathInput
+  plugins={[
+    defaults({
+      fractions: {
+        numeratorRule: (strand, gap) => {
+          return gap - 1; // Always move the one previous bead into the numerator
+        },
+      },
+    }),
+  ]}
+/>
+```
+
+```svelte [Svelte]
+<MathInput
+  plugins={[
+    defaults({
+      fractions: {
+        numeratorRule: (strand, gap) => {
+          return gap - 1; // Always move the one previous bead into the numerator
+        },
+      },
+    }),
+  ]}
+/>
+```
+
+:::
 
 ### Usage
 
+The `fractions` plugin is included in the `defaults` preset. It can also be used independently:
+
 ```ts
-import { numbers } from "@math-libraries/input";
+import { fractions } from "@math-libraries/input";
+import "@math-libraries/input/dom/fractions.css";
 ```
 
 :::code-group{syncKey="framework"}
 
 ```ts [Vanilla]
 createInput("#math-input", {
-  plugins: [numbers()],
+  plugins: [
+    fractions({
+      slashKey: true, // Turn on/off the "/" key handler
+      numeratorRule: (strand, gap) => gap, // Decide which content goes into the numerator when pressing "/"
+    }),
+  ],
 });
 ```
 
 ```tsx [React]
-<MathInput plugins={[numbers()]} />
+<MathInput
+  plugins={[
+    fractions({
+      slashKey: true, // Turn on/off the "/" key handler
+      numeratorRule: (strand, gap) => gap, // Decide which content goes into the numerator when pressing "/"
+    }),
+  ]}
+/>
 ```
 
 ```svelte [Svelte]
-<MathInput plugins={[numbers()]} />
+<MathInput
+  plugins={[
+    fractions({
+      slashKey: true, // Turn on/off the "/" key handler
+      numeratorRule: (strand, gap) => gap, // Decide which content goes into the numerator when pressing "/"
+    }),
+  ]}
+/>
 ```
 
 :::
 
-## Names
-
-## Operators
-
-## Brackets
-
-## Fractions
-
 ## Scripts
+
+The scripts plugin defines a single bead type called `subsup` that handles both superscripts and subscripts. It also registers key handlers for the `^` and `_` keys for typing superscripts and subscripts, respectively.
+
+The `subsup` bead has two slots, `"sub"` and `"sup"`, so it can contain both a subscript and superscript at the same time (for representing cases like $x_i^2$). More often, it contains just one or the other, for representing cases like $x^2$ or $x_i$.
+
+When read by a screen reader, superscripts of 2 or 3 are read as "squared" or "cubed", respectively.
 
 ## Radicals
 
