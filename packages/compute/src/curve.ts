@@ -1,5 +1,6 @@
 import { eq, type Node, type Relation } from "@math-libraries/structs";
 import { compileFloat, evaluateFloat } from "./float.js";
+import { compileHolds } from "./holds.js";
 import { findLimit } from "./limit.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
@@ -146,19 +147,29 @@ interface Boundary {
     readonly { readonly set: Node; readonly included: boolean }[] | undefined;
 }
 
-/** The boundaries of `node`'s restrictions, each solved with `solveSet`. */
-function boundariesOf(node: Node, scope: Scope, variable: string): Boundary[] {
-  return restrictions(node, scope, variable).map((restriction) => {
-    const { operands, operators } = restriction;
-    const sets: { set: Node; included: boolean }[] = [];
-    for (let i = 0; i + 1 < operands.length; i++) {
-      const solving = solveSet(eq(operands[i]!, operands[i + 1]!), variable);
-      if (solving.problem) return { restriction, sets: undefined };
-      const included = operators[i] === "le" || operators[i] === "ge";
-      sets.push({ set: solving.set, included });
-    }
-    return { restriction, sets };
-  });
+/**
+ * The boundaries of `node`'s restrictions, and of `where`, each solved with
+ * `solveSet`.
+ */
+function boundariesOf(
+  node: Node,
+  scope: Scope,
+  variable: string,
+  where: readonly Relation[] = [],
+): Boundary[] {
+  return [...restrictions(node, scope, variable), ...where].map(
+    (restriction) => {
+      const { operands, operators } = restriction;
+      const sets: { set: Node; included: boolean }[] = [];
+      for (let i = 0; i + 1 < operands.length; i++) {
+        const solving = solveSet(eq(operands[i]!, operands[i + 1]!), variable);
+        if (solving.problem) return { restriction, sets: undefined };
+        const included = operators[i] === "le" || operators[i] === "ge";
+        sets.push({ set: solving.set, included });
+      }
+      return { restriction, sets };
+    },
+  );
 }
 
 /** The special points among `boundaries`' solutions from `from` to `to`. */
@@ -275,6 +286,16 @@ export interface CurvePoint {
   readonly v: number;
 }
 
+/** Options for `compileCurve`. */
+export interface CurveOptions {
+  /**
+   * Restrictions the curve has besides its own, such as `x < 0` for a
+   * curve that's only drawn left of 0. It has no value where they don't
+   * hold, and their boundaries are found like its own.
+   */
+  readonly where?: readonly Relation[];
+}
+
 /** A curve sampled for drawing, from `compileCurve`. */
 export interface CurveSample {
   /** Unbroken pieces of the curve, each a polyline to draw. */
@@ -308,14 +329,19 @@ const poleGrowth = 1e6;
  * that change sign, or that sit beside a peak, are searched for a pole
  * between them. This finds the poles of `tan(x³)` and `1/sin²(x³)`, but
  * not a hole, or a pole that grows as slowly as a logarithm's.
+ *
+ * With `where`, the curve is drawn only where those restrictions hold too.
  */
 export function compileCurve(
   node: Node,
   scope: Scope,
   variable: string,
+  { where = [] }: CurveOptions = {},
 ): (from: number, to: number, step: number) => CurveSample {
-  const f = compileFloat(node, scope, variable);
-  const boundaries = boundariesOf(node, scope, variable);
+  const f = restricted(compileFloat(node, scope, variable), where, scope, [
+    variable,
+  ]);
+  const boundaries = boundariesOf(node, scope, variable, where);
   const refine = refinerFor(node, scope, variable);
   const value = (t: number) => {
     const v = f(t);
@@ -503,4 +529,16 @@ export function compileCurve(
 
     return { pieces, holes, dots, asymptotes };
   };
+}
+
+/** `f`, with no value (NaN) where any of `where` doesn't hold. */
+function restricted(
+  f: (t: number) => number,
+  where: readonly Relation[],
+  scope: Scope,
+  variables: readonly string[],
+): (t: number) => number {
+  if (where.length === 0) return f;
+  const tests = where.map((r) => compileHolds(r, scope, variables));
+  return (t) => (tests.every((test) => test(t) === true) ? f(t) : NaN);
 }

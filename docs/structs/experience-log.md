@@ -597,3 +597,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - An index is the common use of `i` that a default can't see: `z_i` and a sum's `i` now become the imaginary unit unless the context declares `i`. The `Context`'s `indexed` field says which names take subscripts as indices, but nothing says "this letter is an index", so a sum's bound variable has no way to shadow the constant on its own; once sums parse, their bound variable should.
   - Compute has no rules for `constant("i")` yet: no complex arithmetic, so `i²` doesn't become −1 and an equation with `i` in it can't be solved for anything that involves it.
+
+### 2026-11-21 — Dense branches of a negative base to a variable power
+
+- **Structs**: `Apply` (`power`, `root`, `abs`, `negate`), `Relation`
+- **Task**: drawing `(−2)^x` in the graphing calculator as the two curves `±2^x` it's dense on, shimmering, and `xˣ` as solid for x > 0 and dense on `±|x|ˣ` for x < 0. `denseBranches` rewrites each such power into one ordinary expression per sign, and `compileCurve` gained `where` so a branch is sampled only where its base is negative.
+- **Affordances**:
+  - Every branch is just a `Node`, so the whole sampling pipeline (restrictions, `solveSet` on the boundaries, special points, pieces) applied unchanged: `−|x|ˣ` ends exactly at x = 0 with no new code. No new struct was needed.
+  - "Where it's dense" is a `Relation` like any restriction, so `where` reuses `boundariesOf` and `compileHolds` as they are.
+  - `equals` on exponents made "powers with the same exponent share a sign" a one-line check, which keeps `(−1)^x · (−1)^x` correctly dense on y = 1 only.
+- **Friction**:
+  - A relation list means "all of these hold", with no "any of these". Powers with several different bases (`xˣ + (x + 1)ˣ`) are dense where either base is negative, which a list of restrictions can't say, so they're reported as a problem instead. An `or` of relations, or a `System` that can be a union, would cover it.
+  - Nothing says "this power has a negative base" except evaluating it: a parameter base is checked with `evaluateFloat` in the scope, so whether `aˣ` is dense is only known once the scope gives `a`, and changes as a slider takes it across 0.
+  - The sign of `x/|x|` is the only way to write sgn(x) with the operators there are; a `sign` function would make the branch `sgn(x)·|x|ˣ` read as what it is.

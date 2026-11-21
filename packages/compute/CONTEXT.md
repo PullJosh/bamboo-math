@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, and finding where a curve starts, stops or breaks so it can be sampled for a graph. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -63,6 +63,10 @@ _Avoid_: Singularity, discontinuity (a special point needn't be either)
 **Piece**:
 An unbroken stretch of a sampled curve, drawn as one polyline. Pieces end exactly at special points, at their limits there, and next to a pole with a value of ±∞.
 _Avoid_: Segment, branch
+
+**Dense branch**:
+A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.
+_Avoid_: Dotted curve, piece (a piece is a stretch the curve does contain)
 
 **Included boundary**:
 A boundary point of a `≤` or `≥` restriction, which is in the domain, as 0 is for `√x`. A boundary of `≠`, `<` or `>` is not. Whether a special point has a value is read from this, not from the float at that point, which rounding can put just across the boundary.
