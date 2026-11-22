@@ -82,7 +82,6 @@ function binding(node: Node): Binding {
   if (node.kind !== "apply") return Binding.Atom;
   switch (node.operator) {
     case "add":
-    case "subtract":
       return Binding.Sum;
     case "negate":
       return Binding.Negative;
@@ -103,8 +102,8 @@ function binding(node: Node): Binding {
 
 /**
  * The beads of `root`, as someone would type it, or nothing for what this
- * can't write yet: numbers, symbols, π and e, sums, differences,
- * negatives, products, quotients, powers, roots, absolute values, calls
+ * can't write yet: numbers, symbols, π and e, sums (a negative term after
+ * the first as subtraction, unless it's written after a plus), negatives, products, quotients, powers, roots, absolute values, calls
  * and tuples. Operators are written as their style records: a product with
  * `×` or `·`, a quotient with `÷` (a slash is written as a fraction bar, as
  * by default), an absolute value as `abs(x)`, and a power on a function's
@@ -191,22 +190,17 @@ export function writeStrand(root: Node): Strand | undefined {
       case "add": {
         const terms = each(args, (term, i) => {
           if (i === 0) return wrap(term, Binding.Sum);
-          // A negative term is written as subtracting its opposite.
+          // A negative term is written as subtracting its opposite, which
+          // may be negative itself, as in 3 − −2 (structs ADR 0001).
           const opposite = oppositeOf(term);
           if (opposite) {
-            const written = wrap(opposite, Binding.Negative + 1);
+            const written = wrap(opposite, Binding.Negative);
             return written && [...chars("−"), ...written];
           }
           const written = wrap(term, Binding.Sum);
           return written && [...chars("+"), ...written];
         });
         return terms?.flat();
-      }
-      case "subtract": {
-        const [a, b] = args;
-        const left = a && wrap(a, Binding.Sum);
-        const right = b && wrap(b, Binding.Negative + 1);
-        return left && right && [...left, ...chars("−"), ...right];
       }
       case "negate": {
         const written = args[0] && wrap(args[0], Binding.Product);
@@ -338,10 +332,15 @@ function writeRational(node: Rational): Strand {
   }
 }
 
-/** `node`'s opposite when it's written as a negative: −a, or −3. */
+/**
+ * `node`'s opposite when it's written as a negative after a minus: −a, or
+ * −3. A negation written after a plus, as in `a + −b`, isn't.
+ */
 function oppositeOf(node: Node): Node | undefined {
   if (node.style?.grouped) return undefined;
-  if (node.kind === "apply" && node.operator === "negate") return node.args[0];
+  if (node.kind === "apply" && node.operator === "negate") {
+    return node.style?.afterPlus ? undefined : node.args[0];
+  }
   if (isNegative(node) && node.kind === "rational") {
     // Style holds formatting only, so the opposite keeps it.
     return { ...node, numerator: node.numerator.slice(1) };

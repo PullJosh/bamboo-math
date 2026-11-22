@@ -34,7 +34,7 @@ import {
   power,
   root,
   sqrt,
-  subtract,
+  negate,
   symbol,
   type Node,
 } from "@math-libraries/structs";
@@ -290,7 +290,9 @@ describe("chained into structs", () => {
 
   test.each<[string, Node]>([
     ["2x+1", add(multiply.implicit(integer(2), x), integer(1))],
-    ["a-b", subtract(symbol("a"), symbol("b"))],
+    ["a-b", add(symbol("a"), negate(symbol("b")))],
+    ["a+b-c", add(symbol("a"), symbol("b"), negate(symbol("c")))],
+    ["3-2", add(integer(3), integer(-2))],
     ["\\frac{1}{2}", rationalFraction(1, 2)],
     ["\\frac{x+1}{2}", divide.fraction(add(x, integer(1)), integer(2))],
     ["3\\frac{5}{8}", mixed(3, 5, 8)],

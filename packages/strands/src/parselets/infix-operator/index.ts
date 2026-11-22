@@ -1,13 +1,15 @@
 import { defineInfixParselet, type InfixParselet } from "@math-libraries/parse";
 import {
+  add,
   apply,
   chain,
   divide,
   multiply,
   operatorDefinition,
+  negate,
   plusMinus,
-  subtract,
   tuple,
+  withStyle,
   type ApplyStyle,
   type Context,
   type Node,
@@ -117,12 +119,47 @@ function sameStyle(a: ApplyStyle | undefined, b: ApplyStyle | undefined) {
   return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 }
 
-/** `+` is addition. */
-export const plusParselet = defineInfixOperatorParselet({
-  chars: ["+"],
-  bindingPower: sumBindingPower,
-  build: (left, right) => apply("add", [left, right]),
-});
+/**
+ * Makes an infix parselet for a sign written between terms, `+` or `−`. The
+ * term after it is `term(right)`, and a sum on its left that isn't grouped
+ * takes it as one more term, so `a + b − c` is one sum of three terms
+ * (structs ADR 0001). A term built from `right` gets its own range, through
+ * `right` from the sign if `signInTerm`, as `−c` in `a − c` does, so
+ * `nodeAround` can answer with it, or else from after the sign.
+ */
+function defineSumParselet(
+  chars: readonly string[],
+  signInTerm: boolean,
+  term: (right: Node) => Node,
+): InfixOperatorParselet {
+  const parselet = defineInfixParselet<Bead, Node, Context>({
+    bindingPower: sumBindingPower,
+    associativity: "left",
+    parse(reader, left) {
+      const sign = reader.gap;
+      if (reader.consume(isChar(...chars)) === undefined) return undefined;
+      const start = signInTerm ? sign : reader.gap;
+      const right = reader.parseRight();
+      if (right === undefined) return reader.decline("missingOperand");
+      const built = term(right);
+      if (built !== right) reader.giveRange(built, { start });
+      return add(left, built);
+    },
+  });
+  return { ...parselet, chars };
+}
+
+/**
+ * `+` is addition. A negation right after it, as in `a + −b`, is written
+ * after a plus, which its `afterPlus` style records.
+ */
+export const plusParselet = defineSumParselet(["+"], false, (right) =>
+  right.kind === "apply" &&
+  right.operator === "negate" &&
+  right.style?.grouped === undefined
+    ? withStyle(right, { ...right.style, afterPlus: true })
+    : right,
+);
 
 /** `±` is plus or minus, at the level of sums: `a±2b` is a ± 2b. */
 export const plusMinusParselet = defineInfixOperatorParselet({
@@ -131,12 +168,14 @@ export const plusMinusParselet = defineInfixOperatorParselet({
   build: (left, right) => plusMinus(left, right),
 });
 
-/** `−` and `-` are subtraction. */
-export const minusParselet = defineInfixOperatorParselet({
-  chars: minusChars,
-  bindingPower: sumBindingPower,
-  build: (left, right) => subtract(left, right),
-});
+/**
+ * `−` and `-` are subtraction: the sum with a negated term, so `a − b` is
+ * `a + (−b)`. A minus on a number that isn't negative folds into it, so
+ * `a − 2` adds the rational −2, but `3 − −2` keeps both signs.
+ */
+export const minusParselet = defineSumParselet(minusChars, true, (right) =>
+  negate(right),
+);
 
 /** `×` and `*` are multiplication with times style. */
 export const timesParselet = defineInfixOperatorParselet({

@@ -109,13 +109,16 @@ describe("source ranges", () => {
     ["2+3×4", ["args", 1], range(2, 5)],
     ["2+3×4", ["args", 1, "args", 0], range(2, 3)],
     ["2+3×4", ["args", 1, "args", 1], range(4, 5)],
-    ["12−345", ["args", 1], range(3, 6)],
+    ["12−345", ["args", 1], range(2, 6)],
+    ["a+b−c", ["args", 2], range(3, 5)],
+    ["a+b−c", ["args", 2, "args", 0], range(4, 5)],
+    ["a+−b", ["args", 1], range(2, 4)],
     ["a+b+c", ["args", 2], range(4, 5)],
   ])("in %s, the node at %j is from %j", (text, path, expected) => {
     expect(parsed(text).rangeAt(path)).toEqual(expected);
   });
 
-  test.each(["2+3×4", "a−b−c", "8÷4÷2", "a+b+c", "2×3·4"])(
+  test.each(["2+3×4", "a−b−c", "8÷4÷2", "a+b+c", "2×3·4", "a+−b", "3−−2"])(
     "every node in %s has a range",
     (text) => {
       const { result, rangeAt } = parsed(text);

@@ -1,12 +1,18 @@
 import { describe, expect, test } from "vitest";
 import {
   add,
+  apply,
   divide,
+  equals,
+  identical,
   integer,
   multiply,
+  negate,
   plusMinus,
   subtract,
   symbol,
+  validate,
+  withStyle,
   type Node,
 } from "@math-libraries/structs";
 import { parseStructs } from "../../index.js";
@@ -64,6 +70,29 @@ describe("operators", () => {
     ],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
+  });
+
+  // Structs ADR 0001: subtraction is a sum with a negated term.
+  test.each<[string, Node]>([
+    ["a+b−c", add(a, b, negate(c))],
+    ["a−b+c", add(a, negate(b), c)],
+    ["a−b−c", add(a, negate(b), negate(c))],
+    ["a−2", add(a, integer(-2))],
+    ["3−−2", add(integer(3), apply("negate", [integer(-2)]))],
+    ["a+−b", add(a, withStyle(negate(b), { afterPlus: true }))],
+    ["(a+b)−c", add(grouped(add(a, b)), negate(c))],
+    ["a−(b+c)", add(a, negate(grouped(add(b, c))))],
+  ])("a sum with subtraction is one sum: %s", (text, expected) => {
+    const { result } = parsed(text);
+    expect(result).toEqual(expected);
+    expect(validate(result!)).toEqual([]);
+  });
+
+  test("a + −b differs from a − b only in style", () => {
+    const afterPlus = parsed("a+−b").result!;
+    const minus = parsed("a−b").result!;
+    expect(equals(afterPlus, minus)).toBe(true);
+    expect(identical(afterPlus, minus)).toBe(false);
   });
 
   test.each<[string, Node]>([

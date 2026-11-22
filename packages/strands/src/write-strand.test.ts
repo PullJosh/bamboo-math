@@ -104,6 +104,14 @@ describe("writeStrand", () => {
     ["a sum, with a negative term", add(x, negate(2)), "x−2"],
     ["a sum, with a negative number", add(x, integer(-2)), "x−2"],
     ["a difference of a sum", subtract(x, add(a, 1)), "x−(a+1)"],
+    ["a sum with two differences", subtract(subtract(x, a), 1), "x−a−1"],
+    ["a minus on a negative", subtract(3, -2), "3−−2"],
+    [
+      "a negation after a plus",
+      add(x, withStyle(negate(a), { afterPlus: true })),
+      "x+−a",
+    ],
+    ["a sum in a sum", add(x, grouped(add(a, 1))), "x+(a+1)"],
     ["a product of a sum", multiply(2, add(x, 1)), "2(x+1)"],
     ["a negated product", negate(multiply(2, x)), "−2x"],
     ["a power of a sum", power(add(x, 1), 2), "(x+1)^{2}"],
@@ -239,6 +247,11 @@ describe("writeStrand", () => {
     ["sin(x)", chars("sin(x)")],
     ["2sinx", chars("2sinx")],
     ["sinx·a", chars("sinx·a")],
+    ["a+b−c", chars("a+b−c")],
+    ["a+−b", chars("a+−b")],
+    ["3−−2", chars("3−−2")],
+    ["a−(b+c)", chars("a−(b+c)")],
+    ["(a+b)−c", chars("(a+b)−c")],
   ])("reads back exactly as written: %s", (_, typed) => {
     const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
     const strand = writeStrand(node)!;
