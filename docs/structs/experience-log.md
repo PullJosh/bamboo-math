@@ -823,3 +823,20 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Malformed literals still throw: `decimal("1.2.3")`, `integer("1.5")`, `integer(2 ** 60)`, `rational(0.5)`, `approximate("abc")`, and `add(1, Infinity)` through `toNode`. ADR 0003's point is that a parselet never needs a try/catch or a pre-check, and these never reach one: every parselet passes builders the digits its grammar matched, as strings. They're not math with no rational meaning (there's no honest node for "1.2.3" or a float that's lost precision) but mistakes in the calling code, like passing the wrong type, so throwing at the call site is the most useful report. Making them total would mean inventing a node (a symbol named "1.2.3"?) that `validate` then has to recognise. `rationalFromBigInts` also still throws on a zero denominator: it's the low-level constructor of a `Rational`, not a builder of what was written, and every builder now checks for zero before calling it.
   - `fraction(1, 0)` has no problem: `1 / 0` is a well-formed tree whose value is undefined, which is compute's business, as `divide(1, 0)` always was.
   - Crossed intervals are reported only when both ends' values are known without compute (rationals, their negations, and ±∞); `(b, a)` is accepted.
+
+### 2026-11-22 — `√x` as `root(x, 2)`, and one copy of the root and power domain
+
+- **Structs**: `Apply<"root">` with `RootStyle.showIndex`, `Apply<"power">`, `sqrt` (and the new `sqrt.showIndex`)
+- **Task**: #189, the root part of structs ADR 0001. `sqrt` was already `root(x, integer(2))`, never its own operator; what was missing was a way to say an index of 2 was written. The radical parselet now sets `showIndex` when an index slot holds a 2, and `writeStrand` and the playground's LaTeX printer write an index of 2 only when it's shown, so `²√x` reads back identical. In compute, `realPower.ts` holds the real domain of both operators, and floating-point evaluation, the test evaluator, `restrictions` and `solveSet` read it. This supersedes the friction in "The xth root of x, and zeroth roots": the copies are gone.
+- **Affordances**:
+  - The unwritten 2 already took the radical bead's range through source-map inheritance, and a written 2 already had its own, so the source map needed nothing.
+  - Describing an exponent by its value and whether it's p/q with q odd covered both operators: a root's exponent is `1/n`, odd when `n` is an odd whole number, and a power's is odd when it's whole or written as such a rational. "What the base needs" is then one four-way answer (anything, ≠ 0, ≥ 0, > 0), and new tests check that `ⁿ√x` and `x^(1/n)` agree on values and restrictions for several `n`.
+  - Sharing the `solveSet` case fixed the drift the old entry noted: `x⁻² = 0`, `x⁰ = 0` and `xˣ = 0` now have no solutions, as the matching roots already did.
+- **Friction**:
+  - JavaScript's `**` is real for a negative base whenever the exponent is whole in floating point, so `ˣ√x` just left of 0 (exponent −10000) came back as ∞ until the shared function returned NaN itself for a negative base without an odd denominator. A shared helper has to state the rule, not lean on `**`.
+  - The test evaluator (`evaluate.ts`) was a fourth copy, with plain `**` for powers, so it gave NaN for `(−8)^(1/3)` where `compileFloat` gave −2. It reads the shared rules now.
+  - `limit`, `dense` and `differentiate` still reason about root indices themselves (`limit` checks only whether the index is even). They ask different questions (one-sided limits, a varying exponent, the power rule), so they were left as they are.
+- **Decisions**:
+  - `showIndex` is set when the written index is the number 2 however it's written (`2`, `2.0`, `(2)`), since those are exactly the indices a printer would otherwise drop. Any other written index needs no style.
+  - `sqrt.showIndex(x)` follows `abs.function` and `power.onFunction`: a variant builder named for its style, so `²√x` doesn't need `withStyle`.
+  - `ⁿ√a` stays a node of its own (the ADR's rejected option): sharing happens in compute, through `rootExponent(n)`, not by rewriting roots as powers.
