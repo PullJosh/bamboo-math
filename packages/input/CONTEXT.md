@@ -61,7 +61,7 @@ The input's only way of editing its contents, like editing text with a caret bet
 _Avoid_: Editing mode, interaction mode, structural editing
 
 **Chunk**:
-One bead, or a run of beads that a run reader reads as one, such as a fraction, "120" or "sin". The chunk keys move the caret past a chunk, select it or delete it, and its reading is announced whole.
+One bead, or a run of beads that a run reader reads as one, such as a fraction, "120" or "sin". Which runs of letters are names comes from the grammar and the structs context, so changing the context can re-split them. The chunk keys move the caret past a chunk, select it or delete it, and its reading is announced whole.
 _Avoid_: Word, term, token, piece
 
 **Editing option**:
@@ -169,7 +169,7 @@ The definition of how the beads of one bead type are read aloud, given only the 
 _Avoid_: Speaker, describer, speech rule
 
 **Run reader**:
-A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents, and never decides what they mean: it finds names with the input's grammar, so a name is read as it's parsed.
+A definition that matches a run of beads in one strand and replaces how that run is read, such as a run of digits read as a number or "s i n" read as "sine". It never changes the contents, and never decides what they mean: it finds names with the input's grammar and the function names in its structs context, so a name is read as it's parsed.
 _Avoid_: Run rule, heuristic, speech rule
 
 **Script level**:

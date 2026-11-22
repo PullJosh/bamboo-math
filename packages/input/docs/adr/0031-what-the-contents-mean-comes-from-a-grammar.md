@@ -1,6 +1,7 @@
 # What the contents mean comes from a grammar, not from plugins
 
 - **Status:** Accepted
+- **Superseded in part by:** root ADR 0002: function names are declared in the structs `Context`, not in the `names` piece; the run readers and the chunk keys read them there
 - **Date:** 2026-11-16
 
 Plugins describe the input's contents as structure: which bead types there are, how they're typed, drawn and read aloud, and how the user moves through and edits them. What the contents mean as math comes from a **grammar**, which the input is given beside its plugins: `createInput(el, { plugins, grammar })`. A grammar is made of **grammar pieces** from `@math-libraries/strands`, such as `numbersGrammar()` or `namesGrammar({ symbols: ["cost"] })`, and `defaultGrammar()` is a preset of all the built-in ones. `resolveGrammar(pieces)` combines them into a `Grammar`: the parselets, in the order they're tried, the names they find in runs of letters, and the bead types they claim. A server parses with the same object, `parseStructs(strand, grammar.parselets, context)`, without importing the input.
