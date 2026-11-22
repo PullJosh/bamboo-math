@@ -9,8 +9,8 @@ import {
 
 /**
  * A fraction bead of two integers is a rational with fraction style, such as
- * ½. Any other fraction bead, such as x over 2, is a division with fraction
- * style.
+ * ½, or the division `1 / 0` over zero. Any other fraction bead, such as x
+ * over 2, is a division with fraction style.
  */
 export const fractionParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
@@ -19,11 +19,7 @@ export const fractionParselet: StructsParselet = defineLeafParselet({
     const numerator = consumed.parseSlot({ slot: "numerator" });
     const denominator = consumed.parseSlot({ slot: "denominator" });
     if (numerator === undefined || denominator === undefined) return undefined;
-    if (
-      isPlainInteger(numerator) &&
-      isPlainInteger(denominator) &&
-      denominator.numerator !== "0"
-    ) {
+    if (isPlainInteger(numerator) && isPlainInteger(denominator)) {
       return fraction(numerator.numerator, denominator.numerator);
     }
     return divide.fraction(numerator, denominator);

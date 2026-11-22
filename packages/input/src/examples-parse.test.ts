@@ -18,6 +18,7 @@ import {
   subtract,
   symbol,
   system,
+  validate,
   type Context,
   type Node,
 } from "@math-libraries/structs";
@@ -237,6 +238,13 @@ describe("every example strand parses", () => {
   test.each(examples)("$name", ({ name, root: strand }) => {
     const expected = expectations[name]!;
     const parsed = parseStructs(strand, parselets, expected.context ?? {});
+    // Parse results are valid by construction (structs ADR 0003).
+    for (const node of [
+      ...(parsed.result ? [parsed.result] : []),
+      ...parsed.fragments.map(({ result }) => result),
+    ]) {
+      expect(validate(node, expected.context)).toEqual([]);
+    }
     if ("result" in expected) {
       expect(parsed.result).toEqual(expected.result);
       expect(parsed.issues).toEqual([]);

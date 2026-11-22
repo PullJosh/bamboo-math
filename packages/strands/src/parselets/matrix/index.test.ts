@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { integer, matrix, symbol } from "@math-libraries/structs";
+import { integer, matrix, symbol, validate } from "@math-libraries/structs";
 import {
   bead,
   matrix as matrixBead,
@@ -51,6 +51,12 @@ describe("matrices", () => {
     expect(parseBeads([grid(["1", "x+1"])]).rangeAt(["rows", 0, 1])).toEqual(
       range([cell(0, 1)], 0, 3),
     );
+  });
+
+  test("a ragged matrix bead is a ragged matrix, which validate reports", () => {
+    const { result } = parseBeads([grid(["1", "2"], ["3"])]);
+    expect(result).toEqual(matrix([[integer(1), integer(2)], [integer(3)]]));
+    expect(validate(result!).map(({ kind }) => kind)).toEqual(["raggedMatrix"]);
   });
 
   test("a blank matrix entry is empty", () => {

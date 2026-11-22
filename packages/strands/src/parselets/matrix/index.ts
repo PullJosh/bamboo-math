@@ -15,7 +15,6 @@ export const matrixParselet: StructsParselet = defineLeafParselet({
     );
     const entries = rows.flat();
     if (entries.some((entry) => entry === undefined)) return undefined;
-    if (rows.some((row) => row.length !== rows[0]!.length)) return undefined;
     return matrix(rows as Node[][]);
   },
 });

@@ -1,6 +1,7 @@
 import { defineInfixParselet, type InfixParselet } from "@math-libraries/parse";
 import {
   apply,
+  chain,
   divide,
   multiply,
   operatorDefinition,
@@ -10,7 +11,6 @@ import {
   type ApplyStyle,
   type Context,
   type Node,
-  type Relation,
   type RelationOperator,
 } from "@math-libraries/structs";
 import type { Bead } from "../../strand.js";
@@ -183,13 +183,12 @@ export const relationParselet = defineInfixOperatorParselet({
   bindingPower: relationBindingPower,
   build(left, right, written) {
     const operator = relationOperators[written]!;
-    const chained = left.kind === "relation" && left.style === undefined;
-    const relation: Relation = {
-      kind: "relation",
-      operators: chained ? [...left.operators, operator] : [operator],
-      operands: chained ? [...left.operands, right] : [left, right],
-    };
-    return relation;
+    if (left.kind !== "relation" || left.style !== undefined) {
+      return chain(left, operator, right);
+    }
+    const [first, ...rest] = left.operands;
+    const links = left.operators.flatMap((op, i) => [op, rest[i]!]);
+    return chain(first!, ...links, operator, right);
   },
 });
 

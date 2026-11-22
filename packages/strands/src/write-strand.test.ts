@@ -22,6 +22,7 @@ import {
   subtract,
   symbol,
   toDebugString,
+  validate,
   tuple,
   withStyle,
   type Node,
@@ -187,6 +188,8 @@ describe("writeStrand", () => {
     const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
     const strand = writeStrand(node)!;
     const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
+    expect(validate(node)).toEqual([]);
+    expect(validate(back)).toEqual([]);
     expect(equals(back, node), toDebugString(back)).toBe(true);
   });
 
@@ -240,6 +243,8 @@ describe("writeStrand", () => {
     const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
     const strand = writeStrand(node)!;
     const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
+    expect(validate(node)).toEqual([]);
+    expect(validate(back)).toEqual([]);
     expect(identical(back, node), toDebugString(back)).toBe(true);
   });
 });
