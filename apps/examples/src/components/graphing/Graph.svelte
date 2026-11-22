@@ -6,6 +6,7 @@
   // their own above the graph.
   import {
     compileCurve,
+    compileDenseShare,
     compileFloat,
     compileHolds,
     denseBranches,
@@ -14,7 +15,14 @@
     type Scope,
   } from "@math-libraries/compute";
   import type { Node } from "@math-libraries/structs";
-  import { shimmer, type ShimmerLine } from "../shimmer";
+  import {
+    fitCanvas,
+    shimmer,
+    type ShimmerLine,
+    type RayEnd,
+    type ShimmerRay,
+    type ShimmerRegion,
+  } from "../shimmer";
   import type { Curve, Point, Region } from "./interpret";
 
   interface Props {
@@ -57,6 +65,56 @@
         ),
       };
     }),
+  );
+
+  /**
+   * Each region compiled for drawing: what it needs to be solid, and its
+   * dense part's share of solutions, boundaries and branches.
+   */
+  const compiledRegions = $derived(
+    regions.map(({ region, color }) => {
+      const dense = region.dense;
+      const whereTests = (dense?.where ?? []).map((r) =>
+        compileHolds(r, scope, ["x", "y"]),
+      );
+      const along = region.along;
+      return {
+        region,
+        color,
+        holdsAt: compileHolds(region.relation, scope, ["x", "y"]),
+        boundaries: region.boundaries.map((node) =>
+          compileFloat(node, scope, along),
+        ),
+        /** Whether a point is where the region is only dense. */
+        denseAt: (x: number, y: number) =>
+          dense !== undefined && whereTests.every((t) => t(x, y) === true),
+        /** Whether the region has a solid part at all. */
+        solid: !dense || dense.where.length > 0,
+        dense: dense && {
+          share: compileDenseShare(region.relation, scope, ["x", "y"]),
+          boundaries: dense.boundaries.map((node) =>
+            compileFloat(node, scope, along),
+          ),
+          branches: dense.branches.map((branch) =>
+            compileHolds(branch, scope, ["x", "y"]),
+          ),
+          branchBoundaries: dense.branchBoundaries.map((own) =>
+            own.map((node) => compileFloat(node, scope, along)),
+          ),
+          where: whereTests,
+        },
+      };
+    }),
+  );
+
+  /**
+   * Each curve's dense branches sampled over the screen, once for each view:
+   * the graph draws their asymptotes and the shimmer their specks.
+   */
+  const denseSamples = $derived(
+    compiled.map(({ curve, dense }) =>
+      dense.map((sample) => sampleOnScreen(sample, curve.along)),
+    ),
   );
 
   const noSample: CurveSample = {
@@ -309,25 +367,18 @@
   }
 
   /**
-   * Shades where a region's relation holds. Each line of pixels across the
-   * graph (a column for a region along x, a row along y) is cut where the
-   * boundaries cross it, and the relation holds or fails throughout each
-   * piece, so one test at the middle of a piece decides all of it.
+   * Calls `each` with every stretch of every line of pixels across the
+   * graph (a column for a region along x, a row along y) between where
+   * `boundaries` cross it, and the graph point at its middle: a relation
+   * holds or fails throughout each, so one test at the middle decides all.
    */
-  function drawRegion(
-    ctx: CanvasRenderingContext2D,
-    region: Region,
-    color: string,
+  function eachStretch(
+    along: "x" | "y",
+    boundaries: readonly ((t: number) => number)[],
+    each: (p: number, from: number, to: number, x: number, y: number) => void,
   ) {
-    const along = region.along;
-    const holdsAt = compileHolds(region.relation, scope, ["x", "y"]);
-    const boundaries = region.boundaries.map((node) =>
-      compileFloat(node, scope, along),
-    );
     const length = along === "x" ? width : height;
     const across = along === "x" ? height : width;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.25;
     for (let p = 0; p < length; p++) {
       const t = along === "x" ? toGraphX(p + 0.5) : toGraphY(p + 0.5);
       const cuts = boundaries
@@ -342,16 +393,138 @@
         const [from, to] = [edges[i]!, edges[i + 1]!];
         if (to <= from) continue;
         const middle = (from + to) / 2;
-        const inside =
-          along === "x"
-            ? holdsAt(t, toGraphY(middle))
-            : holdsAt(toGraphX(middle), t);
-        if (!inside) continue;
-        if (along === "x") ctx.fillRect(p, from, 1, to - from);
-        else ctx.fillRect(from, p, to - from, 1);
+        if (along === "x") each(p, from, to, t, toGraphY(middle));
+        else each(p, from, to, toGraphX(middle), t);
       }
     }
+  }
+
+  /**
+   * Shades where a region's relation holds, leaving out where it's only
+   * dense: those solutions shimmer, and the relation's value there, at the
+   * odd pixel that lands on an integer, would shade a stray line.
+   */
+  function drawRegion(
+    ctx: CanvasRenderingContext2D,
+    region: (typeof compiledRegions)[number],
+  ) {
+    if (!region.solid) return;
+    const along = region.region.along;
+    ctx.fillStyle = region.color;
+    ctx.globalAlpha = 0.25;
+    eachStretch(along, region.boundaries, (p, from, to, x, y) => {
+      if (!region.holdsAt(x, y) || region.denseAt(x, y)) return;
+      if (along === "x") ctx.fillRect(p, from, 1, to - from);
+      else ctx.fillRect(from, p, to - from, 1);
+    });
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * A region's dense part on screen. Which branch a point is on depends only
+   * on where it is along the region, so each solution is a whole ray across
+   * the graph: every point of its line of pixels where its branch holds,
+   * starting at a point of the branch's boundary curve, whose specks grow
+   * these rays. Its share of solutions at each pixel tints it.
+   */
+  function denseRegion(
+    region: (typeof compiledRegions)[number],
+  ): ShimmerRegion | undefined {
+    const dense = region.dense;
+    if (!dense) return undefined;
+    const along = region.region.along;
+    const length = along === "x" ? width : height;
+    const acrossLength = along === "x" ? height : width;
+    const toScreen = along === "x" ? toScreenY : toScreenX;
+    const toGraph = along === "x" ? toGraphX : toGraphY;
+    const fromScreen = along === "x" ? toGraphY : toGraphX;
+    /** A point of the graph, given where it is along and across. */
+    const point = (t: number, v: number) =>
+      (along === "x" ? [t, v] : [v, t]) as [number, number];
+    const where = (x: number, y: number) =>
+      dense.where.every((test) => test(x, y) === true);
+    const runs: [number, number, number][][] = [];
+    const rays = dense.branches.map((): ShimmerRay[][] => []);
+    let any = false;
+    for (let p = 0; p < length; p++) {
+      const t = toGraph(p + 0.5);
+      // Each stretch between the boundaries, from one side to the other,
+      // with the boundary value at each end (undefined at a screen edge).
+      const cuts = dense.boundaries
+        .map((valueAt) => valueAt(t))
+        .filter((v) => Number.isFinite(v))
+        .map((v) => ({ v: v as number | undefined, q: toScreen(v) }))
+        .filter(({ q }) => q > 0 && q < acrossLength)
+        .sort((a, b) => a.q - b.q);
+      const edges = [
+        { q: 0, v: undefined },
+        ...cuts,
+        { q: acrossLength, v: undefined },
+      ];
+      const stretches = edges.slice(1).map((end, i) => {
+        const start = edges[i]!;
+        const [x, y] = point(t, fromScreen((start.q + end.q) / 2));
+        return { start, end, x, y };
+      });
+      for (const { start, end, x, y } of stretches) {
+        if (end.q <= start.q) continue;
+        const share = dense.share(x, y);
+        if (share > 0) {
+          (runs[p] ??= []).push([start.q, end.q, share]);
+          any = true;
+        }
+      }
+      dense.branches.forEach((holds, b) => {
+        const on = stretches.map(
+          ({ start, end, x, y }) =>
+            end.q > start.q && holds(x, y) === true && where(x, y),
+        );
+        // Where this branch's own boundaries are across the line, even off
+        // the screen, or at ±∞ for a boundary too large for a float.
+        const own = dense.branchBoundaries[b]!.map((valueAt) =>
+          toScreen(valueAt(t)),
+        ).filter((q) => !Number.isNaN(q));
+        /**
+         * How a ray ends: on its boundary, at an edge of the screen with its
+         * boundary beyond it, or neither (where the branch stops applying,
+         * or at an edge with nothing beyond).
+         */
+        const endAt = (i: number, side: -1 | 1): RayEnd | undefined => {
+          const edge = side < 0 ? stretches[i]!.start : stretches[i]!.end;
+          const beside = stretches[i + side];
+          if (edge.v === undefined) {
+            const beyond =
+              side < 0
+                ? own.some((q) => q <= 0)
+                : own.some((q) => q >= acrossLength);
+            return beyond ? "beyond" : undefined;
+          }
+          if (!beside || holds(beside.x, beside.y) === true) return undefined;
+          return where(beside.x, beside.y) ? "boundary" : undefined;
+        };
+        for (let i = 0; i < stretches.length; i++) {
+          if (!on[i]) continue;
+          let k = i;
+          while (k + 1 < stretches.length && on[k + 1]) k++;
+          (rays[b]![p] ??= []).push({
+            from: stretches[i]!.start.q,
+            to: stretches[k]!.end.q,
+            fromEnd: endAt(i, -1),
+            toEnd: endAt(k, 1),
+          });
+          any = true;
+          i = k;
+        }
+      });
+    }
+    if (!any) return undefined;
+    return {
+      color: region.color,
+      along,
+      lines: length,
+      rays,
+      shares: runs,
+    };
   }
 
   /** A dot at `point`, with a white ring so it shows over curves. */
@@ -371,17 +544,13 @@
 
   $effect(() => {
     if (!canvas || width === 0) return;
-    const ratio = window.devicePixelRatio || 1;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    const ctx = canvas.getContext("2d")!;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const ctx = fitCanvas(canvas, width, height, window.devicePixelRatio || 1);
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
     // Read the view so a pan or zoom redraws.
     (void view.x, view.y, view.scale);
     drawGrid(ctx);
-    for (const { region, color } of regions) drawRegion(ctx, region, color);
+    for (const region of compiledRegions) drawRegion(ctx, region);
     const sampled = compiled.map(({ curve, color, row, sample }) => ({
       curve,
       color,
@@ -391,11 +560,11 @@
     for (const { curve, sample } of sampled) {
       drawAsymptotes(ctx, sample, curve.along);
     }
-    for (const { curve, dense } of compiled) {
-      for (const branch of dense) {
-        drawAsymptotes(ctx, sampleOnScreen(branch, curve.along), curve.along);
+    compiled.forEach(({ curve }, i) => {
+      for (const sample of denseSamples[i] ?? []) {
+        drawAsymptotes(ctx, sample, curve.along);
       }
-    }
+    });
     for (const { curve, color, sample } of sampled) {
       drawCurve(ctx, curve, sample, color);
     }
@@ -415,12 +584,16 @@
     for (const { point, color } of points) drawPoint(ctx, point, color);
   });
 
-  /** Each dense curve's pieces on screen, as polylines. */
-  function denseLines(): ShimmerLine[] {
+  /**
+   * Each dense curve's pieces on screen, as polylines, each that bounds one
+   * of `regions` (by its relation) linked to it and the branch it bounds.
+   */
+  function denseLines(regions: readonly { relation: Node }[]): ShimmerLine[] {
     const lines: ShimmerLine[] = [];
-    for (const { curve, color, dense } of compiled) {
-      for (const branch of dense) {
-        for (const piece of sampleOnScreen(branch, curve.along).pieces) {
+    for (const [i, { curve, color }] of compiled.entries()) {
+      const region = regions.findIndex((r) => r.relation === curve.boundary);
+      for (const [branch, sample] of (denseSamples[i] ?? []).entries()) {
+        for (const piece of sample.pieces) {
           const points: [number, number][] = [];
           for (const { t, v } of piece) {
             if (Number.isNaN(v)) continue;
@@ -428,7 +601,11 @@
             const q = across(v, curve.along);
             points.push(curve.along === "x" ? [p, q] : [q, p]);
           }
-          lines.push({ points, color });
+          lines.push({
+            points,
+            color,
+            ...(region >= 0 && { bounds: { region, branch } }),
+          });
         }
       }
     }
@@ -440,7 +617,17 @@
   $effect(() => {
     if (!shimmerCanvas || width === 0) return;
     (void view.x, view.y, view.scale);
-    return shimmer(shimmerCanvas, width, height, denseLines());
+    const dense = compiledRegions.flatMap((region) => {
+      const drawn = denseRegion(region);
+      return drawn ? [{ relation: region.region.relation, drawn }] : [];
+    });
+    return shimmer(
+      shimmerCanvas,
+      width,
+      height,
+      denseLines(dense),
+      dense.map((r) => r.drawn),
+    );
   });
 
   let dragFrom: { px: number; py: number; x: number; y: number } | undefined;

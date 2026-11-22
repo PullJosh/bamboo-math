@@ -1,7 +1,9 @@
 import {
   abs,
   add,
+  ge,
   grouped,
+  gt,
   lt,
   multiply,
   negate,
@@ -13,7 +15,7 @@ import {
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
 import { compileCurve } from "./curve.js";
-import { denseBranches } from "./dense.js";
+import { compileDenseShare, denseBranches } from "./dense.js";
 import { compileFloat } from "./float.js";
 
 const x = symbol("x");
@@ -112,5 +114,64 @@ describe("compileCurve with where", () => {
     expect(piece.at(-1)!.t).toBe(0);
     expect(piece.at(-1)!.v).toBeCloseTo(-1, 6);
     expect(piece.every((p) => p.t <= 0)).toBe(true);
+  });
+});
+
+describe("denseBranches of a relation", () => {
+  const y = symbol("y");
+
+  test("y < (−1)^x branches into y < 1 and y < −1", () => {
+    const found = denseBranches(lt(y, power(negate(1), x)), {}, ["x", "y"]);
+    if (!found || !("branches" in found)) throw new Error("no branches");
+    expect(found.branches.map((b) => toDebugString(b.node))).toEqual([
+      "y < 1^x",
+      "y < -1^x",
+    ]);
+    expect(found.branches.map((b) => b.share)).toEqual([1 / 3, 1 / 3]);
+  });
+
+  test("x < ʸ√y is dense where y < 0, in y", () => {
+    const found = denseBranches(lt(x, root(y, y)), {}, ["x", "y"]);
+    if (!found || !("branches" in found)) throw new Error("no branches");
+    expect(found.where).toEqual([lt(y, 0)]);
+  });
+});
+
+describe("compileDenseShare", () => {
+  const y = symbol("y");
+  const share = (relation: Node) => {
+    const at = compileDenseShare(relation, {}, ["x", "y"]);
+    return (px: number, py: number) => Math.round(at(px, py) * 1e9) / 1e9;
+  };
+  const third = Math.round(1e9 / 3) / 1e9;
+  const twoThirds = Math.round(2e9 / 3) / 1e9;
+
+  test("y < (−1)^x: ⅔ below −1, ⅓ up to 1, none above", () => {
+    const at = share(lt(y, power(negate(1), x)));
+    expect([at(0.3, -2), at(0.3, 0), at(0.3, 2)]).toEqual([
+      twoThirds,
+      third,
+      0,
+    ]);
+  });
+
+  test("y ≥ (−1)^x is the other way up", () => {
+    const at = share(ge(y, power(negate(1), x)));
+    expect([at(0.3, -2), at(0.3, 0), at(0.3, 2)]).toEqual([
+      0,
+      third,
+      twoThirds,
+    ]);
+  });
+
+  test("y > x^x is dense only where x < 0", () => {
+    const at = share(gt(y, power(x, x)));
+    expect(at(2, 10)).toBe(0);
+    expect(at(-0.5, 0)).toBe(third);
+    expect(at(-0.5, 5)).toBe(twoThirds);
+  });
+
+  test("0 for a relation with nothing dense", () => {
+    expect(share(lt(y, x))(0, -1)).toBe(0);
   });
 });

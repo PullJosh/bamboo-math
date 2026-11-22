@@ -14,6 +14,7 @@ import {
   type Relation,
 } from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
+import { compileHolds } from "./holds.js";
 import { evaluateFloat } from "./float.js";
 import { inline } from "./inline.js";
 import * as Q from "./q.js";
@@ -25,6 +26,10 @@ import { scopeName, type Scope } from "./scope.js";
 // anywhere else. Both kinds of points are dense, so the graph is two curves
 // that are each dense with points and contain no interval of them. Each of
 // those curves is an ordinary expression, so it's sampled like any other.
+//
+// The same goes for a relation: y < (−1)^x holds on the rays y < 1 above x
+// with an even numerator and y < −1 above x with an odd one, and nowhere
+// else, so its solutions are dense in the plane without filling any of it.
 
 /**
  * One curve a graph is dense on: the expression it follows, and which
@@ -34,6 +39,15 @@ import { scopeName, type Scope } from "./scope.js";
 export interface DenseBranch {
   readonly node: Node;
   readonly numerator: "even" | "odd";
+  /**
+   * The share of the exponent's rational values that are on this branch:
+   * ⅓. Of the fractions in lowest terms with denominators up to n, ⅔ have
+   * an odd denominator as n grows (the totients of odd numbers sum to ⅔ of
+   * all of them), and their numerators are even and odd equally often, as
+   * p and p + q differ in parity for odd q. The last ⅓ has no value, and
+   * every irrational value has none either.
+   */
+  readonly share: number;
 }
 
 /** The dense curves of an expression, from `denseBranches`. */
@@ -77,16 +91,22 @@ export type DenseBranches =
  * exponent that varies passes through rationals with odd denominators, and
  * odd and even numerators, arbitrarily close to every point. Where the
  * bases are positive the branches meet, on the curve `compileCurve` draws.
+ *
+ * Given a relation, the branches are relations: `y < (−1)^x` gives `y < 1`
+ * and `y < −1`. Given several variables, such as `["x", "y"]`, a power with
+ * any of them in its exponent counts, so `x < ʸ√y` has the branches
+ * `x < |y|^(1/y)` and `x < −|y|^(1/y)`, where `y < 0`.
  */
 export function denseBranches(
   node: Node,
   scope: Scope = {},
-  variable = "x",
+  variables: string | readonly string[] = "x",
 ): DenseBranches | undefined {
-  const inlined = inline(node, scope, [variable]);
+  const names = typeof variables === "string" ? [variables] : variables;
+  const inlined = inline(node, scope, names);
   if (!inlined) return undefined;
   const has = (n: Node) =>
-    freeSymbols(n).some((s) => scopeName(s) === variable);
+    freeSymbols(n).some((s) => names.includes(scopeName(s)));
 
   /** Whether a base with no `variable` in it is negative, or may be. */
   const mayBeNegative = (base: Node) =>
@@ -146,8 +166,8 @@ export function denseBranches(
     });
   return {
     branches: [
-      { node: branch(1), numerator: "even" },
-      { node: branch(-1), numerator: "odd" },
+      { node: branch(1), numerator: "even", share: 1 / 3 },
+      { node: branch(-1), numerator: "odd", share: 1 / 3 },
     ],
     where,
     exponent,
@@ -161,4 +181,35 @@ function contains(outer: Node, inner: Node): boolean {
     if (n === inner) found = true;
   });
   return found;
+}
+
+/**
+ * Compiles the share of solutions near a point of a relation with dense
+ * branches, as a function of `variables` taken in order: the shares of the
+ * branches that hold there, where they're dense, so ⅔ below y = −1 for
+ * `y < (−1)^x`, ⅓ between −1 and 1, and 0 above. Never 1, as a third of the
+ * exponent's rational values and all its irrational ones have no value.
+ * Outside where the branches are dense, and for a relation with none, it's
+ * 0: there the relation is solved like any other, with `compileHolds`.
+ */
+export function compileDenseShare(
+  relation: Node,
+  scope: Scope,
+  variables: readonly string[],
+): (...values: number[]) => number {
+  const found = denseBranches(relation, scope, variables);
+  if (!found || "problem" in found) return () => 0;
+  const where = found.where.map((r) => compileHolds(r, scope, variables));
+  const branches = found.branches.map((b) => ({
+    holds: compileHolds(b.node, scope, variables),
+    share: b.share,
+  }));
+  return (...values) => {
+    if (!where.every((test) => test(...values) === true)) return 0;
+    let share = 0;
+    for (const branch of branches) {
+      if (branch.holds(...values) === true) share += branch.share;
+    }
+    return share;
+  };
 }

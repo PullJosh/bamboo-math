@@ -3,6 +3,7 @@
 // expression from evaluating) is compute's; this only sorts rows by their
 // shape.
 import {
+  denseBranches,
   evaluateExact,
   evaluateFloat,
   evaluationProblems,
@@ -16,6 +17,7 @@ import {
 import {
   call,
   eq,
+  freeSymbols,
   lambda,
   symbol,
   toDebugString,
@@ -56,6 +58,34 @@ export interface Region {
   readonly along: "x" | "y";
   readonly boundaries: readonly Node[];
   readonly relation: Node;
+  /**
+   * Where the relation's solutions are only dense, as for `y < (−1)^x`,
+   * which holds on rays above some rational x and nowhere else: drawn as
+   * glittering dust in proportion to compute's share of solutions there,
+   * never filled.
+   */
+  readonly dense?: DenseRegion;
+}
+
+/** The dense part of a region, from compute's `denseBranches`. */
+export interface DenseRegion {
+  /**
+   * Where each of its branches' links, and where it's dense, cross each
+   * line across the graph, as a region's boundaries do.
+   */
+  readonly boundaries: readonly Node[];
+  /** Where the region is dense; empty for everywhere, with nothing solid. */
+  readonly where: readonly Relation[];
+  /**
+   * Its branches, each an ordinary relation, as `y < 1` and `y < −1` for
+   * `y < (−1)^x`. Whether a point solves the region depends only on the
+   * variable it runs along (through the exponent), so each solution is a
+   * whole ray across the graph: every point of a line across where its
+   * branch holds.
+   */
+  readonly branches: readonly Relation[];
+  /** Each branch's own boundaries, among `boundaries`. */
+  readonly branchBoundaries: readonly (readonly Node[])[];
 }
 
 /** A point to draw, in graph coordinates. */
@@ -312,14 +342,75 @@ function inequalityRegion(node: Relation, scope: Scope): RowMeaning {
     const problem = problemWith(boundary.node, scope, [along]);
     if (problem) return problem;
   }
+  const dense = denseRegion(node, scope, along);
   return {
     curves: boundaries,
     region: {
       along,
       boundaries: boundaries.map((b) => b.node),
       relation: node,
+      ...(dense && "boundaries" in dense && { dense }),
     },
+    ...(dense && "message" in dense && { message: dense.message }),
   };
+}
+
+/**
+ * The dense part of an inequality's region, or why it can't be drawn: each
+ * branch is an ordinary inequality, solved for its boundaries like any
+ * other, along with where the branches apply.
+ */
+function denseRegion(
+  node: Relation,
+  scope: Scope,
+  along: "x" | "y",
+): DenseRegion | { message: string } | undefined {
+  const found = denseBranches(node, scope, ["x", "y"]);
+  if (!found) return undefined;
+  if ("problem" in found) {
+    return {
+      message:
+        "Its solutions are dense in places this can't work out, so only part of it is drawn.",
+    };
+  }
+  const across = along === "x" ? "y" : "x";
+  // The solutions are whole rays across the graph only when which branch
+  // applies is decided along it; otherwise they lie on curves this doesn't
+  // draw.
+  if (freeSymbols(found.exponent).some((s) => scopeName(s) === across)) {
+    return {
+      message: `Its solutions depend on ${across} through a power, which can't be drawn yet.`,
+    };
+  }
+  const boundaries: Node[] = [];
+  const branches: Relation[] = [];
+  const branchBoundaries: Node[][] = [];
+  for (const { node: branch } of found.branches) {
+    if (branch.kind !== "relation") return undefined;
+    branches.push(branch);
+    const own: Node[] = [];
+    branchBoundaries.push(own);
+    for (let i = 0; i + 1 < branch.operands.length; i++) {
+      const solving = solveFor(
+        eq(branch.operands[i]!, branch.operands[i + 1]!),
+        across,
+      );
+      // A branch with nothing to solve, as y < 1 has for x, crosses
+      // nowhere; one that can't be solved can't be drawn.
+      if (solving.problem?.kind === "noVariable") continue;
+      if (solving.problem) return undefined;
+      boundaries.push(...solving.solutions);
+      own.push(...solving.solutions);
+    }
+  }
+  // Where the branches apply can cut a line across the graph too, as
+  // y < 0 does each column.
+  for (const relation of found.where) {
+    const [left, right] = relation.operands as [Node, Node];
+    const solving = solveFor(eq(left, right), across);
+    if (!solving.problem) boundaries.push(...solving.solutions);
+  }
+  return { boundaries, where: found.where, branches, branchBoundaries };
 }
 
 /**

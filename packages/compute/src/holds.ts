@@ -2,6 +2,7 @@ import type { Node, RelationOperator } from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import * as Q from "./q.js";
+import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 
 // Testing relations: whether an equation or inequality is true once its
@@ -90,8 +91,12 @@ export function holds(node: Node, scope: Scope = {}): boolean | undefined {
  * Compiles a relation into a fast test of `variables`, for testing at many
  * points as a graph does: `compileHolds(y > x², {}, ["x", "y"])(1, 2)` is
  * true. It gives what `holds` does, except that the sides are always
- * compared in floating point, with the same tolerance, and a side that
- * isn't finite there (such as 1/0) counts as having no value.
+ * compared in floating point, with the same tolerance.
+ *
+ * A side that isn't finite there has no value (1/0, at the edge of its
+ * domain) unless its restrictions all hold there: then it's a real number
+ * too large for a float, as |x|^(1/x) is for x just below 0, and it's
+ * beyond every other, so `y < |x|^(1/x)` holds there for every y.
  */
 export function compileHolds(
   node: Node,
@@ -117,11 +122,35 @@ export function compileHolds(
     compileFloat(operand, scope, variables),
   );
   const checks = node.operators.map((operator) => satisfies[operator]);
+  // Each side's restrictions, compiled the first time a side isn't finite.
+  const domains: ((...values: number[]) => boolean)[] = [];
+  const inDomain = (i: number, values: number[]) => {
+    domains[i] ??= domainTest(node.operands[i]!, scope, variables);
+    return domains[i](...values);
+  };
   return (...values) => {
     const found = sides.map((side) => side(...values));
-    if (!found.every(Number.isFinite)) return undefined;
+    for (const [i, value] of found.entries()) {
+      if (Number.isNaN(value)) return undefined;
+      if (!Number.isFinite(value) && !inDomain(i, values)) return undefined;
+    }
     return checks.every((check, i) =>
       check(compareFloats(found[i]!, found[i + 1]!)),
     );
   };
+}
+
+/**
+ * Whether `node` has a value at a point by its restrictions in each of
+ * `variables`, compiled: false where one fails or can't be told.
+ */
+function domainTest(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[],
+): (...values: number[]) => boolean {
+  const tests = variables
+    .flatMap((v) => restrictions(node, scope, v))
+    .map((r) => compileHolds(r, scope, variables));
+  return (...values) => tests.every((test) => test(...values) === true);
 }

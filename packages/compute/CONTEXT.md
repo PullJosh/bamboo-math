@@ -68,6 +68,10 @@ _Avoid_: Segment, branch
 A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`, and holds the points where the shared exponent is a fraction in lowest terms with an odd denominator and a numerator of its parity: `2^x` the even ones, `−2^x` the odd. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.
 _Avoid_: Dotted curve, piece (a piece is a stretch the curve does contain)
 
+**Dense share**:
+The share of solutions near a point of a relation whose solutions are only dense there, as `y < (−1)^x`'s are: the shares of the branches that hold, each ⅓ of the exponent's rational values (a third have an even denominator and no value). So ⅔ below y = −1, ⅓ between −1 and 1, and never 1: even where it's highest, most of what's near a point has no value. From `compileDenseShare`; a relation's dense branches are relations, `y < 1` and `y < −1`.
+_Avoid_: Density (says nothing about what it's a share of), fill
+
 **Included boundary**:
 A boundary point of a `≤` or `≥` restriction, which is in the domain, as 0 is for `√x`. A boundary of `≠`, `<` or `>` is not. Whether a special point has a value is read from this, not from the float at that point, which rounding can put just across the boundary.
 _Avoid_: Closed point

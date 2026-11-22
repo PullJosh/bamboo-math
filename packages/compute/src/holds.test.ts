@@ -1,4 +1,5 @@
 import {
+  abs,
   add,
   call,
   chain,
@@ -13,6 +14,7 @@ import {
   lt,
   multiply,
   ne,
+  negate,
   power,
   sqrt,
   symbol,
@@ -143,6 +145,28 @@ describe("compileHolds", () => {
     ],
     ["a system", system(gt(x, 0), lt(y, x)), {}, [2, 1], true],
     ["a side with no value", gt(divide(1, x), y), {}, [0, 0], undefined],
+    [
+      "a side too large for a float, below it",
+      lt(y, power(abs(x), divide(1, x))),
+      {},
+      [-0.005, 1e6],
+      true,
+    ],
+    [
+      "a side too large for a float, above it",
+      gt(y, power(abs(x), divide(1, x))),
+      {},
+      [-0.005, 1e6],
+      false,
+    ],
+    [
+      "a side that overflows downward",
+      lt(y, negate(power(abs(x), divide(1, x)))),
+      {},
+      [-0.005, -1e6],
+      false,
+    ],
+    ["1/0 still has no value", lt(y, divide(1, x)), {}, [0, 5], undefined],
     ["an even root of a negative", ge(sqrt(x), y), {}, [-1, 0], undefined],
     ["an expression", add(x, y), {}, [1, 2], undefined],
   ])("%s", (_, node, scope, [xValue, yValue], expected) => {

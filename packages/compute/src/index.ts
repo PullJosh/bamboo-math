@@ -36,6 +36,7 @@ export {
   type SpecialPoint,
 } from "./curve.js";
 export {
+  compileDenseShare,
   denseBranches,
   type DenseBranch,
   type DenseBranches,

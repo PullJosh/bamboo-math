@@ -632,3 +632,23 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - The odd branch of `xˣ` was built as `(x/|x|)·|x|ˣ` so it would be right on both sides of 0, but it's only drawn where x < 0, where it's `−|x|ˣ`. With one varying base the branch is now built in the simpler form; with several (`(−2)^x + xˣ`) the sign still has to be written `x/|x|`, for lack of a `sign` function.
   - `abs(x)^x` is how `toDebugString` prints the branch, the same missing user-facing printer noted before.
+
+### 2026-11-21 — Dense regions of inequalities
+
+- **Structs**: `Relation`, `Apply` (`power`, `root`)
+- **Task**: drawing `y < (−1)^x`, `y ≥ (−1)^x`, `y < xˣ` and `x < y^(1/y)` faithfully in the graphing calculator: each sparkle on a dense boundary growing its whole ray into the region, as thick as the sparkle is wide, over a tint in proportion to the share of solutions. `denseBranches` now takes a relation and several variables, each branch carries its share (⅓), and `compileDenseShare` gives the share at a point.
+- **Affordances**:
+  - Substituting a branch into a `Relation` gives an ordinary `Relation` (`y < 1`), so the calculator solved each for its boundaries with `solveFor` exactly as it solves any inequality, and `compileHolds` tested each. No new struct was needed for any of it.
+  - Each branch decides only through the exponent, which depends only on the variable a region runs along, so every solution is a whole ray across the graph. Testing each branch `Relation` with `compileHolds` on each stretch between boundaries gave those rays.
+- **Friction**:
+  - The share is a fact about the exponent's rational values (⅔ have an odd denominator, split evenly by numerator), but nothing in structs names "the rationals with an odd denominator". The set-builder could, as `{2m/(2n + 1) | m, n ∈ ℤ}`, though nothing uses it yet; a solution set for `(−1)^x = 1` would.
+  - Where a branch applies (`x < 0`) is a list of relations that must all hold; the solid part of a region is where they don't all hold, which the list can't say, so the calculator tests it as "not dense here" itself.
+
+### 2026-11-21 — Comparing values too large for a float
+
+- **Structs**: `Relation`, `Apply` (`power`)
+- **Task**: the rays of `y < ˣ√x` stopped short of x = 0 when zoomed in, because `|x|^(1/x)` passes the largest double near x = −0.007 and `compileHolds` treated its `Infinity` as no value. It now tells an overflow from a missing value by the side's own restrictions.
+- **Affordances**:
+  - `restrictions` works on any operand `Node`, so "is this ∞ a real number too big to hold, or 1/0?" was answered by compiling each side's restrictions, only when a side isn't finite.
+- **Friction**:
+  - A float can't say why it's `Infinity`: 1/0 and an overflow look the same, so the answer depends on a second pass over the tree. An evaluation that kept a logarithm of the magnitude, or flagged overflow, would make this direct.
