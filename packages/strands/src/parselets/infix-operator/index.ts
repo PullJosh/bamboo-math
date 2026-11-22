@@ -160,14 +160,17 @@ export const obelusParselet = defineInfixOperatorParselet({
 });
 
 /**
- * A comma list is a tuple with no brackets: `1, 2, 3` is one tuple of three
- * elements. With nothing after a comma, as in `1,`, it's a `missingOperand`.
+ * A comma list is a bare tuple, one with `brackets: "none"`: `1, 2, 3` is one
+ * tuple of three elements. With nothing after a comma, as in `1,`, it's a
+ * `missingOperand`.
  */
 export const commaParselet = defineInfixOperatorParselet({
   chars: [","],
   bindingPower: commaBindingPower,
   build: (left, right) =>
-    isBareTuple(left) ? tuple(...left.elements, right) : tuple(left, right),
+    isBareTuple(left)
+      ? tuple.bare(...left.elements, right)
+      : tuple.bare(left, right),
 });
 
 /**

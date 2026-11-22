@@ -294,13 +294,13 @@ export function toLatex(node: Node): string {
           .join(String.raw` \\ `)} \\end{cases}`;
       case "finiteSet":
         if (n.elements.length === 0) {
-          return n.style?.notation === "emptySymbol"
+          return n.style?.emptySymbol
             ? String.raw`\varnothing`
             : String.raw`\{\}`;
         }
         return `\\left\\{${list(n.elements)}\\right\\}`;
       case "interval": {
-        const reversed = n.style?.openEnd === "reversedBracket";
+        const reversed = n.style?.openEnd === "outwardSquare";
         const open = n.lowerClosed ? "[" : reversed ? "]" : "(";
         const close = n.upperClosed ? "]" : reversed ? "[" : ")";
         return `\\left${open}${print(n.lower)}, ${print(n.upper)}\\right${close}`;
@@ -315,7 +315,8 @@ export function toLatex(node: Node): string {
           }),
           ...n.conditions.map(print),
         ];
-        return `\\left\\{${print(n.element)} \\mid ${parts.join(", ")}\\right\\}`;
+        const separator = n.style?.separator === "colon" ? ":" : "\\mid";
+        return `\\left\\{${print(n.element)} ${separator} ${parts.join(", ")}\\right\\}`;
       }
       case "call":
         return printCall(n);
@@ -370,8 +371,7 @@ export function toLatex(node: Node): string {
         }
         const environment =
           n.style?.brackets === "round" ? "pmatrix" : "bmatrix";
-        const separator =
-          n.style?.orientation === "column" ? String.raw` \\ ` : " & ";
+        const separator = n.orientation === "column" ? String.raw` \\ ` : " & ";
         const entries = n.entries.map(print).join(separator);
         return `\\begin{${environment}} ${entries} \\end{${environment}}`;
       }
@@ -383,9 +383,12 @@ export function toLatex(node: Node): string {
           .join(String.raw` \\ `);
         return `\\begin{${environment}} ${rows} \\end{${environment}}`;
       }
-      case "tuple":
-        // A point's parentheses are its grouping; a bare list has none.
-        return list(n.elements);
+      case "tuple": {
+        const own = n.style?.brackets ?? "round";
+        if (own === "none") return list(n.elements);
+        const [open, close] = brackets[own];
+        return `${open}${list(n.elements)}${close}`;
+      }
     }
   };
 

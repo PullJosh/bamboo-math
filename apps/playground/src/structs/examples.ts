@@ -749,9 +749,9 @@ export const sections: Section[] = [
       },
       {
         kind: "node",
-        title: "Open interval with reversed brackets",
+        title: "Open interval with outward square brackets",
         latex: "]0, 1[",
-        code: `withStyle(interval("(", 0, 1, ")"), { openEnd: "reversedBracket" })`,
+        code: `withStyle(interval("(", 0, 1, ")"), { openEnd: "outwardSquare" })`,
         note: "interval() takes no style, so withStyle() adds it.",
       },
       {
@@ -802,7 +802,7 @@ export const sections: Section[] = [
         title: "Set-builder over points",
         latex: String.raw`\{\, (x, y) \mid x^2 + y^2 = 1 \,\}`,
         code: `setBuilder(
-  grouped(tuple("x", "y")),
+  tuple("x", "y"),
   ["x", "y"],
   [eq(add(power("x", 2), power("y", 2)), 1)],
 )`,
@@ -882,12 +882,6 @@ export const sections: Section[] = [
         latex: String.raw`\arctan(1)`,
         code: `call(constants.arctan, 1)`,
         note: "With no style, arcsin, arccos, and arctan are written with arc.",
-      },
-      {
-        kind: "node",
-        title: "Inverse trig function written with arc",
-        latex: String.raw`\arccos(x)`,
-        code: `call(constant("arccos", { notation: "arc" }), "x")`,
       },
       {
         kind: "node",
@@ -1053,32 +1047,34 @@ export const sections: Section[] = [
   {
     id: "collections",
     title: "Vectors, matrices, and tuples",
-    intro: "Ordered collections. Orientation and brackets are style.",
+    intro:
+      "Ordered collections. A vector's orientation is meaning, since a row and a column multiply differently; brackets are style.",
     examples: [
-      {
-        kind: "node",
-        title: "Row vector",
-        latex: String.raw`\begin{bmatrix} 1 & 2 & 3 \end{bmatrix}`,
-        code: `vector([1, 2, 3])`,
-      },
       {
         kind: "node",
         title: "Column vector",
         latex: String.raw`\begin{bmatrix} 1 \\ 2 \\ 3 \end{bmatrix}`,
-        code: `vector([1, 2, 3], { orientation: "column" })`,
+        code: `vector([1, 2, 3])`,
+        note: "A vector is a column unless it says otherwise.",
+      },
+      {
+        kind: "node",
+        title: "Row vector",
+        latex: String.raw`\begin{bmatrix} 1 & 2 & 3 \end{bmatrix}`,
+        code: `vector([1, 2, 3], "row")`,
       },
       {
         kind: "node",
         title: "Vector in round brackets",
         latex: "(x, y)",
-        code: `vector(["x", "y"], { brackets: "round" })`,
+        code: `vector(["x", "y"], "row", { brackets: "round" })`,
         note: "Looks like the tuple below, but it's a vector.",
       },
       {
         kind: "node",
         title: "Vector in angle brackets",
         latex: String.raw`\langle 3, 4 \rangle`,
-        code: `vector([3, 4], { brackets: "angle" })`,
+        code: `vector([3, 4], "row", { brackets: "angle" })`,
       },
       {
         kind: "node",
@@ -1103,21 +1099,28 @@ export const sections: Section[] = [
         kind: "node",
         title: "Point",
         latex: "(1, 2)",
-        code: `grouped(tuple(1, 2))`,
-        note: "A tuple's brackets are its grouping.",
+        code: `tuple(1, 2)`,
+        note: "A tuple is in round brackets unless its style says otherwise.",
       },
       {
         kind: "node",
         title: "Point in three dimensions",
         latex: "(x, y, z)",
-        code: `grouped(tuple("x", "y", "z"))`,
+        code: `tuple("x", "y", "z")`,
       },
       {
         kind: "node",
         title: "A list with no brackets",
         latex: "1, 2",
-        code: `tuple(1, 2)`,
-        note: "An answer such as “list the solutions”: a tuple that isn't grouped.",
+        code: `tuple.bare(1, 2)`,
+        note: 'An answer such as “list the solutions”: a tuple with brackets: "none".',
+      },
+      {
+        kind: "node",
+        title: "A point in one more pair of brackets",
+        latex: "((1, 2))",
+        code: `grouped(tuple(1, 2))`,
+        note: "A tuple's own brackets are its style; brackets around it are its grouping.",
       },
     ],
   },
@@ -1351,7 +1354,7 @@ return {
       {
         kind: "compare",
         title: "Point vs. open interval",
-        a: { latex: "(1, 2)", code: `grouped(tuple(1, 2))` },
+        a: { latex: "(1, 2)", code: `tuple(1, 2)` },
         b: { latex: "(1, 2)", code: `interval("(", 1, 2, ")")` },
       },
     ],

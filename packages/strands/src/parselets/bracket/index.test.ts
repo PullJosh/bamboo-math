@@ -9,6 +9,7 @@ import {
   subtract,
   symbol,
   tuple,
+  withStyle,
   type Node,
 } from "@math-libraries/structs";
 import {
@@ -61,7 +62,7 @@ describe("brackets", () => {
       ),
     ],
     ["(2)3", multiply.implicit(grouped(integer(2)), integer(3))],
-    ["x(1,2)", multiply.implicit(x, grouped(tuple(integer(1), integer(2))))],
+    ["x(1,2)", multiply.implicit(x, tuple(integer(1), integer(2)))],
     ["-(x)", negate(grouped(x))],
     ["(-2)", grouped(integer(-2))],
   ])("side by side: %s", (text, expected) => {
@@ -90,12 +91,18 @@ describe("the range inside brackets", () => {
 
 describe("brackets around commas", () => {
   test.each<[string, Node]>([
-    ["(1,2)", grouped(tuple(integer(1), integer(2)))],
-    ["(a,b,x)", grouped(tuple(a, b, x))],
+    ["(1,2)", tuple(integer(1), integer(2))],
+    ["(a,b,x)", tuple(a, b, x)],
+    ["((1,2))", grouped(tuple(integer(1), integer(2)))],
     ["[a,b]", interval("[", a, b, "]")],
     ["(a,b]", interval("(", a, b, "]")],
     ["[a,b)", interval("[", a, b, ")")],
-    ["[1,2,3]", grouped(tuple(integer(1), integer(2), integer(3)), "square")],
+    [
+      "[1,2,3]",
+      withStyle(tuple(integer(1), integer(2), integer(3)), {
+        brackets: "square",
+      }),
+    ],
     ["[a,b]+1", add(interval("[", a, b, "]"), integer(1))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
@@ -120,7 +127,7 @@ describe("brackets around commas", () => {
     const parse = (text: string) =>
       parseStructs(chars(text), parselets, {}).result;
     expect(parse("(a,b)")).toEqual(interval("(", a, b, ")"));
-    expect(parse("(a,b,x)")).toEqual(grouped(tuple(a, b, x)));
+    expect(parse("(a,b,x)")).toEqual(tuple(a, b, x));
     expect(parse("[a,b)")).toEqual(interval("[", a, b, ")"));
   });
 });

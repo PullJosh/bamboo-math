@@ -156,9 +156,10 @@ export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
 
 export type InverseTrigName = "arcsin" | "arccos" | "arctan";
 
-/** How an inverse trig function was written: `arcsin` or `sin⁻¹`. */
+/** How an inverse trig function was written. Default: `arcsin`. */
 export interface InverseTrigStyle extends Grouped {
-  readonly notation?: "arc" | "inverse";
+  /** `sin⁻¹` */
+  readonly notation?: "inverse";
 }
 
 export type { ConstantName } from "./known-constants.js";
@@ -220,8 +221,8 @@ export interface FiniteSet {
 }
 
 export interface FiniteSetStyle extends Grouped {
-  /** For the empty set: written `{}` or `∅`. */
-  readonly notation?: "braces" | "emptySymbol";
+  /** The empty set written `∅`. Only valid when empty. Default: `{}`. */
+  readonly emptySymbol?: true;
 }
 
 export interface Interval {
@@ -234,8 +235,8 @@ export interface Interval {
 }
 
 export interface IntervalStyle extends Grouped {
-  /** How an open end was written: `(a, b)` or `]a, b[`. */
-  readonly openEnd?: "parenthesis" | "reversedBracket";
+  /** An open end written as a square bracket facing out, `]a, b[`. Default: `(a, b)`. */
+  readonly openEnd?: "outwardSquare";
 }
 
 /**
@@ -247,7 +248,12 @@ export interface SetBuilder {
   readonly element: Node;
   readonly bindings: readonly Binding[];
   readonly conditions: readonly Node[];
-  readonly style?: Grouped;
+  readonly style?: SetBuilderStyle;
+}
+
+export interface SetBuilderStyle extends Grouped {
+  /** `{ x : x > 0 }`. Default: a bar, `{ x | x > 0 }`. */
+  readonly separator?: "colon";
 }
 
 export interface Binding {
@@ -271,8 +277,8 @@ export interface Call {
 }
 
 export interface CallStyle extends Grouped {
-  /** False when written without parentheses, as in `sin x`. */
-  readonly parentheses?: boolean;
+  /** Written without parentheses, as in `sin x`. */
+  readonly parentheses?: false;
 }
 
 /** An anonymous function `(x, y) ↦ body`. Binds its parameters. */
@@ -304,13 +310,13 @@ export interface Derivative {
 
 export interface DerivativeStyle extends Grouped {
   /**
-   * How it was written: as an operator, `d/dx (x²)`; as a fraction,
-   * `dy/dx`; with primes, `y′`; or with dots, `ẏ`. Primes and dots don't
+   * How it was written: as a fraction, `dy/dx`; with primes, `y′`; or with
+   * dots, `ẏ`. Default: as an operator, `d/dx (x²)`. Primes and dots don't
    * name the variable, so a parser fills it in.
    */
-  readonly notation?: "operator" | "fraction" | "prime" | "dot";
+  readonly notation?: "fraction" | "prime" | "dot";
   /** Written with `∂`, as a partial derivative. */
-  readonly partial?: boolean;
+  readonly partial?: true;
 }
 
 /**
@@ -328,8 +334,8 @@ export interface FunctionDerivative {
 }
 
 export interface FunctionDerivativeStyle extends Grouped {
-  /** Written with primes, `f″`, its order in parentheses, `f⁽⁴⁾`, or dots. */
-  readonly notation?: "prime" | "parenthesizedOrder" | "dot";
+  /** Its order in parentheses, `f⁽⁴⁾`, or dots. Default: primes, `f″`. */
+  readonly notation?: "parenthesizedOrder" | "dot";
 }
 
 /**
@@ -349,15 +355,20 @@ export interface Limit {
 
 // Collections
 
+/**
+ * A vector's entries. A row and a column vector multiply differently, so its
+ * orientation is part of its meaning.
+ */
 export interface Vector {
   readonly kind: "vector";
   readonly entries: readonly Node[];
+  readonly orientation: "row" | "column";
   readonly style?: VectorStyle;
 }
 
 export interface VectorStyle extends Grouped {
-  readonly orientation?: "row" | "column";
-  readonly brackets?: "square" | "round" | "angle";
+  /** `(1, 2)` or `⟨1, 2⟩`. Default: square brackets, `[1, 2]`. */
+  readonly brackets?: "round" | "angle";
 }
 
 /** Rows of entries. Every row has the same length. */
@@ -368,17 +379,24 @@ export interface Matrix {
 }
 
 export interface MatrixStyle extends Grouped {
-  readonly brackets?: "square" | "round";
+  /** Default: square brackets. */
+  readonly brackets?: "round";
 }
 
 /**
- * An ordered list of values, such as the list `1, 2`. Its brackets are its
- * grouping: a point `(1, 2)` is a tuple grouped in parentheses.
+ * An ordered list of values, such as the point `(1, 2)` or the bare list
+ * `1, 2`. Which brackets it's written in, if any, is its own style, not its
+ * grouping, so `((1, 2))` is a point in one more pair of brackets.
  */
 export interface Tuple {
   readonly kind: "tuple";
   readonly elements: readonly Node[];
-  readonly style?: Grouped;
+  readonly style?: TupleStyle;
+}
+
+export interface TupleStyle extends Grouped {
+  /** The tuple's own brackets, or `"none"` for a bare list. Default: round, so a point. */
+  readonly brackets?: Bracket | "none";
 }
 
 /** Whether a node is of the given kind. */

@@ -119,9 +119,9 @@ export function isPlainInteger(
   );
 }
 
-/** Whether a node is a comma list with no brackets. */
+/** Whether a node is a comma list with no brackets: a bare tuple. */
 export function isBareTuple(node: Node): node is Node & { kind: "tuple" } {
-  return node.kind === "tuple" && node.style?.grouped === undefined;
+  return node.kind === "tuple" && node.style?.brackets === "none";
 }
 
 /**
@@ -137,7 +137,7 @@ export function declineUnclosed(
     : undefined;
 }
 
-/** Each opening bracket, with its partner and the grouping it writes. */
+/** Each opening bracket, with its partner and the bracket it writes. */
 export const brackets: Record<string, { close: string; grouping: Bracket }> = {
   "(": { close: ")", grouping: "round" },
   "[": { close: "]", grouping: "square" },

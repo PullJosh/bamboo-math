@@ -82,10 +82,10 @@ describe("operators", () => {
 
 describe("commas", () => {
   test.each<[string, Node]>([
-    ["1,2", tuple(integer(1), integer(2))],
-    ["1,2,3", tuple(integer(1), integer(2), integer(3))],
-    ["a+1,b", tuple(add(a, integer(1)), b)],
-    ["(1,2),3", tuple(grouped(tuple(integer(1), integer(2))), integer(3))],
+    ["1,2", tuple.bare(integer(1), integer(2))],
+    ["1,2,3", tuple.bare(integer(1), integer(2), integer(3))],
+    ["a+1,b", tuple.bare(add(a, integer(1)), b)],
+    ["(1,2),3", tuple.bare(tuple(integer(1), integer(2)), integer(3))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
@@ -113,7 +113,7 @@ describe("relations", () => {
     ["a=b=c", chain(a, "eq", b, "eq", c)],
     ["1<x>0", chain(integer(1), "lt", x, "gt", integer(0))],
     ["(a=b)=c", eq(grouped(eq(a, b)), c)],
-    ["x=1,2", tuple(eq(x, integer(1)), integer(2))],
+    ["x=1,2", tuple.bare(eq(x, integer(1)), integer(2))],
     ["(x=1)", grouped(eq(x, integer(1)))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);

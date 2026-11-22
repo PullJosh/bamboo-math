@@ -2,7 +2,6 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   call,
   constant,
-  grouped,
   integer,
   interval,
   symbol,
@@ -114,7 +113,7 @@ describe("resolveGrammar", () => {
       interval("(", integer(1), integer(2), ")"),
     );
     expect(parse([defaultGrammar()], chars("(1,2)")).result).toEqual(
-      grouped(tuple(integer(1), integer(2))),
+      tuple(integer(1), integer(2)),
     );
   });
 

@@ -252,7 +252,7 @@ function curves(
 function isPair(node: Node): node is Node & { kind: "tuple" } {
   return (
     node.kind === "tuple" &&
-    node.style?.grouped?.at(-1) === "round" &&
+    (node.style?.brackets ?? "round") === "round" &&
     node.elements.length === 2
   );
 }
@@ -263,7 +263,7 @@ function isPair(node: Node): node is Node & { kind: "tuple" } {
  */
 function pairsOf(node: Node): (readonly Node[])[] | undefined {
   if (isPair(node)) return [node.elements];
-  if (node.kind === "tuple" && !node.style?.grouped) {
+  if (node.kind === "tuple" && node.style?.brackets === "none") {
     const pairs = node.elements.filter(isPair);
     if (pairs.length === node.elements.length) {
       return pairs.map((pair) => pair.elements);
