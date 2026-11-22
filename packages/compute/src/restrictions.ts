@@ -16,6 +16,12 @@ import { exactValue } from "./exact.js";
 import { inline } from "./inline.js";
 import { evaluateFloat } from "./float.js";
 import * as Q from "./q.js";
+import {
+  baseNeeds,
+  powerExponent,
+  rootExponent,
+  type RealExponent,
+} from "./realPower.js";
 import type { Scope } from "./scope.js";
 
 // The domain of an expression in one variable, as the conditions its parts
@@ -86,10 +92,16 @@ export function restrictions(
           add(ne(b!, zero));
           return;
         case "root":
-          rootRestriction(a!, b!);
+          // There is no zeroth root, and an index with `variable` in it is a
+          // power with `variable` in it, which needs a positive base.
+          if (has(b!)) {
+            add(gt(a!, zero));
+            if (!equals(a!, b!)) add(ne(b!, zero));
+          } else baseRestriction(a!, rootExponent(valueOf(b!)));
           return;
         case "power":
-          powerRestriction(a!, b!);
+          if (has(b!)) add(gt(a!, zero));
+          else baseRestriction(a!, powerExponent(b!, valueOf(b!)));
           return;
       }
       return;
@@ -124,54 +136,22 @@ export function restrictions(
     }
   };
 
-  /** What a root needs of its radicand and index, as `realRoot` evaluates it. */
-  const rootRestriction = (radicand: Node, index: Node) => {
-    // There is no zeroth root, and an index with `variable` in it is a power
-    // with `variable` in it, which needs a positive base.
-    if (has(index)) {
-      add(gt(radicand, zero));
-      if (!equals(radicand, index)) add(ne(index, zero));
-      return;
-    }
-    const exact = exactValue(index, scope);
-    const n =
-      "reason" in exact ? evaluateFloat(index, scope) : Q.toNumber(exact);
-    if (Number.isInteger(n) && Math.abs(n) % 2 === 1) {
-      if (n < 0) add(ne(radicand, zero));
-      return;
-    }
-    const negative = n < 0;
-    add(negative ? gt(radicand, zero) : ge(radicand, zero));
+  /** A value without `variable` in it, exactly where it can be. */
+  const valueOf = (n: Node) => {
+    const exact = exactValue(n, scope);
+    return "reason" in exact ? evaluateFloat(n, scope) : Q.toNumber(exact);
   };
 
-  /** What a power needs of its base, as `compileFloat` evaluates it. */
-  const powerRestriction = (base: Node, exponent: Node) => {
-    if (has(exponent)) {
-      add(gt(base, zero));
-      return;
+  /** What a power's base needs, as `compileFloat` evaluates it. */
+  const baseRestriction = (base: Node, exponent: RealExponent) => {
+    switch (baseNeeds(exponent)) {
+      case "nonzero":
+        return add(ne(base, zero));
+      case "nonnegative":
+        return add(ge(base, zero));
+      case "positive":
+        return add(gt(base, zero));
     }
-    const exact = exactValue(exponent, scope);
-    if ("reason" in exact) {
-      const value = evaluateFloat(exponent, scope);
-      if (Number.isInteger(value)) {
-        if (value < 0) add(ne(base, zero));
-      } else add(value < 0 ? gt(base, zero) : ge(base, zero));
-      return;
-    }
-    const negative = Q.isNegative(exact);
-    if (Q.isInteger(exact)) {
-      if (negative) add(ne(base, zero));
-      return;
-    }
-    // Only an exponent written as a rational with an odd denominator is
-    // real for a negative base.
-    const oddRational =
-      exponent.kind === "rational" && BigInt(exponent.denominator) % 2n === 1n;
-    if (oddRational) {
-      if (negative) add(ne(base, zero));
-      return;
-    }
-    add(negative ? gt(base, zero) : ge(base, zero));
   };
 
   walk(inlined);

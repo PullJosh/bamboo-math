@@ -30,6 +30,15 @@ const f = symbol("f");
 const g = symbol("g");
 
 describe("restrictions", () => {
+  test.each([2, 3, -2, -3, 4, 5])(
+    "the %ith root needs what the power of its reciprocal needs",
+    (n) => {
+      expect(restrictions(root(x, n))).toEqual(
+        restrictions(power(x, fraction(1, n))),
+      );
+    },
+  );
+
   test.each<[string, Node, Scope, Relation[]]>([
     ["a polynomial has none", add(power(x, 2), 1), {}, []],
     ["a denominator", divide(1, x), {}, [ne(x, 0)]],
