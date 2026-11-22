@@ -8,28 +8,43 @@ import { toDebugString } from "./print.js";
  * same as a missing one. Use it to compare or memoize trees by structure.
  */
 export function keyOf(node: Node): string {
-  return canonical(node);
+  return canonical(node, true);
 }
 
 /**
  * A string that is the same for two contexts exactly when they say the same
- * things, built as `keyOf` builds a tree's: the style of the nodes in it is
- * left out, key order doesn't matter, and an undefined field is the same as
- * a missing one. Use it to memoize by context, as the input's parse cache
- * does, so equal contexts built separately share results.
+ * things, built as `keyOf` builds a tree's: the nodes in it are keyed with
+ * `keyOf`, so their style is left out, key order doesn't matter, and an
+ * undefined field is the same as a missing one. Use it to memoize by
+ * context, as the input's parse cache does, so equal contexts built
+ * separately share results.
  */
 export function contextKey(context: Context): string {
-  return canonical(context);
+  const variables = context.variables?.map(({ symbol, domain }) => ({
+    symbol: keyOf(symbol),
+    domain: domain && keyOf(domain),
+  }));
+  return canonical({ ...context, variables }, false);
 }
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+/**
+ * `value` as a string that doesn't depend on key order or undefined fields,
+ * leaving out every `style` field if `dropStyle`, as for a node.
+ */
+function canonical(value: unknown, dropStyle: boolean): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonical(v, dropStyle)).join(",")}]`;
+  }
   if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
     const fields = Object.keys(record)
-      .filter((key) => key !== "style" && record[key] !== undefined)
+      .filter(
+        (key) => !(dropStyle && key === "style") && record[key] !== undefined,
+      )
       .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`);
+      .map(
+        (key) => `${JSON.stringify(key)}:${canonical(record[key], dropStyle)}`,
+      );
     return `{${fields.join(",")}}`;
   }
   return JSON.stringify(value);

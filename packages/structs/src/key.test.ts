@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
   add,
+  constants,
+  grouped,
   decimal,
   fraction,
   integer,
@@ -66,6 +68,26 @@ describe("contextKey", () => {
     );
     expect(contextKey({ constants: [] })).not.toBe(contextKey({}));
     expect(contextKey({ indexed: ["x"] })).not.toBe(contextKey({}));
+  });
+
+  test("leaves out the style of the nodes in it", () => {
+    const domain = constants.reals;
+    expect(
+      contextKey({ variables: [{ symbol: grouped(symbol("x")), domain }] }),
+    ).toBe(contextKey({ variables: [{ symbol: symbol("x"), domain }] }));
+  });
+
+  // Only nodes have style: anything else named `style` is what it says.
+  test("keeps a field named style that isn't a node's", () => {
+    const style = {
+      id: "style",
+      arity: { min: 1, max: 1 },
+      commutative: false,
+      associative: false,
+    };
+    expect(contextKey({ operators: { style } })).not.toBe(
+      contextKey({ operators: {} }),
+    );
   });
 });
 
