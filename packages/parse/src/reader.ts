@@ -50,6 +50,21 @@ export interface Reader<Item, Result, Context> {
    */
   parseRight(options?: ParseRightOptions): Result | undefined;
   /**
+   * Gives a range in the source being read to `node`, which this parselet
+   * built inside its result, such as the negation it builds for `− b` in `a −
+   * b`. The core records every result's range itself; this is for the nodes
+   * it can't see, and nothing a parselet gives is visible to any other
+   * parselet. The range starts where this parselet's result does (for a
+   * parselet that takes a result on its left, where that result starts)
+   * unless `start` says otherwise, and ends at the gap now unless `end` does.
+   *
+   * `inner` is the range inside the brackets `node` is written in. A range
+   * given to the parselet's own result replaces the one the core records for
+   * it, so a bracket parselet gives its result the range inside its brackets
+   * this way. Everything given is dropped if the parselet declines.
+   */
+  giveRange(node: Result, range?: GivenRange): void;
+  /**
    * Declines with an issue of the given kind, for what this parselet
    * consumed. Returns nothing, so a parselet can `return
    * reader.decline("missingOperand")`. The issue counts only if the parselet
@@ -93,6 +108,19 @@ export type IssueKind =
   | "unexpected"
   | "unsupported"
   | (string & {});
+
+/**
+ * A range a parselet gives a node it built (see `Reader.giveRange`), in gaps
+ * of the source being read.
+ */
+export interface GivenRange {
+  /** The gap it starts at: where the parselet's result starts by default. */
+  start?: number;
+  /** The gap it ends at: the gap now by default. */
+  end?: number;
+  /** The range inside the brackets the node is written in, if it is. */
+  inner?: { start: number; end: number };
+}
 
 export interface ParseRightOptions {
   /**

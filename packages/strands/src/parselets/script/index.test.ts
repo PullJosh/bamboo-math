@@ -168,7 +168,7 @@ describe("scripts", () => {
     });
 
     test.each<[Position, (string | number)[]]>([
-      [{ path: [], gap: 3 }, ["args", 1]],
+      [{ path: [], gap: 3 }, ["args", 1, "args", 0]],
       [{ path: [into(3, "sub")], gap: 1 }, ["args", 1, "args", 0, "subscript"]],
       [{ path: [into(3, "sup")], gap: 0 }, ["args", 1, "args", 1]],
     ])("the smallest node around %j is the one at %j", (position, path) => {

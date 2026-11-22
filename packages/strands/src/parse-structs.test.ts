@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   add,
   apply,
+  constants,
   integer,
   multiply,
   nodeAt,
@@ -150,6 +151,22 @@ describe("source ranges", () => {
     expect(parsed("2+3@x").rangeAt([])).toBeUndefined();
   });
 
+  test("a node that appears at two paths has a range at each", () => {
+    const { result, rangeAt } = parsed("π+π");
+    expect(nodeAt(result!, ["args", 0])).toBe(constants.pi);
+    expect(nodeAt(result!, ["args", 1])).toBe(constants.pi);
+    expect(rangeAt(["args", 0])).toEqual(range(0, 1));
+    expect(rangeAt(["args", 1])).toEqual(range(2, 3));
+  });
+
+  test("a node in brackets has the range inside them too", () => {
+    const { rangeAt } = parsed("2×(x+1)");
+    expect(rangeAt(["args", 1])).toEqual({
+      ...range(2, 7),
+      inner: range(3, 6),
+    });
+  });
+
   test("a node that isn't the result or a fragment has no ranges", () => {
     expect(parsed("2+3").rangeAt([], integer(2))).toBeUndefined();
   });
@@ -180,6 +197,12 @@ describe("the smallest node around a position", () => {
     { path: [], gap: 4 },
   ])("nothing is around %j, which isn't in the contents", (position) => {
     expect(parsed("2+3").nodeAround(position)).toBeUndefined();
+  });
+
+  test("the node found has its range, and the range inside its brackets", () => {
+    const found = parsed("2×(x+1)").nodeAround({ path: [], gap: 2 });
+    expect(found?.path).toEqual(["args", 1]);
+    expect(found?.range).toEqual({ ...range(2, 7), inner: range(3, 6) });
   });
 
   test("the node found is in the result", () => {

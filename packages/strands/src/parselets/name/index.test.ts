@@ -4,6 +4,7 @@ import {
   add,
   call,
   constant,
+  constants,
   divide,
   integer,
   eq,
@@ -169,6 +170,19 @@ describe("source ranges of a call", () => {
     expect(rangeAt(["args", 0])).toEqual(range(0, 5));
     expect(rangeAt(["args", 0, "args", 0, "args", 0])).toEqual(range(3, 4));
     expect(rangeAt(["args", 0, "args", 0, "args", 1])).toEqual(range(4, 5));
+  });
+
+  test("the function in sin x has its own range", () => {
+    const { rangeAt, nodeAround } = parsed("sinx");
+    expect(rangeAt(["function"])).toEqual(range(0, 3));
+    expect(rangeAt(["args", 0])).toEqual(range(3, 4));
+    expect(nodeAround({ path: [], gap: 1 })?.path).toEqual(["function"]);
+  });
+
+  test("π is the shared constant", () => {
+    expect(parsed("π").result).toBe(constants.pi);
+    expect(parsed("e").result).toBe(constants.e);
+    expect(parsed("sinx").result).toMatchObject({ function: constants.sin });
   });
 
   test("what's in the parentheses has its own range", () => {

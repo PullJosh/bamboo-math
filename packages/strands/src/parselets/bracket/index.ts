@@ -50,8 +50,10 @@ export function defineBracketParselet(
       if (reader.consume(isChar(...closingBrackets)) !== undefined) {
         return reader.decline("unmatchedBracket");
       }
+      const start = reader.gap;
       const inner = reader.parseRight();
       if (inner === undefined) return declineUnclosed(reader);
+      const end = reader.gap;
       const closer = reader.consume(isChar(...closingBrackets));
       if (closer === undefined) return reader.decline("unmatchedBracket");
       const closed = charOf(closer)!;
@@ -66,7 +68,11 @@ export function defineBracketParselet(
         }
       }
       if (closed !== close) return reader.decline("unmatchedBracket");
-      return grouped(inner, grouping);
+      // The core records the range of the copy grouped returns; the range
+      // inside the brackets is how anything points at what's in them.
+      const result = grouped(inner, grouping);
+      reader.giveRange(result, { inner: { start, end } });
+      return result;
     },
   });
 }
