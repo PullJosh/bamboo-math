@@ -1,4 +1,8 @@
-import type { Node } from "@math-libraries/structs";
+import {
+  spellRational,
+  type Node,
+  type Rational,
+} from "@math-libraries/structs";
 import { bead } from "./bead-type.js";
 import { char, fraction, radical, subsup } from "./bead-types.js";
 import { isKnownFunction } from "./function-names.js";
@@ -34,14 +38,23 @@ const parenthesized = (strand: Strand): Strand => [
   ...chars(")"),
 ];
 
-/** Whether a rational is negative. */
+/**
+ * Whether a rational is written with a minus in front, as −3 is but (−1)/2,
+ * with its minus on the numerator, isn't.
+ */
 const isNegative = (node: Node) =>
-  node.kind === "rational" && node.numerator.startsWith("-");
+  node.kind === "rational" &&
+  node.numerator.startsWith("-") &&
+  !(node.style?.notation === "fraction" && node.style.sign === "numerator");
 
 /** How tightly `node` holds together, as written. */
 function binding(node: Node): Binding {
   if (node.style?.grouped) return Binding.Atom;
   if (isNegative(node)) return Binding.Negative;
+  // 1.2×10³ is written as a product.
+  if (node.kind === "rational" && node.style?.notation === "scientific") {
+    return Binding.Product;
+  }
   if (node.kind !== "apply") return Binding.Atom;
   switch (node.operator) {
     case "add":
@@ -64,8 +77,10 @@ function binding(node: Node): Binding {
  * The beads of `root`, as someone would type it, or nothing for what this
  * can't write yet: numbers, symbols, π and e, sums, differences,
  * negatives, products, quotients (as fraction beads), powers, roots,
- * absolute values, calls and tuples. A rational is written as an integer
- * or a fraction, and a product implicitly where that reads unambiguously,
+ * absolute values, calls and tuples. A rational is written in the notation
+ * its style records (an integer or a fraction by default, or a decimal,
+ * mixed number, percent or scientific notation, with the places, scale and
+ * sign the style asks for), and a product implicitly where that reads unambiguously,
  * as in `½π`, and with `·` otherwise.
  */
 export function writeStrand(root: Node): Strand | undefined {
@@ -97,24 +112,8 @@ export function writeStrand(root: Node): Strand | undefined {
 
   const writeUngrouped = (node: Node): Strand | undefined => {
     switch (node.kind) {
-      case "rational": {
-        const negative = node.numerator.startsWith("-");
-        const numerator = negative ? node.numerator.slice(1) : node.numerator;
-        const magnitude =
-          node.denominator === "1"
-            ? chars(numerator)
-            : [
-                bead(
-                  fraction,
-                  {},
-                  {
-                    numerator: chars(numerator),
-                    denominator: chars(node.denominator),
-                  },
-                ),
-              ];
-        return negative ? [...chars("−"), ...magnitude] : magnitude;
-      }
+      case "rational":
+        return writeRational(node);
       case "symbol": {
         if (!node.subscript) return chars(node.name);
         const sub = write(node.subscript);
@@ -222,12 +221,57 @@ export function writeStrand(root: Node): Strand | undefined {
   return write(root);
 }
 
+/** A fraction bead of two strands of digits. */
+const fractionBead = (numerator: string, denominator: string): Bead =>
+  bead(
+    fraction,
+    {},
+    { numerator: chars(numerator), denominator: chars(denominator) },
+  );
+
+/**
+ * A rational in the notation its style asks for: an integer or a fraction by
+ * default, or a decimal, mixed number, percent or scientific notation, with
+ * the formatting choices the style records.
+ */
+function writeRational(node: Rational): Strand {
+  const spelling = spellRational(node);
+  const sign = spelling.negative ? chars("−") : [];
+  switch (spelling.notation) {
+    case "integer":
+    case "decimal":
+      return [...sign, ...chars(spelling.digits)];
+    case "fraction":
+      return spelling.signOnNumerator
+        ? [fractionBead(`−${spelling.numerator}`, spelling.denominator)]
+        : [...sign, fractionBead(spelling.numerator, spelling.denominator)];
+    case "mixed":
+      return [
+        ...sign,
+        ...chars(spelling.whole),
+        fractionBead(spelling.numerator, spelling.denominator),
+      ];
+    case "percent":
+      return [...sign, ...chars(`${spelling.digits}%`)];
+    case "scientific": {
+      const { exponent } = spelling;
+      const power = exponent < 0 ? `−${-exponent}` : String(exponent);
+      return [
+        ...sign,
+        ...chars(`${spelling.mantissa}×10`),
+        bead(subsup, {}, { sup: chars(power) }),
+      ];
+    }
+  }
+}
+
 /** `node`'s opposite when it's written as a negative: −a, or −3. */
 function oppositeOf(node: Node): Node | undefined {
   if (node.style?.grouped) return undefined;
   if (node.kind === "apply" && node.operator === "negate") return node.args[0];
   if (isNegative(node) && node.kind === "rational") {
-    return { ...node, numerator: node.numerator.slice(1), style: undefined };
+    // Style holds formatting only, so the opposite keeps it.
+    return { ...node, numerator: node.numerator.slice(1) };
   }
   return undefined;
 }

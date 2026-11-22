@@ -3,19 +3,26 @@ import {
   add,
   call,
   constants,
+  decimal,
   divide,
   equals,
   fraction as fractionOf,
+  identical,
   integer,
+  mixed,
   multiply,
   negate,
+  percent,
   power,
+  rational,
   root,
+  scientific,
   sqrt,
   subtract,
   symbol,
   toDebugString,
   tuple,
+  withStyle,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
@@ -65,9 +72,32 @@ describe("writeStrand", () => {
     ["an integer", integer(42), "42"],
     ["a negative integer", integer(-3), "−3"],
     ["a fraction", fractionOf(1, 3), "[1/3]"],
-    ["a negative fraction", fractionOf(-1, 2), "−[1/2]"],
+    ["a negative fraction", rational(-1, 2), "−[1/2]"],
+    ["a fraction with its minus on top", fractionOf(-1, 2), "[−1/2]"],
+    ["a fraction as written", fractionOf(2, 4), "[2/4]"],
+    ["a decimal", decimal("0.50"), "0.50"],
+    ["a negative decimal", decimal("-2.5"), "−2.5"],
+    ["a decimal with no leading zero", decimal(".5"), ".5"],
+    ["a decimal with a trailing point", decimal("30."), "30."],
+    [
+      "a decimal that can't be one",
+      withStyle(rational(1, 3), { notation: "decimal" }),
+      "[1/3]",
+    ],
+    ["a mixed number", mixed(3, 5, 8), "3[5/8]"],
+    ["a negative mixed number", mixed(-3, 2, 4), "−3[2/4]"],
+    ["a percent", percent("12.5"), "12.5%"],
+    ["scientific notation", scientific("1.20", 3), "1.20×10^{3}"],
+    ["a small number, scientific", scientific("1.2", -3), "1.2×10^{−3}"],
     ["π over 2", divide(constants.pi, 2), "[π/2]"],
-    ["a number times π", multiply(fractionOf(-1, 2), constants.pi), "−[1/2]π"],
+    ["a number times π", multiply(rational(-1, 2), constants.pi), "−[1/2]π"],
+    ["a sum, with a negative decimal", add(x, decimal("-0.50")), "x−0.50"],
+    ["a sum, with a minus on top", add(x, fractionOf(-1, 2)), "x+[−1/2]"],
+    [
+      "a power of scientific notation",
+      power(scientific("2", 3), 2),
+      "(2×10^{3})^{2}",
+    ],
     ["2 times 3", multiply(2, 3), "2·3"],
     ["a sum, with a negative term", add(x, negate(2)), "x−2"],
     ["a sum, with a negative number", add(x, integer(-2)), "x−2"],
@@ -108,5 +138,32 @@ describe("writeStrand", () => {
     const strand = writeStrand(node)!;
     const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
     expect(equals(back, node), toDebugString(back)).toBe(true);
+  });
+
+  const over = (numerator: string, denominator: string) =>
+    bead(
+      fraction,
+      {},
+      { numerator: chars(numerator), denominator: chars(denominator) },
+    );
+
+  // A number's style is written too, so it reads back as written: identical,
+  // not only equal.
+  test.each<[string, Strand]>([
+    ["0.50", chars("0.50")],
+    [".5", chars(".5")],
+    ["30.", chars("30.")],
+    ["−0.50", chars("−0.50")],
+    ["1+0.50x", chars("1+0.50x")],
+    ["x−2.5", chars("x−2.5")],
+    ["2/4", [over("2", "4")]],
+    ["(−1)/2", [over("−1", "2")]],
+    ["3 2/4", [...chars("3"), over("2", "4")]],
+    ["−3 5/8", [...chars("−3"), over("5", "8")]],
+  ])("reads back exactly as written: %s", (_, typed) => {
+    const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
+    const strand = writeStrand(node)!;
+    const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
+    expect(identical(back, node), toDebugString(back)).toBe(true);
   });
 });
