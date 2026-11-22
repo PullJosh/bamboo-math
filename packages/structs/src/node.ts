@@ -168,24 +168,115 @@ export type { ConstantName } from "./known-constants.js";
 /**
  * An operator applied to arguments. The operator is looked up by id in an
  * operator registry (see `operators.ts`), so new operators need no new kind.
+ *
+ * `Apply` is a union keyed by operator id: each built-in operator carries its
+ * own style type (see `ApplyStyles`), so narrowing on `operator` narrows the
+ * style, and a style that means nothing on its node doesn't typecheck. One
+ * more case, `ContextApply`, is for operators a context adds. `Apply<"divide">`
+ * is the node of one operator.
  */
-export interface Apply {
+export type Apply<O extends string = string> = string extends O
+  ? BuiltinApply | ContextApply
+  : O extends BuiltinOperator
+    ? ApplyOf<O, ApplyStyles[O]>
+    : ContextApply;
+
+/** The style an `apply` of operator `O` can carry. */
+export type ApplyStyle<O extends string = string> = string extends O
+  ? ApplyStyles[BuiltinOperator] | ContextApplyStyle
+  : O extends BuiltinOperator
+    ? ApplyStyles[O]
+    : ContextApplyStyle;
+
+interface ApplyOf<O extends string, S> {
   readonly kind: "apply";
-  readonly operator: string;
+  readonly operator: O;
   readonly args: readonly Node[];
-  readonly style?: ApplyStyle;
+  readonly style?: S;
 }
 
-export interface ApplyStyle extends Grouped {
-  /** For `multiply`: how the multiplication was written. */
-  readonly multiplication?: "implicit" | "times" | "dot";
+type BuiltinApply = {
+  [O in BuiltinOperator]: ApplyOf<O, ApplyStyles[O]>;
+}[BuiltinOperator];
+
+/** An operator a context adds. It can only be grouped. */
+export type ContextApply = ApplyOf<string, ContextApplyStyle>;
+
+/**
+ * Grouped, and none of the built-in operators' fields, so that narrowing on a
+ * built-in operator id still reads that operator's style.
+ */
+export type ContextApplyStyle = Grouped & {
+  readonly [F in BuiltinStyleField]?: never;
+};
+
+type BuiltinStyleField = Exclude<
+  { [O in BuiltinOperator]: keyof ApplyStyles[O] }[BuiltinOperator],
+  keyof Grouped
+>;
+
+/** The ids of the operators every context knows. */
+export type BuiltinOperator = keyof ApplyStyles;
+
+/** Each built-in operator's style, by operator id. */
+export interface ApplyStyles {
+  readonly add: Grouped;
+  readonly subtract: Grouped;
+  readonly plusMinus: Grouped;
+  readonly multiply: MultiplyStyle;
+  readonly divide: DivideStyle;
+  readonly negate: NegateStyle;
+  readonly power: PowerStyle;
+  readonly root: RootStyle;
+  readonly abs: AbsStyle;
+  readonly factorial: Grouped;
+  readonly and: LogicStyle;
+  readonly or: LogicStyle;
+  readonly not: LogicStyle;
+  readonly union: Grouped;
+  readonly intersection: Grouped;
+  readonly setDifference: Grouped;
+}
+
+export interface MultiplyStyle extends Grouped {
+  /** The sign written between factors: `2x`, `3 × 4`, or `3 · 4`. */
+  readonly sign?: "implicit" | "times" | "dot";
+}
+
+export interface DivideStyle extends Grouped {
+  /** `a/b` or `a ÷ b`. By default, a fraction bar. */
+  readonly notation?: "slash" | "obelus";
+}
+
+export interface PowerStyle extends Grouped {
   /**
-   * For `power` of a call: the exponent written on the function's name, as
-   * in `sin²x` for `(sin x)²`.
+   * The exponent written on the function's name, as in `sin²x` for
+   * `(sin x)²`. Only valid when the base is a call.
    */
-  readonly power?: "onFunction";
-  /** For `divide`: how the division was written. */
-  readonly division?: "fraction" | "slash" | "obelus";
+  readonly onFunction?: true;
+}
+
+export interface RootStyle extends Grouped {
+  /** `²√x`. By default an index of 2 is unwritten. */
+  readonly showIndex?: true;
+}
+
+export interface AbsStyle extends Grouped {
+  /** `abs(x)`. By default, bars. */
+  readonly notation?: "function";
+}
+
+export interface NegateStyle extends Grouped {
+  /**
+   * Written after a plus, as in `3 + −2`. Only valid on a term of a sum. The
+   * one style that describes how a node sits in its parent (structs ADR 0002).
+   */
+  readonly afterPlus?: true;
+}
+
+export interface LogicStyle extends Grouped {
+  /** `and`, `or`, `not`. By default, `∧`, `∨`, `¬`. */
+  readonly notation?: "words";
 }
 
 // Relations

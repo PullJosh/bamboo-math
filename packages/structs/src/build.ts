@@ -1,6 +1,8 @@
 import type {
   ApplyStyle,
   Apply,
+  DivideStyle,
+  MultiplyStyle,
   Approximate,
   Binding,
   Call,
@@ -230,37 +232,42 @@ export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
 
 // Operations
 
-export function apply(
-  operator: string,
+/**
+ * `operator` applied to `args`. The style is the one that operator carries
+ * (structs ADR 0002), so `apply("add", [1, 2], { sign: "dot" })` doesn't
+ * typecheck. An operator a context adds can only be grouped.
+ */
+export function apply<O extends string>(
+  operator: O,
   args: readonly NodeLike[],
-  style?: ApplyStyle,
-): Apply {
+  style?: ApplyStyle<O>,
+): Apply<O> {
   return {
     kind: "apply",
     operator,
     args: args.map(toNode),
     ...(style && { style }),
-  };
+  } as unknown as Apply<O>;
 }
 
-export const add = (...terms: NodeLike[]): Apply => apply("add", terms);
-export const subtract = (a: NodeLike, b: NodeLike): Apply =>
+export const add = (...terms: NodeLike[]): Apply<"add"> => apply("add", terms);
+export const subtract = (a: NodeLike, b: NodeLike): Apply<"subtract"> =>
   apply("subtract", [a, b]);
 /** `a ± b`, or `±a` with one argument. */
-export const plusMinus = (a: NodeLike, b?: NodeLike): Apply =>
+export const plusMinus = (a: NodeLike, b?: NodeLike): Apply<"plusMinus"> =>
   apply("plusMinus", b === undefined ? [a] : [a, b]);
-export const negate = (a: NodeLike): Apply => apply("negate", [a]);
+export const negate = (a: NodeLike): Apply<"negate"> => apply("negate", [a]);
 const multiplyWritten =
-  (multiplication: NonNullable<ApplyStyle["multiplication"]>) =>
-  (...factors: NodeLike[]): Apply =>
-    apply("multiply", factors, { multiplication });
+  (sign: NonNullable<MultiplyStyle["sign"]>) =>
+  (...factors: NodeLike[]): Apply<"multiply"> =>
+    apply("multiply", factors, { sign });
 
 /**
  * A product with no style. Its properties build one written a particular way:
  * `multiply.implicit(2, "x")` is `2x` and `multiply.times(3, 4)` is `3 × 4`.
  */
 export const multiply = Object.assign(
-  (...factors: NodeLike[]): Apply => apply("multiply", factors),
+  (...factors: NodeLike[]): Apply<"multiply"> => apply("multiply", factors),
   {
     implicit: multiplyWritten("implicit"),
     times: multiplyWritten("times"),
@@ -268,19 +275,21 @@ export const multiply = Object.assign(
   },
 );
 const divideWritten =
-  (division: NonNullable<ApplyStyle["division"]>) =>
-  (a: NodeLike, b: NodeLike): Apply =>
-    apply("divide", [a, b], { division });
+  (notation: NonNullable<DivideStyle["notation"]>) =>
+  (a: NodeLike, b: NodeLike): Apply<"divide"> =>
+    apply("divide", [a, b], { notation });
 
 /**
- * A quotient with no style. Its properties build one written a particular way:
- * `divide.fraction("x", 2)` is x over 2 with a bar and `divide.obelus(6, 3)`
- * is `6 ÷ 3`.
+ * A quotient with no style, which is written with a fraction bar. Its
+ * properties build one written a particular way: `divide.obelus(6, 3)` is
+ * `6 ÷ 3` and `divide.slash(6, 3)` is `6/3`. `divide.fraction` is the default
+ * spelling, so it's the same as `divide`.
  */
 export const divide = Object.assign(
-  (a: NodeLike, b: NodeLike): Apply => apply("divide", [a, b]),
+  (a: NodeLike, b: NodeLike): Apply<"divide"> => apply("divide", [a, b]),
   {
-    fraction: divideWritten("fraction"),
+    fraction: (a: NodeLike, b: NodeLike): Apply<"divide"> =>
+      apply("divide", [a, b]),
     slash: divideWritten("slash"),
     obelus: divideWritten("obelus"),
   },
@@ -290,26 +299,41 @@ export const divide = Object.assign(
  * is `(sin x)²` written as `sin²x`.
  */
 export const power = Object.assign(
-  (base: NodeLike, exponent: NodeLike): Apply =>
+  (base: NodeLike, exponent: NodeLike): Apply<"power"> =>
     apply("power", [base, exponent]),
   {
-    onFunction: (base: Call, exponent: NodeLike): Apply =>
-      apply("power", [base, exponent], { power: "onFunction" }),
+    onFunction: (base: Call, exponent: NodeLike): Apply<"power"> =>
+      apply("power", [base, exponent], { onFunction: true }),
   },
 );
-export const root = (radicand: NodeLike, index: NodeLike): Apply =>
+export const root = (radicand: NodeLike, index: NodeLike): Apply<"root"> =>
   apply("root", [radicand, index]);
-export const sqrt = (radicand: NodeLike): Apply => root(radicand, integer(2));
-export const abs = (a: NodeLike): Apply => apply("abs", [a]);
-export const factorial = (a: NodeLike): Apply => apply("factorial", [a]);
-export const and = (...args: NodeLike[]): Apply => apply("and", args);
-export const or = (...args: NodeLike[]): Apply => apply("or", args);
-export const not = (a: NodeLike): Apply => apply("not", [a]);
-export const union = (...sets: NodeLike[]): Apply => apply("union", sets);
-export const intersection = (...sets: NodeLike[]): Apply =>
+export const sqrt = (radicand: NodeLike): Apply<"root"> =>
+  root(radicand, integer(2));
+/**
+ * The absolute value of `a`, written with bars. `abs.function(a)` is written
+ * `abs(a)`.
+ */
+export const abs = Object.assign(
+  (a: NodeLike): Apply<"abs"> => apply("abs", [a]),
+  {
+    function: (a: NodeLike): Apply<"abs"> =>
+      apply("abs", [a], { notation: "function" }),
+  },
+);
+export const factorial = (a: NodeLike): Apply<"factorial"> =>
+  apply("factorial", [a]);
+export const and = (...args: NodeLike[]): Apply<"and"> => apply("and", args);
+export const or = (...args: NodeLike[]): Apply<"or"> => apply("or", args);
+export const not = (a: NodeLike): Apply<"not"> => apply("not", [a]);
+export const union = (...sets: NodeLike[]): Apply<"union"> =>
+  apply("union", sets);
+export const intersection = (...sets: NodeLike[]): Apply<"intersection"> =>
   apply("intersection", sets);
-export const setDifference = (a: NodeLike, b: NodeLike): Apply =>
-  apply("setDifference", [a, b]);
+export const setDifference = (
+  a: NodeLike,
+  b: NodeLike,
+): Apply<"setDifference"> => apply("setDifference", [a, b]);
 
 /**
  * The same node written inside one more pair of brackets, parentheses unless

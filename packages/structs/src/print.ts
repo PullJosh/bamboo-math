@@ -317,7 +317,7 @@ function printApply(node: Apply, context: Context): string {
   const base = node.args[0];
   if (
     node.operator === "power" &&
-    node.style?.power === "onFunction" &&
+    node.style?.onFunction &&
     base?.kind === "call"
   ) {
     return printCall(base, context, node.args[1]);
@@ -340,9 +340,9 @@ function printApply(node: Apply, context: Context): string {
     return `${wrap(node.args[0]!, own + 1, context)}${symbol}`;
   }
   const separator =
-    node.operator === "multiply" && node.style?.multiplication
-      ? multiplicationSymbols[node.style.multiplication]
-      : node.operator === "divide" && node.style?.division === "obelus"
+    node.operator === "multiply" && node.style?.sign
+      ? multiplicationSymbols[node.style.sign]
+      : node.operator === "divide" && node.style?.notation === "obelus"
         ? " ÷ "
         : node.operator === "power"
           ? "^"

@@ -199,7 +199,7 @@ describe("equality", () => {
 
   test("multiply's variants differ only in style", () => {
     expect(multiply.implicit(2, "x")).toEqual(
-      withStyle(multiply(2, "x"), { multiplication: "implicit" }),
+      withStyle(multiply(2, "x"), { sign: "implicit" }),
     );
     for (const written of [multiply.implicit, multiply.times, multiply.dot]) {
       expect(equals(written("u", "v"), multiply("u", "v"))).toBe(true);
@@ -208,10 +208,8 @@ describe("equality", () => {
   });
 
   test("divide's variants differ only in style", () => {
-    expect(divide.fraction("x", 2)).toEqual(
-      withStyle(divide("x", 2), { division: "fraction" }),
-    );
-    for (const written of [divide.fraction, divide.slash, divide.obelus]) {
+    expect(divide.fraction("x", 2)).toEqual(divide("x", 2));
+    for (const written of [divide.slash, divide.obelus]) {
       expect(equals(written("a", "b"), divide("a", "b"))).toBe(true);
       expect(identical(written("a", "b"), divide("a", "b"))).toBe(false);
     }
