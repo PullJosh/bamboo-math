@@ -239,6 +239,25 @@ describe("equality", () => {
     );
   });
 
+  test("tuples differing only in their brackets are equal", () => {
+    const point = tuple(1, 2);
+    expect(point).toEqual({
+      kind: "tuple",
+      elements: [integer(1), integer(2)],
+    });
+    expect(tuple.bare(1, 2)).toEqual(withStyle(point, { brackets: "none" }));
+    expect(equals(tuple.bare(1, 2), point)).toBe(true);
+    expect(identical(tuple.bare(1, 2), point)).toBe(false);
+  });
+
+  test("a vector's orientation is part of its meaning", () => {
+    expect(vector([1, 2]).orientation).toBe("column");
+    expect(equals(vector([1, 2], "row"), vector([1, 2], "column"))).toBe(false);
+    expect(
+      equals(vector([1, 2]), vector([1, 2], "column", { brackets: "round" })),
+    ).toBe(true);
+  });
+
   test("is structural, not mathematical", () => {
     expect(equals(add("x", 1), add(1, "x"))).toBe(false);
   });
@@ -346,7 +365,7 @@ describe("toDebugString", () => {
     [plusMinus(add("x", 1)), "±(x + 1)"],
     [eq("x", plusMinus(sqrt(2))), "x = ±root(2, 2)"],
     [plusMinus("x", 1), "x ± 1"],
-    [call(constant("arccos", { notation: "arc" }), "x"), "arccos(x)"],
+    [call(constants.arccos, "x"), "arccos(x)"],
     [call(constant("arctan", { notation: "inverse" }), 1), "tan^-1(1)"],
     [chain(1, "lt", "x", "le", 3), "1 < x ≤ 3"],
     [
@@ -358,7 +377,18 @@ describe("toDebugString", () => {
     ],
     [finiteSet(), "{}"],
     [emptySet(), "∅"],
-    [vector([1, 2], { orientation: "column" }), "[1; 2]"],
+    [
+      withStyle(interval("(", 0, 1, ")"), { openEnd: "outwardSquare" }),
+      "]0, 1[",
+    ],
+    [
+      withStyle(interval("[", 0, 1, ")"), { openEnd: "outwardSquare" }),
+      "[0, 1[",
+    ],
+    [vector([1, 2], "column"), "[1; 2]"],
+    [vector([1, 2], "row"), "[1, 2]"],
+    [vector([1, 2], "row", { brackets: "angle" }), "⟨1, 2⟩"],
+    [matrix([[1]], { brackets: "round" }), "((1))"],
     [
       matrix([
         [1, 0],
@@ -370,6 +400,10 @@ describe("toDebugString", () => {
     [
       setBuilder(multiply(2, "k"), [["k", constants.integers]]),
       "{2 * k | k ∈ ℤ}",
+    ],
+    [
+      withStyle(setBuilder("x", [], [eq("x", 1)]), { separator: "colon" }),
+      "{x : x = 1}",
     ],
     [derivative(power("x", 2), "x"), "d/dx x^2"],
     [derivative(add("x", 1), "x"), "d/dx (x + 1)"],
@@ -522,15 +556,18 @@ describe("grouped", () => {
     [grouped(constant("arcsin", { notation: "inverse" })), "(sin^-1)"],
     [power(grouped(call.bare(constants.sin, "x")), 2), "(sin x)^2"],
     [grouped(power.onFunction(call.bare(constants.sin, "x"), 2)), "(sin^2 x)"],
-    [grouped(tuple(1, 2)), "(1, 2)"],
-    [tuple(1, 2), "1, 2"],
-    [tuple(grouped(tuple(1, 2)), 3), "(1, 2), 3"],
-    [tuple(tuple(1, 2), 3), "(1, 2), 3"],
+    [tuple(1, 2), "(1, 2)"],
+    [grouped(tuple(1, 2)), "((1, 2))"],
+    [withStyle(tuple(1, 2), { brackets: "square" }), "[1, 2]"],
+    [tuple.bare(1, 2), "1, 2"],
+    [tuple.bare(tuple(1, 2), 3), "(1, 2), 3"],
+    [tuple.bare(tuple.bare(1, 2), 3), "(1, 2), 3"],
     [call("f", tuple(1, 2)), "f((1, 2))"],
+    [call("f", tuple.bare(1, 2)), "f((1, 2))"],
     [grouped(finiteSet(1, 2)), "({1, 2})"],
     [grouped(interval("(", 0, 1, "]"), "square"), "[(0, 1]]"],
     [grouped(eq("x", 1)), "(x = 1)"],
-    [grouped(vector([1, 2])), "([1, 2])"],
+    [grouped(vector([1, 2], "row")), "([1, 2])"],
     [grouped(lambda(["x"], "x")), "(x ↦ x)"],
     [grouped(grouped("x")), "((x))"],
     [grouped(grouped("x", "square"), "curly"), "{[x]}"],

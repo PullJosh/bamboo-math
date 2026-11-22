@@ -401,7 +401,7 @@ export function emptySet(): FiniteSet {
   return {
     kind: "finiteSet",
     elements: [],
-    style: { notation: "emptySymbol" },
+    style: { emptySymbol: true },
   };
 }
 
@@ -557,13 +557,19 @@ export function limit(
 
 // Collections
 
+/**
+ * A vector, a column unless `orientation` says: `vector([1, 2])` is a column,
+ * and `vector([1, 2], "row", { brackets: "angle" })` is the row `⟨1, 2⟩`.
+ */
 export function vector(
   entries: readonly NodeLike[],
+  orientation: "row" | "column" = "column",
   style?: VectorStyle,
 ): Vector {
   return {
     kind: "vector",
     entries: entries.map(toNode),
+    orientation,
     ...(style && { style }),
   };
 }
@@ -582,6 +588,21 @@ export function matrix(
   };
 }
 
-export function tuple(...elements: NodeLike[]): Tuple {
-  return { kind: "tuple", elements: elements.map(toNode) };
-}
+/**
+ * A tuple in parentheses, a point: `tuple(1, 2)` is `(1, 2)`.
+ * `tuple.bare(1, 2)` is the bare list `1, 2`. Give other brackets with
+ * `withStyle(tuple(1, 2), { brackets: "square" })`.
+ */
+export const tuple = Object.assign(
+  (...elements: NodeLike[]): Tuple => ({
+    kind: "tuple",
+    elements: elements.map(toNode),
+  }),
+  {
+    bare: (...elements: NodeLike[]): Tuple => ({
+      kind: "tuple",
+      elements: elements.map(toNode),
+      style: { brackets: "none" },
+    }),
+  },
+);

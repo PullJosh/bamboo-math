@@ -792,3 +792,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Decisions**:
   - `writeStrand` honours the apply styles it can write: `×` and `·` between every factor, `÷` (left-associative at product level, so `6÷(3÷2)` keeps its brackets and the right operand is bracketed whenever it binds no tighter than a written product), `abs(x)`, and `sin²(x)` for a power on a call. A slash is written as a fraction bar, because the input has no `/` that reads back. `abs(x)` doesn't read back as `abs`: the default grammar has no `abs` function.
   - An implicit product writes `·` where juxtaposition would misread, as an unsigned one does, so `multiply.implicit(2, 3)` is `2·3` rather than `23`.
+
+### 2026-11-22 — Typed styles for the non-apply kinds
+
+- **Structs**: `Tuple` and `TupleStyle`, `Vector`, and the call, inverse trig, finite set, interval, set-builder, matrix, derivative and function-derivative styles
+- **Task**: #185, structs ADR 0002 for every kind but `apply`. A tuple's `brackets` (round by default, `"none"` for a bare list) is its own style, so `(1, 2)`, `[1, 2, 3]` and `1, 2` parse to tuples differing only in `brackets`, and `((1, 2))` is a point grouped once. `Vector.orientation` is meaning, and no style field names a default (`parentheses?: false`, `emptySymbol?: true`, `openEnd?: "outwardSquare"`, `separator?: "colon"`, no `"arc"`, `"operator"` or `"prime"`).
+- **Affordances**:
+  - The bracket parselet no longer guesses: a comma list inside brackets takes them as its `brackets`, and anything else is grouped. `isBareTuple` and the graphing calculator's `isPair` and `pairsOf` read one field instead of inferring a bare list from missing grouping.
+  - `equals` and `keyOf` walk every field but `style`, so moving `orientation` out of style made row and column vectors unequal with no change to either.
+  - `tuple.bare(…)` beside `tuple(…)`, like `call.bare`, keeps the bare list as short to build as the point.
+- **Friction**:
+  - Compute has no vector or matrix arithmetic yet, so nothing multiplies by `orientation`; only printers read it so far. `vector` now defaults to a column (the linear-algebra convention) where the old printers defaulted to a row, so `vector([1, 2])` prints `[1; 2]`.
+  - `writeStrand` writes `sin x` without parentheses only when its argument is an atom, and then writes a `·` before a factor after it and brackets it as a base, because the name parselet reads an implicit product or a power after it as part of its argument (`sinxy` is `sin(xy)`, and `sinx²` doesn't parse). A call of anything else keeps its parentheses, which reads back equal but not identical.
+  - Curly brackets still have no spelling in strands that reads back as themselves: a curly tuple `{1, 2}`, like curly grouping, reads back as a finite set. Telling them apart needs the grammar, which is the parse boundary.
+  - Round brackets written out are the same as no style, so a parser has to leave `style` off for round to keep `(1, 2)` and `tuple(1, 2)` identical. Nothing stops `{ brackets: "round" }` being built.
+- **Obsoletes**: the #182 entry's note that the graphing calculator reads the innermost bracket to find a point.

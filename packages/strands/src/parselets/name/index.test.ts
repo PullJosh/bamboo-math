@@ -104,7 +104,7 @@ describe("function names", () => {
     ["sinx-1", subtract(call.bare(sin, x), integer(1))],
     ["sin-x", call.bare(sin, negate(x))],
     ["sinx=1", eq(call.bare(sin, x), integer(1))],
-    ["sinx,y", tuple(call.bare(sin, x), y)],
+    ["sinx,y", tuple.bare(call.bare(sin, x), y)],
     ["sinx×2", multiply.times(call.bare(sin, x), integer(2))],
     ["sinx÷2", divide.obelus(call.bare(sin, x), integer(2))],
     [

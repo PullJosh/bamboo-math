@@ -52,7 +52,7 @@ function print(node: Node, context: Context): string {
   return brackets ? groupText(text, brackets) : text;
 }
 
-/** Precedence of an ungrouped tuple: below everything, so it gets parentheses. */
+/** Precedence of a bare list: below everything, so it gets parentheses. */
 const list = 0;
 
 /**
@@ -62,7 +62,7 @@ const list = 0;
  */
 const unknownPrecedence = list + 1;
 
-/** Comma-separated nodes, with any ungrouped tuple among them parenthesized. */
+/** Comma-separated nodes, with any bare list among them parenthesized. */
 function printList(nodes: readonly Node[], context: Context): string {
   return nodes.map((n) => wrap(n, list + 1, context)).join(", ");
 }
@@ -97,12 +97,11 @@ function printUngrouped(node: Node, context: Context): string {
     case "system":
       return `{ ${node.relations.map((r) => print(r, context)).join("; ")} }`;
     case "finiteSet":
-      return node.elements.length === 0 &&
-        node.style?.notation === "emptySymbol"
+      return node.elements.length === 0 && node.style?.emptySymbol
         ? "∅"
         : `{${all(node.elements)}}`;
     case "interval": {
-      const reversed = node.style?.openEnd === "reversedBracket";
+      const reversed = node.style?.openEnd === "outwardSquare";
       const open = node.lowerClosed ? "[" : reversed ? "]" : "(";
       const close = node.upperClosed ? "]" : reversed ? "[" : ")";
       return `${open}${print(node.lower, context)}, ${print(node.upper, context)}${close}`;
@@ -116,7 +115,8 @@ function printUngrouped(node: Node, context: Context): string {
         ),
         ...node.conditions.map((c) => print(c, context)),
       ];
-      return `{${print(node.element, context)} | ${parts.join(", ")}}`;
+      const separator = node.style?.separator === "colon" ? ":" : "|";
+      return `{${print(node.element, context)} ${separator} ${parts.join(", ")}}`;
     }
     case "call":
       return printCall(node, context);
@@ -147,7 +147,7 @@ function printUngrouped(node: Node, context: Context): string {
       return `lim_{${approach}} ${wrap(node.body, 61, context)}`;
     }
     case "vector": {
-      const separator = node.style?.orientation === "column" ? "; " : ", ";
+      const separator = node.orientation === "column" ? "; " : ", ";
       const entries = node.entries
         .map((n) => print(n, context))
         .join(separator);
@@ -165,9 +165,11 @@ function printUngrouped(node: Node, context: Context): string {
         node.style?.brackets === "round" ? ["(", ")"] : ["[", "]"];
       return `${open}${node.rows.map((row) => `${open}${all(row)}${close}`).join(", ")}${close}`;
     }
-    case "tuple":
-      // A point's parentheses are its grouping; a bare list has none.
-      return all(node.elements);
+    case "tuple": {
+      const brackets = node.style?.brackets ?? "round";
+      const elements = all(node.elements);
+      return brackets === "none" ? elements : groupText(elements, [brackets]);
+    }
   }
 }
 
@@ -237,7 +239,7 @@ function precedence(node: Node, context: Context): number {
     }
     return definition.debugPrecedence ?? unknownPrecedence;
   }
-  if (node.kind === "tuple") return list;
+  if (node.kind === "tuple" && node.style?.brackets === "none") return list;
   // A negative number or a fraction reads like a negation or a division.
   if (node.kind === "rational") {
     if (node.numerator.startsWith("-")) return 70;

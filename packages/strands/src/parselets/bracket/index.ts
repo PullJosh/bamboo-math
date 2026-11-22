@@ -1,5 +1,5 @@
 import { defineLeafParselet } from "@math-libraries/parse";
-import { grouped, interval, type Node } from "@math-libraries/structs";
+import { grouped, interval, tuple, type Node } from "@math-libraries/structs";
 import {
   brackets,
   charOf,
@@ -13,8 +13,8 @@ import {
 
 export interface BracketParseletOptions {
   /**
-   * What a pair in parentheses, as in `(a, b)`, is: a `"tuple"` with round
-   * grouping, such as a point (the default), or an open `"interval"`.
+   * What a pair in parentheses, as in `(a, b)`, is: a `"tuple"` in round
+   * brackets, such as a point (the default), or an open `"interval"`.
    */
   roundPair?: "tuple" | "interval";
 }
@@ -26,8 +26,10 @@ export interface BracketParseletOptions {
  *
  * - `[a, b]`, `(a, b]` and `[a, b)` are intervals, and so is `(a, b)` with
  *   `roundPair: "interval"`.
- * - Any other comma list keeps its brackets as its grouping: `(a, b)` is a
- *   point, and `{a, b}` a tuple with curly grouping.
+ * - Any other comma list is a tuple in those brackets, as its own
+ *   `brackets` and not its grouping: `(a, b)` is a point, and `{a, b}` a
+ *   tuple in curly brackets. A tuple already in brackets is grouped, so
+ *   `((a, b))` is a point in one more pair.
  *
  * In the default parselets, braces are finite sets instead, because
  * `finiteSetParselet` is tried first; with it removed, braces are curly
@@ -68,11 +70,16 @@ export function defineBracketParselet(
         }
       }
       if (closed !== close) return reader.decline("unmatchedBracket");
-      // grouped adds this pair outside any the inside already has, so
-      // ((x)) keeps both. The core records the range of the copy grouped
-      // returns; the range inside the brackets is how anything points at
+      // A comma list takes these brackets as its own. Anything else is
+      // grouped, which adds this pair outside any the inside already has,
+      // so ((x)) keeps both. The core records the range of the copy built
+      // here; the range inside the brackets is how anything points at
       // what's in them.
-      const result = grouped(inner, grouping);
+      const result = isBareTuple(inner)
+        ? grouping === "round"
+          ? tuple(...inner.elements)
+          : { ...inner, style: { brackets: grouping } }
+        : grouped(inner, grouping);
       reader.giveRange(result, { inner: { start, end } });
       return result;
     },
@@ -80,7 +87,7 @@ export function defineBracketParselet(
 }
 
 /**
- * Brackets with the default options: `(a, b)` is a point, a tuple with round
- * grouping.
+ * Brackets with the default options: `(a, b)` is a point, a tuple in round
+ * brackets.
  */
 export const defaultBracketParselet = defineBracketParselet();

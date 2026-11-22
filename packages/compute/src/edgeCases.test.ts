@@ -113,7 +113,7 @@ const cases: [string, Node, (node: Node) => Node, string, string][] = [
   // Operations reach inside every kind of container.
   [
     "inside a vector",
-    vector([subtract(x2, 9), add(multiply.implicit(2, "x"), 4)]),
+    vector([subtract(x2, 9), add(multiply.implicit(2, "x"), 4)], "row"),
     factor,
     "[(x - 3)(x + 3), 2(x + 2)]",
     "factored",

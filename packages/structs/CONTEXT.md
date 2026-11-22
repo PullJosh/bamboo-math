@@ -41,7 +41,7 @@ A name with a fixed meaning that no context can rebind: numbers like π, sets li
 _Avoid_: Builtin, reserved word
 
 **Grouped**:
-Written inside one or more pairs of grouping brackets: parentheses, square brackets, or braces. Any kind of node can be grouped, as in `(x)`, `(-3)`, or `(sin x)²`. `grouped` is the list of brackets, outermost first, so `((x))` keeps both pairs as `["round", "round"]`. The brackets are style, so a grouped node equals the same node ungrouped, and `x`, `(x)` and `((x))` are one node. Only printers and source maps read `grouped`. A tuple's brackets are its grouping: a point `(1, 2)` is a grouped tuple and the list `1, 2` an ungrouped one.
+Written inside one or more pairs of grouping brackets: parentheses, square brackets, or braces. Any kind of node can be grouped, as in `(x)`, `(-3)`, or `(sin x)²`. `grouped` is the list of brackets, outermost first, so `((x))` keeps both pairs as `["round", "round"]`. The brackets are style, so a grouped node equals the same node ungrouped, and `x`, `(x)` and `((x))` are one node. Only printers and source maps read `grouped`.
 _Avoid_: Parenthesized (the brackets may be square or curly), wrapped
 
 **Logarithm base**:

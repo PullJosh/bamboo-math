@@ -21,6 +21,7 @@ const constantText: Partial<Record<string, string>> = {
 
 /** How tightly a written node holds together, loosest first. */
 const enum Binding {
+  List = 0,
   Sum = 1,
   Negative = 2,
   Product = 3,
@@ -54,10 +55,26 @@ const isNegative = (node: Node) =>
   node.numerator.startsWith("-") &&
   !(node.style?.notation === "fraction" && node.style.sign === "numerator");
 
+/**
+ * Whether a call is written without parentheses, as `sin x`: when its style
+ * asks and its one argument is written as an atom, which the name reads up
+ * to. Its argument would otherwise run on past where it ends.
+ */
+const isBareCall = (node: Node) =>
+  node.kind === "call" &&
+  node.style?.parentheses === false &&
+  node.args.length === 1 &&
+  binding(node.args[0]!) === Binding.Atom;
+
 /** How tightly `node` holds together, as written. */
 function binding(node: Node): Binding {
   if (node.style?.grouped) return Binding.Atom;
+  if (node.kind === "tuple" && node.style?.brackets === "none") {
+    return Binding.List;
+  }
   if (isNegative(node)) return Binding.Negative;
+  // `sin x` reads on over an implicit product or a power after it.
+  if (isBareCall(node)) return Binding.Product;
   // 1.2×10³ is written as a product.
   if (node.kind === "rational" && node.style?.notation === "scientific") {
     return Binding.Product;
@@ -91,7 +108,9 @@ function binding(node: Node): Binding {
  * and tuples. Operators are written as their style records: a product with
  * `×` or `·`, a quotient with `÷` (a slash is written as a fraction bar, as
  * by default), an absolute value as `abs(x)`, and a power on a function's
- * name as `sin²(x)`. A rational is written in the notation
+ * name as `sin²(x)`. A call is written without parentheses where its style
+ * asks and that reads back, and a tuple in its own brackets. A rational is
+ * written in the notation
  * its style records (an integer or a fraction by default, or a decimal,
  * mixed number, percent or scientific notation, with the places, scale and
  * sign the style asks for), and a product implicitly where that reads unambiguously,
@@ -150,11 +169,14 @@ export function writeStrand(root: Node): Strand | undefined {
         const name = write(node.function);
         const args = each(node.args, (arg) => write(arg));
         if (!name || !args) return undefined;
+        if (isBareCall(node)) return [...name, ...args[0]!];
         return [...name, ...bracketed(joined(args, ","))];
       }
       case "tuple": {
         const elements = each(node.elements, (e) => wrap(e, Binding.Sum));
-        return elements && joined(elements, ",");
+        const brackets = node.style?.brackets ?? "round";
+        const list = elements && joined(elements, ",");
+        return list && (brackets === "none" ? list : bracketed(list, brackets));
       }
       case "apply":
         return writeApply(node);
@@ -200,8 +222,11 @@ export function writeStrand(root: Node): Strand | undefined {
           if (i === 0) return factor;
           if (sign === "times") return [...chars("×"), ...factor];
           if (sign === "dot") return [...chars("·"), ...factor];
-          // Implicit, as by default, where that reads unambiguously.
-          const implicit = startsWithLetterOrBracket(factor);
+          // Implicit, as by default, where that reads unambiguously; `sin x`
+          // would read the factor after it as its argument.
+          const implicit =
+            startsWithLetterOrBracket(factor) &&
+            !(isBareCall(args[i - 1]!) && !args[i - 1]!.style?.grouped);
           return implicit ? factor : [...chars("·"), ...factor];
         });
       }

@@ -8,6 +8,10 @@ import {
   decimal,
   derivative,
   divide,
+  emptySet,
+  eq,
+  finiteSet,
+  interval,
   fraction,
   functionDerivative,
   grouped,
@@ -25,7 +29,9 @@ import {
   subtract,
   symbol,
   root,
+  setBuilder,
   tuple,
+  vector,
   withStyle,
   type Node,
 } from "@math-libraries/structs";
@@ -100,8 +106,33 @@ describe("follows style", () => {
         power(grouped(call.bare(constants.sin, "x")), 2),
         String.raw`\left(\sin x\right)^{2}`,
       ],
-      [grouped(tuple(1, 2)), String.raw`\left(1, 2\right)`],
-      [tuple(1, 2), "1, 2"],
+      [grouped(tuple(1, 2)), String.raw`\left(\left(1, 2\right)\right)`],
+    ]));
+
+  describe("a tuple's own brackets", () =>
+    cases([
+      [tuple(1, 2), String.raw`\left(1, 2\right)`],
+      [
+        withStyle(tuple(1, 2), { brackets: "square" }),
+        String.raw`\left[1, 2\right]`,
+      ],
+      [tuple.bare(1, 2), "1, 2"],
+    ]));
+
+  describe("sets and vectors", () =>
+    cases([
+      [finiteSet(), String.raw`\{\}`],
+      [emptySet(), String.raw`\varnothing`],
+      [
+        withStyle(interval("(", 0, 1, ")"), { openEnd: "outwardSquare" }),
+        String.raw`\left]0, 1\right[`,
+      ],
+      [
+        withStyle(setBuilder("x", [], [eq("x", 1)]), { separator: "colon" }),
+        String.raw`\left\{x : x = 1\right\}`,
+      ],
+      [vector([1, 2]), String.raw`\begin{bmatrix} 1 \\ 2 \end{bmatrix}`],
+      [vector([1, 2], "row"), String.raw`\begin{bmatrix} 1 & 2 \end{bmatrix}`],
     ]));
 
   describe("logarithm bases", () =>

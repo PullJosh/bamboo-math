@@ -6,6 +6,7 @@ import {
   integer,
   symbol,
   tuple,
+  withStyle,
   type Node,
 } from "@math-libraries/structs";
 import { finiteSetParselet, parseStructs, type PathStep } from "../../index.js";
@@ -36,7 +37,7 @@ describe("finite sets", () => {
     ["{x+1}", finiteSet(add(x, integer(1)))],
     ["{1,2}", finiteSet(integer(1), integer(2))],
     ["{a,b,x}", finiteSet(a, b, x)],
-    ["{(1,2)}", finiteSet(grouped(tuple(integer(1), integer(2))))],
+    ["{(1,2)}", finiteSet(tuple(integer(1), integer(2)))],
     ["{1,2}+1", add(finiteSet(integer(1), integer(2)), integer(1))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
@@ -50,8 +51,11 @@ describe("finite sets", () => {
 
     test.each<[string, Node]>([
       ["{x}", grouped(x, "curly")],
-      ["{1,2}", grouped(tuple(integer(1), integer(2)), "curly")],
-      ["{a,b,x}", grouped(tuple(a, b, x), "curly")],
+      [
+        "{1,2}",
+        withStyle(tuple(integer(1), integer(2)), { brackets: "curly" }),
+      ],
+      ["{a,b,x}", withStyle(tuple(a, b, x), { brackets: "curly" })],
     ])("%s", (text, expected) => {
       expect(parse(text).result).toEqual(expected);
     });
