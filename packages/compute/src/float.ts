@@ -48,10 +48,15 @@ export function realFactorial(n: number): number {
   return result;
 }
 
-/** The real `index`th root of `radicand`: odd roots of negatives are negative. */
+/**
+ * The real `index`th root of `radicand`: odd roots of negatives are negative,
+ * other roots of negatives have no value, and there is no zeroth root.
+ */
 export function realRoot(radicand: number, index: number): number {
-  if (radicand < 0 && Number.isInteger(index) && Math.abs(index) % 2 === 1) {
-    return -((-radicand) ** (1 / index));
+  if (index === 0) return NaN;
+  if (radicand < 0) {
+    const odd = Number.isInteger(index) && Math.abs(index) % 2 === 1;
+    return odd ? -((-radicand) ** (1 / index)) : NaN;
   }
   return radicand ** (1 / index);
 }

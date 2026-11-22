@@ -71,6 +71,8 @@ function unionOf(sets: readonly Node[]): Node {
  *   variable, as set-builders over the integers: `cos x = 0` is
  *   `{π/2 + kπ | k ∈ ℤ}`;
  * - `|u| = 0`, `ⁿ√u = 0` and `uⁿ = 0`, for a positive `n`, as `u = 0`;
+ * - `ⁿ√u = 0` as having no solutions when `n` is 0 or negative, or has the
+ *   variable in it;
  * - a product equal to 0, as the union of each factor equal to 0.
  *
  * `u` must then be one `solveFor` can solve. The integer is named `k`, or
@@ -152,8 +154,14 @@ export function solveSet(
     const [a, b] = left.args;
     switch (left.operator) {
       case "abs":
-      case "root":
         return solveSet(eq(a!, 0), v);
+      case "root": {
+        if (isPositive(b!)) return solveSet(eq(a!, 0), v);
+        // A root is never 0 with a zero or negative index, nor with the
+        // variable in its index, which needs a positive radicand.
+        const index = exactValue(b!, {});
+        return has(b!) || !("reason" in index) ? { set: emptySet() } : solving;
+      }
       case "power":
         return isPositive(b!) ? solveSet(eq(a!, 0), v) : solving;
       case "multiply": {

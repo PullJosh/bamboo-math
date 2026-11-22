@@ -8,6 +8,7 @@ import {
   ne,
   negate,
   power,
+  root,
   sqrt,
   subtract,
   symbol,
@@ -203,6 +204,25 @@ describe("compileCurve", () => {
     expect(sample.pieces[1]![0]).toEqual({ t: 0, v: Infinity });
     expect(sample.asymptotes).toEqual([0]);
   });
+
+  test("a pole with a finite limit on one side has a hole there", () => {
+    // 2^(1/x) runs into (0, 0) from the left and off to +∞ on the right.
+    const sample = compileCurve(root(2, x), {}, "x")(-1, 1, 0.25);
+    expect(roundPoint(sample.pieces[0]!.at(-1)!)).toEqual({ t: 0, v: 0 });
+    expect(sample.holes.map(roundPoint)).toEqual([{ t: 0, v: 0 }]);
+    expect(sample.asymptotes).toEqual([0]);
+  });
+
+  test.each([0.025, 0.00005])(
+    "values overflowing beside a pole are no second pole, every %s",
+    (step) => {
+      // 2^(1/x) is past the largest float for x under 1/1024.
+      const sample = compileCurve(root(2, x), {}, "x")(-0.01, 0.01, step);
+      expect(sample.asymptotes).toEqual([0]);
+      expect(sample.pieces).toHaveLength(2);
+      expect(sample.pieces[1]![0]).toEqual({ t: 0, v: Infinity });
+    },
+  );
 
   test("a hole is an open circle where the pieces meet", () => {
     const sample = compileCurve(divide(power(x, 2), x), {}, "x")(-1, 1, 0.25);

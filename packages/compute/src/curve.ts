@@ -417,13 +417,14 @@ export function compileCurve(
     for (const p of inside) {
       if (p.kind === "pole") asymptotes.push(p.at);
       if (p.value !== undefined) dots.push({ t: p.at, v: p.value });
-      if (p.kind === "pole") continue;
       if (p.kind === "hole") {
         holes.push({ t: p.at, v: (p.left! + p.right!) / 2 });
         continue;
       }
+      // Each side that ends at a finite value the point doesn't have ends
+      // in a hole, beside a pole too: 2^(1/x) runs into (0, 0) from the left.
       for (const limit of [p.left, p.right]) {
-        if (limit === undefined) continue;
+        if (limit === undefined || !Number.isFinite(limit)) continue;
         if (p.value !== undefined && same(limit, p.value)) continue;
         holes.push({ t: p.at, v: limit });
       }
@@ -450,11 +451,25 @@ export function compileCurve(
         s + 1 === ends.length - 1
           ? value(hi)
           : endAt(inside[s]!, inside[s]!.left);
-      const samples: CurvePoint[] = [{ t: lo, v: startLimit ?? NaN }];
+      let inner: CurvePoint[] = [];
       for (let k = Math.floor(lo / step) + 1; k * step < hi; k++) {
-        samples.push({ t: k * step, v: value(k * step) });
+        inner.push({ t: k * step, v: f(k * step) });
       }
-      samples.push({ t: hi, v: endLimit ?? NaN });
+      // Beside a pole the values can overflow before they reach it, as
+      // 2^(1/x) does for x under 1/1024: those samples are the curve still
+      // climbing toward the pole, not a gap in it.
+      const overflowing = (limit: Limit) => (p: CurvePoint) =>
+        limit !== undefined && !Number.isFinite(limit) && p.v === limit;
+      const fromStart = inner.findIndex((p) => !overflowing(startLimit)(p));
+      inner = inner.slice(fromStart === -1 ? inner.length : fromStart);
+      while (inner.length > 0 && overflowing(endLimit)(inner.at(-1)!)) {
+        inner.pop();
+      }
+      const samples: CurvePoint[] = [
+        { t: lo, v: startLimit ?? NaN },
+        ...inner.map(({ t, v }) => ({ t, v: Number.isFinite(v) ? v : NaN })),
+        { t: hi, v: endLimit ?? NaN },
+      ];
       sampleStretch(samples);
     }
 

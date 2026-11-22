@@ -8,6 +8,7 @@ import {
   fraction,
   multiply,
   power,
+  root,
   setBuilder,
   sqrt,
   subtract,
@@ -72,6 +73,9 @@ describe("solveSet", () => {
     ["sin²x = 0", eq(power(sin(x), 2), 0), -4, 4, [r(-π), 0, r(π)]],
     ["x³ = 0", eq(power(x, 3), 0), -4, 4, [0]],
     ["√(x − 1) = 0", eq(sqrt(subtract(x, 1)), 0), -4, 4, [1]],
+    ["the cube root of x is 0", eq(root(x, 3), 0), -4, 4, [0]],
+    ["the xth root of x is never 0", eq(root(x, x), 0), -4, 4, []],
+    ["a −2nd root is never 0", eq(root(x, -2), 0), -4, 4, []],
     ["x sin x = 0", eq(multiply(x, sin(x)), 0), -4, 4, [r(-π), 0, r(π)]],
     ["sin x = 2 has none", eq(sin(x), 2), -10, 10, []],
   ])("%s", (_, equation, from, to, expected) => {

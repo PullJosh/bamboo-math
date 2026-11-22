@@ -28,8 +28,9 @@ import { scopeName, type Scope } from "./scope.js";
  *
  * - a denominator, or the base of a negative power, isn't 0;
  * - an even root's radicand, or the base of a power such as ½, isn't
- *   negative (and isn't 0 either for a power such as −½, or a power with
- *   `variable` in it);
+ *   negative (and isn't 0 either for a power such as −½, a negative index,
+ *   or a power or index with `variable` in it);
+ * - a root's index with `variable` in it isn't 0;
  * - a logarithm's argument is positive, and its base positive and not 1;
  * - the cosine is not 0 under `tan` and `sec`, nor the sine under `cot` and
  *   `csc`;
@@ -83,15 +84,9 @@ export function restrictions(
         case "divide":
           add(ne(b!, zero));
           return;
-        case "root": {
-          const index = exactValue(b!, scope);
-          const even =
-            !("reason" in index) && Q.isInteger(index)
-              ? index.n % 2n === 0n
-              : true;
-          if (even) add(ge(a!, zero));
+        case "root":
+          rootRestriction(a!, b!);
           return;
-        }
         case "power":
           powerRestriction(a!, b!);
           return;
@@ -126,6 +121,26 @@ export function restrictions(
           return;
       }
     }
+  };
+
+  /** What a root needs of its radicand and index, as `realRoot` evaluates it. */
+  const rootRestriction = (radicand: Node, index: Node) => {
+    // There is no zeroth root, and an index with `variable` in it is a power
+    // with `variable` in it, which needs a positive base.
+    if (has(index)) {
+      add(gt(radicand, zero));
+      if (!equals(radicand, index)) add(ne(index, zero));
+      return;
+    }
+    const exact = exactValue(index, scope);
+    const n =
+      "reason" in exact ? evaluateFloat(index, scope) : Q.toNumber(exact);
+    if (Number.isInteger(n) && Math.abs(n) % 2 === 1) {
+      if (n < 0) add(ne(radicand, zero));
+      return;
+    }
+    const negative = n < 0;
+    add(negative ? gt(radicand, zero) : ge(radicand, zero));
   };
 
   /** What a power needs of its base, as `compileFloat` evaluates it. */

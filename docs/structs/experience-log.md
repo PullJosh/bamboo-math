@@ -598,6 +598,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - An index is the common use of `i` that a default can't see: `z_i` and a sum's `i` now become the imaginary unit unless the context declares `i`. The `Context`'s `indexed` field says which names take subscripts as indices, but nothing says "this letter is an index", so a sum's bound variable has no way to shadow the constant on its own; once sums parse, their bound variable should.
   - Compute has no rules for `constant("i")` yet: no complex arithmetic, so `i²` doesn't become −1 and an equation with `i` in it can't be solved for anything that involves it.
 
+### 2026-11-21 — The xth root of x, and zeroth roots
+
+- **Structs**: `Apply` (`root`, `power`), `Relation`, `FiniteSet` (the empty set)
+- **Task**: fixing `ˣ√x` in the graphing calculator and explorer. `restrictions` said it needed x ≥ 0, `realRoot` gave 0 for a zeroth root, the curve read x = 0 as a pole, and `solveSet` gave {0} as its root.
+- **Affordances**:
+  - A root with its index as a node, not a number, meant every consumer could ask "is the variable in the index?" with `freeSymbols`, and a variable index was then handled exactly as a power with the variable in its exponent: x > 0.
+  - Keeping `root` apart from `power(a, 1/b)` let the zeroth root be caught where it starts (the index is 0) rather than as a division by zero inside an exponent.
+- **Friction**:
+  - `root` and `power` each needed their own copy of the same domain logic in `restrictions`, `realRoot` and `solveSet`, and they had drifted apart: a negative index was treated as an even root (x ≥ 0) though it needs x > 0, and `solveSet` solved `ⁿ√u = 0` as `u = 0` for any index while it checked the exponent's sign for `uⁿ = 0`. Treating `ⁿ√a` as `a^(1/n)` everywhere in compute would remove the copy, at the cost of losing "an odd root of a negative is negative", which `power` only keeps for exponents written as a rational with an odd denominator.
+  - The float evaluation and the restrictions can disagree in ways the curve treats as real: `(−0.0001)^(1/−0.0001)` is `(−0.0001)^(−10000)` in floating point, a huge positive number, so the left limit at 0 read as ∞. `realRoot` now gives no value for any negative radicand unless the index is an odd integer, matching `restrictions`. Values at negative odd integers (`ˣ√x` at −1 is −1) remain, as with `xˣ`.
+
 ### 2026-11-21 — Dense branches of a negative base to a variable power
 
 - **Structs**: `Apply` (`power`, `root`, `abs`, `negate`), `Relation`
