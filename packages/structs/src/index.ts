@@ -30,6 +30,7 @@ export {
   type IntegerLike,
 } from "./rational.js";
 export { equals, identical } from "./equality.js";
+export { keyOf, symbolKey } from "./key.js";
 export {
   children,
   freeSymbols,

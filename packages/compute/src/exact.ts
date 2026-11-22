@@ -1,15 +1,16 @@
-import type {
-  Approximate,
-  Call,
-  Node,
-  Rational,
+import {
+  type Approximate,
+  type Call,
+  type Node,
+  type Rational,
+  symbolKey,
 } from "@math-libraries/structs";
 import { approximateOf, evaluateFloat, plainDecimal } from "./float.js";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { polynomialOf } from "./polynomial.js";
 import * as Q from "./q.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 
 // Exact evaluation: an expression's value as a rational, computed on
 // bigints, when it has one.
@@ -98,7 +99,7 @@ export function exactValue(
     case "approximate":
       return fail("inexact");
     case "symbol": {
-      const name = scopeName(node);
+      const name = symbolKey(node);
       const local = locals.get(name);
       if (local) return local;
       const given = scope[name];
@@ -162,9 +163,9 @@ export function exactValue(
         fn.kind === "lambda"
           ? fn
           : fn.kind === "symbol"
-            ? scope[scopeName(fn)]
+            ? scope[symbolKey(fn)]
             : undefined;
-      const name = fn.kind === "symbol" ? scopeName(fn) : undefined;
+      const name = fn.kind === "symbol" ? symbolKey(fn) : undefined;
       if (typeof lambda !== "object" || lambda.kind !== "lambda") {
         return fail("noValue");
       }
@@ -173,7 +174,7 @@ export function exactValue(
       const args = all(node.args);
       if ("reason" in args) return args;
       const params = new Map(
-        lambda.params.map((param, i) => [scopeName(param), args[i]!]),
+        lambda.params.map((param, i) => [symbolKey(param), args[i]!]),
       );
       return exactValue(
         lambda.body,

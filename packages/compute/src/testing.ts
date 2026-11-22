@@ -2,9 +2,9 @@ import {
   toDebugString,
   type Node,
   type SymbolNode,
+  keyOf,
 } from "@math-libraries/structs";
 import { evaluate, values } from "./evaluate.js";
-import { keyOf } from "./polynomial.js";
 
 // Checks for compute's tests: an operation's result must have the same value
 // as its input everywhere. Not part of the package's exports.
