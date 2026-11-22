@@ -100,7 +100,9 @@ describe("the parse result", () => {
 
   test("the structs context given to the input reaches the parselets", () => {
     const { contexts, grammar } = counting();
-    const structsContext: Context = { functions: [symbol("f")] };
+    const structsContext: Context = {
+      functions: [{ name: "f", parenthesesRequired: true }],
+    };
     const input = mount({
       grammar,
       structsContext,
@@ -115,7 +117,9 @@ describe("the parse result", () => {
     const { contexts, grammar } = counting();
     const input = mount({ grammar, value: chars("x") });
     void input.parsed;
-    const structsContext: Context = { functions: [symbol("f")] };
+    const structsContext: Context = {
+      functions: [{ name: "f", parenthesesRequired: true }],
+    };
     input.structsContext = structsContext;
     void input.parsed;
     expect(contexts.at(-1)).toBe(structsContext);

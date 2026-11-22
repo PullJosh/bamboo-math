@@ -1,4 +1,5 @@
 import type { Bead } from "@math-libraries/strands";
+import type { Context } from "@math-libraries/structs";
 import type { ReadingConfig } from "./config.js";
 import type { EditDirection } from "./structure-edits.js";
 
@@ -16,7 +17,7 @@ export type ChunkConfig = Pick<ReadingConfig, "runReaders" | "grammar">;
  * The next chunk boundary from a caret offset in a strand, for the chunk
  * keys (ADR 0017). A chunk is a run that a run reader reads as one, or else
  * one bead; runs are found as reading finds them, names with the config's
- * grammar, scanning from the strand's
+ * grammar and the structs context's functions, scanning from the strand's
  * start with the first matching run reader taking each run. From inside a
  * run, the boundary is the run's edge. Returns `undefined` at the strand's
  * edge in that direction.
@@ -26,12 +27,14 @@ export function chunkBoundary(
   offset: number,
   direction: EditDirection,
   config: ChunkConfig,
+  structsContext?: Context,
 ): number | undefined {
   const { runReaders, grammar } = config;
   const context = {
     verbosity: "verbose" as const,
     ancestors: [],
     ...(grammar && { grammar }),
+    ...(structsContext && { structsContext }),
   };
   // The bead the caret moves across first.
   const crossed = direction === "forward" ? offset : offset - 1;

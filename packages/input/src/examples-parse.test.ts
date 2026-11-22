@@ -142,7 +142,7 @@ const expectations: Record<string, Expected> = {
   "Piecewise with an optional condition": {
     // No grammar piece claims the fixture's piecewise bead type, so the bead
     // is unsupported, which is why nothing parses after the `=`.
-    context: { functions: [f] },
+    context: { functions: [{ name: "f", parenthesesRequired: true }] },
     issues: [issue("unsupported", 5, 6)],
     fragments: [fragment(call(f, x), 0, 4)],
   },

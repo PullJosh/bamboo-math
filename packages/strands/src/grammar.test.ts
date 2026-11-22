@@ -17,7 +17,6 @@ import {
   fraction,
   fractionsGrammar,
   integral,
-  knownFunctions,
   namesGrammar,
   numbersGrammar,
   parseStructs,
@@ -92,22 +91,16 @@ describe("resolveGrammar", () => {
     );
   });
 
-  test("its names are every piece's functions and symbols", () => {
+  test("its names are every piece's symbols", () => {
     const grammar = resolveGrammar([
-      namesGrammar({ functions: ["lcm"], symbols: ["cost"] }),
+      namesGrammar({ symbols: ["cost"] }),
       defineGrammarPiece("more", () => ({ names: { symbols: ["speed"] } }))(),
     ]);
-    expect(grammar.names).toEqual({
-      functions: ["lcm"],
-      symbols: ["cost", "speed"],
-    });
+    expect(grammar.names).toEqual({ symbols: ["cost", "speed"] });
   });
 
-  test("the default names are the known functions", () => {
-    expect(resolveGrammar([defaultGrammar()]).names).toEqual({
-      functions: knownFunctions,
-      symbols: [],
-    });
+  test("by default it names no symbols: function names are the context's", () => {
+    expect(resolveGrammar([defaultGrammar()]).names).toEqual({ symbols: [] });
   });
 
   test("a preset's options configure its pieces", () => {

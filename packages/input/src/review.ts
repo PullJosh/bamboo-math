@@ -1,3 +1,4 @@
+import type { Context } from "@math-libraries/structs";
 import type { ReadingConfig } from "./config.js";
 import {
   findArray,
@@ -27,6 +28,11 @@ export interface ReviewOptions {
    * readers (see `ReadAloudOptions.parsed`). None by default.
    */
   parsed?: () => StructsParseResult | undefined;
+  /**
+   * The structs context the contents are parsed with (see
+   * `ReadAloudOptions.structsContext`). None by default.
+   */
+  structsContext?: Context;
 }
 
 /** The whole contents read aloud, as the read all command says them. */

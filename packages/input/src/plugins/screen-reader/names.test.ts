@@ -3,9 +3,12 @@ import {
   add,
   call,
   constant,
+  defaultFunctions,
   integer,
   multiply,
   symbol,
+  type Context,
+  type FunctionDeclaration,
 } from "@math-libraries/structs";
 import {
   charBead,
@@ -16,7 +19,6 @@ import {
   defineNameReader,
   definePlugin,
   fractionBead,
-  knownFunctions,
   parseStructs,
   readAloud,
   replace,
@@ -32,8 +34,19 @@ import {
 import { chars } from "../../fixtures/index.js";
 
 // Names read aloud as the grammar parses them (ADR 0031): the name reader
-// finds names with the grammar's `names`, and says functions as the
-// `screenReader` plugin's `spokenFunctions` say them.
+// finds names with the grammar's `names` and the structs context's function
+// names (root ADR 0002), and says functions as the `screenReader` plugin's
+// `spokenFunctions` say them.
+
+/** A function called with or without parentheses, as `sin x`. */
+const optional = (name: string): FunctionDeclaration => ({
+  name,
+  parenthesesRequired: false,
+});
+/** A context with the default functions and these. */
+const withFunctions = (...names: string[]): Context => ({
+  functions: [...defaultFunctions, ...names.map(optional)],
+});
 
 const grammarOf = (pieces: readonly GrammarPiece[] = [defaultGrammar()]) =>
   resolveGrammar(pieces);
@@ -49,12 +62,16 @@ function read(
   contents: Strand,
   runReaders: readonly RunReader[] = [defaultNameReader],
   grammar: Grammar | null = grammarOf(),
+  structsContext?: Context,
 ): string {
   const config: InputConfig = {
     ...resolvePlugins([readsWith(runReaders)()]),
     ...(grammar && { grammar }),
   };
-  return readAloud(contents, config, { verbosity: "verbose" });
+  return readAloud(contents, config, {
+    verbosity: "verbose",
+    ...(structsContext && { structsContext }),
+  });
 }
 
 describe("function names", () => {
@@ -94,18 +111,34 @@ describe("function names", () => {
   });
 
   test("the longest name at a position wins", () => {
-    const grammar = grammarOf([
-      defaultGrammar({ names: { functions: ["ab", "abc"] } }),
-    ]);
+    const context = { functions: [optional("ab"), optional("abc")] };
     const reader = defineNameReader({ ab: "short", abc: "long" });
-    expect(read(chars("abcab"), [reader], grammar)).toBe("long short");
+    expect(read(chars("abcab"), [reader], grammarOf(), context)).toBe(
+      "long short",
+    );
   });
 
   test("a function with no spoken form is read as it's typed", () => {
-    const grammar = grammarOf([
-      defaultGrammar({ names: { functions: [...knownFunctions, "lcm"] } }),
-    ]);
-    expect(read(chars("lcmx"), [defaultNameReader], grammar)).toBe("lcm x");
+    expect(
+      read(
+        chars("lcmx"),
+        [defaultNameReader],
+        grammarOf(),
+        withFunctions("lcm"),
+      ),
+    ).toBe("lcm x");
+  });
+
+  test("changing the structs context re-reads runs of letters", () => {
+    expect(read(chars("lcmx"))).toBe("l c m x");
+    const context = withFunctions("lcm");
+    expect(read(chars("lcmx"), [defaultNameReader], grammarOf(), context)).toBe(
+      "lcm x",
+    );
+    const noFunctions = { functions: [] };
+    expect(
+      read(chars("sinx"), [defaultNameReader], grammarOf(), noFunctions),
+    ).toBe("s i n x");
   });
 });
 
@@ -121,10 +154,16 @@ describe("the grammar and the screen reader together", () => {
     ]),
     grammar,
   });
-  const parse = (config: InputConfig, contents: Strand) =>
-    parseStructs(contents, config.grammar!.parselets, {}).result;
-  const readIn = (config: InputConfig, contents: Strand) =>
-    readAloud(contents, config, { verbosity: "verbose" });
+  const parse = (
+    config: InputConfig,
+    contents: Strand,
+    structsContext: Context = {},
+  ) => parseStructs(contents, config.grammar!.parselets, structsContext).result;
+  const readIn = (
+    config: InputConfig,
+    contents: Strand,
+    structsContext: Context = {},
+  ) => readAloud(contents, config, { verbosity: "verbose", structsContext });
 
   test("a declared symbol is parsed and read as one symbol", () => {
     const config = configOf(
@@ -136,20 +175,19 @@ describe("the grammar and the screen reader together", () => {
     expect(readIn(config, chars("cost"))).toBe("cost");
   });
 
-  test("an added function is parsed by the grammar and said by the screen reader", () => {
-    const config = configOf(
-      grammarOf([
-        defaultGrammar({ names: { functions: [...knownFunctions, "lcm"] } }),
-      ]),
-      { ...defaultSpokenFunctions, lcm: "L C M" },
-    );
-    expect(parse(config, chars("lcm(4,6)"))).toEqual(
+  test("a function the context adds is parsed by the grammar and said by the screen reader", () => {
+    const config = configOf(grammarOf(), {
+      ...defaultSpokenFunctions,
+      lcm: "L C M",
+    });
+    const context = withFunctions("lcm");
+    expect(parse(config, chars("lcm(4,6)"), context)).toEqual(
       call(symbol("lcm"), integer(4), integer(6)),
     );
-    expect(readIn(config, chars("lcmx"))).toBe("L C M x");
+    expect(readIn(config, chars("lcmx"), context)).toBe("L C M x");
   });
 
-  test("a spoken form for a name the grammar doesn't parse is never said", () => {
+  test("a spoken form for a name the context doesn't declare is never said", () => {
     const config = configOf(grammarOf(), {
       ...defaultSpokenFunctions,
       lcm: "L C M",
@@ -157,18 +195,15 @@ describe("the grammar and the screen reader together", () => {
     expect(readIn(config, chars("lcm"))).toBe("l c m");
   });
 
-  test("a function the grammar leaves out is letters to both", () => {
-    const config = configOf(
-      grammarOf([
-        defaultGrammar({
-          names: { functions: knownFunctions.filter((f) => f !== "log") },
-        }),
-      ]),
-    );
-    expect(parse(config, chars("logx"))).toEqual(
+  test("a function the context leaves out is letters to both", () => {
+    const config = configOf(grammarOf());
+    const context = {
+      functions: defaultFunctions.filter(({ name }) => name !== "log"),
+    };
+    expect(parse(config, chars("logx"), context)).toEqual(
       multiply.implicit(symbol("l"), symbol("o"), symbol("g"), symbol("x")),
     );
-    expect(readIn(config, chars("logx"))).toBe("l o g x");
+    expect(readIn(config, chars("logx"), context)).toBe("l o g x");
   });
 
   test("∞ parses as infinity", () => {

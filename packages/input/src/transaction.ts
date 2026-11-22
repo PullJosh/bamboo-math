@@ -1,3 +1,4 @@
+import type { Context } from "@math-libraries/structs";
 import { addOptionalSlot } from "./add-optional-slot.js";
 import {
   defaultAnnouncement,
@@ -105,6 +106,12 @@ export interface Transaction {
    * Parsed when first read, at most once for the same contents.
    */
   readonly parsed: StructsParseResult | undefined;
+  /**
+   * The structs context the input was given, for key handlers that find
+   * names in runs of letters, such as the chunk keys: its `functions` are
+   * the function names (root ADR 0002).
+   */
+  readonly structsContext: Context | undefined;
   /**
    * Inserts beads at the selection, replacing what its range covers, and
    * leaves a caret just after them (see `insert`).
@@ -354,6 +361,7 @@ export function runTransaction(
     },
     config,
     reading: context.reading ?? false,
+    structsContext: context.structsContext,
     get parsed() {
       return parse(draft.root);
     },
@@ -518,6 +526,9 @@ export function runTransaction(
               platform: context.platform,
               ...(press && { key: press.key }),
               ...(config.grammar && { parsed: parse }),
+              ...(context.structsContext && {
+                structsContext: context.structsContext,
+              }),
             });
   return {
     state: next,

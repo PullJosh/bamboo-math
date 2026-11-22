@@ -1,3 +1,4 @@
+import type { Context } from "@math-libraries/structs";
 import type { NavigationConfig, Platform, ReadingConfig } from "./config.js";
 import {
   sameAddress,
@@ -79,6 +80,8 @@ export interface AnnouncementInput {
    * reads `ReadingContext.parsed`. None by default.
    */
   parsed?: (root: Strand) => StructsParseResult | undefined;
+  /** The structs context, for `ReadAloudOptions.structsContext`. */
+  structsContext?: Context;
 }
 
 /**
@@ -152,10 +155,11 @@ export class Words {
    * the transaction by default.
    */
   read(strand: Strand, start: number, end: number, root = this.root): string {
-    const { config, parsed } = this.input;
+    const { config, parsed, structsContext } = this.input;
     const options = {
       verbosity: this.verbosity,
       ...(parsed && { parsed: () => parsed(root) }),
+      ...(structsContext && { structsContext }),
     };
     return readPart(strand, start, end, config, options);
   }

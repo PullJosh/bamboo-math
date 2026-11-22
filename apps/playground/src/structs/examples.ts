@@ -1188,7 +1188,7 @@ export const sections: Section[] = [
         title: "f as a function",
         latex: "f(x)",
         code: `call("f", "x")`,
-        context: `{ functions: [symbol("f")] }`,
+        context: `{ functions: [{ name: "f", parenthesesRequired: true }] }`,
         note: "A parser reading “f(x)” uses the context to build a call…",
       },
       {

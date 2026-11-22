@@ -10,6 +10,7 @@ import {
   constants,
   decimal,
   derivative,
+  defaultFunctions,
   isLetterConstant,
   isKnownFunction,
   knownConstants,
@@ -499,10 +500,20 @@ describe("isLetterConstant", () => {
     ["i", { constants: ["e", "i"] }, true],
     ["e", { constants: [] }, false],
     ["e", { variables: [{ symbol: e }] }, false],
-    ["e", { functions: [e] }, false],
+    ["e", { functions: [{ name: "e", parenthesesRequired: true }] }, false],
     ["i", { constants: ["i"], variables: [{ symbol: i }] }, false],
     ["e", { variables: [{ symbol: symbol("e", integer(1)) }] }, true],
   ])("%s in %j is %s", (letter, context, expected) => {
     expect(isLetterConstant(letter, context)).toBe(expected);
+  });
+});
+
+describe("function declarations", () => {
+  test("by default, the known functions, called with or without parentheses", () => {
+    expect(defaultFunctions).toContainEqual({
+      name: "sin",
+      parenthesesRequired: false,
+    });
+    expect(defaultFunctions.map(({ name }) => name)).toEqual(knownFunctions);
   });
 });

@@ -16,6 +16,7 @@ import {
 } from "@math-libraries/compute";
 import {
   call,
+  defaultFunctions,
   eq,
   freeSymbols,
   lambda,
@@ -28,9 +29,17 @@ import {
 } from "@math-libraries/structs";
 import type { StructsParseResult } from "@math-libraries/input";
 
-/** What symbols mean in every row: `f`, `g` and `h` name functions. */
+/**
+ * What symbols mean in every row: `f`, `g` and `h` name functions, called
+ * with parentheses, beside the known functions such as `sin`.
+ */
 export const context: Context = {
-  functions: [symbol("f"), symbol("g"), symbol("h")],
+  functions: [
+    ...defaultFunctions,
+    { name: "f", parenthesesRequired: true },
+    { name: "g", parenthesesRequired: true },
+    { name: "h", parenthesesRequired: true },
+  ],
 };
 
 /**

@@ -11,17 +11,23 @@ import "@math-libraries/input/dom/defaults.css";
 <pre></pre>
 
 <script>
-  import { defaultGrammar, knownFunctions } from "@math-libraries/input";
+  import { defaultGrammar } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
+  import { defaultFunctions } from "@math-libraries/structs";
   const input = createInput("#math-input", {
     grammar: [
       defaultGrammar({
         names: {
-          functions: [...knownFunctions, "f"],
           // symbols: ["e"],
         },
       }),
     ],
+    structsContext: {
+      functions: [
+        ...defaultFunctions,
+        { name: "f", parenthesesRequired: false },
+      ],
+    },
   });
 
   const pre = document.querySelector("pre")!;

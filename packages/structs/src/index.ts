@@ -12,10 +12,12 @@ export {
   type KnownFunction,
 } from "./known-constants.js";
 export {
+  defaultFunctions,
   defaultLetterConstants,
   isLetterConstant,
   operatorDefinition,
   type Context,
+  type FunctionDeclaration,
   type LetterConstant,
   type VariableDeclaration,
 } from "./context.js";

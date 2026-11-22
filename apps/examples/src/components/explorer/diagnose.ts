@@ -34,21 +34,29 @@ import {
 } from "@math-libraries/compute";
 import {
   constants,
+  defaultFunctions,
   eq,
   equals,
   freeSymbols,
   negate,
   subtract,
-  symbol,
   toDebugString,
   type Context,
   type Node,
   type Relation,
 } from "@math-libraries/structs";
 
-/** What symbols mean in the input: `f`, `g` and `h` name functions. */
+/**
+ * What symbols mean in the input: `f`, `g` and `h` name functions, called
+ * with parentheses, beside the known functions such as `sin`.
+ */
 export const context: Context = {
-  functions: [symbol("f"), symbol("g"), symbol("h")],
+  functions: [
+    ...defaultFunctions,
+    { name: "f", parenthesesRequired: true },
+    { name: "g", parenthesesRequired: true },
+    { name: "h", parenthesesRequired: true },
+  ],
 };
 
 /** One line of a section: a label and what's found. */
@@ -191,7 +199,7 @@ function valueRow(label: string, node: Node, scope: Scope = {}): Row {
 
 /** The variables in `node`, by name, leaving out the names of functions. */
 function variablesOf(node: Node): string[] {
-  const functions = new Set(context.functions?.map(scopeName));
+  const functions = new Set(context.functions?.map(({ name }) => name));
   const names = freeSymbols(node).map(scopeName);
   return [...new Set(names)].filter((name) => !functions.has(name));
 }
