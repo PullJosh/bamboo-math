@@ -674,3 +674,11 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - Two exact values of the same kind come out in different shapes: `−1/2π` (a `multiply` of a negative `Rational` and `π`) beside `π/2` (a `divide`), so the labels for the two turns of `sin x` look unlike each other. A canonical form for a rational multiple of π, chosen once, would make them match.
   - Putting an exact value into the scope doesn't keep it exact: `evaluateExact(sin x, { x: π/2 })` is approximate, because the scope's value is read as a float. Substituting it into the tree first gives exactly 1.
+
+### 2026-11-21 — Reviewing the log for a redesign
+
+- **Structs**: all
+- **Task**: reading the whole log with the owner to choose which representations to keep, recorded as structs ADRs 0001–0003, parse ADR 0003 and root ADR 0002. Once they are implemented, several entries above become obsolete, and new entries should say so.
+- **Affordances**: what the log credits most is worth keeping as it is: plain readonly JSON nodes walked through `children`, the operator registry holding only meaning, the `Context` kept beside the tree, the `Rational`/`Approximate` split, relation chains, `SetBuilder`, `Lambda`, `Derivative`, `FunctionDerivative` and `Limit`, issues kept outside the tree, and operations returning the same object when nothing changed.
+- **Friction**: most of the friction has one cause: a spelling could change a node's shape (three ways to write minus, `subtract` nested inside `add`, unary `±` against `negate`, `root` against `power`), and style could repeat or contradict the value (decimal digits, unreduced fractions, styles that mean nothing on their node). The decision: canonical shapes with spelling only in style, and style that records formatting choices rather than a second copy of the value.
+- **Alternatives**: a separate syntax tree between strands and structs, with a lowering step to a meaning tree. Rejected because strands already record what was written (text parses into beads), and compute's private views already work as a canonical form where it needs one.
