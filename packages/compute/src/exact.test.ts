@@ -14,6 +14,7 @@ import {
   power,
   rational,
   root,
+  sign,
   sqrt,
   symbol,
   type Approximate,
@@ -85,6 +86,8 @@ describe("evaluateExact", () => {
       {},
       rational(-2),
     ],
+    ["the sign of a negative", sign(fraction(-2, 5)), {}, rational(-1)],
+    ["the sign of 0", sign(0), {}, rational(0)],
     ["a factorial", factorial(20), {}, rational("2432902008176640000")],
     [
       "beyond floating point",

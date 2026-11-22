@@ -262,6 +262,8 @@ export function toLatex(node: Node): string {
         return n.style?.notation === "function"
           ? `\\operatorname{abs}\\left(${print(a!)}\\right)`
           : `\\left|${print(a!)}\\right|`;
+      case "sign":
+        return `\\operatorname{sgn}\\left(${print(a!)}\\right)`;
       case "factorial":
         return `${wrap(a!, 91)}!`;
       case "not":

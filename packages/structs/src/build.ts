@@ -386,6 +386,8 @@ export const abs = Object.assign(
       apply("abs", [a], { notation: "function" }),
   },
 );
+/** The sign of `a`, `sgn a`: −1, 0 or 1 as `a` is negative, zero or positive. */
+export const sign = (a: NodeLike): Apply<"sign"> => apply("sign", [a]);
 export const factorial = (a: NodeLike): Apply<"factorial"> =>
   apply("factorial", [a]);
 export const and = (...args: NodeLike[]): Apply<"and"> => apply("and", args);

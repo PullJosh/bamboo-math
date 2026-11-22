@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  abs,
   add,
   apply,
   approximate,
@@ -45,6 +46,7 @@ import {
   root,
   scientific,
   setBuilder,
+  sign,
   sqrt,
   tuple,
   subtract,
@@ -608,7 +610,19 @@ describe("operators", () => {
       factorial: ["!", "postfix", 90],
       root: ["root", "function", 100],
       abs: ["abs", "function", 100],
+      sign: ["sign", "function", 100],
     });
+  });
+
+  test("include sign, the sign of a number", () => {
+    expect(sign("x")).toEqual({
+      kind: "apply",
+      operator: "sign",
+      args: [symbol("x")],
+    });
+    expect(toDebugString(multiply(sign("x"), power(abs("x"), "x")))).toBe(
+      "sign(x) * abs(x)^x",
+    );
   });
 
   const meaningOnly: Context = {

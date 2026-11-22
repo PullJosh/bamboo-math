@@ -1,5 +1,6 @@
 import {
   abs,
+  sign,
   add,
   call,
   constants,
@@ -70,6 +71,7 @@ describe("solveSet", () => {
     ["tan x = 1", eq(tan(x), 1), 0, 4, [r(π / 4), r((5 * π) / 4)]],
     ["the value on the left", eq(0, sin(x)), -1, 4, [0, r(π)]],
     ["|cos x| = 0", eq(abs(cos(x)), 0), -2, 2, [r(-π / 2), r(π / 2)]],
+    ["sign x = 0", eq(sign(x), 0), -4, 4, [0]],
     ["sin²x = 0", eq(power(sin(x), 2), 0), -4, 4, [r(-π), 0, r(π)]],
     ["x³ = 0", eq(power(x, 3), 0), -4, 4, [0]],
     ["√(x − 1) = 0", eq(sqrt(subtract(x, 1)), 0), -4, 4, [1]],

@@ -155,6 +155,7 @@ export function solveSet(
     const [a, b] = left.args;
     switch (left.operator) {
       case "abs":
+      case "sign":
         return solveSet(eq(a!, 0), v);
       case "root":
       case "power": {

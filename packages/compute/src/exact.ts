@@ -127,6 +127,8 @@ export function exactValue(
           return Q.neg(a);
         case "abs":
           return Q.absQ(a);
+        case "sign":
+          return Q.q(a.n < 0n ? -1n : a.n > 0n ? 1n : 0n);
         case "power":
           return power(a, b, node);
         case "root":

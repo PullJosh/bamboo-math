@@ -58,6 +58,8 @@ export function evaluate(
           return realRoot(a, b);
         case "abs":
           return Math.abs(a);
+        case "sign":
+          return Math.sign(a);
         case "factorial":
           return realFactorial(a);
         default:

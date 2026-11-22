@@ -229,6 +229,7 @@ export interface ApplyStyles {
   readonly power: PowerStyle;
   readonly root: RootStyle;
   readonly abs: AbsStyle;
+  readonly sign: Grouped;
   readonly factorial: Grouped;
   readonly and: LogicStyle;
   readonly or: LogicStyle;

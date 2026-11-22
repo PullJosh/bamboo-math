@@ -1,5 +1,6 @@
 import {
   abs,
+  sign,
   add,
   call,
   constants,
@@ -113,6 +114,7 @@ describe("differentiate", () => {
     ["coth", call.bare(coth, "x"), "-csch^2 x"],
     ["a chain through sinh", call(sinh, power("x", 2)), "2xcosh(x^2)"],
     ["an absolute value", abs("x"), "x / abs(x)"],
+    ["a sign", sign("x"), "0"],
     ["a negation", negate(power("x", 3)), "-3x^2"],
     [
       "numbers reduced in a quotient",

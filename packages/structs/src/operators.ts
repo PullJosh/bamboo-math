@@ -72,5 +72,7 @@ export const builtinOperators: OperatorRegistry = Object.fromEntries(
     // root(radicand, index)
     op("root", "root", "function", 100, binary),
     op("abs", "abs", "function", 100, unary),
+    // −1, 0 or 1 as its argument is negative, zero or positive.
+    op("sign", "sign", "function", 100, unary),
   ].map((definition) => [definition.id, definition]),
 );

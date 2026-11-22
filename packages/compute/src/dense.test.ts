@@ -73,6 +73,14 @@ describe("denseBranches", () => {
     expect(valuesAt(add(3, power(negate(1), x)), 0.3)).toEqual([4, 2]);
   });
 
+  test("a varying base beside a constant one keeps its sign", () => {
+    const found = denseBranches(add(power(negate(2), x), power(x, x)));
+    if (!found || !("branches" in found)) throw new Error("no branches");
+    expect(toDebugString(found.branches[1]!.node)).toBe(
+      "-2^x + sign(x) * abs(x)^x",
+    );
+  });
+
   test("powers with the same exponent share a sign", () => {
     const sum = add(power(negate(2), x), power(negate(3), x));
     expect(valuesAt(sum, 1)).toEqual([5, -5]);

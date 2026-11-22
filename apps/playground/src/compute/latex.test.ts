@@ -30,6 +30,7 @@ import {
   symbol,
   root,
   setBuilder,
+  sign,
   tuple,
   vector,
   withStyle,
@@ -67,6 +68,9 @@ describe("follows style", () => {
       [abs("x"), String.raw`\left|x\right|`],
       [abs.function("x"), String.raw`\operatorname{abs}\left(x\right)`],
     ]));
+
+  describe("sign", () =>
+    cases([[sign("x"), String.raw`\operatorname{sgn}\left(x\right)`]]));
 
   describe("functions", () =>
     cases([

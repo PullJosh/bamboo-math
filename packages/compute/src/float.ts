@@ -179,6 +179,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
             return (v, l) => realRoot(a(v, l), b(v, l));
           case "abs":
             return (v, l) => Math.abs(a(v, l));
+          case "sign":
+            return (v, l) => Math.sign(a(v, l));
           case "factorial":
             return (v, l) => realFactorial(a(v, l));
           default:

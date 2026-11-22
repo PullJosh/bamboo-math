@@ -52,6 +52,10 @@ _Avoid_: Subscript (that's how a base is written, not what it is)
 An operation applied by an `apply` node, identified by an id and described by an operator definition (arity, commutativity, and so on) in a registry. The definition says what the operator means, not how it's written: binding power and spelling belong to each way of writing math. The only spelling a definition carries is the optional `debugSymbol`, `debugNotation`, and `debugPrecedence`, used only by `toDebugString`; without them an operator prints as `id(args)`.
 _Avoid_: Function (functions are called with `call`), op
 
+**Sign**:
+The operator `sign`, written sgn x: −1, 0 or 1 as its argument is negative, zero or positive, so `x = sgn(x)·|x|`. Not the `sign` style field of a product (its multiplication sign) or of a fraction (where its minus is written).
+_Avoid_: Signum
+
 **Relation**:
 A chain such as `1 < x ≤ 3`. An equation is a relation with one `=`.
 _Avoid_: Comparison, constraint

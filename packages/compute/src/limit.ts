@@ -490,9 +490,12 @@ function limitBy(whole: Node, approach: Approach): Lim {
   };
 
   // On one side of the point, |u| is u or −u: |x|/x is −x/x from the left.
+  // So too sgn u is 1 or −1.
   const unsigned = rewriteBottomUp(whole, (n) => {
-    if (n.kind !== "apply" || n.operator !== "abs" || !has(n)) return n;
+    if (n.kind !== "apply" || !has(n)) return n;
+    if (n.operator !== "abs" && n.operator !== "sign") return n;
     const sign = signNear(n.args[0]!);
+    if (n.operator === "sign") return sign === 0 ? n : integer(sign);
     return sign > 0 ? n.args[0]! : sign < 0 ? negate(n.args[0]!) : n;
   });
   return lim(unsigned, 0);

@@ -885,3 +885,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Compute's `inline` leaves every binder as it is (its `default` case), so a definition in the scope isn't written out inside a limit or set-builder. With `binderOf` it could hide the bound names and walk the body; nothing needs it yet.
 - **Alternatives**:
   - Renaming the fields to `bound` and `body` on every binder. A set-builder's body would have to be one node, which its element and conditions aren't without inventing a pairing node, and its domains and a limit's point would still need fields beside it; parselets, printers, `writeStrand`, compute and the apps would all change for names that read worse (`lambda.bound` for parameters). The view gives the walks one shape and leaves the JSON as it reads.
+
+### 2026-11-22 — A `sign` operator
+
+- **Structs**: the new built-in operator `sign` (`Apply<"sign">`, style `Grouped`) and its builder; compute's evaluators, `differentiate`, `findLimit`, `solveSet`, `evaluationProblems` and `denseBranches`; the playground's LaTeX printer
+- **Task**: #191's third judgement call. `sign(x)` is a unary operator in the registry, printed `sign(x)` by `toDebugString` and `\operatorname{sgn}` by the playground. Compute gives its exact value (−1, 0 or 1), its float value (`Math.sign`), its derivative (0), its one-sided limits (1 or −1, the way `findLimit` already rewrote `|u|` beside a point, so `sgn x` at 0 is `sidesDiffer`) and solves `sgn u = 0` as `u = 0`. `denseBranches` builds the odd branch of a varying base beside a constant one as `sign(x)·|x|ˣ` instead of `(x/|x|)·|x|ˣ`.
+- **Affordances**:
+  - An operator rather than a known function was the choice that needed no parsing decision: `Apply` is a typed union keyed by operator, so `sign` got its style type, builder and arity check from the registry entry and one line in `ApplyStyles`, and every compute walk that falls through on an unknown operator already treated it as having no value until given a case.
+  - It answers the friction in "Dense branches of a negative base to a variable power" and "Describing dense branches in the explorer" (2026-11-21): the branch now reads as what it is, and has a value at x = 0 where `x/|x|` had none.
+- **Friction**:
+  - `sign`'s derivative is 0 but undefined at 0, and nothing says so: `restrictions` of the derivative is empty. `|x|`'s derivative, `x/|x|`, carries its restriction through its denominator; keeping that form for `abs` rather than `sign(x)` keeps x ≠ 0 visible.
+  - No parselet reads it. `sign` isn't a known function, since adding `sgn` or `sign` to the `knownConstants` table would change how those letters parse today (an implicit product of symbols), which is the owner's call. So `writeStrand` writes nothing for it ("can't write yet"), rather than letters that read back as a product, as `abs(x)` does.
+- **Alternatives**:
+  - A known function `sgn` in the constants table, called with `call`: it would parse with the name parselet once added, but `sgn` would then read as a function in every question, and compute treats known functions as transcendental calls in places (`restrictions`, `differentiate`'s chain rule table) where `sign` behaves like `abs`. An operator sits with `abs`, which is where compute's cases for it went.

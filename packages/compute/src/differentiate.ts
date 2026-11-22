@@ -297,6 +297,9 @@ function deriveApply(
     }
     case "abs":
       return over(times(a, d(a)), node);
+    case "sign":
+      // Flat on each side of 0, where it jumps.
+      return integer(0);
     default:
       throw new TypeError(`Can't differentiate ${operator}.`);
   }

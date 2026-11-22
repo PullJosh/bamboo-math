@@ -216,5 +216,6 @@ const numericOperators = new Set([
   "power",
   "root",
   "abs",
+  "sign",
   "factorial",
 ]);

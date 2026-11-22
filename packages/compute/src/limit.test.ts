@@ -1,5 +1,6 @@
 import {
   abs,
+  sign,
   add,
   call,
   constants,
@@ -138,6 +139,10 @@ describe("findLimit", () => {
     ["e^x at a point", call(exp, "x"), 0, undefined, "1"],
     ["sides that differ", recip("x"), 0, undefined, "(sidesDiffer)"],
     ["a jump", divide(abs("x"), "x"), 0, undefined, "(sidesDiffer)"],
+    ["a sign at 0", sign("x"), 0, undefined, "(sidesDiffer)"],
+    ["a sign from the left", sign("x"), 0, "left", "-1"],
+    ["a sign away from 0", sign("x"), 2, undefined, "1"],
+    ["a sign at ∞", sign("x"), infinity, undefined, "1"],
     ["no value on one side", sqrt("x"), 0, undefined, "(noValue)"],
     ["no value nearby", sqrt("x"), -1, undefined, "(noValue)"],
     ["oscillating", call(sin, recip("x")), 0, "right", "(oscillates)"],

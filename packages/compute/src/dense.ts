@@ -8,6 +8,7 @@ import {
   multiply,
   negate,
   power,
+  sign,
   visit,
   type Apply,
   type Node,
@@ -145,7 +146,7 @@ export function denseBranches(
   if (!everywhere && distinct.length > 1) return { problem: "severalBases" };
   const where = everywhere ? [] : [lt(distinct[0]!, 0)];
 
-  const branch = (sign: 1 | -1) =>
+  const branch = (numerator: "even" | "odd") =>
     mapNodes(inlined, (n) => {
       if (n.kind !== "apply" || !powers.some((p) => equals(p, n))) return n;
       const base = baseOf(n);
@@ -155,20 +156,18 @@ export function denseBranches(
         const positive =
           "reason" in exact ? negate(base) : Q.toRational(Q.absQ(exact));
         const magnitude = power(positive, exponent);
-        return sign === 1 ? magnitude : negate(magnitude);
+        return numerator === "even" ? magnitude : negate(magnitude);
       }
       const magnitude = power(abs(base), exponent);
-      if (sign === 1) return magnitude;
+      if (numerator === "even") return magnitude;
       // Where only this base decides, it's negative wherever the branch is
-      // drawn; elsewhere its sign is x/|x|, 1 where it's positive.
-      return everywhere
-        ? multiply(divide(base, abs(base)), magnitude)
-        : negate(magnitude);
+      // drawn; elsewhere it keeps its sign, 1 where it's positive.
+      return everywhere ? multiply(sign(base), magnitude) : negate(magnitude);
     });
   return {
     branches: [
-      { node: branch(1), numerator: "even", share: 1 / 3 },
-      { node: branch(-1), numerator: "odd", share: 1 / 3 },
+      { node: branch("even"), numerator: "even", share: 1 / 3 },
+      { node: branch("odd"), numerator: "odd", share: 1 / 3 },
     ],
     where,
     exponent,
