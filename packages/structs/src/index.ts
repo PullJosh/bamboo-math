@@ -27,7 +27,9 @@ export {
 export {
   rationalFromBigInts,
   rationalParts,
+  spellRational,
   type IntegerLike,
+  type RationalSpelling,
 } from "./rational.js";
 export { equals, identical } from "./equality.js";
 export { keyOf, symbolKey } from "./key.js";

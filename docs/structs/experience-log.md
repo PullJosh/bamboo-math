@@ -720,6 +720,25 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `x₁`'s range is the script bead, so it has the superscript's slot in it too, and the exponent of `x₁²` would have lost to `x₁` in `nodeAround`. A node found inside a slot now wins over one that only has the slot's bead.
 - **Obsolete**: the earlier notes that a parselet must never return a shared node, that constants are built fresh for their ranges, that `sin` in `sin x` and `x₁` in `x₁²` have no ranges of their own, and that parse results are tracked by node ("Parsing beads into sums and products", "Parsing fractions, radicals, scripts and decimals", "Parsing letters, constants and functions", and "`∞` and `π` as constant characters in the name parselet") no longer hold.
 
+### 2026-11-21 — Rational style as formatting choices (#183)
+
+- **Structs**: `Rational` (`RationalStyle`), `Approximate` (`ApproximateStyle`)
+- **Task**: carrying out structs ADR 0002 for rationals: `places`, `scale`, `sign` and `exponent` in place of `digits`, unreduced parts and mantissa strings, with no `"integer"` notation. The builders, the number parselets, `toDebugString`, `writeStrand`, the playground's LaTeX printer, compute's `styledRational` and the graphing calculator's `writtenNumber` follow.
+- **Affordances**:
+  - A minus on a number is now the same node with its value negated: the unary minus parselet copies the node and flips the numerator's sign, whatever the notation, since nothing in the style repeats the value. Before, it rebuilt each notation from its digit strings. This makes obsolete the "negative number" affordance and the mixed-number note in "Implicit multiplication, unary minus and mixed numbers" (2026-11-01), and the digit notes in "Parsing fractions, radicals, scripts and decimals" (2026-10-31).
+  - Compute's results carry style with no regenerated digits: `styledRational` gives `{ notation: "decimal" }` and the digits come from the value, so `Q.decimalDigits` went away. The decimal-digits friction in "Carrying style through compute" (2026-10-07) is obsolete.
+  - `integer(0)` and `rational(0)` are now identical, so the restriction `ne(b, 0)` matches what tests build. The `notation: "integer"` friction in "Restrictions and special points for graphing" (2026-11-09) is obsolete, and so are the raw-digits complaints about printing an `Approximate` in "Exact and floating-point evaluation as structs" (2026-11-08).
+  - All three printers spell a rational through one function, `spellRational`, which works out the digits from value and style and falls back to the default spelling when a style asks for the impossible (a decimal for ⅓, too few places). That function is the only place that knows how `scale`, `places` and `exponent` turn into digits.
+- **Friction**:
+  - The mixed-number parselet used to read the fraction's written parts off its style. Now it gets them back from value and scale with `spellRational`, which works but is a round trip through the value to recover what the fraction bead held.
+  - An improper fraction part, as in `3 12/8`, still parses as a mixed number (value 9/2), but the style can only say "scale 4", so it writes back as `4 4/8`. The value is kept and the spelling isn't. `validate` (#186) could report a mixed number whose part isn't proper, or the parselet could leave `3 12/8` to the implicit product, which changes its meaning; I kept the value.
+  - A fraction written with its minus in the denominator, `1/(−2)`, has no style to say so; `fraction(1, -2)` is −½ with the minus outside the bar.
+  - "Is this rational an integer written as digits?" used to be `notation === "integer"`. It's now "no style and denominator 1", which only holds because no parselet builds an unstyled non-integer rational. The parselets' `isPlainInteger` relies on that.
+  - Percent and scientific notation build, print and write (`12.5%`, `1.20×10³`), but no parselet reads them, so they don't round-trip through `writeStrand`: `1.20×10³` reads back as a product. Reading them is a grammar change, which is the owner's call.
+- **Decisions**:
+  - `places`, `scale` and `trailingPoint` are recorded only when they differ from what the value needs, so `decimal("0.5")` is `{ notation: "decimal" }` and `fraction(1, 2)` is `{ notation: "fraction" }`. A fraction bead of integers keeps `notation: "fraction"`, so ½ typed as a fraction and `rational(1, 2)` still differ in style.
+  - `toDebugString` rounds an approximate number to its significant digits and drops zeros that only the rounding made after the point, so 0.49999999999999994 to 15 digits prints as `0.5`, while `approximate("3.140")` keeps its zero. With scientific style it prints a mantissa and a power of ten. A sign-on-numerator fraction prints as `(-1)/2`, and the default as `-1/2`. The playground's LaTeX printer still prints an approximate number's raw value.
+
 ### 2026-11-21 — `grouped` as a list of brackets
 
 - **Structs**: `grouped` style on every kind, the `Grouped` style and the shared `Bracket` type, `toDebugString`

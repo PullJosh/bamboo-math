@@ -13,7 +13,7 @@ Stored exactly as it was built. `2/4` written as a division stays a division and
 _Avoid_: Raw, unsimplified
 
 **Style**:
-Strictly typed information on a node about how it was written, such as a decimal's exact digits, parentheses around it, implicit multiplication, or a column vector. Style also guides output, so `compute` carries it through operations.
+Strictly typed information on a node about how it was written, such as a decimal's places, parentheses around it, implicit multiplication, or a column vector. Style also guides output, so `compute` carries it through operations.
 _Avoid_: Metadata, form, format, presentation
 
 **Structural key**:
@@ -25,7 +25,7 @@ The name a symbol goes by in a lookup such as a scope, from `symbolKey`: its nam
 _Avoid_: Scope name
 
 **Rational**:
-An exact number, stored in lowest terms as integer strings. Decimals, fractions, percentages, and mixed numbers are all rationals with different styles.
+An exact number, stored in lowest terms as integer strings. Decimals, fractions, percentages, mixed numbers and scientific notation are all rationals with different styles, and the style holds formatting choices only, never the value again: `0.50` is ½ with `places: 2`, `2/4` is ½ with `scale: "2"`, and `1.2 × 10³` is 1200 with `exponent: 3`, its mantissa worked out from the value. With no style a rational is written as an integer or, with its minus outside the bar, a fraction, so `integer(0)` and a parsed `0` are identical. `spellRational` gives the digits a rational is written with.
 _Avoid_: Fraction (a fraction is one style of rational), decimal
 
 **Approximate number**:

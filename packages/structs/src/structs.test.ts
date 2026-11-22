@@ -110,12 +110,12 @@ describe("rationals", () => {
     expect(fraction(2, 4)).toMatchObject({
       numerator: "1",
       denominator: "2",
-      style: { notation: "fraction", numerator: "2", denominator: "4" },
+      style: { notation: "fraction", scale: "2" },
     });
     expect(decimal("-0.50")).toMatchObject({
       numerator: "-1",
       denominator: "2",
-      style: { notation: "decimal", digits: "-0.50" },
+      style: { notation: "decimal", places: 2 },
     });
     expect(percent("12.5")).toMatchObject({ numerator: "1", denominator: "8" });
     expect(mixed(-1, 1, 2)).toMatchObject({
@@ -125,6 +125,51 @@ describe("rationals", () => {
     expect(scientific("1.2", -3)).toMatchObject({
       numerator: "3",
       denominator: "2500",
+    });
+  });
+
+  // Structs ADR 0002: style holds formatting choices, never the value again.
+  test.each<[string, Node, object | undefined]>([
+    ["an integer", integer(7), undefined],
+    [
+      "a decimal needing all its places",
+      decimal("0.5"),
+      { notation: "decimal" },
+    ],
+    ["0.50", decimal("0.50"), { notation: "decimal", places: 2 }],
+    [".5", decimal(".5"), { notation: "decimal", leadingZero: false }],
+    ["30.", decimal("30."), { notation: "decimal", trailingPoint: true }],
+    ["½", fraction(1, 2), { notation: "fraction" }],
+    ["2/4", fraction(2, 4), { notation: "fraction", scale: "2" }],
+    ["0/5", fraction(0, 5), { notation: "fraction", scale: "5" }],
+    [
+      "(−2)/4",
+      fraction(-2, 4),
+      { notation: "fraction", scale: "2", sign: "numerator" },
+    ],
+    ["1 2/4", mixed(1, 2, 4), { notation: "mixed", scale: "2" }],
+    ["12.5%", percent("12.5"), { notation: "percent" }],
+    ["12.50%", percent("12.50"), { notation: "percent", places: 2 }],
+    [
+      "1.20 × 10³",
+      scientific("1.20", 3),
+      { notation: "scientific", exponent: 3, places: 2 },
+    ],
+    [
+      "1.2 × 10⁻³",
+      scientific("1.2", -3),
+      { notation: "scientific", exponent: -3 },
+    ],
+  ])("style of %s holds formatting only", (_, node, style) => {
+    expect(node.style).toEqual(style);
+  });
+
+  test("integer(0) is identical to a plain rational 0", () => {
+    expect(identical(integer(0), rational(0))).toBe(true);
+    expect(integer(0)).toEqual({
+      kind: "rational",
+      numerator: "0",
+      denominator: "1",
     });
   });
 
@@ -351,6 +396,40 @@ describe("toDebugString", () => {
     [limit(power("x", 2), "x", 2), "lim_{x → 2} x^2"],
     [limit(divide(1, "x"), "x", 0, "right"), "lim_{x → 0^+} (1 / x)"],
     [limit(divide(1, "x"), "x", constants.infinity), "lim_{x → ∞} (1 / x)"],
+    // Rationals, from their value and formatting choices.
+    [integer(-3), "-3"],
+    [rational(-1, 2), "-1/2"],
+    [fraction(-1, 2), "(-1)/2"],
+    [fraction(-2, 4), "(-2)/4"],
+    [withStyle(rational(-1, 2), { notation: "fraction" }), "-1/2"],
+    [decimal("-0.50"), "-0.50"],
+    [decimal(".5"), ".5"],
+    [decimal("30."), "30."],
+    [mixed(-3, 2, 4), "-3 2/4"],
+    [percent("12.50"), "12.50%"],
+    [scientific("1.20", -3), "1.20 × 10^-3"],
+    // Formatting choices carry onto a new value as they are.
+    [withStyle(rational(3, 4), { notation: "decimal", places: 2 }), "0.75"],
+    // A style that asks for the impossible falls back to the default.
+    [withStyle(rational(1, 3), { notation: "decimal" }), "1/3"],
+    [withStyle(rational(1, 2), { notation: "decimal", places: 0 }), "0.5"],
+    // Approximate numbers, to their significant digits.
+    [approximate("0.49999999999999994", 15), "0.5"],
+    [approximate("3.140"), "3.140"],
+    [approximate("123456.7", 3), "123000"],
+    [approximate("-2.71828", 3), "-2.72"],
+    [approximate("0.000123456", 2), "0.00012"],
+    [approximate("9.996", 3), "10"],
+    [
+      withStyle(approximate("12345678900000000000000", 3), {
+        notation: "scientific",
+      }),
+      "1.23 × 10^22",
+    ],
+    [
+      withStyle(approximate("-0.0000012", 2), { notation: "scientific" }),
+      "-1.2 × 10^-6",
+    ],
   ];
 
   test.each(cases)("%#: %s", (node, expected) => {
@@ -471,9 +550,9 @@ describe("grouped", () => {
   });
 
   test("keeps a node's other style", () => {
-    expect(grouped(decimal("0.5")).style).toEqual({
+    expect(grouped(decimal("0.50")).style).toEqual({
       notation: "decimal",
-      digits: "0.5",
+      places: 2,
       grouped: ["round"],
     });
   });

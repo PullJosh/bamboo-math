@@ -62,19 +62,170 @@ export function rationalParts(rational: Rational): {
   };
 }
 
-/** The exact value of a decimal string such as "-0.50" or "3." */
+/**
+ * The exact value of a decimal string such as "-0.50" or "3.", with how it
+ * was written: its places after the point, whether it had digits before the
+ * point, and whether it had a point at all.
+ */
 export function parseDecimal(digits: string): {
   numerator: bigint;
   denominator: bigint;
+  places: number;
+  leadingZero: boolean;
+  point: boolean;
 } {
   const match = decimalPattern.exec(digits);
   if (!match || (match[2] === "" && !match[3])) {
     throw new SyntaxError(`"${digits}" is not a decimal`);
   }
-  const [, sign, whole, fraction = ""] = match;
+  const [, sign, whole = "", fraction = ""] = match;
   const magnitude = BigInt((whole || "0") + fraction);
   return {
     numerator: sign === "-" ? -magnitude : magnitude,
     denominator: 10n ** BigInt(fraction.length),
+    places: fraction.length,
+    leadingZero: whole !== "",
+    point: digits.includes("."),
   };
+}
+
+const abs = (n: bigint) => (n < 0n ? -n : n);
+
+/**
+ * The fewest places after the point that write numerator/denominator exactly,
+ * or nothing if its decimal never ends.
+ */
+export function placesNeeded(
+  numerator: bigint,
+  denominator: bigint,
+): number | undefined {
+  let d = denominator / (gcd(numerator, denominator) || 1n);
+  let twos = 0;
+  let fives = 0;
+  for (; d % 2n === 0n; d /= 2n) twos++;
+  for (; d % 5n === 0n; d /= 5n) fives++;
+  return d === 1n ? Math.max(twos, fives) : undefined;
+}
+
+/**
+ * |numerator/denominator| with `places` places after the point, which must be
+ * at least as many as it needs: "0.50" for ½ with 2.
+ */
+function unsignedDecimal(
+  numerator: bigint,
+  denominator: bigint,
+  places: number,
+): string {
+  const scaled = (abs(numerator) * 10n ** BigInt(places)) / denominator;
+  const text = String(scaled).padStart(places + 1, "0");
+  return places === 0
+    ? text
+    : `${text.slice(0, -places)}.${text.slice(-places)}`;
+}
+
+/**
+ * The parts a rational is written with, following its style. Digits are
+ * unsigned, and `negative` says whether a minus goes in front (or, for a
+ * fraction with `signOnNumerator`, on the numerator). A style that asks for
+ * something impossible, such as a decimal for ⅓, falls back to the default.
+ */
+export type RationalSpelling =
+  | { notation: "integer"; negative: boolean; digits: string }
+  | { notation: "decimal"; negative: boolean; digits: string }
+  | {
+      notation: "fraction";
+      negative: boolean;
+      signOnNumerator: boolean;
+      numerator: string;
+      denominator: string;
+    }
+  | {
+      notation: "mixed";
+      negative: boolean;
+      whole: string;
+      numerator: string;
+      denominator: string;
+    }
+  | { notation: "percent"; negative: boolean; digits: string }
+  | {
+      notation: "scientific";
+      negative: boolean;
+      mantissa: string;
+      exponent: number;
+    };
+
+/** How `rational` is written: its notation and digits, from value and style. */
+export function spellRational(rational: Rational): RationalSpelling {
+  const { numerator: n, denominator: d } = rationalParts(rational);
+  const negative = n < 0n;
+  const style = rational.style;
+  const scaleOf = (scale: string | undefined) =>
+    scale !== undefined && /^[1-9]\d*$/.test(scale) ? BigInt(scale) : 1n;
+  /** n/d as a decimal with at least `places`, or nothing if it never ends. */
+  const decimalOf = (num: bigint, den: bigint, places = 0) => {
+    const needed = placesNeeded(num, den);
+    return needed === undefined
+      ? undefined
+      : unsignedDecimal(num, den, Math.max(places, needed));
+  };
+  const plain = (): RationalSpelling =>
+    d === 1n
+      ? { notation: "integer", negative, digits: String(abs(n)) }
+      : {
+          notation: "fraction",
+          negative,
+          signOnNumerator: false,
+          numerator: String(abs(n)),
+          denominator: String(d),
+        };
+  switch (style?.notation) {
+    case undefined:
+      return plain();
+    case "decimal": {
+      let digits = decimalOf(n, d, style.places);
+      if (digits === undefined) return plain();
+      if (style.leadingZero === false && digits.startsWith("0.")) {
+        digits = digits.slice(1);
+      }
+      if (style.trailingPoint && !digits.includes(".")) digits += ".";
+      return { notation: "decimal", negative, digits };
+    }
+    case "fraction": {
+      const scale = scaleOf(style.scale);
+      return {
+        notation: "fraction",
+        negative,
+        signOnNumerator: negative && style.sign === "numerator",
+        numerator: String(abs(n) * scale),
+        denominator: String(d * scale),
+      };
+    }
+    case "mixed": {
+      const scale = scaleOf(style.scale);
+      return {
+        notation: "mixed",
+        negative,
+        whole: String(abs(n) / d),
+        numerator: String((abs(n) % d) * scale),
+        denominator: String(d * scale),
+      };
+    }
+    case "percent": {
+      const digits = decimalOf(n * 100n, d, style.places);
+      return digits === undefined
+        ? plain()
+        : { notation: "percent", negative, digits };
+    }
+    case "scientific": {
+      const { exponent } = style;
+      const power = 10n ** BigInt(Math.abs(exponent));
+      const mantissa =
+        exponent < 0
+          ? decimalOf(n * power, d, style.places)
+          : decimalOf(n, d * power, style.places);
+      return mantissa === undefined
+        ? plain()
+        : { notation: "scientific", negative, mantissa, exponent };
+    }
+  }
 }

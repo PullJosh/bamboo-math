@@ -65,36 +65,44 @@ export interface Rational {
 }
 
 /**
- * How a rational was written. Digit strings are kept exactly as written. With
- * no `notation`, how its digits were written isn't recorded.
+ * How a rational was written: formatting choices only, never the value again
+ * (structs ADR 0002). Every field is optional, and leaving one out means the
+ * default spelling. With no `notation`, a rational is written as an integer if
+ * its denominator is 1 and as a fraction otherwise.
  */
 export type RationalStyle = GroupedStyle &
   (RationalNotation | { readonly notation?: undefined });
 
-/** The ways of writing a rational's digits. */
+/** The ways of writing a rational other than the default. */
 export type RationalNotation =
-  | { readonly notation: "integer" }
-  /** `digits` keeps trailing zeros and sign, e.g. "-0.50". */
-  | { readonly notation: "decimal"; readonly digits: string }
-  /** The numerator and denominator as written, e.g. 2/4 before reduction. */
+  | {
+      readonly notation: "decimal";
+      /** 0.50 has 2. At least as many as the value needs. */
+      readonly places?: number;
+      /** `.5` */
+      readonly leadingZero?: false;
+      /** `30.` */
+      readonly trailingPoint?: true;
+    }
   | {
       readonly notation: "fraction";
-      readonly numerator: string;
-      readonly denominator: string;
+      /** 2/4 is ½ with scale "2": both written parts are the value's times it. */
+      readonly scale?: string;
+      /** (−1)/2. By default −½ has the minus outside the bar. */
+      readonly sign?: "numerator";
     }
-  | {
-      readonly notation: "mixed";
-      readonly whole: string;
-      readonly numerator: string;
-      readonly denominator: string;
-    }
-  /** `digits` is the number before the percent sign, e.g. "12.5" for 12.5%. */
-  | { readonly notation: "percent"; readonly digits: string }
-  /** e.g. 1.20 × 10^3 is mantissa "1.20" and exponent "3". */
+  /** 1 2/4 is 1½ with scale "2". */
+  | { readonly notation: "mixed"; readonly scale?: string }
+  /** 12.50% has 2 places. At least as many as the value needs. */
+  | { readonly notation: "percent"; readonly places?: number }
+  /**
+   * 1.20 × 10³ is 1200 with exponent 3 and 2 places. The mantissa is worked
+   * out from the value.
+   */
   | {
       readonly notation: "scientific";
-      readonly mantissa: string;
-      readonly exponent: string;
+      readonly exponent: number;
+      readonly places?: number;
     };
 
 /**
@@ -111,7 +119,8 @@ export interface Approximate {
 }
 
 export interface ApproximateStyle extends GroupedStyle {
-  readonly notation?: "decimal" | "scientific";
+  /** A mantissa times a power of ten. Default: a plain decimal. */
+  readonly notation?: "scientific";
 }
 
 // Names

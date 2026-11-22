@@ -1,11 +1,5 @@
 import { definePrefixParselet } from "@math-libraries/parse";
-import {
-  decimal,
-  integer,
-  mixed,
-  negate,
-  type Node,
-} from "@math-libraries/structs";
+import { negate, type Node } from "@math-libraries/structs";
 import {
   isChar,
   isDigit,
@@ -43,16 +37,17 @@ function negative(node: Node): Node | undefined {
   if (node.kind !== "rational" || node.style?.grouped !== undefined) {
     return undefined;
   }
-  switch (node.style?.notation) {
-    case "integer":
-      return integer(`-${node.numerator}`);
-    case "decimal":
-      return decimal(`-${node.style.digits}`);
-    case "mixed": {
-      const { whole, numerator, denominator } = node.style;
-      return mixed(`-${whole}`, numerator, denominator);
-    }
-    default:
-      return undefined;
+  const notation = node.style?.notation;
+  if (
+    notation !== undefined &&
+    notation !== "decimal" &&
+    notation !== "mixed"
+  ) {
+    return undefined;
   }
+  if (node.numerator.startsWith("-")) return undefined;
+  // Style holds formatting only, so the negative keeps it as it is.
+  return node.numerator === "0"
+    ? node
+    : { ...node, numerator: `-${node.numerator}` };
 }
