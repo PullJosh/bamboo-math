@@ -1,0 +1,102 @@
+---
+import "@math-libraries/input/dom/defaults.css";
+---
+
+<a href="/">Back to Examples</a>
+<h1>Create Strands</h1>
+
+<p>
+  Math: <span id="math-input" />
+</p>
+
+<div id="examples"></div>
+
+<script>
+  import {
+    bead,
+    charBead,
+    fractionBead,
+    subsupBead,
+  } from "@math-libraries/input";
+  import { createInput } from "@math-libraries/input/dom";
+  const input = createInput("#math-input");
+
+  const examples = [
+    {
+      name: "abc",
+      value: [
+        bead(charBead, { value: "a" }),
+        bead(charBead, { value: "b" }),
+        bead(charBead, { value: "c" }),
+      ],
+    },
+    {
+      name: "1/2",
+      value: [
+        bead(
+          fractionBead,
+          {},
+          {
+            numerator: [bead(charBead, { value: "1" })],
+            denominator: [bead(charBead, { value: "2" })],
+          },
+        ),
+      ],
+    },
+    {
+      name: "(x+1)/2",
+      value: [
+        bead(
+          fractionBead,
+          {},
+          {
+            numerator: [
+              bead(charBead, { value: "x" }),
+              bead(charBead, { value: "+" }),
+              bead(charBead, { value: "1" }),
+            ],
+            denominator: [bead(charBead, { value: "2" })],
+          },
+        ),
+      ],
+    },
+    {
+      name: "x^2",
+      value: [
+        bead(charBead, { value: "x" }),
+        bead(subsupBead, {}, { sup: [bead(charBead, { value: "2" })] }),
+      ],
+    },
+    {
+      name: "x_i",
+      value: [
+        bead(charBead, { value: "x" }),
+        bead(subsupBead, {}, { sub: [bead(charBead, { value: "i" })] }),
+      ],
+    },
+    {
+      name: "x_i^2",
+      value: [
+        bead(charBead, { value: "x" }),
+        bead(
+          subsupBead,
+          {},
+          {
+            sub: [bead(charBead, { value: "i" })],
+            sup: [bead(charBead, { value: "2" })],
+          },
+        ),
+      ],
+    },
+  ];
+
+  const examplesContainer = document.getElementById("examples")!;
+  for (const example of examples) {
+    const button = document.createElement("button");
+    button.textContent = example.name;
+    button.addEventListener("click", () => {
+      input.value = example.value;
+    });
+    examplesContainer.appendChild(button);
+  }
+</script>
