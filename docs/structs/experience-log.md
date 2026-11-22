@@ -752,3 +752,15 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A declaration has no subscript, so `f₁(x)` can't be declared; the old `SymbolNode` shape allowed it in type, though parsing never used it.
   - The input threads the context to readers in four places (`ReadAloudOptions`, `ReviewOptions`, announcements, `chunkBoundary`) beside the config, since the context is per question and the config per app.
 - **Obsoletes**: the earlier friction that function names lived in both the grammar and the `Context` with different meanings.
+
+### 2026-11-21 — Naming an unsupported bead, and keying parses on what a Context says
+
+- **Structs**: `Context`, `keyOf`, `contextKey`
+- **Task**: #192. `StructsIssue` gains `beadType` on an `unsupported` issue, and the input's parse cache keys on a structural `Context` key.
+- **Affordances**:
+  - `beadType` needed no change to the parse core: its `Issue` stays `{ kind, range }`. `parseStructs` reads the bead under the issue's range, and when that's one bead other than a char, names its type. The unclaimed-bead parselet's range was already "the bead", so the information was there all along.
+  - `keyOf`'s canonical form works on a `Context` unchanged, since a context is plain data whose nodes' styles don't change what it means. `contextKey` is one line over the same helper.
+- **Friction**:
+  - Only an issue over exactly one non-char bead gets `beadType`. A subscript after a number names `subsup` (the bead that couldn't attach), and `sin₂x`, whose range is the name and its script, names nothing. A decline that carried its own data would be more precise, but that's a core API change for the owner.
+- **Decisions**:
+  - The structural key is `contextKey(context)` in structs rather than calling `keyOf` on a context, so `keyOf` stays typed to trees. The input works out each context object's key once (a `WeakMap`), which relies on contexts not being mutated, as their `readonly` fields already say. The last cache level is a `Map` by key, so it holds one parse per distinct context per contents and grammar, freed with the strand.

@@ -34,7 +34,7 @@ export {
   type RationalSpelling,
 } from "./rational.js";
 export { equals, identical } from "./equality.js";
-export { keyOf, symbolKey } from "./key.js";
+export { contextKey, keyOf, symbolKey } from "./key.js";
 export {
   children,
   freeSymbols,
