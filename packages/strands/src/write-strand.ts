@@ -69,6 +69,10 @@ function binding(node: Node): Binding {
       return Binding.Sum;
     case "negate":
       return Binding.Negative;
+    case "divide":
+      if (node.style?.notation !== "obelus") return Binding.Atom;
+    // An obelus binds like a written product.
+    // falls through
     case "multiply":
       return node.args[0] && binding(node.args[0]) === Binding.Negative
         ? Binding.Negative
@@ -83,8 +87,11 @@ function binding(node: Node): Binding {
 /**
  * The beads of `root`, as someone would type it, or nothing for what this
  * can't write yet: numbers, symbols, π and e, sums, differences,
- * negatives, products, quotients (as fraction beads), powers, roots,
- * absolute values, calls and tuples. A rational is written in the notation
+ * negatives, products, quotients, powers, roots, absolute values, calls
+ * and tuples. Operators are written as their style records: a product with
+ * `×` or `·`, a quotient with `÷` (a slash is written as a fraction bar, as
+ * by default), an absolute value as `abs(x)`, and a power on a function's
+ * name as `sin²(x)`. A rational is written in the notation
  * its style records (an integer or a fraction by default, or a decimal,
  * mixed number, percent or scientific notation, with the places, scale and
  * sign the style asks for), and a product implicitly where that reads unambiguously,
@@ -188,13 +195,25 @@ export function writeStrand(root: Node): Strand | undefined {
           wrap(factor, i === 0 ? Binding.Negative : Binding.Product),
         );
         if (!factors) return undefined;
+        const sign = node.style?.sign;
         return factors.flatMap((factor, i) => {
           if (i === 0) return factor;
+          if (sign === "times") return [...chars("×"), ...factor];
+          if (sign === "dot") return [...chars("·"), ...factor];
+          // Implicit, as by default, where that reads unambiguously.
           const implicit = startsWithLetterOrBracket(factor);
           return implicit ? factor : [...chars("·"), ...factor];
         });
       }
       case "divide": {
+        if (node.style?.notation === "obelus") {
+          const [a, b] = args;
+          const left = a && wrap(a, Binding.Negative);
+          const right = b && wrap(b, Binding.Product + 1);
+          return left && right && [...left, ...chars("÷"), ...right];
+        }
+        // A slash isn't something the input reads, so it's a fraction bar
+        // too, as by default.
         const [numerator, denominator] = args.map(write);
         return (
           numerator &&
@@ -203,6 +222,18 @@ export function writeStrand(root: Node): Strand | undefined {
       }
       case "power": {
         const [base, exponent] = args;
+        if (node.style?.onFunction && base?.kind === "call") {
+          // The exponent on the function's name, as in sin²(x).
+          const name = write(base.function);
+          const sup = exponent && write(exponent);
+          const called = each(base.args, (arg) => write(arg));
+          if (!name || !sup || !called) return undefined;
+          return [
+            ...name,
+            bead(subsup, {}, { sup }),
+            ...bracketed(joined(called, ",")),
+          ];
+        }
         const written = base && wrap(base, Binding.Atom);
         const sup = exponent && write(exponent);
         return written && sup && [...written, bead(subsup, {}, { sup })];
@@ -225,7 +256,10 @@ export function writeStrand(root: Node): Strand | undefined {
       }
       case "abs": {
         const inner = args[0] && write(args[0]);
-        return inner && [...chars("|"), ...inner, ...chars("|")];
+        if (!inner) return undefined;
+        return node.style?.notation === "function"
+          ? [...chars("abs"), ...bracketed(inner)]
+          : [...chars("|"), ...inner, ...chars("|")];
       }
       default:
         return undefined;

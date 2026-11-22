@@ -117,6 +117,26 @@ describe("writeStrand", () => {
     ["a node in two pairs of brackets", grouped(grouped(x)), "((x))"],
     ["square brackets", multiply(2, grouped(add(x, 1), "square")), "2[x+1]"],
     ["curly inside square", grouped(grouped(x, "curly"), "square"), "[{x}]"],
+    ["a product with times", multiply.times(2, x), "2×x"],
+    ["a product with dots", multiply.dot(x, a, 2), "x·a·2"],
+    ["an implicit product of numbers", multiply.implicit(2, 3), "2·3"],
+    ["a product of a sum, with times", multiply.times(add(x, 1), 2), "(x+1)×2"],
+    ["a quotient with an obelus", divide.obelus(6, 3), "6÷3"],
+    ["an obelus of a sum", divide.obelus(add(x, 1), 2), "(x+1)÷2"],
+    [
+      "an obelus of a quotient",
+      divide.obelus(6, divide.obelus(3, 2)),
+      "6÷(3÷2)",
+    ],
+    ["a product inside an obelus", divide.obelus(multiply(2, x), 3), "2x÷3"],
+    ["a power of an obelus", power(divide.obelus(6, 3), 2), "(6÷3)^{2}"],
+    ["a slash, as a fraction bar", divide.slash(1, x), "[1/x]"],
+    ["an absolute value as a function", abs.function(x), "abs(x)"],
+    [
+      "a power on a function's name",
+      power.onFunction(call(constants.sin, x), 2),
+      "sin^{2}(x)",
+    ],
   ])("%s", (_, node, expected) => {
     expect(written(node)).toBe(expected);
   });
@@ -174,6 +194,14 @@ describe("writeStrand", () => {
     ["(−1)/2", [over("−1", "2")]],
     ["3 2/4", [...chars("3"), over("2", "4")]],
     ["−3 5/8", [...chars("−3"), over("5", "8")]],
+    ["2×x", chars("2×x")],
+    ["x·y·z", chars("x·y·z")],
+    ["6÷3", chars("6÷3")],
+    ["(x+1)÷2", chars("(x+1)÷2")],
+    [
+      "sin²(x)",
+      [...chars("sin"), bead(subsup, {}, { sup: chars("2") }), ...chars("(x)")],
+    ],
   ])("reads back exactly as written: %s", (_, typed) => {
     const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
     const strand = writeStrand(node)!;
