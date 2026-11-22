@@ -41,7 +41,7 @@ A name with a fixed meaning that no context can rebind: numbers like π, sets li
 _Avoid_: Builtin, reserved word
 
 **Grouped**:
-Written inside one or more pairs of grouping brackets: parentheses, square brackets, or braces. Any kind of node can be grouped, as in `(x)`, `(-3)`, or `(sin x)²`. `grouped` is the list of brackets, outermost first, so `((x))` keeps both pairs as `["round", "round"]`. The brackets are style, so a grouped node equals the same node ungrouped, and `x`, `(x)` and `((x))` are one node. Only printers and source maps read `grouped`.
+Written inside one or more pairs of grouping brackets: parentheses, square brackets, or braces. Any kind of node can be grouped, as in `(x)`, `(-3)`, or `(sin x)²`. `grouped` is the list of brackets, outermost first, so `((x))` keeps both pairs as `["round", "round"]`. The brackets are style, so a grouped node equals the same node ungrouped, and `x`, `(x)` and `((x))` are one node. Since brackets don't change what a node means, `grouped` is read only where brackets change how what's around them is written or read: by printers and source maps; by the sum-flattening rule, as a sum (and in parsing, any associative operation) takes a grouped one of the same operator as one term rather than spreading it into its own; and by parselets where brackets end a construct that reads up to them, so `3(½)` is a product rather than a mixed number, `(x)₁` isn't a subscripted symbol, `(1 < x) < 3` isn't one chain, and `a + (−b)` isn't `afterPlus`. `equals` never reads it, and compute only through the builders.
 _Avoid_: Parenthesized (the brackets may be square or curly), wrapped
 
 **Logarithm base**:
