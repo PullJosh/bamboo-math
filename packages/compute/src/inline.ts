@@ -1,6 +1,6 @@
-import { substituteAll, type Node } from "@math-libraries/structs";
+import { substituteAll, type Node, symbolKey } from "@math-libraries/structs";
 import { carryOut } from "./differentiate.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 
 /**
  * `node` with every definition and function from `scope` written out:
@@ -31,7 +31,7 @@ export function inline(
       nodes.map((child) => walk(child, hide, pending));
     switch (n.kind) {
       case "symbol": {
-        const name = scopeName(n);
+        const name = symbolKey(n);
         if (hide.has(name)) return n;
         const value = scope[name];
         if (value === undefined || typeof value === "number") return n;
@@ -44,7 +44,7 @@ export function inline(
       case "relation":
         return { ...n, operands: each(n.operands) };
       case "derivative": {
-        const inner = new Set([...hide, ...n.variables.map(scopeName)]);
+        const inner = new Set([...hide, ...n.variables.map(symbolKey)]);
         return { ...n, body: walk(n.body, inner, pending) };
       }
       case "functionDerivative": {
@@ -85,7 +85,7 @@ export function inline(
     let lambda: Node | undefined = fn;
     let name: string | undefined;
     if (fn.kind === "symbol") {
-      name = scopeName(fn);
+      name = symbolKey(fn);
       if (hide.has(name)) return undefined;
       const value = scope[name];
       lambda = typeof value === "number" ? undefined : value;
@@ -94,7 +94,7 @@ export function inline(
     if (lambda?.kind !== "lambda")
       return fn.kind === "constant" ? fn : undefined;
     // A definition's body sees its own parameters, but nothing else hidden.
-    const params = new Set([...base, ...lambda.params.map(scopeName)]);
+    const params = new Set([...base, ...lambda.params.map(symbolKey)]);
     const inner = name ? new Set(pending).add(name) : pending;
     return { ...lambda, body: walk(lambda.body, params, inner) };
   };

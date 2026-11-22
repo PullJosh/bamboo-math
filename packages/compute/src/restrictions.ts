@@ -9,13 +9,14 @@ import {
   ne,
   type Node,
   type Relation,
+  symbolKey,
 } from "@math-libraries/structs";
 import { carryOut } from "./differentiate.js";
 import { exactValue } from "./exact.js";
 import { inline } from "./inline.js";
 import { evaluateFloat } from "./float.js";
 import * as Q from "./q.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 
 // The domain of an expression in one variable, as the conditions its parts
 // put on it: a denominator isn't 0, a square root's radicand isn't negative,
@@ -51,7 +52,7 @@ export function restrictions(
   if (!inlined) return [];
   const found: Relation[] = [];
   const has = (n: Node) =>
-    freeSymbols(n).some((s) => scopeName(s) === variable);
+    freeSymbols(n).some((s) => symbolKey(s) === variable);
   const add = (relation: Relation) => {
     if (!relation.operands.some(has)) return;
     if (found.some((r) => equals(r, relation))) return;

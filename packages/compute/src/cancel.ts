@@ -41,7 +41,7 @@ interface Side {
 }
 
 /** The key a factor matches by, and whether it was flipped to get it. */
-function keyOf(node: Node): { key: string; flipped: boolean } {
+function factorKey(node: Node): { key: string; flipped: boolean } {
   let p = polynomialOf(node);
   const flipped = p[0] !== undefined && Q.isNegative(p[0].coefficient);
   if (flipped) p = scaled(p, Q.q(-1n));
@@ -76,7 +76,7 @@ function sideOf(node: Node): Side {
         return;
       }
     }
-    pieces.push({ node: n, exponent, ...keyOf(n) });
+    pieces.push({ node: n, exponent, ...factorKey(n) });
   };
   walk(factor(node), 1);
   return { coefficient, pieces: merged(pieces) };

@@ -1,5 +1,5 @@
 import { defineLeafParselet } from "@math-libraries/parse";
-import { knownFunctions } from "@math-libraries/strands";
+import { knownFunctions } from "@math-libraries/structs";
 import {
   awaitedCloser,
   charBeads,

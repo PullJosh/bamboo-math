@@ -2,7 +2,9 @@ import { defineLeafParselet, type Reader } from "@math-libraries/parse";
 import {
   call,
   constants,
+  isKnownFunction,
   isLetterConstant,
+  knownFunctions,
   multiply,
   power,
   symbol,
@@ -11,11 +13,7 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { subsup } from "../../bead-types.js";
-import {
-  isKnownFunction,
-  knownFunctions,
-  longestNameAt,
-} from "../../function-names.js";
+import { longestNameAt } from "../../function-names.js";
 import type { Bead } from "../../strand.js";
 import { joinOperation } from "../infix-operator/index.js";
 import {

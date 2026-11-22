@@ -3,6 +3,7 @@ import type {
   Call,
   ConstantName,
   GroupingBrackets,
+  KnownFunction,
   Node,
   Rational,
   RelationOperator,
@@ -13,7 +14,10 @@ import { logBase } from "@math-libraries/structs";
 // style and adds only the parentheses the math needs. Private to the
 // playground: structs has no LaTeX printer of its own.
 
-const constants: Record<ConstantName, string> = {
+// Known functions are written as their LaTeX command (`\sin`), except the
+// ones LaTeX has no command for.
+const constants: Record<Exclude<ConstantName, KnownFunction>, string> &
+  Partial<Record<KnownFunction, string>> = {
   pi: String.raw`\pi`,
   e: "e",
   i: "i",
@@ -23,26 +27,12 @@ const constants: Record<ConstantName, string> = {
   rationals: String.raw`\mathbb{Q}`,
   integers: String.raw`\mathbb{Z}`,
   naturals: String.raw`\mathbb{N}`,
-  sin: String.raw`\sin`,
-  cos: String.raw`\cos`,
-  tan: String.raw`\tan`,
-  sec: String.raw`\sec`,
-  csc: String.raw`\csc`,
-  cot: String.raw`\cot`,
-  arcsin: String.raw`\arcsin`,
-  arccos: String.raw`\arccos`,
-  arctan: String.raw`\arctan`,
-  sinh: String.raw`\sinh`,
-  cosh: String.raw`\cosh`,
-  tanh: String.raw`\tanh`,
-  // LaTeX has no \sech or \csch.
   sech: String.raw`\operatorname{sech}`,
   csch: String.raw`\operatorname{csch}`,
-  coth: String.raw`\coth`,
-  ln: String.raw`\ln`,
-  log: String.raw`\log`,
-  exp: String.raw`\exp`,
 };
+
+const constantLatex = (name: ConstantName): string =>
+  constants[name] ?? `\\${name}`;
 
 const relations: Record<RelationOperator, string> = {
   eq: "=",
@@ -284,8 +274,8 @@ export function toLatex(node: Node): string {
         return n.style &&
           "notation" in n.style &&
           n.style.notation === "inverse"
-          ? `${constants[n.name].replace("arc", "")}^{-1}`
-          : constants[n.name];
+          ? `${constantLatex(n.name).replace("arc", "")}^{-1}`
+          : constantLatex(n.name);
       case "apply":
         return printApply(n);
       case "relation":

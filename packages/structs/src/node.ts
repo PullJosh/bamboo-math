@@ -1,3 +1,5 @@
+import type { ConstantName } from "./known-constants.js";
+
 /**
  * Every struct is a node: plain, readonly, JSON-serializable data. A node is
  * stored exactly as it was built (no canonicalization), except that a rational
@@ -149,38 +151,7 @@ export interface InverseTrigStyle extends GroupedStyle {
   readonly notation?: "arc" | "inverse";
 }
 
-export type ConstantName =
-  // Numbers
-  | "pi"
-  | "e"
-  | "i"
-  | "infinity"
-  // Sets
-  | "reals"
-  | "complexes"
-  | "rationals"
-  | "integers"
-  | "naturals"
-  // Functions
-  | "sin"
-  | "cos"
-  | "tan"
-  | "sec"
-  | "csc"
-  | "cot"
-  | "arcsin"
-  | "arccos"
-  | "arctan"
-  | "sinh"
-  | "cosh"
-  | "tanh"
-  | "sech"
-  | "csch"
-  | "coth"
-  | "ln"
-  /** Base 10 when called on one argument; a second argument is the base. */
-  | "log"
-  | "exp";
+export type { ConstantName } from "./known-constants.js";
 
 // Operations
 

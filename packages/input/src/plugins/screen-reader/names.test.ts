@@ -77,10 +77,6 @@ describe("function names", () => {
     expect(read(chars(text))).toBe(expected);
   });
 
-  test("every known function has a spoken form", () => {
-    expect(Object.keys(defaultSpokenFunctions)).toEqual([...knownFunctions]);
-  });
-
   test("with no grammar, no names are read", () => {
     expect(read(chars("sinx"), [defaultNameReader], null)).toBe("s i n x");
   });

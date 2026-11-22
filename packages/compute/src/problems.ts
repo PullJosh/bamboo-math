@@ -3,12 +3,13 @@ import {
   toDebugString,
   type Node,
   type SymbolNode,
+  symbolKey,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { exactValue } from "./exact.js";
 import { realFunctions } from "./float.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 
 /**
  * Why `compileFloat`, `evaluateFloat` or `evaluateExact` can't give an
@@ -83,7 +84,7 @@ export function evaluationProblems(
     bound: ReadonlySet<string>,
     pending: ReadonlySet<string>,
   ) => {
-    const name = scopeName(symbol);
+    const name = symbolKey(symbol);
     if (pending.has(name)) {
       report(`circular ${name}`, { kind: "circular", symbol });
       return;
@@ -112,7 +113,7 @@ export function evaluationProblems(
       case "approximate":
         return;
       case "symbol": {
-        const name = scopeName(n);
+        const name = symbolKey(n);
         if (bound.has(name) || variables.includes(name)) return;
         const value = scope[name];
         if (value === undefined) {
@@ -139,9 +140,9 @@ export function evaluationProblems(
       case "limit": {
         const before = problems.length;
         walk(n.point, bound, pending);
-        walk(n.body, new Set(bound).add(scopeName(n.variable)), pending);
+        walk(n.body, new Set(bound).add(symbolKey(n.variable)), pending);
         // With everything it needs, a limit that doesn't exist has no value.
-        const free = freeSymbols(n).map(scopeName);
+        const free = freeSymbols(n).map(symbolKey);
         const given = !free.some((s) => bound.has(s) || variables.includes(s));
         if (problems.length === before && given) {
           if (findLimit(n, { scope }).problem) {
@@ -167,7 +168,7 @@ export function evaluationProblems(
           walk(fn, bound, pending);
           return;
         }
-        const name = scopeName(fn);
+        const name = symbolKey(fn);
         const value = scope[name];
         if (value === undefined || typeof value === "number") {
           report(`unknown ${name}`, { kind: "unknown", symbol: fn });
@@ -190,7 +191,7 @@ export function evaluationProblems(
           report(`unknown ${name}`, { kind: "unknown", symbol: fn });
           return;
         }
-        const params = new Set(value.params.map(scopeName));
+        const params = new Set(value.params.map(symbolKey));
         walk(value.body, params, new Set(pending).add(name));
         return;
       }

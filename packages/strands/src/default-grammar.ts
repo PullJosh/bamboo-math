@@ -1,4 +1,4 @@
-import { knownFunctions } from "./function-names.js";
+import { knownFunctions } from "@math-libraries/structs";
 import { defineGrammarPiece, defineGrammarPreset } from "./grammar.js";
 import { absoluteValueParselet } from "./parselets/absolute-value/index.js";
 import {
