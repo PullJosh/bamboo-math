@@ -4,9 +4,9 @@ import {
   type Relation,
   type RelationOperator,
 } from "@math-libraries/structs";
-import { exactValue } from "./exact.js";
+import { exactNumber } from "./exact.js";
+import * as E from "./exactNumber.js";
 import { compileFloat, evaluateFloat } from "./float.js";
-import * as Q from "./q.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 
@@ -35,8 +35,6 @@ const tolerance = 1e-12;
 
 /** -1, 0 or 1 as `a` is less than, equal to or greater than `b`. */
 type Order = -1 | 0 | 1;
-
-const sign = (n: bigint): Order => (n < 0n ? -1 : n > 0n ? 1 : 0);
 
 function compareFloats(a: number, b: number): Order {
   if (!Number.isFinite(a) || !Number.isFinite(b)) {
@@ -100,12 +98,14 @@ function logicOf(
  * operand has no real value.
  */
 function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
-  const exact = operands.map((operand) => exactValue(operand, scope));
+  const exact = operands.map((operand) => exactNumber(operand, scope));
   if (exact.some((value) => "reason" in value && value.reason === "noValue")) {
     return undefined;
   }
-  if (exact.every((value): value is Q.Q => !("reason" in value))) {
-    return exact.slice(1).map((b, i) => sign(Q.sub(exact[i]!, b).n));
+  if (exact.every((value): value is E.ExactNumber => !("reason" in value))) {
+    const signs = exact.slice(1).map((b, i) => E.signOf(E.sub(exact[i]!, b)));
+    // A difference too near 0 to tell the sign of is compared in floats.
+    if (!signs.includes(undefined)) return signs as Order[];
   }
   const floats = operands.map((operand) => evaluateFloat(operand, scope));
   if (floats.some(Number.isNaN)) return undefined;
@@ -119,10 +119,12 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
  * `and`, `or` and `not` of conditions hold as they say, so `x < −1 ∨ x > 1`
  * holds at x = 2.
  *
- * The sides are compared exactly when they have exact values, so
- * `0.1 + 0.2 = 0.3` holds. Otherwise they're compared in floating point,
- * where values within about 12 significant digits of each other count as
- * equal: `(√2)² = 2` and `sin π = 0` hold, and so does `10⁻¹³ = 0`.
+ * The sides are compared exactly when they have exact values, rational
+ * multiples of π and square roots included, so `0.1 + 0.2 = 0.3`,
+ * `(√2)² = 2` and `π/2 = ½π` hold, and `(√2)² = 2.0000001` doesn't.
+ * Otherwise they're compared in floating point, where values within about
+ * 12 significant digits of each other count as equal: `e·e = e²` holds, and
+ * so does `∛2 · 10⁻¹³ = 0`.
  *
  * Nothing comes back when it can't be told: when a side has no real value
  * (`1/x > 0` at x = 0, a symbol the scope doesn't give, or ∞), or when

@@ -214,6 +214,29 @@ describe("writeStrand", () => {
     expect(equals(back, node), toDebugString(back)).toBe(true);
   });
 
+  // The spellings compute's `evaluateExact` writes exact numbers in.
+  const pi = constants.pi;
+  test.each<[string, Node]>([
+    ["−π/2", negate(divide(pi, 2))],
+    ["2√2", multiply(2, sqrt(integer(2)))],
+    ["√2/2", divide(sqrt(integer(2)), 2)],
+    ["1 + √2", add(1, sqrt(integer(2)))],
+    ["−1 − 2√3/9", add(-1, negate(divide(multiply(2, sqrt(integer(3))), 9)))],
+    ["π√2/4", divide(multiply(pi, sqrt(integer(2))), 4)],
+    ["3/(2π)", divide(3, multiply(2, pi))],
+    ["π²/4", divide(power(pi, integer(2)), 4)],
+    ["2 + √3 + π", add(2, sqrt(integer(3)), pi)],
+    ["−3π/2", negate(divide(multiply(3, pi), 2))],
+  ])("writes the exact number %s so it reads back equal", (_, node) => {
+    const back = parseStructs(
+      writeStrand(node)!,
+      defaultGrammarParselets,
+      {},
+    ).result!;
+    expect(validate(node)).toEqual([]);
+    expect(equals(back, node), toDebugString(back)).toBe(true);
+  });
+
   test.each<[string, Node]>([
     ["curly grouping", multiply(2, grouped(add(x, 1), "curly"))],
     [

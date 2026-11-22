@@ -79,3 +79,7 @@ _Avoid_: Density (says nothing about what it's a share of), fill
 **Included boundary**:
 A boundary point of a `≤` or `≥` restriction, which is in the domain, as 0 is for `√x`. A boundary of `≠`, `<` or `>` is not. Whether a special point has a value is read from this, not from the float at that point, which rounding can put just across the boundary.
 _Avoid_: Closed point
+
+**Exact number**:
+A value compute knows exactly: a rational, or a sum of terms q · πᵏ · √r with q rational and r a square-free whole number, as `1 + √2` or `π/2`. It's compute's own value, not a struct: structs record what was written, and `π/2` and `½π` are two spellings of one exact number. `evaluateExact` writes one back in a single spelling, rational part first, then roots, then π, with the minus outside a fraction (`−π/2`, `2√2`, `π√2/4`). Anything else, as ∛2, e or sin 1, is known only approximately.
+_Avoid_: Surd (only the roots), symbolic value

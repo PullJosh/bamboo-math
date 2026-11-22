@@ -6,7 +6,7 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { differentiate } from "./differentiate.js";
-import { evaluateExact } from "./exact.js";
+import { exactlyWritten } from "./exact.js";
 import { compileFloat } from "./float.js";
 import { inline } from "./inline.js";
 import type { Scope } from "./scope.js";
@@ -36,15 +36,15 @@ export interface KeyPoint {
   readonly v: number;
   /**
    * The variable's value exactly, as a number, when it's known: when it
-   * was found by solving, and 0 at the start. A solution in terms of the
-   * scope's symbols, as `1/a`, is given only when its value is rational.
+   * was found by solving, and 0 at the start. It's written in the one
+   * spelling of an exact number, as `−π/2`, and a solution in terms of the
+   * scope's symbols, as `1/a`, is given only when its value is exact.
    */
   readonly exactT?: Node;
   /**
-   * The curve's value exactly, when it's known: 0 at a zero, and a
-   * rational where the curve is one at an exact `exactT`, as x² − 3 is −3
-   * at 0. An irrational value, as x³ − x − 1 has at 1/√3, isn't given,
-   * since compute can't yet write it exactly.
+   * The curve's value exactly, when it's known: 0 at a zero, and its exact
+   * value at an exact `exactT`, as x² − 3 is −3 at 0 and x³ − x − 1 is
+   * `−1 − 2√3/9` at `√3/3`.
    */
   readonly exactV?: Node;
 }
@@ -87,26 +87,26 @@ export function compileKeyPoints(
   }
   const turns = slope && solved(slope, variable);
   /**
-   * The curve's value at `t`, if it's rational, remembered by where `t` is,
+   * The curve's value at `t`, if it's exact, remembered by where `t` is,
    * since a family's solutions are built again for each range. `t` is put
    * into the tree, not the scope, which would value it as a float first:
    * sin x at x = π/2 is exactly 1, but sin 1.5707963267948966 isn't.
    */
-  const rationals = new Map<number, Node | undefined>();
-  const rationalAt = (t: Node, at: number): Node | undefined => {
-    if (!rationals.has(at)) {
+  const values = new Map<number, Node | undefined>();
+  const exactAt = (t: Node, at: number): Node | undefined => {
+    if (!values.has(at)) {
       let value;
       try {
         value =
-          written && evaluateExact(substitute(written, variable, t), scope);
+          written && exactlyWritten(substitute(written, variable, t), scope);
       } catch (error) {
         // A derivative's variable can't be given a value before it's
         // carried out.
         if (!(error instanceof TypeError)) throw error;
       }
-      rationals.set(at, value?.kind === "rational" ? value : undefined);
+      values.set(at, value);
     }
-    return rationals.get(at);
+    return values.get(at);
   };
 
   return (from, to, step) => {
@@ -116,7 +116,7 @@ export function compileKeyPoints(
       if (!Number.isFinite(v)) return;
       const exactT = solved && numberOf(solved, scope);
       const exactV =
-        kind === "zero" ? integer(0) : exactT && rationalAt(exactT, t);
+        kind === "zero" ? integer(0) : exactT && exactAt(exactT, t);
       found.push({
         kinds: [kind],
         t,
@@ -151,13 +151,14 @@ export function compileKeyPoints(
 }
 
 /**
- * `node` as a number: itself when it has no symbols in it, as `π/2`, and
- * else its value if that's rational, as `1/a` is `1/2` with a = 2.
+ * `node` as a number, in the one spelling of its exact value, as `1/a` is
+ * `1/2` with a = 2. Without symbols, it's itself when it has no exact
+ * value; with them, nothing.
  */
 function numberOf(node: Node, scope: Scope): Node | undefined {
-  if (freeSymbols(node).length === 0) return node;
-  const value = evaluateExact(node, scope);
-  return value?.kind === "rational" ? value : undefined;
+  const value = exactlyWritten(node, scope);
+  if (value) return value;
+  return freeSymbols(node).length === 0 ? node : undefined;
 }
 
 /** The solutions of `node = 0` for `variable`, if they can be found. */

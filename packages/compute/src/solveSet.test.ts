@@ -116,12 +116,12 @@ describe("solveSet", () => {
 });
 
 describe("elementsBetween", () => {
-  test("each element is exact, with its arithmetic done", () => {
+  test("each element is exact, in one spelling", () => {
     const { set } = solveSet(eq(cos(x), 0), "x");
     const exact = elementsBetween(set!, {}, -5, 5)!.map((e) =>
       toDebugString(e.exact),
     );
-    expect(exact).toEqual(["-3/2 · π", "-1/2 · π", "π / 2", "3/2 · π"]);
+    expect(exact).toEqual(["-(3π / 2)", "-(π / 2)", "π / 2", "3π / 2"]);
   });
 
   test("a set-builder that isn't evenly spaced can't be listed", () => {

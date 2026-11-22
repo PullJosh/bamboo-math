@@ -20,7 +20,7 @@ import {
   symbolKey,
 } from "@math-libraries/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
-import { exactValue } from "./exact.js";
+import { exactlyWritten, exactValue } from "./exact.js";
 import { evaluateFloat } from "./float.js";
 import { combineLikeTerms } from "./likeTerms.js";
 import * as Q from "./q.js";
@@ -52,6 +52,13 @@ const isPositive = (node: Node) => {
   const value = exactValue(node, {});
   return !("reason" in value) && value.n > 0n;
 };
+
+/**
+ * A number in its one exact spelling (`√8/2` is `√2`), or `node` as it is
+ * when it has symbols in it or no exact value.
+ */
+const exactly = (node: Node): Node =>
+  (freeSymbols(node).length === 0 && exactlyWritten(node, {})) || node;
 
 /** `a` and `b`'s solutions together, as one set. */
 function unionOf(sets: readonly Node[]): Node {
@@ -86,7 +93,9 @@ export function solveSet(
 ): SetSolving {
   const v = typeof variable === "string" ? symbol(variable) : variable;
   const solving = solveFor(equation, v);
-  if (!solving.problem) return { set: finiteSet(...solving.solutions) };
+  if (!solving.problem) {
+    return { set: finiteSet(...solving.solutions.map(exactly)) };
+  }
   if (equation.kind !== "relation" || equation.operators.join() !== "eq") {
     return solving;
   }
@@ -185,8 +194,10 @@ export interface SetElement {
   /** Its value, in floating point. */
   readonly at: number;
   /**
-   * It exactly, with the set-builder's integer put in and the arithmetic
-   * done: `π/2 + kπ` at k = 1 is `3/2 π`.
+   * It exactly, with the set-builder's integer put in, in the one spelling
+   * of an exact number where it has one: `π/2 + kπ` at k = 1 is `3π/2`,
+   * and at k = −1 is `−π/2`. Otherwise the arithmetic is done as far as it
+   * goes.
    */
   readonly exact: Node;
 }
@@ -220,10 +231,10 @@ export function elementsBetween(
   const collect = (s: Node): boolean => {
     switch (s.kind) {
       case "finiteSet":
-        for (const exact of s.elements) {
-          const at = evaluateFloat(exact, scope);
+        for (const element of s.elements) {
+          const at = evaluateFloat(element, scope);
           if (Number.isFinite(at) && at >= from && at <= to) {
-            found.push({ at, exact });
+            found.push({ at, exact: exactly(element) });
           }
         }
         return found.length <= limit;
@@ -255,11 +266,12 @@ export function elementsBetween(
         for (let k = first; k <= last; k++) {
           const value = at(k);
           if (value < from || value > to) continue;
+          const element = substitute(s.element, name, integer(k));
           found.push({
             at: value,
-            exact: combineLikeTerms(
-              simplifyArithmetic(substitute(s.element, name, integer(k))),
-            ),
+            exact:
+              exactlyWritten(element, scope) ??
+              combineLikeTerms(simplifyArithmetic(element)),
           });
         }
         return true;

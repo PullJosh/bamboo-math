@@ -799,7 +799,7 @@ return [1, 2, 3].map(f);`,
     id: "evaluate",
     title: "Evaluating",
     intro:
-      "evaluateExact gives an expression's value as a struct, with the values of its symbols in a scope: an exact rational when there is one, and an approximate number when not. evaluateFloat gives it as a JavaScript number. compileFloat turns an expression into a fast function of one variable, for evaluating at many points. evaluationProblems says why an expression has no value from a scope, so an app checks once and then evaluates as often as it needs.",
+      "evaluateExact gives an expression's value as a struct, with the values of its symbols in a scope: exactly when it can, as a rational or a sum of rational multiples of π and square roots written one way however it was written (√8 is 2√2, ½π is π/2), and as an approximate number when not. evaluateFloat gives it as a JavaScript number. compileFloat turns an expression into a fast function of one variable, for evaluating at many points. evaluationProblems says why an expression has no value from a scope, so an app checks once and then evaluates as often as it needs.",
     examples: [
       value(
         "Exactly",
@@ -826,10 +826,16 @@ return [1, 2, 3].map(f);`,
         "A number in the scope is read as it's written, so 0.1 is 1/10, not the float nearest it.",
       ),
       value(
-        "Irrational values",
-        `add(1, sqrt(2))`,
+        "π and square roots",
+        `add(multiply(sqrt(2), sqrt(8)), call(constants.sin, divide(constants.pi, 4)), multiply(fraction(-1, 2), constants.pi))`,
         `evaluateExact(input)`,
-        "An irrational value, or one too large to work out exactly, comes back as an approximate number, with at most 15 significant digits: a double holds 15 to 17, and rounding can spoil the last.",
+        "Rational multiples of π and square roots are exact too, written one way: √2·√8 is 4, sin(π/4) is √2/2, and −½π is −π/2.",
+      ),
+      value(
+        "Inexact values",
+        `add(1, root(2, 3))`,
+        `evaluateExact(input)`,
+        "Any other value (a cube root, e, sin 1), or one too large to work out exactly, comes back as an approximate number, with at most 15 significant digits: a double holds 15 to 17, and rounding can spoil the last.",
       ),
       value(
         "No real value",

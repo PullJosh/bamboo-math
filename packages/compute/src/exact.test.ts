@@ -1,6 +1,7 @@
 import {
   add,
   approximate,
+  abs,
   call,
   constants,
   decimal,
@@ -16,7 +17,9 @@ import {
   root,
   sign,
   sqrt,
+  subtract,
   symbol,
+  validate,
   type Approximate,
   type Node,
 } from "@math-libraries/structs";
@@ -112,14 +115,93 @@ describe("evaluateExact", () => {
     expect(evaluateExact(node, scope)).toEqual(expected);
   });
 
+  test.each<[string, Node, Scope, Node]>([
+    ["√2·√2", multiply(sqrt(2), sqrt(2)), {}, rational(2)],
+    ["(√2)²", power(sqrt(2), 2), {}, rational(2)],
+    ["√8", sqrt(8), {}, multiply(2, sqrt(2))],
+    ["√(1/2)", sqrt(fraction(1, 2)), {}, divide(sqrt(2), 2)],
+    ["sin π/4", call(constants.sin, divide(pi, 4)), {}, divide(sqrt(2), 2)],
+    [
+      "cos 5π/6",
+      call(constants.cos, multiply(fraction(5, 6), pi)),
+      {},
+      negate(divide(sqrt(3), 2)),
+    ],
+    ["tan π/6", call(constants.tan, divide(pi, 6)), {}, divide(sqrt(3), 3)],
+    ["arcsin ½", call(constants.arcsin, fraction(1, 2)), {}, divide(pi, 6)],
+    [
+      "arccos −√2/2",
+      call(constants.arccos, negate(divide(sqrt(2), 2))),
+      {},
+      divide(multiply(3, pi), 4),
+    ],
+    ["arctan −1", call(constants.arctan, -1), {}, negate(divide(pi, 4))],
+    ["π", pi, {}, pi],
+    ["½π, written π/2", multiply(fraction(1, 2), pi), {}, divide(pi, 2)],
+    [
+      "−½π, written −π/2",
+      multiply(fraction(-1, 2), pi),
+      {},
+      negate(divide(pi, 2)),
+    ],
+    ["2/π", divide(2, pi), {}, divide(2, pi)],
+    ["3/(2π)", divide(3, multiply(2, pi)), {}, divide(3, multiply(2, pi))],
+    ["π²/4", power(divide(pi, 2), 2), {}, divide(power(pi, 2), 4)],
+    [
+      "π√2/4",
+      divide(multiply(sqrt(2), pi), 4),
+      {},
+      divide(multiply(pi, sqrt(2)), 4),
+    ],
+    ["√2 + 1, rational first", add(sqrt(2), 1), {}, add(1, sqrt(2))],
+    ["1 − √2", subtract(1, sqrt(2)), {}, add(1, negate(sqrt(2)))],
+    ["π + √3 + 2, in order", add(pi, sqrt(3), 2), {}, add(2, sqrt(3), pi)],
+    ["(1 + √2)²", power(add(1, sqrt(2)), 2), {}, add(3, multiply(2, sqrt(2)))],
+    ["|1 − √2|", abs(subtract(1, sqrt(2))), {}, add(-1, sqrt(2))],
+    ["the sign of 1 − √2", sign(subtract(1, sqrt(2))), {}, rational(-1)],
+    ["an irrational definition", add(a, 1), { a: sqrt(2) }, add(1, sqrt(2))],
+    [
+      "a function of an irrational",
+      call(f, sqrt(3)),
+      { f: lambda([x], power(x, 2)) },
+      rational(3),
+    ],
+  ])("%s is exact", (_, node, scope, expected) => {
+    expect(evaluateExact(node, scope)).toEqual(expected);
+  });
+
+  test("every exact value writes as a valid struct", () => {
+    for (const node of [
+      add(1, sqrt(2)),
+      multiply(fraction(-1, 2), pi),
+      divide(3, multiply(2, pi)),
+      power(add(1, sqrt(2)), 3),
+      call(constants.cos, multiply(fraction(5, 6), pi)),
+    ]) {
+      expect(validate(evaluateExact(node)!)).toEqual([]);
+    }
+  });
+
   test.each<[string, Node, Scope, Approximate]>([
-    ["an irrational root", sqrt(2), {}, approximate("1.4142135623730951", 15)],
-    ["π", constants.pi, {}, approximate("3.141592653589793", 15)],
+    ["a cube root", root(2, 3), {}, approximate("1.2599210498948732", 15)],
+    ["e", constants.e, {}, approximate("2.718281828459045", 15)],
     [
       "sin where it's irrational",
       call(constants.sin, 1),
       {},
       approximate("0.8414709848078965", 15),
+    ],
+    [
+      "sin π/5, which isn't in the table",
+      call(constants.sin, divide(pi, 5)),
+      {},
+      approximate("0.5877852522924731", 15),
+    ],
+    [
+      "a sum in a denominator",
+      divide(1, add(1, sqrt(2))),
+      {},
+      approximate("0.4142135623730951", 15),
     ],
     [
       "an approximate number",
@@ -128,38 +210,32 @@ describe("evaluateExact", () => {
       approximate("6.28", 3),
     ],
     [
-      "an irrational definition",
-      add(a, 1),
-      { a: sqrt(2) },
-      approximate("2.414213562373095", 15),
-    ],
-    [
       "a power too large to work out exactly",
       power(add(1, divide(1, power(10, 9))), power(10, 9)),
       {},
       approximate("2.7182820520115603", 15),
     ],
     [
-      "a negative irrational",
-      negate(sqrt(2)),
+      "a negative cube root",
+      negate(root(2, 3)),
       {},
-      approximate("-1.4142135623730951", 15),
+      approximate("-1.2599210498948732", 15),
     ],
     [
-      "a large irrational, written in scientific notation",
-      multiply(constants.pi, power(10, 21)),
+      "a large inexact value, written in scientific notation",
+      multiply(constants.e, power(10, 21)),
       {},
       {
-        ...approximate("3141592653589793000000", 15),
+        ...approximate("2718281828459045000000", 15),
         style: { notation: "scientific" },
       },
     ],
     [
-      "a small irrational, written in scientific notation",
-      divide(constants.pi, power(10, 7)),
+      "a small inexact value, written in scientific notation",
+      divide(constants.e, power(10, 7)),
       {},
       {
-        ...approximate("0.0000003141592653589793", 15),
+        ...approximate("0.00000027182818284590453", 15),
         style: { notation: "scientific" },
       },
     ],

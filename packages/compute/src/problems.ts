@@ -7,7 +7,7 @@ import {
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
-import { exactValue } from "./exact.js";
+import { exactNumber } from "./exact.js";
 import { realFunctions } from "./float.js";
 import type { Scope } from "./scope.js";
 
@@ -31,7 +31,7 @@ export type EvaluationProblem =
   | { readonly kind: "notANumber"; readonly node: Node }
   /**
    * Only with `exact`: the first node with no exact value, because it's
-   * irrational (`inexact`), has no real value (`noValue`), or is too large
+   * known only approximately, as ∛2, e or sin 1 are (`inexact`), has no real value (`noValue`), or is too large
    * to work out (`tooLarge`). `evaluateExact` gives an approximate value for
    * the first and last, and nothing for `noValue`.
    */
@@ -201,7 +201,7 @@ export function evaluationProblems(
   };
   walk(node, new Set(), new Set());
   if (exact && problems.length === 0) {
-    const value = exactValue(node, scope);
+    const value = exactNumber(node, scope);
     if ("reason" in value)
       problems.push({ kind: value.reason, node: value.node });
   }

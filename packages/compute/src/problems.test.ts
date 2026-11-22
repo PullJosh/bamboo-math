@@ -7,6 +7,7 @@ import {
   lambda,
   multiply,
   power,
+  root,
   sqrt,
   subtract,
   symbol,
@@ -69,12 +70,13 @@ describe("evaluationProblems", () => {
   test.each<[string, Node, Scope, EvaluationProblem[]]>([
     ["a rational value", divide(1, 3), {}, []],
     [
-      "an irrational root",
-      add(1, sqrt(2)),
+      "a cube root",
+      add(1, root(2, 3)),
       {},
-      [{ kind: "inexact", node: sqrt(2) }],
+      [{ kind: "inexact", node: root(2, 3) }],
     ],
-    ["π", constants.pi, {}, [{ kind: "inexact", node: constants.pi }]],
+    ["e", constants.e, {}, [{ kind: "inexact", node: constants.e }]],
+    ["a square root, which is exact", add(1, sqrt(2)), {}, []],
     [
       "division by zero",
       divide(1, subtract(x, 1)),

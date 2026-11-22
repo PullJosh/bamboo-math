@@ -230,7 +230,7 @@ function writtenNumber(node: Node): number | undefined {
 function valueOf(node: Node, scope: Scope): string {
   const value = evaluateExact(node, scope);
   if (!value) return "This has no real value.";
-  const sign = value.kind === "rational" ? "=" : "≈";
+  const sign = value.kind === "approximate" ? "≈" : "=";
   return `${sign} ${toDebugString(value)}`;
 }
 
