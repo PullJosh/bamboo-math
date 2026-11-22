@@ -222,7 +222,6 @@ export type BuiltinOperator = keyof ApplyStyles;
 /** Each built-in operator's style, by operator id. */
 export interface ApplyStyles {
   readonly add: Grouped;
-  readonly subtract: Grouped;
   readonly plusMinus: Grouped;
   readonly multiply: MultiplyStyle;
   readonly divide: DivideStyle;

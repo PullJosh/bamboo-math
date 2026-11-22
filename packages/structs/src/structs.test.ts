@@ -266,6 +266,46 @@ describe("equality", () => {
   });
 });
 
+// Structs ADR 0001: a spelling never changes a node's shape.
+describe("canonical shapes", () => {
+  test("subtraction is a sum with a negated term", () => {
+    expect(subtract("a", "b")).toEqual(add("a", negate("b")));
+    expect(equals(subtract("a", "b"), add("a", negate("b")))).toBe(true);
+  });
+
+  test("a minus on a literal that isn't negative folds into the number", () => {
+    expect(negate(2)).toEqual(integer(-2));
+    expect(negate(fraction(1, 2))).toEqual(
+      withStyle(rational(-1, 2), { notation: "fraction" }),
+    );
+    expect(negate(0)).toEqual(integer(0));
+    expect(subtract(3, 2)).toEqual(add(3, -2));
+  });
+
+  test("a minus on a negative literal stays, so 3 − −2 keeps both signs", () => {
+    expect(negate(-2)).toEqual(apply("negate", [-2]));
+    expect(subtract(3, -2)).toEqual(add(3, apply("negate", [-2])));
+  });
+
+  test("sums flatten unless grouped", () => {
+    expect(subtract(add("a", "b"), "c")).toEqual(add("a", "b", negate("c")));
+    expect(add("a", add("b", "c"))).toEqual(add("a", "b", "c"));
+    const nested = add("a", grouped(add("b", "c")));
+    expect(nested.args).toHaveLength(2);
+    expect(subtract(grouped(add("a", "b")), "c").args).toHaveLength(2);
+  });
+
+  test("a + −b is a − b with afterPlus on the negate", () => {
+    const afterPlus = add("a", withStyle(negate("b"), { afterPlus: true }));
+    expect(equals(afterPlus, subtract("a", "b"))).toBe(true);
+    expect(identical(afterPlus, subtract("a", "b"))).toBe(false);
+  });
+
+  test("there is no subtract operator", () => {
+    expect(builtinOperators).not.toHaveProperty("subtract");
+  });
+});
+
 describe("traversal", () => {
   const tree = eq(add(multiply(2, "x"), 1), 7);
 
@@ -317,6 +357,16 @@ describe("traversal", () => {
 describe("toDebugString", () => {
   const cases: [Node, string][] = [
     [subtract("a", grouped(subtract("b", "c"))), "a - (b - c)"],
+    [subtract("a", "b"), "a - b"],
+    [subtract("a", 2), "a - 2"],
+    [subtract(3, -2), "3 - -2"],
+    [add("a", withStyle(negate("b"), { afterPlus: true })), "a + -b"],
+    [add(negate("a"), "b"), "-a + b"],
+    [add(-2, "b"), "-2 + b"],
+    [add("a", grouped(add("b", "c"))), "a + (b + c)"],
+    [subtract("a", add("b", "c")), "a - (b + c)"],
+    [add("a", negate(fraction(1, 2))), "a - 1/2"],
+    [add("a", fraction(-1, 2)), "a + (-1)/2"],
     [
       multiply.implicit(
         2,
@@ -473,14 +523,14 @@ describe("toDebugString", () => {
 
 describe("operators", () => {
   test("hold what an operator means, with spelling only for debugging", () => {
-    expect(builtinOperators.subtract).toEqual({
-      id: "subtract",
+    expect(builtinOperators.divide).toEqual({
+      id: "divide",
       arity: { min: 2, max: 2 },
       commutative: false,
       associative: false,
-      debugSymbol: "-",
+      debugSymbol: "/",
       debugNotation: "infix",
-      debugPrecedence: 50,
+      debugPrecedence: 60,
     });
     for (const definition of Object.values(builtinOperators)) {
       expect(definition).not.toHaveProperty("precedence");
@@ -504,7 +554,6 @@ describe("operators", () => {
       intersection: ["∩", "infix", 45],
       setDifference: ["∖", "infix", 40],
       add: ["+", "infix", 50],
-      subtract: ["-", "infix", 50],
       plusMinus: ["±", "infix", 50],
       multiply: ["*", "infix", 60],
       divide: ["/", "infix", 60],

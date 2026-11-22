@@ -274,13 +274,45 @@ export function apply<O extends string>(
   } as unknown as Apply<O>;
 }
 
-export const add = (...terms: NodeLike[]): Apply<"add"> => apply("add", terms);
-export const subtract = (a: NodeLike, b: NodeLike): Apply<"subtract"> =>
-  apply("subtract", [a, b]);
+/**
+ * A sum of `terms`. A term that's a sum not in brackets is spread into its
+ * terms, so `add("a", add("b", "c"))` is `a + b + c` (structs ADR 0001).
+ */
+export const add = (...terms: NodeLike[]): Apply<"add"> =>
+  apply("add", terms.map(toNode).flatMap(termsOf));
+
+/** The terms `node` stands for in a sum: its own, if it's a sum not in brackets. */
+const termsOf = (node: Node): readonly Node[] =>
+  node.kind === "apply" && node.operator === "add" && !node.style?.grouped
+    ? node.args
+    : [node];
+
+/**
+ * `a − b`, which is the sum `a + (−b)` (structs ADR 0001). A difference is a
+ * sum with a negated term, and its negative terms after the first are written
+ * as subtraction.
+ */
+export const subtract = (a: NodeLike, b: NodeLike): Apply<"add"> =>
+  add(a, negate(b));
 /** `a ± b`, or `±a` with one argument. */
 export const plusMinus = (a: NodeLike, b?: NodeLike): Apply<"plusMinus"> =>
   apply("plusMinus", b === undefined ? [a] : [a, b]);
-export const negate = (a: NodeLike): Apply<"negate"> => apply("negate", [a]);
+/**
+ * `−a`. A minus on a rational that isn't negative folds into the number, with
+ * its style, so `negate(2)` is the rational −2 (structs ADR 0001). `negate(-2)`
+ * stays a negation, so `3 − −2` keeps both signs.
+ */
+export function negate(a: string | SymbolNode | Apply): Apply<"negate">;
+export function negate(a: NodeLike): Apply<"negate"> | Rational;
+export function negate(a: NodeLike): Apply<"negate"> | Rational {
+  const node = toNode(a);
+  if (node.kind === "rational" && !node.numerator.startsWith("-")) {
+    return node.numerator === "0"
+      ? node
+      : { ...node, numerator: `-${node.numerator}` };
+  }
+  return apply("negate", [node]);
+}
 const multiplyWritten =
   (sign: NonNullable<MultiplyStyle["sign"]>) =>
   (...factors: NodeLike[]): Apply<"multiply"> =>

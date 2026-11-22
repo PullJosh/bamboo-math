@@ -8,9 +8,9 @@ Shared data types for mathematical expressions, relations, sets, and objects, us
 One plain, readonly, JSON-serializable value in a tree of math. Every struct is a node.
 _Avoid_: Expression (an expression is one use of nodes), AST, term
 
-**Structural**:
-Stored exactly as it was built. `2/4` written as a division stays a division and `x + 0` keeps its `+ 0`; making a tree canonical is `compute`'s job. A single rational is the exception: its value is kept in lowest terms.
-_Avoid_: Raw, unsimplified
+**Canonical shape**:
+The one shape a tree has however it was spelled (structs ADR 0001): a spelling never changes a node's shape, only its style. Subtraction is a sum with a negated term, so `a − b` is `add(a, negate(b))` and `a + −b` is the same tree with `afterPlus` on the `negate`. A minus on a rational that isn't negative folds into the number, so `−2` is the rational −2, but `−(−2)` stays a negation. Sums flatten unless grouped, so `a + b − c` is one sum of three terms. Builders build canonical shapes, and `validate` reports a negation of a literal it should have folded. Canonical isn't simplified: `2/4` written as a division stays a division and `x + 0` keeps its `+ 0`, and simplifying is `compute`'s job.
+_Avoid_: Normal form, simplified, structural
 
 **Style**:
 Strictly typed information on a node about how it was written, such as a decimal's places, parentheses around it, implicit multiplication, or a column vector. Style is typed per kind, and per operator for an `apply`, so a style that means nothing on its node (a multiplication sign on a sum) doesn't typecheck. Every field is optional, and leaving it out means the default spelling, which no field names. Style also guides output, so `compute` carries it through operations.
@@ -92,5 +92,5 @@ A builder that never throws on math, however meaningless (structs ADR 0003). Whe
 _Avoid_: Safe builder, lenient
 
 **Problem**:
-Something wrong with a node that its builder built anyway, as `validate(node, context)` reports it: a `kind`, the `path` to the node, and a `message`. Wrong arity, unknown operators, a style somewhere it isn't valid, too few places, ragged matrices, crossed intervals and mismatched relation chains are problems. A parsed tree has none. Tests and development builds call `validate`.
+Something wrong with a node that its builder built anyway, as `validate(node, context)` reports it: a `kind`, the `path` to the node, and a `message`. Wrong arity, unknown operators, a style somewhere it isn't valid (such as `afterPlus` anywhere but a later term of a sum), a negation of a literal that isn't negative, too few places, ragged matrices, crossed intervals and mismatched relation chains are problems. A parsed tree has none. Tests and development builds call `validate`.
 _Avoid_: Error (nothing throws), issue (that's a parse result's)

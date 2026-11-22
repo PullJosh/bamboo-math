@@ -25,6 +25,11 @@ export type ProblemKind =
   | "tooFewPlaces"
   /** A decimal, percent or scientific notation for a value that never ends. */
   | "nonTerminating"
+  /**
+   * A negation of a rational that isn't negative, which is that number's
+   * negative instead (structs ADR 0001).
+   */
+  | "negatedLiteral"
   /** A matrix whose rows have different lengths. */
   | "raggedMatrix"
   /** An interval whose lower end is above its upper end. */
@@ -103,6 +108,27 @@ const rules: Rules = {
         yield {
           kind: "arity",
           message: `${node.operator} takes ${expected} arguments, not ${count}`,
+        };
+      }
+    },
+    function* negatesNoLiteral(node) {
+      if (node.operator !== "negate") return;
+      const operand = node.args[0];
+      if (operand?.kind === "rational" && !operand.numerator.startsWith("-")) {
+        yield {
+          kind: "negatedLiteral",
+          message: `−${operand.numerator} is the number itself, not a negation`,
+        };
+      }
+    },
+    function* afterPlusOnALaterTerm(node, { path, parent }) {
+      if (node.operator !== "negate" || !node.style?.afterPlus) return;
+      const isSum = parent?.kind === "apply" && parent.operator === "add";
+      const index = path.at(-1);
+      if (!isSum || index === 0) {
+        yield {
+          kind: "misplacedStyle",
+          message: "afterPlus is only valid on a term of a sum after the first",
         };
       }
     },

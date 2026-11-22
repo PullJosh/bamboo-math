@@ -341,6 +341,7 @@ function printApply(node: Apply, context: Context): string {
   if (notation === "postfix") {
     return `${wrap(node.args[0]!, own + 1, context)}${symbol}`;
   }
+  if (node.operator === "add") return printSum(node.args, own, context);
   const separator =
     node.operator === "multiply" && node.style?.sign
       ? multiplicationSymbols[node.style.sign]
@@ -361,6 +362,33 @@ function printApply(node: Apply, context: Context): string {
       return wrap(arg, tighter && !sameLevelOk ? own + 1 : own, context);
     })
     .join(separator);
+}
+
+/**
+ * A sum, with each negative term after the first written as subtraction
+ * (structs ADR 0001): `a - b` for a negation without `afterPlus`, and `a - 2`
+ * for a negative number written with its minus in front.
+ */
+function printSum(terms: readonly Node[], own: number, context: Context) {
+  return terms
+    .map((term, i) => {
+      if (i === 0) return wrap(term, own, context);
+      if (!term.style?.grouped) {
+        if (
+          term.kind === "apply" &&
+          term.operator === "negate" &&
+          !term.style?.afterPlus
+        ) {
+          return ` - ${wrap(term.args[0]!, own + 1, context)}`;
+        }
+        if (term.kind === "rational") {
+          const text = printRational(term);
+          if (text.startsWith("-")) return ` - ${text.slice(1)}`;
+        }
+      }
+      return ` + ${wrap(term, own, context)}`;
+    })
+    .join("");
 }
 
 /** `text` in each of `brackets`, the first outermost. */

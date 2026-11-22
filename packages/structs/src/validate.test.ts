@@ -17,6 +17,7 @@ import {
   interval,
   matrix,
   mixed,
+  multiply,
   negate,
   percent,
   power,
@@ -189,6 +190,26 @@ describe("validate", () => {
       functionDerivative("f", 1.5),
       [{ kind: "derivativeOrder", path: [] }],
     ],
+    [
+      "a negate wrapping a positive literal",
+      add("x", apply("negate", [2])),
+      [{ kind: "negatedLiteral", path: ["args", 1] }],
+    ],
+    [
+      "afterPlus outside a sum",
+      multiply(2, withStyle(negate("x"), { afterPlus: true })),
+      [{ kind: "misplacedStyle", path: ["args", 1] }],
+    ],
+    [
+      "afterPlus on the first term of a sum",
+      add(withStyle(negate("x"), { afterPlus: true }), 1),
+      [{ kind: "misplacedStyle", path: ["args", 0] }],
+    ],
+    [
+      "afterPlus at the root",
+      withStyle(negate("x"), { afterPlus: true }),
+      [{ kind: "misplacedStyle", path: [] }],
+    ],
   ])("reports %s", (_, node, expected) => {
     expect(problems(node)).toEqual(expected);
   });
@@ -206,6 +227,8 @@ describe("validate", () => {
     ["an interval with symbolic ends", interval("(", "b", "a", ")")],
     ["a chain of two relations", chain(1, "lt", "x", "le", 3)],
     ["a second derivative", functionDerivative("f", 2)],
+    ["a negate wrapping a negative literal", negate(-2)],
+    ["a + −b", add("a", withStyle(negate("b"), { afterPlus: true }))],
   ])("accepts %s", (_, node) => {
     expect(validate(node)).toEqual([]);
   });
