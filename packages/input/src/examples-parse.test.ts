@@ -51,6 +51,13 @@ const issue = (
   path?: PathStep[],
 ): StructsIssue => ({ kind, range: range(start, end, path) });
 
+/** An `unsupported` issue for one bead of type `beadType`. */
+const unsupported = (
+  beadType: string,
+  start: number,
+  end: number,
+): StructsIssue => ({ ...issue("unsupported", start, end), beadType });
+
 const fragment = (
   result: Node,
   start: number,
@@ -87,7 +94,7 @@ const expectations: Record<string, Expected> = {
     // `i` is the sum's index, declared as a variable so it isn't the
     // imaginary unit.
     context: { variables: [{ symbol: i }] },
-    issues: [issue("unsupported", 0, 1)],
+    issues: [unsupported("sum", 0, 1)],
     fragments: [
       fragment(
         eq(
@@ -107,7 +114,7 @@ const expectations: Record<string, Expected> = {
     ],
   },
   Integral: {
-    issues: [issue("unsupported", 0, 1)],
+    issues: [unsupported("integral", 0, 1)],
     fragments: [
       fragment(
         eq(multiply.implicit(power(x, two), d, x), fraction(1, 3)),
@@ -117,7 +124,7 @@ const expectations: Record<string, Expected> = {
     ],
   },
   Limit: {
-    issues: [issue("unsupported", 0, 1)],
+    issues: [unsupported("limit", 0, 1)],
     fragments: [
       fragment(
         eq(divide.fraction(call.bare(constant("sin"), x), x), integer(1)),
@@ -136,14 +143,14 @@ const expectations: Record<string, Expected> = {
     fragments: [fragment(symbol("A"), 0, 1)],
   },
   Piecewise: {
-    issues: [issue("unsupported", 4, 5)],
+    issues: [unsupported("piecewise", 4, 5)],
     fragments: [fragment(abs(x), 0, 3)],
   },
   "Piecewise with an optional condition": {
     // No grammar piece claims the fixture's piecewise bead type, so the bead
     // is unsupported, which is why nothing parses after the `=`.
     context: { functions: [{ name: "f", parenthesesRequired: true }] },
-    issues: [issue("unsupported", 5, 6)],
+    issues: [unsupported("piecewiseOptionalCond", 5, 6)],
     fragments: [fragment(call(f, x), 0, 4)],
   },
   "System of equations": {
@@ -156,11 +163,11 @@ const expectations: Record<string, Expected> = {
     // No grammar piece claims the accent bead type, so each is unsupported,
     // and the operators between them have nothing on their left.
     issues: [
-      issue("unsupported", 0, 1),
+      unsupported("accent", 0, 1),
       issue("missingOperand", 1, 2),
-      issue("unsupported", 2, 3),
+      unsupported("accent", 2, 3),
       issue("missingOperand", 3, 4),
-      issue("unsupported", 4, 5),
+      unsupported("accent", 4, 5),
     ],
     fragments: [],
   },
@@ -185,19 +192,19 @@ const expectations: Record<string, Expected> = {
   Prescripts: {
     // The prescript beads are unsupported: no grammar piece claims them.
     issues: [
-      issue("unsupported", 0, 1),
+      unsupported("prescript", 0, 1),
       issue("unexpected", 1, 2),
-      issue("unsupported", 2, 3),
+      unsupported("prescript", 2, 3),
     ],
     fragments: [],
   },
   Tuple: {
     // The tuple bead is unsupported: no grammar piece claims it.
-    issues: [issue("unsupported", 2, 3)],
+    issues: [unsupported("tuple", 2, 3)],
     fragments: [fragment(v, 0, 1)],
   },
   "Long division": {
-    issues: [issue("unsupported", 0, 1)],
+    issues: [unsupported("longDivision", 0, 1)],
     fragments: [],
   },
   Nested: {

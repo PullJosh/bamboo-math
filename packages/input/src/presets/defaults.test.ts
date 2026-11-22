@@ -138,6 +138,7 @@ describe("defaults()", () => {
       {
         kind: "unsupported",
         range: { start: { path: [], gap: 0 }, end: { path: [], gap: 1 } },
+        beadType: unsupported.type,
       },
     ]);
   });

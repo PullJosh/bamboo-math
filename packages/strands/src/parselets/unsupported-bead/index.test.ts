@@ -31,14 +31,16 @@ describe("unsupported beads", () => {
   ])("a %s bead is unsupported", (_, unsupported) => {
     const { result, issues, fragments } = parsedStrand([unsupported]);
     expect(result).toBeUndefined();
-    expect(issues).toEqual([{ kind: "unsupported", range: range(0, 1) }]);
+    expect(issues).toEqual([
+      { kind: "unsupported", range: range(0, 1), beadType: unsupported.type },
+    ]);
     expect(fragments).toEqual([]);
   });
 
   test("an unsupported-bead parselet makes only its own bead types unsupported", () => {
     const parselets = [defineUnsupportedBeadParselet(sum)];
     expect(parseStructs([bead(sum)], parselets, {}).issues).toEqual([
-      { kind: "unsupported", range: range(0, 1) },
+      { kind: "unsupported", range: range(0, 1), beadType: "sum" },
     ]);
     expect(parseStructs([bead(integral)], parselets, {}).issues).toEqual([
       { kind: "unexpected", range: range(0, 1) },

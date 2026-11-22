@@ -137,7 +137,7 @@ describe("scripts", () => {
 
   test("a subscript after anything but a symbol is unsupported", () => {
     expect(parsed([...chars("2"), script({ sub: "1" })]).issues).toEqual([
-      { kind: "unsupported", range: range([], 1, 2) },
+      { kind: "unsupported", range: range([], 1, 2), beadType: "subsup" },
     ]);
   });
 
