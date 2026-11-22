@@ -131,11 +131,11 @@ function decimal(value: number): string {
 function describeProblem(problem: EvaluationProblem): string {
   switch (problem.kind) {
     case "unknown":
-      return `${symbolKey(problem.symbol)} has no value`;
+      return `${show(problem.symbol)} has no value`;
     case "circular":
-      return `${symbolKey(problem.symbol)} refers to itself`;
+      return `${show(problem.symbol)} refers to itself`;
     case "arity":
-      return `${symbolKey(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}`;
+      return `${show(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}`;
     case "notANumber":
       return `${show(problem.node)} isn't a real number`;
     case "noValue":

@@ -1,6 +1,7 @@
 import {
   isCondition,
   type Node,
+  type Relation,
   type RelationOperator,
 } from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
@@ -11,6 +12,19 @@ import type { Scope } from "./scope.js";
 
 // Testing relations: whether an equation or inequality is true once its
 // symbols have values.
+
+/**
+ * Every relation `condition` is made of, through systems and `and`, `or` and
+ * `not`, in order. A condition can only change where one of them does, so
+ * `x < −1 ∨ x > 1` can only change at −1 and 1. Nothing for a node that
+ * isn't a condition.
+ */
+export function relationsOf(condition: Node): Relation[] {
+  if (condition.kind === "relation") return [condition];
+  if (condition.kind === "system") return [...condition.relations];
+  if (condition.kind !== "apply") return [];
+  return condition.args.flatMap(relationsOf);
+}
 
 /**
  * How close two floats must be to count as equal, relative to the larger

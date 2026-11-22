@@ -8,6 +8,7 @@ import {
   evaluateFloat,
   evaluationProblems,
   holds,
+  relationsOf,
   solveFor,
   type EvaluationProblem,
   type Scope,
@@ -19,10 +20,10 @@ import {
   eq,
   freeSymbols,
   lambda,
+  spellRational,
   symbol,
   symbolKey,
   toDebugString,
-  visit,
   type Condition,
   type Context,
   type Node,
@@ -125,7 +126,10 @@ export interface RowMeaning {
 
 /** A definition a row makes, by name. */
 interface Definition {
+  /** The name it's looked up by in a scope, its `symbolKey`. */
   readonly name: string;
+  /** The symbol it defines, to show. */
+  readonly symbol: SymbolNode;
   readonly value: Node;
 }
 
@@ -134,7 +138,7 @@ function definitionOf(node: Node): Definition | undefined {
   if (node.kind !== "relation" || node.operators.join() !== "eq") return;
   const [left, right] = node.operands as [Node, Node];
   if (left.kind === "symbol" && !["x", "y"].includes(symbolKey(left))) {
-    return { name: symbolKey(left), value: right };
+    return { name: symbolKey(left), symbol: left, value: right };
   }
   if (
     left.kind === "call" &&
@@ -143,6 +147,7 @@ function definitionOf(node: Node): Definition | undefined {
   ) {
     return {
       name: symbolKey(left.function),
+      symbol: left.function,
       value: lambda(left.args as SymbolNode[], right),
     };
   }
@@ -168,11 +173,11 @@ export function scopeOf(results: readonly (Node | undefined)[]): {
 function describe(problem: EvaluationProblem): string {
   switch (problem.kind) {
     case "unknown":
-      return `${symbolKey(problem.symbol)} isn't defined.`;
+      return `${toDebugString(problem.symbol)} isn't defined.`;
     case "circular":
-      return `${symbolKey(problem.symbol)} is defined in terms of itself.`;
+      return `${toDebugString(problem.symbol)} is defined in terms of itself.`;
     case "arity":
-      return `${symbolKey(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}.`;
+      return `${toDebugString(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}.`;
     case "notANumber":
     case "noValue":
       return "This isn't a real number.";
@@ -216,9 +221,8 @@ function writtenNumber(node: Node): number | undefined {
     return inner === undefined ? undefined : -inner;
   }
   if (node.kind !== "rational") return undefined;
-  const notation = node.style?.notation;
-  const isInteger = notation === undefined && node.denominator === "1";
-  if (!isInteger && notation !== "decimal") return undefined;
+  const { notation } = spellRational(node);
+  if (notation !== "integer" && notation !== "decimal") return undefined;
   return evaluateFloat(node);
 }
 
@@ -417,14 +421,10 @@ function denseRegion(
   }
   // Where the branches apply can cut a line across the graph too, as
   // y < 0 does each column.
-  for (const condition of found.where) {
-    visit(condition, (n) => {
-      if (n.kind !== "relation") return;
-      const [left, right] = n.operands as [Node, Node];
-      const solving = solveFor(eq(left, right), across);
-      if (!solving.problem) boundaries.push(...solving.solutions);
-      return false;
-    });
+  for (const relation of found.where.flatMap(relationsOf)) {
+    const [left, right] = relation.operands as [Node, Node];
+    const solving = solveFor(eq(left, right), across);
+    if (!solving.problem) boundaries.push(...solving.solutions);
   }
   return { boundaries, where: found.where, branches, branchBoundaries };
 }
@@ -468,7 +468,9 @@ export function meaningOf(
         : inequalityRegion(node, scope);
     }
     if (repeated.has(definition.name)) {
-      return { message: `${definition.name} is defined more than once.` };
+      return {
+        message: `${toDebugString(definition.symbol)} is defined more than once.`,
+      };
     }
     if (definition.value.kind === "lambda") {
       const [param, ...rest] = definition.value.params;
@@ -477,7 +479,7 @@ export function meaningOf(
         const variables = [symbolKey(param)];
         const problem = problemWith(definition.value.body, scope, variables);
         if (problem) return problem;
-        const fx = call(symbol(definition.name), symbol("x"));
+        const fx = call(definition.symbol, symbol("x"));
         return { curves: [{ along: "x", node: fx }] };
       }
       return {};

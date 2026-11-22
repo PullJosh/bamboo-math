@@ -26,7 +26,7 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
-import { compileHolds, holds } from "./holds.js";
+import { compileHolds, holds, relationsOf } from "./holds.js";
 import type { Scope } from "./scope.js";
 
 const x = symbol("x");
@@ -208,5 +208,21 @@ describe("compileHolds", () => {
     ["an expression", add(x, y), {}, [1, 2], undefined],
   ])("%s", (_, node, scope, [xValue, yValue], expected) => {
     expect(compileHolds(node, scope, xy)(xValue, yValue)).toBe(expected);
+  });
+});
+
+describe("relationsOf", () => {
+  // Every relation a condition is made of, which are where it can change.
+  test.each<[string, Node, Node[]]>([
+    ["a relation", lt(x, 1), [lt(x, 1)]],
+    ["a system", system(lt(x, 1), gt(y, 0)), [lt(x, 1), gt(y, 0)]],
+    [
+      "and, or and not, however nested",
+      or(lt(x, -1), and(gt(x, 1), not(eq(y, 0)))),
+      [lt(x, -1), gt(x, 1), eq(y, 0)],
+    ],
+    ["something that isn't a condition", add(x, 1), []],
+  ])("%s", (_, condition, expected) => {
+    expect(relationsOf(condition)).toEqual(expected);
   });
 });

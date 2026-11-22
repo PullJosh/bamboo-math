@@ -18,7 +18,7 @@ export type { FactoringMethod, FactoringSettings } from "./factor/shared.js";
 export { solveFor, type SolveProblem, type Solving } from "./solve.js";
 export { evaluateExact } from "./exact.js";
 export { compileFloat, evaluateFloat } from "./float.js";
-export { compileHolds, holds } from "./holds.js";
+export { compileHolds, holds, relationsOf } from "./holds.js";
 export {
   evaluationProblems,
   type EvaluationProblem,

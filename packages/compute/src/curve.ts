@@ -1,12 +1,6 @@
-import {
-  eq,
-  keyOf,
-  type Condition,
-  type Node,
-  type Relation,
-} from "@math-libraries/structs";
+import { eq, keyOf, type Condition, type Node } from "@math-libraries/structs";
 import { compileFloat, evaluateFloat } from "./float.js";
-import { compileHolds } from "./holds.js";
+import { compileHolds, relationsOf } from "./holds.js";
 import { findLimit } from "./limit.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
@@ -166,7 +160,7 @@ function boundariesOf(
   return [...restrictions(node, scope, variable), ...where].map(
     (restriction) => {
       const sets: { set: Node; included: boolean }[] = [];
-      for (const { operands, operators } of relationsIn(restriction)) {
+      for (const { operands, operators } of relationsOf(restriction)) {
         for (let i = 0; i + 1 < operands.length; i++) {
           const solving = solveSet(
             eq(operands[i]!, operands[i + 1]!),
@@ -180,17 +174,6 @@ function boundariesOf(
       return { restriction, sets };
     },
   );
-}
-
-/**
- * Every relation in a condition, whose boundaries are the condition's:
- * `x < −1 ∨ x > 1` can only change at −1 and 1.
- */
-function relationsIn(condition: Node): Relation[] {
-  if (condition.kind === "relation") return [condition];
-  if (condition.kind === "system") return [...condition.relations];
-  if (condition.kind !== "apply") return [];
-  return condition.args.flatMap(relationsIn);
 }
 
 /** The special points among `boundaries`' solutions from `from` to `to`. */
