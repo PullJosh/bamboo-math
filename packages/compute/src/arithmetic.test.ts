@@ -11,6 +11,7 @@ import {
   rational,
   subtract,
   toDebugString,
+  validate,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
@@ -62,10 +63,23 @@ describe("simplifyArithmetic", () => {
   });
 
   test("untouched subtrees keep their nodes and style", () => {
-    const kept = grouped(add("y", 1), "square");
+    const kept = grouped(power("y", "z"), "square");
     const node = add(multiply.dot(kept, 1), multiply(2, 3));
     const simplified = simplify(node);
     expect(simplified.kind === "apply" && simplified.args[0]).toBe(kept);
+  });
+
+  // Structs ADR 0001: compute treats any sum inside a sum alike, grouped or
+  // not, and builds canonical shapes.
+  test("reads through a grouped sum inside a sum", () => {
+    expect(text(add(1, grouped(add(2, "x"))))).toBe("3 + x");
+  });
+
+  test("a negation of a number it works out is that number's negative", () => {
+    const node = subtract("x", power(decimal("0.5"), 2));
+    const simplified = simplify(node);
+    expect(simplified).toEqual(add("x", decimal("-0.25")));
+    expect(validate(simplified)).toEqual([]);
   });
 
   test("keeps how numbers were written", () => {

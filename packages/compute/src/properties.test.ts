@@ -286,22 +286,10 @@ describe.each(methods)("%s", (_name, method) => {
  */
 function termsOf(node: Node): string[] {
   const terms: string[] = [];
-  const walk = (n: Node, sign: string, top = false): void => {
-    if (
-      n.kind === "apply" &&
-      (top || !n.style?.grouped) &&
-      (n.operator === "add" || n.operator === "subtract")
-    ) {
-      n.args.forEach((arg, i) =>
-        walk(
-          arg,
-          n.operator === "subtract" && i === 1
-            ? sign === "+"
-              ? "-"
-              : "+"
-            : sign,
-        ),
-      );
+  // Any sum inside a sum is read through, grouped or not (structs ADR 0001).
+  const walk = (n: Node, sign: string): void => {
+    if (n.kind === "apply" && n.operator === "add") {
+      n.args.forEach((arg) => walk(arg, sign));
       return;
     }
     // A leading minus counts as the term's sign: `+ -3x` is `- 3x`.
@@ -333,15 +321,14 @@ function termsOf(node: Node): string[] {
         ),
     );
   };
-  walk(node, "+", true);
+  walk(node, "+");
   return terms.sort();
 }
 
 /** Whether a tree still has a product or power of a sum to multiply out. */
 function hasUnexpanded(node: Node): boolean {
   let found = false;
-  const isSum = (n: Node) =>
-    n.kind === "apply" && (n.operator === "add" || n.operator === "subtract");
+  const isSum = (n: Node) => n.kind === "apply" && n.operator === "add";
   visit(node, (n) => {
     if (n.kind !== "apply") return;
     const a = n as Apply;

@@ -40,9 +40,9 @@ _Avoid_: Polynomial region
 A part of an expression the polynomial view treats as one opaque base, like a variable: `sin x` in `3 sin x`, or `x + 1` in `2(x + 1)` when nothing multiplies it out.
 _Avoid_: Opaque node, leaf
 
-**Whole sum**:
-A chain of `+` and `−` taken as one sum, not a piece of a longer one: `x + 2` is a piece of `x + 2 − 3`. Operations on sums read a whole sum's terms together, so each sum is rewritten once.
-_Avoid_: Top-level sum
+**Term**:
+One of the things a sum adds, read with its sign: a negation or a number written with a minus in front is its opposite, subtracted, so `x − 2` and `x + −2` both have the terms `x` and `2` subtracted. A sum is one node however `+` and `−` join it (structs ADR 0001), and a sum inside a sum, grouped or not, has its terms read as the outer sum's.
+_Avoid_: Whole sum
 
 **Solved equation**:
 What `solveFor` gives besides each value: `variable = …`, with `±` where there are two values.

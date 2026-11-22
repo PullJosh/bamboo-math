@@ -1,13 +1,16 @@
 import {
-  apply,
+  add,
   divide,
   eq,
   equals,
   freeSymbols,
   integer,
+  negate,
   plusMinus,
   sqrt,
+  subtract,
   symbol,
+  withStyle,
   type Node,
   type Relation,
   type SymbolNode,
@@ -148,8 +151,9 @@ export function branchesOf(node: Node): Node[] {
       if (n.kind === "apply" && n.operator === "plusMinus" && !found) {
         found = true;
         const [a, b] = n.args as [Node, Node | undefined];
-        if (b === undefined) return plus ? a : apply("negate", [a]);
-        return apply(plus ? "add" : "subtract", [a, b], n.style);
+        if (b === undefined) return plus ? a : negate(a);
+        const split = plus ? add(a, b) : subtract(a, b);
+        return n.style ? withStyle(split, n.style) : split;
       }
       if (n.kind === "apply") return { ...n, args: n.args.map(walk) };
       return n;

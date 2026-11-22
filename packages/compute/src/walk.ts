@@ -1,11 +1,12 @@
 import {
+  add,
   children,
+  negate,
   nodeAt,
   replaceAt,
   type Node,
   type PathStep,
 } from "@math-libraries/structs";
-import { isSum } from "./polynomial.js";
 
 // Walking a tree to rewrite it. Every operation acts on each subexpression of
 // the node it is given, or only inside the subtree at `at`, and gives back the
@@ -15,10 +16,6 @@ export interface OperationOptions {
   /** Only act inside the subtree at this path. */
   readonly at?: readonly PathStep[];
 }
-
-/** Whether `node` is one piece of a longer sum: `x + 2` in `x + 2 - 3`. */
-const isPiece = (node: Node, parent: Node | undefined): boolean =>
-  isSum(node) && !node.style?.grouped && parent !== undefined && isSum(parent);
 
 /** The node holding the one at `path`, if it isn't the root. */
 function parentOf(root: Node, path: readonly PathStep[]): Node | undefined {
@@ -31,7 +28,13 @@ function parentOf(root: Node, path: readonly PathStep[]): Node | undefined {
   return undefined;
 }
 
-/** `node` with `transform` applied to each child, keeping its identity if none changed. */
+/**
+ * `node` with `transform` applied to each child, keeping its identity if none
+ * changed. A node whose children changed is rebuilt in its canonical shape
+ * (structs ADR 0001), so a negation of a number that's now positive is that
+ * number's negative, and a sum among a sum's terms that isn't grouped is
+ * spread into them.
+ */
 export function mapChildren(
   node: Node,
   transform: (child: Node) => Node,
@@ -41,7 +44,26 @@ export function mapChildren(
     const mapped = transform(child);
     if (mapped !== child) result = replaceAt(result, steps, mapped);
   }
-  return result;
+  return result === node ? node : canonical(result);
+}
+
+/**
+ * `node` in its canonical shape. A sum keeps its style; a negation folded into
+ * a number has the number's.
+ */
+function canonical(node: Node): Node {
+  if (node.kind !== "apply") return node;
+  if (node.operator === "add") {
+    const built = add(...node.args);
+    return built.args.length === node.args.length
+      ? node
+      : { ...built, ...(node.style && { style: node.style }) };
+  }
+  if (node.operator === "negate" && node.args.length === 1) {
+    const built = negate(node.args[0]!);
+    return built.kind === "rational" ? built : node;
+  }
+  return node;
 }
 
 /**
@@ -63,17 +85,15 @@ export function within(
 
 /**
  * Rebuilds `root` bottom-up inside the subtree at `at`: each node's children
- * first, then `rewrite` on the node holding them. A piece of a longer sum is
- * skipped, so `rewrite` sees each sum once, whole, and can read all its terms.
+ * first, then `rewrite` on the node holding them. A sum's terms are its
+ * arguments, so `rewrite` sees each sum whole (structs ADR 0001).
  */
 export function rewriteBottomUp(
   root: Node,
   rewrite: (node: Node) => Node,
   at?: readonly PathStep[],
 ): Node {
-  const walk = (node: Node, parent: Node | undefined): Node => {
-    const result = mapChildren(node, (child) => walk(child, node));
-    return isPiece(node, parent) ? result : rewrite(result);
-  };
+  const walk = (node: Node): Node =>
+    rewrite(mapChildren(node, (child) => walk(child)));
   return within(root, at, walk);
 }

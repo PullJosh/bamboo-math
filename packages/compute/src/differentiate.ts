@@ -11,6 +11,7 @@ import {
   integer,
   root,
   substituteAll,
+  subtract,
   symbol,
   withStyle,
   type Call,
@@ -23,14 +24,7 @@ import { cancel } from "./cancel.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
 import { combineLikeTerms } from "./likeTerms.js";
-import {
-  asFactor,
-  negated,
-  product,
-  styledRational,
-  sumOf,
-  withoutFactorBrackets,
-} from "./output.js";
+import { negated, product, styledRational, sumOf } from "./output.js";
 import { isRational, isSum, termsOf } from "./polynomial.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
@@ -111,7 +105,7 @@ function times(...factors: Node[]): Node {
       walk(n.args[0]!);
     } else if (n.kind === "apply" && n.operator === "multiply") {
       n.args.forEach(walk);
-    } else rest.push(asFactor(n));
+    } else rest.push(n);
   };
   factors.forEach(walk);
   if (Q.isZero(coefficient)) return zero();
@@ -142,10 +136,7 @@ function over(top: Node, bottom: Node): Node {
     if (isRational(down)) return styledRational(ratio);
   }
   // A fraction bar, the default, groups each side, so neither needs brackets.
-  return apply("divide", [
-    withoutFactorBrackets(up),
-    withoutFactorBrackets(down),
-  ]);
+  return apply("divide", [up, down]);
 }
 
 /** `node` as a number times the rest: `−2x` is −2 and `x`. */
@@ -166,14 +157,14 @@ function coefficientOf(node: Node): [Q.Q, Node] {
 function pow(base: Node, exponent: Node): Node {
   if (isNumber(exponent, 0n)) return one();
   if (isNumber(exponent, 1n)) return base;
-  return apply("power", [asFactor(base), exponent]);
+  return apply("power", [base, exponent]);
 }
 
 /** `exponent − 1`, worked out when it's a number. */
 const lessOne = (exponent: Node): Node =>
   isRational(exponent)
     ? styledRational(Q.sub(Q.qOf(exponent), Q.ONE), [exponent])
-    : apply("subtract", [exponent, one()]);
+    : subtract(exponent, one());
 
 /** `fn(arg)`, written as `like` was: with or without parentheses. */
 const callLike = (like: Call, fn: Node, arg: Node): Node => ({
@@ -258,8 +249,6 @@ function deriveApply(
   switch (operator) {
     case "add":
       return sum(...args.map(d));
-    case "subtract":
-      return sum(d(a), negated(d(b)));
     case "negate":
       return negated(d(a));
     case "plusMinus":

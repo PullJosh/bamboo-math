@@ -117,7 +117,7 @@ const rules: Rules = {
       if (operand?.kind === "rational" && !operand.numerator.startsWith("-")) {
         yield {
           kind: "negatedLiteral",
-          message: `−${operand.numerator} is the number itself, not a negation`,
+          message: `The negation of ${operand.numerator}/${operand.denominator} is a negative number, not a negation`,
         };
       }
     },

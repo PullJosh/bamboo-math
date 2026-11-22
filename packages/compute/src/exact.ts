@@ -119,8 +119,6 @@ export function exactValue(
       switch (node.operator) {
         case "add":
           return args.reduce(Q.add, Q.ZERO);
-        case "subtract":
-          return Q.sub(a, b);
         case "multiply":
           return args.reduce(Q.mul, Q.ONE);
         case "divide":

@@ -44,9 +44,6 @@ function needsExpanding(node: Node): boolean {
     case "negate":
       if (isSum(a)) return true;
       break;
-    case "subtract":
-      if (isSum(b!) && b.style?.grouped) return true;
-      break;
     case "power":
       if (isSum(a) && smallExponent(b!)! >= 2) return true;
       break;

@@ -172,8 +172,6 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         switch (node.operator) {
           case "add":
             return (v, l) => args.reduce((sum, f) => sum + f(v, l), 0);
-          case "subtract":
-            return (v, l) => a(v, l) - b(v, l);
           case "multiply":
             return (v, l) => args.reduce((product, f) => product * f(v, l), 1);
           case "divide":

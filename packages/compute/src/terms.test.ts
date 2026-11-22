@@ -56,20 +56,19 @@ describe("combineLikeTerms", () => {
     expect(text(combine(node))).toBe(expected);
   });
 
-  test("keeps untouched terms and the sum's brackets", () => {
+  test("keeps untouched terms", () => {
     const untouched = multiply.dot(7, "y");
-    const node = grouped(add("x", untouched, "x"), "square");
+    const node = add("x", untouched, "x");
     const result = combine(node);
-    expect(text(result)).toBe("[2x + 7 · y]");
+    expect(text(result)).toBe("2x + 7 · y");
     expect(nodeAt(result, ["args", 1])).toBe(untouched);
   });
 
-  test("keeps every pair of the sum's brackets", () => {
-    const node = grouped(
-      grouped(add("x", multiply.dot(7, "y"), "x")),
-      "square",
-    );
-    expect(text(combine(node))).toBe("[(2x + 7 · y)]");
+  // Only printers read grouping (structs ADR 0001): a sum compute rebuilds is
+  // a new sum, and a printer puts it in brackets where it needs them.
+  test("combines the terms of a grouped sum inside a sum", () => {
+    const node = multiply.implicit(2, grouped(add("x", grouped(add("x", 1)))));
+    expect(text(combine(node))).toBe("2(2x + 1)");
   });
 
   test("works inside equations and with `at`", () => {

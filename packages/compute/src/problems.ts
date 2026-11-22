@@ -210,7 +210,6 @@ export function evaluationProblems(
 
 const numericOperators = new Set([
   "add",
-  "subtract",
   "multiply",
   "divide",
   "negate",

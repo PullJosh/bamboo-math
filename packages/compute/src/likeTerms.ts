@@ -1,5 +1,5 @@
 import type { Node } from "@math-libraries/structs";
-import { keepGrouping, monomialTerm, sumOf } from "./output.js";
+import { monomialTerm, sumOf } from "./output.js";
 import {
   compareMonomials,
   isSum,
@@ -47,7 +47,7 @@ function combinedTerm(group: Group): Term | undefined {
   });
 }
 
-/** A whole sum with its like terms combined, in descending degree. */
+/** A sum with its like terms combined, in descending degree. */
 function combineSum(node: Node): Node {
   if (!isSum(node)) return node;
   const groups = groupsOf(node);
@@ -59,7 +59,7 @@ function combineSum(node: Node): Node {
       i,
     }))
     .sort((a, b) => compareMonomials(a.order, b.order) || a.i - b.i);
-  return keepGrouping(sumOf(sorted.flatMap((e) => e.term ?? [])), node);
+  return sumOf(sorted.flatMap((e) => e.term ?? []));
 }
 
 /**

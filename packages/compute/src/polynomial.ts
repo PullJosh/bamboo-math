@@ -13,9 +13,8 @@ import * as Q from "./q.js";
 // the atom `sin x`. Operations compute in this view and build their output
 // nodes with `output.ts`. Not exported from the package.
 
-export const isSum = (node: Node): node is Apply =>
-  node.kind === "apply" &&
-  (node.operator === "add" || node.operator === "subtract");
+export const isSum = (node: Node): node is Apply<"add"> =>
+  node.kind === "apply" && node.operator === "add";
 
 export const isRational = (node: Node): node is Rational =>
   node.kind === "rational";
@@ -27,23 +26,25 @@ export interface Term {
 }
 
 /**
- * The terms of a sum, reading through `add` and `subtract` that aren't
- * written in grouping brackets. A node that isn't a sum is its own one term.
+ * The terms of a sum, reading through every sum inside it, grouped or not
+ * (structs ADR 0001). A negation, or a number written with a minus in front,
+ * is the term its opposite, subtracted: `x − 2` and `x + −2` are `x` and 2
+ * subtracted. A node that isn't a sum is its own one term.
  */
 export function termsOf(node: Node): Term[] {
-  const walk = (n: Node, negative: boolean, top: boolean): Term[] => {
-    if (isSum(n) && (top || !n.style?.grouped)) {
-      return n.args.flatMap((arg, i) =>
-        walk(
-          arg,
-          n.operator === "subtract" && i === 1 ? !negative : negative,
-          false,
-        ),
-      );
+  if (!isSum(node)) return [{ node, negative: false }];
+  return node.args.flatMap((arg): Term[] => {
+    if (isSum(arg)) return termsOf(arg);
+    if (arg.kind === "apply" && arg.operator === "negate") {
+      return [{ node: arg.args[0]!, negative: true }];
     }
-    return [{ node: n, negative }];
-  };
-  return walk(node, false, true);
+    if (isRational(arg) && arg.numerator.startsWith("-")) {
+      // Style holds formatting only, so the opposite keeps it.
+      const opposite = { ...arg, numerator: arg.numerator.slice(1) };
+      return [{ node: opposite, negative: true }];
+    }
+    return [{ node: arg, negative: false }];
+  });
 }
 
 /** A base in a monomial: a symbol, or an opaque atom such as `sin x`. */
@@ -127,7 +128,6 @@ export function isPolynomialOperation(node: Node): node is Apply {
   if (node.kind !== "apply") return false;
   switch (node.operator) {
     case "add":
-    case "subtract":
     case "multiply":
     case "negate":
       return true;
@@ -155,7 +155,6 @@ export function monomialOf(node: Node): Monomial {
   const [a, b] = node.args as [Node, Node];
   switch (node.operator) {
     case "add":
-    case "subtract":
       return atom(node);
     case "negate":
       return scale(monomialOf(a), Q.q(-1n));
@@ -319,7 +318,6 @@ export function polynomialOf(
   const [a, b] = node.args as [Node, Node];
   switch (node.operator) {
     case "add":
-    case "subtract":
       return tidy(
         termsOf(node).flatMap((t) =>
           t.negative ? scaled(of(t.node), Q.q(-1n), options) : of(t.node),

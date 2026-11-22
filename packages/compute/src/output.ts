@@ -1,6 +1,6 @@
 import {
+  add,
   apply,
-  grouped,
   integer,
   negate,
   power,
@@ -9,13 +9,16 @@ import {
   type Node,
   type Rational,
 } from "@math-libraries/structs";
-import { isRational, isSum, type Monomial, type Term } from "./polynomial.js";
+import { isRational, type Monomial, type Term } from "./polynomial.js";
 import * as Q from "./q.js";
 
-// Builders for the nodes operations produce. New structure uses textbook
-// defaults: `subtract` for negative terms, implicit multiplication for
-// coefficient times variable, and round brackets on sums that are factors.
-// Style from the nodes being rewritten is carried over where it applies.
+// Builders for the nodes operations produce, in the canonical shapes of
+// structs ADR 0001: a negative term is a negation in a sum, which printers
+// write as subtraction. New structure uses textbook defaults, such as implicit
+// multiplication for coefficient times variable. Compute never adds or reads
+// grouping brackets: printers put a sum that's a factor in brackets
+// themselves. Style from the nodes being rewritten is carried over where it
+// applies.
 
 type Multiplication = NonNullable<MultiplyStyle["sign"]>;
 
@@ -41,31 +44,9 @@ export function styledRational(
   return rationalFromBigInts(value.n, value.d);
 }
 
-/**
- * A sum written as a factor: in round brackets unless it already has some.
- * Adding them is idempotent, so a sum the parser already grouped keeps
- * exactly the brackets it was written with.
- */
-export function asFactor(node: Node): Node {
-  return isSum(node) && !node.style?.grouped ? grouped(node) : node;
-}
-
-/**
- * `node` without the outermost pair of brackets it had as a factor, the pair
- * `asFactor` gives a sum. Any pairs inside it were written, so they stay.
- */
-export function withoutFactorBrackets(node: Node): Node {
-  const brackets = node.style?.grouped;
-  if (!brackets) return node;
-  const [, ...inside] = brackets;
-  const { grouped: _, ...style } = node.style;
-  const kept = inside.length > 0 ? { ...style, grouped: inside } : style;
-  return { ...node, style: kept } as Node;
-}
-
 /** `base` to the power `exponent`, or `base` itself for 1. */
 export function powerNode(base: Node, exponent: number): Node {
-  return exponent === 1 ? base : power(asFactor(base), integer(exponent));
+  return exponent === 1 ? base : power(base, integer(exponent));
 }
 
 /** The multiplication style of `node`, if it is a product written some way. */
@@ -151,41 +132,24 @@ export function negated(node: Node): Node {
 }
 
 /**
- * A sum of terms, with `subtract` for negative ones: `x² - x - 6`. The first
- * term, if negative, is written negated. No terms is 0.
+ * A sum of terms, each negative one after the first negated, so it's written
+ * as subtraction: `x² - x - 6`. The first term, if negative, is written as a
+ * negative number or coefficient where there is one. One term is itself, and
+ * no terms is 0.
  */
 export function sumOf(terms: readonly Term[]): Node {
   const [first, ...rest] = terms;
   if (!first) return integer(0);
-  let node: Node = first.negative ? negated(first.node) : first.node;
-  let open = false;
-  for (const term of rest) {
-    if (!term.negative && open && node.kind === "apply") {
-      node = { ...node, args: [...node.args, term.node] };
-      continue;
-    }
-    node = apply(term.negative ? "subtract" : "add", [node, term.node]);
-    open = !term.negative;
-  }
-  return node;
+  const head = first.negative ? negated(first.node) : first.node;
+  if (rest.length === 0) return head;
+  return add(
+    head,
+    ...rest.map((term) => (term.negative ? negate(term.node) : term.node)),
+  );
 }
-
-/** A sum of terms in round brackets, as a factor. */
-export const groupedSum = (terms: readonly Term[]): Node =>
-  asFactor(sumOf(terms));
 
 /** A polynomial as a sum of monomials, each written like `like`. */
 export const polynomialNode = (
   monomials: readonly Monomial[],
   options: MonomialOptions = {},
 ): Node => sumOf(monomials.map((m) => monomialTerm(m, options)));
-
-/**
- * `node` with the grouping brackets of `like`, if it had any and `node` has
- * none of its own.
- */
-export function keepGrouping(node: Node, like: Node): Node {
-  const brackets = like.kind === "apply" ? like.style?.grouped : undefined;
-  if (!brackets || node.kind !== "apply" || node.style?.grouped) return node;
-  return { ...node, style: { ...node.style, grouped: brackets } } as Node;
-}

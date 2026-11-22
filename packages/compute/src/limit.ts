@@ -183,12 +183,8 @@ function limitBy(whole: Node, approach: Approach): Lim {
   ): Lim => {
     const [a, b] = args as [Node, Node];
     switch (operator) {
-      case "add":
-      case "subtract": {
-        const found =
-          operator === "add"
-            ? args.map((x) => lim(x, depth)).reduce(addLims)
-            : addLims(lim(a, depth), negateLim(lim(b, depth)));
+      case "add": {
+        const found = args.map((x) => lim(x, depth)).reduce(addLims);
         return found.kind === "unknown" ? dominant(node, depth) : found;
       }
       case "negate":

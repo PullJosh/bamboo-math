@@ -4,14 +4,7 @@ import {
   type SymbolNode,
   keyOf,
 } from "@math-libraries/structs";
-import {
-  asFactor,
-  keepGrouping,
-  monomialTerm,
-  powerNode,
-  product,
-  sumOf,
-} from "./output.js";
+import { monomialTerm, powerNode, product, sumOf } from "./output.js";
 import {
   isSum,
   monomial,
@@ -64,7 +57,7 @@ function collectedTerm(group: PowerGroup, variable: SymbolNode): Term {
     ),
   );
   return {
-    node: product([asFactor(coefficient), powerNode(variable, group.exponent)]),
+    node: product([coefficient, powerNode(variable, group.exponent)]),
     negative: false,
   };
 }
@@ -77,7 +70,7 @@ function collectSum(node: Node, variable: SymbolNode): Node {
   const terms = groups
     .sort((a, b) => b.exponent - a.exponent)
     .flatMap((g) => (collectable(g) ? [collectedTerm(g, variable)] : g.terms));
-  return keepGrouping(sumOf(terms), node);
+  return sumOf(terms);
 }
 
 /**

@@ -45,8 +45,6 @@ export function evaluate(
       switch (node.operator) {
         case "add":
           return args.reduce((s, x) => s + x, 0);
-        case "subtract":
-          return a - b;
         case "multiply":
           return args.reduce((p, x) => p * x, 1);
         case "divide":

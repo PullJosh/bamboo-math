@@ -1,5 +1,5 @@
 import { integer, power, type Node } from "@math-libraries/structs";
-import { groupedSum, monomialTerm, product } from "../output.js";
+import { sumOf, monomialTerm, product } from "../output.js";
 import {
   likeKey,
   monomial,
@@ -46,7 +46,7 @@ export function factorGcf(
     },
   );
   if (isTrivial(common)) return undefined;
-  const inner = groupedSum(
+  const inner = sumOf(
     terms.map((t) => monomialTerm(quotient(t.monomial, common), like(t))),
   );
   return factoredOut(
@@ -70,10 +70,7 @@ export function factorDifferenceOfSquares(polynomial: Node): Node | undefined {
     monomialTerm(a, like(positive)),
     monomialTerm(b, like(negative)),
   ];
-  return product([
-    groupedSum([ta, { ...tb, negative: true }]),
-    groupedSum([ta, tb]),
-  ]);
+  return product([sumOf([ta, { ...tb, negative: true }]), sumOf([ta, tb])]);
 }
 
 /** `x² + 6x + 9 → (x + 3)²` */
@@ -96,7 +93,7 @@ export function factorPerfectSquare(polynomial: Node): Node | undefined {
       const twoAb = scale(multiplyMonomials(a, b), Q.q(2n));
       const minus = sameMonomial(middle.monomial, scale(twoAb, Q.q(-1n)));
       if (!minus && !sameMonomial(middle.monomial, twoAb)) continue;
-      const base = groupedSum([
+      const base = sumOf([
         monomialTerm(a, like(first)),
         { ...monomialTerm(b, like(last)), negative: minus },
       ]);
@@ -120,11 +117,11 @@ function cubes(polynomial: Node, difference: boolean): Node | undefined {
   );
   if (!a || !b) return undefined;
   return product([
-    groupedSum([
+    sumOf([
       monomialTerm(a, like(first)),
       { ...monomialTerm(b, like(last)), negative: difference },
     ]),
-    groupedSum([
+    sumOf([
       monomialTerm(powerOf(a, 2), like(first)),
       { ...monomialTerm(multiplyMonomials(a, b)), negative: !difference },
       monomialTerm(powerOf(b, 2), like(last)),
@@ -200,7 +197,7 @@ export function factorTrinomial(polynomial: Node): Node | undefined {
   const first = a < 0n ? -g : g;
   return product(
     [first, a / first].map((d, i) =>
-      groupedSum([
+      sumOf([
         monomialTerm(times(a / d, p), like(terms[0])),
         monomialTerm(times(pair[i]! / d, q)),
       ]),
@@ -235,10 +232,10 @@ export function factorByGrouping(
   if (!first.rest.every((m, i) => sameMonomial(m, second.rest[i]!))) {
     return undefined;
   }
-  const binomial = groupedSum(
+  const binomial = sumOf(
     first.rest.map((m, i) => monomialTerm(m, like(first.pair[i]!))),
   );
-  const gcfs = groupedSum(
+  const gcfs = sumOf(
     pairs.map((p) =>
       monomialTerm(p.gcf, { like: p.pair.map((t) => t.term.node) }),
     ),

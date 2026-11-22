@@ -4,13 +4,7 @@ import {
   type Node,
   type Rational,
 } from "@math-libraries/structs";
-import {
-  keepGrouping,
-  negated,
-  product,
-  styledRational,
-  sumOf,
-} from "./output.js";
+import { negated, product, styledRational, sumOf } from "./output.js";
 import { isRational, isSum, termsOf, type Term } from "./polynomial.js";
 import * as Q from "./q.js";
 import { rewriteBottomUp, type OperationOptions } from "./walk.js";
@@ -127,11 +121,8 @@ const doubleNegation: Simplification = (node) => {
   return undefined;
 };
 
-// Sum simplifications rebuild a whole sum from its terms, keeping each
-// untouched term's node and the sum's grouping brackets.
-
-const rebuild = (node: Node, terms: readonly Term[]): Node =>
-  keepGrouping(sumOf(terms), node);
+// Sum simplifications rebuild a sum from its terms with `sumOf`, keeping
+// each untouched term's node.
 
 const signedValue = (term: Term): Q.Q => {
   const value = Q.qOf(term.node as Rational);
@@ -150,8 +141,7 @@ const addNumbers: Simplification = (node) => {
   );
   const negative = looksNegative(total);
   const first = terms.indexOf(numbers[0]!);
-  return rebuild(
-    node,
+  return sumOf(
     terms.flatMap((t, i): Term[] =>
       i === first
         ? [{ node: negative ? negated(total) : total, negative }]
@@ -167,7 +157,7 @@ const addZero: Simplification = (node) => {
   const terms = termsOf(node);
   const kept = terms.filter((t) => !isValue(t.node, 0n));
   return kept.length < terms.length && kept.length > 0
-    ? rebuild(node, kept)
+    ? sumOf(kept)
     : undefined;
 };
 
@@ -176,8 +166,7 @@ function flipSigns(node: Node, flip: (term: Term, index: number) => boolean) {
   if (!isSum(node)) return undefined;
   const terms = termsOf(node);
   if (!terms.some(flip)) return undefined;
-  return rebuild(
-    node,
+  return sumOf(
     terms.map((t, i) =>
       flip(t, i) ? { node: negated(t.node), negative: !t.negative } : t,
     ),

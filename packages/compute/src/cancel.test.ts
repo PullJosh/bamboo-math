@@ -66,11 +66,7 @@ describe("cancel", () => {
       divide(subtract(power("x", 3), "x"), subtract(power("x", 2), "x")),
       "x + 1",
     ],
-    [
-      "a squared factor",
-      divide(power(grouped(add("x", 1)), 2), add("x", 1)),
-      "x + 1",
-    ],
+    ["a squared factor", divide(power(add("x", 1), 2), add("x", 1)), "x + 1"],
     [
       "more in the denominator",
       divide(add("x", 1), power(grouped(add("x", 1)), 2)),
@@ -114,9 +110,13 @@ describe("cancel", () => {
     expect(cancel(node)).toBe(node);
   });
 
-  test("a lone factor loses only the pair of brackets it had as a factor", () => {
+  // Only printers read grouping (structs ADR 0001), so a factor keeps the
+  // brackets it was written in, and cancel adds and strips none.
+  test("a lone factor keeps the brackets it was written in", () => {
+    const once = grouped(add("x", 1));
+    expect(cancelled(divide(power(once, 2), add("x", 1)))).toBe("(x + 1)");
     const twice = grouped(grouped(add("x", 1)));
-    expect(cancelled(divide(power(twice, 2), add("x", 1)))).toBe("(x + 1)");
+    expect(cancelled(divide(power(twice, 2), add("x", 1)))).toBe("((x + 1))");
   });
 
   test("only inside the subtree at `at`", () => {

@@ -1,13 +1,6 @@
 import { integer, type Apply, type Node } from "@math-libraries/structs";
 import { factor } from "./factor/index.js";
-import {
-  asFactor,
-  negated,
-  powerNode,
-  product,
-  styledRational,
-  withoutFactorBrackets,
-} from "./output.js";
+import { negated, powerNode, product, styledRational } from "./output.js";
 import {
   isRational,
   likeKey,
@@ -102,12 +95,11 @@ function merged(pieces: readonly Piece[]): Piece[] {
 function nodeOf(coefficient: Q.Q, pieces: readonly Piece[]): Node {
   const factors = pieces
     .filter((p) => p.exponent > 0)
-    .map((p) => powerNode(asFactor(p.node), p.exponent));
+    .map((p) => powerNode(p.node, p.exponent));
   const number = Q.isOne(coefficient) ? [] : [styledRational(coefficient, [])];
   const all = [...number, ...factors];
   if (all.length === 0) return integer(1);
-  // A side that's one factor needs no brackets around it.
-  if (all.length === 1) return withoutFactorBrackets(all[0]!);
+  if (all.length === 1) return all[0]!;
   return product(all);
 }
 
