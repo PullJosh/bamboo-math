@@ -13,8 +13,10 @@ import {
   type Node,
   type Relation,
 } from "@math-libraries/structs";
+import { exactValue } from "./exact.js";
 import { evaluateFloat } from "./float.js";
 import { inline } from "./inline.js";
+import * as Q from "./q.js";
 import { scopeName, type Scope } from "./scope.js";
 
 // A negative base to a power with the variable in it has a real value only
@@ -24,16 +26,32 @@ import { scopeName, type Scope } from "./scope.js";
 // that are each dense with points and contain no interval of them. Each of
 // those curves is an ordinary expression, so it's sampled like any other.
 
+/**
+ * One curve a graph is dense on: the expression it follows, and which
+ * points of the graph are on it, those where the exponent is a fraction in
+ * lowest terms with an odd denominator and a numerator of this parity.
+ */
+export interface DenseBranch {
+  readonly node: Node;
+  readonly numerator: "even" | "odd";
+}
+
 /** The dense curves of an expression, from `denseBranches`. */
 export type DenseBranches =
   | {
       /**
-       * One expression for each sign the powers can take, each dense with
-       * points of the graph where `where` holds.
+       * One for each sign the powers can take, each dense with points of
+       * the graph where `where` holds: the even numerator's first.
        */
-      readonly branches: readonly Node[];
+      readonly branches: readonly DenseBranch[];
       /** Where the branches are dense, as restrictions; empty for everywhere. */
       readonly where: readonly Relation[];
+      /**
+       * The exponent the powers share, whose value at a point decides
+       * whether there's a point of the graph there and on which branch:
+       * `1/x` for `ˣ√x`.
+       */
+      readonly exponent: Node;
     }
   | {
       /**
@@ -50,7 +68,7 @@ export type DenseBranches =
  * The curves `node` is dense with points on, in `variable`, where a power
  * with `variable` in its exponent has a negative base, or nothing when it
  * has no such power. `(−2)^x` gives the branches `2^x` and `−2^x`,
- * everywhere; `x^x` gives `|x|^x` and `(x/|x|)·|x|^x`, where `x < 0`.
+ * everywhere; `x^x` gives `|x|^x` and `−|x|^x`, where `x < 0`.
  * Powers with the same exponent share a sign, as their exponent's numerator
  * is the same, so `(−2)^x + (−3)^x` has two branches, not four. A root with
  * `variable` in its index counts as the power it is: `ˣ√x` is `x^(1/x)`.
@@ -111,19 +129,29 @@ export function denseBranches(
       if (n.kind !== "apply" || !powers.some((p) => equals(p, n))) return n;
       const base = baseOf(n);
       if (!has(base)) {
+        // −(−2) written as 2, however −2 was written (grouped, say).
+        const exact = exactValue(base, scope);
         const positive =
-          base.kind === "apply" && base.operator === "negate"
-            ? base.args[0]!
-            : negate(base);
+          "reason" in exact ? negate(base) : Q.toRational(Q.absQ(exact));
         const magnitude = power(positive, exponent);
         return sign === 1 ? magnitude : negate(magnitude);
       }
       const magnitude = power(abs(base), exponent);
-      return sign === 1
-        ? magnitude
-        : multiply(divide(base, abs(base)), magnitude);
+      if (sign === 1) return magnitude;
+      // Where only this base decides, it's negative wherever the branch is
+      // drawn; elsewhere its sign is x/|x|, 1 where it's positive.
+      return everywhere
+        ? multiply(divide(base, abs(base)), magnitude)
+        : negate(magnitude);
     });
-  return { branches: [branch(1), branch(-1)], where };
+  return {
+    branches: [
+      { node: branch(1), numerator: "even" },
+      { node: branch(-1), numerator: "odd" },
+    ],
+    where,
+    exponent,
+  };
 }
 
 /** Whether `inner`, by identity, is somewhere inside `outer`. */

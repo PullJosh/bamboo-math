@@ -14,6 +14,7 @@
     type Scope,
   } from "@math-libraries/compute";
   import type { Node } from "@math-libraries/structs";
+  import { shimmer, type ShimmerLine } from "../shimmer";
   import type { Curve, Point, Region } from "./interpret";
 
   interface Props {
@@ -50,7 +51,9 @@
           ? compileCurve(curve.node, scope, curve.along)
           : () => noSample,
         dense: (dense?.branches ?? []).map((branch): Sampler =>
-          compileCurve(branch, scope, curve.along, { where: dense!.where }),
+          compileCurve(branch.node, scope, curve.along, {
+            where: dense!.where,
+          }),
         ),
       };
     }),
@@ -64,7 +67,7 @@
   };
 
   let canvas: HTMLCanvasElement | undefined = $state();
-  let shimmer: HTMLCanvasElement | undefined = $state();
+  let shimmerCanvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
   let height = $state(0);
   /** The graph point at the middle of the canvas, and pixels per unit. */
@@ -412,53 +415,9 @@
     for (const { point, color } of points) drawPoint(ctx, point, color);
   });
 
-  /**
-   * A speck of a dense curve, which twinkles in and out at `speed` lives a
-   * second, at a fresh place along its line each life.
-   */
-  interface Speck {
-    phase: number;
-    speed: number;
-    size: number;
-  }
-
-  /** How many pixels of a dense curve there are for each speck. */
-  const pixelsPerSpeck = 1.4;
-  /** How wide a dense curve's band is, in pixels. */
-  const bandWidth = 4.75;
-
-  /** A number from 0 to 1 that looks random, the same for the same inputs. */
-  function hash(a: number, b: number): number {
-    const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-    return s - Math.floor(s);
-  }
-
-  /** A polyline on screen with its points' distances along it. */
-  interface Line {
-    readonly points: readonly [number, number][];
-    readonly lengths: readonly number[];
-    readonly color: string;
-  }
-
-  /** The point `d` pixels along `line`. */
-  function pointAlong({ points, lengths }: Line, d: number): [number, number] {
-    let lo = 0;
-    let hi = lengths.length - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (lengths[mid]! <= d) lo = mid;
-      else hi = mid;
-    }
-    const span = lengths[hi]! - lengths[lo]! || 1;
-    const k = (d - lengths[lo]!) / span;
-    const [ax, ay] = points[lo]!;
-    const [bx, by] = points[hi] ?? points[lo]!;
-    return [ax + (bx - ax) * k, ay + (by - ay) * k];
-  }
-
   /** Each dense curve's pieces on screen, as polylines. */
-  function denseLines(): Line[] {
-    const lines: Line[] = [];
+  function denseLines(): ShimmerLine[] {
+    const lines: ShimmerLine[] = [];
     for (const { curve, color, dense } of compiled) {
       for (const branch of dense) {
         for (const piece of sampleOnScreen(branch, curve.along).pieces) {
@@ -469,124 +428,19 @@
             const q = across(v, curve.along);
             points.push(curve.along === "x" ? [p, q] : [q, p]);
           }
-          const lengths = [0];
-          for (let i = 1; i < points.length; i++) {
-            const [ax, ay] = points[i - 1]!;
-            const [bx, by] = points[i]!;
-            lengths.push(lengths[i - 1]! + Math.hypot(bx - ax, by - ay));
-          }
-          if (points.length > 0) lines.push({ points, lengths, color });
+          lines.push({ points, color });
         }
       }
     }
     return lines;
   }
 
-  // The shimmer: each dense curve's band is drawn as a mask, and specks
-  // twinkling along it are kept only inside the mask, so the curve reads as
-  // a line made of glittering dust. It animates only while there's a dense
-  // curve, and holds still for anyone who prefers reduced motion.
+  // Dense curves shimmer on a canvas of their own, redrawn as the view
+  // moves.
   $effect(() => {
-    if (!shimmer || width === 0) return;
+    if (!shimmerCanvas || width === 0) return;
     (void view.x, view.y, view.scale);
-    const lines = denseLines();
-    const ratio = window.devicePixelRatio || 1;
-    shimmer.width = width * ratio;
-    shimmer.height = height * ratio;
-    const ctx = shimmer.getContext("2d")!;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    if (lines.length === 0) return;
-
-    const mask = document.createElement("canvas");
-    mask.width = shimmer.width;
-    mask.height = shimmer.height;
-    const mctx = mask.getContext("2d")!;
-
-    const specks = lines.map((line, i) =>
-      Array.from(
-        { length: Math.ceil(line.lengths.at(-1)! / pixelsPerSpeck) + 1 },
-        (_, j): Speck => ({
-          phase: hash(i, j),
-          speed: 0.4 + hash(j, i) * 0.9,
-          size: 0.75 + hash(i + j, j) * 1.25,
-        }),
-      ),
-    );
-
-    const strokeBands = (c: CanvasRenderingContext2D, lineWidth: number) => {
-      c.lineWidth = lineWidth;
-      c.lineCap = "round";
-      c.lineJoin = "round";
-      for (const { points, color } of lines) {
-        c.strokeStyle = color;
-        c.beginPath();
-        points.forEach(([x, y], i) =>
-          i === 0 ? c.moveTo(x, y) : c.lineTo(x, y),
-        );
-        c.stroke();
-      }
-    };
-
-    const frame = (time: number) => {
-      const seconds = time / 1000;
-      mctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      mctx.globalCompositeOperation = "source-over";
-      mctx.clearRect(0, 0, width, height);
-      strokeBands(mctx, bandWidth);
-      // The band in one color, then only the specks inside it.
-      mctx.globalCompositeOperation = "source-in";
-      mctx.fillStyle = "#000";
-      mctx.fillRect(0, 0, width, height);
-      mctx.save();
-      mctx.globalCompositeOperation = "destination-in";
-      // A speck's life: it fades in at a fresh place, glows, and fades out.
-      mctx.beginPath();
-      for (const [i, line] of lines.entries()) {
-        const total = line.lengths.at(-1)!;
-        for (const [j, speck] of specks[i]!.entries()) {
-          const age = seconds * speck.speed + speck.phase;
-          const life = Math.floor(age);
-          const glow = Math.sin((age - life) * Math.PI);
-          if (glow < 0.15) continue;
-          const [x, y] = pointAlong(line, hash(j, life) * total);
-          const offset = (hash(life, j) - 0.5) * bandWidth;
-          const r = speck.size * glow;
-          mctx.moveTo(x + r, y + offset);
-          mctx.arc(x, y + offset, r, 0, 2 * Math.PI);
-        }
-      }
-      mctx.fill();
-      mctx.restore();
-
-      ctx.clearRect(0, 0, width, height);
-      // The specks, tinted with each curve's color.
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(mask, 0, 0);
-      ctx.restore();
-      ctx.globalCompositeOperation = "source-atop";
-      strokeBands(ctx, bandWidth + 2);
-      // A very faint band behind them, so the curve's shape reads between specks.
-      ctx.globalCompositeOperation = "destination-over";
-      ctx.globalAlpha = 0.07;
-      strokeBands(ctx, bandWidth);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-    };
-
-    // Draw at once, not on the next animation frame: a resize or pan runs
-    // this again before that frame comes, which would leave it blank.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      frame(0);
-      return;
-    }
-    frame(performance.now());
-    let request = requestAnimationFrame(function loop(time) {
-      frame(time);
-      request = requestAnimationFrame(loop);
-    });
-    return () => cancelAnimationFrame(request);
+    return shimmer(shimmerCanvas, width, height, denseLines());
   });
 
   let dragFrom: { px: number; py: number; x: number; y: number } | undefined;
@@ -638,7 +492,7 @@
   ></canvas>
   <canvas
     class="shimmer"
-    bind:this={shimmer}
+    bind:this={shimmerCanvas}
     style:width="{width}px"
     style:height="{height}px"
     aria-hidden="true"

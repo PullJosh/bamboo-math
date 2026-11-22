@@ -621,3 +621,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A relation list means "all of these hold", with no "any of these". Powers with several different bases (`xˣ + (x + 1)ˣ`) are dense where either base is negative, which a list of restrictions can't say, so they're reported as a problem instead. An `or` of relations, or a `System` that can be a union, would cover it.
   - Nothing says "this power has a negative base" except evaluating it: a parameter base is checked with `evaluateFloat` in the scope, so whether `aˣ` is dense is only known once the scope gives `a`, and changes as a slider takes it across 0.
   - The sign of `x/|x|` is the only way to write sgn(x) with the operators there are; a `sign` function would make the branch `sgn(x)·|x|ˣ` read as what it is.
+
+### 2026-11-21 — Describing dense branches in the explorer
+
+- **Structs**: `Apply` (`power`, `root`, `abs`, `negate`), `Rational`, `Relation`
+- **Task**: showing the curves `(−2)^x` and `xˣ` are dense on in the Math Explorer, each with when it applies. `denseBranches` now gives each branch's numerator parity and the exponent they share, so the app can say "at the points where x = p/q in lowest terms, with q odd and p even" without working anything out itself.
+- **Affordances**:
+  - The exponent is a `Node` like any other, so the app shows it with the same printer as everything else: `1/x` for `ˣ√x`.
+  - `exactValue` turned a constant base into its magnitude however it was written: the explorer's parser gives `(−2)` a shape the graphing calculator's doesn't, and building `negate(base)` showed as `(−(−2))^x` there. An exact `Rational` for `|−2|` reads `2^x` in both.
+- **Friction**:
+  - The odd branch of `xˣ` was built as `(x/|x|)·|x|ˣ` so it would be right on both sides of 0, but it's only drawn where x < 0, where it's `−|x|ˣ`. With one varying base the branch is now built in the simpler form; with several (`(−2)^x + xˣ`) the sign still has to be written `x/|x|`, for lack of a `sign` function.
+  - `abs(x)^x` is how `toDebugString` prints the branch, the same missing user-facing printer noted before.

@@ -9,6 +9,7 @@ import {
   collect,
   combineLikeTerms,
   compileCurve,
+  denseBranches,
   differentiate,
   elementsBetween,
   evaluateExact,
@@ -61,6 +62,11 @@ export interface Row {
 /** A curve to draw, sampled, in a color. */
 export interface PlotCurve {
   readonly sample: CurveSample;
+  /**
+   * Whether the graph is only dense with points on this curve, as (−2)^x
+   * is on 2^x, so it's drawn shimmering instead of solid.
+   */
+  readonly dense?: boolean;
   /** The axis the curve's samples run along: x for y = …, y for x = …. */
   readonly along: "x" | "y";
   readonly color: string;
@@ -319,12 +325,27 @@ const domainSection =
   (node: Node, v: string): Step =>
   () => {
     const found = restrictions(node, {}, v);
+    // Where a power with a negative base is dense, there's a value only at
+    // some rationals, which no restriction says, and the restrictions are
+    // the solid curve's.
+    const dense = denseBranches(node, {}, v);
+    const label =
+      dense && "branches" in dense && dense.where.length > 0
+        ? "Solid where"
+        : "Needs";
+    const rows: Row[] = found.map((r) => ({ label, value: show(r) }));
+    if (dense && "branches" in dense) {
+      const region = dense.where.map(show).join(" and ");
+      rows.push({
+        label: region ? `Where ${region}, needs` : "Needs",
+        value: `${show(dense.exponent)} = p/q with q odd`,
+        detail: "a fraction in lowest terms with an odd denominator",
+      });
+    }
     return {
       title: "Domain",
       rows:
-        found.length === 0
-          ? [{ label: "Restrictions", value: "none" }]
-          : found.map((r) => ({ label: "Needs", value: show(r) })),
+        rows.length === 0 ? [{ label: "Restrictions", value: "none" }] : rows,
     };
   };
 
@@ -426,6 +447,52 @@ const specialSection =
     };
   };
 
+/**
+ * The curves the graph of `node` is dense with points on, as `curve` names
+ * them (`y = …`), each with the points of the graph that are on it.
+ */
+const denseSection =
+  (node: Node, v: string, curve: (branch: Node) => string): Step =>
+  () => {
+    const found = denseBranches(node, {}, v);
+    if (!found) return undefined;
+    if ("problem" in found) {
+      return {
+        title: "Dense curves",
+        rows: [
+          { label: "Can't separate", value: denseProblems[found.problem] },
+        ],
+      };
+    }
+    const region = found.where.map(show).join(" and ");
+    const exponent = show(found.exponent);
+    return {
+      title: "Dense curves",
+      text:
+        `A negative number to a power with ${v} in it has a real value only where the power is a fraction with an odd denominator. ` +
+        `Those points of the graph lie on the curves below, arbitrarily close together, but fill no stretch of any of them` +
+        (region ? `; elsewhere the graph is a solid curve.` : "."),
+      rows: found.branches.map((branch) => ({
+        label: "Dense on",
+        value: curve(branch.node),
+        detail:
+          (region ? `where ${region}, ` : "") +
+          `at the points where ${exponent} = p/q in lowest terms, with q odd and p ${branch.numerator}`,
+      })),
+    };
+  };
+
+/** Why `denseBranches` couldn't separate a graph's dense curves, in words. */
+const denseProblems: Record<
+  Extract<ReturnType<typeof denseBranches>, { problem: unknown }>["problem"],
+  string
+> = {
+  differentExponents:
+    "powers with different exponents, whose signs can be tied together",
+  nested: "a power with a negative base inside another",
+  severalBases: "several bases that are negative in different places",
+};
+
 /** Limits of an expression in one variable as it runs off either way. */
 const endsSection =
   (node: Node, v: string): Step =>
@@ -464,12 +531,37 @@ function sampled(
   along: "x" | "y" = "x",
   [from, to]: readonly [number, number] = [-range, range],
 ): PlotCurve[] {
-  return nodes.map((node, i) => ({
-    sample: compileCurve(node, {}, v)(from, to, (to - from) / 800),
-    along,
-    color: colors[i % colors.length]!,
-    label: labels[i] ?? show(node),
-  }));
+  const step = (to - from) / 800;
+  return nodes.flatMap((node, i) => {
+    const color = colors[i % colors.length]!;
+    const label = labels[i] ?? show(node);
+    const found = denseBranches(node, {}, v);
+    const dense = found && "branches" in found ? found : undefined;
+    // A curve dense everywhere, as (−2)^x is, has no solid part to draw.
+    const solid: PlotCurve[] =
+      dense && dense.where.length === 0
+        ? []
+        : [
+            {
+              sample: compileCurve(node, {}, v)(from, to, step),
+              along,
+              color,
+              label,
+            },
+          ];
+    const branches = (dense?.branches ?? []).map((branch): PlotCurve => ({
+      sample: compileCurve(branch.node, {}, v, { where: dense!.where })(
+        from,
+        to,
+        step,
+      ),
+      dense: true,
+      along,
+      color,
+      label,
+    }));
+    return [...solid, ...branches];
+  });
 }
 
 /**
@@ -543,6 +635,7 @@ function expressionSteps(node: Node, variables: readonly string[]): Step[] {
     expressionPlot(node, only),
     ...steps,
     domainSection(node, only),
+    denseSection(node, only, (branch) => `y = ${show(branch)}`),
     rootsSection(node, only),
     derivativesSection(node, variables),
     criticalSection(node, only),
@@ -646,6 +739,35 @@ const curvePlot =
     return undefined;
   };
 
+/**
+ * The curves an equation in x and y is dense with points on, from its
+ * solutions for y (or else x), as `curvePlot` draws them.
+ */
+const equationDenseSection =
+  (node: Relation): Step =>
+  () => {
+    for (const [solveFor_, along] of [
+      ["y", "x"],
+      ["x", "y"],
+    ] as const) {
+      const solving = solveFor(node, solveFor_);
+      if (solving.problem) continue;
+      const sections = solving.solutions
+        .map((solution) =>
+          denseSection(
+            solution,
+            along,
+            (branch) => `${solveFor_} = ${show(branch)}`,
+          )(),
+        )
+        .filter((section) => section !== undefined);
+      const [first] = sections;
+      if (!first) return undefined;
+      return { ...first, rows: sections.flatMap((section) => section.rows) };
+    }
+    return undefined;
+  };
+
 /** Whether a relation with no variables is true. */
 const truthSection =
   (node: Node): Step =>
@@ -731,7 +853,10 @@ function relationSteps(node: Relation, variables: readonly string[]): Step[] {
     steps.push(solutionsSection(node, only));
   }
   const xy = variables.every((v) => v === "x" || v === "y");
-  if (variables.length === 2 && xy) steps.unshift(curvePlot(node));
+  if (variables.length === 2 && xy) {
+    steps.unshift(curvePlot(node));
+    steps.push(equationDenseSection(node));
+  }
   const difference = subtract(left, right);
   steps.push(
     formsSection(difference, variables, "One side minus the other", {

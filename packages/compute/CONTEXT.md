@@ -65,7 +65,7 @@ An unbroken stretch of a sampled curve, drawn as one polyline. Pieces end exactl
 _Avoid_: Segment, branch
 
 **Dense branch**:
-A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.
+A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`, and holds the points where the shared exponent is a fraction in lowest terms with an odd denominator and a numerator of its parity: `2^x` the even ones, `−2^x` the odd. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.
 _Avoid_: Dotted curve, piece (a piece is a stretch the curve does contain)
 
 **Included boundary**:

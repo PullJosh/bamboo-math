@@ -1,5 +1,7 @@
 import {
+  abs,
   add,
+  grouped,
   lt,
   multiply,
   negate,
@@ -20,7 +22,9 @@ const x = symbol("x");
 const valuesAt = (node: Node, at: number) => {
   const found = denseBranches(node);
   if (!found || "problem" in found) throw new Error("no branches");
-  return found.branches.map((b) => Math.round(compileFloat(b)(at) * 1e9) / 1e9);
+  return found.branches.map(
+    (b) => Math.round(compileFloat(b.node)(at) * 1e9) / 1e9,
+  );
 };
 
 describe("denseBranches", () => {
@@ -28,11 +32,16 @@ describe("denseBranches", () => {
     const found = denseBranches(power(negate(2), x));
     expect(found && "branches" in found).toBe(true);
     if (!found || !("branches" in found)) return;
-    expect(found.branches.map((b) => toDebugString(b))).toEqual([
+    expect(found.branches.map((b) => toDebugString(b.node))).toEqual([
       "2^x",
       "-2^x",
     ]);
     expect(found.where).toEqual([]);
+    const written = denseBranches(power(grouped(-2), x));
+    if (!written || !("branches" in written)) throw new Error("no branches");
+    expect(toDebugString(written.branches[0]!.node)).toBe("2^x");
+    expect(found.branches.map((b) => b.numerator)).toEqual(["even", "odd"]);
+    expect(found.exponent).toEqual(x);
   });
 
   test("(−1)^x is dense on y = 1 and y = −1", () => {
@@ -43,6 +52,7 @@ describe("denseBranches", () => {
     const found = denseBranches(power(x, x));
     if (!found || !("branches" in found)) throw new Error("no branches");
     expect(found.where).toEqual([lt(x, 0)]);
+    expect(found.branches[1]!.node).toEqual(negate(power(abs(x), x)));
     expect(valuesAt(power(x, x), -0.5)).toEqual([
       Math.round(Math.SQRT2 * 1e9) / 1e9,
       -Math.round(Math.SQRT2 * 1e9) / 1e9,
@@ -50,6 +60,9 @@ describe("denseBranches", () => {
   });
 
   test("a root with x in its index is the power it is", () => {
+    const found = denseBranches(root(x, x));
+    if (!found || !("branches" in found)) throw new Error("no branches");
+    expect(toDebugString(found.exponent)).toBe("1 / x");
     // ˣ√x at −1/3 is (−1/3)^(−3) = −27, on the second branch.
     expect(valuesAt(root(x, x), -1 / 3)).toEqual([27, -27]);
   });
@@ -90,7 +103,7 @@ describe("compileCurve with where", () => {
   test("a branch of x^x stops at its edge, 0", () => {
     const found = denseBranches(power(x, x));
     if (!found || !("branches" in found)) throw new Error("no branches");
-    const sample = compileCurve(found.branches[1]!, {}, "x", {
+    const sample = compileCurve(found.branches[1]!.node, {}, "x", {
       where: found.where,
     })(-1, 1, 0.25);
     expect(sample.pieces).toHaveLength(1);

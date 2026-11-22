@@ -35,7 +35,11 @@ export {
   type Limit,
   type SpecialPoint,
 } from "./curve.js";
-export { denseBranches, type DenseBranches } from "./dense.js";
+export {
+  denseBranches,
+  type DenseBranch,
+  type DenseBranches,
+} from "./dense.js";
 export {
   elementsBetween,
   solveSet,

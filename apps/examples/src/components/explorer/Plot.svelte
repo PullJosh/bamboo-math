@@ -1,8 +1,10 @@
 <script lang="ts">
-  // A small, still plot of sampled curves: compute's `compileCurve` has
-  // already cut each into pieces and found its holes, ends and asymptotes,
-  // so this only chooses a window and draws.
+  // A small plot of sampled curves: compute's `compileCurve` has already
+  // cut each into pieces and found its holes, ends and asymptotes, so this
+  // only chooses a window and draws. Curves the graph is only dense on
+  // shimmer on a canvas over the plot, as in the graphing calculator.
   import type { CurvePoint } from "@math-libraries/compute";
+  import { shimmer, type ShimmerLine } from "../shimmer";
   import type { Plot } from "./diagnose";
 
   let { plot }: { plot: Plot } = $props();
@@ -66,6 +68,40 @@
 
   const label = (n: number) => String(n).replace("-", "−");
 
+  /** One legend entry for each curve, not for each of its dense branches. */
+  const legend = $derived(
+    plot.curves.filter(
+      (c, i) =>
+        plot.curves.findIndex(
+          (d) => d.label === c.label && d.color === c.color,
+        ) === i,
+    ),
+  );
+
+  let canvas: HTMLCanvasElement | undefined = $state();
+
+  /** The dense curves' pieces in the plot's pixels. */
+  const denseLines = $derived(
+    plot.curves
+      .filter((c) => c.dense)
+      .flatMap((c) =>
+        c.sample.pieces.map((piece): ShimmerLine => ({
+          color: c.color,
+          points: piece
+            .filter((p) => !Number.isNaN(p.v))
+            .map((p) => {
+              const { x, y } = at(c.along, p);
+              return [sx(x), clampY(y)] as const;
+            }),
+        })),
+      ),
+  );
+
+  $effect(() => {
+    if (!canvas) return;
+    return shimmer(canvas, width, height, denseLines);
+  });
+
   /**
    * Whether an end dot is where another curve's end is too, as where the
    * halves of a circle meet: those ends are joined, so get no dot.
@@ -82,79 +118,84 @@
 </script>
 
 <figure>
-  <svg viewBox="0 0 {width} {height}" role="img" aria-label="Plot">
-    <defs>
-      <clipPath id={clip}>
-        <rect {width} {height} />
-      </clipPath>
-    </defs>
-    {#each ticks(plot.x, width) as x (x)}
-      <line class="grid" x1={sx(x)} x2={sx(x)} y2={height} />
-      {#if x !== 0 && sx(x) > 12 && sx(x) < width - 12}
-        <text
-          class="tick"
-          x={sx(x)}
-          y={Math.min(height - 4, Math.max(12, sy(0) + 14))}>{label(x)}</text
-        >
-      {/if}
-    {/each}
-    {#each ticks(yRange, height) as y (y)}
-      <line class="grid" y1={sy(y)} y2={sy(y)} x2={width} />
-      {#if y !== 0 && sy(y) > 10 && sy(y) < height - 6}
-        <text
-          class="tick"
-          text-anchor="end"
-          x={Math.min(width - 4, Math.max(28, sx(0) - 4))}
-          y={sy(y) + 4}>{label(y)}</text
-        >
-      {/if}
-    {/each}
-    <line class="axis" x1={sx(0)} x2={sx(0)} y2={height} />
-    <line class="axis" y1={sy(0)} y2={sy(0)} x2={width} />
-    <g clip-path="url(#{clip})">
-      {#each plot.curves as curve, i (i)}
-        {#each curve.sample.asymptotes as t (t)}
-          {#if curve.along === "x"}
-            <line class="asymptote" x1={sx(t)} x2={sx(t)} y2={height} />
-          {:else}
-            <line class="asymptote" y1={sy(t)} y2={sy(t)} x2={width} />
+  <div class="frame">
+    <svg viewBox="0 0 {width} {height}" role="img" aria-label="Plot">
+      <defs>
+        <clipPath id={clip}>
+          <rect {width} {height} />
+        </clipPath>
+      </defs>
+      {#each ticks(plot.x, width) as x (x)}
+        <line class="grid" x1={sx(x)} x2={sx(x)} y2={height} />
+        {#if x !== 0 && sx(x) > 12 && sx(x) < width - 12}
+          <text
+            class="tick"
+            x={sx(x)}
+            y={Math.min(height - 4, Math.max(12, sy(0) + 14))}>{label(x)}</text
+          >
+        {/if}
+      {/each}
+      {#each ticks(yRange, height) as y (y)}
+        <line class="grid" y1={sy(y)} y2={sy(y)} x2={width} />
+        {#if y !== 0 && sy(y) > 10 && sy(y) < height - 6}
+          <text
+            class="tick"
+            text-anchor="end"
+            x={Math.min(width - 4, Math.max(28, sx(0) - 4))}
+            y={sy(y) + 4}>{label(y)}</text
+          >
+        {/if}
+      {/each}
+      <line class="axis" x1={sx(0)} x2={sx(0)} y2={height} />
+      <line class="axis" y1={sy(0)} y2={sy(0)} x2={width} />
+      <g clip-path="url(#{clip})">
+        {#each plot.curves as curve, i (i)}
+          {#each curve.sample.asymptotes as t (t)}
+            {#if curve.along === "x"}
+              <line class="asymptote" x1={sx(t)} x2={sx(t)} y2={height} />
+            {:else}
+              <line class="asymptote" y1={sy(t)} y2={sy(t)} x2={width} />
+            {/if}
+          {/each}
+          {#if !curve.dense}
+            {#each curve.sample.pieces as piece, j (j)}
+              <path
+                d={path(curve.along, piece)}
+                stroke={curve.color}
+                class="curve"
+              />
+            {/each}
+            {#each curve.sample.dots as dot, j (j)}
+              {@const p = at(curve.along, dot)}
+              {#if !joined(i, p.x, p.y)}
+                <circle cx={sx(p.x)} cy={sy(p.y)} r="3.5" fill={curve.color} />
+              {/if}
+            {/each}
+            {#each curve.sample.holes as hole, j (j)}
+              {@const p = at(curve.along, hole)}
+              <circle
+                cx={sx(p.x)}
+                cy={sy(p.y)}
+                r="3.5"
+                fill="#fff"
+                stroke={curve.color}
+                stroke-width="2"
+              />
+            {/each}
           {/if}
         {/each}
-        {#each curve.sample.pieces as piece, j (j)}
-          <path
-            d={path(curve.along, piece)}
-            stroke={curve.color}
-            class="curve"
-          />
+        {#each plot.marks as mark, i (i)}
+          <circle class="mark" cx={sx(mark.x)} cy={sy(mark.y)} r="4.5">
+            <title>{mark.label}</title>
+          </circle>
         {/each}
-        {#each curve.sample.dots as dot, j (j)}
-          {@const p = at(curve.along, dot)}
-          {#if !joined(i, p.x, p.y)}
-            <circle cx={sx(p.x)} cy={sy(p.y)} r="3.5" fill={curve.color} />
-          {/if}
-        {/each}
-        {#each curve.sample.holes as hole, j (j)}
-          {@const p = at(curve.along, hole)}
-          <circle
-            cx={sx(p.x)}
-            cy={sy(p.y)}
-            r="3.5"
-            fill="#fff"
-            stroke={curve.color}
-            stroke-width="2"
-          />
-        {/each}
-      {/each}
-      {#each plot.marks as mark, i (i)}
-        <circle class="mark" cx={sx(mark.x)} cy={sy(mark.y)} r="4.5">
-          <title>{mark.label}</title>
-        </circle>
-      {/each}
-    </g>
-  </svg>
-  {#if plot.curves.length > 1}
+      </g>
+    </svg>
+    <canvas class="shimmer" bind:this={canvas} aria-hidden="true"></canvas>
+  </div>
+  {#if legend.length > 1}
     <figcaption>
-      {#each plot.curves as curve, i (i)}
+      {#each legend as curve, i (i)}
         <span
           ><span class="swatch" style:background={curve.color}
           ></span>{curve.label}</span
@@ -167,6 +208,17 @@
 <style>
   figure {
     margin: 0;
+  }
+  .frame {
+    position: relative;
+  }
+  /* Over the plot area, inside the svg's border, scaled with it. */
+  .shimmer {
+    position: absolute;
+    inset: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    pointer-events: none;
   }
   svg {
     display: block;
