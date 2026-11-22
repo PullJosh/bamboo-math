@@ -161,12 +161,14 @@ export const plusParselet = defineSumParselet(["+"], false, (right) =>
     : right,
 );
 
-/** `±` is plus or minus, at the level of sums: `a±2b` is a ± 2b. */
-export const plusMinusParselet = defineInfixOperatorParselet({
-  chars: ["±"],
-  bindingPower: sumBindingPower,
-  build: (left, right) => plusMinus(left, right),
-});
+/**
+ * `±` is plus or minus, at the level of sums: `a±2b` is a ± 2b, the sum
+ * `a + (±2b)`, the same shape as subtraction (structs ADR 0001). The `±2b`
+ * term has its own range, from the sign.
+ */
+export const plusMinusParselet = defineSumParselet(["±"], true, (right) =>
+  plusMinus(right),
+);
 
 /**
  * `−` and `-` are subtraction: the sum with a negated term, so `a − b` is

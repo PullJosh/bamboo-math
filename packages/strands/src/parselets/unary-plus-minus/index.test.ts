@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  add,
   integer,
   multiply,
   plusMinus,
@@ -66,8 +67,8 @@ describe("unary plus-minus", () => {
     ["±x", plusMinus(x)],
     ["±2x", multiply.implicit(plusMinus(integer(2)), x)],
     ["2×±3", multiply.times(integer(2), plusMinus(integer(3)))],
-    ["2±3", plusMinus(integer(2), integer(3))],
-    ["1±±2", plusMinus(integer(1), plusMinus(integer(2)))],
+    ["2±3", add(integer(2), plusMinus(integer(3)))],
+    ["1±±2", add(integer(1), plusMinus(plusMinus(integer(2))))],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });

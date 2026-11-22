@@ -187,6 +187,9 @@ describe("follows style", () => {
       [root(8, 3), String.raw`\sqrt[3]{8}`],
       [chain(1, "lt", "x", "le", 3), String.raw`1 < x \le 3`],
       [plusMinus(3), String.raw`\pm 3`],
+      [plusMinus("x", 1), String.raw`x \pm 1`],
+      [plusMinus(add("x", "y"), "z"), String.raw`x + y \pm z`],
+      [plusMinus("a", add("b", "c")), String.raw`a \pm \left(b + c\right)`],
     ]));
 });
 

@@ -293,6 +293,14 @@ describe("canonical shapes", () => {
     expect(equals(subtract("a", "b"), add("a", negate("b")))).toBe(true);
   });
 
+  test("± is unary only: a ± b is a sum with a plusMinus term", () => {
+    expect(plusMinus("a", "b")).toEqual(add("a", apply("plusMinus", ["b"])));
+    expect(plusMinus(add("a", "b"), "c")).toEqual(
+      add("a", "b", apply("plusMinus", ["c"])),
+    );
+    expect(plusMinus("b")).toEqual(apply("plusMinus", ["b"]));
+  });
+
   test("a minus on a literal that isn't negative folds into the number", () => {
     expect(negate(2)).toEqual(integer(-2));
     expect(negate(fraction(1, 2))).toEqual(
@@ -608,7 +616,7 @@ describe("operators", () => {
       intersection: ["∩", "infix", 45],
       setDifference: ["∖", "infix", 40],
       add: ["+", "infix", 50],
-      plusMinus: ["±", "infix", 50],
+      plusMinus: ["±", "prefix", 50],
       multiply: ["*", "infix", 60],
       divide: ["/", "infix", 60],
       negate: ["-", "prefix", 70],

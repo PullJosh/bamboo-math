@@ -2,6 +2,7 @@ import {
   isKnownFunction,
   logBase,
   spellRational,
+  type Apply,
   type Bracket,
   type Node,
   type Rational,
@@ -85,6 +86,7 @@ function binding(node: Node): Binding {
     case "add":
       return Binding.Sum;
     case "negate":
+    case "plusMinus":
       return Binding.Negative;
     case "divide":
       if (node.style?.notation !== "obelus") return Binding.Atom;
@@ -104,7 +106,8 @@ function binding(node: Node): Binding {
 /**
  * The beads of `root`, as someone would type it, or nothing for what this
  * can't write yet: numbers, symbols, π and e, sums (a negative term after
- * the first as subtraction, unless it's written after a plus), negatives, products, quotients, powers, roots, absolute values, calls
+ * the first as subtraction, unless it's written after a plus, and a ± term
+ * as `a ± b`), negatives, ±, products, quotients, powers, roots, absolute values, calls
  * and tuples. Operators are written as their style records: a product with
  * `×` or `·`, a quotient with `÷` (a slash is written as a fraction bar, as
  * by default), an absolute value as `abs(x)`, and a power on a function's
@@ -208,6 +211,11 @@ export function writeStrand(root: Node): Strand | undefined {
             const written = wrap(opposite, Binding.Negative);
             return written && [...chars("−"), ...written];
           }
+          // A ± term is written as `a ± b`, the same way (structs ADR 0001).
+          if (isPlusMinus(term) && !term.style?.grouped) {
+            const written = wrap(term.args[0]!, Binding.Negative);
+            return written && [...chars("±"), ...written];
+          }
           const written = wrap(term, Binding.Sum);
           return written && [...chars("+"), ...written];
         });
@@ -216,6 +224,11 @@ export function writeStrand(root: Node): Strand | undefined {
       case "negate": {
         const written = args[0] && wrap(args[0], Binding.Product);
         return written && [...chars("−"), ...written];
+      }
+      case "plusMinus": {
+        // A unary `±` takes scripts but not products: `±2x` is (±2)x.
+        const written = args[0] && wrap(args[0], Binding.Power);
+        return written && [...chars("±"), ...written];
       }
       case "multiply": {
         const factors = each(args, (factor, i) =>
@@ -356,6 +369,10 @@ function oppositeOf(node: Node): Node | undefined {
   }
   return undefined;
 }
+
+/** Whether `node` is a unary `±`. */
+const isPlusMinus = (node: Node): node is Apply<"plusMinus"> =>
+  node.kind === "apply" && node.operator === "plusMinus";
 
 /** `strands` with a char between each two. */
 function joined(strands: readonly Strand[], separator: string): Strand {

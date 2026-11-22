@@ -294,9 +294,25 @@ const termsOf = (node: Node): readonly Node[] =>
  */
 export const subtract = (a: NodeLike, b: NodeLike): Apply<"add"> =>
   add(a, negate(b));
-/** `a ± b`, or `±a` with one argument. */
-export const plusMinus = (a: NodeLike, b?: NodeLike): Apply<"plusMinus"> =>
-  apply("plusMinus", b === undefined ? [a] : [a, b]);
+/**
+ * `±a`, or with two arguments `a ± b`, which is the sum `a + (±b)`, the same
+ * shape as subtraction (structs ADR 0001). A `plusMinus` term after the first
+ * in a sum is written as `± b`.
+ */
+export function plusMinus(a: NodeLike): Apply<"plusMinus">;
+export function plusMinus(a: NodeLike, b: NodeLike): Apply<"add">;
+export function plusMinus(
+  a: NodeLike,
+  b?: NodeLike,
+): Apply<"plusMinus"> | Apply<"add">;
+export function plusMinus(
+  a: NodeLike,
+  b?: NodeLike,
+): Apply<"plusMinus"> | Apply<"add"> {
+  return b === undefined
+    ? apply("plusMinus", [a])
+    : add(a, apply("plusMinus", [b]));
+}
 /**
  * `−a`. A minus on a rational that isn't negative folds into the number, with
  * its style, so `negate(2)` is the rational −2 (structs ADR 0001). `negate(-2)`

@@ -57,10 +57,6 @@ describe("operators", () => {
     ["8÷4÷2", divide.obelus(divide.obelus(integer(8), integer(4)), integer(2))],
     ["a+b−c", subtract(add(a, b), c)],
     ["a−b+c", add(subtract(a, b), c)],
-    ["a±b", plusMinus(a, b)],
-    ["a±b±c", plusMinus(plusMinus(a, b), c)],
-    ["a+b±c", plusMinus(add(a, b), c)],
-    ["a±2b", plusMinus(a, multiply.implicit(integer(2), b))],
     ["2*3", multiply.times(integer(2), integer(3))],
     ["2·3", multiply.dot(integer(2), integer(3))],
     ["2⋅3", multiply.dot(integer(2), integer(3))],
@@ -83,6 +79,20 @@ describe("operators", () => {
     ["(a+b)−c", add(grouped(add(a, b)), negate(c))],
     ["a−(b+c)", add(a, negate(grouped(add(b, c))))],
   ])("a sum with subtraction is one sum: %s", (text, expected) => {
+    const { result } = parsed(text);
+    expect(result).toEqual(expected);
+    expect(validate(result!)).toEqual([]);
+  });
+
+  // Structs ADR 0001: ± is unary only, so a ± b is a sum with a ±b term.
+  test.each<[string, Node]>([
+    ["a±b", add(a, plusMinus(b))],
+    ["a±b±c", add(a, plusMinus(b), plusMinus(c))],
+    ["a+b±c", add(a, b, plusMinus(c))],
+    ["a±b−c", add(a, plusMinus(b), negate(c))],
+    ["a±2b", add(a, plusMinus(multiply.implicit(integer(2), b)))],
+    ["(a±b)±c", add(grouped(add(a, plusMinus(b))), plusMinus(c))],
+  ])("a sum with ± is one sum: %s", (text, expected) => {
     const { result } = parsed(text);
     expect(result).toEqual(expected);
     expect(validate(result!)).toEqual([]);

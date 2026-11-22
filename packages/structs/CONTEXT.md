@@ -9,7 +9,7 @@ One plain, readonly, JSON-serializable value in a tree of math. Every struct is 
 _Avoid_: Expression (an expression is one use of nodes), AST, term
 
 **Canonical shape**:
-The one shape a tree has however it was spelled (structs ADR 0001): a spelling never changes a node's shape, only its style. Subtraction is a sum with a negated term, so `a − b` is `add(a, negate(b))` and `a + −b` is the same tree with `afterPlus` on the `negate`. A minus on a rational that isn't negative folds into the number, so `−2` is the rational −2, but `−(−2)` stays a negation. Sums flatten unless grouped, so `a + b − c` is one sum of three terms. Builders build canonical shapes, and `validate` reports a negation of a literal it should have folded. Canonical isn't simplified: `2/4` written as a division stays a division and `x + 0` keeps its `+ 0`, and simplifying is `compute`'s job.
+The one shape a tree has however it was spelled (structs ADR 0001): a spelling never changes a node's shape, only its style. Subtraction is a sum with a negated term, so `a − b` is `add(a, negate(b))` and `a + −b` is the same tree with `afterPlus` on the `negate`. `±` is unary only, so `a ± b` is `add(a, plusMinus(b))`, the same shape. A minus on a rational that isn't negative folds into the number, so `−2` is the rational −2, but `−(−2)` stays a negation. Sums flatten unless grouped, so `a + b − c` is one sum of three terms. `√x` is `root(x, 2)`, with the index unwritten. Builders build canonical shapes, and `validate` reports a negation of a literal it should have folded. Canonical isn't simplified: `2/4` written as a division stays a division and `x + 0` keeps its `+ 0`, and simplifying is `compute`'s job.
 _Avoid_: Normal form, simplified, structural
 
 **Style**:
