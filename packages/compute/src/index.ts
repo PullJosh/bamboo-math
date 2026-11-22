@@ -15,7 +15,14 @@ export {
   factorTrinomial,
 } from "./factor/methods.js";
 export type { FactoringMethod, FactoringSettings } from "./factor/shared.js";
-export { solveFor, type SolveProblem, type Solving } from "./solve.js";
+export {
+  solveFor,
+  solveForWhere,
+  type SolveProblem,
+  type Solving,
+  type SolvingWhere,
+} from "./solve.js";
+export { conditionOf, type Conditional } from "./conditions.js";
 export { evaluateExact } from "./exact.js";
 export { compileFloat, evaluateFloat } from "./float.js";
 export { compileHolds, holds, relationsOf } from "./holds.js";
@@ -49,10 +56,12 @@ export {
 export {
   elementsBetween,
   solveSet,
+  solveSetWhere,
   type SetElement,
   type SetSolving,
+  type SetSolvingWhere,
 } from "./solveSet.js";
-export { cancel } from "./cancel.js";
+export { cancel, cancelWhere } from "./cancel.js";
 export { differentiate, type DifferentiateOptions } from "./differentiate.js";
 export {
   findLimit,

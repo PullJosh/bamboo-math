@@ -15,6 +15,7 @@ import {
   symbol,
   divide,
   union,
+  type Condition,
   type Node,
   type SymbolNode,
   symbolKey,
@@ -22,10 +23,13 @@ import {
 import { simplifyArithmetic } from "./arithmetic.js";
 import { exactlyWritten, exactValue } from "./exact.js";
 import { evaluateFloat } from "./float.js";
+import { tidyConditions } from "./conditions.js";
+import { holds } from "./holds.js";
 import { combineLikeTerms } from "./likeTerms.js";
+import { restrictions } from "./restrictions.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
-import { solveFor, type SolveProblem } from "./solve.js";
+import { solveForWhere, type SolveProblem } from "./solve.js";
 
 // Solving an equation for every value of a variable, as a set: a finite set
 // for what `solveFor` solves, and a set-builder over the integers for the
@@ -71,69 +75,143 @@ function unionOf(sets: readonly Node[]): Node {
 }
 
 /**
- * Solves an equation for every value of `variable`, as a set. What
+ * Solves an equation for every value of a variable, as a set. What
  * `solveFor` solves comes back as a finite set of its solutions. Beyond
  * that, it solves:
  *
  * - `sin u = c`, `cos u = c` and `tan u = c`, for `c` without the
  *   variable, as set-builders over the integers: `cos x = 0` is
- *   `{π/2 + kπ | k ∈ ℤ}`;
+ *   `{π/2 + kπ | k ∈ ℤ}`, and `sin(x²) = 0` is `{±√(kπ) | k ∈ ℤ, k ≥ 0}`,
+ *   with what solving for `u` needs of the integer as the set-builder's
+ *   conditions;
  * - `|u| = 0`, `ⁿ√u = 0` and `uⁿ = 0`, for a positive `n`, as `u = 0`;
  * - `ⁿ√u = 0` as having no solutions when `n` is 0 or negative, or has the
  *   variable in it;
- * - a product equal to 0, as the union of each factor equal to 0.
+ * - `u/w = 0` as `u = 0`, and a product equal to 0 as the union of each
+ *   factor equal to 0.
  *
- * `u` must then be one `solveFor` can solve. The integer is named `k`, or
- * `k₁`, `k₂` and so on when `k` is already in the equation. Use
+ * A solution where the equation has no value is left out, so `x²/x = 0`
+ * has none. `u` must then be one `solveFor` can solve. The integer is named
+ * `k`, or `k₁`, `k₂` and so on when `k` is already in the equation. Use
  * `elementsBetween` to list the solutions in a range.
  */
 export function solveSet(
   equation: Node,
   variable: SymbolNode | string,
 ): SetSolving {
+  const { where: _, ...solving } = solveSetWhere(equation, variable);
+  return solving;
+}
+
+/** What `solveSetWhere` returns: `solveSet`'s result, with its conditions. */
+export type SetSolvingWhere = SetSolving & {
+  /**
+   * Where the set is the equation's solutions, on symbols other than the
+   * variable: `ax = 1` is `{1/a}` where `a ≠ 0`. A set-builder's own
+   * conditions hold what its integer needs.
+   */
+  readonly where: readonly Condition[];
+};
+
+/** `solveSet`, with where its set is the equation's solutions. */
+export function solveSetWhere(
+  equation: Node,
+  variable: SymbolNode | string,
+): SetSolvingWhere {
   const v = typeof variable === "string" ? symbol(variable) : variable;
-  const solving = solveFor(equation, v);
+  const solving = solveAll(equation, v);
+  if (!solving.set) return solving;
+  return { ...solving, set: withinDomain(solving.set, equation, v) };
+}
+
+/**
+ * `set` without the finite solutions where `equation` has no value, as 0
+ * for `x²/x = 0`. A solution with other symbols in it, where that can't be
+ * told, is kept.
+ */
+function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
+  if (equation.kind !== "relation") return set;
+  const name = symbolKey(v);
+  const domain = equation.operands.flatMap((side) =>
+    restrictions(side, {}, name),
+  );
+  if (domain.length === 0) return set;
+  const keep = (element: Node) =>
+    domain.every((r) => holds(r, { [name]: element }) !== false);
+  const filtered = (s: Node): Node => {
+    if (s.kind === "finiteSet") {
+      const kept = s.elements.filter(keep);
+      return kept.length === s.elements.length ? s : finiteSet(...kept);
+    }
+    if (s.kind === "apply" && s.operator === "union") {
+      return unionOf(s.args.map(filtered));
+    }
+    return s;
+  };
+  return filtered(set);
+}
+
+/** `solveSetWhere` before solutions outside the domain are left out. */
+function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
+  const solving = solveForWhere(equation, v);
   if (!solving.problem) {
-    return { set: finiteSet(...solving.solutions.map(exactly)) };
+    return {
+      set: finiteSet(...solving.solutions.map(exactly)),
+      where: solving.where,
+    };
   }
+  const unsolved: SetSolvingWhere = { problem: solving.problem, where: [] };
   if (equation.kind !== "relation" || equation.operators.join() !== "eq") {
-    return solving;
+    return unsolved;
   }
   const has = (n: Node) =>
     freeSymbols(n).some((s) => symbolKey(s) === symbolKey(v));
   let [left, right] = equation.operands as [Node, Node];
   if (has(right) && !has(left)) [left, right] = [right, left];
-  if (has(right)) return solving;
+  if (has(right)) return unsolved;
 
   const used = freeSymbols(equation).map(symbolKey);
   let k = symbol("k");
   for (let i = 1; used.includes(symbolKey(k)); i++) k = symbol("k", i);
+  const kKey = symbolKey(k);
+  const hasK = (c: Condition) =>
+    freeSymbols(c).some((s) => symbolKey(s) === kKey);
 
-  /** Solves `u = value`, with `value` holding `k`, over the integers. */
-  const family = (u: Node, value: Node): SetSolving => {
-    const inner = solveFor(eq(u, value), v);
-    if (inner.problem) return inner;
-    const sets = inner.solutions.map((s) =>
-      setBuilder(s, [[k, constants.integers]]),
-    );
-    return { set: unionOf(sets) };
-  };
-  const families = (u: Node, values: readonly Node[]): SetSolving => {
+  /** The union of `parts`' sets with all their conditions, or the first problem. */
+  const together = (parts: readonly SetSolvingWhere[]): SetSolvingWhere => {
     const sets: Node[] = [];
-    for (const value of values) {
-      const solved = family(u, value);
-      if (solved.problem) return solved;
-      sets.push(solved.set);
+    const where: Condition[] = [];
+    for (const part of parts) {
+      if (part.problem) return part;
+      sets.push(part.set);
+      where.push(...part.where);
     }
-    return { set: unionOf(sets) };
+    return { set: unionOf(sets), where: tidyConditions(where) };
   };
+  /**
+   * Solves `u = value`, with `value` holding `k`, over the integers. What
+   * solving needs of `k` goes in each set-builder's conditions.
+   */
+  const family = (u: Node, value: Node): SetSolvingWhere => {
+    const inner = solveForWhere(eq(u, value), v);
+    if (inner.problem) return { problem: inner.problem, where: [] };
+    const sets = inner.solutions.map((s) =>
+      setBuilder(s, [[k, constants.integers]], inner.where.filter(hasK)),
+    );
+    return {
+      set: unionOf(sets),
+      where: inner.where.filter((c) => !hasK(c)),
+    };
+  };
+  const families = (u: Node, values: readonly Node[]): SetSolvingWhere =>
+    together(values.map((value) => family(u, value)));
   const pi = constants.pi;
   const kPi = multiply(k, pi);
   const twoKPi = multiply(2, k, pi);
 
   if (left.kind === "call" && left.function.kind === "constant") {
     const [u] = left.args;
-    if (!u || left.args.length !== 1) return solving;
+    if (!u || left.args.length !== 1) return unsolved;
     const c = right;
     switch (left.function.name) {
       case "sin":
@@ -158,37 +236,36 @@ export function solveSet(
         if (isZero(c)) return family(u, kPi);
         return family(u, add(call(constants.arctan, c), kPi));
     }
-    return solving;
+    return unsolved;
   }
   if (left.kind === "apply" && isZero(right)) {
     const [a, b] = left.args;
     switch (left.operator) {
       case "abs":
       case "sign":
-        return solveSet(eq(a!, 0), v);
+        return solveAll(eq(a!, 0), v);
+      case "divide":
+        // Where the denominator is 0 is left out with the domain.
+        return solveAll(eq(a!, 0), v);
       case "root":
       case "power": {
         // ⁿ√u is u^(1/n), so both are 0 where u is when the index or exponent
         // is positive. They're never 0 when it's zero or negative, nor with
         // the variable in it, which needs a positive base.
-        if (isPositive(b!)) return solveSet(eq(a!, 0), v);
+        if (isPositive(b!)) return solveAll(eq(a!, 0), v);
         const known = exactValue(b!, {});
-        return has(b!) || !("reason" in known) ? { set: emptySet() } : solving;
+        return has(b!) || !("reason" in known)
+          ? { set: emptySet(), where: [] }
+          : unsolved;
       }
-      case "multiply": {
-        const sets: Node[] = [];
-        for (const factor of left.args.filter(has)) {
-          const solved = solveSet(eq(factor, 0), v);
-          if (solved.problem) return solved;
-          sets.push(solved.set);
-        }
-        return { set: unionOf(sets) };
-      }
+      case "multiply":
+        return together(
+          left.args.filter(has).map((factor) => solveAll(eq(factor, 0), v)),
+        );
     }
   }
-  return solving;
+  return unsolved;
 }
-
 /** A solution in a range, from `elementsBetween`. */
 export interface SetElement {
   /** Its value, in floating point. */

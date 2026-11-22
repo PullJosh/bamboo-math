@@ -1,4 +1,5 @@
-import { integer, type Apply, type Node } from "@math-libraries/structs";
+import { integer, ne, type Apply, type Node } from "@math-libraries/structs";
+import { tidyConditions, type Conditional } from "./conditions.js";
 import { factor } from "./factor/index.js";
 import { negated, powerNode, product, styledRational } from "./output.js";
 import {
@@ -103,8 +104,12 @@ function nodeOf(coefficient: Q.Q, pieces: readonly Piece[]): Node {
   return product(all);
 }
 
-/** `fraction` with its common factors cancelled, or itself if it has none. */
-function cancelFraction(fraction: Apply): Node {
+/**
+ * `fraction` with its common factors cancelled, or itself if it has none.
+ * Each factor divided out of the denominator entirely, so that it no longer
+ * says where the fraction has no value, is pushed to `lost`.
+ */
+function cancelFraction(fraction: Apply, lost: Node[] = []): Node {
   const [top, bottom] = fraction.args as [Node, Node];
   const numerator = sideOf(top);
   const denominator = sideOf(bottom);
@@ -124,6 +129,7 @@ function cancelFraction(fraction: Apply): Node {
       negative = !negative;
     }
     other.exponent -= common;
+    if (other.exponent === 0) lost.push(other.node);
     return { ...piece, exponent: piece.exponent - common };
   });
 
@@ -158,13 +164,34 @@ function cancelFraction(fraction: Apply): Node {
  * node.
  *
  * Cancelling can widen the domain: `x²/x` has no value at 0, but `x` does.
- * Find what the original excluded with `restrictions` on it.
+ * `cancelWhere` says what it lost.
  */
 export function cancel(node: Node, options: OperationOptions = {}): Node {
-  return rewriteBottomUp(
+  return cancelWhere(node, options).node;
+}
+
+/**
+ * `cancel`, with where its result equals what it was given: each factor
+ * divided out of a denominator isn't 0, solved for its variable when it's
+ * linear in one. `x²/x` cancels to `x` where `x ≠ 0`, and
+ * `(x² − 1)/(x − 1)` to `x + 1` where `x ≠ 1`. A factor still left in a
+ * denominator says so itself, so `x/x²` is `1/x` with no conditions.
+ */
+export function cancelWhere(
+  node: Node,
+  options: OperationOptions = {},
+): Conditional {
+  const lost: Node[] = [];
+  const result = rewriteBottomUp(
     node,
     (n) =>
-      n.kind === "apply" && n.operator === "divide" ? cancelFraction(n) : n,
+      n.kind === "apply" && n.operator === "divide"
+        ? cancelFraction(n, lost)
+        : n,
     options.at,
   );
+  return {
+    node: result,
+    where: tidyConditions(lost.map((divisor) => ne(divisor, 0))),
+  };
 }

@@ -3,12 +3,14 @@ import {
   freeSymbols,
   integer,
   substitute,
+  union,
   type Node,
 } from "@math-libraries/structs";
 import { differentiate } from "./differentiate.js";
 import { exactlyWritten } from "./exact.js";
 import { compileFloat } from "./float.js";
 import { inline } from "./inline.js";
+import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet } from "./solveSet.js";
 
@@ -59,10 +61,12 @@ const iterations = 100;
  * `step`. They are its zeros, where it crosses the variable's 0 (its
  * start), and its local maxima and minima.
  *
- * Zeros, and maxima and minima (as zeros of the derivative), are solved
- * for exactly with `solveSet` where they can be, once, when compiling, and
- * each solution checked against the curve: x²/x has no zero at 0, which
- * is a hole, and x³ turns nowhere, though its derivative is 0 at 0. Where
+ * Zeros, and maxima and minima (as zeros of the derivative, or where it
+ * has no value, as at a corner), are solved for exactly with `solveSet`
+ * where they can be, once, when compiling. `solveSet` leaves out what's
+ * outside the curve's domain, so x²/x has no zero at 0, which is a hole;
+ * each turn is checked against the curve, since x³ turns nowhere, though
+ * its derivative is 0 at 0. Where
  * they can't be solved, as for x³ − x − 1, the curve is sampled every
  * `step` instead: a zero is found by bisection between samples of
  * opposite sign, and a maximum or minimum by golden-section search around
@@ -85,7 +89,7 @@ export function compileKeyPoints(
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
   }
-  const turns = slope && solved(slope, variable);
+  const turns = slope && turnsOf(slope, variable);
   /**
    * The curve's value at `t`, if it's exact, remembered by where `t` is,
    * since a family's solutions are built again for each range. `t` is put
@@ -129,9 +133,7 @@ export function compileKeyPoints(
 
     const zerosHere = zeros && elementsBetween(zeros, scope, from, to);
     if (zerosHere) {
-      for (const { at, exact } of zerosHere) {
-        if (isZero(f(at), f, at, step)) add("zero", at, exact);
-      }
+      for (const { at, exact } of zerosHere) add("zero", at, exact);
     } else {
       for (const t of sampledZeros(f, from, to, step)) add("zero", t);
     }
@@ -161,31 +163,27 @@ function numberOf(node: Node, scope: Scope): Node | undefined {
   return freeSymbols(node).length === 0 ? node : undefined;
 }
 
+/**
+ * Where a curve with slope `slope` may turn, if it can be found: where the
+ * slope is 0, and where it has no value, as at the corner of |x| − 1.
+ */
+function turnsOf(slope: Node, variable: string): Node | undefined {
+  const zeros = solved(slope, variable);
+  if (!zeros) return undefined;
+  const sets = [zeros];
+  for (const restriction of restrictions(slope, {}, variable)) {
+    const [left, right] = restriction.operands as [Node, Node];
+    const boundary = solveSet(eq(left, right), variable).set;
+    if (!boundary) return undefined;
+    sets.push(boundary);
+  }
+  return sets.length === 1 ? zeros : union(...sets);
+}
+
 /** The solutions of `node = 0` for `variable`, if they can be found. */
 function solved(node: Node, variable: string): Node | undefined {
   const solving = solveSet(eq(node, 0), variable);
   return solving.set;
-}
-
-/**
- * Whether `v`, the value at a solved zero `t`, is 0 as near as rounding
- * lets it be: no further from 0 than the curve moves in a millionth of a
- * step either side.
- */
-function isZero(
-  v: number,
-  f: (t: number) => number,
-  t: number,
-  step: number,
-): boolean {
-  if (!Number.isFinite(v)) return false;
-  const h = step * 1e-6;
-  // A side with no value, as past the end of √(16 − x²), moves nowhere.
-  const moved = [f(t - h), f(t + h)]
-    .map((u) => Math.abs(u - v))
-    .filter(Number.isFinite);
-  const allowed = Math.max(...moved, 1e-12 * Math.max(1, Math.abs(t)));
-  return Math.abs(v) <= allowed;
 }
 
 /**

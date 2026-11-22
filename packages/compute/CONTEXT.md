@@ -83,3 +83,7 @@ _Avoid_: Closed point
 **Exact number**:
 A value compute knows exactly: a rational, or a sum of terms q · πᵏ · √r with q rational and r a square-free whole number, as `1 + √2` or `π/2`. It's compute's own value, not a struct: structs record what was written, and `π/2` and `½π` are two spellings of one exact number. `evaluateExact` writes one back in a single spelling, rational part first, then roots, then π, with the minus outside a fraction (`−π/2`, `2√2`, `π√2/4`). Anything else, as ∛2, e or sin 1, is known only approximately.
 _Avoid_: Surd (only the roots), symbolic value
+
+**Conditional result**:
+What an operation that can lose a condition gives with the condition kept: `{ node, where }`, from `cancelWhere`, `solveForWhere` and `solveSetWhere`. `where` lists **Condition**s (relations, systems, and `and`, `or` and `not` of them) under which `node` equals what was given, wherever that had a value: `x²/x` cancels to `x` where `x ≠ 0`, and `xy = 1` solves to `y = 1/x` where `x ≠ 0`. A condition linear in one symbol is solved for it (`x ≠ −1`, not `x + 1 ≠ 0`). The plain forms give `node` alone. `conditionOf` writes one as a single condition, `y = x ∧ x ≠ 0`.
+_Avoid_: Guarded result, side condition

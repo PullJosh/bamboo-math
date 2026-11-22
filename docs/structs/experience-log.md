@@ -975,3 +975,21 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Spelling, agreed with the owner: the rational part first, then roots, then π (`1 + √2`, `2 + √3 + π`); π before a root inside a term (`π√2/4`, since `√2π` reads as π under the radical); the minus outside a fraction (`−π/2`); and irrational results always as fractions, while a rational result keeps compute's usual carrying of decimal style.
   - πᵏ allows negative k, so `2/π` and `3/(2π)` are exact. A sum in a denominator (`1/(1 + √2)`) stays inexact, as the issue says; rationalizing it is possible but not needed yet.
   - Square roots of a rational are found by trial division up to a radicand of 10¹⁰; past that only a perfect square is exact.
+
+### 2026-11-22 — Results that hold under conditions (#195)
+
+- **Structs**: `Condition`, `Relation`, `SetBuilder` (its `conditions`), `FiniteSet`, `Apply<"and">`; compute's `cancelWhere`, `solveForWhere`, `solveSetWhere`, `conditionOf` and `compileKeyPoints`; the explorer
+- **Task**: carrying out the second decision in "Exact irrationals and results with conditions". `cancelWhere`, `solveForWhere` and `solveSetWhere` give their plain form's result with `where`, the conditions it holds under; the plain forms call them and drop it. `cancel` loses a factor's `≠ 0` when it leaves no copy in the denominator; `solveFor` loses each non-number coefficient it divides by and each square root's radicand `≥ 0`. `solveSet` puts what a family needs of its integer in the set-builder's own `conditions`, so `sin(x²) = 0` is `{√(kπ) | k ∈ ℤ, k ≥ 0} ∪ {−√(kπ) | k ∈ ℤ, k ≥ 0}`, and leaves out a finite solution where the equation has no value (`x²/x = 0` has none), which also let it solve `u/w = 0` as `u = 0`. The explorer shows "where x ≠ 0" beside a cancelled and a solved form. Key points no longer check solved zeros against the float.
+- **Affordances**:
+  - `Condition` (#191) already said everything needed, so no struct changed. A set-builder's `conditions` field, there since the first draft, was the natural home for `k ≥ 0`: `elementsBetween` already declines a set-builder with conditions, so nothing lists elements that don't exist.
+  - Conditions as ordinary relations meant `holds` could test a solution against a restriction directly (`holds(x ≠ 0, { x: 0 })` is false), so leaving out solutions outside the domain was `restrictions` and `holds`, both existing.
+  - Solving a linear condition for its symbol reused `polynomialOf` and the exact numbers of #194: `kπ ≥ 0` has the coefficient π, whose sign `exactNumber` knows, so it becomes `k ≥ 0`.
+- **Friction**:
+  - Solving `x/|x| = 0` correctly as "no solutions" took away the corner of `|x| − 1` as a key point, which had only been found because the old `solveSet` couldn't solve it and the curve was sampled. Turns now also come from where the slope has no value (its restrictions' boundaries), each checked against the curve as before.
+  - The issue writes `{±√(kπ) | k ∈ ℤ, k ≥ 0}`; the set is two set-builders, one per sign, as `solveSet` built it before. A `±` element would read better but has no float value, so `elementsBetween` and the evaluators would each need to split it.
+  - `toDebugString` writes a solved square root's radicand as polynomials come out (`−x^2 + 16 ≥ 0`), not as written (`16 − x²`). The condition is right; its spelling follows compute's polynomial order.
+- **Decisions** (with the owner):
+  - Separate `…Where` functions, not an option that changes the return type.
+  - A condition linear in one symbol is solved for it (`x ≠ −1`); anything else stays as written (`x + y ≠ 0`, `−x² + 16 ≥ 0`). One with no symbols is left out when it holds.
+  - The plain `solveSet` changes too: it leaves out solutions outside the equation's domain, since keeping `x = 0` for `x²/x = 0` was wrong, not a lost condition.
+- **Obsoletes**: the frictions in "Solving for a variable, and graphing implicit equations" (2026-11-08) that `xy = 1` drops `x ≠ 0`, in "Periodic solutions as set-builders" that `{±√(kπ)}` needs `k ≥ 0`, and in "Key points of a curve" that solutions are checked against the float.

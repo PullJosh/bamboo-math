@@ -2,6 +2,8 @@ import {
   divide,
   eq,
   equals,
+  ge,
+  ne,
   freeSymbols,
   integer,
   negate,
@@ -13,7 +15,9 @@ import {
   type Relation,
   type SymbolNode,
   keyOf,
+  type Condition,
 } from "@math-libraries/structs";
+import { tidyConditions } from "./conditions.js";
 import { monomialNode, polynomialNode } from "./output.js";
 import {
   combined,
@@ -64,6 +68,17 @@ export type Solving =
       /** Why the equation couldn't be solved. */
       readonly problem: SolveProblem;
     };
+
+/** What `solveForWhere` returns: `solveFor`'s result, with its conditions. */
+export type SolvingWhere = Solving & {
+  /**
+   * Where the solutions are the equation's: each coefficient divided by
+   * isn't 0, and each square root's radicand isn't negative, solved for
+   * its variable when it's linear in one. Empty when they hold wherever the
+   * equation has a value, and for a problem.
+   */
+  readonly where: readonly Condition[];
+};
 
 /** The coefficients of `left - right` by powers of the variable: index 0 is the constant. */
 type Coefficients = readonly Polynomial[];
@@ -168,29 +183,50 @@ interface Values {
   /** The value to write after `variable =`, with `±` for two. */
   readonly value: Node;
   readonly values: readonly Node[];
+  /** What dividing and taking a square root needed. */
+  readonly where: readonly Condition[];
 }
+
+/** `p ≠ 0`, when dividing by `p` needs it: when it isn't a number. */
+const nonZero = (p: Polynomial): Condition[] =>
+  constantOf(p) ? [] : [ne(nodeOf(p), 0)];
+
+/** `radicand ≥ 0`, when a square root of it needs it: when it isn't a number. */
+const nonNegative = (radicand: Node): Condition[] =>
+  freeSymbols(radicand).length === 0 ? [] : [ge(radicand, 0)];
 
 /** `by + c = 0 → y = -c/b`. */
 function linear([c, b]: Coefficients): Values {
   const value = quotient(scaled(c!, Q.q(-1n)), b!);
-  return { value, values: [value] };
+  return { value, values: [value], where: nonZero(b!) };
 }
 
 /** `ay² + c = 0 → y = ±√(-c/a)`. */
 function squareRoot([c, , a]: Coefficients): Values {
   const square = scaled(c!, Q.q(-1n));
   const k = constantOf(a!);
+  const divided = nonZero(a!);
   const inside = k ? scaled(square, Q.div(Q.ONE, k)) : undefined;
-  if (inside?.length === 0) return { value: integer(0), values: [integer(0)] };
+  if (inside?.length === 0) {
+    return { value: integer(0), values: [integer(0)], where: divided };
+  }
   const root = inside && exactRoot(inside);
   if (root) {
     return {
       value: plusMinus(monomialNode(root)),
       values: [root, scale(root, Q.q(-1n))].map((m) => monomialNode(m)),
+      // A monomial with a square root that's a monomial is a square, so
+      // it's never negative.
+      where: divided,
     };
   }
-  const value = plusMinus(sqrt(inside ? nodeOf(inside) : quotient(square, a!)));
-  return { value, values: branchesOf(value) };
+  const radicand = inside ? nodeOf(inside) : quotient(square, a!);
+  const value = plusMinus(sqrt(radicand));
+  return {
+    value,
+    values: branchesOf(value),
+    where: [...divided, ...nonNegative(radicand)],
+  };
 }
 
 /** `ay² + by + c = 0 → y = (-b ± √(b² - 4ac)) / 2a`. */
@@ -198,9 +234,10 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
   const discriminant = minus(times(b!, b!), scaled(times(a!, c!), Q.q(4n)));
   const twiceA = scaled(a!, Q.q(2n));
   const negativeB = scaled(b!, Q.q(-1n));
+  const divided = nonZero(a!);
   if (discriminant.length === 0) {
     const value = quotient(negativeB, twiceA);
-    return { value, values: [value] };
+    return { value, values: [value], where: divided };
   }
   const root = exactRoot(discriminant);
   const radical = root ? monomialNode(root) : sqrt(nodeOf(discriminant));
@@ -210,7 +247,11 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
         quotient(combined([...negativeB, r]), twiceA),
       )
     : branchesOf(value);
-  return { value, values };
+  return {
+    value,
+    values,
+    where: [...divided, ...nonNegative(nodeOf(discriminant))],
+  };
 }
 
 /**
@@ -224,10 +265,23 @@ export function solveFor(
   equation: Node,
   variable: SymbolNode | string,
 ): Solving {
+  const { where: _, ...solving } = solveForWhere(equation, variable);
+  return solving;
+}
+
+/**
+ * `solveFor`, with where its solutions are the equation's: `xy = 1` is
+ * `y = 1/x` where `x ≠ 0`, and `y² = x` is `y = ±√x` where `x ≥ 0`.
+ */
+export function solveForWhere(
+  equation: Node,
+  variable: SymbolNode | string,
+): SolvingWhere {
   const v = typeof variable === "string" ? symbol(variable) : variable;
-  const failed = (problem: SolveProblem): Solving => ({
+  const failed = (problem: SolveProblem): SolvingWhere => ({
     solutions: [],
     problem,
+    where: [],
   });
   const relation = equationOf(equation);
   if (!relation) return failed({ kind: "notEquation" });
@@ -237,7 +291,11 @@ export function solveFor(
     [right, left],
   ] as const) {
     if (equals(side, v) && !contains(other, v)) {
-      return { solved: eq(side, other), solutions: branchesOf(other) };
+      return {
+        solved: eq(side, other),
+        solutions: branchesOf(other),
+        where: [],
+      };
     }
   }
   const coefficients = coefficientsOf(relation, v);
@@ -250,6 +308,10 @@ export function solveFor(
       : coefficients[1]!.length === 0
         ? squareRoot
         : quadraticFormula;
-  const { value, values } = solve(coefficients as Coefficients);
-  return { solved: eq(v, value), solutions: values };
+  const { value, values, where } = solve(coefficients as Coefficients);
+  return {
+    solved: eq(v, value),
+    solutions: values,
+    where: tidyConditions(where),
+  };
 }

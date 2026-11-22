@@ -5,7 +5,7 @@
 // is compute's; this only picks which questions to ask of which shape of
 // entry, and puts the answers in words.
 import {
-  cancel,
+  cancelWhere,
   collect,
   combineLikeTerms,
   compileCurve,
@@ -22,8 +22,11 @@ import {
   restrictions,
   simplifyArithmetic,
   solveFor,
+  solveForWhere,
   solveSet,
+  solveSetWhere,
   specialPoints,
+  type Conditional,
   type CurveSample,
   type EvaluationProblem,
   type LimitProblem,
@@ -43,6 +46,7 @@ import {
   symbolKey,
   toDebugString,
   type Context,
+  type Condition,
   type Node,
   type Relation,
 } from "@math-libraries/structs";
@@ -276,12 +280,12 @@ const formsSection =
     first?: Row,
   ): Step =>
   () => {
-    const operations: [string, (node: Node) => Node][] = [
+    const operations: [string, (node: Node) => Node | Conditional][] = [
       ["Arithmetic done", simplifyArithmetic],
       ["Like terms combined", combineLikeTerms],
       ["Expanded", expand],
       ["Factored", factor],
-      ["Common factors cancelled", cancel],
+      ["Common factors cancelled", (n) => cancelWhere(n)],
     ];
     if (variables.length > 1) {
       for (const v of variables) {
@@ -291,15 +295,21 @@ const formsSection =
     const seen = new Set([show(node)]);
     const rows: Row[] = [];
     for (const [label, operation] of operations) {
-      const form = operation(node);
+      const result = operation(node);
+      const { node: form, where } =
+        "where" in result ? result : { node: result, where: [] };
       const written = show(form);
       if (equals(form, node) || seen.has(written)) continue;
       seen.add(written);
-      rows.push({ label, value: written });
+      rows.push({ label, value: written, ...whereDetail(where) });
     }
     if (rows.length === 0) return undefined;
     return { title, rows: first ? [first, ...rows] : rows };
   };
+
+/** A row's detail saying where it holds, if only under conditions. */
+const whereDetail = (where: readonly Condition[]): { detail?: string } =>
+  where.length === 0 ? {} : { detail: `where ${where.map(show).join(", ")}` };
 
 /** The value of an expression with no variables. */
 const valueSection =
@@ -661,12 +671,16 @@ const solveSection =
   () => {
     const rows: Row[] = [];
     for (const v of variables) {
-      const solving = solveFor(node, v);
+      const solving = solveForWhere(node, v);
       if (solving.problem) {
-        const set = solveSet(node, v);
+        const set = solveSetWhere(node, v);
         rows.push(
           set.set
-            ? { label: `${v} ∈`, value: show(set.set) }
+            ? {
+                label: `${v} ∈`,
+                value: show(set.set),
+                ...whereDetail(set.where),
+              }
             : {
                 label: `For ${v}`,
                 value: `can't solve: ${describeSolving(solving.problem, v)}`,
@@ -674,7 +688,11 @@ const solveSection =
         );
         continue;
       }
-      rows.push({ label: `For ${v}`, value: show(solving.solved) });
+      rows.push({
+        label: `For ${v}`,
+        value: show(solving.solved),
+        ...whereDetail(solving.where),
+      });
     }
     return { title: "Solved", rows };
   };
