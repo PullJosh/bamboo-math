@@ -13,6 +13,7 @@ import {
   finiteSet,
   fraction,
   functionDerivative,
+  grouped,
   integer,
   interval,
   matrix,
@@ -100,6 +101,35 @@ describe("validate", () => {
       "a problem deep in the tree",
       add(1, negate(apply("root", ["x"]))),
       [{ kind: "arity", path: ["args", 1, "args", 0] }],
+    ],
+    // Sums flatten unless grouped (structs ADR 0001).
+    [
+      "a sum directly inside a sum",
+      apply("add", ["a", apply("add", ["b", "c"])]),
+      [{ kind: "nestedSum", path: ["args", 1] }],
+    ],
+    ["a grouped sum inside a sum", add("a", grouped(add("b", "c"))), []],
+    ["a sum inside a product", multiply(2, add("b", "c")), []],
+    // A rational is stored in lowest terms over a positive denominator.
+    [
+      "a rational not in lowest terms",
+      { kind: "rational", numerator: "2", denominator: "4" },
+      [{ kind: "unreducedRational", path: [] }],
+    ],
+    [
+      "a rational over a negative denominator",
+      { kind: "rational", numerator: "1", denominator: "-2" },
+      [{ kind: "unreducedRational", path: [] }],
+    ],
+    [
+      "a rational over zero",
+      { kind: "rational", numerator: "1", denominator: "0" },
+      [{ kind: "unreducedRational", path: [] }],
+    ],
+    [
+      "a rational whose parts aren't integers",
+      { kind: "rational", numerator: "1.5", denominator: "1" },
+      [{ kind: "unreducedRational", path: [] }],
     ],
     [
       "onFunction on a power whose base isn't a call",

@@ -100,5 +100,5 @@ A builder that never throws on math, however meaningless (structs ADR 0003). Whe
 _Avoid_: Safe builder, lenient
 
 **Problem**:
-Something wrong with a node that its builder built anyway, as `validate(node, context)` reports it: a `kind`, the `path` to the node, and a `message`. Wrong arity, unknown operators, a style somewhere it isn't valid (such as `afterPlus` anywhere but a later term of a sum), a negation of a literal that isn't negative, too few places, ragged matrices, crossed intervals and mismatched relation chains are problems. A parsed tree has none. Tests and development builds call `validate`.
+Something wrong with a node that its builder built anyway, as `validate(node, context)` reports it: a `kind`, the `path` to the node, and a `message`. Wrong arity, unknown operators, a style somewhere it isn't valid (such as `afterPlus` anywhere but a later term of a sum), a negation of a literal that isn't negative, a sum that isn't grouped directly inside a sum, a rational not in lowest terms over a positive denominator, too few places, ragged matrices, crossed intervals and mismatched relation chains are problems. A parsed tree has none. Tests and development builds call `validate`.
 _Avoid_: Error (nothing throws), issue (that's a parse result's)

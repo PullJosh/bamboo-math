@@ -34,6 +34,16 @@ export type ProblemKind =
    * negative instead (structs ADR 0001).
    */
   | "negatedLiteral"
+  /**
+   * A sum among a sum's terms that isn't grouped, which is spread into its
+   * terms instead (structs ADR 0001).
+   */
+  | "nestedSum"
+  /**
+   * A rational that isn't integers in lowest terms over a positive
+   * denominator, the one way each value is stored.
+   */
+  | "unreducedRational"
   /** A matrix whose rows have different lengths. */
   | "raggedMatrix"
   /** An interval whose lower end is above its upper end. */
@@ -125,6 +135,16 @@ const rules: Rules = {
         };
       }
     },
+    function* flattenedSum(node, { parent }) {
+      if (node.operator !== "add" || node.style?.grouped) return;
+      if (parent?.kind === "apply" && parent.operator === "add") {
+        yield {
+          kind: "nestedSum",
+          message:
+            "A sum that isn't grouped is spread into the sum it's a term of",
+        };
+      }
+    },
     function* afterPlusOnALaterTerm(node, { path, parent }) {
       if (node.operator !== "negate" || !node.style?.afterPlus) return;
       const isSum = parent?.kind === "apply" && parent.operator === "add";
@@ -162,7 +182,18 @@ const rules: Rules = {
       }
     },
   ],
-  rational: [rationalPlaces],
+  rational: [
+    function* lowestTerms(node) {
+      const { numerator, denominator } = node;
+      if (!isRationalWellFormed(node)) {
+        yield {
+          kind: "unreducedRational",
+          message: `${numerator}/${denominator} must be integers in lowest terms over a positive denominator`,
+        };
+      }
+    },
+    rationalPlaces,
+  ],
   finiteSet: [
     function* emptySymbolOnEmpty(node) {
       if (node.style?.emptySymbol && node.elements.length > 0) {
@@ -238,6 +269,7 @@ const rules: Rules = {
  * exactly, with at least the places it records.
  */
 function* rationalPlaces(node: Rational): Iterable<Omit<Problem, "path">> {
+  if (!isRationalWellFormed(node)) return;
   const style = node.style;
   if (
     style?.notation !== "decimal" &&
@@ -270,13 +302,33 @@ function* rationalPlaces(node: Rational): Iterable<Omit<Problem, "path">> {
   }
 }
 
+const integerPattern = /^-?\d+$/;
+
+/**
+ * Whether a rational is stored the one way its value is: integers in lowest
+ * terms, over a positive denominator.
+ */
+function isRationalWellFormed(node: Rational): boolean {
+  const { numerator, denominator } = node;
+  if (!integerPattern.test(numerator) || !integerPattern.test(denominator)) {
+    return false;
+  }
+  const { numerator: n, denominator: d } = rationalParts(node);
+  if (d <= 0n) return false;
+  let [a, b] = [n < 0n ? -n : n, d];
+  while (b !== 0n) [a, b] = [b, a % b];
+  return a === 1n;
+}
+
 /** An interval end whose value is known: an exact rational, or ±∞. */
 type EndValue =
   | { readonly infinite: 1 | -1 }
   | { readonly numerator: bigint; readonly denominator: bigint };
 
 function endValue(node: Node): EndValue | undefined {
-  if (node.kind === "rational") return rationalParts(node);
+  if (node.kind === "rational") {
+    return isRationalWellFormed(node) ? rationalParts(node) : undefined;
+  }
   if (node.kind === "constant" && node.name === "infinity") {
     return { infinite: 1 };
   }
