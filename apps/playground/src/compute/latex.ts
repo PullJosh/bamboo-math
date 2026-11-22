@@ -230,9 +230,14 @@ export function toLatex(node: Node): string {
           .map((x, i) => {
             if (i === 0) return wrap(x, 60);
             const text = operand(x, 61);
-            if (style !== "implicit") return separator + text;
-            // Numbers can't sit side by side: `2 \cdot 3`, not `23`.
-            return /^[\d.]/.test(text) ? separator + text : text;
+            if (style === "times" || style === "dot") return separator + text;
+            // With no sign, or an implicit one, textbook form (structs ADR
+            // 0002): side by side, except where numbers would run together
+            // (`2 \cdot 3`) or a call without parentheses would take the
+            // next factor (`\sin x \cdot y`).
+            const runsOn =
+              /^[\d.]/.test(text) || precedence(n.args[i - 1]!) === 65;
+            return runsOn ? separator + text : text;
           })
           .join("");
       }

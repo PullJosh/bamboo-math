@@ -37,7 +37,7 @@ describe("combineLikeTerms", () => {
         multiply.implicit(fraction(1, 2), "x"),
         multiply.implicit(fraction(1, 3), "x"),
       ),
-      "5/6x",
+      "5/6 · x",
     ],
     [add(multiply.implicit(3, sinX), multiply.implicit(2, sinX)), "5sin x"],
     [add(multiply.implicit(2, sqrt(2)), sqrt(2)), "3root(2, 2)"],
@@ -111,7 +111,7 @@ describe("expand", () => {
       "2x^2 + 8x + 4",
     ],
     [subtract("x", grouped(add(multiply.implicit(2, "x"), 1))), "-x - 1"],
-    [multiply.implicit(sinX, xPlus(1)), "xsin x + sin x"],
+    [multiply.implicit(sinX, xPlus(1)), "x · sin x + sin x"],
     [add("x", multiply.implicit(2, xPlus(1))), "3x + 2"],
     [multiply.dot(decimal("0.5"), xPlus(3)), "0.5x + 1.5"],
     [call.bare(constants.sin, multiply.implicit(2, xPlus(1))), "sin (2x + 2)"],
@@ -193,4 +193,14 @@ describe("collect", () => {
     );
     expect(collect(node, "y")).toBe(node);
   });
+});
+
+// Structs ADR 0002: a product compute builds has no sign style, which
+// printers write in textbook form, rather than a copied `implicit`.
+test("products compute builds have no sign style", () => {
+  const input = add(multiply.implicit(2, "x"), multiply.implicit(3, "x"));
+  expect(combineLikeTerms(input)).toEqual(multiply(5, "x"));
+  expect(expand(multiply.implicit(2, grouped(add("x", 1))))).toEqual(
+    add(multiply(2, "x"), 2),
+  );
 });

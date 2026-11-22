@@ -121,7 +121,7 @@ describe("elementsBetween", () => {
     const exact = elementsBetween(set!, {}, -5, 5)!.map((e) =>
       toDebugString(e.exact),
     );
-    expect(exact).toEqual(["-3/2π", "-1/2π", "π / 2", "3/2π"]);
+    expect(exact).toEqual(["-3/2 · π", "-1/2 · π", "π / 2", "3/2 · π"]);
   });
 
   test("a set-builder that isn't evenly spaced can't be listed", () => {

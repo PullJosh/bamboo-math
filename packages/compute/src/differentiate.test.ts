@@ -88,20 +88,20 @@ describe("differentiate", () => {
     [
       "a product",
       multiply.implicit("x", call.bare(sin, "x")),
-      "sin x + xcos x",
+      "sin x + x · cos x",
     ],
     [
       "a quotient",
       divide(add(power("x", 2), 1), subtract("x", 1)),
       "(x^2 - 2x - 1) / (x - 1)^2",
     ],
-    ["a chain", call(sin, power("x", 2)), "2xcos(x^2)"],
+    ["a chain", call(sin, power("x", 2)), "2x · cos(x^2)"],
     ["e to the x", power(e, "x"), "e^x"],
-    ["a number to the x", power(2, "x"), "2^xln(2)"],
-    ["x to the x", power("x", "x"), "x^x(ln x + 1)"],
+    ["a number to the x", power(2, "x"), "2^x · ln(2)"],
+    ["x to the x", power("x", "x"), "x^x · (ln x + 1)"],
     ["ln", call.bare(ln, "x"), "1 / x"],
     ["ln of a sum", call(ln, add(power("x", 2), 1)), "2x / (x^2 + 1)"],
-    ["log", call.bare(log, "x"), "1 / (xln(10))"],
+    ["log", call.bare(log, "x"), "1 / (x · ln(10))"],
     ["tan", call.bare(tan, "x"), "sec^2 x"],
     ["cos", call.bare(cos, "x"), "-sin x"],
     ["arctan", call.bare(arctan, "x"), "1 / (1 + x^2)"],
@@ -109,10 +109,10 @@ describe("differentiate", () => {
     ["sinh", call.bare(sinh, "x"), "cosh x"],
     ["cosh", call.bare(cosh, "x"), "sinh x"],
     ["tanh", call.bare(tanh, "x"), "sech^2 x"],
-    ["sech", call.bare(sech, "x"), "-(sech xtanh x)"],
-    ["csch", call.bare(csch, "x"), "-(csch xcoth x)"],
+    ["sech", call.bare(sech, "x"), "-(sech x · tanh x)"],
+    ["csch", call.bare(csch, "x"), "-(csch x · coth x)"],
     ["coth", call.bare(coth, "x"), "-csch^2 x"],
-    ["a chain through sinh", call(sinh, power("x", 2)), "2xcosh(x^2)"],
+    ["a chain through sinh", call(sinh, power("x", 2)), "2x · cosh(x^2)"],
     ["an absolute value", abs("x"), "x / abs(x)"],
     ["a sign", sign("x"), "0"],
     ["a negation", negate(power("x", 3)), "-3x^2"],
@@ -139,7 +139,7 @@ describe("differentiate", () => {
     [
       "factors kept in place",
       multiply.implicit(call.bare(constants.exp, "x"), call.bare(cos, "x")),
-      "exp xcos x - exp xsin x",
+      "exp x · cos x - exp x · sin x",
     ],
   ])("%s", (_, node, expected) => {
     expect(derived(node)).toBe(expected);
@@ -164,7 +164,7 @@ describe("differentiate", () => {
     const circle = eq(add(power("x", 2), power("y", 2)), 25);
     expect(
       toDebugString(differentiate(circle, "x", { dependent: ["y"] })),
-    ).toBe("2x + 2ydy/dx = 0");
+    ).toBe("2x + 2y · dy/dx = 0");
   });
 
   test("again, a symbol that depends on the variable", () => {

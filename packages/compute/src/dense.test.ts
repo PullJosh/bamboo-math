@@ -78,7 +78,7 @@ describe("denseBranches", () => {
     const found = denseBranches(add(power(negate(2), x), power(x, x)));
     if (!found || !("branches" in found)) throw new Error("no branches");
     expect(toDebugString(found.branches[1]!.node)).toBe(
-      "-2^x + sign(x) * abs(x)^x",
+      "-2^x + sign(x) · abs(x)^x",
     );
   });
 
@@ -112,7 +112,7 @@ describe("denseBranches", () => {
     if (!found || !("branches" in found)) throw new Error("no branches");
     expect(found.where).toEqual([or(lt(x, 0), lt(add(x, 1), 0))]);
     expect(toDebugString(found.branches[1]!.node)).toBe(
-      "sign(x) * abs(x)^x + sign(x + 1) * abs(x + 1)^x",
+      "sign(x) · abs(x)^x + sign(x + 1) · abs(x + 1)^x",
     );
     // At −⅓ the exponent's numerator is odd: −∛3 + ∛(3/2).
     expect(valuesAt(sum, -1 / 3)[1]).toBeCloseTo(

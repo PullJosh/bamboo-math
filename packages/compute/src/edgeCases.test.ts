@@ -150,7 +150,7 @@ const cases: [string, Node, (node: Node) => Node, string, string][] = [
     "a square root as an atom",
     power(grouped(add("x", sqrt(2))), 2),
     expand,
-    "x^2 + 2xroot(2, 2) + root(2, 2)^2",
+    "x^2 + 2x · root(2, 2) + root(2, 2)^2",
     "expanded",
   ],
   [

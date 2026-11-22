@@ -54,7 +54,14 @@ describe("follows style", () => {
       [multiply.implicit(2, "x"), "2x"],
       [multiply.times(3, 4), String.raw`3 \times 4`],
       [multiply.dot("a", "b"), String.raw`a \cdot b`],
-      [multiply(2, "x"), String.raw`2 \cdot x`],
+      // No sign is textbook form (structs ADR 0002): implicit where that
+      // reads unambiguously.
+      [multiply(2, "x"), "2x"],
+      [multiply(2, 3), String.raw`2 \cdot 3`],
+      [
+        multiply(call.bare(constants.sin, "x"), "y"),
+        String.raw`\sin x \cdot y`,
+      ],
       // Implicit numbers would run together.
       [multiply.implicit(2, 3), String.raw`2 \cdot 3`],
     ]));

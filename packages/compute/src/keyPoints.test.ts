@@ -81,7 +81,7 @@ describe("compileKeyPoints", () => {
   test("sin x's zeros and turns, from its families of solutions", () => {
     expect(keyPoints(call(constants.sin, x), -4, 4)).toEqual([
       "zero (-3.141593, 0) = (-π, 0)",
-      "min (-1.570796, -1) = (-1/2π, -1)",
+      "min (-1.570796, -1) = (-1/2 · π, -1)",
       "start+zero (0, 0) = (0, 0)",
       "max (1.570796, 1) = (π / 2, 1)",
       "zero (3.141593, 0) = (π, 0)",

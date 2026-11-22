@@ -54,7 +54,7 @@ function factored(node: Node, options?: Parameters<typeof factor>[1]): string {
 
 describe("greatest common factor", () => {
   test.each<[Node, string]>([
-    [add(term(6, 3), term(9, 2)), "3x^2(2x + 3)"],
+    [add(term(6, 3), term(9, 2)), "3x^2 · (2x + 3)"],
     [add(term(4, 1), 6), "2(2x + 3)"],
     [
       add(multiply.implicit(6, "x", "y"), multiply.implicit(9, "y")),
@@ -65,7 +65,7 @@ describe("greatest common factor", () => {
     [subtract(negate(x(2)), "x"), "-(x(x + 1))"],
     [
       add(multiply.implicit(fraction(1, 2), "x"), fraction(1, 3)),
-      "1/6(3x + 2)",
+      "1/6 · (3x + 2)",
     ],
     [
       add(multiply.implicit(3, call.bare(constants.sin, "x")), 6),
@@ -196,7 +196,7 @@ describe("factor completely", () => {
     ],
     [subtract(x(4), 1), "(x - 1)(x + 1)(x^2 + 1)"],
     [add(subtract(term(4, 3), term(14, 2)), term(6, 1)), "2x(x - 3)(2x - 1)"],
-    [add(subtract(x(4), term(2, 2)), 1), "(x - 1)^2(x + 1)^2"],
+    [add(subtract(x(4), term(2, 2)), 1), "(x - 1)^2 · (x + 1)^2"],
     [subtract(negate(term(2, 2)), 2), "-2(x^2 + 1)"],
     [add(negate(term(2, 2)), 18), "-2(x - 3)(x + 3)"],
     [subtract(x(2), 9), "(x - 3)(x + 3)"],

@@ -367,8 +367,8 @@ describe("traversal", () => {
     const mapped = mapNodes(tree, (node) =>
       node.kind === "symbol" ? symbol("y") : node,
     );
-    expect(toDebugString(mapped)).toBe("2 * y + 1 = 7");
-    expect(toDebugString(tree)).toBe("2 * x + 1 = 7");
+    expect(toDebugString(mapped)).toBe("2y + 1 = 7");
+    expect(toDebugString(tree)).toBe("2x + 1 = 7");
     const unchanged = mapNodes(tree, (node) => node);
     expect(unchanged).toBe(tree);
   });
@@ -464,13 +464,30 @@ describe("toDebugString", () => {
     [power("a", power("b", "c")), "a^b^c"],
     [multiply.implicit(2, add("x", 1)), "2(x + 1)"],
     [multiply.implicit(integer(2), negate("x")), "2(-x)"],
+    // An unstyled product is written in textbook form (structs ADR 0002):
+    // implicitly where that reads unambiguously, and with `·` otherwise.
+    [multiply(2, "x"), "2x"],
+    [multiply("x", "y"), "xy"],
+    [multiply(2, constants.pi, "r"), "2πr"],
+    [multiply(2, add("x", 1)), "2(x + 1)"],
+    [multiply(-2, "x"), "-2x"],
+    [multiply(2, 3), "2 · 3"],
+    [multiply("x", 2), "x · 2"],
+    [multiply(fraction(1, 2), "x"), "1/2 · x"],
+    [multiply(power("x", 2), "y"), "x^2 · y"],
+    [multiply(call.bare(constants.sin, "x"), "y"), "sin x · y"],
+    [multiply("x", call(constants.sin, "y")), "x · sin(y)"],
+    [multiply(2, call(constants.sin, "y")), "2sin(y)"],
+    [multiply("x", -2), "x(-2)"],
+    // An implicit product is written the same way: `x^2y` would misread.
+    [multiply.implicit(power("x", 2), "y"), "x^2 · y"],
     [multiply.times(3, 4), "3 × 4"],
     [multiply.dot("a", "b", "c"), "a · b · c"],
     [divide(fraction(2, 4), decimal("0.50")), "2/4 / 0.50"],
     [divide.obelus(6, 3), "6 ÷ 3"],
     [divide.fraction(add("x", 1), 2), "(x + 1) / 2"],
     [sqrt(symbol("x", 1)), "root(x_1, 2)"],
-    [call(constants.sin, multiply(2, constants.pi)), "sin(2 * π)"],
+    [call(constants.sin, multiply(2, constants.pi)), "sin(2π)"],
     [call(constants.arcsin, "x"), "arcsin(x)"],
     [call.bare(constants.sin, "x"), "sin x"],
     [call(constants.log, 100), "log(100)"],
@@ -526,10 +543,7 @@ describe("toDebugString", () => {
       "[[1, 0], [0, 1]]",
     ],
     [lambda(["x", "y"], add("x", "y")), "(x, y) ↦ x + y"],
-    [
-      setBuilder(multiply(2, "k"), [["k", constants.integers]]),
-      "{2 * k | k ∈ ℤ}",
-    ],
+    [setBuilder(multiply(2, "k"), [["k", constants.integers]]), "{2k | k ∈ ℤ}"],
     [
       withStyle(setBuilder("x", [], [eq("x", 1)]), { separator: "colon" }),
       "{x : x = 1}",
@@ -651,7 +665,7 @@ describe("operators", () => {
       args: [symbol("x")],
     });
     expect(toDebugString(multiply(sign("x"), power(abs("x"), "x")))).toBe(
-      "sign(x) * abs(x)^x",
+      "sign(x) · abs(x)^x",
     );
   });
 

@@ -24,7 +24,6 @@ const relationSymbols: Record<RelationOperator, string> = {
 };
 
 const multiplicationSymbols = {
-  implicit: "",
   times: " × ",
   dot: " · ",
 };
@@ -362,14 +361,21 @@ function printApply(node: Apply, context: Context): string {
     return `${wrap(node.args[0]!, own + 1, context)}${symbol}`;
   }
   if (node.operator === "add") return printSum(node.args, own, context);
+  if (node.operator === "multiply") {
+    const sign = node.style?.sign;
+    if (sign === "times" || sign === "dot") {
+      return node.args
+        .map((arg, i) => wrap(arg, i === 0 ? own : own + 1, context))
+        .join(multiplicationSymbols[sign]);
+    }
+    return printTextbookProduct(node.args, own, context);
+  }
   const separator =
-    node.operator === "multiply" && node.style?.sign
-      ? multiplicationSymbols[node.style.sign]
-      : node.operator === "divide" && node.style?.notation === "obelus"
-        ? " ÷ "
-        : node.operator === "power"
-          ? "^"
-          : ` ${symbol} `;
+    node.operator === "divide" && node.style?.notation === "obelus"
+      ? " ÷ "
+      : node.operator === "power"
+        ? "^"
+        : ` ${symbol} `;
   // Power is right-associative; everything else groups to the left.
   const rightAssociative = node.operator === "power";
   return node.args
@@ -377,8 +383,6 @@ function printApply(node: Apply, context: Context): string {
       const first = i === 0;
       const tighter = rightAssociative ? first : !first;
       const sameLevelOk = definition.associative && !rightAssociative;
-      // `2(-x)` must not print as `2-x`.
-      if (separator === "" && !first) return wrap(arg, 71, context);
       return wrap(arg, tighter && !sameLevelOk ? own + 1 : own, context);
     })
     .join(separator);
@@ -403,6 +407,63 @@ function printSum(terms: readonly Node[], own: number, context: Context) {
       }
     })
     .join("");
+}
+
+/**
+ * A product with no sign, or an implicit one, in textbook form (structs ADR
+ * 0002): side by side where that reads unambiguously, as in `2x`, `xy`, `2πr`
+ * and `2(x + 1)`, and with `·` otherwise, as in `2 · 3`, `x^2 · y` and
+ * `sin x · y`.
+ */
+function printTextbookProduct(
+  factors: readonly Node[],
+  own: number,
+  context: Context,
+): string {
+  return factors
+    .map((factor, i) => {
+      if (i === 0) return wrap(factor, own, context);
+      // A factor after another is written tighter than a negation, so `2(-x)`
+      // doesn't print as `2-x`.
+      const text = wrap(factor, 71, context);
+      const before = factors[i - 1]!;
+      // Parentheses `wrap` puts around the factor before close it too.
+      const parenthesized = precedence(before, context) < (i === 1 ? own : 71);
+      const sideBySide =
+        (parenthesized || endsClosed(before, context)) &&
+        /^[\p{L}(√|[{⟨]/u.test(text) &&
+        // A name side by side with anything but a number would run into
+        // it: `x · sin(y)`, but `2sin(y)`.
+        (!/^\p{L}{2}/u.test(text) || /\d$/.test(print(before, context)));
+      return sideBySide ? text : ` · ${text}`;
+    })
+    .join("");
+}
+
+/**
+ * Whether `node`, printed as a factor, ends where its text does, so a factor
+ * side by side with it can't be read as part of it: not `x^2`, `1/2` or
+ * `sin x`.
+ */
+function endsClosed(node: Node, context: Context): boolean {
+  if (node.style?.grouped) return true;
+  switch (node.kind) {
+    case "symbol":
+    case "constant":
+      return true;
+    case "rational":
+      return /^-?[\d.]+$/.test(printRational(node));
+    case "approximate":
+      return node.style?.notation !== "scientific";
+    case "call":
+      return !(node.style?.parentheses === false && node.args.length === 1);
+    case "apply":
+      return node.operator === "negate"
+        ? endsClosed(node.args[0]!, context)
+        : precedence(node, context) === atomic;
+    default:
+      return false;
+  }
 }
 
 /** `text` in each of `brackets`, the first outermost. */

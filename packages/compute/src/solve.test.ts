@@ -35,8 +35,8 @@ describe("solveFor", () => {
     [
       "linear with a number coefficient",
       eq(times(2, "y"), add("x", 1)),
-      "y = 1/2x + 1/2",
-      ["1/2x + 1/2"],
+      "y = 1/2 · x + 1/2",
+      ["1/2 · x + 1/2"],
     ],
     ["negative coefficient", eq(negate("y"), "x"), "y = -x", ["-x"]],
     [
@@ -162,7 +162,7 @@ describe("solveFor", () => {
     const equation = eq(add(times(3, "x"), times(2, "y")), 6);
     const solving = solveFor(equation, "x");
     expect(solving.solved && toDebugString(solving.solved)).toBe(
-      "x = -2/3y + 2",
+      "x = -2/3 · y + 2",
     );
     expectSolutions(equation, symbol("x"), solving.solutions);
   });

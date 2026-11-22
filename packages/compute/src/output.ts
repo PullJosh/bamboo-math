@@ -14,8 +14,8 @@ import * as Q from "./q.js";
 
 // Builders for the nodes operations produce, in the canonical shapes of
 // structs ADR 0001: a negative term is a negation in a sum, which printers
-// write as subtraction. New structure uses textbook defaults, such as implicit
-// multiplication for coefficient times variable. Compute never adds or reads
+// write as subtraction. New structure has no style, which printers write in
+// textbook form, such as `2x` for coefficient times variable. Compute never adds or reads
 // grouping brackets: printers put a sum that's a factor in brackets
 // themselves. Style from the nodes being rewritten is carried over where it
 // applies.
@@ -58,14 +58,21 @@ export function multiplicationOf(
     : undefined;
 }
 
-/** The product of `factors`, or the one factor itself. */
+/**
+ * The product of `factors`, or the one factor itself. It's written with
+ * `multiplication` if that's `×` or `·`, and otherwise has no sign, which
+ * printers write in textbook form, implicitly where that reads (structs
+ * ADR 0002), so compute never records `implicit` itself.
+ */
 export function product(
   factors: readonly Node[],
-  multiplication: Multiplication = "implicit",
+  multiplication?: Multiplication,
 ): Node {
   if (factors.length === 0) return integer(1);
   if (factors.length === 1) return factors[0]!;
-  return apply("multiply", factors, { sign: multiplication });
+  return multiplication === undefined || multiplication === "implicit"
+    ? apply("multiply", factors)
+    : apply("multiply", factors, { sign: multiplication });
 }
 
 /** The rational coefficients written in a node, for carrying their notation. */
@@ -96,10 +103,9 @@ export function factorNodes(m: Monomial): Node[] {
  */
 export function monomialNode(m: Monomial, options: MonomialOptions = {}): Node {
   const like = options.like ?? [];
-  const multiplication =
-    like
-      .map(multiplicationOf)
-      .find((s) => s !== undefined && s !== "implicit") ?? "implicit";
+  const multiplication = like
+    .map(multiplicationOf)
+    .find((s) => s !== undefined && s !== "implicit");
   const factors = factorNodes(m);
   const c = m.coefficient;
   const numbers = like.flatMap(coefficientsIn);
