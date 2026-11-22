@@ -742,7 +742,7 @@ These were chosen during the initial design discussion, with known doubts. Revis
 ### 2026-11-21 — `grouped` as a list of brackets
 
 - **Structs**: `grouped` style on every kind, the `Grouped` style and the shared `Bracket` type, `toDebugString`
-- **Task**: structs ADR 0002's `grouped` (#182). `grouped` is now the list of brackets a node is written in, outermost first, and the `grouped` builder adds its pair outside any the node already has, so the bracket parselet keeps both pairs of `((x))`. `toDebugString`, the playground's LaTeX printer and `writeStrand` write every pair. `GroupingBrackets` is now `Bracket`, and `GroupedStyle` is `Grouped` (the old name stays as an alias until the rational style moves over in #183).
+- **Task**: structs ADR 0002's `grouped` (#182). `grouped` is now the list of brackets a node is written in, outermost first, and the `grouped` builder adds its pair outside any the node already has, so the bracket parselet keeps both pairs of `((x))`. `toDebugString`, the playground's LaTeX printer and `writeStrand` write every pair. `GroupingBrackets` is now `Bracket`, and `GroupedStyle` is `Grouped`.
 - **Affordances**:
   - Changing the builder alone was enough for the parser: the bracket parselet already wrapped what it parsed, and the source map already pointed `inner` at the innermost brackets, so `((x))` parsed with both pairs and the right range without touching the parselet.
   - Every reader that only asked "is it grouped?" (`style?.grouped` truthy) kept working unchanged. Only the writers and the two places that asked _which_ bracket needed changing.
