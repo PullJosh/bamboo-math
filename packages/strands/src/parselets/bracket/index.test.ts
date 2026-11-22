@@ -44,6 +44,8 @@ describe("brackets", () => {
     ["[x]", grouped(x, "square")],
     ["(2)+1", add(grouped(integer(2)), integer(1))],
     ["2+(x+1)+3", add(integer(2), grouped(add(x, integer(1))), integer(3))],
+    ["((x))", grouped(grouped(x))],
+    ["[(x+1)]", grouped(grouped(add(x, integer(1))), "square")],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });

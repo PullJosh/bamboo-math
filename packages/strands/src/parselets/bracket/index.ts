@@ -68,8 +68,10 @@ export function defineBracketParselet(
         }
       }
       if (closed !== close) return reader.decline("unmatchedBracket");
-      // The core records the range of the copy grouped returns; the range
-      // inside the brackets is how anything points at what's in them.
+      // grouped adds this pair outside any the inside already has, so
+      // ((x)) keeps both. The core records the range of the copy grouped
+      // returns; the range inside the brackets is how anything points at
+      // what's in them.
       const result = grouped(inner, grouping);
       reader.giveRange(result, { inner: { start, end } });
       return result;
