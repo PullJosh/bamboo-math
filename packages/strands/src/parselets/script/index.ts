@@ -31,6 +31,7 @@ export const scriptParselet: StructsParselet = definePostfixParselet({
       const subscript = consumed.parseSlot({ slot: "sub" });
       if (subscript === undefined) return undefined;
       base = symbol(left.name, subscript);
+      reader.giveRange(base);
     }
     if (sup === null) return sub === null ? undefined : base;
     const exponent = consumed.parseSlot({ slot: "sup" });

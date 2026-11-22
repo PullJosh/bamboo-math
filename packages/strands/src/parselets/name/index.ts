@@ -1,7 +1,7 @@
 import { defineLeafParselet, type Reader } from "@math-libraries/parse";
 import {
   call,
-  constant,
+  constants,
   defaultFunctions,
   isKnownFunction,
   isLetterConstant,
@@ -127,11 +127,11 @@ export function defineNameParselet(
         return functionCall(reader, name, startsFunction);
       }
       const constantChar = constantChars[name];
-      if (constantChar !== undefined) return constant(constantChar);
+      if (constantChar !== undefined) return constants[constantChar];
       if (fn === undefined && isLetterConstant(name, reader.context)) {
-        return constant(name);
+        return constants[name];
       }
-      const named = isKnownFunction(name) ? constant(name) : symbol(name);
+      const named = isKnownFunction(name) ? constants[name] : symbol(name);
       if (fn !== undefined && startsWith(reader, "(")) {
         const args = parenthesizedArguments(reader);
         return args && call(named, ...args);
@@ -185,7 +185,8 @@ function functionCall(
   name: string,
   startsFunction: (reader: Reader<Bead, Node, Context>) => boolean,
 ): Node | undefined {
-  const fn = isKnownFunction(name) ? constant(name) : symbol(name);
+  const fn = isKnownFunction(name) ? constants[name] : symbol(name);
+  reader.giveRange(fn);
   let base: Node | undefined;
   let exponent: Node | undefined;
   const script = consumeBead(reader, subsup);

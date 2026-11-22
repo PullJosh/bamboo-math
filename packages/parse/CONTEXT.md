@@ -39,8 +39,12 @@ A value a parselet sets for everything parsed inside it, which nothing outside i
 _Avoid_: Context (a context is what symbols mean, in structs), environment, state
 
 **Source range**:
-The part of a source that one result was parsed from. For results built from beads, it's given in the positions a selection uses.
+The part of a source that one result was parsed from, or that a parselet gave to a node it built inside its result, such as the negation in `a − b`. For results built from beads, it's given in the positions a selection uses. A result written in brackets also has the range inside them, inside the innermost brackets of `((x))`.
 _Avoid_: Span, location, tokens
+
+**Source map**:
+Where every part of a parse's result came from. The core records it as a tree of entries, one per source range, each holding the entries recorded while it was parsed; whoever knows what a result holds turns that into a range per path, so a node that appears twice, such as a shared constant, has a range at each.
+_Avoid_: Range table, lookup by identity
 
 **Issue**:
 Something in a source that keeps it from parsing, such as an empty slot or an unmatched bracket, with its source range. A source with issues has no complete result.

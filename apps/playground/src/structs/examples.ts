@@ -135,7 +135,7 @@ export const sections: Section[] = [
         title: "Decimal with a trailing zero",
         latex: "0.50",
         code: `decimal("0.50")`,
-        note: "The value is 1/2; the style keeps the digits exactly as written.",
+        note: "The value is 1/2; the style records only the formatting choice, 2 places, which is more than the value needs.",
       },
       {
         kind: "node",
@@ -148,13 +148,21 @@ export const sections: Section[] = [
         title: "Fraction kept as written",
         latex: String.raw`\frac{2}{4}`,
         code: `fraction(2, 4)`,
-        note: "The value reduces to 1/2. The style keeps the unreduced 2 and 4, so a checker can tell the student didn't simplify.",
+        note: "The value reduces to 1/2. The style keeps a scale of 2 (both parts as written are twice the value's), so a checker can tell the student didn't simplify.",
       },
       {
         kind: "node",
         title: "Negative fraction",
+        latex: String.raw`-\frac{3}{4}`,
+        code: `rational(-3, 4)`,
+        note: "By default a negative fraction has its minus outside the bar.",
+      },
+      {
+        kind: "node",
+        title: "Minus on the numerator",
         latex: String.raw`\frac{-3}{4}`,
         code: `fraction(-3, 4)`,
+        note: 'The style records sign: "numerator".',
       },
       {
         kind: "node",
@@ -1250,9 +1258,9 @@ export const sections: Section[] = [
         code: `const before = fraction(2, 4);
 return {
   before,
-  after: withStyle(before, { notation: "decimal", digits: "0.5" }),
+  after: withStyle(before, { notation: "decimal" }),
 };`,
-        note: "The value is unchanged. Nothing checks that the style agrees with it.",
+        note: "The value is unchanged, and the decimal's digits are worked out from it, so the style can't disagree with the value.",
       },
       {
         kind: "value",
@@ -1581,9 +1589,10 @@ return {
       },
       {
         kind: "node",
-        title: "Style that disagrees with the value",
-        latex: String.raw`\frac{1}{2} \text{ shown as } 0.9`,
-        code: `withStyle(rational(1, 2), { notation: "decimal", digits: "0.9" })`,
+        title: "Style that asks for the impossible",
+        latex: String.raw`\frac{1}{3} \text{ as a decimal}`,
+        code: `withStyle(rational(1, 3), { notation: "decimal" })`,
+        note: "Style can't disagree with the value, but it can ask for a decimal that never ends. Printers fall back to the default spelling.",
       },
       {
         kind: "node",

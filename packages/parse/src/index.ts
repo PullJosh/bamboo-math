@@ -3,6 +3,7 @@ export {
   type Fragment,
   type Issue,
   type ParseResult,
+  type SourceMapEntry,
   type SourceRange,
 } from "./parse.js";
 export {
@@ -20,7 +21,12 @@ export {
   type PrefixParselet,
 } from "./parselet.js";
 export { defineScope, type Scope, type ScopeOptions } from "./scope.js";
-export type { IssueKind, ParseRightOptions, Reader } from "./reader.js";
+export type {
+  GivenRange,
+  IssueKind,
+  ParseRightOptions,
+  Reader,
+} from "./reader.js";
 export {
   flattenParts,
   inPriorityOrder,

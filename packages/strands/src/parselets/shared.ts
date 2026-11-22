@@ -104,14 +104,18 @@ export function consumeDigits(reader: Reader<Bead, Node, Context>): string {
   return digits;
 }
 
-/** Whether a node is an integer written as one, with no brackets. */
+/**
+ * Whether a node is an integer written as one, with no brackets: a rational
+ * with denominator 1 and no style, which is how the integer parselet (and a
+ * minus on it) builds one.
+ */
 export function isPlainInteger(
   node: Node,
 ): node is Node & { kind: "rational" } {
   return (
     node.kind === "rational" &&
-    node.style?.notation === "integer" &&
-    node.style.grouped === undefined
+    node.denominator === "1" &&
+    node.style === undefined
   );
 }
 

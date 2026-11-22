@@ -58,6 +58,7 @@ export { writeStrand } from "./write-strand.js";
 export {
   parseStructs,
   type LocatedNode,
+  type NodeRange,
   type PositionRange,
   type StructsFragment,
   type StructsIssue,

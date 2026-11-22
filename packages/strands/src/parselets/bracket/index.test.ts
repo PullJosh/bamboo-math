@@ -69,8 +69,20 @@ describe("brackets", () => {
   test("(x) is from its brackets and x from what's between them", () => {
     // The x inside isn't in the struct, so it shows through a sum beside it.
     const { rangeAt } = parsed("(x)+x");
-    expect(rangeAt(["args", 0])).toEqual(range([], 0, 3));
+    expect(rangeAt(["args", 0])).toEqual({
+      ...range([], 0, 3),
+      inner: range([], 1, 2),
+    });
     expect(rangeAt(["args", 1])).toEqual(range([], 4, 5));
+  });
+});
+
+describe("the range inside brackets", () => {
+  test("is inside the innermost brackets of ((x))", () => {
+    expect(parsed("((x))").rangeAt([])).toEqual({
+      ...range([], 0, 5),
+      inner: range([], 2, 3),
+    });
   });
 });
 

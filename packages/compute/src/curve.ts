@@ -1,4 +1,4 @@
-import { eq, type Node, type Relation } from "@math-libraries/structs";
+import { eq, keyOf, type Node, type Relation } from "@math-libraries/structs";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { compileHolds } from "./holds.js";
 import { findLimit } from "./limit.js";
@@ -231,7 +231,7 @@ function refinerFor(
 ): (p: SpecialPoint) => SpecialPoint {
   const known = new Map<string, number | undefined>();
   const exactly = (point: Node, side: "left" | "right") => {
-    const key = `${side} ${JSON.stringify(point)}`;
+    const key = `${side} ${keyOf(point)}`;
     if (!known.has(key)) {
       const found = findLimit(node, variable, point, { side, scope });
       const value =

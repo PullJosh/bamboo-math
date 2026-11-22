@@ -8,7 +8,7 @@ import type {
   Rational,
   RelationOperator,
 } from "@math-libraries/structs";
-import { logBase } from "@math-libraries/structs";
+import { logBase, spellRational } from "@math-libraries/structs";
 
 // A LaTeX printer for showing compute's results. It follows each node's
 // style and adds only the parentheses the math needs. Private to the
@@ -78,7 +78,13 @@ function precedence(node: Node): number {
   if (node.style?.grouped) return ATOMIC;
   switch (node.kind) {
     case "rational":
-      if (node.numerator.startsWith("-")) return NEGATIVE;
+      if (spellRational(node).negative) {
+        // \frac{-1}{2} holds together; -\frac{1}{2} reads as a negation.
+        return node.style?.notation === "fraction" &&
+          node.style.sign === "numerator"
+          ? ATOMIC
+          : NEGATIVE;
+      }
       return node.style?.notation === "scientific" ? 60 : ATOMIC;
     case "approximate":
       return node.value.startsWith("-") ? NEGATIVE : ATOMIC;
@@ -128,28 +134,22 @@ function needsParensAsBase(node: Node): boolean {
 }
 
 function rationalLatex(node: Rational): string {
-  const style = node.style;
-  const fraction = (n: string, d: string) => {
-    const negative = n.startsWith("-");
-    return `${negative ? "-" : ""}\\frac{${negative ? n.slice(1) : n}}{${d}}`;
-  };
-  switch (style?.notation) {
+  const spelling = spellRational(node);
+  const sign = spelling.negative ? "-" : "";
+  switch (spelling.notation) {
     case "integer":
-      return node.numerator;
     case "decimal":
-      return style.digits;
+      return sign + spelling.digits;
     case "fraction":
-      return fraction(style.numerator, style.denominator);
+      return spelling.signOnNumerator
+        ? `\\frac{-${spelling.numerator}}{${spelling.denominator}}`
+        : `${sign}\\frac{${spelling.numerator}}{${spelling.denominator}}`;
     case "mixed":
-      return `${style.whole}\\tfrac{${style.numerator}}{${style.denominator}}`;
+      return `${sign}${spelling.whole}\\tfrac{${spelling.numerator}}{${spelling.denominator}}`;
     case "percent":
-      return `${style.digits}\\%`;
+      return `${sign}${spelling.digits}\\%`;
     case "scientific":
-      return `${style.mantissa} \\times 10^{${style.exponent}}`;
-    case undefined:
-      return node.denominator === "1"
-        ? node.numerator
-        : fraction(node.numerator, node.denominator);
+      return `${sign}${spelling.mantissa} \\times 10^{${spelling.exponent}}`;
   }
 }
 

@@ -1,6 +1,6 @@
 # Parselets may give ranges to nodes they build, and source maps are keyed by path
 
-- **Status:** Accepted, not yet implemented (#178)
+- **Status:** Accepted
 - **Date:** 2026-11-21
 
 ADR 0002 says source ranges are recorded by the core for every result, and parselets never record them. Ranges are recorded by result identity and turned into paths afterwards. Under structs ADR 0001 that isn't enough:

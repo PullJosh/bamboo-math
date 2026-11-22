@@ -24,7 +24,7 @@ export {
   type EvaluationProblem,
   type EvaluationProblemsOptions,
 } from "./problems.js";
-export { scopeName, type Scope } from "./scope.js";
+export type { Scope } from "./scope.js";
 export { restrictions } from "./restrictions.js";
 export {
   compileCurve,

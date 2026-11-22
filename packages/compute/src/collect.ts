@@ -1,4 +1,9 @@
-import { symbol, type Node, type SymbolNode } from "@math-libraries/structs";
+import {
+  symbol,
+  type Node,
+  type SymbolNode,
+  keyOf,
+} from "@math-libraries/structs";
 import {
   asFactor,
   keepGrouping,
@@ -9,7 +14,6 @@ import {
 } from "./output.js";
 import {
   isSum,
-  keyOf,
   monomial,
   signedMonomial,
   termsOf,

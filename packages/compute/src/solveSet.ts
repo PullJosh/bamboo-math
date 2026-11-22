@@ -17,13 +17,14 @@ import {
   union,
   type Node,
   type SymbolNode,
+  symbolKey,
 } from "@math-libraries/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
 import { exactValue } from "./exact.js";
 import { evaluateFloat } from "./float.js";
 import { combineLikeTerms } from "./likeTerms.js";
 import * as Q from "./q.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 import { solveFor, type SolveProblem } from "./solve.js";
 
 // Solving an equation for every value of a variable, as a set: a finite set
@@ -90,14 +91,14 @@ export function solveSet(
     return solving;
   }
   const has = (n: Node) =>
-    freeSymbols(n).some((s) => scopeName(s) === scopeName(v));
+    freeSymbols(n).some((s) => symbolKey(s) === symbolKey(v));
   let [left, right] = equation.operands as [Node, Node];
   if (has(right) && !has(left)) [left, right] = [right, left];
   if (has(right)) return solving;
 
-  const used = freeSymbols(equation).map(scopeName);
+  const used = freeSymbols(equation).map(symbolKey);
   let k = symbol("k");
-  for (let i = 1; used.includes(scopeName(k)); i++) k = symbol("k", i);
+  for (let i = 1; used.includes(symbolKey(k)); i++) k = symbol("k", i);
 
   /** Solves `u = value`, with `value` holding `k`, over the integers. */
   const family = (u: Node, value: Node): SetSolving => {
@@ -192,7 +193,7 @@ export interface SetElement {
 /** `node` with the symbol named `name` replaced by `value`. */
 const substitute = (node: Node, name: string, value: Node) =>
   mapNodes(node, (n) =>
-    n.kind === "symbol" && scopeName(n) === name ? value : n,
+    n.kind === "symbol" && symbolKey(n) === name ? value : n,
   );
 
 /**
@@ -235,7 +236,7 @@ export function elementsBetween(
         if (s.bindings.length !== 1 || !integers || s.conditions.length > 0) {
           return false;
         }
-        const name = scopeName(binding.variable);
+        const name = symbolKey(binding.variable);
         const at = (k: number) =>
           evaluateFloat(s.element, { ...scope, [name]: k });
         const [x0, x1, x2] = [at(0), at(1), at(2)];

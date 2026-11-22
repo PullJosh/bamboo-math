@@ -8,6 +8,8 @@ import {
   defineScope,
   parse,
   type Parselet,
+  type ParseResult,
+  type SourceMapEntry,
 } from "./index.js";
 
 // A toy calculator over characters: nothing here knows about beads or
@@ -59,6 +61,24 @@ const calculator = [number, plus, minus, times, power];
 
 const calc = (text: string, parselets: readonly CalcParselet[] = calculator) =>
   parse([...text], parselets, undefined);
+
+/**
+ * The range of the first entry for `result` in a parse's source map, looked up
+ * by identity: enough for these tests, whose results are all distinct objects.
+ */
+function rangeOf<Result>(parsed: ParseResult<Result>, result: Result) {
+  const find = (
+    entries: readonly SourceMapEntry<Result>[],
+  ): SourceMapEntry<Result> | undefined => {
+    for (const entry of entries) {
+      if (entry.result === result) return entry;
+      const found = find(entry.parts);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return find(parsed.sourceMap)?.range;
+}
 
 /** A result written out with brackets around every operation. */
 function show(expr: Expr | undefined): string {
@@ -138,7 +158,7 @@ describe("postfix parselets", () => {
   test("a postfix result's range starts at its operand", () => {
     const parsed = calc("1+23!", [...calculator, factorial]);
     const sum = parsed.result as Extract<Expr, { op: string }>;
-    expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
+    expect(rangeOf(parsed, sum.right)).toEqual({ path: [], start: 2, end: 5 });
   });
 });
 
@@ -171,7 +191,7 @@ describe("prefix parselets", () => {
   test("a prefix result's range starts at its operator", () => {
     const parsed = calc("1+-23", withNegative);
     const sum = parsed.result as Extract<Expr, { op: string }>;
-    expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
+    expect(rangeOf(parsed, sum.right)).toEqual({ path: [], start: 2, end: 5 });
   });
 
   test("a prefix parselet that declines is rewound", () => {
@@ -228,7 +248,7 @@ describe("juxtaposition parselets", () => {
   test("a juxtaposition result's range covers both operands", () => {
     const parsed = calc("1+2ab", letters);
     const sum = parsed.result as Extract<Expr, { op: string }>;
-    expect(parsed.rangeOf(sum.right)).toEqual({ path: [], start: 2, end: 5 });
+    expect(rangeOf(parsed, sum.right)).toEqual({ path: [], start: 2, end: 5 });
   });
 
   test("a juxtaposition parselet declines by combining nothing", () => {
@@ -587,15 +607,15 @@ describe("source ranges", () => {
     const parsed = calc("12+3*45");
     const sum = parsed.result as Extract<Expr, { op: string }>;
     const product = sum.right as Extract<Expr, { op: string }>;
-    expect(parsed.rangeOf(sum)).toEqual({ path: [], start: 0, end: 7 });
-    expect(parsed.rangeOf(sum.left)).toEqual({ path: [], start: 0, end: 2 });
-    expect(parsed.rangeOf(product)).toEqual({ path: [], start: 3, end: 7 });
-    expect(parsed.rangeOf(product.left)).toEqual({
+    expect(rangeOf(parsed, sum)).toEqual({ path: [], start: 0, end: 7 });
+    expect(rangeOf(parsed, sum.left)).toEqual({ path: [], start: 0, end: 2 });
+    expect(rangeOf(parsed, product)).toEqual({ path: [], start: 3, end: 7 });
+    expect(rangeOf(parsed, product.left)).toEqual({
       path: [],
       start: 3,
       end: 4,
     });
-    expect(parsed.rangeOf(product.right)).toEqual({
+    expect(rangeOf(parsed, product.right)).toEqual({
       path: [],
       start: 5,
       end: 7,
@@ -614,12 +634,147 @@ describe("source ranges", () => {
     const parsed = calc("2*(3)", [paren, ...calculator]);
     const product = parsed.result as Extract<Expr, { op: string }>;
     const group = product.right as Extract<Expr, { paren: Expr }>;
-    expect(parsed.rangeOf(group)).toEqual({ path: [], start: 2, end: 5 });
-    expect(parsed.rangeOf(group.paren)).toEqual({ path: [], start: 3, end: 4 });
+    expect(rangeOf(parsed, group)).toEqual({ path: [], start: 2, end: 5 });
+    expect(rangeOf(parsed, group.paren)).toEqual({
+      path: [],
+      start: 3,
+      end: 4,
+    });
+  });
+
+  test("an entry holds the entries recorded while it was parsed, its left operand first", () => {
+    const parsed = calc("12+3*45");
+    const outline = (entry: SourceMapEntry<Expr>): unknown => [
+      show(entry.result),
+      entry.range.start,
+      entry.range.end,
+      ...entry.parts.map(outline),
+    ];
+    expect(parsed.sourceMap.map(outline)).toEqual([
+      [
+        "(12+(3*45))",
+        0,
+        7,
+        ["12", 0, 2],
+        ["(3*45)", 3, 7, ["3", 3, 4], ["45", 5, 7]],
+      ],
+    ]);
+  });
+
+  test("a result that appears twice gets two entries, one for each range", () => {
+    const pi: Expr = { name: "pi" };
+    const shared: CalcParselet = defineLeafParselet({
+      parse: (reader) =>
+        reader.consume((c) => c === "p") === undefined ? undefined : pi,
+    });
+    const parsed = calc("p+p", [shared, ...calculator]);
+    const [sum] = parsed.sourceMap;
+    expect(sum!.parts.map((part) => part.result)).toEqual([pi, pi]);
+    expect(sum!.parts.map((part) => part.range)).toEqual([
+      { path: [], start: 0, end: 1 },
+      { path: [], start: 2, end: 3 },
+    ]);
+  });
+
+  /** `a~b`, which builds a - (-b), giving the `-b` it builds its range. */
+  const tilde: CalcParselet = defineInfixParselet({
+    bindingPower: 10,
+    associativity: "left",
+    parse(reader, left) {
+      const start = reader.gap;
+      if (reader.consume((c) => c === "~") === undefined) return undefined;
+      const operand = reader.parseRight();
+      if (operand === undefined) return undefined;
+      const negated: Expr = { pre: "-", operand };
+      reader.giveRange(negated, { start });
+      return { op: "-", left, right: negated };
+    },
+  });
+
+  test("a parselet gives a range to a node it builds inside its result", () => {
+    const parsed = calc("1~23", [...calculator, tilde]);
+    const difference = parsed.result as Extract<Expr, { op: string }>;
+    expect(rangeOf(parsed, difference)).toEqual({ path: [], start: 0, end: 4 });
+    expect(rangeOf(parsed, difference.right)).toEqual({
+      path: [],
+      start: 1,
+      end: 4,
+    });
+  });
+
+  test("a range given by a parselet that then declines is dropped", () => {
+    const giveUp: CalcParselet = defineInfixParselet({
+      bindingPower: 10,
+      associativity: "left",
+      parse(reader, left) {
+        if (reader.consume((c) => c === "~") === undefined) return undefined;
+        reader.giveRange(left, { start: 0, end: 2 });
+        return undefined;
+      },
+    });
+    const parsed = calc("1~2", [...calculator, giveUp, tilde]);
+    const difference = parsed.result as Extract<Expr, { op: string }>;
+    expect(rangeOf(parsed, difference.left)).toEqual({
+      path: [],
+      start: 0,
+      end: 1,
+    });
+  });
+
+  test("a range given without a start starts where the parselet's result does", () => {
+    const prime: CalcParselet = definePostfixParselet({
+      bindingPower: 40,
+      parse(reader, left) {
+        if (reader.consume((c) => c === "'") === undefined) return undefined;
+        const primed: Expr = { post: "'", operand: left };
+        reader.giveRange(primed);
+        return { post: "!", operand: primed };
+      },
+    });
+    const parsed = calc("1+23'", [...calculator, prime]);
+    const sum = parsed.result as Extract<Expr, { op: string }>;
+    const outer = sum.right as Extract<Expr, { post: string }>;
+    expect(rangeOf(parsed, outer.operand)).toEqual({
+      path: [],
+      start: 2,
+      end: 5,
+    });
+  });
+
+  describe("the range inside brackets", () => {
+    const paren: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "(") === undefined) return undefined;
+        const start = reader.gap;
+        const inner = reader.parseRight();
+        const end = reader.gap;
+        if (reader.consume((c) => c === ")") === undefined) return undefined;
+        if (inner === undefined) return undefined;
+        const result = { paren: inner };
+        reader.giveRange(result, { inner: { start, end } });
+        return result;
+      },
+    });
+    const entryOf = (text: string) =>
+      calc(text, [paren, ...calculator]).sourceMap[0]!;
+
+    test("a parselet gives it to its own result", () => {
+      const entry = entryOf("(1+2)");
+      expect(entry.range).toEqual({ path: [], start: 0, end: 5 });
+      expect(entry.inner).toEqual({ path: [], start: 1, end: 4 });
+    });
+
+    test("it's inside the innermost brackets when brackets are around brackets", () => {
+      expect(entryOf("((12))").inner).toEqual({ path: [], start: 2, end: 4 });
+    });
+
+    test("a result not in brackets has none", () => {
+      expect(entryOf("1+2").inner).toBeUndefined();
+    });
   });
 
   test("something the parse didn't produce has no range", () => {
-    expect(calc("1+2").rangeOf({ num: 1 })).toBeUndefined();
+    expect(rangeOf(calc("1+2"), { num: 1 })).toBeUndefined();
   });
 });
 
@@ -723,11 +878,11 @@ describe("nested sources", () => {
     const group = product.right as Extract<Expr, { paren: Expr }>;
     const sum = group.paren as Extract<Expr, { op: string }>;
     const inner = sum.right as Extract<Expr, { paren: Expr }>;
-    expect(parsed.rangeOf(group)).toEqual({ path: [], start: 2, end: 3 });
-    expect(parsed.rangeOf(sum)).toEqual({ path: [2], start: 0, end: 3 });
-    expect(parsed.rangeOf(sum.left)).toEqual({ path: [2], start: 0, end: 1 });
-    expect(parsed.rangeOf(inner)).toEqual({ path: [2], start: 2, end: 3 });
-    expect(parsed.rangeOf(inner.paren)).toEqual({
+    expect(rangeOf(parsed, group)).toEqual({ path: [], start: 2, end: 3 });
+    expect(rangeOf(parsed, sum)).toEqual({ path: [2], start: 0, end: 3 });
+    expect(rangeOf(parsed, sum.left)).toEqual({ path: [2], start: 0, end: 1 });
+    expect(rangeOf(parsed, inner)).toEqual({ path: [2], start: 2, end: 3 });
+    expect(rangeOf(parsed, inner.paren)).toEqual({
       path: [2, 2],
       start: 0,
       end: 1,
@@ -1021,8 +1176,8 @@ describe("skipping and continuing", () => {
   test("a fragment's results all have ranges", () => {
     const parsed = calc("1?2+3");
     const sum = parsed.fragments[1]!.result as Extract<Expr, { op: string }>;
-    expect(parsed.rangeOf(sum)).toEqual(range(2, 5));
-    expect(parsed.rangeOf(sum.left)).toEqual(range(2, 3));
-    expect(parsed.rangeOf(sum.right)).toEqual(range(4, 5));
+    expect(rangeOf(parsed, sum)).toEqual(range(2, 5));
+    expect(rangeOf(parsed, sum.left)).toEqual(range(2, 3));
+    expect(rangeOf(parsed, sum.right)).toEqual(range(4, 5));
   });
 });

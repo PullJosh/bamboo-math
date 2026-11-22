@@ -695,6 +695,50 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Writing a constant is still decided in three places with different needs: `toDebugString` (the table's `text`), `writeStrand` (only π, e, ∞ and the functions, since strands can't read ℝ back) and the playground's LaTeX (derived for functions, listed for numbers and sets). Only the first lives in the table.
 - **Obsoletes**: the friction in earlier entries that `ConstantName` has no runtime values and strands keeps its function list in step by hand.
 
+### 2026-11-21 — One structural key in structs
+
+- **Structs**: `keyOf`, `symbolKey`, `SymbolNode`, all node kinds (through the key)
+- **Task**: moving compute's private `keyOf` (a JSON round trip without `style`), its `scopeName`, and the `JSON.stringify` memos in `findLimit` and the curve refiner onto one structural key and one symbol key in structs, for #179. The apps now read `symbolKey` from structs, with the same strings as before.
+- **Affordances**:
+  - Nodes being plain JSON made the key a short canonical serialization: sorted fields, `style` and undefined fields left out, so it agrees with `equals` by construction and the tests could compare it to `equals`' own examples (`0.5` against `1/2`).
+  - Every caller already keyed by structure in the same spirit, so swapping the key in was an import change; the compute tests passed unchanged.
+- **Friction**:
+  - The old key depended on the order fields were written in, so two builders that spelled the same node with different field orders would have keyed apart. Nothing did, but nothing stopped it either; the sorted key does.
+  - `findLimit`'s memo keyed _with_ style. I judged that unintended (its comment says each part's limit is found once), so it now keys by structure. The one visible effect: if equal parts are written differently, like `0.5` and `1/2`, a limit of the second may come back in the first's style.
+  - The evaluator's stand-in for an unknown function hashes its key into a seed, so its made-up values changed with the key's spelling. Nothing depends on those values.
+  - compute had a second, unrelated private `keyOf` in `cancel` (a polynomial factor key with a sign flip). It's renamed `factorKey` so the two aren't confused.
+
+### 2026-11-21 — Source maps keyed by path
+
+- **Structs**: `Constant`, `Call`, `Symbol` (with a subscript), and `grouped` style on every kind
+- **Task**: parse ADR 0003 (#181). The parse core records a tree of source map entries instead of a lookup by identity, a parselet gives ranges to nodes it builds with `reader.giveRange`, and `parseStructs` matches each child of a node to an entry among the parts of the node's entry, so its `rangeAt` and `nodeAround` answer by path. The name parselet gives `sin` in `sin x` its range and returns the shared `constants.pi`, `constants.e` and `constants.sin`; the script parselet gives `x₁` in `x₁²` its range; the bracket parselet gives its result the range inside its brackets, which `rangeAt` and `nodeAround` now return as `inner`.
+- **Affordances**:
+  - `children` was all `parseStructs` needed to turn a tree of entries into paths: matching a child to the first unused entry for that object among its parent's parts tells the two π in `π + π` apart, because they were recorded in order, under the sum's entry.
+  - Builders keep their arguments' identity, so a node's children are found among the entries recorded while it was parsed even when a parselet returned a copy (`grouped` returns one, and the parts of `(a + b)` are the ones recorded under the entry for `a + b`).
+- **Friction**:
+  - A child isn't always recorded under its parent's entry: the script parselet gives `x₁` its range after it parsed the subscript, so the subscript's entry sits beside `x₁`'s, not inside it. The match looks among the entries around a node too, innermost first.
+  - `x₁`'s range is the script bead, so it has the superscript's slot in it too, and the exponent of `x₁²` would have lost to `x₁` in `nodeAround`. A node found inside a slot now wins over one that only has the slot's bead.
+- **Obsolete**: the earlier notes that a parselet must never return a shared node, that constants are built fresh for their ranges, that `sin` in `sin x` and `x₁` in `x₁²` have no ranges of their own, and that parse results are tracked by node ("Parsing beads into sums and products", "Parsing fractions, radicals, scripts and decimals", "Parsing letters, constants and functions", and "`∞` and `π` as constant characters in the name parselet") no longer hold.
+
+### 2026-11-21 — Rational style as formatting choices (#183)
+
+- **Structs**: `Rational` (`RationalStyle`), `Approximate` (`ApproximateStyle`)
+- **Task**: carrying out structs ADR 0002 for rationals: `places`, `scale`, `sign` and `exponent` in place of `digits`, unreduced parts and mantissa strings, with no `"integer"` notation. The builders, the number parselets, `toDebugString`, `writeStrand`, the playground's LaTeX printer, compute's `styledRational` and the graphing calculator's `writtenNumber` follow.
+- **Affordances**:
+  - A minus on a number is now the same node with its value negated: the unary minus parselet copies the node and flips the numerator's sign, whatever the notation, since nothing in the style repeats the value. Before, it rebuilt each notation from its digit strings. This makes obsolete the "negative number" affordance and the mixed-number note in "Implicit multiplication, unary minus and mixed numbers" (2026-11-01), and the digit notes in "Parsing fractions, radicals, scripts and decimals" (2026-10-31).
+  - Compute's results carry style with no regenerated digits: `styledRational` gives `{ notation: "decimal" }` and the digits come from the value, so `Q.decimalDigits` went away. The decimal-digits friction in "Carrying style through compute" (2026-10-07) is obsolete.
+  - `integer(0)` and `rational(0)` are now identical, so the restriction `ne(b, 0)` matches what tests build. The `notation: "integer"` friction in "Restrictions and special points for graphing" (2026-11-09) is obsolete, and so are the raw-digits complaints about printing an `Approximate` in "Exact and floating-point evaluation as structs" (2026-11-08).
+  - All three printers spell a rational through one function, `spellRational`, which works out the digits from value and style and falls back to the default spelling when a style asks for the impossible (a decimal for ⅓, too few places). That function is the only place that knows how `scale`, `places` and `exponent` turn into digits.
+- **Friction**:
+  - The mixed-number parselet used to read the fraction's written parts off its style. Now it gets them back from value and scale with `spellRational`, which works but is a round trip through the value to recover what the fraction bead held.
+  - An improper fraction part, as in `3 12/8`, still parses as a mixed number (value 9/2), but the style can only say "scale 4", so it writes back as `4 4/8`. The value is kept and the spelling isn't. `validate` (#186) could report a mixed number whose part isn't proper, or the parselet could leave `3 12/8` to the implicit product, which changes its meaning; I kept the value.
+  - A fraction written with its minus in the denominator, `1/(−2)`, has no style to say so; `fraction(1, -2)` is −½ with the minus outside the bar.
+  - "Is this rational an integer written as digits?" used to be `notation === "integer"`. It's now "no style and denominator 1", which only holds because no parselet builds an unstyled non-integer rational. The parselets' `isPlainInteger` relies on that.
+  - Percent and scientific notation build, print and write (`12.5%`, `1.20×10³`), but no parselet reads them, so they don't round-trip through `writeStrand`: `1.20×10³` reads back as a product. Reading them is a grammar change, which is the owner's call.
+- **Decisions**:
+  - `places`, `scale` and `trailingPoint` are recorded only when they differ from what the value needs, so `decimal("0.5")` is `{ notation: "decimal" }` and `fraction(1, 2)` is `{ notation: "fraction" }`. A fraction bead of integers keeps `notation: "fraction"`, so ½ typed as a fraction and `rational(1, 2)` still differ in style.
+  - `toDebugString` rounds an approximate number to its significant digits and drops zeros that only the rounding made after the point, so 0.49999999999999994 to 15 digits prints as `0.5`, while `approximate("3.140")` keeps its zero. With scientific style it prints a mantissa and a power of ten. A sign-on-numerator fraction prints as `(-1)/2`, and the default as `-1/2`. The playground's LaTeX printer still prints an approximate number's raw value.
+
 ### 2026-11-21 — Function names declared once, in the Context
 
 - **Structs**: `Context`, `Call`, `Symbol`, `Constant`

@@ -11,11 +11,11 @@ import {
   type Node,
   type Relation,
   type SymbolNode,
+  keyOf,
 } from "@math-libraries/structs";
 import { monomialNode, polynomialNode } from "./output.js";
 import {
   combined,
-  keyOf,
   minus,
   monomial,
   polynomialOf,

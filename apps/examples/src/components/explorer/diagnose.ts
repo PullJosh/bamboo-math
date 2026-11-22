@@ -20,7 +20,6 @@ import {
   findLimit,
   holds,
   restrictions,
-  scopeName,
   simplifyArithmetic,
   solveFor,
   solveSet,
@@ -40,6 +39,8 @@ import {
   freeSymbols,
   negate,
   subtract,
+  symbol,
+  symbolKey,
   toDebugString,
   type Context,
   type Node,
@@ -130,11 +131,11 @@ function decimal(value: number): string {
 function describeProblem(problem: EvaluationProblem): string {
   switch (problem.kind) {
     case "unknown":
-      return `${scopeName(problem.symbol)} has no value`;
+      return `${symbolKey(problem.symbol)} has no value`;
     case "circular":
-      return `${scopeName(problem.symbol)} refers to itself`;
+      return `${symbolKey(problem.symbol)} refers to itself`;
     case "arity":
-      return `${scopeName(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}`;
+      return `${symbolKey(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}`;
     case "notANumber":
       return `${show(problem.node)} isn't a real number`;
     case "noValue":
@@ -199,8 +200,10 @@ function valueRow(label: string, node: Node, scope: Scope = {}): Row {
 
 /** The variables in `node`, by name, leaving out the names of functions. */
 function variablesOf(node: Node): string[] {
-  const functions = new Set(context.functions?.map(({ name }) => name));
-  const names = freeSymbols(node).map(scopeName);
+  const functions = new Set(
+    context.functions?.map(({ name }) => symbolKey(symbol(name))),
+  );
+  const names = freeSymbols(node).map(symbolKey);
   return [...new Set(names)].filter((name) => !functions.has(name));
 }
 
@@ -848,7 +851,7 @@ function relationSteps(node: Relation, variables: readonly string[]): Step[] {
     left.args.every((arg) => arg.kind === "symbol")
   ) {
     const params = left.args.flatMap((a) =>
-      a.kind === "symbol" ? [scopeName(a)] : [],
+      a.kind === "symbol" ? [symbolKey(a)] : [],
     );
     return expressionSteps(
       right,

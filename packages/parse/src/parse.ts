@@ -36,6 +36,33 @@ export interface Fragment<Result> {
   readonly range: SourceRange;
 }
 
+/**
+ * One range in a parse's source map: a result the parse produced, or a node a
+ * parselet built inside its result and gave a range to (see
+ * `Reader.giveRange`), with the entries recorded while it was parsed.
+ *
+ * The map is a tree of entries, not a lookup by identity, so a result that
+ * appears in two places, such as a shared constant, gets an entry for each.
+ * The core knows nothing about what a result holds: whoever reads the map
+ * matches each part of a result to an entry among its parts.
+ */
+export interface SourceMapEntry<Result> {
+  readonly result: Result;
+  readonly range: SourceRange;
+  /**
+   * The range inside the brackets the result is written in, when its
+   * parselet gave one: inside the innermost brackets, when brackets are
+   * around brackets, as in `((x))`.
+   */
+  readonly inner?: SourceRange;
+  /**
+   * The entries recorded while the result was parsed, in the order they were
+   * recorded. For a parselet that takes a result on its left, the left
+   * result's entry comes first.
+   */
+  readonly parts: readonly SourceMapEntry<Result>[];
+}
+
 /** What `parse` returns. */
 export interface ParseResult<Result> {
   /** The result, only when the whole source parsed, with no issues. */
@@ -45,11 +72,18 @@ export interface ParseResult<Result> {
   /** The pieces that parsed when the whole didn't: none when it did. */
   readonly fragments: readonly Fragment<Result>[];
   /**
-   * The source range of any result the parse produced, looked up by identity,
-   * or nothing for anything else. A parselet that returns a result it got
-   * from elsewhere gives that result its own, wider range.
+   * Where every result came from: an entry for each piece the parse
+   * produced, the result or each fragment's, in order.
    */
-  rangeOf(result: Result): SourceRange | undefined;
+  readonly sourceMap: readonly SourceMapEntry<Result>[];
+}
+
+/** A source map entry while the parse is still recording. */
+interface Entry<Result> {
+  result: Result;
+  range: SourceRange;
+  inner?: SourceRange;
+  parts: Entry<Result>[];
 }
 
 /**
@@ -90,8 +124,14 @@ export function parse<Item, Result, Context>(
   let items = source;
   let path: readonly unknown[] = [];
   let position = 0;
-  /** Each result with its range, in the order they were produced. */
-  const recorded: [Result, SourceRange][] = [];
+  /**
+   * The entries recorded so far for the parselet running now: the source
+   * map itself, outside every parselet.
+   */
+  let parts: Entry<Result>[] = [];
+  const sourceMap = parts;
+  /** The entries for ranges parselets gave, rather than for their results. */
+  const given = new Set<Entry<Result>>();
   /**
    * Whether the next operand starts juxtaposed after a complete one. Only the
    * parselets that try to start it see it; everything inside them doesn't.
@@ -118,25 +158,46 @@ export function parse<Item, Result, Context>(
   const reach = new Map<number, number>();
 
   /**
-   * Runs one parselet and records the range of its result, from `from` to
-   * where it stopped. If it declines, everything it consumed is put back, so
-   * the next parselet starts where this one did.
+   * Runs one parselet and records an entry for its result, from `from` to
+   * where it stopped, holding the entries recorded while it ran. For a
+   * parselet that `takesLeft`, the left result's entry, the last one
+   * recorded, moves into it. A range the parselet gave its own result
+   * replaces the one recorded for it. If it declines, everything it consumed
+   * is put back, so the next parselet starts where this one did, and
+   * everything recorded while it ran is dropped.
    */
   function attempt(
     from: number,
     run: () => Result | undefined,
+    takesLeft = false,
   ): Result | undefined {
     const start = position;
-    const recordedBefore = recorded.length;
+    const outer = parts;
+    const own: Entry<Result>[] = [];
+    parts = own;
     depth++;
-    const result = run();
-    depth--;
+    let result: Result | undefined;
+    try {
+      result = run();
+    } finally {
+      depth--;
+      parts = outer;
+    }
     if (result === undefined) {
       position = start;
-      recorded.length = recordedBefore;
-    } else {
-      recorded.push([result, { path, start: from, end: position }]);
+      return undefined;
     }
+    const left = takesLeft ? parts.pop() : undefined;
+    const givenIndex = own.findIndex(
+      (entry) => given.has(entry) && entry.result === result,
+    );
+    const entry: Entry<Result> =
+      givenIndex === -1
+        ? { result, range: { path, start: from, end: position }, parts: own }
+        : own.splice(givenIndex, 1)[0]!;
+    entry.parts = left === undefined ? own : [left, ...own];
+    given.delete(entry);
+    parts.push(entry);
     return result;
   }
 
@@ -154,7 +215,9 @@ export function parse<Item, Result, Context>(
     let left: Result | undefined;
     let tried = candidates.length;
     for (const starter of starters) {
-      left = attempt(from, () => starter.parse(readerFor(starter, juxtaposed)));
+      left = attempt(from, () =>
+        starter.parse(readerFor(starter, from, juxtaposed)),
+      );
       if (left !== undefined) break;
     }
     if (left === undefined) return undefined;
@@ -172,10 +235,12 @@ export function parse<Item, Result, Context>(
         if (follower.kind === "juxtaposition") {
           if (juxtaposedPowers.has(power)) continue;
           juxtaposedPowers.add(power);
-          result = attempt(from, () => juxtapose(operand, power));
+          result = attempt(from, () => juxtapose(operand, power), true);
         } else {
-          result = attempt(from, () =>
-            follower.parse(readerFor(follower), operand),
+          result = attempt(
+            from,
+            () => follower.parse(readerFor(follower, from), operand),
+            true,
           );
         }
         if (result !== undefined) {
@@ -205,8 +270,13 @@ export function parse<Item, Result, Context>(
     return undefined;
   }
 
+  /**
+   * The reader for a parselet starting now, whose result starts at gap
+   * `from`: where it starts, or where its left result does.
+   */
   function readerFor(
     parselet: Leaf | Prefix | Infix | Postfix,
+    from: number,
     juxtaposed = false,
   ): Reader<Item, Result, Context> {
     const own = parselet.kind === "leaf" ? -Infinity : parselet.bindingPower;
@@ -260,6 +330,25 @@ export function parse<Item, Result, Context>(
         startsJuxtaposed = options.juxtaposed ?? false;
         return parseExpression(limit, rightAssociative && limit === own);
       },
+      giveRange(node, range = {}) {
+        let inner: SourceRange | undefined = range.inner && {
+          path: ownPath,
+          ...range.inner,
+        };
+        if (inner !== undefined) inner = innermostInner(parts, inner);
+        const entry: Entry<Result> = {
+          result: node,
+          range: {
+            path: ownPath,
+            start: range.start ?? from,
+            end: range.end ?? position,
+          },
+          ...(inner && { inner }),
+          parts: [],
+        };
+        given.add(entry);
+        parts.push(entry);
+      },
       decline(kind) {
         const range = { path: ownPath, start, end: position };
         candidates.push({ issue: { kind, range }, depth: ownDepth });
@@ -312,16 +401,38 @@ export function parse<Item, Result, Context>(
     reach.clear();
   }
 
-  const ranges = new Map(recorded);
-  const rangeOf = (result: Result) => ranges.get(result);
   if (issues.length === 0) {
-    return { result: parsedPieces[0], issues, fragments: [], rangeOf };
+    return { result: parsedPieces[0], issues, fragments: [], sourceMap };
   }
-  const fragments = parsedPieces.map((result) => ({
-    result,
-    range: rangeOf(result)!,
-  }));
-  return { result: undefined, issues, fragments, rangeOf };
+  const fragments = sourceMap.map(({ result, range }) => ({ result, range }));
+  return { result: undefined, issues, fragments, sourceMap };
+}
+
+/**
+ * The range inside the brackets of what fills `inner`, when that's in
+ * brackets too, as `(x)` is in `((x))`, or else `inner`.
+ */
+function innermostInner<Result>(
+  entries: readonly Entry<Result>[],
+  inner: SourceRange,
+): SourceRange {
+  for (const entry of entries) {
+    if (entry.inner !== undefined && sameRange(entry.range, inner)) {
+      return entry.inner;
+    }
+    const found = innermostInner(entry.parts, inner);
+    if (found !== inner) return found;
+  }
+  return inner;
+}
+
+function sameRange(a: SourceRange, b: SourceRange): boolean {
+  return (
+    a.start === b.start &&
+    a.end === b.end &&
+    a.path.length === b.path.length &&
+    a.path.every((step, i) => sameStep(step, b.path[i]))
+  );
 }
 
 /**

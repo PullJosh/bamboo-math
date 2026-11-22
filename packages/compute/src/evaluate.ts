@@ -3,9 +3,9 @@ import {
   logBase,
   type Node,
   type SymbolNode,
+  keyOf,
 } from "@math-libraries/structs";
 import { realFactorial, realFunctions, realRoot } from "./float.js";
-import { keyOf } from "./polynomial.js";
 
 // A numeric evaluator for checking results in tests: an operation's input and
 // result should agree at any point. Private to the package.
