@@ -4,11 +4,13 @@ import type { Node, SymbolNode } from "./node.js";
 import { toDebugString } from "./print.js";
 import {
   binderOf,
+  changesTo,
   children,
   freeSymbols,
   outsideOf,
-  replaceAt,
+  replaceEach,
   type Binder,
+  type Change,
 } from "./traverse.js";
 
 // Putting nodes in for free symbols, respecting binders: what every package
@@ -18,8 +20,8 @@ import {
 /** A symbol and the node to put in for it. */
 export type Replacement = readonly [SymbolNode, Node];
 
-const occursFree = (s: SymbolNode, node: Node) =>
-  freeSymbols(node).some((free) => equals(free, s));
+const among = (s: SymbolNode, symbols: readonly SymbolNode[]) =>
+  symbols.some((other) => equals(other, s));
 
 /** A symbol like `s`, numbered with a subscript, that none of `avoid` is. */
 function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
@@ -58,10 +60,12 @@ export function substituteAll(
         break;
       }
       case "derivative": {
-        const relevant = active.filter(([s]) => occursFree(s, node.body));
+        const free = freeSymbols(node.body);
+        const relevant = active.filter(([s]) => among(s, free));
         for (const [s, value] of relevant) {
+          const inValue = freeSymbols(value);
           const touched = node.variables.find(
-            (v) => equals(v, s) || occursFree(v, value),
+            (v) => equals(v, s) || among(v, inValue),
           );
           if (touched) {
             const v = toDebugString(touched);
@@ -78,12 +82,10 @@ export function substituteAll(
     }
     const binder = binderOf(node);
     if (binder) return bound(node, binder, active);
-    let result: Node = node;
-    for (const [child, steps] of children(node)) {
-      const mapped = walk(child, active);
-      if (mapped !== child) result = replaceAt(result, steps, mapped);
-    }
-    return result;
+    return replaceEach(
+      node,
+      changesTo(children(node), (child) => walk(child, active)),
+    );
   };
 
   /**
@@ -96,35 +98,30 @@ export function substituteAll(
     binder: Binder,
     active: readonly Replacement[],
   ): Node => {
-    let result = node;
-    for (const [child, steps] of outsideOf(node, binder)) {
-      const mapped = walk(child, active);
-      if (mapped !== child) result = replaceAt(result, steps, mapped);
-    }
+    const changes = changesTo(outsideOf(node, binder), (child) =>
+      walk(child, active),
+    );
     let symbols = binder.bound.map(([s]) => s);
     let body = binder.body.map(([child]) => child);
     const freeInBody = () => body.flatMap((child) => freeSymbols(child));
-    const outer = active.filter(
-      ([s]) =>
-        !symbols.some((v) => equals(v, s)) &&
-        body.some((child) => occursFree(s, child)),
-    );
-    if (outer.length === 0) return result;
+    const free = freeInBody();
+    const outer = active.filter(([s]) => !among(s, symbols) && among(s, free));
+    if (outer.length === 0) return replaceEach(node, changes);
     const incoming = outer.flatMap(([, value]) => freeSymbols(value));
     for (const [i, v] of symbols.entries()) {
-      if (!incoming.some((s) => equals(s, v))) continue;
+      if (!among(v, incoming)) continue;
       const renamed = fresh(v, [...incoming, ...freeInBody(), ...symbols]);
       body = body.map((child) => walk(child, [[v, renamed]]));
       symbols = symbols.map((s, j) => (j === i ? renamed : s));
     }
     body = body.map((child) => walk(child, outer));
     for (const [i, [s, steps]] of binder.bound.entries()) {
-      if (symbols[i] !== s) result = replaceAt(result, steps, symbols[i]!);
+      if (symbols[i] !== s) changes.push([steps, symbols[i]!] as Change);
     }
     for (const [i, [child, steps]] of binder.body.entries()) {
-      if (body[i] !== child) result = replaceAt(result, steps, body[i]!);
+      if (body[i] !== child) changes.push([steps, body[i]!] as Change);
     }
-    return result;
+    return replaceEach(node, changes);
   };
 
   return walk(root, replacements);

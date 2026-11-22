@@ -5,8 +5,8 @@ import {
   type SymbolNode,
   keyOf,
 } from "@math-libraries/structs";
-import { realFactorial, realFunctions, realRoot } from "./float.js";
-import { powerExponent, realPower } from "./realPower.js";
+import { realFactorial, realFunctions } from "./float.js";
+import { powerExponent, realPower, realRoot } from "./realPower.js";
 
 // A numeric evaluator for checking results in tests: an operation's input and
 // result should agree at any point. Private to the package.

@@ -31,9 +31,11 @@ import type {
   Vector,
   VectorStyle,
 } from "./node.js";
+import { foldsMinus, isUngroupedSum } from "./canonical.js";
 import { constantNames } from "./known-constants.js";
 import {
-  isNegative,
+  abs as absoluteValue,
+  oppositeOf,
   parseDecimal,
   placesNeeded,
   rationalFromBigInts,
@@ -49,13 +51,16 @@ import {
  */
 export type NodeLike = Node | number | bigint | string;
 
+/** A symbol, given as itself or by its name. */
+const toSymbol = (s: string | SymbolNode): SymbolNode =>
+  typeof s === "string" ? symbol(s) : s;
+
 /** The node a `NodeLike` stands for. */
 export function toNode(value: NodeLike): Node {
   if (typeof value === "string") return symbol(value);
   if (typeof value === "bigint") return rationalFromBigInts(value, 1n);
   if (typeof value === "number") {
-    if (Number.isInteger(value))
-      return rationalFromBigInts(toBigInt(value), 1n);
+    if (Number.isInteger(value)) return integer(value);
     if (!Number.isFinite(value)) {
       throw new RangeError(`${value} is not a finite number`);
     }
@@ -99,8 +104,7 @@ export function rational(
 }
 
 /** `n / 0`, which is what a rational over zero was written as. */
-const overZero = (n: bigint): Apply<"divide"> =>
-  apply("divide", [n, 0n]) as Apply<"divide">;
+const overZero = (n: bigint): Apply<"divide"> => apply("divide", [n, 0n]);
 
 /**
  * An integer. It has no style, since an integer is how a rational with
@@ -138,8 +142,7 @@ export function decimal(digits: string): Rational {
  * those of `value`, which is in lowest terms: nothing for 1.
  */
 function scaleOf(value: Rational, denominator: bigint) {
-  const scale =
-    (denominator < 0n ? -denominator : denominator) / BigInt(value.denominator);
+  const scale = absoluteValue(denominator) / BigInt(value.denominator);
   return scale === 1n ? {} : { scale: String(scale) };
 }
 
@@ -178,10 +181,10 @@ export function mixed(
   const n = toBigInt(numerator);
   const d = toBigInt(denominator);
   if (d === 0n) {
-    const sum = add(w < 0n ? -w : w, overZero(n));
+    const sum = add(absoluteValue(w), overZero(n));
     return w < 0n ? negate(sum) : sum;
   }
-  const magnitude = (w < 0n ? -w : w) * d + n;
+  const magnitude = absoluteValue(w) * d + n;
   const value = rationalFromBigInts(w < 0n ? -magnitude : magnitude, d);
   return withStyle(value, { notation: "mixed", ...scaleOf(value, d) });
 }
@@ -203,7 +206,7 @@ export function percent(digits: string): Rational {
 export function scientific(mantissa: string, exponent: IntegerLike): Rational {
   const { numerator, denominator, places } = parseDecimal(mantissa);
   const power = toBigInt(exponent);
-  const scale = 10n ** (power < 0n ? -power : power);
+  const scale = 10n ** absoluteValue(power);
   return rationalFromBigInts(
     power < 0n ? numerator : numerator * scale,
     power < 0n ? denominator * scale : denominator,
@@ -297,9 +300,7 @@ export const add = (...terms: NodeLike[]): Apply<"add"> =>
 
 /** The terms `node` stands for in a sum: its own, if it's a sum not in brackets. */
 const termsOf = (node: Node): readonly Node[] =>
-  node.kind === "apply" && node.operator === "add" && !node.style?.grouped
-    ? node.args
-    : [node];
+  isUngroupedSum(node) ? node.args : [node];
 
 /**
  * `a − b`, which is the sum `a + (−b)` (structs ADR 0001). A difference is a
@@ -336,12 +337,27 @@ export function negate(a: string | SymbolNode | Apply): Apply<"negate">;
 export function negate(a: NodeLike): Apply<"negate"> | Rational;
 export function negate(a: NodeLike): Apply<"negate"> | Rational {
   const node = toNode(a);
-  if (node.kind === "rational" && !isNegative(node)) {
-    return node.numerator === "0"
-      ? node
-      : { ...node, numerator: `-${node.numerator}` };
+  return foldsMinus(node) ? oppositeOf(node) : apply("negate", [node]);
+}
+
+/**
+ * `node` in its canonical shape (structs ADR 0001), as the builders would
+ * have built it: a sum with a sum not in brackets among its terms has that
+ * sum's terms instead, keeping its own style, and a negation of a rational
+ * that isn't negative is the negative rational. Anything else, and a node
+ * already canonical, comes back as itself. For code that rebuilds an
+ * `apply` by hand, as by spreading new `args` into it.
+ */
+export function canonicalShape(node: Node): Node {
+  if (node.kind !== "apply") return node;
+  if (node.operator === "add" && node.args.some(isUngroupedSum)) {
+    return { ...node, args: node.args.flatMap(termsOf) };
   }
-  return apply("negate", [node]);
+  if (node.operator === "negate" && node.args.length === 1) {
+    const [operand] = node.args;
+    if (foldsMinus(operand!)) return oppositeOf(operand);
+  }
+  return node;
 }
 const multiplyWritten =
   (sign: NonNullable<MultiplyStyle["sign"]>) =>
@@ -371,15 +387,13 @@ const divideWritten =
  * `6 ÷ 3` and `divide.slash(6, 3)` is `6/3`. `divide.fraction` is the default
  * spelling, so it's the same as `divide`.
  */
-export const divide = Object.assign(
-  (a: NodeLike, b: NodeLike): Apply<"divide"> => apply("divide", [a, b]),
-  {
-    fraction: (a: NodeLike, b: NodeLike): Apply<"divide"> =>
-      apply("divide", [a, b]),
-    slash: divideWritten("slash"),
-    obelus: divideWritten("obelus"),
-  },
-);
+const quotient = (a: NodeLike, b: NodeLike): Apply<"divide"> =>
+  apply("divide", [a, b]);
+export const divide = Object.assign(quotient, {
+  fraction: quotient,
+  slash: divideWritten("slash"),
+  obelus: divideWritten("obelus"),
+});
 /**
  * `base` raised to `exponent`. `power.onFunction(call(constants.sin, "x"), 2)`
  * is `(sin x)²` written as `sin²x`.
@@ -402,7 +416,7 @@ export const sqrt = Object.assign(
   (radicand: NodeLike): Apply<"root"> => root(radicand, integer(2)),
   {
     showIndex: (radicand: NodeLike): Apply<"root"> =>
-      apply("root", [radicand, integer(2)], { showIndex: true }),
+      withStyle(sqrt(radicand), { showIndex: true }),
   },
 );
 /**
@@ -541,7 +555,7 @@ function toBinding(
 ): Binding {
   const [variable, domain] = Array.isArray(binding) ? binding : [binding];
   return {
-    variable: typeof variable === "string" ? symbol(variable) : variable,
+    variable: toSymbol(variable),
     ...(domain !== undefined && { domain: toNode(domain) }),
   };
 }
@@ -587,15 +601,12 @@ export function lambda(
 ): Lambda {
   return {
     kind: "lambda",
-    params: params.map((p) => (typeof p === "string" ? symbol(p) : p)),
+    params: params.map(toSymbol),
     body: toNode(body),
   };
 }
 
 // Calculus
-
-const toSymbol = (s: string | SymbolNode): SymbolNode =>
-  typeof s === "string" ? symbol(s) : s;
 
 /**
  * The derivative of `body` with respect to each of `variables` in order:

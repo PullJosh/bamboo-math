@@ -6,10 +6,12 @@ import {
   constants,
   derivative,
   divide,
+  fraction,
   limit,
   multiply,
   negate,
   power,
+  root,
   sqrt,
   subtract,
   symbol,
@@ -71,6 +73,36 @@ describe("findLimit", () => {
     ["0⁰", power("x", "x"), 0, "right", "1"],
     ["1^∞", power(add(1, recip("x")), "x"), infinity, undefined, "e"],
     ["1/x at ∞", recip("x"), infinity, undefined, "0"],
+    // Powers follow realPower: a negative base to an exponent with an odd
+    // denominator is real, and to any other fraction isn't.
+    [
+      "a cube root as a power, at −∞",
+      power("x", fraction(1, 3)),
+      minusInfinity,
+      undefined,
+      "-∞",
+    ],
+    [
+      "an even power of a cube root, below 0",
+      power("x", fraction(-2, 3)),
+      0,
+      undefined,
+      "∞",
+    ],
+    [
+      "a square root as a power, at 0 from the left",
+      power("x", fraction(-1, 2)),
+      0,
+      "left",
+      "(noValue)",
+    ],
+    [
+      "a root that isn't whole, at 0 from the left",
+      root("x", fraction(5, 2)),
+      0,
+      "left",
+      "(noValue)",
+    ],
     [
       "a rational function at ∞",
       divide(

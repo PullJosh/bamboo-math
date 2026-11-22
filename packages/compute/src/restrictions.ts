@@ -12,10 +12,8 @@ import {
   symbolKey,
 } from "@math-libraries/structs";
 import { carryOut } from "./differentiate.js";
-import { exactValue } from "./exact.js";
+import { numberValue } from "./exact.js";
 import { inline } from "./inline.js";
-import { evaluateFloat } from "./float.js";
-import * as Q from "./q.js";
 import {
   baseNeeds,
   powerExponent,
@@ -137,10 +135,7 @@ export function restrictions(
   };
 
   /** A value without `variable` in it, exactly where it can be. */
-  const valueOf = (n: Node) => {
-    const exact = exactValue(n, scope);
-    return "reason" in exact ? evaluateFloat(n, scope) : Q.toNumber(exact);
-  };
+  const valueOf = (n: Node) => numberValue(n, scope);
 
   /** What a power's base needs, as `compileFloat` evaluates it. */
   const baseRestriction = (base: Node, exponent: RealExponent) => {

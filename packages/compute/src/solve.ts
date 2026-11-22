@@ -21,15 +21,16 @@ import { tidyConditions } from "./conditions.js";
 import { monomialNode, polynomialNode } from "./output.js";
 import {
   combined,
+  isApply,
   minus,
   monomial,
+  type Monomial,
+  type Polynomial,
   polynomialOf,
   rootOf,
   scale,
   scaled,
   times,
-  type Monomial,
-  type Polynomial,
 } from "./polynomial.js";
 import * as Q from "./q.js";
 import { mapChildren } from "./walk.js";
@@ -166,7 +167,7 @@ export function branchesOf(node: Node): Node[] {
   const [first, second] = [true, false].map((plus) => {
     let found = false;
     const walk = (n: Node): Node => {
-      if (n.kind === "apply" && n.operator === "plusMinus" && !found) {
+      if (isApply(n, "plusMinus") && !found) {
         found = true;
         const b = n.args[0]!;
         const value = plus ? b : negate(b);

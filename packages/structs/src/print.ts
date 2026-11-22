@@ -1,7 +1,14 @@
 import { logBase } from "./build.js";
 import { knownConstants } from "./known-constants.js";
 import { operatorDefinition, type Context } from "./context.js";
-import { isNegative, parseDecimal, spellRational } from "./rational.js";
+import { builtinOperators, type OperatorDefinition } from "./operators.js";
+import {
+  abs,
+  isNegative,
+  parseDecimal,
+  shiftPoint,
+  spellRational,
+} from "./rational.js";
 import { spellSumTerm } from "./sum-term.js";
 import type {
   Apply,
@@ -36,6 +43,20 @@ const groupingSymbols: Record<Bracket, [string, string]> = {
 
 /** Precedence of nodes that aren't operator applications: never parenthesized. */
 const atomic = Infinity;
+
+/** The precedences of a product and a negation, which other nodes read like. */
+const product = builtinOperators.multiply!.debugPrecedence!;
+const negation = builtinOperators.negate!.debugPrecedence!;
+
+/**
+ * Tighter than a product: an argument written after a name with no
+ * parentheses, as in `sin x`, so `sin (2x)` keeps its parentheses.
+ */
+const afterName = product + 1;
+
+/** Whether an operator is written as a function of its arguments, `f(a, b)`. */
+const writtenAsFunction = (definition: OperatorDefinition | undefined) =>
+  !definition?.debugNotation || definition.debugNotation === "function";
 
 /**
  * A plain-text rendering of a tree for debugging and test output, following
@@ -156,8 +177,7 @@ function printUngrouped(node: Node, context: Context): string {
         node.side === "left" ? "^-" : node.side === "right" ? "^+" : "";
       const point = wrap(node.point, atomic, context);
       const approach = `${print(node.variable, context)} → ${point}${side}`;
-      // Tighter than multiplication, as a call without parentheses is.
-      return `lim_{${approach}} ${wrap(node.body, 61, context)}`;
+      return `lim_{${approach}} ${wrap(node.body, afterName, context)}`;
     }
     case "vector": {
       const separator = node.orientation === "column" ? "; " : ", ";
@@ -214,7 +234,7 @@ function printRational(node: Rational): string {
 function printApproximate(node: Approximate): string {
   const { numerator, places } = parseDecimal(node.value);
   const sign = numerator < 0n ? "-" : "";
-  let digits = String(numerator < 0n ? -numerator : numerator);
+  let digits = String(abs(numerator));
   if (digits === "0") return node.value;
   /** The power of ten of the leading digit. */
   let exponent = digits.length - 1 - places;
@@ -235,29 +255,24 @@ function printApproximate(node: Approximate): string {
     return `${sign}${digits[0]}${rest && `.${rest}`} × 10^${exponent}`;
   }
   if (!rounds) return node.value;
-  const point = exponent + 1;
-  if (point <= 0) return `${sign}0.${"0".repeat(-point)}${digits}`;
-  if (point >= digits.length) {
-    return sign + digits + "0".repeat(point - digits.length);
-  }
-  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+  // The leading digit's power of ten is `exponent`, so its point goes there.
+  return sign + shiftPoint(digits, exponent + 1 - digits.length);
 }
 
 function precedence(node: Node, context: Context): number {
   if (node.style?.grouped) return atomic;
   if (node.kind === "apply") {
     const definition = operatorDefinition(node.operator, context);
-    if (!definition?.debugNotation || definition.debugNotation === "function") {
-      return atomic;
-    }
-    return definition.debugPrecedence ?? unknownPrecedence;
+    if (writtenAsFunction(definition)) return atomic;
+    return definition!.debugPrecedence ?? unknownPrecedence;
   }
   if (node.kind === "tuple" && node.style?.brackets === "none") return list;
   if (node.kind === "relation" || node.kind === "system") return relational;
   // A negative number or a fraction reads like a negation or a division.
   if (node.kind === "rational") {
-    if (isNegative(node)) return 70;
-    if (printRational(node).includes("/")) return 60;
+    if (isNegative(node)) return negation;
+    const { notation } = spellRational(node);
+    if (notation === "fraction" || notation === "mixed") return product;
   }
   return atomic;
 }
@@ -274,11 +289,6 @@ function subscript(node: Node, context: Context): string {
   return `_${text.length === 1 ? text : `{${text}}`}`;
 }
 
-/**
- * `f(x)`, or `sin x` without parentheses. A logarithm's base, its second
- * argument, is written as a subscript on its name, as in `log_2 x`. An
- * exponent written on the function, as in `sin^2 x`, goes after the name.
- */
 /** `text` with `order` dots over it, as Newton wrote derivatives in time. */
 function dots(text: string, order: number): string {
   return order === 1
@@ -311,9 +321,14 @@ function printDerivative(node: Derivative, context: Context): string {
     .map(([name, n]) => `${d}${name}${n === 1 ? "" : `^${n}`}`)
     .join(" ");
   if (node.style?.notation === "fraction") return `${top}${body}/${bottom}`;
-  return `${top}/${bottom} ${wrap(node.body, 61, context)}`;
+  return `${top}/${bottom} ${wrap(node.body, afterName, context)}`;
 }
 
+/**
+ * `f(x)`, or `sin x` without parentheses. A logarithm's base, its second
+ * argument, is written as a subscript on its name, as in `log_2 x`. An
+ * exponent written on the function, as in `sin^2 x`, goes after the name.
+ */
 function printCall(node: Call, context: Context, exponent?: Node): string {
   const base = logBase(node);
   const args = base ? node.args.slice(0, 1) : node.args;
@@ -322,8 +337,7 @@ function printCall(node: Call, context: Context, exponent?: Node): string {
     (base ? subscript(base, context) : "") +
     (exponent ? `^${wrap(exponent, atomic, context)}` : "");
   if (node.style?.parentheses === false && args.length === 1) {
-    // Tighter than multiplication, so `sin (2x)` keeps its parentheses.
-    return `${name} ${wrap(args[0]!, 61, context)}`;
+    return `${name} ${wrap(args[0]!, afterName, context)}`;
   }
   return `${name}(${printList(args, context)})`;
 }
@@ -345,12 +359,13 @@ function printApply(node: Apply, context: Context): string {
     (words ? logicWords[node.operator] : undefined) ??
     definition?.debugSymbol ??
     node.operator;
-  if (!notation || notation === "function") {
+  if (writtenAsFunction(definition)) {
     return `${symbol}(${printList(node.args, context)})`;
   }
   // Without a precedence, every argument that isn't atomic is parenthesized.
-  const own = definition.debugPrecedence ?? atomic;
-  // An infix operator given one argument, such as ±3, goes before it.
+  const own = definition!.debugPrecedence ?? atomic;
+  // An infix operator given one argument, which `validate` reports, goes
+  // before it.
   if (
     notation === "prefix" ||
     (notation === "infix" && node.args.length === 1)
@@ -376,15 +391,13 @@ function printApply(node: Apply, context: Context): string {
       : node.operator === "power"
         ? "^"
         : ` ${symbol} `;
-  // Power is right-associative; everything else groups to the left.
-  const rightAssociative = node.operator === "power";
+  // Power is right-associative, so only its base binds tighter. Everything
+  // else groups to the left, so every argument after the first binds tighter,
+  // unless the operator is associative.
+  const tighter = (i: number) =>
+    node.operator === "power" ? i === 0 : i > 0 && !definition!.associative;
   return node.args
-    .map((arg, i) => {
-      const first = i === 0;
-      const tighter = rightAssociative ? first : !first;
-      const sameLevelOk = definition.associative && !rightAssociative;
-      return wrap(arg, tighter && !sameLevelOk ? own + 1 : own, context);
-    })
+    .map((arg, i) => wrap(arg, tighter(i) ? own + 1 : own, context))
     .join(separator);
 }
 
@@ -420,21 +433,25 @@ function printTextbookProduct(
   own: number,
   context: Context,
 ): string {
+  // A factor after another is written tighter than a negation, so `2(-x)`
+  // doesn't print as `2-x`.
+  const minimum = (i: number) => (i === 0 ? own : negation + 1);
+  const printed = factors.map((factor) => print(factor, context));
+  const parenthesized = factors.map(
+    (factor, i) => precedence(factor, context) < minimum(i),
+  );
   return factors
     .map((factor, i) => {
-      if (i === 0) return wrap(factor, own, context);
-      // A factor after another is written tighter than a negation, so `2(-x)`
-      // doesn't print as `2-x`.
-      const text = wrap(factor, 71, context);
+      const text = parenthesized[i] ? `(${printed[i]})` : printed[i]!;
+      if (i === 0) return text;
       const before = factors[i - 1]!;
-      // Parentheses `wrap` puts around the factor before close it too.
-      const parenthesized = precedence(before, context) < (i === 1 ? own : 71);
       const sideBySide =
-        (parenthesized || endsClosed(before, context)) &&
+        // Parentheses around the factor before close it too.
+        (parenthesized[i - 1] || endsClosed(before, context)) &&
         /^[\p{L}(√|[{⟨]/u.test(text) &&
         // A name side by side with anything but a number would run into
         // it: `x · sin(y)`, but `2sin(y)`.
-        (!/^\p{L}{2}/u.test(text) || /\d$/.test(print(before, context)));
+        (!/^\p{L}{2}/u.test(text) || /\d$/.test(printed[i - 1]!));
       return sideBySide ? text : ` · ${text}`;
     })
     .join("");
@@ -451,8 +468,10 @@ function endsClosed(node: Node, context: Context): boolean {
     case "symbol":
     case "constant":
       return true;
-    case "rational":
-      return /^-?[\d.]+$/.test(printRational(node));
+    case "rational": {
+      const { notation } = spellRational(node);
+      return notation === "integer" || notation === "decimal";
+    }
     case "approximate":
       return node.style?.notation !== "scientific";
     case "call":

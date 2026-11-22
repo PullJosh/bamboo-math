@@ -61,6 +61,14 @@ export function realPower(base: number, exponent: RealExponent): number {
   return oddDenominator.evenNumerator ? magnitude : -magnitude;
 }
 
+/**
+ * The real `index`th root of `radicand`: odd roots of negatives are negative,
+ * other roots of negatives have no value, and there is no zeroth root.
+ */
+export function realRoot(radicand: number, index: number): number {
+  return realPower(radicand, rootExponent(index));
+}
+
 /** What a power's base must be for `realPower` to have a value. */
 export type BaseNeeds = "anything" | "nonzero" | "nonnegative" | "positive";
 

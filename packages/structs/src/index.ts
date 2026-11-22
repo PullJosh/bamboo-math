@@ -31,6 +31,7 @@ export {
 } from "./operators.js";
 export {
   isNegative,
+  oppositeOf,
   rationalFromBigInts,
   rationalParts,
   spellRational,

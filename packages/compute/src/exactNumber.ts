@@ -40,6 +40,13 @@ export const exactOf = (q: Q.Q): ExactNumber =>
 
 export const PI: ExactNumber = [{ q: Q.ONE, pi: 1, r: 1n }];
 
+/** The rational `a` is times π, if it's exactly that. */
+export function piMultipleOf(a: ExactNumber): Q.Q | undefined {
+  if (a.length === 0) return Q.ZERO;
+  const [t] = a;
+  return a.length === 1 && t!.pi === 1 && t!.r === 1n ? t!.q : undefined;
+}
+
 /** The rational the value is, if it is one. */
 export function rationalOf(a: ExactNumber): Q.Q | undefined {
   if (a.length === 0) return Q.ZERO;

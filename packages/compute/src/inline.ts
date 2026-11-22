@@ -1,6 +1,7 @@
 import { substituteAll, type Node, symbolKey } from "@math-libraries/structs";
 import { carryOut } from "./differentiate.js";
 import type { Scope } from "./scope.js";
+import { mapChildren } from "./walk.js";
 
 /**
  * `node` with every definition and function from `scope` written out:
@@ -40,9 +41,8 @@ export function inline(
         return walk(value, base, new Set(pending).add(name));
       }
       case "apply":
-        return { ...n, args: each(n.args) };
       case "relation":
-        return { ...n, operands: each(n.operands) };
+        return mapChildren(n, (child) => walk(child, hide, pending));
       case "derivative": {
         const inner = new Set([...hide, ...n.variables.map(symbolKey)]);
         return { ...n, body: walk(n.body, inner, pending) };

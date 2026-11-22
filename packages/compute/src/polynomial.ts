@@ -1,5 +1,6 @@
 import {
   isNegative,
+  oppositeOf,
   toDebugString,
   type Apply,
   type Node,
@@ -14,11 +15,23 @@ import * as Q from "./q.js";
 // the atom `sin x`. Operations compute in this view and build their output
 // nodes with `output.ts`. Not exported from the package.
 
-export const isSum = (node: Node): node is Apply<"add"> =>
-  node.kind === "apply" && node.operator === "add";
+/** Whether `node` applies `operator`. */
+export const isApply = <O extends string>(
+  node: Node,
+  operator: O,
+): node is Node & Apply<O> =>
+  node.kind === "apply" && node.operator === operator;
+
+export const isSum = (node: Node): node is Apply<"add"> => isApply(node, "add");
 
 export const isRational = (node: Node): node is Rational =>
   node.kind === "rational";
+
+/** Whether `node` is the integer `value`, however it's written. */
+export const isValue = (node: Node, value: bigint): boolean =>
+  isRational(node) &&
+  node.numerator === String(value) &&
+  node.denominator === "1";
 
 /** A term of a sum: its node and whether it is subtracted. */
 export interface Term {
@@ -36,13 +49,10 @@ export function termsOf(node: Node): Term[] {
   if (!isSum(node)) return [{ node, negative: false }];
   return node.args.flatMap((arg): Term[] => {
     if (isSum(arg)) return termsOf(arg);
-    if (arg.kind === "apply" && arg.operator === "negate") {
-      return [{ node: arg.args[0]!, negative: true }];
-    }
+    if (isApply(arg, "negate")) return [{ node: arg.args[0]!, negative: true }];
     if (isRational(arg) && isNegative(arg)) {
       // Style holds formatting only, so the opposite keeps it.
-      const opposite = { ...arg, numerator: arg.numerator.slice(1) };
-      return [{ node: opposite, negative: true }];
+      return [{ node: oppositeOf(arg), negative: true }];
     }
     return [{ node: arg, negative: false }];
   });
@@ -56,7 +66,18 @@ export interface Factor {
   readonly key: string;
   /** Whether the base is a symbol rather than an opaque atom. */
   readonly symbol: boolean;
+  /** The base's printed text, which orders bases alphabetically. */
+  readonly order: string;
 }
+
+/** `base` to the first power, as a factor of a monomial. */
+const factorOf = (base: Node, symbol: boolean): Factor => ({
+  base,
+  exponent: 1,
+  key: keyOf(base),
+  symbol,
+  order: toDebugString(base),
+});
 
 /** A coefficient times powers of bases, kept sorted by base. */
 export interface Monomial {
@@ -67,7 +88,7 @@ export interface Monomial {
 /** Symbols first, alphabetically, then atoms. */
 function compareBases(a: Factor, b: Factor): number {
   if (a.symbol !== b.symbol) return a.symbol ? -1 : 1;
-  const [x, y] = [toDebugString(a.base), toDebugString(b.base)];
+  const [x, y] = [a.order, b.order];
   return x < y ? -1 : x > y ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
 
@@ -87,10 +108,7 @@ export function monomial(
   return { coefficient, factors: Q.isZero(coefficient) ? [] : sorted };
 }
 
-const atom = (node: Node): Monomial =>
-  monomial(Q.ONE, [
-    { base: node, exponent: 1, key: keyOf(node), symbol: false },
-  ]);
+const atom = (node: Node): Monomial => monomial(Q.ONE, [factorOf(node, false)]);
 
 export const multiplyMonomials = (a: Monomial, b: Monomial): Monomial =>
   monomial(Q.mul(a.coefficient, b.coefficient), [...a.factors, ...b.factors]);
@@ -101,8 +119,14 @@ export const powerOf = (m: Monomial, e: number): Monomial =>
     m.factors.map((f) => ({ ...f, exponent: f.exponent * e })),
   );
 
-export const scale = (m: Monomial, c: Q.Q): Monomial =>
-  monomial(Q.mul(m.coefficient, c), m.factors);
+/** `m` times a number. Its factors are merged and sorted already. */
+export const scale = (m: Monomial, c: Q.Q): Monomial => {
+  const coefficient = Q.mul(m.coefficient, c);
+  return { coefficient, factors: Q.isZero(coefficient) ? [] : m.factors };
+};
+
+/** `m` with its sign changed. */
+const negated = (m: Monomial): Monomial => scale(m, Q.q(-1n));
 
 /** A small non-negative integer exponent, if `node` is one. */
 export function smallExponent(node: Node): number | undefined {
@@ -148,9 +172,7 @@ export function isPolynomialOperation(node: Node): node is Apply {
 export function monomialOf(node: Node): Monomial {
   if (isRational(node)) return monomial(Q.qOf(node));
   if (node.kind === "symbol") {
-    return monomial(Q.ONE, [
-      { base: node, exponent: 1, key: keyOf(node), symbol: true },
-    ]);
+    return monomial(Q.ONE, [factorOf(node, true)]);
   }
   if (!isPolynomialOperation(node)) return atom(node);
   const [a, b] = node.args as [Node, Node];
@@ -178,7 +200,7 @@ export function monomialOf(node: Node): Monomial {
 /** The monomial of a term, with its sign. */
 export const signedMonomial = (term: Term): Monomial => {
   const m = monomialOf(term.node);
-  return term.negative ? scale(m, Q.q(-1n)) : m;
+  return term.negative ? negated(m) : m;
 };
 
 /** Identity of a monomial's bases and exponents, ignoring its coefficient. */
@@ -303,7 +325,7 @@ export const scaled = (
   );
 
 export const minus = (a: Polynomial, b: Polynomial): Monomial[] =>
-  combined([...a, ...scaled(b, Q.q(-1n))]);
+  combined([...a, ...b.map(negated)]);
 
 /**
  * `node` multiplied out as a polynomial, reading through the operations
@@ -321,7 +343,7 @@ export function polynomialOf(
     case "add":
       return tidy(
         termsOf(node).flatMap((t) =>
-          t.negative ? scaled(of(t.node), Q.q(-1n), options) : of(t.node),
+          t.negative ? of(t.node).map(negated) : of(t.node),
         ),
         options,
       );

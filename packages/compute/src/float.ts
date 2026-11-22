@@ -9,7 +9,12 @@ import {
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
-import { powerExponent, realPower, rootExponent } from "./realPower.js";
+import {
+  powerExponent,
+  realPower,
+  realRoot,
+  rootExponent,
+} from "./realPower.js";
 import type { Scope } from "./scope.js";
 
 // Floating-point evaluation. An expression is compiled once into a function
@@ -50,14 +55,6 @@ export function realFactorial(n: number): number {
 }
 
 /**
- * The real `index`th root of `radicand`: odd roots of negatives are negative,
- * other roots of negatives have no value, and there is no zeroth root.
- */
-export function realRoot(radicand: number, index: number): number {
-  return realPower(radicand, rootExponent(index));
-}
-
-/**
  * A compiled piece of an expression: its value given the variables' values,
  * in order, and the arguments of the lambda it's inside, if any.
  */
@@ -68,6 +65,15 @@ const constant =
   () =>
     n;
 const noValue = constant(NaN);
+
+/** The arguments outside any lambda: none. */
+const noArgs: readonly number[] = [];
+
+/** `node`'s value, if it's a number written out. */
+const literal = (node: Node): number | undefined =>
+  node.kind === "rational"
+    ? Number(node.numerator) / Number(node.denominator)
+    : undefined;
 
 /**
  * Compiles `node` into a function of `variable`, evaluated in floating
@@ -101,14 +107,14 @@ export function compileFloat(
 ): (...values: number[]) => number {
   if (typeof variables !== "string") {
     const compiled = compilerFor(scope, variables)(node, [], new Set());
-    return (...values) => compiled(values, []);
+    return (...values) => compiled(values, noArgs);
   }
   const compiled = compilerFor(scope, [variables])(node, [], new Set());
   // One array for every call, so a graph's many calls allocate nothing.
   const values = [0];
   return (value) => {
     values[0] = value;
-    return compiled(values, []);
+    return compiled(values, noArgs);
   };
 }
 
@@ -126,7 +132,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
       nodes.map((n) => compile(n, params, pending));
     switch (node.kind) {
       case "rational":
-        return constant(Number(node.numerator) / Number(node.denominator));
+        return constant(literal(node)!);
       case "approximate":
         return constant(Number(node.value));
       case "symbol": {
@@ -163,20 +169,37 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         const [a = noValue, b = noValue] = args;
         switch (node.operator) {
           case "add":
-            return (v, l) => args.reduce((sum, f) => sum + f(v, l), 0);
+            return args.length === 2
+              ? (v, l) => a(v, l) + b(v, l)
+              : (v, l) => args.reduce((sum, f) => sum + f(v, l), 0);
           case "multiply":
-            return (v, l) => args.reduce((product, f) => product * f(v, l), 1);
+            return args.length === 2
+              ? (v, l) => a(v, l) * b(v, l)
+              : (v, l) => args.reduce((product, f) => product * f(v, l), 1);
           case "divide":
             return (v, l) => a(v, l) / b(v, l);
           case "negate":
             return (v, l) => -a(v, l);
           case "power": {
+            // An exponent written as a number has its real domain worked
+            // out once.
             const exponent = node.args[1]!;
+            const value = literal(exponent);
+            if (value !== undefined) {
+              const real = powerExponent(exponent, value);
+              return (v, l) => realPower(a(v, l), real);
+            }
             return (v, l) =>
               realPower(a(v, l), powerExponent(exponent, b(v, l)));
           }
-          case "root":
+          case "root": {
+            const index = literal(node.args[1]!);
+            if (index !== undefined) {
+              const real = rootExponent(index);
+              return (v, l) => realPower(a(v, l), real);
+            }
             return (v, l) => realRoot(a(v, l), b(v, l));
+          }
           case "abs":
             return (v, l) => Math.abs(a(v, l));
           case "sign":
@@ -297,7 +320,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
  * real value. To evaluate at many points, compile once with `compileFloat`.
  */
 export function evaluateFloat(node: Node, scope: Scope = {}): number {
-  return compilerFor(scope, [])(node, [], new Set())([], []);
+  return compilerFor(scope, [])(node, [], new Set())(noArgs, noArgs);
 }
 
 /**

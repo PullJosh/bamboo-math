@@ -129,7 +129,7 @@ export function evaluationProblems(
         }
         return;
       case "apply":
-        if (n.operator === "plusMinus" || !numericOperators.has(n.operator)) {
+        if (!numericOperators.has(n.operator)) {
           report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
         }
         each(n.args);

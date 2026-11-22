@@ -1,4 +1,5 @@
 import { equals } from "./equality.js";
+import { keyOf } from "./key.js";
 import type { Node, SymbolNode } from "./node.js";
 
 /** One step from a node to a child: a property name or an array index. */
@@ -16,13 +17,9 @@ export function children(node: Node): [Node, PathStep[]][] {
     case "symbol":
       return node.subscript ? [[node.subscript, ["subscript"]]] : [];
     case "apply":
+      return list("args", node.args);
     case "call":
-      return [
-        ...(node.kind === "call"
-          ? [[node.function, ["function"]] as [Node, PathStep[]]]
-          : []),
-        ...list("args", node.args),
-      ];
+      return [[node.function, ["function"]], ...list("args", node.args)];
     case "relation":
       return list("operands", node.operands);
     case "system":
@@ -38,17 +35,14 @@ export function children(node: Node): [Node, PathStep[]][] {
     case "setBuilder":
       return [
         [node.element, ["element"]],
-        ...node.bindings.flatMap((binding, i): [Node, PathStep[]][] => [
-          [binding.variable, ["bindings", i, "variable"]],
-          ...(binding.domain
+        ...node.bindings.flatMap((binding, i): [Node, PathStep[]][] =>
+          binding.domain
             ? [
-                [binding.domain, ["bindings", i, "domain"]] as [
-                  Node,
-                  PathStep[],
-                ],
+                [binding.variable, ["bindings", i, "variable"]],
+                [binding.domain, ["bindings", i, "domain"]],
               ]
-            : []),
-        ]),
+            : [[binding.variable, ["bindings", i, "variable"]]],
+        ),
         ...list("conditions", node.conditions),
       ];
     case "lambda":
@@ -112,15 +106,67 @@ export function mapNodes(
   root: Node,
   transform: (node: Node, path: PathStep[]) => Node,
 ): Node {
-  const walk = (node: Node, path: PathStep[]): Node => {
-    let result: Node = node;
-    for (const [child, steps] of children(node)) {
-      const mapped = walk(child, [...path, ...steps]);
-      if (mapped !== child) result = replaceAt(result, steps, mapped);
-    }
-    return transform(result, path);
-  };
+  const walk = (node: Node, path: PathStep[]): Node =>
+    transform(
+      replaceEach(
+        node,
+        changesTo(children(node), (child, steps) =>
+          walk(child, [...path, ...steps]),
+        ),
+      ),
+      path,
+    );
   return walk(root, []);
+}
+
+/** A change to make to a node: what to put at a path from it. */
+export type Change = readonly [readonly PathStep[], Node];
+
+/**
+ * The changes `transform` makes to some of a node's children, given as
+ * `children` gives them: one for each child it gives back as a different
+ * node.
+ */
+export function changesTo(
+  each: readonly (readonly [Node, readonly PathStep[]])[],
+  transform: (child: Node, steps: readonly PathStep[]) => Node,
+): Change[] {
+  const changes: Change[] = [];
+  for (const [child, steps] of each) {
+    const mapped = transform(child, steps);
+    if (mapped !== child) changes.push([steps, mapped]);
+  }
+  return changes;
+}
+
+/**
+ * A copy of `node` with each of `changes` made, or `node` itself with none.
+ * Each object and array on their paths is copied once, however many changes
+ * go through it, so changing every argument of a long sum is linear.
+ */
+export function replaceEach(node: Node, changes: readonly Change[]): Node {
+  if (changes.length === 0) return node;
+  if (changes.length === 1) return replaceAt(node, ...changes[0]!);
+  type Container = Record<PathStep, unknown>;
+  const copies = new Set<unknown>();
+  const copy = (value: unknown): Container => {
+    const copied = Array.isArray(value)
+      ? [...(value as unknown[])]
+      : { ...(value as object) };
+    copies.add(copied);
+    return copied as unknown as Container;
+  };
+  const root = copy(node);
+  for (const [path, replacement] of changes) {
+    let current = root;
+    for (const step of path.slice(0, -1)) {
+      let next = current[step];
+      if (!copies.has(next)) current[step] = next = copy(next);
+      current = next as Container;
+    }
+    current[path.at(-1)!] = replacement;
+  }
+  return root as unknown as Node;
 }
 
 /** A copy of `root` with the node at `path` replaced. */
@@ -217,11 +263,16 @@ export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
  */
 export function freeSymbols(root: Node): SymbolNode[] {
   const found: SymbolNode[] = [];
-  const has = (list: readonly SymbolNode[], s: SymbolNode) =>
-    list.some((other) => equals(other, s));
+  const seen = new Set<string>();
   const walk = (node: Node, bound: readonly SymbolNode[]): void => {
     if (node.kind === "symbol") {
-      if (!has(bound, node) && !has(found, node)) found.push(node);
+      if (!bound.some((s) => equals(s, node))) {
+        const key = keyOf(node);
+        if (!seen.has(key)) {
+          seen.add(key);
+          found.push(node);
+        }
+      }
       if (node.subscript) walk(node.subscript, bound);
       return;
     }

@@ -1,9 +1,11 @@
-import { integer, ne, type Apply, type Node } from "@math-libraries/structs";
+import { ne, type Apply, type Node } from "@math-libraries/structs";
 import { tidyConditions, type Conditional } from "./conditions.js";
 import { factor } from "./factor/index.js";
-import { negated, powerNode, product, styledRational } from "./output.js";
+import { negated, powerNode, product } from "./output.js";
 import {
+  isApply,
   isRational,
+  isValue,
   likeKey,
   polynomialOf,
   scaled,
@@ -97,11 +99,8 @@ function nodeOf(coefficient: Q.Q, pieces: readonly Piece[]): Node {
   const factors = pieces
     .filter((p) => p.exponent > 0)
     .map((p) => powerNode(p.node, p.exponent));
-  const number = Q.isOne(coefficient) ? [] : [styledRational(coefficient, [])];
-  const all = [...number, ...factors];
-  if (all.length === 0) return integer(1);
-  if (all.length === 1) return all[0]!;
-  return product(all);
+  const number = Q.isOne(coefficient) ? [] : [Q.toRational(coefficient)];
+  return product([...number, ...factors]);
 }
 
 /**
@@ -145,11 +144,10 @@ function cancelFraction(fraction: Apply, lost: Node[] = []): Node {
 
   const up = nodeOf(Q.q(numbers.n), kept);
   const down = nodeOf(Q.q(numbers.d), remaining);
-  const isOne = (n: Node) => isRational(n) && Q.isOne(Q.qOf(n));
   const sign = (n: Node) => (negative ? negated(n) : n);
-  if (isOne(down)) return sign(up);
+  if (isValue(down, 1n)) return sign(up);
   if (isRational(up) && isRational(down)) {
-    return styledRational(negative ? Q.neg(numbers) : numbers, []);
+    return Q.toRational(negative ? Q.neg(numbers) : numbers);
   }
   // A minus sign goes on the numerator: −1/(1 − x), not −(1/(1 − x)).
   return { ...fraction, args: [sign(up), down] };
@@ -184,10 +182,7 @@ export function cancelWhere(
   const lost: Node[] = [];
   const result = rewriteBottomUp(
     node,
-    (n) =>
-      n.kind === "apply" && n.operator === "divide"
-        ? cancelFraction(n, lost)
-        : n,
+    (n) => (isApply(n, "divide") ? cancelFraction(n, lost) : n),
     options.at,
   );
   return {

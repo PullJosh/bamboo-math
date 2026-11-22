@@ -6,7 +6,14 @@ import {
   type Rational,
 } from "@math-libraries/structs";
 import { negated, product, styledRational, sumOf } from "./output.js";
-import { isRational, isSum, termsOf, type Term } from "./polynomial.js";
+import {
+  isApply,
+  isRational,
+  isSum,
+  isValue,
+  termsOf,
+  type Term,
+} from "./polynomial.js";
 import * as Q from "./q.js";
 import { rewriteBottomUp, type OperationOptions } from "./walk.js";
 
@@ -15,17 +22,6 @@ import { rewriteBottomUp, type OperationOptions } from "./walk.js";
 // rewrites one node, or returns undefined where it doesn't apply.
 
 type Simplification = (node: Node) => Node | undefined;
-
-const isValue = (node: Node, value: bigint) =>
-  isRational(node) &&
-  node.numerator === String(value) &&
-  node.denominator === "1";
-
-const isApply = <O extends string>(
-  node: Node,
-  operator: O,
-): node is Node & Apply<O> =>
-  node.kind === "apply" && node.operator === operator;
 
 /** Whether a node is written with a leading minus sign. */
 function looksNegative(node: Node): boolean {
@@ -118,7 +114,7 @@ const doubleNegation: Simplification = (node) => {
   if (!isApply(node, "negate")) return undefined;
   const inner = node.args[0]!;
   if (isApply(inner, "negate")) return inner.args[0];
-  if (isRational(inner) && looksNegative(inner)) return negated(inner);
+  if (isRational(inner) && isNegative(inner)) return negated(inner);
   return undefined;
 };
 
@@ -136,16 +132,17 @@ const addNumbers: Simplification = (node) => {
   const terms = termsOf(node);
   const numbers = terms.filter((t) => isRational(t.node));
   if (numbers.length < 2) return undefined;
+  const value = numbers.map(signedValue).reduce(Q.add, Q.ZERO);
+  // The total's size, written like the numbers, with its sign as the term's.
   const total = styledRational(
-    numbers.map(signedValue).reduce(Q.add, Q.ZERO),
+    Q.absQ(value),
     numbers.map((t) => t.node as Rational),
   );
-  const negative = looksNegative(total);
   const first = terms.indexOf(numbers[0]!);
   return sumOf(
     terms.flatMap((t, i): Term[] =>
       i === first
-        ? [{ node: negative ? negated(total) : total, negative }]
+        ? [{ node: total, negative: Q.isNegative(value) }]
         : isRational(t.node)
           ? []
           : [t],
@@ -174,7 +171,11 @@ function flipSigns(node: Node, flip: (term: Term, index: number) => boolean) {
   );
 }
 
-/** `x + -3 → x - 3` */
+/**
+ * `x + (−3)y → x − 3y`. A negative number or a negation is already a
+ * subtracted term (structs ADR 0001), so this is for a product that leads
+ * with a negative number.
+ */
 const addNegative: Simplification = (node) =>
   flipSigns(node, (t, i) => i > 0 && !t.negative && looksNegative(t.node));
 
@@ -182,28 +183,28 @@ const addNegative: Simplification = (node) =>
 const subtractNegative: Simplification = (node) =>
   flipSigns(node, (t) => t.negative && looksNegative(t.node));
 
-/** Every simplification, in the order they are tried at a node. */
-const simplifications: readonly Simplification[] = [
-  multiplyByZero,
-  multiplyNumbers,
-  multiplyByOne,
-  multiplyByNegativeOne,
-  divideNumbers,
-  evaluatePower,
-  exponentOne,
-  exponentZero,
-  doubleNegation,
-  addZero,
-  addNumbers,
-  addNegative,
-  subtractNegative,
-];
+/** The simplifications of each operator, in the order they are tried. */
+const simplifications: Readonly<
+  Partial<Record<string, readonly Simplification[]>>
+> = {
+  multiply: [
+    multiplyByZero,
+    multiplyNumbers,
+    multiplyByOne,
+    multiplyByNegativeOne,
+  ],
+  divide: [divideNumbers],
+  power: [evaluatePower, exponentOne, exponentZero],
+  negate: [doubleNegation],
+  add: [addZero, addNumbers, addNegative, subtractNegative],
+};
 
 /** `node` with every simplification that applies at it, until none does. */
 function simplifyAt(node: Node): Node {
   for (let i = 0; i < 1000; i++) {
+    if (node.kind !== "apply") return node;
     let next: Node | undefined;
-    for (const simplify of simplifications) {
+    for (const simplify of simplifications[node.operator] ?? []) {
       next = simplify(node);
       if (next) break;
     }

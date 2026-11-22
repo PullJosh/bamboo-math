@@ -1,9 +1,10 @@
 import type { ConstantName } from "./known-constants.js";
 
 /**
- * Every struct is a node: plain, readonly, JSON-serializable data. A node is
- * stored exactly as it was built (no canonicalization), except that a rational
- * keeps its value in lowest terms and records how it was written in `style`.
+ * Every struct is a node: plain, readonly, JSON-serializable data. The
+ * builders build each in its canonical shape (structs ADR 0001), with how it
+ * was written in `style` (ADR 0002): a rational keeps its value in lowest
+ * terms, and a sum spreads in any sum among its terms that isn't grouped.
  */
 export type Node =
   | Rational

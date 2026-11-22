@@ -1,4 +1,5 @@
 import type { Node } from "@math-libraries/structs";
+import { simplifyArithmetic } from "./arithmetic.js";
 import { monomialTerm, sumOf } from "./output.js";
 import {
   compareMonomials,
@@ -55,7 +56,7 @@ function combineSum(node: Node): Node {
   const sorted = groups
     .map((group, i) => ({
       term: combinedTerm(group),
-      order: monomial(Q.ONE, group.monomials[0]!.factors),
+      order: group.monomials[0]!,
       i,
     }))
     .sort((a, b) => compareMonomials(a.order, b.order) || a.i - b.i);
@@ -73,3 +74,10 @@ export function combineLikeTerms(
 ): Node {
   return rewriteBottomUp(node, combineSum, options.at);
 }
+
+/**
+ * `node` with its arithmetic done and like terms combined: the tidying a
+ * result gets before it's given back.
+ */
+export const tidied = (node: Node): Node =>
+  combineLikeTerms(simplifyArithmetic(node));

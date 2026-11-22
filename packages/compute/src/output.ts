@@ -9,7 +9,7 @@ import {
   type Node,
   type Rational,
 } from "@math-libraries/structs";
-import { isRational, type Monomial, type Term } from "./polynomial.js";
+import { isApply, isRational, type Monomial, type Term } from "./polynomial.js";
 import * as Q from "./q.js";
 
 // Builders for the nodes operations produce, in the canonical shapes of
@@ -28,20 +28,19 @@ type Multiplication = NonNullable<MultiplyStyle["sign"]>;
  */
 export function styledRational(
   value: Q.Q,
-  like: readonly Rational[] = [],
+  like: readonly Rational[],
 ): Rational {
-  const notations = like.map((r) => r.style?.notation);
-  if (Q.isInteger(value)) return rationalFromBigInts(value.n, 1n);
-  // Decimals win over integers (0.5 · 3 is 1.5) but not over fractions. The
-  // style is a formatting choice, so the decimal's digits come from the value.
-  const fractions = notations.some((n) => n === "fraction" || n === "mixed");
-  if (notations.includes("decimal") && !fractions && Q.terminates(value)) {
-    return rationalFromBigInts(value.n, value.d, { notation: "decimal" });
-  }
-  if (fractions) {
-    return rationalFromBigInts(value.n, value.d, { notation: "fraction" });
-  }
-  return rationalFromBigInts(value.n, value.d);
+  if (Q.isInteger(value)) return Q.toRational(value);
+  // Fractions win over decimals, and decimals over integers (0.5 · 3 is 1.5).
+  // The style is a formatting choice, so the digits come from the value.
+  const notations = new Set(like.map((r) => r.style?.notation));
+  const notation =
+    notations.has("fraction") || notations.has("mixed")
+      ? "fraction"
+      : notations.has("decimal") && Q.terminates(value)
+        ? "decimal"
+        : undefined;
+  return rationalFromBigInts(value.n, value.d, notation && { notation });
 }
 
 /** `base` to the power `exponent`, or `base` itself for 1. */
@@ -125,8 +124,8 @@ export function monomialTerm(m: Monomial, options: MonomialOptions = {}): Term {
 /** `-node`, written as a negative number or coefficient where there is one. */
 export function negated(node: Node): Node {
   if (isRational(node)) return styledRational(Q.neg(Q.qOf(node)), [node]);
-  if (node.kind === "apply" && node.operator === "negate") return node.args[0]!;
-  if (node.kind === "apply" && node.operator === "multiply") {
+  if (isApply(node, "negate")) return node.args[0]!;
+  if (isApply(node, "multiply")) {
     const [first, ...rest] = node.args;
     if (first && isRational(first)) {
       const value = Q.neg(Q.qOf(first));

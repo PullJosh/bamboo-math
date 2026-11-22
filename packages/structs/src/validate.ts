@@ -1,7 +1,13 @@
 import { operatorDefinition, type Context } from "./context.js";
 import { functionArity, isKnownFunction } from "./known-constants.js";
 import type { Node, NodeKind, NodeOf, Rational } from "./node.js";
-import { isNegative, placesNeeded, rationalParts } from "./rational.js";
+import { foldsMinus, isUngroupedSum } from "./canonical.js";
+import {
+  gcd,
+  placesNeeded,
+  rationalParts,
+  writtenDecimal,
+} from "./rational.js";
 import { children, type PathStep } from "./traverse.js";
 
 /**
@@ -128,7 +134,7 @@ const rules: Rules = {
     function* negatesNoLiteral(node) {
       if (node.operator !== "negate") return;
       const operand = node.args[0];
-      if (operand?.kind === "rational" && !isNegative(operand)) {
+      if (operand && foldsMinus(operand)) {
         yield {
           kind: "negatedLiteral",
           message: `The negation of ${operand.numerator}/${operand.denominator} is a negative number, not a negation`,
@@ -136,7 +142,7 @@ const rules: Rules = {
       }
     },
     function* flattenedSum(node, { parent }) {
-      if (node.operator !== "add" || node.style?.grouped) return;
+      if (!isUngroupedSum(node)) return;
       if (parent?.kind === "apply" && parent.operator === "add") {
         yield {
           kind: "nestedSum",
@@ -183,16 +189,17 @@ const rules: Rules = {
     },
   ],
   rational: [
-    function* lowestTerms(node) {
+    function* lowestTermsAndPlaces(node) {
       const { numerator, denominator } = node;
       if (!isRationalWellFormed(node)) {
         yield {
           kind: "unreducedRational",
           message: `${numerator}/${denominator} must be integers in lowest terms over a positive denominator`,
         };
+        return;
       }
+      yield* rationalPlaces(node);
     },
-    rationalPlaces,
   ],
   finiteSet: [
     function* emptySymbolOnEmpty(node) {
@@ -269,7 +276,6 @@ const rules: Rules = {
  * exactly, with at least the places it records.
  */
 function* rationalPlaces(node: Rational): Iterable<Omit<Problem, "path">> {
-  if (!isRationalWellFormed(node)) return;
   const style = node.style;
   if (
     style?.notation !== "decimal" &&
@@ -279,16 +285,7 @@ function* rationalPlaces(node: Rational): Iterable<Omit<Problem, "path">> {
     return;
   }
   const { numerator: n, denominator: d } = rationalParts(node);
-  let needed: number | undefined;
-  if (style.notation === "decimal") needed = placesNeeded(n, d);
-  else if (style.notation === "percent") needed = placesNeeded(n * 100n, d);
-  else {
-    const power = 10n ** BigInt(Math.abs(style.exponent));
-    needed =
-      style.exponent < 0
-        ? placesNeeded(n * power, d)
-        : placesNeeded(n, d * power);
-  }
+  const needed = placesNeeded(...writtenDecimal(n, d, style));
   if (needed === undefined) {
     yield {
       kind: "nonTerminating",
@@ -314,10 +311,7 @@ function isRationalWellFormed(node: Rational): boolean {
     return false;
   }
   const { numerator: n, denominator: d } = rationalParts(node);
-  if (d <= 0n) return false;
-  let [a, b] = [n < 0n ? -n : n, d];
-  while (b !== 0n) [a, b] = [b, a % b];
-  return a === 1n;
+  return d > 0n && gcd(n, d) === 1n;
 }
 
 /** An interval end whose value is known: an exact rational, or ±∞. */

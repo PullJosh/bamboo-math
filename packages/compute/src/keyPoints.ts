@@ -10,6 +10,7 @@ import { differentiate } from "./differentiate.js";
 import { exactlyWritten } from "./exact.js";
 import { compileFloat } from "./float.js";
 import { inline } from "./inline.js";
+import { boundarySets } from "./curve.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet } from "./solveSet.js";
@@ -130,12 +131,15 @@ export function compileKeyPoints(
       });
     };
     if (from <= 0 && 0 <= to) add("start", 0, integer(0));
+    // Sampled once, and only if something isn't solved.
+    let sampled: Sample[] | undefined;
+    const points = () => (sampled ??= samples(f, from, to, step));
 
     const zerosHere = zeros && elementsBetween(zeros, scope, from, to);
     if (zerosHere) {
       for (const { at, exact } of zerosHere) add("zero", at, exact);
     } else {
-      for (const t of sampledZeros(f, from, to, step)) add("zero", t);
+      for (const t of sampledZeros(f, points())) add("zero", t);
     }
 
     const turnsHere = turns && elementsBetween(turns, scope, from, to);
@@ -145,7 +149,7 @@ export function compileKeyPoints(
         if (kind) add(kind, at, exact);
       }
     } else {
-      for (const { kind, t } of sampledTurns(f, from, to, step)) add(kind, t);
+      for (const { kind, t } of sampledTurns(f, points())) add(kind, t);
     }
 
     return merged(found, step);
@@ -172,10 +176,9 @@ function turnsOf(slope: Node, variable: string): Node | undefined {
   if (!zeros) return undefined;
   const sets = [zeros];
   for (const restriction of restrictions(slope, {}, variable)) {
-    const [left, right] = restriction.operands as [Node, Node];
-    const boundary = solveSet(eq(left, right), variable).set;
-    if (!boundary) return undefined;
-    sets.push(boundary);
+    const boundaries = boundarySets(restriction, variable);
+    if (!boundaries) return undefined;
+    sets.push(...boundaries.map(({ set }) => set));
   }
   return sets.length === 1 ? zeros : union(...sets);
 }
@@ -208,13 +211,20 @@ function samples(
   from: number,
   to: number,
   step: number,
-): { t: number; v: number }[] {
-  const ts = [from];
+): Sample[] {
+  const at = (t: number): Sample => ({ t, v: f(t) });
+  const points = [at(from)];
   for (let k = Math.floor(from / step) + 1; k * step < to; k++) {
-    ts.push(k * step);
+    points.push(at(k * step));
   }
-  ts.push(to);
-  return ts.map((t) => ({ t, v: f(t) }));
+  points.push(at(to));
+  return points;
+}
+
+/** A value of a curve's function, and where. */
+interface Sample {
+  readonly t: number;
+  readonly v: number;
 }
 
 /**
@@ -224,11 +234,8 @@ function samples(
  */
 function sampledZeros(
   f: (t: number) => number,
-  from: number,
-  to: number,
-  step: number,
+  points: readonly Sample[],
 ): number[] {
-  const points = samples(f, from, to, step);
   const zeros: number[] = [];
   for (let i = 0; i < points.length; i++) {
     const a = points[i]!;
@@ -267,11 +274,8 @@ function sampledZeros(
  */
 function sampledTurns(
   f: (t: number) => number,
-  from: number,
-  to: number,
-  step: number,
+  points: readonly Sample[],
 ): { kind: "max" | "min"; t: number }[] {
-  const points = samples(f, from, to, step);
   const turns: { kind: "max" | "min"; t: number }[] = [];
   for (let i = 1; i + 1 < points.length; i++) {
     const [a, b, c] = [points[i - 1]!, points[i]!, points[i + 1]!];

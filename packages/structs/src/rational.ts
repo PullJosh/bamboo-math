@@ -1,4 +1,4 @@
-import type { Rational, RationalStyle } from "./node.js";
+import type { Rational, RationalNotation, RationalStyle } from "./node.js";
 
 /** Something that can stand for an integer. Numbers must be safe integers. */
 export type IntegerLike = bigint | number | string;
@@ -21,9 +21,11 @@ export function toBigInt(value: IntegerLike): bigint {
   return BigInt(value);
 }
 
-function gcd(a: bigint, b: bigint): bigint {
-  a = a < 0n ? -a : a;
-  b = b < 0n ? -b : b;
+export const abs = (n: bigint): bigint => (n < 0n ? -n : n);
+
+export function gcd(a: bigint, b: bigint): bigint {
+  a = abs(a);
+  b = abs(b);
   while (b !== 0n) [a, b] = [b, a % b];
   return a;
 }
@@ -149,8 +151,6 @@ export function shiftPoint(digits: string, exponent: number): string {
   return sign + shifted.replace(/^0+(?=\d)/, "");
 }
 
-const abs = (n: bigint) => (n < 0n ? -n : n);
-
 /**
  * The fewest places after the point that write numerator/denominator exactly,
  * or nothing if its decimal never ends.
@@ -165,6 +165,30 @@ export function placesNeeded(
   for (; d % 2n === 0n; d /= 2n) twos++;
   for (; d % 5n === 0n; d /= 5n) fives++;
   return d === 1n ? Math.max(twos, fives) : undefined;
+}
+
+/** A notation written with decimal digits. */
+export type DecimalNotation = Extract<
+  RationalNotation,
+  { readonly notation: "decimal" | "percent" | "scientific" }
+>;
+
+/**
+ * The number whose decimal digits `style` writes for numerator/denominator,
+ * as a numerator and denominator: the value itself for a decimal, 100 times
+ * it for a percent, and the mantissa for scientific notation.
+ */
+export function writtenDecimal(
+  numerator: bigint,
+  denominator: bigint,
+  style: DecimalNotation,
+): [bigint, bigint] {
+  if (style.notation === "decimal") return [numerator, denominator];
+  if (style.notation === "percent") return [numerator * 100n, denominator];
+  const power = 10n ** BigInt(Math.abs(style.exponent));
+  return style.exponent < 0
+    ? [numerator * power, denominator]
+    : [numerator, denominator * power];
 }
 
 /**
@@ -221,12 +245,13 @@ export function spellRational(rational: Rational): RationalSpelling {
   const style = rational.style;
   const scaleOf = (scale: string | undefined) =>
     scale !== undefined && /^[1-9]\d*$/.test(scale) ? BigInt(scale) : 1n;
-  /** n/d as a decimal with at least `places`, or nothing if it never ends. */
-  const decimalOf = (num: bigint, den: bigint, places = 0) => {
+  /** The digits `notation` writes, with at least its places, or nothing if they never end. */
+  const decimalOf = (notation: DecimalNotation) => {
+    const [num, den] = writtenDecimal(n, d, notation);
     const needed = placesNeeded(num, den);
     return needed === undefined
       ? undefined
-      : unsignedDecimal(num, den, Math.max(places, needed));
+      : unsignedDecimal(num, den, Math.max(notation.places ?? 0, needed));
   };
   const plain = (): RationalSpelling =>
     d === 1n
@@ -242,7 +267,7 @@ export function spellRational(rational: Rational): RationalSpelling {
     case undefined:
       return plain();
     case "decimal": {
-      let digits = decimalOf(n, d, style.places);
+      let digits = decimalOf(style);
       if (digits === undefined) return plain();
       if (style.leadingZero === false && digits.startsWith("0.")) {
         digits = digits.slice(1);
@@ -271,21 +296,21 @@ export function spellRational(rational: Rational): RationalSpelling {
       };
     }
     case "percent": {
-      const digits = decimalOf(n * 100n, d, style.places);
+      const digits = decimalOf(style);
       return digits === undefined
         ? plain()
         : { notation: "percent", negative, digits };
     }
     case "scientific": {
-      const { exponent } = style;
-      const power = 10n ** BigInt(Math.abs(exponent));
-      const mantissa =
-        exponent < 0
-          ? decimalOf(n * power, d, style.places)
-          : decimalOf(n, d * power, style.places);
+      const mantissa = decimalOf(style);
       return mantissa === undefined
         ? plain()
-        : { notation: "scientific", negative, mantissa, exponent };
+        : {
+            notation: "scientific",
+            negative,
+            mantissa,
+            exponent: style.exponent,
+          };
     }
   }
 }

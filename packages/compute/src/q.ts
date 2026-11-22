@@ -56,11 +56,11 @@ export const isOne = (a: Q): boolean => a.n === 1n && a.d === 1n;
 export const isNegative = (a: Q): boolean => a.n < 0n;
 export const isInteger = (a: Q): boolean => a.d === 1n;
 
+/** `a` to a whole power. A power of a fraction in lowest terms is in lowest terms. */
 export function pow(a: Q, e: number): Q {
   if (e < 0) return pow(div(ONE, a), -e);
-  let result = ONE;
-  for (let i = 0; i < e; i++) result = mul(result, a);
-  return result;
+  const k = BigInt(e);
+  return { n: a.n ** k, d: a.d ** k };
 }
 
 /** The exact non-negative integer `k`th root of `a`, if there is one. */

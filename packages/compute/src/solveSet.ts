@@ -7,7 +7,7 @@ import {
   finiteSet,
   freeSymbols,
   integer,
-  mapNodes,
+  substitute,
   multiply,
   negate,
   setBuilder,
@@ -17,19 +17,21 @@ import {
   union,
   type Condition,
   type Node,
+  type SetBuilder,
   type SymbolNode,
   symbolKey,
 } from "@math-libraries/structs";
-import { simplifyArithmetic } from "./arithmetic.js";
-import { exactlyWritten, exactValue } from "./exact.js";
-import { evaluateFloat } from "./float.js";
+import { exactlyKnown, exactlyWritten } from "./exact.js";
+import * as E from "./exactNumber.js";
+import { compileFloat, evaluateFloat } from "./float.js";
 import { tidyConditions } from "./conditions.js";
 import { holds } from "./holds.js";
-import { combineLikeTerms } from "./likeTerms.js";
+import { tidied } from "./likeTerms.js";
 import { restrictions } from "./restrictions.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
 import { solveForWhere, type SolveProblem } from "./solve.js";
+import { isApply } from "./polynomial.js";
 
 // Solving an equation for every value of a variable, as a set: a finite set
 // for what `solveFor` solves, and a set-builder over the integers for the
@@ -41,21 +43,12 @@ export type SetSolving =
   | { readonly set: Node; readonly problem?: undefined }
   | { readonly set?: undefined; readonly problem: SolveProblem };
 
-const isZero = (node: Node) => {
-  const value = exactValue(node, {});
-  return !("reason" in value) && Q.isZero(value);
-};
-
-/** Whether `node` is exactly the number `n`. */
-const isExactly = (node: Node, n: bigint) => {
-  const value = exactValue(node, {});
-  return !("reason" in value) && value.n === n && value.d === 1n;
-};
-
-const isPositive = (node: Node) => {
-  const value = exactValue(node, {});
-  return !("reason" in value) && value.n > 0n;
-};
+/** The integer `node` is exactly, if it's one. */
+function integerOf(node: Node): bigint | undefined {
+  const value = exactlyKnown(node, {});
+  const q = value && E.rationalOf(value);
+  return q && Q.isInteger(q) ? q.n : undefined;
+}
 
 /**
  * A number in its one exact spelling (`√8/2` is `√2`), or `node` as it is
@@ -143,7 +136,7 @@ function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
       const kept = s.elements.filter(keep);
       return kept.length === s.elements.length ? s : finiteSet(...kept);
     }
-    if (s.kind === "apply" && s.operator === "union") {
+    if (isApply(s, "union")) {
       return unionOf(s.args.map(filtered));
     }
     return s;
@@ -213,32 +206,31 @@ function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
     const [u] = left.args;
     if (!u || left.args.length !== 1) return unsolved;
     const c = right;
+    const n = integerOf(c);
     switch (left.function.name) {
       case "sin":
-        if (isZero(c)) return family(u, kPi);
-        if (isExactly(c, 1n)) return family(u, add(divide(pi, 2), twoKPi));
-        if (isExactly(c, -1n)) {
-          return family(u, add(negate(divide(pi, 2)), twoKPi));
-        }
+        if (n === 0n) return family(u, kPi);
+        if (n === 1n) return family(u, add(divide(pi, 2), twoKPi));
+        if (n === -1n) return family(u, add(negate(divide(pi, 2)), twoKPi));
         return families(u, [
           add(call(constants.arcsin, c), twoKPi),
           add(subtract(pi, call(constants.arcsin, c)), twoKPi),
         ]);
       case "cos":
-        if (isZero(c)) return family(u, add(divide(pi, 2), kPi));
-        if (isExactly(c, 1n)) return family(u, twoKPi);
-        if (isExactly(c, -1n)) return family(u, add(pi, twoKPi));
+        if (n === 0n) return family(u, add(divide(pi, 2), kPi));
+        if (n === 1n) return family(u, twoKPi);
+        if (n === -1n) return family(u, add(pi, twoKPi));
         return families(u, [
           add(call(constants.arccos, c), twoKPi),
           add(negate(call(constants.arccos, c)), twoKPi),
         ]);
       case "tan":
-        if (isZero(c)) return family(u, kPi);
+        if (n === 0n) return family(u, kPi);
         return family(u, add(call(constants.arctan, c), kPi));
     }
     return unsolved;
   }
-  if (left.kind === "apply" && isZero(right)) {
+  if (left.kind === "apply" && integerOf(right) === 0n) {
     const [a, b] = left.args;
     switch (left.operator) {
       case "abs":
@@ -252,9 +244,10 @@ function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
         // ⁿ√u is u^(1/n), so both are 0 where u is when the index or exponent
         // is positive. They're never 0 when it's zero or negative, nor with
         // the variable in it, which needs a positive base.
-        if (isPositive(b!)) return solveAll(eq(a!, 0), v);
-        const known = exactValue(b!, {});
-        return has(b!) || !("reason" in known)
+        const value = exactlyKnown(b!, {});
+        const sign = value && E.signOf(value);
+        if (sign === 1) return solveAll(eq(a!, 0), v);
+        return has(b!) || sign !== undefined
           ? { set: emptySet(), where: [] }
           : unsolved;
       }
@@ -279,11 +272,39 @@ export interface SetElement {
   readonly exact: Node;
 }
 
-/** `node` with the symbol named `name` replaced by `value`. */
-const substitute = (node: Node, name: string, value: Node) =>
-  mapNodes(node, (n) =>
-    n.kind === "symbol" && symbolKey(n) === name ? value : n,
-  );
+/**
+ * Elements already written exactly, so a graph listing the same set frame
+ * after frame writes each once: a finite set's by element, and a
+ * set-builder's by scope, set-builder and integer.
+ */
+const writtenElements = new WeakMap<Node, Node>();
+const writtenFamilies = new WeakMap<Scope, WeakMap<Node, Map<number, Node>>>();
+
+/** A finite set's element in its one exact spelling, as `exactly` gives it. */
+function writtenElement(element: Node): Node {
+  let written = writtenElements.get(element);
+  if (!written) writtenElements.set(element, (written = exactly(element)));
+  return written;
+}
+
+/** A set-builder's element at the integer `k`, exactly. */
+function familyElement(set: SetBuilder, k: number, scope: Scope): Node {
+  let sets = writtenFamilies.get(scope);
+  if (!sets) writtenFamilies.set(scope, (sets = new WeakMap()));
+  let byK = sets.get(set);
+  if (!byK) sets.set(set, (byK = new Map()));
+  let written = byK.get(k);
+  if (!written) {
+    const element = substitute(
+      set.element,
+      set.bindings[0]!.variable,
+      integer(k),
+    );
+    written = exactlyWritten(element, scope) ?? tidied(element);
+    byK.set(k, written);
+  }
+  return written;
+}
 
 /**
  * The elements of a set of numbers between `from` and `to`, inclusive, in
@@ -311,7 +332,7 @@ export function elementsBetween(
         for (const element of s.elements) {
           const at = evaluateFloat(element, scope);
           if (Number.isFinite(at) && at >= from && at <= to) {
-            found.push({ at, exact: exactly(element) });
+            found.push({ at, exact: writtenElement(element) });
           }
         }
         return found.length <= limit;
@@ -325,9 +346,7 @@ export function elementsBetween(
         if (s.bindings.length !== 1 || !integers || s.conditions.length > 0) {
           return false;
         }
-        const name = symbolKey(binding.variable);
-        const at = (k: number) =>
-          evaluateFloat(s.element, { ...scope, [name]: k });
+        const at = compileFloat(s.element, scope, symbolKey(binding.variable));
         const [x0, x1, x2] = [at(0), at(1), at(2)];
         if ([x0, x1, x2].some(Number.isNaN)) return true;
         const step = x1 - x0;
@@ -343,13 +362,7 @@ export function elementsBetween(
         for (let k = first; k <= last; k++) {
           const value = at(k);
           if (value < from || value > to) continue;
-          const element = substitute(s.element, name, integer(k));
-          found.push({
-            at: value,
-            exact:
-              exactlyWritten(element, scope) ??
-              combineLikeTerms(simplifyArithmetic(element)),
-          });
+          found.push({ at: value, exact: familyElement(s, k, scope) });
         }
         return true;
       }

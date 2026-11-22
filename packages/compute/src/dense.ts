@@ -16,11 +16,10 @@ import {
   type Node,
   symbolKey,
 } from "@math-libraries/structs";
-import { exactValue } from "./exact.js";
+import { exactlyWritten } from "./exact.js";
 import { compileHolds } from "./holds.js";
 import { evaluateFloat } from "./float.js";
 import { inline } from "./inline.js";
-import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
 
 // A negative base to a power with the variable in it has a real value only
@@ -158,10 +157,9 @@ export function denseBranches(
       if (n.kind !== "apply" || !powers.some((p) => equals(p, n))) return n;
       const base = baseOf(n);
       if (!has(base)) {
-        // −(−2) written as 2, however −2 was written (grouped, say).
-        const exact = exactValue(base, scope);
-        const positive =
-          "reason" in exact ? negate(base) : Q.toRational(Q.absQ(exact));
+        // The negative base's size, −(−2) written as 2, however −2 was
+        // written (grouped, say).
+        const positive = exactlyWritten(negate(base), scope) ?? negate(base);
         const magnitude = power(positive, exponent);
         return numerator === "even" ? magnitude : negate(magnitude);
       }

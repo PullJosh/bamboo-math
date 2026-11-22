@@ -5,6 +5,7 @@ import { findLimit } from "./limit.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet, type SetElement } from "./solveSet.js";
+import { limitNear } from "./nearby.js";
 
 // Where a curve y = f(x) starts, stops or breaks, and sampling it for a
 // graph. The places come from solving the boundaries of the expression's
@@ -48,45 +49,6 @@ const same = (a: number, b: number) =>
   Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
 /**
- * The limit of `f` at `at` from one side (`direction` 1 from above, −1 from
- * below), read from its values 10⁻⁴, 10⁻⁶ and 10⁻⁸ away. Values that keep
- * moving away from 0 at least as fast as a logarithm's are taken to be
- * infinite. Otherwise the three values are extrapolated to the point with
- * Aitken's Δ², which is exact for x²/x and for √x at 0.
- */
-function limitOf(f: (t: number) => number, at: number, direction: 1 | -1) {
-  const scale = Math.max(1, Math.abs(at));
-  const [far, middle, near] = [1e-4, 1e-6, 1e-8].map((h) =>
-    f(at + direction * h * scale),
-  ) as [number, number, number];
-  return extrapolated(far, middle, near);
-}
-
-/**
- * The value three samples approach, taken ever closer to a point at
- * geometric steps: undefined if the nearest has none, ±Infinity if they
- * keep moving away from 0 at least as fast as a logarithm, and otherwise
- * their extrapolation by Aitken's Δ².
- */
-export function extrapolated(
-  far: number,
-  middle: number,
-  near: number,
-): number | undefined {
-  if (Number.isNaN(near)) return undefined;
-  if (!Number.isFinite(near)) return near;
-  if (Number.isNaN(far) || Number.isNaN(middle)) return near;
-  const [outer, inner] = [middle - far, near - middle];
-  if (Math.abs(inner) <= 1e-12 * Math.max(1, Math.abs(near))) return near;
-  const growing =
-    Math.abs(inner) >= 0.5 * Math.abs(outer) &&
-    Math.sign(inner) === Math.sign(outer) &&
-    Math.sign(inner) === Math.sign(near);
-  if (growing) return Math.sign(near) * Infinity;
-  return near - (inner * inner) / (inner - outer);
-}
-
-/**
  * What happens to `f` at a boundary point `at`, or nothing if it's
  * continuous there. Whether there's a value at the point comes from its
  * restrictions, not from `f`, since rounding can put a float just across a
@@ -100,8 +62,8 @@ function classify(
   exact: Node,
   included: boolean,
 ): SpecialPoint | undefined {
-  const left = limitOf(f, at, -1);
-  const right = limitOf(f, at, 1);
+  const left = limitNear(f, at, -1);
+  const right = limitNear(f, at, 1);
   const here = f(at);
   const finite = (n: number | undefined) =>
     n !== undefined && Number.isFinite(n) ? n : undefined;
@@ -158,22 +120,32 @@ function boundariesOf(
   where: readonly Condition[] = [],
 ): Boundary[] {
   return [...restrictions(node, scope, variable), ...where].map(
-    (restriction) => {
-      const sets: { set: Node; included: boolean }[] = [];
-      for (const { operands, operators } of relationsOf(restriction)) {
-        for (let i = 0; i + 1 < operands.length; i++) {
-          const solving = solveSet(
-            eq(operands[i]!, operands[i + 1]!),
-            variable,
-          );
-          if (solving.problem) return { restriction, sets: undefined };
-          const included = operators[i] === "le" || operators[i] === "ge";
-          sets.push({ set: solving.set, included });
-        }
-      }
-      return { restriction, sets };
-    },
+    (restriction) => ({
+      restriction,
+      sets: boundarySets(restriction, variable),
+    }),
   );
+}
+
+/**
+ * The solutions of each link of each relation in `restriction` as an
+ * equation, and whether they're in the domain: true for `≤` and `≥`, false
+ * for `≠`, `<` and `>`. Nothing if one can't be solved.
+ */
+export function boundarySets(
+  restriction: Condition,
+  variable: string,
+): { set: Node; included: boolean }[] | undefined {
+  const sets: { set: Node; included: boolean }[] = [];
+  for (const { operands, operators } of relationsOf(restriction)) {
+    for (let i = 0; i + 1 < operands.length; i++) {
+      const solving = solveSet(eq(operands[i]!, operands[i + 1]!), variable);
+      if (solving.problem) return undefined;
+      const included = operators[i] === "le" || operators[i] === "ge";
+      sets.push({ set: solving.set, included });
+    }
+  }
+  return sets;
 }
 
 /** The special points among `boundaries`' solutions from `from` to `to`. */
@@ -202,12 +174,8 @@ function pointsBetween(
   const merged: (SetElement & { included: boolean })[] = [];
   for (const p of found.sort((a, b) => a.at - b.at)) {
     const last = merged.at(-1);
-    if (last && same(last.at, p.at)) {
-      merged[merged.length - 1] = {
-        ...last,
-        included: last.included && p.included,
-      };
-    } else merged.push(p);
+    if (last && same(last.at, p.at)) last.included &&= p.included;
+    else merged.push({ ...p });
   }
   const points = merged
     .map(({ at, exact, included }) => classify(f, at, exact, included))

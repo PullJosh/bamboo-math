@@ -1,14 +1,10 @@
 import {
   and,
+  chain,
   divide,
   eq,
   freeSymbols,
-  ge,
-  gt,
   keyOf,
-  le,
-  lt,
-  ne,
   negate,
   subtract,
   symbol,
@@ -20,7 +16,7 @@ import {
 } from "@math-libraries/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
 import * as E from "./exactNumber.js";
-import { exactlyWritten, exactNumber } from "./exact.js";
+import { exactlyKnown, exactlyWritten } from "./exact.js";
 import { evaluateFloat } from "./float.js";
 import { holds } from "./holds.js";
 import { polynomialNode } from "./output.js";
@@ -54,15 +50,6 @@ export function conditionOf(
   return result.where.length === 0 ? equation : and(equation, ...result.where);
 }
 
-const builders: Record<RelationOperator, (a: Node, b: Node) => Relation> = {
-  eq,
-  ne,
-  lt,
-  le,
-  gt,
-  ge,
-};
-
 const flipped: Record<RelationOperator, RelationOperator> = {
   eq: "eq",
   ne: "ne",
@@ -74,8 +61,8 @@ const flipped: Record<RelationOperator, RelationOperator> = {
 
 /** -1, 0 or 1 by the sign of a node with no symbols, if it's known. */
 function signOf(node: Node): -1 | 0 | 1 | undefined {
-  const exact = exactNumber(node, {});
-  if (!("reason" in exact)) return E.signOf(exact);
+  const exact = exactlyKnown(node, {});
+  if (exact) return E.signOf(exact);
   const value = evaluateFloat(node, {});
   return Number.isNaN(value) ? undefined : (Math.sign(value) as -1 | 0 | 1);
 }
@@ -109,7 +96,7 @@ function solvedLink(relation: Relation): Relation {
   const b = polynomialNode(rest);
   const quotient = divide(negate(b), a);
   const value = exactlyWritten(quotient, {}) ?? simplifyArithmetic(quotient);
-  return builders[sign < 0 ? flipped[operator] : operator](s, value);
+  return chain(s, sign < 0 ? flipped[operator] : operator, value);
 }
 
 /**
@@ -118,15 +105,18 @@ function solvedLink(relation: Relation): Relation {
  * symbols left out when it holds (`2 ≠ 0`).
  */
 export function tidyConditions(conditions: readonly Condition[]): Condition[] {
-  const tidied: Condition[] = [];
+  const tidy: Condition[] = [];
+  const seen = new Set<string>();
   for (const condition of conditions) {
     const simplest =
       condition.kind === "relation" && condition.operators.length === 1
         ? solvedLink(condition)
         : condition;
     if (freeSymbols(simplest).length === 0 && holds(simplest)) continue;
-    if (tidied.some((c) => keyOf(c) === keyOf(simplest))) continue;
-    tidied.push(simplest);
+    const key = keyOf(simplest);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tidy.push(simplest);
   }
-  return tidied;
+  return tidy;
 }

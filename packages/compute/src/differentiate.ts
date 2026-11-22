@@ -19,13 +19,12 @@ import {
   type SymbolNode,
   symbolKey,
 } from "@math-libraries/structs";
-import { simplifyArithmetic } from "./arithmetic.js";
 import { cancel } from "./cancel.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
-import { combineLikeTerms } from "./likeTerms.js";
+import { tidied } from "./likeTerms.js";
 import { negated, product, styledRational, sumOf } from "./output.js";
-import { isRational, isSum, termsOf } from "./polynomial.js";
+import { isApply, isRational, isSum, termsOf } from "./polynomial.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
 import { rewriteBottomUp } from "./walk.js";
@@ -57,13 +56,13 @@ const one = () => integer(1);
 const isNumber = (node: Node, value: bigint) =>
   isRational(node) && Q.eqQ(Q.qOf(node), Q.q(value));
 
-/** Whether `node` is written with a leading minus sign. */
-function isNegative(node: Node): boolean {
+/** Whether `node` is written with a leading minus sign, or a quotient of one. */
+function looksNegative(node: Node): boolean {
   if (isRational(node)) return Q.isNegative(Q.qOf(node));
   if (node.kind !== "apply") return false;
   if (node.operator === "negate") return true;
   if (node.operator === "multiply" || node.operator === "divide") {
-    return isNegative(node.args[0]!);
+    return looksNegative(node.args[0]!);
   }
   return false;
 }
@@ -74,7 +73,9 @@ function sum(...terms: Node[]): Node {
     .flatMap((t) => termsOf(t))
     .filter((t) => !isNumber(t.node, 0n))
     .map((t) =>
-      isNegative(t.node) ? { node: negated(t.node), negative: !t.negative } : t,
+      looksNegative(t.node)
+        ? { node: negated(t.node), negative: !t.negative }
+        : t,
     );
   if (all.length === 0) return zero();
   return sumOf(all);
@@ -83,8 +84,7 @@ function sum(...terms: Node[]): Node {
 /** Numbers first, then symbols and their powers, then sums, then the rest. */
 function rank(node: Node): number {
   if (isRational(node)) return 0;
-  const base =
-    node.kind === "apply" && node.operator === "power" ? node.args[0]! : node;
+  const base = isApply(node, "power") ? node.args[0]! : node;
   if (base.kind === "symbol") return 1;
   if (isSum(base)) return 2;
   return 3;
@@ -100,10 +100,10 @@ function times(...factors: Node[]): Node {
   const walk = (n: Node) => {
     if (isRational(n)) {
       coefficient = Q.mul(coefficient, Q.qOf(n));
-    } else if (n.kind === "apply" && n.operator === "negate") {
+    } else if (isApply(n, "negate")) {
       coefficient = Q.neg(coefficient);
       walk(n.args[0]!);
-    } else if (n.kind === "apply" && n.operator === "multiply") {
+    } else if (isApply(n, "multiply")) {
       n.args.forEach(walk);
     } else rest.push(n);
   };
@@ -116,7 +116,7 @@ function times(...factors: Node[]): Node {
   const magnitude = Q.absQ(coefficient);
   const all = Q.isOne(magnitude)
     ? sorted
-    : [styledRational(magnitude), ...sorted];
+    : [Q.toRational(magnitude), ...sorted];
   const node = all.length === 0 ? one() : product(all);
   return Q.isNegative(coefficient) ? negated(node) : node;
 }
@@ -129,11 +129,11 @@ function over(top: Node, bottom: Node): Node {
   const [a, restTop] = coefficientOf(top);
   const [b, restBottom] = coefficientOf(bottom);
   const ratio = Q.div(a, b);
-  const up = times(styledRational(Q.q(ratio.n)), restTop);
-  const down = times(styledRational(Q.q(ratio.d)), restBottom);
+  const up = times(Q.toRational(Q.q(ratio.n)), restTop);
+  const down = times(Q.toRational(Q.q(ratio.d)), restBottom);
   if (isNumber(down, 1n)) return up;
   if (isRational(up)) {
-    if (isRational(down)) return styledRational(ratio);
+    if (isRational(down)) return Q.toRational(ratio);
   }
   // A fraction bar, the default, groups each side, so neither needs brackets.
   return apply("divide", [up, down]);
@@ -142,11 +142,11 @@ function over(top: Node, bottom: Node): Node {
 /** `node` as a number times the rest: `−2x` is −2 and `x`. */
 function coefficientOf(node: Node): [Q.Q, Node] {
   if (isRational(node)) return [Q.qOf(node), one()];
-  if (node.kind === "apply" && node.operator === "negate") {
+  if (isApply(node, "negate")) {
     const [c, rest] = coefficientOf(node.args[0]!);
     return [Q.neg(c), rest];
   }
-  if (node.kind === "apply" && node.operator === "multiply") {
+  if (isApply(node, "multiply")) {
     const [first, ...others] = node.args;
     if (first && isRational(first)) return [Q.qOf(first), times(...others)];
   }
@@ -307,7 +307,7 @@ function deriveApply(
 
 /** A quotient rule's numerator, multiplied out with like terms combined. */
 function tidyNumerator(top: Node): Node {
-  return combineLikeTerms(simplifyArithmetic(expand(top)));
+  return tidied(expand(top));
 }
 
 function deriveCall(
@@ -404,7 +404,7 @@ export function carryOut(node: Node): Node {
         return n;
       }
       return n.variables.reduce<Node>(
-        (body, v) => tidy(derive(body, v, [])),
+        (body, v) => tidied(derive(body, v, [])),
         n.body,
       );
     }
@@ -415,8 +415,8 @@ export function carryOut(node: Node): Node {
       if (lambda.params.length !== 1) return n;
       const [param] = lambda.params as [SymbolNode];
       let body = lambda.body;
-      for (let i = 0; i < fd.order; i++) body = tidy(derive(body, param, []));
-      return tidy(substituteAll(body, [[param, n.args[0]!]]));
+      for (let i = 0; i < fd.order; i++) body = tidied(derive(body, param, []));
+      return tidied(substituteAll(body, [[param, n.args[0]!]]));
     }
     return n;
   });
@@ -433,11 +433,6 @@ function asLambda(fn: Node) {
 /** `before` itself where `after` is the same tree written the same way. */
 const sameOr = (before: Node, after: Node) =>
   identical(before, after) ? before : after;
-
-/** A result's arithmetic done and like terms combined. */
-function tidy(node: Node): Node {
-  return combineLikeTerms(simplifyArithmetic(node));
-}
 
 /**
  * The derivative of `node` with respect to `variable`, by the rules: the
@@ -492,9 +487,8 @@ export function differentiate(
   if (given === undefined) {
     // Only the derivatives in the tree are written out and carried out.
     return rewriteBottomUp(node, (n) =>
-      containsDerivative(n) &&
-      (n.kind === "derivative" ||
-        (n.kind === "call" && n.function.kind === "functionDerivative"))
+      n.kind === "derivative" ||
+      (n.kind === "call" && n.function.kind === "functionDerivative")
         ? sameOr(n, written(n, []))
         : n,
     );
@@ -502,7 +496,7 @@ export function differentiate(
   const v = typeof given === "string" ? symbol(given) : given;
   const dependent = options.dependent ?? [];
   const ready = written(node, [symbolKey(v), ...dependent]);
-  return tidy(derive(ready, v, dependent));
+  return tidied(derive(ready, v, dependent));
 }
 
 /**

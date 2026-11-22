@@ -226,14 +226,19 @@ export function exactNumber(
   }
 }
 
-/**
- * The exact value of `node`, if it's rational, or why not: `inexact` for an
- * irrational exact value such as √2. For callers that work in rationals.
- */
-export function exactValue(node: Node, scope: Scope): Q.Q | ExactFailure {
+/** The exact value of `node`, or nothing when it has none. */
+export function exactlyKnown(
+  node: Node,
+  scope: Scope,
+): E.ExactNumber | undefined {
   const value = exactNumber(node, scope);
-  if ("reason" in value) return value;
-  return E.rationalOf(value) ?? { reason: "inexact", node };
+  return "reason" in value ? undefined : value;
+}
+
+/** The value of `node`: exact where it can be, else in floating point. */
+export function numberValue(node: Node, scope: Scope): number {
+  const exact = exactlyKnown(node, scope);
+  return exact ? E.toNumber(exact) : evaluateFloat(node, scope);
 }
 
 /**
@@ -263,7 +268,8 @@ function knownValue(
     const inverse = E.reciprocal(bottom);
     return (inverse && E.product(top, inverse)) ?? inexact;
   };
-  const turns = piMultiple(value);
+  // sin and cos, worked out only for the functions made from them.
+  const turns = trigonometric.has(name) ? E.piMultipleOf(value) : undefined;
   const [sin, cos] = turns
     ? [sinOfPi(turns), sinOfPi(Q.add(turns, Q.q(1n, 2n)))]
     : [];
@@ -326,12 +332,8 @@ function knownValue(
   return inexact;
 }
 
-/** A value as a rational times π, the rational, if it's exactly that. */
-function piMultiple(value: E.ExactNumber): Q.Q | undefined {
-  if (value.length === 0) return Q.ZERO;
-  const [t] = value;
-  return value.length === 1 && t!.pi === 1 && t!.r === 1n ? t!.q : undefined;
-}
+/** The functions `knownValue` gives from sin and cos. */
+const trigonometric = new Set(["sin", "cos", "tan", "sec", "csc", "cot"]);
 
 /** `q` reduced into [0, `period`). */
 function modulo(q: Q.Q, period: Q.Q): Q.Q {
@@ -403,8 +405,8 @@ const absolute = (a: E.ExactNumber): E.ExactNumber =>
  * nothing when it has no exact value.
  */
 export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
-  const value = exactNumber(node, scope);
-  return "reason" in value ? undefined : E.exactNode(value);
+  const value = exactlyKnown(node, scope);
+  return value && E.exactNode(value);
 }
 
 /**
