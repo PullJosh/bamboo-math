@@ -16,6 +16,7 @@ import {
   type Call,
   type Node,
   type SymbolNode,
+  symbolKey,
 } from "@math-libraries/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
 import { cancel } from "./cancel.js";
@@ -25,7 +26,7 @@ import { combineLikeTerms } from "./likeTerms.js";
 import { asFactor, negated, product, styledRational, sumOf } from "./output.js";
 import { isRational, isSum, termsOf } from "./polynomial.js";
 import * as Q from "./q.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 import { rewriteBottomUp } from "./walk.js";
 
 // Symbolic differentiation by the rules: sum, product, quotient, power and
@@ -200,7 +201,7 @@ function derive(
   const d = (n: Node) => derive(n, variable, dependent);
   const has = (n: Node) =>
     freeSymbols(n).some(
-      (s) => equals(s, variable) || dependent.includes(scopeName(s)),
+      (s) => equals(s, variable) || dependent.includes(symbolKey(s)),
     ) || containsDerivative(n);
   if (!has(node)) return zero();
 
@@ -507,7 +508,7 @@ export function differentiate(
   }
   const v = typeof given === "string" ? symbol(given) : given;
   const dependent = options.dependent ?? [];
-  const ready = written(node, [scopeName(v), ...dependent]);
+  const ready = written(node, [symbolKey(v), ...dependent]);
   return tidy(derive(ready, v, dependent));
 }
 

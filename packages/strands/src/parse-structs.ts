@@ -1,4 +1,9 @@
-import { parse, type IssueKind, type SourceRange } from "@math-libraries/parse";
+import {
+  parse,
+  type IssueKind,
+  type SourceMapEntry,
+  type SourceRange,
+} from "@math-libraries/parse";
 import {
   children,
   type Context,
@@ -25,6 +30,15 @@ export interface PositionRange {
   end: Position;
 }
 
+/**
+ * The beads a node in a parse result was parsed from, and, when it's written
+ * in brackets, the beads inside them: `x`, `(x)` and `((x))` are one node, and
+ * `inner` is how anything points at `x` alone.
+ */
+export interface NodeRange extends PositionRange {
+  inner?: PositionRange;
+}
+
 /** Something in the beads that keeps them from parsing. */
 export interface StructsIssue {
   /** Such as `empty`, `missingOperand` or `unsupported`. */
@@ -40,12 +54,13 @@ export interface StructsFragment {
 
 /**
  * A node in a parse result, with the root it's in (the complete result, or a
- * fragment's result) and its structs path from that root.
+ * fragment's result), its structs path from that root, and its range.
  */
 export interface LocatedNode {
   node: Node;
   root: Node;
   path: StructsPathStep[];
+  range: NodeRange;
 }
 
 /** What `parseStructs` returns. */
@@ -60,19 +75,20 @@ export interface StructsParseResult {
    * The beads the node at a structs path in `root` was parsed from, or
    * nothing if there's no node there. `root` is the complete result (the
    * default) or a fragment's result. A node built without beads of its own,
-   * such as a square root's 2, is from the beads of the node around it.
+   * such as a square root's 2, is from the beads of the node around it. A
+   * node that appears at two paths, such as π in `π+π`, has a range at each.
    */
-  rangeAt(
-    path: readonly StructsPathStep[],
-    root?: Node,
-  ): PositionRange | undefined;
+  rangeAt(path: readonly StructsPathStep[], root?: Node): NodeRange | undefined;
   /**
    * The smallest node whose beads are around a position, in the complete
    * result, or when there's none, in the first fragment that has one: the
    * position is inside the node's range or at either end of it, or in a slot
    * of one of its beads. Where two nodes side by side both touch the
-   * position, the one before it wins. A node with no beads of its own is
-   * never the answer, and nothing is around a position not in the contents.
+   * position, the one before it wins, and a node in a slot wins over one
+   * that has only the slot's bead, as the exponent of `x₁²` does over `x₁`.
+   * The function in a call can be the answer, as `sin` in `sin x` is. A node
+   * with no beads of its own is never the answer, and nothing is around a
+   * position not in the contents.
    */
   nodeAround(position: Position): LocatedNode | undefined;
 }
@@ -96,29 +112,50 @@ export function parseStructs(
       : [result];
 
   // A source map for each root: every node's range, keyed by its structs
-  // path. A node a parselet built inside its result without returning it,
-  // such as a square root's 2, has no range of its own and gets the range
-  // around it.
+  // path. The core's map is a tree of entries, each holding the entries
+  // recorded while it was parsed, so each child of a node is matched to an
+  // entry among the parts of the node's entry: the first one for that object,
+  // in the order they were recorded, that a sibling hasn't taken. That's how
+  // π in `π+π` gets a range at each path. A child not found there is looked
+  // for among the parts of the entries around it, innermost first, as the
+  // subscript of `x₁`, whose parselet gave `x₁` a range after parsing the
+  // subscript. A node with no entry at all, such as a square root's 2, gets
+  // the range of the node around it.
   const sourceMaps = new Map(
-    roots.map((root) => {
-      const ranges = new Map<string, PositionRange>();
+    roots.map((root, i) => {
+      const ranges = new Map<string, NodeRange>();
       /** The paths of the nodes with ranges of their own. */
       const ownRanges = new Set<string>();
+      /** The entries already matched to nodes, by the entry they're in. */
+      const taken = new Map<Entry, Set<Entry>>();
+      const takenIn = (entry: Entry) => {
+        const set = taken.get(entry) ?? new Set<Entry>();
+        taken.set(entry, set);
+        return set;
+      };
       const map = (
         node: Node,
         path: StructsPathStep[],
-        outer?: PositionRange,
+        range: NodeRange,
+        /** The entries around the node, innermost (its own, if any) first. */
+        around: readonly Entry[],
+        own: boolean,
       ) => {
-        const own = parsed.rangeOf(node);
-        const range = own ? toPositionRange(own) : outer;
-        if (range === undefined) return;
         ranges.set(pathKey(path), range);
         if (own) ownRanges.add(pathKey(path));
         for (const [child, steps] of children(node)) {
-          map(child, [...path, ...steps], range);
+          const childPath = [...path, ...steps];
+          const found = matchEntry(around, child, takenIn);
+          if (found === undefined) {
+            const { start, end } = range;
+            map(child, childPath, { start, end }, around, false);
+          } else {
+            map(child, childPath, toNodeRange(found), [found, ...around], true);
+          }
         }
       };
-      map(root, []);
+      const entry = parsed.sourceMap[i]!;
+      map(root, [], toNodeRange(entry), [entry], true);
       return [root, { ranges, ownRanges }];
     }),
   );
@@ -151,11 +188,20 @@ export function parseStructs(
           if (own && !isAround(ranges.get(pathKey(path))!, position)) {
             return undefined;
           }
+          // A node found in a slot is smaller than one whose range only has
+          // the slot's bead in it, as the exponent of x₁² is smaller than x₁,
+          // whose range is the script bead.
+          let best: LocatedNode | undefined;
           for (const [child, steps] of children(node)) {
             const found = find(child, [...path, ...steps]);
-            if (found) return found;
+            if (found && (!best || depthOf(found) > depthOf(best))) {
+              best = found;
+            }
           }
-          return own ? { node, root, path } : undefined;
+          if (best) return best;
+          return own
+            ? { node, root, path, range: ranges.get(pathKey(path))! }
+            : undefined;
         };
         const found = find(root, []);
         if (found) return found;
@@ -166,6 +212,58 @@ export function parseStructs(
 }
 
 const pathKey = (path: readonly StructsPathStep[]) => JSON.stringify(path);
+
+/** How many strands deep a located node's beads are. */
+const depthOf = (located: LocatedNode) => located.range.start.path.length;
+
+type Entry = SourceMapEntry<Node>;
+
+/**
+ * The entry for `node` among the parts of the entries `around` it, innermost
+ * first, which it then takes, so a sibling that's the same object gets the
+ * next one.
+ */
+function matchEntry(
+  around: readonly Entry[],
+  node: Node,
+  takenIn: (entry: Entry) => Set<Entry>,
+): Entry | undefined {
+  for (const entry of around) {
+    const taken = takenIn(entry);
+    const found = findEntry(entry.parts, node, taken);
+    if (found !== undefined) {
+      taken.add(found);
+      return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The first entry for `node` among `entries` and the entries inside them, in
+ * the order they were recorded, skipping those in `taken` and everything
+ * inside them.
+ */
+function findEntry(
+  entries: readonly SourceMapEntry<Node>[],
+  node: Node,
+  taken: ReadonlySet<SourceMapEntry<Node>>,
+): SourceMapEntry<Node> | undefined {
+  for (const entry of entries) {
+    if (taken.has(entry)) continue;
+    if (entry.result === node) return entry;
+    const found = findEntry(entry.parts, node, taken);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** An entry's range in positions, with the range inside its brackets. */
+function toNodeRange(entry: SourceMapEntry<Node>): NodeRange {
+  const range: NodeRange = toPositionRange(entry.range);
+  if (entry.inner !== undefined) range.inner = toPositionRange(entry.inner);
+  return range;
+}
 
 /**
  * A range from the core in positions. The steps of its path are the beads

@@ -11,6 +11,9 @@ import {
   decimal,
   derivative,
   isLetterConstant,
+  isKnownFunction,
+  knownConstants,
+  knownFunctions,
   divide,
   emptySet,
   eq,
@@ -52,6 +55,41 @@ import {
   type Node,
   type PathStep,
 } from "./index.js";
+
+describe("known constants", () => {
+  test("the table says which constants are functions", () => {
+    expect(knownConstants.sin.category).toBe("function");
+    expect(knownConstants.pi.category).toBe("number");
+    expect(knownConstants.reals.category).toBe("set");
+  });
+
+  test("known functions are the constants that are functions", () => {
+    expect(knownFunctions).toContain("arcsin");
+    expect(knownFunctions).toContain("log");
+    expect(knownFunctions).not.toContain("pi");
+    expect(knownFunctions).not.toContain("reals");
+    expect(knownFunctions).toHaveLength(18);
+  });
+
+  test.each([
+    ["sin", true],
+    ["coth", true],
+    ["e", false],
+    ["integers", false],
+    ["lcm", false],
+  ])("isKnownFunction(%s) is %s", (name, expected) => {
+    expect(isKnownFunction(name)).toBe(expected);
+  });
+
+  test("every known constant has a node in constants", () => {
+    for (const name of Object.keys(knownConstants)) {
+      expect(constants[name as keyof typeof constants]).toEqual({
+        kind: "constant",
+        name,
+      });
+    }
+  });
+});
 
 describe("rationals", () => {
   test("store their value in lowest terms with a positive denominator", () => {

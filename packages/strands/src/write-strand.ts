@@ -1,11 +1,11 @@
 import {
+  isKnownFunction,
   spellRational,
   type Node,
   type Rational,
 } from "@math-libraries/structs";
 import { bead } from "./bead-type.js";
 import { char, fraction, radical, subsup } from "./bead-types.js";
-import { isKnownFunction } from "./function-names.js";
 import type { Bead, Strand } from "./strand.js";
 
 // Structs → beads: the strand someone would type to write a struct, so an

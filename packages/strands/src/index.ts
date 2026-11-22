@@ -18,12 +18,12 @@ export {
   sum,
   system,
 } from "./bead-types.js";
+export { longestNameAt } from "./function-names.js";
 export {
   isKnownFunction,
   knownFunctions,
-  longestNameAt,
   type KnownFunction,
-} from "./function-names.js";
+} from "@math-libraries/structs";
 export {
   bracketsGrammar,
   defaultGrammar,
@@ -58,6 +58,7 @@ export { writeStrand } from "./write-strand.js";
 export {
   parseStructs,
   type LocatedNode,
+  type NodeRange,
   type PositionRange,
   type StructsFragment,
   type StructsIssue,

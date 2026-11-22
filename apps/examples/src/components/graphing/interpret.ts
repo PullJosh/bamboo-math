@@ -8,7 +8,6 @@ import {
   evaluateFloat,
   evaluationProblems,
   holds,
-  scopeName,
   solveFor,
   type EvaluationProblem,
   type Scope,
@@ -20,6 +19,7 @@ import {
   freeSymbols,
   lambda,
   symbol,
+  symbolKey,
   toDebugString,
   type Context,
   type Node,
@@ -122,8 +122,8 @@ interface Definition {
 function definitionOf(node: Node): Definition | undefined {
   if (node.kind !== "relation" || node.operators.join() !== "eq") return;
   const [left, right] = node.operands as [Node, Node];
-  if (left.kind === "symbol" && !["x", "y"].includes(scopeName(left))) {
-    return { name: scopeName(left), value: right };
+  if (left.kind === "symbol" && !["x", "y"].includes(symbolKey(left))) {
+    return { name: symbolKey(left), value: right };
   }
   if (
     left.kind === "call" &&
@@ -131,7 +131,7 @@ function definitionOf(node: Node): Definition | undefined {
     left.args.every((arg) => arg.kind === "symbol")
   ) {
     return {
-      name: scopeName(left.function),
+      name: symbolKey(left.function),
       value: lambda(left.args as SymbolNode[], right),
     };
   }
@@ -157,11 +157,11 @@ export function scopeOf(results: readonly (Node | undefined)[]): {
 function describe(problem: EvaluationProblem): string {
   switch (problem.kind) {
     case "unknown":
-      return `${scopeName(problem.symbol)} isn't defined.`;
+      return `${symbolKey(problem.symbol)} isn't defined.`;
     case "circular":
-      return `${scopeName(problem.symbol)} is defined in terms of itself.`;
+      return `${symbolKey(problem.symbol)} is defined in terms of itself.`;
     case "arity":
-      return `${scopeName(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}.`;
+      return `${symbolKey(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}.`;
     case "notANumber":
     case "noValue":
       return "This isn't a real number.";
@@ -222,7 +222,7 @@ function valueOf(node: Node, scope: Scope): string {
 /** Whether `node` needs a value for `name` to be evaluated. */
 function uses(node: Node, name: string, scope: Scope): boolean {
   return evaluationProblems(node, scope).some(
-    (p) => p.kind === "unknown" && scopeName(p.symbol) === name,
+    (p) => p.kind === "unknown" && symbolKey(p.symbol) === name,
   );
 }
 
@@ -378,7 +378,7 @@ function denseRegion(
   // The solutions are whole rays across the graph only when which branch
   // applies is decided along it; otherwise they lie on curves this doesn't
   // draw.
-  if (freeSymbols(found.exponent).some((s) => scopeName(s) === across)) {
+  if (freeSymbols(found.exponent).some((s) => symbolKey(s) === across)) {
     return {
       message: `Its solutions depend on ${across} through a power, which can't be drawn yet.`,
     };
@@ -459,7 +459,7 @@ export function meaningOf(
       const [param, ...rest] = definition.value.params;
       // A function of one variable is drawn as y = f(x).
       if (param && rest.length === 0) {
-        const variables = [scopeName(param)];
+        const variables = [symbolKey(param)];
         const problem = problemWith(definition.value.body, scope, variables);
         if (problem) return problem;
         const fx = call(symbol(definition.name), symbol("x"));

@@ -2,6 +2,16 @@ export type * from "./node.js";
 export { isKind } from "./node.js";
 export * from "./build.js";
 export {
+  constantNames,
+  isConstantName,
+  isKnownFunction,
+  knownConstants,
+  knownFunctions,
+  type ConstantCategory,
+  type KnownConstant,
+  type KnownFunction,
+} from "./known-constants.js";
+export {
   defaultLetterConstants,
   isLetterConstant,
   operatorDefinition,
@@ -22,6 +32,7 @@ export {
   type RationalSpelling,
 } from "./rational.js";
 export { equals, identical } from "./equality.js";
+export { keyOf, symbolKey } from "./key.js";
 export {
   children,
   freeSymbols,

@@ -29,6 +29,7 @@ import type {
   Vector,
   VectorStyle,
 } from "./node.js";
+import { constantNames } from "./known-constants.js";
 import {
   parseDecimal,
   placesNeeded,
@@ -223,39 +224,9 @@ export function constant<N extends ConstantName>(
 
 /** Every known constant, by name: `constants.pi`, `constants.reals`, … */
 export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
-  Object.fromEntries(
-    (
-      [
-        "pi",
-        "e",
-        "i",
-        "infinity",
-        "reals",
-        "complexes",
-        "rationals",
-        "integers",
-        "naturals",
-        "sin",
-        "cos",
-        "tan",
-        "sec",
-        "csc",
-        "cot",
-        "arcsin",
-        "arccos",
-        "arctan",
-        "sinh",
-        "cosh",
-        "tanh",
-        "sech",
-        "csch",
-        "coth",
-        "ln",
-        "log",
-        "exp",
-      ] as const
-    ).map((name) => [name, constant(name)]),
-  ) as { readonly [N in ConstantName]: ConstantOf<N> };
+  Object.fromEntries(constantNames.map((name) => [name, constant(name)])) as {
+    readonly [N in ConstantName]: ConstantOf<N>;
+  };
 
 // Operations
 

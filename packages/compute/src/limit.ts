@@ -14,6 +14,8 @@ import {
   type Node,
   type NodeLike,
   type SymbolNode,
+  symbolKey,
+  keyOf,
 } from "@math-libraries/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
 import { cancel } from "./cancel.js";
@@ -24,7 +26,7 @@ import { approximateOf, compileFloat, evaluateFloat } from "./float.js";
 import { inline } from "./inline.js";
 import { combineLikeTerms } from "./likeTerms.js";
 import { termsOf } from "./polynomial.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 import { rewriteBottomUp } from "./walk.js";
 
 // Limits by the algebra of limits: each part's limit, combined, with
@@ -113,7 +115,7 @@ function limitBy(whole: Node, approach: Approach): Lim {
 
   /** Values of `n` approaching the point, nearest last. */
   const near = (n: Node): number[] => {
-    const f = compileFloat(n, scope, scopeName(variable));
+    const f = compileFloat(n, scope, symbolKey(variable));
     const points = Number.isFinite(at)
       ? [1e-6, 1e-8].map((h) => at + side * h * Math.max(1, Math.abs(at)))
       : [1e4, 1e6].map((h) => Math.sign(at) * h);
@@ -125,13 +127,14 @@ function limitBy(whole: Node, approach: Approach): Lim {
     return a === b && a !== 0 && !Number.isNaN(a) ? a : 0;
   };
 
-  // Each part's limit is found once, and the whole search is bounded, so a
-  // case the rules can't settle falls back to numbers quickly.
+  // Each part's limit is found once, by structure (style aside), and the
+  // whole search is bounded, so a case the rules can't settle falls back to
+  // numbers quickly.
   const memo = new Map<string, Lim>();
   let budget = maxSteps;
   const lim = (n: Node, depth: number): Lim => {
     if (depth > maxDepth || budget-- <= 0) return unknown;
-    const key = JSON.stringify(n);
+    const key = keyOf(n);
     const known = memo.get(key);
     if (known) return known;
     const result = limUncached(n, depth);
@@ -548,7 +551,7 @@ const valueNode = (l: Lim): Node | undefined =>
 /** The limit from one side by numbers alone, as an approximate value. */
 function limitByNumbers(node: Node, approach: Approach): Lim {
   const { at, side, scope, variable } = approach;
-  const f = compileFloat(node, scope, scopeName(variable));
+  const f = compileFloat(node, scope, symbolKey(variable));
   const points = Number.isFinite(at)
     ? [1e-4, 1e-6, 1e-8].map((h) => at + side * h * Math.max(1, Math.abs(at)))
     : [1e2, 1e4, 1e6].map((h) => Math.sign(at) * h);
@@ -633,7 +636,7 @@ export function findLimit(
   const at = evaluateFloat(point, scope);
   if (Number.isNaN(at)) return { problem: { kind: "unknown" } };
 
-  const written = inline(node, scope, [scopeName(variable)]);
+  const written = inline(node, scope, [symbolKey(variable)]);
   if (!written) return { problem: { kind: "unknown" } };
   let ready: Node;
   try {

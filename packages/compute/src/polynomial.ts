@@ -3,6 +3,7 @@ import {
   type Apply,
   type Node,
   type Rational,
+  keyOf,
 } from "@math-libraries/structs";
 import * as Q from "./q.js";
 
@@ -60,15 +61,6 @@ export interface Monomial {
   readonly coefficient: Q.Q;
   readonly factors: readonly Factor[];
 }
-
-const withoutStyle = (node: Node): unknown =>
-  JSON.parse(
-    JSON.stringify(node, (key, value: unknown) =>
-      key === "style" ? undefined : value,
-    ),
-  );
-
-export const keyOf = (node: Node): string => JSON.stringify(withoutStyle(node));
 
 /** Symbols first, alphabetically, then atoms. */
 function compareBases(a: Factor, b: Factor): number {
