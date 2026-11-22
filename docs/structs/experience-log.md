@@ -719,3 +719,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A child isn't always recorded under its parent's entry: the script parselet gives `x₁` its range after it parsed the subscript, so the subscript's entry sits beside `x₁`'s, not inside it. The match looks among the entries around a node too, innermost first.
   - `x₁`'s range is the script bead, so it has the superscript's slot in it too, and the exponent of `x₁²` would have lost to `x₁` in `nodeAround`. A node found inside a slot now wins over one that only has the slot's bead.
 - **Obsolete**: the earlier notes that a parselet must never return a shared node, that constants are built fresh for their ranges, that `sin` in `sin x` and `x₁` in `x₁²` have no ranges of their own, and that parse results are tracked by node ("Parsing beads into sums and products", "Parsing fractions, radicals, scripts and decimals", "Parsing letters, constants and functions", and "`∞` and `π` as constant characters in the name parselet") no longer hold.
+
+### 2026-11-21 — `grouped` as a list of brackets
+
+- **Structs**: `grouped` style on every kind, the `Grouped` style and the shared `Bracket` type, `toDebugString`
+- **Task**: structs ADR 0002's `grouped` (#182). `grouped` is now the list of brackets a node is written in, outermost first, and the `grouped` builder adds its pair outside any the node already has, so the bracket parselet keeps both pairs of `((x))`. `toDebugString`, the playground's LaTeX printer and `writeStrand` write every pair. `GroupingBrackets` is now `Bracket`, and `GroupedStyle` is `Grouped` (the old name stays as an alias until the rational style moves over in #183).
+- **Affordances**:
+  - Changing the builder alone was enough for the parser: the bracket parselet already wrapped what it parsed, and the source map already pointed `inner` at the innermost brackets, so `((x))` parsed with both pairs and the right range without touching the parselet.
+  - Every reader that only asked "is it grouped?" (`style?.grouped` truthy) kept working unchanged. Only the writers and the two places that asked _which_ bracket needed changing.
+- **Friction**:
+  - Compute added round brackets to sums it puts in a product and stripped them again in `cancel` and the derivative constructors, stripping the user's too. It now adds a pair only to an ungrouped sum, and takes off only the outermost pair, the one `asFactor` would give, so `((x + 1))² / (x + 1)` cancels to `(x + 1)`. `keepGrouping` copies a sum's brackets onto its result only when the result has none, so nothing doubles. #187 removes this logic.
+  - The graphing calculator's "is this a point?" check compared `grouped` to `"round"`. It now reads the innermost bracket, so `((1, 2))` is still a point. Tuples get their own `brackets` in #185, which removes the guess.
+  - `writeStrand` now writes `[` as an implicit product, as in `2[x+1]`, because the parser reads it that way. It writes curly grouping as `{x}`, which the default grammar reads back as a finite set: curly grouping has no spelling in strands that reads back as itself.
+  - An empty list, `grouped: []`, is truthy, so readers that test `style?.grouped` would call it grouped. Nothing builds one.
