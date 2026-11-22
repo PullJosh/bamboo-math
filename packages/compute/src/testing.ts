@@ -3,6 +3,7 @@ import {
   type Node,
   type SymbolNode,
   keyOf,
+  validate,
 } from "@math-libraries/structs";
 import { evaluate, values } from "./evaluate.js";
 
@@ -38,7 +39,20 @@ export const close = (a: number, b: number): boolean =>
   Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 /**
- * Throws unless `before` and `after` agree at several random rational points,
+ * Throws if `validate` finds a problem in `node` (structs ADR 0003), so an
+ * operation that builds a malformed tree fails its tests.
+ */
+export function expectValid(node: Node): void {
+  const problems = validate(node);
+  if (problems.length === 0) return;
+  const list = problems
+    .map(({ path, message }) => `  at ${JSON.stringify(path)}: ${message}`)
+    .join("\n");
+  throw new Error(`${toDebugString(node)} is malformed:\n${list}`);
+}
+
+/**
+ * Throws unless `before` and `after` are valid and agree at several random rational points,
  * reading through containers such as equations and vectors, so each side of
  * an equation must keep its value. Points where either has no real value are
  * skipped.
@@ -49,6 +63,8 @@ export function expectSameValue(before: Node, after: Node): void {
       `${message}\n  ${toDebugString(before)}  →  ${toDebugString(after)}`,
     );
   };
+  expectValid(before);
+  expectValid(after);
   const random = generator(7);
   for (let i = 0; i < 6; i++) {
     const point = randomPoint(random);
@@ -69,7 +85,10 @@ export function expectSameValue(before: Node, after: Node): void {
   }
 }
 
-/** Throws unless each of `solutions`, put in for `variable`, satisfies `equation` at random points. */
+/**
+ * Throws unless `equation` and `solutions` are valid, and each of `solutions`,
+ * put in for `variable`, satisfies `equation` at random points.
+ */
 export function expectSolutions(
   equation: Node,
   variable: SymbolNode,
@@ -77,6 +96,8 @@ export function expectSolutions(
 ): void {
   if (equation.kind !== "relation") throw new Error("Not an equation");
   const [left, right] = equation.operands as [Node, Node];
+  expectValid(equation);
+  solutions.forEach(expectValid);
   const random = generator(13);
   for (let i = 0; i < 6; i++) {
     const point = randomPoint(random);

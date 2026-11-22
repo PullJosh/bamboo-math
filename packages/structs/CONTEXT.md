@@ -86,3 +86,11 @@ The value `body` approaches as `variable` approaches `point`, from both sides or
 **Substitute**:
 Put nodes in for free symbols, respecting binders: bound symbols are left alone, and a binder's variable is renamed (with a numbered subscript) where a replacement would be captured. A derivative's variables can't be substituted before differentiating, since `d/dx x²` at 3 is 6, not `d/dx 9`, so `substitute` throws there. Packages should substitute with it, not by replacing symbols with `mapNodes`.
 _Avoid_: Replace (that's `replaceAt`, by path), plug in
+
+**Total builder**:
+A builder that never throws on math, however meaningless (structs ADR 0003). Where a request has no rational meaning it builds the honest node, so `fraction(1, 0)` is the division `1 / 0`, and a ragged matrix or an unfinished chain is built as given. Only a malformed literal, such as `decimal("1.2.3")` or `integer(2 ** 60)`, still throws: that's a mistake in the calling code, which no node could stand for.
+_Avoid_: Safe builder, lenient
+
+**Problem**:
+Something wrong with a node that its builder built anyway, as `validate(node, context)` reports it: a `kind`, the `path` to the node, and a `message`. Wrong arity, unknown operators, a style somewhere it isn't valid, too few places, ragged matrices, crossed intervals and mismatched relation chains are problems. A parsed tree has none. Tests and development builds call `validate`.
+_Avoid_: Error (nothing throws), issue (that's a parse result's)
