@@ -16,14 +16,14 @@ import { defineUnclaimedBeadParselet } from "./parselets/unsupported-bead/index.
 // `replace` and `rename`, and later pieces win.
 
 /**
- * The names a grammar's parselets find in a run of letters, the longest
- * first (see `longestNameAt`): its functions and its declared symbols. A
- * symbol wins over a function of the same name. Readers that find names in
- * runs of letters, such as an input's run readers, find them from these, so
- * they find what the parselets do.
+ * The names a grammar's parselets find in a run of letters beside the
+ * structs `Context`'s function names, the longest first (see
+ * `longestNameAt`): its declared symbols, each of which wins over a function
+ * of the same name. Readers that find names in runs of letters, such as an
+ * input's run readers, find them from these and the context's functions
+ * (root ADR 0002), so they find what the parselets do.
  */
 export interface GrammarNames {
-  readonly functions: readonly string[];
   readonly symbols: readonly string[];
 }
 
@@ -145,7 +145,6 @@ export function resolveGrammar(pieces: readonly GrammarPiece[]): Grammar {
     ],
     beadTypes,
     names: {
-      functions: leaves.flatMap((piece) => piece.names?.functions ?? []),
       symbols: leaves.flatMap((piece) => piece.names?.symbols ?? []),
     },
   };

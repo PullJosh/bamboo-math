@@ -38,7 +38,14 @@ function reviewCommand(
       if (!tx.reading) return;
       const verbosity = tx.preferences.get("verbosity");
       const parsed = () => tx.parsed;
-      tx.announce(reading(tx.state, tx.config, { verbosity, parsed }));
+      const { structsContext } = tx;
+      tx.announce(
+        reading(tx.state, tx.config, {
+          verbosity,
+          parsed,
+          ...(structsContext && { structsContext }),
+        }),
+      );
     },
   });
 }

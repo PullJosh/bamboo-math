@@ -2,14 +2,15 @@ import { defineLeafParselet, type Reader } from "@math-libraries/parse";
 import {
   call,
   constants,
+  defaultFunctions,
   isKnownFunction,
   isLetterConstant,
-  knownFunctions,
   multiply,
   power,
   symbol,
   type Call,
   type Context,
+  type FunctionDeclaration,
   type Node,
 } from "@math-libraries/structs";
 import { subsup } from "../../bead-types.js";
@@ -34,14 +35,6 @@ export interface NameParseletOptions {
    * is a symbol. By default every symbol is one letter.
    */
   symbols?: readonly string[];
-  /**
-   * The names that are functions, such as `sin`. By default, the
-   * `knownFunctions`. One of those is its known constant: `sin x` calls the
-   * constant `sin`. Any other, such as `lcm`, is a function with no known
-   * meaning, called as a symbol of that name: `lcm(4, 6)` calls the symbol
-   * `lcm`.
-   */
-  functions?: readonly string[];
 }
 
 /** Characters that are each a constant on their own, by the constant's name. */
@@ -56,29 +49,41 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
  * pi, `∞` infinity, and `e` and `i` are constants as the structs `Context`
  * says (see `isLetterConstant`): by default both are.
  *
- * A function from the `functions` option is found anywhere in a run of
- * letters, the longest first, as the input's `names` plugin reads it aloud:
- * `sinx` is sin(x). It takes an optional script on the name and its
- * argument: what's in the parentheses after it, or else the implicit
- * product after it, which stops before `+`, `−`, a relation, a comma or
- * another function. So `sin 2x + 1` is sin(2x) + 1, `sin x cos x` is
+ * The functions are the structs `Context`'s `functions` (by default the
+ * `knownFunctions`), and each is found anywhere in a run of letters, the
+ * longest first, as the input's name reader reads it aloud: `sinx` is
+ * sin(x). A known function's name calls its known constant, and any other,
+ * such as `lcm`, the symbol of that name.
+ *
+ * A function called with or without parentheses takes an optional script on
+ * the name and its argument: what's in the parentheses after it, or else the
+ * implicit product after it, which stops before `+`, `−`, a relation, a comma
+ * or another function. So `sin 2x + 1` is sin(2x) + 1, `sin x cos x` is
  * sin(x)·cos(x), `sin²x` is (sin x)², and `log₂ x` is a log with base 2.
  *
- * A symbol is a function only when the structs `Context` lists it in
- * `functions`, and only with parentheses: then `f(x)` is a call, and `f x` is
- * a product.
+ * A function whose parentheses are required is called only with them: then
+ * `f(x)` is a call, and `f x` is a product.
  */
 export function defineNameParselet(
   options: NameParseletOptions = {},
 ): StructsParselet {
   const symbols = options.symbols ?? [];
-  const functions = options.functions ?? knownFunctions;
-  // Declared symbols come first, so one that's also a function is a symbol:
-  // a name of the same length given first wins.
-  const names = [...symbols, ...functions];
-  const longest = Math.max(1, ...names.map((name) => [...name].length));
-  const isFunction = (name: string) =>
-    !symbols.includes(name) && functions.includes(name);
+  const namesIn = namesOf(symbols);
+
+  /**
+   * The function named `name` in the context. A declared symbol is never
+   * called without parentheses, so it's a function only if they're required.
+   */
+  function functionNamed(
+    context: Context,
+    name: string,
+  ): FunctionDeclaration | undefined {
+    const fn = namesIn(context).functions.get(name);
+    if (fn && symbols.includes(name) && !fn.parenthesesRequired) {
+      return undefined;
+    }
+    return fn;
+  }
 
   /**
    * The name of what starts at the next bead, without taking it: a function,
@@ -86,6 +91,7 @@ export function defineNameParselet(
    * none of those.
    */
   function nameAhead(reader: Reader<Bead, Node, Context>): string | undefined {
+    const { names, longest } = namesIn(reader.context);
     const name = longestNameAt(ahead(reader, longest), 0, names);
     if (name !== undefined) return name;
     const next = reader.peek();
@@ -98,19 +104,17 @@ export function defineNameParselet(
   }
 
   /**
-   * Whether a function starts at the next bead: a function name, or a symbol
-   * the context lists as a function followed by `(`.
+   * Whether a function starts at the next bead: a function name, followed by
+   * `(` if its parentheses are required.
    */
   function startsFunction(reader: Reader<Bead, Node, Context>): boolean {
     const name = nameAhead(reader);
     if (name === undefined) return false;
-    if (isFunction(name)) return true;
+    const fn = functionNamed(reader.context, name);
+    if (fn === undefined) return false;
+    if (!fn.parenthesesRequired) return true;
     const after = reader.peek([...name].length);
-    return (
-      namesFunction(reader.context, name) &&
-      after !== undefined &&
-      charOf(after) === "("
-    );
+    return after !== undefined && charOf(after) === "(";
   }
 
   return defineLeafParselet({
@@ -118,14 +122,17 @@ export function defineNameParselet(
       const name = nameAhead(reader);
       if (name === undefined) return undefined;
       for (const _ of name) reader.consume();
-      if (isFunction(name)) {
+      const fn = functionNamed(reader.context, name);
+      if (fn !== undefined && !fn.parenthesesRequired) {
         return functionCall(reader, name, startsFunction);
       }
       const constantChar = constantChars[name];
       if (constantChar !== undefined) return constants[constantChar];
-      if (isLetterConstant(name, reader.context)) return constants[name];
-      const named = symbol(name);
-      if (namesFunction(reader.context, name) && startsWith(reader, "(")) {
+      if (fn === undefined && isLetterConstant(name, reader.context)) {
+        return constants[name];
+      }
+      const named = isKnownFunction(name) ? constants[name] : symbol(name);
+      if (fn !== undefined && startsWith(reader, "(")) {
         const args = parenthesizedArguments(reader);
         return args && call(named, ...args);
       }
@@ -134,18 +141,37 @@ export function defineNameParselet(
   });
 }
 
-/**
- * Whether the structs `Context` lists the symbol `name`, with no subscript, as
- * a function.
- */
-function namesFunction(context: Context, name: string): boolean {
-  return (
-    context.functions?.some(
-      (fn) => fn.name === name && fn.subscript === undefined,
-    ) ?? false
-  );
+/** The names a name parselet finds in a run of letters, in one context. */
+interface Names {
+  /** The context's functions, by name. */
+  readonly functions: ReadonlyMap<string, FunctionDeclaration>;
+  /** The declared symbols, then the function names. */
+  readonly names: readonly string[];
+  /** How many letters the longest of `names` has, at least 1. */
+  readonly longest: number;
 }
 
+/**
+ * Finds the names in a context for a name parselet with these declared
+ * symbols, worked out once for each list of functions.
+ */
+function namesOf(symbols: readonly string[]): (context: Context) => Names {
+  const byFunctions = new WeakMap<readonly FunctionDeclaration[], Names>();
+  return (context) => {
+    const declared = context.functions ?? defaultFunctions;
+    let found = byFunctions.get(declared);
+    if (found === undefined) {
+      const functions = new Map(declared.map((fn) => [fn.name, fn]));
+      // Declared symbols come first, so one that's also a function is a
+      // symbol: a name of the same length given first wins.
+      const names = [...symbols, ...functions.keys()];
+      const longest = Math.max(1, ...names.map((name) => [...name].length));
+      found = { functions, names, longest };
+      byFunctions.set(declared, found);
+    }
+    return found;
+  };
+}
 /**
  * The call of the function `name`, just consumed, on what follows it: an
  * optional script on the name, then the argument. A known function name is
@@ -246,9 +272,7 @@ function parenthesizedArguments(
 }
 
 /**
- * The name parselet with the default options: `e` is a constant and `i` a
- * symbol, every symbol is one letter, and the functions are the
- * `knownFunctions`.
+ * The name parselet with the default options: every symbol is one letter.
  */
 export const defaultNameParselet = defineNameParselet();
 

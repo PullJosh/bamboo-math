@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { defaultFunctions } from "@math-libraries/structs";
 import {
   bead,
   chunkKeyHandlers,
@@ -138,6 +139,24 @@ describe("run readers", () => {
     expect(
       handleKeyPress(from, right, withXy, context("other"))?.state.selection,
     ).toEqual(caret(1));
+  });
+
+  test("the structs context's functions decide how runs of letters split", () => {
+    const lcmx = state(chars("lcmx"), caret(0));
+    const plain = handleKeyPress(lcmx, right, config, context("other"));
+    expect(plain).toMatchObject({ state: { selection: caret(1) } });
+    const structsContext = {
+      functions: [
+        ...defaultFunctions,
+        { name: "lcm", parenthesesRequired: false },
+      ],
+    };
+    const declared = handleKeyPress(lcmx, right, config, {
+      ...context("other"),
+      structsContext,
+    });
+    expect(declared).toMatchObject({ state: { selection: caret(3) } });
+    expect(declared?.announcement).toBe("lcm");
   });
 
   test("key handlers find them in the transaction's config", () => {

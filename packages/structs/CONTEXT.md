@@ -57,7 +57,7 @@ A chain such as `1 < x ≤ 3`. An equation is a relation with one `=`.
 _Avoid_: Comparison, constraint
 
 **Context**:
-A separate value describing what the symbols in a tree mean: which are variables and over what domains, which have subscripts that are indices, which name functions, which of the letters `e` and `i` are constants (a letter constant), and which extra operators exist. Never stored in a tree.
+A separate value describing what the symbols in a tree mean: which are variables and over what domains, which have subscripts that are indices, which names are functions (function declarations, each saying whether its parentheses are required, by default the known functions), which of the letters `e` and `i` are constants (a letter constant), and which extra operators exist. Never stored in a tree.
 _Avoid_: Scope (a scope is a parser's, in the parse context), environment
 
 **Letter constant**:

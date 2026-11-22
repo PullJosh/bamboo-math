@@ -1,3 +1,4 @@
+import { knownFunctions } from "./known-constants.js";
 import type { Node, SymbolNode } from "./node.js";
 import {
   builtinOperators,
@@ -18,8 +19,18 @@ export interface Context {
    * any other name, a subscript is part of the name (`x_1` is its own variable).
    */
   readonly indexed?: readonly string[];
-  /** Symbols that name functions, so `f(x)` is a call rather than `f·x`. */
-  readonly functions?: readonly SymbolNode[];
+  /**
+   * The names that are functions, so `f(x)` is a call rather than `f·x`, and
+   * `sin x` calls `sin`. By default, the `knownFunctions`, called with or
+   * without parentheses (`defaultFunctions`). Giving `functions` replaces
+   * them, so a context that adds `f` spreads them in:
+   * `[...defaultFunctions, { name: "f", parenthesesRequired: true }]`.
+   *
+   * Every function name is declared here and nowhere else (root ADR 0002):
+   * parsing reads them, and so do the input's run readers and chunk keys,
+   * which find them in runs of letters as one name.
+   */
+  readonly functions?: readonly FunctionDeclaration[];
   /**
    * The letters that name a constant rather than a symbol: `e` for Euler's
    * number and `i` for the imaginary unit. By default both. A letter declared
@@ -31,6 +42,28 @@ export interface Context {
   /** Operators beyond the built-ins. These override built-ins with the same id. */
   readonly operators?: OperatorRegistry;
 }
+
+/** A name that's a function in a context. */
+export interface FunctionDeclaration {
+  /**
+   * The function's name, such as `f` or `sin`. A known function's name calls
+   * its known constant; any other calls the symbol of that name.
+   */
+  readonly name: string;
+  /**
+   * Whether it's called only with parentheses, as `f(x)`, so `f x` is a
+   * product. When it isn't, it also takes an argument without them, as
+   * `sin x`.
+   */
+  readonly parenthesesRequired: boolean;
+}
+
+/**
+ * The functions when a context doesn't say: the `knownFunctions`, called
+ * with or without parentheses.
+ */
+export const defaultFunctions: readonly FunctionDeclaration[] =
+  knownFunctions.map((name) => ({ name, parenthesesRequired: false }));
 
 /**
  * The constants written as a single letter, which could just as well be a
@@ -54,13 +87,11 @@ export function isLetterConstant(
   const constants: readonly string[] =
     context.constants ?? defaultLetterConstants;
   if (!constants.includes(letter)) return false;
-  const declared = [
-    ...(context.variables ?? []).map(({ symbol }) => symbol),
-    ...(context.functions ?? []),
-  ];
-  return !declared.some(
-    (symbol) => symbol.name === letter && symbol.subscript === undefined,
+  const variable = (context.variables ?? []).some(
+    ({ symbol }) => symbol.name === letter && symbol.subscript === undefined,
   );
+  const fn = (context.functions ?? []).some(({ name }) => name === letter);
+  return !variable && !fn;
 }
 
 export interface VariableDeclaration {

@@ -15,7 +15,9 @@ import {
   subtract,
   tuple,
   symbol,
+  defaultFunctions,
   type Context,
+  type FunctionDeclaration,
   type Node,
 } from "@math-libraries/structs";
 import {
@@ -32,6 +34,17 @@ import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
 // Letters, constants and functions (#160), through `parseStructs`. Expected
 // structs are written by hand from #150's defaults. Beads hold no spaces, so
 // `sin x` is typed as `sinx`.
+
+/** A function called only with parentheses, as `f(x)`. */
+const required = (name: string): FunctionDeclaration => ({
+  name,
+  parenthesesRequired: true,
+});
+/** A function called with or without parentheses, as `sin x`. */
+const optional = (name: string): FunctionDeclaration => ({
+  name,
+  parenthesesRequired: false,
+});
 
 /**
  * The beads written by `text`, where `²` is a script bead with superscript 2
@@ -216,7 +229,7 @@ describe("declared multi-letter symbol names", () => {
   });
 
   test("a declared name the context lists as a function is called", () => {
-    const context: Context = { functions: [speed] };
+    const context: Context = { functions: [required("speed")] };
     expect(declared("speed(t)", context).result).toEqual(
       call(speed, symbol("t")),
     );
@@ -255,7 +268,7 @@ describe("constants", () => {
   test.each<[string, Context, Node]>([
     ["e", { variables: [{ symbol: e }] }, e],
     ["i", { constants: ["e", "i"], variables: [{ symbol: i }] }, i],
-    ["e(x)", { functions: [e] }, call(e, x)],
+    ["e(x)", { functions: [required("e")] }, call(e, x)],
     ["e", { variables: [{ symbol: symbol("e", integer(1)) }] }, constant("e")],
     ["i", { constants: ["e", "i"] }, constant("i")],
   ])("%s in the context %j", (text, context, expected) => {
@@ -267,7 +280,9 @@ describe("constants", () => {
 
 describe("symbols that name functions", () => {
   const f = symbol("f");
-  const functions: Context = { functions: [f] };
+  const functions: Context = {
+    functions: [...defaultFunctions, required("f")],
+  };
   test.each<[string, Node]>([
     ["f(x)", call(f, x)],
     ["f(x,y)", call(f, x, y)],
@@ -324,9 +339,8 @@ describe("function names", () => {
   });
 
   const lcm = symbol("lcm");
-  const names = defineNameParselet({ functions: ["sin", "lcm"] });
   const given = (text: string) =>
-    parseStructs(beads(text), withNames(names), {}).result;
+    parsed(text, { functions: [optional("sin"), optional("lcm")] }).result;
 
   test.each<[string, Node]>([
     ["lcm(4,6)", call(lcm, integer(4), integer(6))],
@@ -348,11 +362,30 @@ describe("function names", () => {
   });
 
   test("a declared symbol name wins over a function name", () => {
-    const both = defineNameParselet({
-      functions: ["lcm"],
-      symbols: ["lcm"],
-    });
-    const result = parseStructs(beads("lcm"), withNames(both), {}).result;
+    const both = defineNameParselet({ symbols: ["lcm"] });
+    const context: Context = { functions: [optional("lcm")] };
+    const result = parseStructs(beads("lcm"), withNames(both), context).result;
     expect(result).toEqual(lcm);
+  });
+
+  test("changing the context re-splits runs of letters", () => {
+    expect(parsed("lcmx").result).toEqual(
+      multiply.implicit(symbol("l"), symbol("c"), symbol("m"), x),
+    );
+    const context: Context = {
+      functions: [...defaultFunctions, optional("lcm")],
+    };
+    expect(parsed("lcmx", context).result).toEqual(call.bare(lcm, x));
+  });
+
+  test("a longer name that needs parentheses is one name in a run", () => {
+    const area = symbol("area");
+    const context: Context = {
+      functions: [...defaultFunctions, required("area")],
+    };
+    expect(parsed("2area(r)", context).result).toEqual(
+      multiply.implicit(integer(2), call(area, symbol("r"))),
+    );
+    expect(parsed("area", context).result).toEqual(area);
   });
 });

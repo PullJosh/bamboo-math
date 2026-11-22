@@ -12,6 +12,7 @@ import {
   type Strand,
 } from "@math-libraries/strands";
 import type { Grammar, StructsParseResult } from "@math-libraries/strands";
+import type { Context } from "@math-libraries/structs";
 import type { NavigationConfig, ReadingConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
@@ -44,6 +45,12 @@ export interface ReadingContext {
    * parsed.
    */
   readonly grammar?: Grammar;
+  /**
+   * The structs context the input's contents are parsed with, if any: run
+   * readers find function names in runs of letters with its `functions`
+   * (root ADR 0002), by default the known functions.
+   */
+  readonly structsContext?: Context;
   /**
    * The parse result of the input's contents the beads being read are part
    * of, when the input parses them (its config has a grammar), for readings
@@ -222,6 +229,12 @@ export interface ReadAloudOptions {
    * run reader reads it. None by default.
    */
   parsed?: () => StructsParseResult | undefined;
+  /**
+   * The structs context the contents are parsed with, for
+   * `ReadingContext.structsContext`. None by default, so the known functions
+   * are read as names.
+   */
+  structsContext?: Context;
 }
 
 /**
@@ -262,9 +275,14 @@ export function readAloud(
   }
 
   function readingContext(ancestors: readonly Bead[]): ReadingContext {
-    const { verbosity, parsed } = options;
+    const { verbosity, parsed, structsContext } = options;
     const { grammar } = config;
-    const base = { verbosity, ancestors, ...(grammar && { grammar }) };
+    const base = {
+      verbosity,
+      ancestors,
+      ...(grammar && { grammar }),
+      ...(structsContext && { structsContext }),
+    };
     if (!parsed) return base;
     return {
       ...base,

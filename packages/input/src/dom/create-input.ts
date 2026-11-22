@@ -601,7 +601,13 @@ export function createInput<
     announcer.empty();
     const { verbosity } = context().preferences as Preferences;
     const parsed = () => input.parsed;
-    announcer.say(readAloud(state.root, config, { verbosity, parsed }));
+    announcer.say(
+      readAloud(state.root, config, {
+        verbosity,
+        parsed,
+        ...(structsContext && { structsContext }),
+      }),
+    );
   };
   const onBlur = () => {
     clearInterval(polling);
@@ -660,7 +666,7 @@ export function createInput<
           ? chunkUnder(pressed, hit, point)
           : strandUnder(pressed, hit, point);
       gesture = {
-        follow: (to) => growTo(state.root, unit, to, config),
+        follow: (to) => growTo(state.root, unit, to, config, structsContext),
         point,
       };
     }
@@ -734,7 +740,14 @@ export function createInput<
    */
   const chunkUnder = (pressed: Element, hit: Hit, point: Point): Selection => {
     const under = beadUnder(root, pressed, point);
-    if (under) return selectChunk(state.root, under.path, under.index, config);
+    if (under)
+      return selectChunk(
+        state.root,
+        under.path,
+        under.index,
+        config,
+        structsContext,
+      );
     const { path, gap } = hit.position;
     const strand = strandAt(state.root, path);
     if (strand.length === 0) return caretAt(hit.position);
@@ -742,7 +755,7 @@ export function createInput<
       Math.max(hit.after ? gap : gap - 1, 0),
       strand.length - 1,
     );
-    return selectChunk(state.root, path, index, config);
+    return selectChunk(state.root, path, index, config, structsContext);
   };
   /**
    * The strand a triple-click selects: the one holding the bead under the

@@ -1,3 +1,4 @@
+import type { Context } from "@math-libraries/structs";
 import { chunkBoundary, type ChunkConfig } from "./run-readers.js";
 import {
   samePath,
@@ -44,10 +45,17 @@ export function selectChunk(
   path: readonly PathStep[],
   index: number,
   config: ChunkConfig,
+  structsContext?: Context,
 ): Selection {
   const strand = strandAt(root, path);
-  const start = chunkBoundary(strand, index + 1, "backward", config)!;
-  const end = chunkBoundary(strand, index, "forward", config)!;
+  const start = chunkBoundary(
+    strand,
+    index + 1,
+    "backward",
+    config,
+    structsContext,
+  )!;
+  const end = chunkBoundary(strand, index, "forward", config, structsContext)!;
   return {
     anchor: { path: [...path], gap: start },
     head: { path: [...path], gap: end },
@@ -65,6 +73,7 @@ export function growTo(
   unit: Selection,
   hit: Position,
   config: ChunkConfig,
+  structsContext?: Context,
 ): Selection {
   const path = unit.anchor.path;
   const start = { path, gap: Math.min(unit.anchor.gap, unit.head.gap) };
@@ -82,7 +91,7 @@ export function growTo(
     anchor,
     head: {
       path: head.path,
-      gap: chunkEdge(strand, head.gap, backward, config),
+      gap: chunkEdge(strand, head.gap, backward, config, structsContext),
     },
   };
 }
@@ -96,13 +105,16 @@ function chunkEdge(
   gap: number,
   backward: boolean,
   config: ChunkConfig,
+  structsContext?: Context,
 ): number {
+  const boundary = (offset: number, direction: "forward" | "backward") =>
+    chunkBoundary(strand, offset, direction, config, structsContext)!;
   if (backward) {
     if (gap === 0) return gap;
-    const end = chunkBoundary(strand, gap - 1, "forward", config)!;
-    return end > gap ? chunkBoundary(strand, gap, "backward", config)! : gap;
+    const end = boundary(gap - 1, "forward");
+    return end > gap ? boundary(gap, "backward") : gap;
   }
   if (gap === strand.length) return gap;
-  const start = chunkBoundary(strand, gap + 1, "backward", config)!;
-  return start < gap ? chunkBoundary(strand, gap, "forward", config)! : gap;
+  const start = boundary(gap + 1, "backward");
+  return start < gap ? boundary(gap, "forward") : gap;
 }

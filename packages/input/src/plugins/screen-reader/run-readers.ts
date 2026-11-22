@@ -4,13 +4,14 @@ import {
   type Bead,
   type KnownFunction,
 } from "@math-libraries/strands";
+import { defaultFunctions } from "@math-libraries/structs";
 import { readRunBead, type RunReader } from "../../reading.js";
 
 // The screen reader's run readers. Each reads a run of char beads as one; a
 // run reader given only part of a run (a strand sliced at a selection or a
 // chunk key's stop) sees only that part (#108). They read what can be
 // written, never decide what it means: names come from the input's grammar
-// (ADR 0031).
+// (ADR 0031) and its structs context's functions (root ADR 0002).
 
 function isDigit(bead: Bead | undefined): boolean {
   const value = charOf(bead);
@@ -139,12 +140,14 @@ export const defaultSpokenFunctions: Readonly<Record<KnownFunction, string>> = {
 
 /**
  * Makes a run reader for the names the input's grammar finds in runs of
- * letters (its `names`), found as the name parselet finds them
- * (`longestNameAt`, a declared symbol winning over a function of the same
- * length), so each is read aloud as what it's parsed as: a function as
- * `spokenFunctions` says it, or as it's typed if they don't, and a declared
- * symbol as it's typed. "sinx" is "sine x", and "cost" is "cosine t" unless
- * the grammar declares `cost`. With no grammar, it reads no names.
+ * letters: its declared symbols (its `names`) and the structs context's
+ * functions, by default the known functions. They're found as the name
+ * parselet finds them (`longestNameAt`, a declared symbol winning over a
+ * function of the same length), so each is read aloud as what it's parsed
+ * as: a function as `spokenFunctions` says it, or as it's typed if they
+ * don't, and a declared symbol as it's typed. "sinx" is "sine x", and "cost"
+ * is "cosine t" unless the grammar declares `cost`. With no grammar, it
+ * reads no names.
  */
 export function defineNameReader(
   spokenFunctions: Readonly<Record<string, string>> = defaultSpokenFunctions,
@@ -153,7 +156,10 @@ export function defineNameReader(
     read(strand, start, context) {
       const names = context.grammar?.names;
       if (!names) return undefined;
-      const { functions, symbols } = names;
+      const { symbols } = names;
+      const functions = (
+        context.structsContext?.functions ?? defaultFunctions
+      ).map(({ name }) => name);
       const name = longestNameAt(strand, start, [...symbols, ...functions]);
       if (name === undefined) return undefined;
       const speech = symbols.includes(name)

@@ -751,3 +751,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The graphing calculator's "is this a point?" check compared `grouped` to `"round"`. It now reads the innermost bracket, so `((1, 2))` is still a point. Tuples get their own `brackets` in #185, which removes the guess.
   - `writeStrand` now writes `[` as an implicit product, as in `2[x+1]`, because the parser reads it that way. It writes curly grouping as `{x}`, which the default grammar reads back as a finite set: curly grouping has no spelling in strands that reads back as itself.
   - An empty list, `grouped: []`, is truthy, so readers that test `style?.grouped` would call it grouped. Nothing builds one.
+
+### 2026-11-21 — Function names declared once, in the Context
+
+- **Structs**: `Context`, `Call`, `Symbol`, `Constant`
+- **Task**: #190, root ADR 0002. `Context.functions` holds `FunctionDeclaration`s (`{ name, parenthesesRequired }`), by default `defaultFunctions` (the known functions, parentheses optional). The grammar's `names` piece lost `functions`; the name parselet, the input's name reader and the chunk keys read the context's.
+- **Affordances**:
+  - One list answers "is this a function, and how is it called" for parsing, reading aloud and moving by chunk, so a question that declares `lcm` or `area` gets them parsed, read and chunked together, and changing the context re-splits runs of letters with no grammar rebuilt.
+  - A declaration names a string, not a `SymbolNode`: whether the call's function is the known constant or a symbol of that name follows from the table (`isKnownFunction`), so one shape covers `sin` and `f`.
+  - The parentheses flag made multi-letter context functions fall out: `area(r)` with `area` required is a call, and `area` alone one symbol, where before a context function could only usefully be one letter.
+- **Friction**:
+  - Giving `functions` replaces the defaults, as `constants` does, so `{ functions: [f] }` silently drops `sin`. Every app and most tests had to write `[...defaultFunctions, f]`. Merging with the defaults would be friendlier but leaves no way to take `log` out; a context option such as "no known functions" would make the common case short.
+  - A declaration has no subscript, so `f₁(x)` can't be declared; the old `SymbolNode` shape allowed it in type, though parsing never used it.
+  - The input threads the context to readers in four places (`ReadAloudOptions`, `ReviewOptions`, announcements, `chunkBoundary`) beside the config, since the context is per question and the config per app.
+- **Obsoletes**: the earlier friction that function names lived in both the grammar and the `Context` with different meanings.

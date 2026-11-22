@@ -1,6 +1,6 @@
 # Function names are declared once, in the structs Context
 
-- **Status:** Accepted, not yet implemented (#178)
+- **Status:** Accepted
 - **Date:** 2026-11-21
 
 Which names are functions is decided in three places:

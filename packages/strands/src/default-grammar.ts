@@ -1,4 +1,3 @@
-import { knownFunctions } from "@math-libraries/structs";
 import { defineGrammarPiece, defineGrammarPreset } from "./grammar.js";
 import { absoluteValueParselet } from "./parselets/absolute-value/index.js";
 import {
@@ -50,22 +49,18 @@ export const numbersGrammar = defineGrammarPiece("numbers", () => ({
 
 /**
  * Names: what letters and the characters `π` and `∞` name (see
- * `defineNameParselet`). The `functions`, by default the `knownFunctions`,
- * are functions; `π`, `∞`, and `e` and `i` as the structs `Context` says,
- * are constants; and each of the `symbols` is one symbol, so its letters
- * group into one name. Any other letter is a symbol of its own, and letters
- * side by side multiply. The grammar's `names` are the functions and
- * symbols, so readers find the names it parses: how letters group into
- * names is the grammar's, and what a single letter means is the context's.
+ * `defineNameParselet`). The structs `Context`'s `functions`, by default the
+ * `knownFunctions`, are functions; `π`, `∞`, and `e` and `i` as the context
+ * says, are constants; and each of the `symbols` is one symbol, so its
+ * letters group into one name. Any other letter is a symbol of its own, and
+ * letters side by side multiply. The grammar's `names` are the symbols, so
+ * readers find the names it parses, with the context's function names.
  */
 export const namesGrammar = defineGrammarPiece(
   "names",
   (options?: NameParseletOptions) => ({
     parselets: [options ? defineNameParselet(options) : defaultNameParselet],
-    names: {
-      functions: options?.functions ?? knownFunctions,
-      symbols: options?.symbols ?? [],
-    },
+    names: { symbols: options?.symbols ?? [] },
   }),
 );
 
