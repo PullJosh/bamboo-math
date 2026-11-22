@@ -29,7 +29,7 @@ A name with no fixed meaning, optionally with a subscript. The node type is `Sym
 _Avoid_: Variable (a symbol is a variable only when a context says so), identifier
 
 **Known constant**:
-A name with a fixed meaning that no context can rebind: numbers like π, sets like ℝ, and built-in functions like sin.
+A name with a fixed meaning that no context can rebind: numbers like π, sets like ℝ, and built-in functions like sin. Each is listed once, in the `knownConstants` table, which says whether it's a number, a set or a function; `ConstantName` and `knownFunctions` come from it.
 _Avoid_: Builtin, reserved word
 
 **Grouped**:

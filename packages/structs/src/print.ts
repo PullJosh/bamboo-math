@@ -1,45 +1,15 @@
 import { logBase } from "./build.js";
+import { knownConstants } from "./known-constants.js";
 import { operatorDefinition, type Context } from "./context.js";
 import type {
   Apply,
   Call,
   Derivative,
-  ConstantName,
   GroupingBrackets,
   Node,
   Rational,
   RelationOperator,
 } from "./node.js";
-
-const constantSymbols: Record<ConstantName, string> = {
-  pi: "π",
-  e: "e",
-  i: "i",
-  infinity: "∞",
-  reals: "ℝ",
-  complexes: "ℂ",
-  rationals: "ℚ",
-  integers: "ℤ",
-  naturals: "ℕ",
-  sin: "sin",
-  cos: "cos",
-  tan: "tan",
-  sec: "sec",
-  csc: "csc",
-  cot: "cot",
-  arcsin: "arcsin",
-  arccos: "arccos",
-  arctan: "arctan",
-  sinh: "sinh",
-  cosh: "cosh",
-  tanh: "tanh",
-  sech: "sech",
-  csch: "csch",
-  coth: "coth",
-  ln: "ln",
-  log: "log",
-  exp: "exp",
-};
 
 const relationSymbols: Record<RelationOperator, string> = {
   eq: "=",
@@ -111,7 +81,7 @@ function printUngrouped(node: Node, context: Context): string {
         "notation" in node.style &&
         node.style.notation === "inverse"
         ? `${node.name.slice("arc".length)}^-1`
-        : constantSymbols[node.name];
+        : knownConstants[node.name].text;
     case "apply":
       return printApply(node, context);
     case "relation":
