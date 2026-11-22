@@ -41,7 +41,7 @@ What beads mean, as one value: the parselets beads are parsed with, in the order
 _Avoid_: Parser config, parselet list, language
 
 **Grammar piece**:
-A named bundle of parselets for one way of writing something, such as numbers or brackets, configured by at most one options object, which may claim the bead types its parselets read. A grammar preset, such as `defaultGrammar`, is a grammar piece made of other pieces. A bead of a type no piece claims is `unsupported`.
+A named bundle of parselets for one way of writing something, such as numbers or brackets, configured by at most one options object, which may claim the bead types its parselets read. A grammar preset, such as `defaultGrammar`, is a grammar piece made of other pieces. A bead of a type no piece claims is `unsupported`, and the issue's `beadType` names its type.
 _Avoid_: Grammar plugin, rule set, module
 
 **Function name**:

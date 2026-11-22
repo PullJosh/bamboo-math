@@ -1,5 +1,6 @@
 import {
   parse,
+  type Issue,
   type IssueKind,
   type SourceMapEntry,
   type SourceRange,
@@ -15,6 +16,7 @@ import {
   checkPosition,
   samePath,
   sharedDepth,
+  strandAt,
   type PathStep,
   type Position,
 } from "./position.js";
@@ -44,6 +46,12 @@ export interface StructsIssue {
   /** Such as `empty`, `missingOperand` or `unsupported`. */
   kind: IssueKind;
   range: PositionRange;
+  /**
+   * For an `unsupported` issue whose range is one bead other than a char,
+   * the name of that bead's type, such as `sum`: which kind of bead wasn't
+   * understood.
+   */
+  beadType?: string;
 }
 
 /** A piece of the beads that parsed even though the whole didn't. */
@@ -162,10 +170,7 @@ export function parseStructs(
 
   return {
     result,
-    issues: parsed.issues.map((issue) => ({
-      kind: issue.kind,
-      range: toPositionRange(issue.range),
-    })),
+    issues: parsed.issues.map((issue) => toStructsIssue(strand, issue)),
     fragments: parsed.fragments.map((fragment) => ({
       result: fragment.result,
       range: toPositionRange(fragment.range),
@@ -263,6 +268,23 @@ function toNodeRange(entry: SourceMapEntry<Node>): NodeRange {
   const range: NodeRange = toPositionRange(entry.range);
   if (entry.inner !== undefined) range.inner = toPositionRange(entry.inner);
   return range;
+}
+
+/**
+ * An issue from the core in positions. An `unsupported` one whose range is a
+ * single bead other than a char also names that bead's type: the core's
+ * issues carry only a kind and a range, and the range is enough to tell.
+ */
+function toStructsIssue(strand: Strand, issue: Issue): StructsIssue {
+  const range = toPositionRange(issue.range);
+  const structsIssue: StructsIssue = { kind: issue.kind, range };
+  if (issue.kind === "unsupported" && range.end.gap - range.start.gap === 1) {
+    const bead = strandAt(strand, range.start.path)[range.start.gap];
+    if (bead !== undefined && bead.type !== "char") {
+      structsIssue.beadType = bead.type;
+    }
+  }
+  return structsIssue;
 }
 
 /**

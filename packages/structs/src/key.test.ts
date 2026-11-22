@@ -4,6 +4,7 @@ import {
   decimal,
   fraction,
   integer,
+  contextKey,
   keyOf,
   multiply,
   power,
@@ -41,6 +42,30 @@ describe("keyOf", () => {
   test("an undefined field is the same as a missing one", () => {
     const a = { kind: "symbol", name: "x", subscript: undefined } as Node;
     expect(keyOf(a)).toBe(keyOf(symbol("x")));
+  });
+});
+
+describe("contextKey", () => {
+  const f = { name: "f", parenthesesRequired: true };
+
+  test("contexts that say the same things give equal keys", () => {
+    expect(
+      contextKey({ variables: [{ symbol: symbol("x") }], functions: [f] }),
+    ).toBe(
+      contextKey({
+        functions: [{ ...f }],
+        variables: [{ symbol: symbol("x") }],
+      }),
+    );
+    expect(contextKey({ indexed: undefined })).toBe(contextKey({}));
+  });
+
+  test("contexts that say different things give different keys", () => {
+    expect(contextKey({ functions: [f] })).not.toBe(
+      contextKey({ functions: [{ ...f, parenthesesRequired: false }] }),
+    );
+    expect(contextKey({ constants: [] })).not.toBe(contextKey({}));
+    expect(contextKey({ indexed: ["x"] })).not.toBe(contextKey({}));
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { add, integer, symbol } from "@math-libraries/structs";
+import { add, call, integer, symbol } from "@math-libraries/structs";
 import {
   charBead,
   createState,
@@ -110,5 +110,38 @@ describe("default announcements", () => {
     expect(seen.map((parsed) => parsed?.result)).toEqual([
       add(integer(2), symbol("x")),
     ]);
+  });
+});
+
+describe("the parse cache", () => {
+  /** The structs context declaring `names` as functions, built fresh. */
+  const declaring = (...names: string[]): InputContext => ({
+    ...context,
+    structsContext: {
+      functions: names.map((name) => ({ name, parenthesesRequired: true })),
+    },
+  });
+
+  test("equal structs contexts share one parse of the same contents", () => {
+    const { seen, config } = noting(true);
+    const root = chars("f(x)");
+    handleKeyPress(createState(root), readAll, config, declaring("f"));
+    handleKeyPress(createState(root), readAll, config, declaring("f"));
+    expect(seen).toHaveLength(8);
+    for (const parsed of seen) expect(parsed).toBe(seen[0]);
+  });
+
+  test("a structs context that means something else parses again", () => {
+    const { seen, config } = noting(true);
+    const root = chars("f(x)");
+    handleKeyPress(createState(root), readAll, config, declaring("f"));
+    handleKeyPress(createState(root), readAll, config, declaring("g"));
+    expect(seen[4]).not.toBe(seen[0]);
+    expect(seen[0]?.result).toEqual(call(symbol("f"), symbol("x")));
+    // With `g` declared instead, `f(x)` is `f` times `(x)`.
+    expect(seen[4]?.result).toMatchObject({
+      kind: "apply",
+      operator: "multiply",
+    });
   });
 });
