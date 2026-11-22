@@ -1,5 +1,5 @@
 import { defineJuxtapositionParselet } from "@math-libraries/parse";
-import { mixed } from "@math-libraries/structs";
+import { mixed, spellRational } from "@math-libraries/structs";
 import {
   isPlainInteger,
   mixedNumberBindingPower,
@@ -17,17 +17,19 @@ export const mixedNumberParselet: StructsParselet = defineJuxtapositionParselet(
   {
     bindingPower: mixedNumberBindingPower,
     combine(left, right) {
-      if (!isPlainInteger(left) || !isDigits(left.numerator)) return undefined;
+      if (!isPlainInteger(left) || left.numerator.startsWith("-")) {
+        return undefined;
+      }
       if (right.kind !== "rational" || right.style?.grouped !== undefined) {
         return undefined;
       }
       if (right.style?.notation !== "fraction") return undefined;
-      const { numerator, denominator } = right.style;
-      if (!isDigits(numerator) || !isDigits(denominator)) return undefined;
-      if (/^0+$/.test(denominator)) return undefined;
-      return mixed(left.numerator, numerator, denominator);
+      // The fraction parselet builds a rational only from integers over a
+      // nonzero denominator, and its parts as written come back from its
+      // value and scale.
+      const written = spellRational(right);
+      if (written.notation !== "fraction" || written.negative) return undefined;
+      return mixed(left.numerator, written.numerator, written.denominator);
     },
   },
 );
-
-const isDigits = (text: string) => /^[0-9]+$/.test(text);

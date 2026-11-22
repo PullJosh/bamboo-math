@@ -206,7 +206,8 @@ function writtenNumber(node: Node): number | undefined {
   }
   if (node.kind !== "rational") return undefined;
   const notation = node.style?.notation;
-  if (notation !== "integer" && notation !== "decimal") return undefined;
+  const isInteger = notation === undefined && node.denominator === "1";
+  if (!isInteger && notation !== "decimal") return undefined;
   return evaluateFloat(node);
 }
 

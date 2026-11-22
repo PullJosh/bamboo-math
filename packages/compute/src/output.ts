@@ -1,6 +1,5 @@
 import {
   apply,
-  decimal,
   grouped,
   integer,
   negate,
@@ -29,22 +28,15 @@ export function styledRational(
   like: readonly Rational[] = [],
 ): Rational {
   const notations = like.map((r) => r.style?.notation);
-  if (Q.isInteger(value)) {
-    return notations.includes("integer")
-      ? integer(value.n)
-      : rationalFromBigInts(value.n, 1n);
-  }
-  // Decimals win over integers (0.5 · 3 is 1.5) but not over fractions.
+  if (Q.isInteger(value)) return rationalFromBigInts(value.n, 1n);
+  // Decimals win over integers (0.5 · 3 is 1.5) but not over fractions. The
+  // style is a formatting choice, so the decimal's digits come from the value.
   const fractions = notations.some((n) => n === "fraction" || n === "mixed");
   if (notations.includes("decimal") && !fractions && Q.terminates(value)) {
-    return decimal(Q.decimalDigits(value));
+    return rationalFromBigInts(value.n, value.d, { notation: "decimal" });
   }
   if (fractions) {
-    return rationalFromBigInts(value.n, value.d, {
-      notation: "fraction",
-      numerator: String(value.n),
-      denominator: String(value.d),
-    });
+    return rationalFromBigInts(value.n, value.d, { notation: "fraction" });
   }
   return rationalFromBigInts(value.n, value.d);
 }

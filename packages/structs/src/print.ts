@@ -1,7 +1,9 @@
 import { logBase } from "./build.js";
 import { operatorDefinition, type Context } from "./context.js";
+import { parseDecimal, spellRational } from "./rational.js";
 import type {
   Apply,
+  Approximate,
   Call,
   Derivative,
   ConstantName,
@@ -101,7 +103,7 @@ function printUngrouped(node: Node, context: Context): string {
     case "rational":
       return printRational(node);
     case "approximate":
-      return node.value;
+      return printApproximate(node);
     case "symbol": {
       if (!node.subscript) return node.name;
       return `${node.name}${subscript(node.subscript, context)}`;
@@ -200,25 +202,60 @@ function printUngrouped(node: Node, context: Context): string {
 }
 
 function printRational(node: Rational): string {
-  const style = node.style;
-  switch (style?.notation) {
+  const spelling = spellRational(node);
+  const sign = spelling.negative ? "-" : "";
+  switch (spelling.notation) {
     case "integer":
-      return node.numerator;
     case "decimal":
-      return style.digits;
+      return sign + spelling.digits;
     case "fraction":
-      return `${style.numerator}/${style.denominator}`;
+      return spelling.signOnNumerator
+        ? `(-${spelling.numerator})/${spelling.denominator}`
+        : `${sign}${spelling.numerator}/${spelling.denominator}`;
     case "mixed":
-      return `${style.whole} ${style.numerator}/${style.denominator}`;
+      return `${sign}${spelling.whole} ${spelling.numerator}/${spelling.denominator}`;
     case "percent":
-      return `${style.digits}%`;
+      return `${sign}${spelling.digits}%`;
     case "scientific":
-      return `${style.mantissa} × 10^${style.exponent}`;
-    case undefined:
-      return node.denominator === "1"
-        ? node.numerator
-        : `${node.numerator}/${node.denominator}`;
+      return `${sign}${spelling.mantissa} × 10^${spelling.exponent}`;
   }
+}
+
+/**
+ * An approximate number rounded to its significant digits. Zeros that only
+ * rounding produced after the point are dropped, so 0.49999999999999994 to
+ * 15 digits is 0.5, but zeros it was written with stay, as in 3.140.
+ */
+function printApproximate(node: Approximate): string {
+  const { numerator, places } = parseDecimal(node.value);
+  const sign = numerator < 0n ? "-" : "";
+  let digits = String(numerator < 0n ? -numerator : numerator);
+  if (digits === "0") return node.value;
+  /** The power of ten of the leading digit. */
+  let exponent = digits.length - 1 - places;
+  const significant = Math.max(1, node.significantDigits);
+  const rounds = digits.length > significant;
+  if (rounds) {
+    let kept = BigInt(digits.slice(0, significant));
+    if ((digits[significant] ?? "0") >= "5") kept += 1n;
+    let text = String(kept);
+    if (text.length > significant) {
+      exponent += 1;
+      text = text.slice(0, significant);
+    }
+    digits = text.replace(/0+$/, "") || "0";
+  }
+  if (node.style?.notation === "scientific") {
+    const rest = digits.slice(1);
+    return `${sign}${digits[0]}${rest && `.${rest}`} × 10^${exponent}`;
+  }
+  if (!rounds) return node.value;
+  const point = exponent + 1;
+  if (point <= 0) return `${sign}0.${"0".repeat(-point)}${digits}`;
+  if (point >= digits.length) {
+    return sign + digits + "0".repeat(point - digits.length);
+  }
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
 }
 
 function precedence(node: Node, context: Context): number {

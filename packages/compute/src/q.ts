@@ -98,21 +98,4 @@ export function terminates(a: Q): boolean {
   return d === 1n;
 }
 
-/** The shortest decimal digits for a terminating rational, e.g. "-0.75". */
-export function decimalDigits(a: Q): string {
-  let places = 0;
-  let scale = 1n;
-  while ((a.n * scale) % a.d !== 0n) {
-    places++;
-    scale *= 10n;
-  }
-  const scaled = abs((a.n * scale) / a.d)
-    .toString()
-    .padStart(places + 1, "0");
-  const sign = a.n < 0n ? "-" : "";
-  return places === 0
-    ? sign + scaled
-    : `${sign}${scaled.slice(0, -places)}.${scaled.slice(-places)}`;
-}
-
 export const toNumber = (a: Q): number => Number(a.n) / Number(a.d);

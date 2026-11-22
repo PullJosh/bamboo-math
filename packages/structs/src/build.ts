@@ -31,6 +31,7 @@ import type {
 } from "./node.js";
 import {
   parseDecimal,
+  placesNeeded,
   rationalFromBigInts,
   toBigInt,
   type IntegerLike,
@@ -76,33 +77,69 @@ export function rational(
   return rationalFromBigInts(toBigInt(numerator), toBigInt(denominator));
 }
 
-/** An integer written as one. */
+/**
+ * An integer. It has no style, since an integer is how a rational with
+ * denominator 1 is written by default, so `integer(0)` is `rational(0)`.
+ */
 export function integer(value: IntegerLike): Rational {
-  return rationalFromBigInts(toBigInt(value), 1n, { notation: "integer" });
+  return rationalFromBigInts(toBigInt(value), 1n);
 }
 
-/** A decimal such as "0.50", keeping its digits as written. */
+/**
+ * The places to record when `written` were written for a value that needs
+ * `needed`: nothing when they're the same.
+ */
+const extraPlaces = (written: number, needed: number | undefined) =>
+  needed !== undefined && written > needed ? { places: written } : {};
+
+/**
+ * A decimal such as "0.50". Its style records the formatting choices: more
+ * places than the value needs, no leading zero (`.5`) or a trailing point
+ * (`30.`).
+ */
 export function decimal(digits: string): Rational {
-  const { numerator, denominator } = parseDecimal(digits);
+  const { numerator, denominator, places, leadingZero, point } =
+    parseDecimal(digits);
   return rationalFromBigInts(numerator, denominator, {
     notation: "decimal",
-    digits,
+    ...extraPlaces(places, placesNeeded(numerator, denominator)),
+    ...(!leadingZero && { leadingZero: false }),
+    ...(point && places === 0 && { trailingPoint: true }),
   });
 }
 
-/** A fraction such as 2/4, keeping its unreduced parts as written. */
+/**
+ * How many times the parts of a fraction written over `denominator` are
+ * those of `value`, which is in lowest terms: nothing for 1.
+ */
+function scaleOf(value: Rational, denominator: bigint) {
+  const scale =
+    (denominator < 0n ? -denominator : denominator) / BigInt(value.denominator);
+  return scale === 1n ? {} : { scale: String(scale) };
+}
+
+/**
+ * A fraction such as 2/4: the value ½ with scale 2. A minus written on the
+ * numerator, as in (−1)/2, is recorded as `sign: "numerator"`.
+ */
 export function fraction(
   numerator: IntegerLike,
   denominator: IntegerLike,
 ): Rational {
-  return rationalFromBigInts(toBigInt(numerator), toBigInt(denominator), {
+  const n = toBigInt(numerator);
+  const d = toBigInt(denominator);
+  const value = rationalFromBigInts(n, d);
+  return withStyle(value, {
     notation: "fraction",
-    numerator: String(numerator),
-    denominator: String(denominator),
+    ...scaleOf(value, d),
+    ...(n < 0n && d > 0n && { sign: "numerator" as const }),
   });
 }
 
-/** A mixed number such as 1 1/2. A negative whole part negates the whole number. */
+/**
+ * A mixed number such as 1 1/2. A negative whole part negates the whole
+ * number. A fraction part not in lowest terms, as in 1 2/4, gives a scale.
+ */
 export function mixed(
   whole: IntegerLike,
   numerator: IntegerLike,
@@ -112,32 +149,36 @@ export function mixed(
   const n = toBigInt(numerator);
   const d = toBigInt(denominator);
   const magnitude = (w < 0n ? -w : w) * d + n;
-  return rationalFromBigInts(w < 0n ? -magnitude : magnitude, d, {
-    notation: "mixed",
-    whole: String(whole),
-    numerator: String(numerator),
-    denominator: String(denominator),
-  });
+  const value = rationalFromBigInts(w < 0n ? -magnitude : magnitude, d);
+  return withStyle(value, { notation: "mixed", ...scaleOf(value, d) });
 }
 
 /** A percentage, given the digits before the percent sign: "12.5" is 12.5%. */
 export function percent(digits: string): Rational {
-  const { numerator, denominator } = parseDecimal(digits);
+  const { numerator, denominator, places } = parseDecimal(digits);
   return rationalFromBigInts(numerator, denominator * 100n, {
     notation: "percent",
-    digits,
+    ...extraPlaces(places, placesNeeded(numerator, denominator)),
   });
 }
 
-/** A number in scientific notation, such as mantissa "1.20" and exponent 3. */
+/**
+ * A number in scientific notation, such as mantissa "1.20" and exponent 3.
+ * The style keeps the exponent and the mantissa's places; the mantissa itself
+ * is worked out from the value.
+ */
 export function scientific(mantissa: string, exponent: IntegerLike): Rational {
-  const { numerator, denominator } = parseDecimal(mantissa);
+  const { numerator, denominator, places } = parseDecimal(mantissa);
   const power = toBigInt(exponent);
   const scale = 10n ** (power < 0n ? -power : power);
   return rationalFromBigInts(
     power < 0n ? numerator : numerator * scale,
     power < 0n ? denominator * scale : denominator,
-    { notation: "scientific", mantissa, exponent: String(exponent) },
+    {
+      notation: "scientific",
+      exponent: Number(power),
+      ...extraPlaces(places, placesNeeded(numerator, denominator)),
+    },
   );
 }
 
