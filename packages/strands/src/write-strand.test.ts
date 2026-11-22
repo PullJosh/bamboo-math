@@ -157,7 +157,13 @@ describe("writeStrand", () => {
     ["a node in brackets", grouped(x), "(x)"],
     ["a node in two pairs of brackets", grouped(grouped(x)), "((x))"],
     ["square brackets", multiply(2, grouped(add(x, 1), "square")), "2[x+1]"],
-    ["curly inside square", grouped(grouped(x, "curly"), "square"), "[{x}]"],
+    // Braces would read back as a set, so curly brackets are written round.
+    ["curly inside square", grouped(grouped(x, "curly"), "square"), "[(x)]"],
+    [
+      "a tuple in curly brackets",
+      withStyle(tuple(1, 2), { brackets: "curly" }),
+      "(1,2)",
+    ],
     ["a product with times", multiply.times(2, x), "2×x"],
     ["a product with dots", multiply.dot(x, a, 2), "x·a·2"],
     ["an implicit product of numbers", multiply.implicit(2, 3), "2·3"],
@@ -205,6 +211,21 @@ describe("writeStrand", () => {
     const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
     expect(validate(node)).toEqual([]);
     expect(validate(back)).toEqual([]);
+    expect(equals(back, node), toDebugString(back)).toBe(true);
+  });
+
+  test.each<[string, Node]>([
+    ["curly grouping", multiply(2, grouped(add(x, 1), "curly"))],
+    [
+      "a tuple in curly brackets",
+      withStyle(tuple(1, x), { brackets: "curly" }),
+    ],
+  ])("writes %s so it reads back as the same value", (_, node) => {
+    const back = parseStructs(
+      writeStrand(node)!,
+      defaultGrammarParselets,
+      {},
+    ).result!;
     expect(equals(back, node), toDebugString(back)).toBe(true);
   });
 

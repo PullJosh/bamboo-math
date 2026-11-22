@@ -36,11 +36,15 @@ const enum Binding {
 const chars = (text: string): Bead[] =>
   [...text].map((value) => bead(char, { value }));
 
-/** The characters each bracket opens and closes with. */
+/**
+ * The characters each bracket opens and closes with. Braces around anything
+ * read back as a finite set, so curly brackets, for grouping or a tuple, are
+ * written as parentheses: the value reads back, and the braces are lost.
+ */
 const bracketText: Record<Bracket, [string, string]> = {
   round: ["(", ")"],
   square: ["[", "]"],
-  curly: ["{", "}"],
+  curly: ["(", ")"],
 };
 
 /** `strand` in `bracket`, parentheses unless given. */
@@ -114,7 +118,8 @@ function binding(node: Node): Binding {
  * by default), an absolute value as `abs(x)`, and a power on a function's
  * name as `sin²(x)`. A call is written without parentheses where its style
  * asks and that reads back, a logarithm's base as a subscript on `log`,
- * and a tuple in its own brackets. A rational is
+ * and a tuple in its own brackets (braces as parentheses, which read back
+ * as the same value rather than a set). A rational is
  * written in the notation
  * its style records (an integer or a fraction by default, or a decimal,
  * mixed number, percent or scientific notation, with the places, scale and
