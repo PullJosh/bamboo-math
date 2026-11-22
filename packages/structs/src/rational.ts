@@ -51,6 +51,24 @@ export function rationalFromBigInts(
   };
 }
 
+/** Whether a rational's value is below zero, however it's written. */
+export function isNegative(rational: Rational): boolean {
+  return rational.numerator.startsWith("-");
+}
+
+/** The rational with the opposite value and the same style. */
+export function oppositeOf(rational: Rational): Rational {
+  const { numerator } = rational;
+  return {
+    ...rational,
+    numerator: isNegative(rational)
+      ? numerator.slice(1)
+      : numerator === "0"
+        ? numerator
+        : `-${numerator}`,
+  };
+}
+
 /** A rational's numerator and denominator as bigints. */
 export function rationalParts(rational: Rational): {
   numerator: bigint;

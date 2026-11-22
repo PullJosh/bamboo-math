@@ -1,7 +1,8 @@
 import { logBase } from "./build.js";
 import { knownConstants } from "./known-constants.js";
 import { operatorDefinition, type Context } from "./context.js";
-import { parseDecimal, spellRational } from "./rational.js";
+import { isNegative, parseDecimal, spellRational } from "./rational.js";
+import { spellSumTerm } from "./sum-term.js";
 import type {
   Apply,
   Approximate,
@@ -256,7 +257,7 @@ function precedence(node: Node, context: Context): number {
   if (node.kind === "relation" || node.kind === "system") return relational;
   // A negative number or a fraction reads like a negation or a division.
   if (node.kind === "rational") {
-    if (node.numerator.startsWith("-")) return 70;
+    if (isNegative(node)) return 70;
     if (printRational(node).includes("/")) return 60;
   }
   return atomic;
@@ -384,32 +385,22 @@ function printApply(node: Apply, context: Context): string {
 }
 
 /**
- * A sum, with each negative term after the first written as subtraction
- * (structs ADR 0001): `a - b` for a negation without `afterPlus`, and `a - 2`
- * for a negative number written with its minus in front, and each `±b` term
- * after the first as `a ± b`.
+ * A sum, with each term after the first written as `spellSumTerm` says:
+ * `a - b`, `a - 2`, `a + -b` and `a ± b` (structs ADR 0001).
  */
 function printSum(terms: readonly Node[], own: number, context: Context) {
   return terms
     .map((term, i) => {
       if (i === 0) return wrap(term, own, context);
-      if (!term.style?.grouped) {
-        if (
-          term.kind === "apply" &&
-          term.operator === "negate" &&
-          !term.style?.afterPlus
-        ) {
-          return ` - ${wrap(term.args[0]!, own + 1, context)}`;
-        }
-        if (term.kind === "apply" && term.operator === "plusMinus") {
-          return ` ± ${wrap(term.args[0]!, own + 1, context)}`;
-        }
-        if (term.kind === "rational") {
-          const text = printRational(term);
-          if (text.startsWith("-")) return ` - ${text.slice(1)}`;
-        }
+      const spelling = spellSumTerm(term);
+      switch (spelling.joiner) {
+        case "minus":
+          return ` - ${wrap(spelling.term, own + 1, context)}`;
+        case "plusMinus":
+          return ` ± ${wrap(spelling.term, own + 1, context)}`;
+        case "plus":
+          return ` + ${wrap(spelling.term, own, context)}`;
       }
-      return ` + ${wrap(term, own, context)}`;
     })
     .join("");
 }

@@ -65,6 +65,13 @@ export interface FunctionDeclaration {
 export const defaultFunctions: readonly FunctionDeclaration[] =
   knownFunctions.map((name) => ({ name, parenthesesRequired: false }));
 
+/** The functions in `context`: its `functions`, or `defaultFunctions`. */
+export function functionsOf(
+  context: Context = {},
+): readonly FunctionDeclaration[] {
+  return context.functions ?? defaultFunctions;
+}
+
 /**
  * The constants written as a single letter, which could just as well be a
  * symbol: Euler's number and the imaginary unit. Every other constant is
@@ -90,7 +97,7 @@ export function isLetterConstant(
   const variable = (context.variables ?? []).some(
     ({ symbol }) => symbol.name === letter && symbol.subscript === undefined,
   );
-  const fn = (context.functions ?? []).some(({ name }) => name === letter);
+  const fn = functionsOf(context).some(({ name }) => name === letter);
   return !variable && !fn;
 }
 

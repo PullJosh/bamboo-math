@@ -4,7 +4,7 @@ import {
   type Bead,
   type KnownFunction,
 } from "@math-libraries/strands";
-import { defaultFunctions } from "@math-libraries/structs";
+import { functionsOf } from "@math-libraries/structs";
 import { readRunBead, type RunReader } from "../../reading.js";
 
 // The screen reader's run readers. Each reads a run of char beads as one; a
@@ -157,9 +157,9 @@ export function defineNameReader(
       const names = context.grammar?.names;
       if (!names) return undefined;
       const { symbols } = names;
-      const functions = (
-        context.structsContext?.functions ?? defaultFunctions
-      ).map(({ name }) => name);
+      const functions = functionsOf(context.structsContext).map(
+        ({ name }) => name,
+      );
       const name = longestNameAt(strand, start, [...symbols, ...functions]);
       if (name === undefined) return undefined;
       const speech = symbols.includes(name)

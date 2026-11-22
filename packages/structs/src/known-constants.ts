@@ -1,6 +1,12 @@
 /** What kind of value a known constant is. */
 export type ConstantCategory = "number" | "set" | "function";
 
+/** How many arguments a function takes, at least and at most. */
+export interface Arity {
+  readonly min: number;
+  readonly max: number;
+}
+
 /** What structs knows about a known constant. */
 export interface KnownConstant {
   readonly category: ConstantCategory;
@@ -10,7 +16,7 @@ export interface KnownConstant {
    * For a function, how many arguments it takes, if not exactly one. A
    * logarithm's base is its second argument, so `log` takes one or two.
    */
-  readonly arity?: { readonly min: number; readonly max: number };
+  readonly arity?: Arity;
 }
 
 /**
@@ -70,10 +76,7 @@ export const knownFunctions: readonly KnownFunction[] = constantNames.filter(
 );
 
 /** How many arguments a known function takes: one, unless its entry says. */
-export function functionArity(name: KnownFunction): {
-  readonly min: number;
-  readonly max: number;
-} {
+export function functionArity(name: KnownFunction): Arity {
   const entry: KnownConstant = knownConstants[name];
   return entry.arity ?? { min: 1, max: 1 };
 }

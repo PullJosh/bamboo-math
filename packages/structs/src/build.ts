@@ -33,6 +33,7 @@ import type {
 } from "./node.js";
 import { constantNames } from "./known-constants.js";
 import {
+  isNegative,
   parseDecimal,
   placesNeeded,
   rationalFromBigInts,
@@ -322,7 +323,7 @@ export function negate(a: string | SymbolNode | Apply): Apply<"negate">;
 export function negate(a: NodeLike): Apply<"negate"> | Rational;
 export function negate(a: NodeLike): Apply<"negate"> | Rational {
   const node = toNode(a);
-  if (node.kind === "rational" && !node.numerator.startsWith("-")) {
+  if (node.kind === "rational" && !isNegative(node)) {
     return node.numerator === "0"
       ? node
       : { ...node, numerator: `-${node.numerator}` };

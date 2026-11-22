@@ -1,7 +1,7 @@
 import { operatorDefinition, type Context } from "./context.js";
 import { functionArity, isKnownFunction } from "./known-constants.js";
 import type { Node, NodeKind, NodeOf, Rational } from "./node.js";
-import { placesNeeded, rationalParts } from "./rational.js";
+import { isNegative, placesNeeded, rationalParts } from "./rational.js";
 import { children, type PathStep } from "./traverse.js";
 
 /**
@@ -118,7 +118,7 @@ const rules: Rules = {
     function* negatesNoLiteral(node) {
       if (node.operator !== "negate") return;
       const operand = node.args[0];
-      if (operand?.kind === "rational" && !operand.numerator.startsWith("-")) {
+      if (operand?.kind === "rational" && !isNegative(operand)) {
         yield {
           kind: "negatedLiteral",
           message: `The negation of ${operand.numerator}/${operand.denominator} is a negative number, not a negation`,

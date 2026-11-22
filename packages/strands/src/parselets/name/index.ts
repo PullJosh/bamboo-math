@@ -2,7 +2,7 @@ import { defineLeafParselet, type Reader } from "@math-libraries/parse";
 import {
   call,
   constants,
-  defaultFunctions,
+  functionsOf,
   isKnownFunction,
   isLetterConstant,
   multiply,
@@ -131,7 +131,7 @@ export function defineNameParselet(
       if (fn === undefined && isLetterConstant(name, reader.context)) {
         return constants[name];
       }
-      const named = isKnownFunction(name) ? constants[name] : symbol(name);
+      const named = functionNode(name);
       if (fn !== undefined && startsWith(reader, "(")) {
         const args = parenthesizedArguments(reader);
         return args && call(named, ...args);
@@ -158,7 +158,7 @@ interface Names {
 function namesOf(symbols: readonly string[]): (context: Context) => Names {
   const byFunctions = new WeakMap<readonly FunctionDeclaration[], Names>();
   return (context) => {
-    const declared = context.functions ?? defaultFunctions;
+    const declared = functionsOf(context);
     let found = byFunctions.get(declared);
     if (found === undefined) {
       const functions = new Map(declared.map((fn) => [fn.name, fn]));
@@ -173,6 +173,13 @@ function namesOf(symbols: readonly string[]): (context: Context) => Names {
   };
 }
 /**
+ * What a function's name stands for: a known function's name its constant,
+ * and any other a symbol of that name.
+ */
+const functionNode = (name: string): Node =>
+  isKnownFunction(name) ? constants[name] : symbol(name);
+
+/**
  * The call of the function `name`, just consumed, on what follows it: an
  * optional script on the name, then the argument. A known function name is
  * its constant, and any other a symbol of that name. A superscript is a power of
@@ -185,7 +192,7 @@ function functionCall(
   name: string,
   startsFunction: (reader: Reader<Bead, Node, Context>) => boolean,
 ): Node | undefined {
-  const fn = isKnownFunction(name) ? constants[name] : symbol(name);
+  const fn = functionNode(name);
   reader.giveRange(fn);
   let base: Node | undefined;
   let exponent: Node | undefined;

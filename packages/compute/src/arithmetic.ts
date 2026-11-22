@@ -1,4 +1,5 @@
 import {
+  isNegative,
   integer,
   type Apply,
   type Node,
@@ -28,7 +29,7 @@ const isApply = <O extends string>(
 
 /** Whether a node is written with a leading minus sign. */
 function looksNegative(node: Node): boolean {
-  if (isRational(node)) return node.numerator.startsWith("-");
+  if (isRational(node)) return isNegative(node);
   if (node.kind !== "apply") return false;
   if (node.operator === "negate") return true;
   if (node.operator === "multiply") return looksNegative(node.args[0]!);

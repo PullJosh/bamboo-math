@@ -1,4 +1,5 @@
 import {
+  isNegative,
   toDebugString,
   type Apply,
   type Node,
@@ -38,7 +39,7 @@ export function termsOf(node: Node): Term[] {
     if (arg.kind === "apply" && arg.operator === "negate") {
       return [{ node: arg.args[0]!, negative: true }];
     }
-    if (isRational(arg) && arg.numerator.startsWith("-")) {
+    if (isRational(arg) && isNegative(arg)) {
       // Style holds formatting only, so the opposite keeps it.
       const opposite = { ...arg, numerator: arg.numerator.slice(1) };
       return [{ node: opposite, negative: true }];

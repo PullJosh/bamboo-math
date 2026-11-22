@@ -8,6 +8,7 @@ export {
   isKnownFunction,
   knownConstants,
   knownFunctions,
+  type Arity,
   type ConstantCategory,
   type KnownConstant,
   type KnownFunction,
@@ -15,6 +16,7 @@ export {
 export {
   defaultFunctions,
   defaultLetterConstants,
+  functionsOf,
   isLetterConstant,
   operatorDefinition,
   type Context,
@@ -28,6 +30,7 @@ export {
   type OperatorRegistry,
 } from "./operators.js";
 export {
+  isNegative,
   rationalFromBigInts,
   rationalParts,
   spellRational,
@@ -49,6 +52,7 @@ export {
   type PathStep,
 } from "./traverse.js";
 export { toDebugString } from "./print.js";
+export { spellSumTerm, type SumTermSpelling } from "./sum-term.js";
 export {
   validate,
   type Problem,

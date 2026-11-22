@@ -8,7 +8,7 @@ import type {
   Rational,
   RelationOperator,
 } from "@math-libraries/structs";
-import { logBase, spellRational } from "@math-libraries/structs";
+import { logBase, spellRational, spellSumTerm } from "@math-libraries/structs";
 
 // A LaTeX printer for showing compute's results. It follows each node's
 // style and adds only the parentheses the math needs. Private to the
@@ -70,6 +70,9 @@ const isFractionStyled = (node: Node) =>
   node.operator === "divide" &&
   !node.style?.grouped &&
   node.style?.notation === undefined;
+
+const isNegation = (node: Node) =>
+  node.kind === "apply" && node.operator === "negate" && !node.style?.grouped;
 
 /** How tightly a node holds together when printed. */
 function precedence(node: Node): number {
@@ -176,26 +179,22 @@ export function toLatex(node: Node): string {
       : wrap(child, minimum);
 
   /**
-   * A term after the first, with the sign before it: a negative one is
-   * written as subtraction (structs ADR 0001), `x - 3` and `x - y`, unless
-   * it's written after a plus, `x + -y`.
+   * A term after the first, with the sign before it, as `spellSumTerm`
+   * says (structs ADR 0001): `x - 3`, `x - y`, `x + -y` and `x \pm y`.
    */
   const term = (x: Node): string => {
-    if (!x.style?.grouped) {
-      if (x.kind === "apply" && x.operator === "negate") {
-        return x.style?.afterPlus
-          ? ` + -${operand(x.args[0]!, 60)}`
-          : ` - ${operand(x.args[0]!, 51)}`;
-      }
-      // `a ± b` is the sum `a + (±b)` (structs ADR 0001).
-      if (x.kind === "apply" && x.operator === "plusMinus") {
-        return ` \\pm ${operand(x.args[0]!, 51)}`;
-      }
-      if (x.kind === "rational" && precedence(x) === NEGATIVE) {
-        return ` - ${print({ ...x, numerator: x.numerator.slice(1) })}`;
-      }
+    const spelling = spellSumTerm(x);
+    switch (spelling.joiner) {
+      case "minus":
+        return ` - ${operand(spelling.term, 51)}`;
+      case "plusMinus":
+        return ` \\pm ${operand(spelling.term, 51)}`;
+      case "plus":
+        // A negation written after a plus keeps its own minus: `x + -y`.
+        return isNegation(spelling.term)
+          ? ` + ${print(spelling.term)}`
+          : ` + ${operand(spelling.term, 50)}`;
     }
-    return ` + ${operand(x, 50)}`;
   };
 
   const list = (nodes: readonly Node[]) => nodes.map(print).join(", ");

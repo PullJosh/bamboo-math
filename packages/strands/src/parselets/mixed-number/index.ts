@@ -1,5 +1,5 @@
 import { defineJuxtapositionParselet } from "@math-libraries/parse";
-import { mixed, spellRational } from "@math-libraries/structs";
+import { isNegative, mixed, spellRational } from "@math-libraries/structs";
 import {
   isPlainInteger,
   mixedNumberBindingPower,
@@ -17,7 +17,7 @@ export const mixedNumberParselet: StructsParselet = defineJuxtapositionParselet(
   {
     bindingPower: mixedNumberBindingPower,
     combine(left, right) {
-      if (!isPlainInteger(left) || left.numerator.startsWith("-")) {
+      if (!isPlainInteger(left) || isNegative(left)) {
         return undefined;
       }
       if (right.kind !== "rational" || right.style?.grouped !== undefined) {

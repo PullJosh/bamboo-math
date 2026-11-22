@@ -14,6 +14,9 @@ import {
   decimal,
   derivative,
   defaultFunctions,
+  functionsOf,
+  isNegative,
+  spellSumTerm,
   isCondition,
   isLetterConstant,
   isKnownFunction,
@@ -66,6 +69,7 @@ import {
   type Call,
   type Node,
   type PathStep,
+  type Rational,
 } from "./index.js";
 
 describe("known constants", () => {
@@ -196,6 +200,18 @@ describe("rationals", () => {
     expect(() => rational(0.5)).toThrow();
     expect(() => integer(2 ** 60)).toThrow();
     expect(() => add(1, Infinity)).toThrow();
+  });
+});
+
+describe("isNegative", () => {
+  test.each<[string, Rational, boolean]>([
+    ["−3", integer(-3), true],
+    ["3", integer(3), false],
+    ["0", integer(0), false],
+    ["(−1)/2", fraction(-1, 2) as Rational, true],
+    ["−0.5", decimal("-0.5"), true],
+  ])("%s is %s", (_, node, expected) => {
+    expect(isNegative(node)).toBe(expected);
   });
 });
 
@@ -777,7 +793,50 @@ describe("isLetterConstant", () => {
   });
 });
 
+describe("spellSumTerm", () => {
+  // How a sum's term after the first is joined to what's before it, and
+  // what's written after the joiner (structs ADR 0001).
+  test.each<[string, Node, ReturnType<typeof spellSumTerm>]>([
+    ["a plain term", symbol("b"), { joiner: "plus", term: symbol("b") }],
+    ["a negation", negate("b"), { joiner: "minus", term: symbol("b") }],
+    [
+      "a negation after a plus",
+      withStyle(negate("b"), { afterPlus: true }),
+      {
+        joiner: "plus",
+        term: withStyle(negate("b"), { afterPlus: true }),
+      },
+    ],
+    ["a negative number", integer(-2), { joiner: "minus", term: integer(2) }],
+    [
+      "a negative decimal keeps its style",
+      decimal("-0.50"),
+      { joiner: "minus", term: decimal("0.50") },
+    ],
+    [
+      "a fraction with its minus on the numerator",
+      fraction(-1, 2),
+      { joiner: "plus", term: fraction(-1, 2) },
+    ],
+    ["a ± term", plusMinus("b"), { joiner: "plusMinus", term: symbol("b") }],
+    [
+      "a grouped negation",
+      grouped(negate("b")),
+      { joiner: "plus", term: grouped(negate("b")) },
+    ],
+  ])("%s", (_, term, expected) => {
+    expect(spellSumTerm(term)).toEqual(expected);
+  });
+});
+
 describe("function declarations", () => {
+  test("functionsOf a context is its functions, or the defaults", () => {
+    const f = { name: "f", parenthesesRequired: true };
+    expect(functionsOf({})).toBe(defaultFunctions);
+    expect(functionsOf()).toBe(defaultFunctions);
+    expect(functionsOf({ functions: [f] })).toEqual([f]);
+  });
+
   test("by default, the known functions, called with or without parentheses", () => {
     expect(defaultFunctions).toContainEqual({
       name: "sin",

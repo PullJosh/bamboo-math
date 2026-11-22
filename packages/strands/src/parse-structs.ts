@@ -250,10 +250,10 @@ function matchEntry(
  * inside them.
  */
 function findEntry(
-  entries: readonly SourceMapEntry<Node>[],
+  entries: readonly Entry[],
   node: Node,
-  taken: ReadonlySet<SourceMapEntry<Node>>,
-): SourceMapEntry<Node> | undefined {
+  taken: ReadonlySet<Entry>,
+): Entry | undefined {
   for (const entry of entries) {
     if (taken.has(entry)) continue;
     if (entry.result === node) return entry;
@@ -264,7 +264,7 @@ function findEntry(
 }
 
 /** An entry's range in positions, with the range inside its brackets. */
-function toNodeRange(entry: SourceMapEntry<Node>): NodeRange {
+function toNodeRange(entry: Entry): NodeRange {
   const range: NodeRange = toPositionRange(entry.range);
   if (entry.inner !== undefined) range.inner = toPositionRange(entry.inner);
   return range;

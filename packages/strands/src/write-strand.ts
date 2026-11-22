@@ -1,8 +1,9 @@
 import {
   isKnownFunction,
+  isNegative,
   logBase,
   spellRational,
-  type Apply,
+  spellSumTerm,
   type Bracket,
   type Node,
   type Rational,
@@ -52,9 +53,9 @@ const bracketed = (strand: Strand, bracket: Bracket = "round"): Strand => {
  * Whether a rational is written with a minus in front, as −3 is but (−1)/2,
  * with its minus on the numerator, isn't.
  */
-const isNegative = (node: Node) =>
+const isWrittenNegative = (node: Node) =>
   node.kind === "rational" &&
-  node.numerator.startsWith("-") &&
+  isNegative(node) &&
   !(node.style?.notation === "fraction" && node.style.sign === "numerator");
 
 /**
@@ -74,7 +75,7 @@ function binding(node: Node): Binding {
   if (node.kind === "tuple" && node.style?.brackets === "none") {
     return Binding.List;
   }
-  if (isNegative(node)) return Binding.Negative;
+  if (isWrittenNegative(node)) return Binding.Negative;
   // `sin x` reads on over an implicit product or a power after it.
   if (isBareCall(node)) return Binding.Product;
   // 1.2×10³ is written as a product.
@@ -205,19 +206,17 @@ export function writeStrand(root: Node): Strand | undefined {
         const terms = each(args, (term, i) => {
           if (i === 0) return wrap(term, Binding.Sum);
           // A negative term is written as subtracting its opposite, which
-          // may be negative itself, as in 3 − −2 (structs ADR 0001).
-          const opposite = oppositeOf(term);
-          if (opposite) {
-            const written = wrap(opposite, Binding.Negative);
-            return written && [...chars("−"), ...written];
-          }
-          // A ± term is written as `a ± b`, the same way (structs ADR 0001).
-          if (isPlusMinus(term) && !term.style?.grouped) {
-            const written = wrap(term.args[0]!, Binding.Negative);
-            return written && [...chars("±"), ...written];
-          }
-          const written = wrap(term, Binding.Sum);
-          return written && [...chars("+"), ...written];
+          // may be negative itself, as in 3 − −2, and a ± term as `a ± b`
+          // (structs ADR 0001).
+          const spelling = spellSumTerm(term);
+          const sign = { plus: "+", minus: "−", plusMinus: "±" }[
+            spelling.joiner
+          ];
+          const written = wrap(
+            spelling.term,
+            spelling.joiner === "plus" ? Binding.Sum : Binding.Negative,
+          );
+          return written && [...chars(sign), ...written];
         });
         return terms?.flat();
       }
@@ -353,26 +352,6 @@ function writeRational(node: Rational): Strand {
     }
   }
 }
-
-/**
- * `node`'s opposite when it's written as a negative after a minus: −a, or
- * −3. A negation written after a plus, as in `a + −b`, isn't.
- */
-function oppositeOf(node: Node): Node | undefined {
-  if (node.style?.grouped) return undefined;
-  if (node.kind === "apply" && node.operator === "negate") {
-    return node.style?.afterPlus ? undefined : node.args[0];
-  }
-  if (isNegative(node) && node.kind === "rational") {
-    // Style holds formatting only, so the opposite keeps it.
-    return { ...node, numerator: node.numerator.slice(1) };
-  }
-  return undefined;
-}
-
-/** Whether `node` is a unary `±`. */
-const isPlusMinus = (node: Node): node is Apply<"plusMinus"> =>
-  node.kind === "apply" && node.operator === "plusMinus";
 
 /** `strands` with a char between each two. */
 function joined(strands: readonly Strand[], separator: string): Strand {
