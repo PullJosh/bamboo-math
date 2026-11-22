@@ -682,3 +682,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Affordances**: what the log credits most is worth keeping as it is: plain readonly JSON nodes walked through `children`, the operator registry holding only meaning, the `Context` kept beside the tree, the `Rational`/`Approximate` split, relation chains, `SetBuilder`, `Lambda`, `Derivative`, `FunctionDerivative` and `Limit`, issues kept outside the tree, and operations returning the same object when nothing changed.
 - **Friction**: most of the friction has one cause: a spelling could change a node's shape (three ways to write minus, `subtract` nested inside `add`, unary `±` against `negate`, `root` against `power`), and style could repeat or contradict the value (decimal digits, unreduced fractions, styles that mean nothing on their node). The decision: canonical shapes with spelling only in style, and style that records formatting choices rather than a second copy of the value.
 - **Alternatives**: a separate syntax tree between strands and structs, with a lowering step to a meaning tree. Rejected because strands already record what was written (text parses into beads), and compute's private views already work as a canonical form where it needs one.
+
+### 2026-11-21 — One structural key in structs
+
+- **Structs**: `keyOf`, `symbolKey`, `SymbolNode`, all node kinds (through the key)
+- **Task**: moving compute's private `keyOf` (a JSON round trip without `style`), its `scopeName`, and the `JSON.stringify` memos in `findLimit` and the curve refiner onto one structural key and one symbol key in structs, for #179. The apps now read `symbolKey` from structs, with the same strings as before.
+- **Affordances**:
+  - Nodes being plain JSON made the key a short canonical serialization: sorted fields, `style` and undefined fields left out, so it agrees with `equals` by construction and the tests could compare it to `equals`' own examples (`0.5` against `1/2`).
+  - Every caller already keyed by structure in the same spirit, so swapping the key in was an import change; the compute tests passed unchanged.
+- **Friction**:
+  - The old key depended on the order fields were written in, so two builders that spelled the same node with different field orders would have keyed apart. Nothing did, but nothing stopped it either; the sorted key does.
+  - `findLimit`'s memo keyed _with_ style. I judged that unintended (its comment says each part's limit is found once), so it now keys by structure. The one visible effect: if equal parts are written differently, like `0.5` and `1/2`, a limit of the second may come back in the first's style.
+  - The evaluator's stand-in for an unknown function hashes its key into a seed, so its made-up values changed with the key's spelling. Nothing depends on those values.
+  - compute had a second, unrelated private `keyOf` in `cancel` (a polynomial factor key with a sign flip). It's renamed `factorKey` so the two aren't confused.

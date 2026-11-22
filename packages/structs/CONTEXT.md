@@ -16,6 +16,14 @@ _Avoid_: Raw, unsimplified
 Strictly typed information on a node about how it was written, such as a decimal's exact digits, parentheses around it, implicit multiplication, or a column vector. Style also guides output, so `compute` carries it through operations.
 _Avoid_: Metadata, form, format, presentation
 
+**Structural key**:
+A string from `keyOf` that two trees share exactly when they are `equals`: style is left out and the order of an object's fields doesn't matter. Packages compare or memoize trees by structure with it rather than keying them their own way.
+_Avoid_: Hash, JSON key
+
+**Symbol key**:
+The name a symbol goes by in a lookup such as a scope, from `symbolKey`: its name, with a subscript after an underscore, so `x₁` is `"x_1"`.
+_Avoid_: Scope name
+
 **Rational**:
 An exact number, stored in lowest terms as integer strings. Decimals, fractions, percentages, and mixed numbers are all rationals with different styles.
 _Avoid_: Fraction (a fraction is one style of rational), decimal
