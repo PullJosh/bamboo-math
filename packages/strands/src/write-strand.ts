@@ -1,0 +1,254 @@
+import type { Node } from "@math-libraries/structs";
+import { bead } from "./bead-type.js";
+import { char, fraction, radical, subsup } from "./bead-types.js";
+import { isKnownFunction } from "./function-names.js";
+import type { Bead, Strand } from "./strand.js";
+
+// Structs → beads: the strand someone would type to write a struct, so an
+// input can show it. The way back from what the parselets read.
+
+/** The characters constants are written with. */
+const constantText: Partial<Record<string, string>> = {
+  pi: "π",
+  e: "e",
+  infinity: "∞",
+};
+
+/** How tightly a written node holds together, loosest first. */
+const enum Binding {
+  Sum = 1,
+  Negative = 2,
+  Product = 3,
+  Power = 4,
+  Atom = 5,
+}
+
+/** Chars for each character of `text`. */
+const chars = (text: string): Bead[] =>
+  [...text].map((value) => bead(char, { value }));
+
+/** `strand` in parentheses. */
+const parenthesized = (strand: Strand): Strand => [
+  ...chars("("),
+  ...strand,
+  ...chars(")"),
+];
+
+/** Whether a rational is negative. */
+const isNegative = (node: Node) =>
+  node.kind === "rational" && node.numerator.startsWith("-");
+
+/** How tightly `node` holds together, as written. */
+function binding(node: Node): Binding {
+  if (node.style?.grouped) return Binding.Atom;
+  if (isNegative(node)) return Binding.Negative;
+  if (node.kind !== "apply") return Binding.Atom;
+  switch (node.operator) {
+    case "add":
+    case "subtract":
+      return Binding.Sum;
+    case "negate":
+      return Binding.Negative;
+    case "multiply":
+      return node.args[0] && binding(node.args[0]) === Binding.Negative
+        ? Binding.Negative
+        : Binding.Product;
+    case "power":
+      return Binding.Power;
+    default:
+      return Binding.Atom;
+  }
+}
+
+/**
+ * The beads of `root`, as someone would type it, or nothing for what this
+ * can't write yet: numbers, symbols, π and e, sums, differences,
+ * negatives, products, quotients (as fraction beads), powers, roots,
+ * absolute values, calls and tuples. A rational is written as an integer
+ * or a fraction, and a product implicitly where that reads unambiguously,
+ * as in `½π`, and with `·` otherwise.
+ */
+export function writeStrand(root: Node): Strand | undefined {
+  /** `node`'s beads, in parentheses if it binds looser than `minimum`. */
+  const wrap = (node: Node, minimum: Binding): Strand | undefined => {
+    const written = write(node);
+    if (!written) return undefined;
+    return binding(node) < minimum ? parenthesized(written) : written;
+  };
+
+  /** Each of `nodes` written, or nothing if any can't be. */
+  const each = (
+    nodes: readonly Node[],
+    one: (node: Node, i: number) => Strand | undefined,
+  ): Strand[] | undefined => {
+    const written: Strand[] = [];
+    for (const [i, n] of nodes.entries()) {
+      const strand = one(n, i);
+      if (!strand) return undefined;
+      written.push(strand);
+    }
+    return written;
+  };
+
+  const write = (node: Node): Strand | undefined => {
+    const written = writeUngrouped(node);
+    return written && node.style?.grouped ? parenthesized(written) : written;
+  };
+
+  const writeUngrouped = (node: Node): Strand | undefined => {
+    switch (node.kind) {
+      case "rational": {
+        const negative = node.numerator.startsWith("-");
+        const numerator = negative ? node.numerator.slice(1) : node.numerator;
+        const magnitude =
+          node.denominator === "1"
+            ? chars(numerator)
+            : [
+                bead(
+                  fraction,
+                  {},
+                  {
+                    numerator: chars(numerator),
+                    denominator: chars(node.denominator),
+                  },
+                ),
+              ];
+        return negative ? [...chars("−"), ...magnitude] : magnitude;
+      }
+      case "symbol": {
+        if (!node.subscript) return chars(node.name);
+        const sub = write(node.subscript);
+        return sub && [...chars(node.name), bead(subsup, {}, { sub })];
+      }
+      case "constant": {
+        const text =
+          constantText[node.name] ??
+          (isKnownFunction(node.name) ? node.name : undefined);
+        return text === undefined ? undefined : chars(text);
+      }
+      case "call": {
+        const name = write(node.function);
+        const args = each(node.args, (arg) => write(arg));
+        if (!name || !args) return undefined;
+        return [...name, ...parenthesized(joined(args, ","))];
+      }
+      case "tuple": {
+        const elements = each(node.elements, (e) => wrap(e, Binding.Sum));
+        return elements && joined(elements, ",");
+      }
+      case "apply":
+        return writeApply(node);
+      default:
+        return undefined;
+    }
+  };
+
+  const writeApply = (node: Node & { kind: "apply" }): Strand | undefined => {
+    const { args } = node;
+    switch (node.operator) {
+      case "add": {
+        const terms = each(args, (term, i) => {
+          if (i === 0) return wrap(term, Binding.Sum);
+          // A negative term is written as subtracting its opposite.
+          const opposite = oppositeOf(term);
+          if (opposite) {
+            const written = wrap(opposite, Binding.Negative + 1);
+            return written && [...chars("−"), ...written];
+          }
+          const written = wrap(term, Binding.Sum);
+          return written && [...chars("+"), ...written];
+        });
+        return terms?.flat();
+      }
+      case "subtract": {
+        const [a, b] = args;
+        const left = a && wrap(a, Binding.Sum);
+        const right = b && wrap(b, Binding.Negative + 1);
+        return left && right && [...left, ...chars("−"), ...right];
+      }
+      case "negate": {
+        const written = args[0] && wrap(args[0], Binding.Product);
+        return written && [...chars("−"), ...written];
+      }
+      case "multiply": {
+        const factors = each(args, (factor, i) =>
+          wrap(factor, i === 0 ? Binding.Negative : Binding.Product),
+        );
+        if (!factors) return undefined;
+        return factors.flatMap((factor, i) => {
+          if (i === 0) return factor;
+          const implicit = startsWithLetterOrBracket(factor);
+          return implicit ? factor : [...chars("·"), ...factor];
+        });
+      }
+      case "divide": {
+        const [numerator, denominator] = args.map(write);
+        return (
+          numerator &&
+          denominator && [bead(fraction, {}, { numerator, denominator })]
+        );
+      }
+      case "power": {
+        const [base, exponent] = args;
+        const written = base && wrap(base, Binding.Atom);
+        const sup = exponent && write(exponent);
+        return written && sup && [...written, bead(subsup, {}, { sup })];
+      }
+      case "root": {
+        const [radicand, index] = args.map(write);
+        if (!radicand) return undefined;
+        const isSquare =
+          args[1]?.kind === "rational" &&
+          args[1].numerator === "2" &&
+          args[1].denominator === "1";
+        if (args[1] && !index) return undefined;
+        return [
+          bead(
+            radical,
+            {},
+            isSquare || !index ? { radicand } : { radicand, index },
+          ),
+        ];
+      }
+      case "abs": {
+        const inner = args[0] && write(args[0]);
+        return inner && [...chars("|"), ...inner, ...chars("|")];
+      }
+      default:
+        return undefined;
+    }
+  };
+
+  return write(root);
+}
+
+/** `node`'s opposite when it's written as a negative: −a, or −3. */
+function oppositeOf(node: Node): Node | undefined {
+  if (node.style?.grouped) return undefined;
+  if (node.kind === "apply" && node.operator === "negate") return node.args[0];
+  if (isNegative(node) && node.kind === "rational") {
+    return { ...node, numerator: node.numerator.slice(1), style: undefined };
+  }
+  return undefined;
+}
+
+/** `strands` with a char between each two. */
+function joined(strands: readonly Strand[], separator: string): Strand {
+  return strands.flatMap((strand, i) =>
+    i === 0 ? strand : [...chars(separator), ...strand],
+  );
+}
+
+/**
+ * Whether a factor can follow another with nothing between them: it starts
+ * with a letter, a bracket or a root, as `π`, `(x + 1)` and `√2` do, not a
+ * digit or a fraction, which would run into the number before it.
+ */
+function startsWithLetterOrBracket(strand: Strand): boolean {
+  const [first] = strand;
+  if (!first) return false;
+  if (first.type === "radical") return true;
+  if (first.type !== "char") return false;
+  const value = (first.properties as { value: string }).value;
+  return /^[\p{L}(|]$/u.test(value);
+}

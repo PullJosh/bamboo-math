@@ -1,0 +1,112 @@
+import {
+  abs,
+  add,
+  call,
+  constants,
+  divide,
+  equals,
+  fraction as fractionOf,
+  integer,
+  multiply,
+  negate,
+  power,
+  root,
+  sqrt,
+  subtract,
+  symbol,
+  toDebugString,
+  tuple,
+  type Node,
+} from "@math-libraries/structs";
+import { describe, expect, test } from "vitest";
+import { chars, defaultGrammarParselets } from "./fixtures/index.js";
+import { bead } from "./bead-type.js";
+import { fraction, subsup } from "./bead-types.js";
+import { parseStructs } from "./parse-structs.js";
+import type { Strand } from "./strand.js";
+import { writeStrand } from "./write-strand.js";
+
+const x = symbol("x");
+const a = symbol("a");
+
+/** A strand as text: `[n/d]` for a fraction, `^{…}` and `_{…}` for scripts. */
+function text(strand: Strand): string {
+  return strand
+    .map((b) => {
+      const slot = (name: string) => {
+        const contents = b.slots[name];
+        return Array.isArray(contents) ? text(contents as Strand) : "";
+      };
+      switch (b.type) {
+        case "char":
+          return (b.properties as { value: string }).value;
+        case "fraction":
+          return `[${slot("numerator")}/${slot("denominator")}]`;
+        case "subsup":
+          return b.slots.sup ? `^{${slot("sup")}}` : `_{${slot("sub")}}`;
+        case "radical":
+          return b.slots.index
+            ? `root{${slot("index")}}{${slot("radicand")}}`
+            : `√{${slot("radicand")}}`;
+        default:
+          return `<${b.type}>`;
+      }
+    })
+    .join("");
+}
+
+const written = (node: Node) => {
+  const strand = writeStrand(node);
+  return strand && text(strand);
+};
+
+describe("writeStrand", () => {
+  test.each<[string, Node, string]>([
+    ["an integer", integer(42), "42"],
+    ["a negative integer", integer(-3), "−3"],
+    ["a fraction", fractionOf(1, 3), "[1/3]"],
+    ["a negative fraction", fractionOf(-1, 2), "−[1/2]"],
+    ["π over 2", divide(constants.pi, 2), "[π/2]"],
+    ["a number times π", multiply(fractionOf(-1, 2), constants.pi), "−[1/2]π"],
+    ["2 times 3", multiply(2, 3), "2·3"],
+    ["a sum, with a negative term", add(x, negate(2)), "x−2"],
+    ["a sum, with a negative number", add(x, integer(-2)), "x−2"],
+    ["a difference of a sum", subtract(x, add(a, 1)), "x−(a+1)"],
+    ["a product of a sum", multiply(2, add(x, 1)), "2(x+1)"],
+    ["a negated product", negate(multiply(2, x)), "−2x"],
+    ["a power of a sum", power(add(x, 1), 2), "(x+1)^{2}"],
+    ["a power of a negative", power(integer(-2), x), "(−2)^{x}"],
+    ["a square root", sqrt(3), "√{3}"],
+    ["a cube root", root(x, 3), "root{3}{x}"],
+    ["a subscript", symbol("a", 1), "a_{1}"],
+    ["an absolute value", abs(x), "|x|"],
+    ["a call", call(constants.sin, x), "sin(x)"],
+    ["a point", tuple(1, fractionOf(1, 2)), "1,[1/2]"],
+  ])("%s", (_, node, expected) => {
+    expect(written(node)).toBe(expected);
+  });
+
+  test("nothing for what it can't write", () => {
+    expect(writeStrand(constants.reals)).toBe(undefined);
+    expect(writeStrand(add(x, constants.integers))).toBe(undefined);
+  });
+
+  test.each<[string, Strand]>([
+    ["x+1", chars("x+1")],
+    ["2(x+1)", chars("2(x+1)")],
+    ["x−(a+1)", chars("x−(a+1)")],
+    ["−2x", chars("−2x")],
+    ["(x+1)²", [...chars("(x+1)"), bead(subsup, {}, { sup: chars("2") })]],
+    ["sin(x)", chars("sin(x)")],
+    ["|x−1|", chars("|x−1|")],
+    [
+      "π/2",
+      [bead(fraction, {}, { numerator: chars("π"), denominator: chars("2") })],
+    ],
+  ])("reads back as what it was written from: %s", (_, typed) => {
+    const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
+    const strand = writeStrand(node)!;
+    const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
+    expect(equals(back, node), toDebugString(back)).toBe(true);
+  });
+});

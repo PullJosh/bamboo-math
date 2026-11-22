@@ -652,3 +652,25 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `restrictions` works on any operand `Node`, so "is this ∞ a real number too big to hold, or 1/0?" was answered by compiling each side's restrictions, only when a side isn't finite.
 - **Friction**:
   - A float can't say why it's `Infinity`: 1/0 and an overflow look the same, so the answer depends on a second pass over the tree. An evaluation that kept a logarithm of the magnitude, or flagged overflow, would make this direct.
+
+### 2026-11-21 — Key points of a curve
+
+- **Structs**: `SetBuilder`, `FiniteSet`, `Relation`, `Lambda` (through the scope)
+- **Task**: marking where each curve in the graphing calculator crosses an axis or turns, for clicking, with `compileKeyPoints` in compute: zeros from `solveSet(f = 0)`, turns from `solveSet(f′ = 0)` with `differentiate`, and sampling where those can't be solved.
+- **Affordances**:
+  - A solution set is a `Node`, so the zeros of `sin x` (`{kπ | k ∈ ℤ}`) and of `x² − 4` (`{−2, 2}`) were listed in the view the same way, with `elementsBetween`, each with its exact value. Endless families needed no special case.
+  - `inline` wrote `f(x)` with `f(t) = 2t − 1` out to an ordinary expression, so solving and differentiating a defined function took no more than solving `2x − 1`.
+- **Friction**:
+  - The exact values `elementsBetween` gives come out in different shapes from one family to the next: `−1/2π` beside `π / 2` for the turns of `sin x`, since one is a `k` put into a set-builder and tidied and the other is a solution as `solveFor` built it. A canonical form for a number like this would let a label show them alike.
+  - Nothing says whether a solution of `f = 0` is in the curve's domain: `x²/x = 0` solves to `x = 0`, which is a hole, so each solution is checked against the float. A `FiniteSet` of solutions carrying the conditions it holds under (as a set-builder's `conditions` could) would say it directly.
+
+### 2026-11-21 — Writing structs back as beads
+
+- **Structs**: `Rational`, `Apply` (`add`, `subtract`, `negate`, `multiply`, `divide`, `power`, `root`, `abs`), `Symbol`, `Constant`, `Call`, `Tuple`
+- **Task**: showing a key point's exact coordinates, such as `π/2`, as math in the graphing calculator. `writeStrand` in strands writes a struct as the beads someone would type, and a read-only input shows them. compute's `compileKeyPoints` now gives exact values as numbers (`1/a` becomes `1/2` with a = 2) and the curve's value exactly where it's rational.
+- **Affordances**:
+  - Each kind of struct maps to one kind of bead closely enough that the writer is one switch: `divide` to a fraction bead, `power` to a superscript, `root` to a radical. Reading the result back with the default grammar gives a struct `equals` to the one written, which made round trips an easy test.
+  - A negative `Rational` and a `negate` both write as `−`, so a sum with either kind of negative term reads as subtraction without the writer caring which it has.
+- **Friction**:
+  - Two exact values of the same kind come out in different shapes: `−1/2π` (a `multiply` of a negative `Rational` and `π`) beside `π/2` (a `divide`), so the labels for the two turns of `sin x` look unlike each other. A canonical form for a rational multiple of π, chosen once, would make them match.
+  - Putting an exact value into the scope doesn't keep it exact: `evaluateExact(sin x, { x: π/2 })` is approximate, because the scope's value is read as a float. Substituting it into the tree first gives exactly 1.

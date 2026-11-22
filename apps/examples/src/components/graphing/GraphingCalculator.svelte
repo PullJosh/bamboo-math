@@ -90,15 +90,6 @@
     <button class="add" onclick={() => (rows = [...rows, row()])}>
       + Add expression
     </button>
-    <p class="hint">
-      Graph equations in x and y that can be solved for y or x, like
-      <code>y = …</code>, <code>2x + 3y = 6</code> or
-      <code>x² + y² = 16</code>, inequalities like <code>y &gt; x²</code> or
-      <code>1 &lt; x ≤ 3</code>, any expression in x, and points like
-      <code>(1, 2)</code>. Define numbers like
-      <code>a = 2</code>, which get a slider, and functions named f, g or h like
-      <code>f(x) = …</code>.
-    </p>
   </aside>
   <main class="graph">
     <Graph {regions} {curves} {points} scope={definitions.scope} />
@@ -133,12 +124,6 @@
   }
   .add:hover {
     background: #f0f0f0;
-  }
-  .hint {
-    margin: 0 0.75rem 1rem;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    color: #666;
   }
   .graph {
     flex: 1;

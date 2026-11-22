@@ -36,6 +36,11 @@ export {
   type SpecialPoint,
 } from "./curve.js";
 export {
+  compileKeyPoints,
+  type KeyPoint,
+  type KeyPointKind,
+} from "./keyPoints.js";
+export {
   compileDenseShare,
   denseBranches,
   type DenseBranch,

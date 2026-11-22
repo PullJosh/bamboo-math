@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -59,6 +59,10 @@ _Avoid_: Solutions (that's `solveFor`'s list), general solution
 **Special point**:
 A solution of a restriction's boundary where a curve isn't simply continuous: a **hole** (no value, the same finite limit from both sides), a **pole** (running off to ±∞ from a side), a **jump** (different finite limits), an **edge** (a value on one side only; closed when there's a value at the point too), or an **isolated** point.
 _Avoid_: Singularity, discontinuity (a special point needn't be either)
+
+**Key point**:
+A point on a curve a graph marks for clicking, from `compileKeyPoints`: a **zero**, where its value is 0; its **start**, where its variable is 0 (for y as a function of x, the y-intercept); and a local **max** or **min**. Found exactly by solving where they can be, and by sampling where they can't. Poles, ends and holes are special points, not key points.
+_Avoid_: Intercept (says which axis, which depends on the variable), critical point (includes points that don't turn, as x³'s at 0)
 
 **Piece**:
 An unbroken stretch of a sampled curve, drawn as one polyline. Pieces end exactly at special points, at their limits there, and next to a pole with a value of ±∞.

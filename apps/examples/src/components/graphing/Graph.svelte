@@ -3,12 +3,14 @@
   // pixel with compute's `compileCurve` (which also finds its holes, ends and
   // asymptotes), and points. Drag to pan, scroll to zoom. Curves that are
   // dense with points, as (−2)^x is on 2^x and −2^x, shimmer on a canvas of
-  // their own above the graph.
+  // their own above the graph. Each curve's key points (where it crosses an
+  // axis or turns) are gray dots, which show their coordinates when clicked.
   import {
     compileCurve,
     compileDenseShare,
     compileFloat,
     compileHolds,
+    compileKeyPoints,
     denseBranches,
     type CurvePoint,
     type CurveSample,
@@ -24,6 +26,7 @@
     type ShimmerRegion,
   } from "../shimmer";
   import type { Curve, Point, Region } from "./interpret";
+  import KeyPointLabel from "./KeyPointLabel.svelte";
 
   interface Props {
     regions: readonly { region: Region; color: string }[];
@@ -55,6 +58,11 @@
         curve,
         color,
         row,
+        // A boundary's key points aren't marked, nor a dense curve's.
+        keyPoints:
+          !dense && !curve.boundary
+            ? compileKeyPoints(curve.node, scope, curve.along)
+            : undefined,
         sample: solid
           ? compileCurve(curve.node, scope, curve.along)
           : () => noSample,
@@ -455,7 +463,11 @@
         .filter((v) => Number.isFinite(v))
         .map((v) => ({ v: v as number | undefined, q: toScreen(v) }))
         .filter(({ q }) => q > 0 && q < acrossLength)
-        .sort((a, b) => a.q - b.q);
+        .sort((a, b) => a.q - b.q)
+        // Branches can share a boundary, as both of (ˣ√x)²'s do: one cut,
+        // not a stretch of no length between two, whose middle would be on
+        // the boundary itself.
+        .filter((cut, i, all) => i === 0 || cut.q - all[i - 1]!.q > 1e-6);
       const edges = [
         { q: 0, v: undefined },
         ...cuts,
@@ -527,6 +539,91 @@
     };
   }
 
+  /**
+   * A key point, in graph coordinates, with each coordinate exactly where
+   * compute knows it, and the row its curve is from.
+   */
+  interface Marked {
+    row: number;
+    x: number;
+    y: number;
+    exactX?: Node;
+    exactY?: Node;
+  }
+
+  /** A key point whose coordinates are shown, by where it was last found. */
+  interface Pin {
+    id: number;
+    row: number;
+    x: number;
+    y: number;
+  }
+
+  /** A curve with more key points than this on screen marks none. */
+  const mostKeyPoints = 60;
+
+  /**
+   * Each curve's key points on screen, once each per row: the halves of a
+   * circle share their ends.
+   */
+  function keyPointsOnScreen(): Marked[] {
+    const marked: Marked[] = [];
+    for (const { curve, row, keyPoints } of compiled) {
+      if (!keyPoints) continue;
+      const [from, to] =
+        curve.along === "x"
+          ? [toGraphX(0), toGraphX(width)]
+          : [toGraphY(height), toGraphY(0)];
+      const found = keyPoints(from, to, 1 / view.scale);
+      if (found.length > mostKeyPoints) continue;
+      for (const { t, v, exactT, exactV } of found) {
+        const [x, y] = curve.along === "x" ? [t, v] : [v, t];
+        const [exactX, exactY] =
+          curve.along === "x" ? [exactT, exactV] : [exactV, exactT];
+        if (Math.abs(toScreenY(y)) > 1e4 || Math.abs(toScreenX(x)) > 1e4) {
+          continue;
+        }
+        if (!marked.some((m) => m.row === row && near(m, x, y, 1))) {
+          marked.push({ row, x, y, exactX, exactY });
+        }
+      }
+    }
+    return marked;
+  }
+
+  /** Whether `m` is within `pixels` of (x, y) on screen. */
+  const near = (m: Marked | Pin, x: number, y: number, pixels: number) =>
+    Math.hypot(toScreenX(m.x) - toScreenX(x), toScreenY(m.y) - toScreenY(y)) <
+    pixels;
+
+  /** The key points drawn last, for clicking. */
+  let marked: Marked[] = [];
+
+  /**
+   * The key points whose coordinates are shown, where each was last found.
+   * Each is found again by its row and place as the view moves, and moved
+   * to where it's found, so it follows a slider. One that isn't found, as
+   * when it's off screen, stays, to show again when it's found.
+   */
+  let pinned: Pin[] = $state.raw([]);
+  let nextPin = 0;
+
+  /** The shown key points, with where each is on screen. */
+  let labels: (Marked & { id: number; left: number; top: number })[] =
+    $state.raw([]);
+
+  /** A key point: a soft gray dot, darker when its coordinates show. */
+  function drawKeyPoint(
+    ctx: CanvasRenderingContext2D,
+    { x, y }: Marked,
+    shown: boolean,
+  ) {
+    ctx.beginPath();
+    ctx.arc(toScreenX(x), toScreenY(y), shown ? 5 : 4.5, 0, 2 * Math.PI);
+    ctx.fillStyle = shown ? "rgba(60, 60, 60, 0.6)" : "rgba(80, 80, 80, 0.3)";
+    ctx.fill();
+  }
+
   /** A dot at `point`, with a white ring so it shows over curves. */
   function drawPoint(
     ctx: CanvasRenderingContext2D,
@@ -581,7 +678,31 @@
         );
       drawMarks(ctx, sample, curve.along, color, joined);
     }
+    marked = keyPointsOnScreen();
+    const shown = pinned.flatMap((pin) => {
+      const found = marked
+        .filter((m) => m.row === pin.row && near(m, pin.x, pin.y, 6))
+        .sort(
+          (a, b) =>
+            Math.hypot(a.x - pin.x, a.y - pin.y) -
+            Math.hypot(b.x - pin.x, b.y - pin.y),
+        )[0];
+      if (!found) return [];
+      // Mutated in place, not reassigned, so this doesn't draw again.
+      pin.x = found.x;
+      pin.y = found.y;
+      return [{ ...found, id: pin.id }];
+    });
+    for (const m of marked) {
+      const isShown = shown.some((s) => s.x === m.x && s.y === m.y);
+      drawKeyPoint(ctx, m, isShown);
+    }
     for (const { point, color } of points) drawPoint(ctx, point, color);
+    labels = shown.map((m) => ({
+      ...m,
+      left: toScreenX(m.x),
+      top: toScreenY(m.y),
+    }));
   });
 
   /**
@@ -631,17 +752,57 @@
   });
 
   let dragFrom: { px: number; py: number; x: number; y: number } | undefined;
+  /** Whether the pointer has moved far enough since it went down to drag. */
+  let dragged = false;
+
+  /** The key point drawn nearest the pointer, within reach of a click. */
+  function keyPointAt(event: PointerEvent): Marked | undefined {
+    const rect = canvas!.getBoundingClientRect();
+    const [x, y] = [
+      toGraphX(event.clientX - rect.left),
+      toGraphY(event.clientY - rect.top),
+    ];
+    return marked
+      .filter((m) => near(m, x, y, 10))
+      .sort(
+        (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
+      )[0];
+  }
 
   function pointerdown(event: PointerEvent) {
     canvas!.setPointerCapture(event.pointerId);
     dragFrom = { px: event.clientX, py: event.clientY, x: view.x, y: view.y };
+    dragged = false;
   }
   function pointermove(event: PointerEvent) {
-    if (!dragFrom) return;
+    if (!dragFrom) {
+      canvas!.style.cursor = keyPointAt(event) ? "pointer" : "";
+      return;
+    }
+    const moved = Math.hypot(
+      event.clientX - dragFrom.px,
+      event.clientY - dragFrom.py,
+    );
+    if (moved > 3) dragged = true;
+    if (!dragged) return;
     view.x = dragFrom.x - (event.clientX - dragFrom.px) / view.scale;
     view.y = dragFrom.y + (event.clientY - dragFrom.py) / view.scale;
   }
-  function pointerup() {
+  /** Ends a drag, or shows or hides a clicked key point's coordinates. */
+  function pointerup(event: PointerEvent) {
+    const clicked = dragFrom && !dragged;
+    dragFrom = undefined;
+    if (!clicked) return;
+    const hit = keyPointAt(event);
+    if (!hit) return;
+    const pin = pinned.find(
+      (p) => p.row === hit.row && near(p, hit.x, hit.y, 1),
+    );
+    pinned = pin
+      ? pinned.filter((p) => p !== pin)
+      : [...pinned, { id: nextPin++, row: hit.row, x: hit.x, y: hit.y }];
+  }
+  function pointercancel() {
     dragFrom = undefined;
   }
 
@@ -674,7 +835,7 @@
     onpointerdown={pointerdown}
     onpointermove={pointermove}
     onpointerup={pointerup}
-    onpointercancel={pointerup}
+    onpointercancel={pointercancel}
     onwheel={wheel}
   ></canvas>
   <canvas
@@ -684,6 +845,16 @@
     style:height="{height}px"
     aria-hidden="true"
   ></canvas>
+  {#each labels as label (label.id)}
+    <KeyPointLabel
+      x={label.x}
+      y={label.y}
+      exactX={label.exactX}
+      exactY={label.exactY}
+      left={label.left}
+      top={label.top}
+    />
+  {/each}
   <div class="zoom">
     <button aria-label="Zoom in" onclick={() => zoom(1.5)}>+</button>
     <button aria-label="Zoom out" onclick={() => zoom(1 / 1.5)}>−</button>

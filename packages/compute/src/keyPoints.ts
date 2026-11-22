@@ -1,0 +1,339 @@
+import {
+  eq,
+  freeSymbols,
+  integer,
+  substitute,
+  type Node,
+} from "@math-libraries/structs";
+import { differentiate } from "./differentiate.js";
+import { evaluateExact } from "./exact.js";
+import { compileFloat } from "./float.js";
+import { inline } from "./inline.js";
+import type { Scope } from "./scope.js";
+import { elementsBetween, solveSet } from "./solveSet.js";
+
+// The points on a curve worth marking, as a graph marks them for clicking:
+// where it crosses an axis, and where it turns.
+
+/**
+ * What makes a key point key:
+ *
+ * - `zero`: the curve's value is 0 there. For y as a function of x, an
+ *   x-intercept.
+ * - `start`: the variable is 0 there. For y as a function of x, the
+ *   y-intercept.
+ * - `max`, `min`: a local maximum or minimum.
+ */
+export type KeyPointKind = "zero" | "start" | "max" | "min";
+
+/** A key point of a curve, from `compileKeyPoints`. */
+export interface KeyPoint {
+  /** Everything that makes it key: the origin on x³ − x is both. */
+  readonly kinds: readonly KeyPointKind[];
+  /** The variable's value there. */
+  readonly t: number;
+  /** The curve's value there. */
+  readonly v: number;
+  /**
+   * The variable's value exactly, as a number, when it's known: when it
+   * was found by solving, and 0 at the start. A solution in terms of the
+   * scope's symbols, as `1/a`, is given only when its value is rational.
+   */
+  readonly exactT?: Node;
+  /**
+   * The curve's value exactly, when it's known: 0 at a zero, and a
+   * rational where the curve is one at an exact `exactT`, as x² − 3 is −3
+   * at 0. An irrational value, as x³ − x − 1 has at 1/√3, isn't given,
+   * since compute can't yet write it exactly.
+   */
+  readonly exactV?: Node;
+}
+
+/** Iterations enough to narrow any float range to adjacent floats. */
+const iterations = 100;
+
+/**
+ * Compiles the key points of a curve of `node` in `variable`, as a graph
+ * marks them: `compileKeyPoints(node, scope, "x")(from, to, step)` gives
+ * those between `from` and `to`, in order, for a curve sampled every
+ * `step`. They are its zeros, where it crosses the variable's 0 (its
+ * start), and its local maxima and minima.
+ *
+ * Zeros, and maxima and minima (as zeros of the derivative), are solved
+ * for exactly with `solveSet` where they can be, once, when compiling, and
+ * each solution checked against the curve: x²/x has no zero at 0, which
+ * is a hole, and x³ turns nowhere, though its derivative is 0 at 0. Where
+ * they can't be solved, as for x³ − x − 1, the curve is sampled every
+ * `step` instead: a zero is found by bisection between samples of
+ * opposite sign, and a maximum or minimum by golden-section search around
+ * a sample above (or below) both its neighbours. Sampling finds a zero
+ * only where the curve crosses 0, so one it only touches, as (x − 1)²(x+2)
+ * does at 1, is found as a minimum. Neither way finds a pole, an end, or a
+ * point of a stretch where the curve is constant.
+ */
+export function compileKeyPoints(
+  node: Node,
+  scope: Scope,
+  variable: string,
+): (from: number, to: number, step: number) => KeyPoint[] {
+  const f = compileFloat(node, scope, variable);
+  const written = inline(node, scope, [variable]);
+  const zeros = written && solved(written, variable);
+  let slope: Node | undefined;
+  try {
+    slope = written && differentiate(written, variable);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+  }
+  const turns = slope && solved(slope, variable);
+  /**
+   * The curve's value at `t`, if it's rational, remembered by where `t` is,
+   * since a family's solutions are built again for each range. `t` is put
+   * into the tree, not the scope, which would value it as a float first:
+   * sin x at x = π/2 is exactly 1, but sin 1.5707963267948966 isn't.
+   */
+  const rationals = new Map<number, Node | undefined>();
+  const rationalAt = (t: Node, at: number): Node | undefined => {
+    if (!rationals.has(at)) {
+      let value;
+      try {
+        value =
+          written && evaluateExact(substitute(written, variable, t), scope);
+      } catch (error) {
+        // A derivative's variable can't be given a value before it's
+        // carried out.
+        if (!(error instanceof TypeError)) throw error;
+      }
+      rationals.set(at, value?.kind === "rational" ? value : undefined);
+    }
+    return rationals.get(at);
+  };
+
+  return (from, to, step) => {
+    const found: KeyPoint[] = [];
+    const add = (kind: KeyPointKind, t: number, solved?: Node) => {
+      const v = f(t);
+      if (!Number.isFinite(v)) return;
+      const exactT = solved && numberOf(solved, scope);
+      const exactV =
+        kind === "zero" ? integer(0) : exactT && rationalAt(exactT, t);
+      found.push({
+        kinds: [kind],
+        t,
+        v,
+        ...(exactT && { exactT }),
+        ...(exactV && { exactV }),
+      });
+    };
+    if (from <= 0 && 0 <= to) add("start", 0, integer(0));
+
+    const zerosHere = zeros && elementsBetween(zeros, scope, from, to);
+    if (zerosHere) {
+      for (const { at, exact } of zerosHere) {
+        if (isZero(f(at), f, at, step)) add("zero", at, exact);
+      }
+    } else {
+      for (const t of sampledZeros(f, from, to, step)) add("zero", t);
+    }
+
+    const turnsHere = turns && elementsBetween(turns, scope, from, to);
+    if (turnsHere) {
+      for (const { at, exact } of turnsHere) {
+        const kind = turnAt(f, at, step);
+        if (kind) add(kind, at, exact);
+      }
+    } else {
+      for (const { kind, t } of sampledTurns(f, from, to, step)) add(kind, t);
+    }
+
+    return merged(found, step);
+  };
+}
+
+/**
+ * `node` as a number: itself when it has no symbols in it, as `π/2`, and
+ * else its value if that's rational, as `1/a` is `1/2` with a = 2.
+ */
+function numberOf(node: Node, scope: Scope): Node | undefined {
+  if (freeSymbols(node).length === 0) return node;
+  const value = evaluateExact(node, scope);
+  return value?.kind === "rational" ? value : undefined;
+}
+
+/** The solutions of `node = 0` for `variable`, if they can be found. */
+function solved(node: Node, variable: string): Node | undefined {
+  const solving = solveSet(eq(node, 0), variable);
+  return solving.set;
+}
+
+/**
+ * Whether `v`, the value at a solved zero `t`, is 0 as near as rounding
+ * lets it be: no further from 0 than the curve moves in a millionth of a
+ * step either side.
+ */
+function isZero(
+  v: number,
+  f: (t: number) => number,
+  t: number,
+  step: number,
+): boolean {
+  if (!Number.isFinite(v)) return false;
+  const h = step * 1e-6;
+  // A side with no value, as past the end of √(16 − x²), moves nowhere.
+  const moved = [f(t - h), f(t + h)]
+    .map((u) => Math.abs(u - v))
+    .filter(Number.isFinite);
+  const allowed = Math.max(...moved, 1e-12 * Math.max(1, Math.abs(t)));
+  return Math.abs(v) <= allowed;
+}
+
+/**
+ * Whether `t`, where the derivative is 0, is a maximum or minimum: above
+ * or below the curve a step either side, as x³ isn't at 0.
+ */
+function turnAt(
+  f: (t: number) => number,
+  t: number,
+  step: number,
+): "max" | "min" | undefined {
+  const [left, v, right] = [f(t - step), f(t), f(t + step)];
+  if (![left, v, right].every(Number.isFinite)) return undefined;
+  if (v > left && v > right) return "max";
+  if (v < left && v < right) return "min";
+  return undefined;
+}
+
+/** The samples of `f` every `step` from `from` to `to`, and at each end. */
+function samples(
+  f: (t: number) => number,
+  from: number,
+  to: number,
+  step: number,
+): { t: number; v: number }[] {
+  const ts = [from];
+  for (let k = Math.floor(from / step) + 1; k * step < to; k++) {
+    ts.push(k * step);
+  }
+  ts.push(to);
+  return ts.map((t) => ({ t, v: f(t) }));
+}
+
+/**
+ * Where `f` crosses 0 between samples: by bisection between each two of
+ * opposite sign, keeping only what comes close to 0 (a pole or a jump
+ * changes sign too), and at a sample that is 0 between two that aren't.
+ */
+function sampledZeros(
+  f: (t: number) => number,
+  from: number,
+  to: number,
+  step: number,
+): number[] {
+  const points = samples(f, from, to, step);
+  const zeros: number[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    if (a.v === 0) {
+      const [before, after] = [points[i - 1]?.v, points[i + 1]?.v];
+      if (before !== 0 && after !== 0) zeros.push(a.t);
+      continue;
+    }
+    const b = points[i + 1];
+    if (!b || b.v === 0 || !Number.isFinite(a.v + b.v)) continue;
+    if (Math.sign(a.v) === Math.sign(b.v)) continue;
+    let [lo, hi] = [a, b];
+    for (let k = 0; k < iterations; k++) {
+      const t = (lo.t + hi.t) / 2;
+      if (t === lo.t || t === hi.t) break;
+      const v = f(t);
+      if (!Number.isFinite(v)) break;
+      if (Math.sign(v) === Math.sign(lo.v)) lo = { t, v };
+      else hi = { t, v };
+    }
+    const nearest = Math.abs(lo.v) < Math.abs(hi.v) ? lo : hi;
+    // A root is ever nearer 0; a pole or jump stays at least as far from
+    // it as the samples either side.
+    if (Math.abs(nearest.v) < 1e-6 * Math.min(Math.abs(a.v), Math.abs(b.v))) {
+      zeros.push(nearest.t);
+    }
+  }
+  return zeros;
+}
+
+/**
+ * Where `f` turns between samples: by golden-section search around each
+ * sample above (or below) both its neighbours, keeping only what stays
+ * near the sample's value. A turn rises past its highest sample by less
+ * than that sample rises past its neighbours; a pole rises without end.
+ */
+function sampledTurns(
+  f: (t: number) => number,
+  from: number,
+  to: number,
+  step: number,
+): { kind: "max" | "min"; t: number }[] {
+  const points = samples(f, from, to, step);
+  const turns: { kind: "max" | "min"; t: number }[] = [];
+  for (let i = 1; i + 1 < points.length; i++) {
+    const [a, b, c] = [points[i - 1]!, points[i]!, points[i + 1]!];
+    if (!Number.isFinite(a.v + b.v + c.v)) continue;
+    const kind =
+      b.v > a.v && b.v > c.v ? "max" : b.v < a.v && b.v < c.v ? "min" : "";
+    if (!kind) continue;
+    // Search for the highest point of `sign · f`.
+    const sign = kind === "max" ? 1 : -1;
+    const g = (t: number) => sign * f(t);
+    const ratio = (Math.sqrt(5) - 1) / 2;
+    let [lo, hi] = [a.t, c.t];
+    let p = hi - ratio * (hi - lo);
+    let q = lo + ratio * (hi - lo);
+    let [gp, gq] = [g(p), g(q)];
+    for (let k = 0; k < iterations && p < q; k++) {
+      if (!Number.isFinite(gp + gq)) break;
+      if (gp < gq) {
+        [lo, p, gp] = [p, q, gq];
+        q = lo + ratio * (hi - lo);
+        gq = g(q);
+      } else {
+        [hi, q, gq] = [q, p, gp];
+        p = hi - ratio * (hi - lo);
+        gp = g(p);
+      }
+    }
+    const t = (lo + hi) / 2;
+    const reached = g(t);
+    const rise = sign * b.v - Math.min(sign * a.v, sign * c.v);
+    if (Number.isFinite(reached) && reached - sign * b.v <= rise) {
+      turns.push({ kind, t });
+    }
+  }
+  return turns;
+}
+
+/** The order a key point's kinds are listed in. */
+const order: readonly KeyPointKind[] = ["start", "zero", "max", "min"];
+
+/**
+ * Key points in order, each place once: points within a thousandth of a
+ * step are one, with all their kinds, and the exact values of any.
+ */
+function merged(points: KeyPoint[], step: number): KeyPoint[] {
+  const sorted = points.sort((a, b) => a.t - b.t);
+  const result: KeyPoint[] = [];
+  for (const point of sorted) {
+    const last = result.at(-1);
+    if (last && Math.abs(point.t - last.t) <= step * 1e-3) {
+      const exactT = last.exactT ?? point.exactT;
+      const exactV = last.exactV ?? point.exactV;
+      result[result.length - 1] = {
+        ...last,
+        kinds: order.filter(
+          (k) => last.kinds.includes(k) || point.kinds.includes(k),
+        ),
+        ...(exactT && { exactT }),
+        ...(exactV && { exactV }),
+      };
+    } else result.push(point);
+  }
+  return result;
+}

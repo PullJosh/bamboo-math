@@ -54,6 +54,7 @@ export {
   type WithFallback,
 } from "@math-libraries/parse";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
+export { writeStrand } from "./write-strand.js";
 export {
   parseStructs,
   type LocatedNode,
