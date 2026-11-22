@@ -115,7 +115,7 @@ export const sections: Section[] = [
         title: "Negative integer",
         latex: "-7",
         code: `integer(-7)`,
-        note: "The sign lives on the numerator. Compare negate(7) under Equality.",
+        note: "The sign lives on the numerator. negate(7) builds this same number: a minus on a number folds into it.",
       },
       {
         kind: "node",
@@ -345,21 +345,20 @@ export const sections: Section[] = [
       {
         kind: "node",
         title: "Subtraction",
-        latex: "x - 3",
-        code: `subtract("x", 3)`,
+        latex: "x - y",
+        code: `subtract("x", "y")`,
+        note: "A sum with a negated term: add(x, negate(y)). A negative term after the first is written as subtraction.",
       },
       {
         kind: "node",
         title: "Polynomial",
         latex: "3x^2 - 2x + 5",
         code: `add(
-  subtract(
-    multiply(3, power("x", 2)),
-    multiply(2, "x"),
-  ),
+  multiply(3, power("x", 2)),
+  negate(multiply(2, "x")),
   5,
 )`,
-        note: "Subtraction is binary, so a mix of + and − nests left to right.",
+        note: "One sum of three terms, whatever mix of + and − joins them.",
       },
       {
         kind: "node",
@@ -1321,14 +1320,24 @@ return {
         title: "Order of terms",
         a: { latex: "x + 1", code: `add("x", 1)` },
         b: { latex: "1 + x", code: `add(1, "x")` },
-        note: "Structural: commutativity isn't applied.",
+        note: "Canonical isn't simplified: commutativity isn't applied.",
       },
       {
         kind: "compare",
-        title: "Negative number vs. negation",
+        title: "A minus on a number",
         a: { latex: "-3", code: `integer(-3)` },
         b: { latex: "-3", code: `negate(3)` },
-        note: "Written the same, stored differently.",
+        note: "The minus folds into the number, so these are one node. negate(-3) stays a negation, so 3 − −3 keeps both signs.",
+      },
+      {
+        kind: "compare",
+        title: "Subtraction vs. adding a negation",
+        a: { latex: "x - y", code: `subtract("x", "y")` },
+        b: {
+          latex: "x + -y",
+          code: `add("x", withStyle(negate("y"), { afterPlus: true }))`,
+        },
+        note: "One sum either way. afterPlus on the negation records the + −.",
       },
       {
         kind: "compare",

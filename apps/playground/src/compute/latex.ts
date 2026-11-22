@@ -57,7 +57,6 @@ const infix: Record<string, [string, number]> = {
   setDifference: [String.raw` \setminus `, 40],
   intersection: [String.raw` \cap `, 45],
   add: [" + ", 50],
-  subtract: [" - ", 50],
   plusMinus: [String.raw` \pm `, 50],
   multiply: [String.raw` \cdot `, 60],
   divide: [" / ", 60],
@@ -179,6 +178,25 @@ export function toLatex(node: Node): string {
       ? `\\left(${print(child)}\\right)`
       : wrap(child, minimum);
 
+  /**
+   * A term after the first, with the sign before it: a negative one is
+   * written as subtraction (structs ADR 0001), `x - 3` and `x - y`, unless
+   * it's written after a plus, `x + -y`.
+   */
+  const term = (x: Node): string => {
+    if (!x.style?.grouped) {
+      if (x.kind === "apply" && x.operator === "negate") {
+        return x.style?.afterPlus
+          ? ` + -${operand(x.args[0]!, 60)}`
+          : ` - ${operand(x.args[0]!, 51)}`;
+      }
+      if (x.kind === "rational" && precedence(x) === NEGATIVE) {
+        return ` - ${print({ ...x, numerator: x.numerator.slice(1) })}`;
+      }
+    }
+    return ` + ${operand(x, 50)}`;
+  };
+
   const list = (nodes: readonly Node[]) => nodes.map(print).join(", ");
 
   const printCall = (n: Call, exponent?: Node) => {
@@ -199,11 +217,7 @@ export function toLatex(node: Node): string {
     const [a, b] = n.args;
     switch (n.operator) {
       case "add":
-        return n.args
-          .map((x, i) => (i === 0 ? wrap(x, 50) : operand(x, 50)))
-          .join(" + ");
-      case "subtract":
-        return `${wrap(a!, 50)} - ${operand(b!, 51)}`;
+        return n.args.map((x, i) => (i === 0 ? wrap(x, 50) : term(x))).join("");
       case "plusMinus":
         return n.args.length === 1
           ? `\\pm ${wrap(a!, 60)}`
