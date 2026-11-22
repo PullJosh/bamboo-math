@@ -1,6 +1,6 @@
 # Builders never throw, and validation is separate
 
-- **Status:** Accepted, not yet implemented
+- **Status:** Accepted, not yet implemented (#178)
 - **Date:** 2026-11-21
 
 Some builders throw (`fraction` with a zero denominator, `matrix` with ragged rows, `chain` with a bad alternation), while others accept anything (`apply("power", [1, 2, 3])`, unknown operator ids, a style that means nothing on its node). Parsing must never throw (parse ADR 0001), so parselets check before calling a builder that can throw, or build the node by hand. Meanwhile mistakes the builders accept go unnoticed.

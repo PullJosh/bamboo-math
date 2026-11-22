@@ -1,6 +1,6 @@
 # Style records formatting choices, not a second copy of the value
 
-- **Status:** Accepted, not yet implemented
+- **Status:** Accepted, not yet implemented (#178)
 - **Date:** 2026-11-21
 
 Style is how a node was written. The experience log found several ways style went wrong:

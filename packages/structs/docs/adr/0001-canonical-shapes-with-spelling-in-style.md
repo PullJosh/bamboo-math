@@ -1,6 +1,6 @@
 # Structs are canonical in shape, with spelling in style
 
-- **Status:** Accepted, not yet implemented
+- **Status:** Accepted, not yet implemented (#178)
 - **Date:** 2026-11-21
 
 Until now a struct was **structural**: stored exactly as it was built, with making it canonical left to `compute`. Style already recorded spelling within one operator (`÷` or a fraction bar, `×` or `·`, `0.50` or `½`), but a spelling could still change a node's shape. `a − b` was `subtract(a, b)` while `a + (−b)` was `add(a, negate(b))`, `−2` could be a negative rational or `negate(2)`, and `2x² − 7x + 3` was `add(subtract(…), 3)`.
