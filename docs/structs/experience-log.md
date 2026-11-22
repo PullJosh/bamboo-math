@@ -682,3 +682,15 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Affordances**: what the log credits most is worth keeping as it is: plain readonly JSON nodes walked through `children`, the operator registry holding only meaning, the `Context` kept beside the tree, the `Rational`/`Approximate` split, relation chains, `SetBuilder`, `Lambda`, `Derivative`, `FunctionDerivative` and `Limit`, issues kept outside the tree, and operations returning the same object when nothing changed.
 - **Friction**: most of the friction has one cause: a spelling could change a node's shape (three ways to write minus, `subtract` nested inside `add`, unary `±` against `negate`, `root` against `power`), and style could repeat or contradict the value (decimal digits, unreduced fractions, styles that mean nothing on their node). The decision: canonical shapes with spelling only in style, and style that records formatting choices rather than a second copy of the value.
 - **Alternatives**: a separate syntax tree between strands and structs, with a lowering step to a meaning tree. Rejected because strands already record what was written (text parses into beads), and compute's private views already work as a canonical form where it needs one.
+
+### 2026-11-21 — A runtime table of known constants
+
+- **Structs**: `Constant`
+- **Task**: #180, a prefactor for root ADR 0002. `knownConstants` in structs lists every known constant once, with its category (`number`, `set` or `function`) and the text `toDebugString` writes. `ConstantName`, `KnownFunction`, `knownFunctions`, `isKnownFunction` and the `constants` object all come from it.
+- **Affordances**:
+  - A table typed `as const satisfies Record<string, KnownConstant>` gives both the union type and the runtime values, so the hand lists in `constants` (build.ts), `constantSymbols` (print.ts) and strands' `knownFunctions` went away with nothing to keep in step. Strands re-exports the structs names, so the input and the apps import them as before.
+  - The input's `defaultSpokenFunctions` is typed `Record<KnownFunction, string>`, so a function added to the table fails typecheck until it has a spoken form; the test that compared its keys with `knownFunctions` was redundant and is gone.
+- **Friction**:
+  - `knownFunctions` now follows the table's order (`ln` before `log`). Nothing depended on the order, since `longestNameAt` breaks ties only between same-length names that spell the same letters, but a list that decides parsing should not silently depend on a table's order.
+  - Writing a constant is still decided in three places with different needs: `toDebugString` (the table's `text`), `writeStrand` (only π, e, ∞ and the functions, since strands can't read ℝ back) and the playground's LaTeX (derived for functions, listed for numbers and sets). Only the first lives in the table.
+- **Obsoletes**: the friction in earlier entries that `ConstantName` has no runtime values and strands keeps its function list in step by hand.
