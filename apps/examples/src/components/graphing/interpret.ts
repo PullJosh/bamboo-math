@@ -252,7 +252,7 @@ function curves(
 function isPair(node: Node): node is Node & { kind: "tuple" } {
   return (
     node.kind === "tuple" &&
-    node.style?.grouped === "round" &&
+    node.style?.grouped?.at(-1) === "round" &&
     node.elements.length === 2
   );
 }

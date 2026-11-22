@@ -1,8 +1,8 @@
 import type {
   Apply,
+  Bracket,
   Call,
   ConstantName,
-  GroupingBrackets,
   KnownFunction,
   Node,
   Rational,
@@ -43,7 +43,7 @@ const relations: Record<RelationOperator, string> = {
   ge: String.raw`\ge`,
 };
 
-const brackets: Record<GroupingBrackets, [string, string]> = {
+const brackets: Record<Bracket, [string, string]> = {
   round: [String.raw`\left(`, String.raw`\right)`],
   square: [String.raw`\left[`, String.raw`\right]`],
   curly: [String.raw`\left\{`, String.raw`\right\}`],
@@ -160,9 +160,11 @@ const symbolName = (name: string) =>
 export function toLatex(node: Node): string {
   const print = (n: Node): string => {
     const text = printNode(n);
-    if (!n.style?.grouped) return text;
-    const [open, close] = brackets[n.style.grouped];
-    return `${open}${text}${close}`;
+    // Each pair of brackets, the first outermost.
+    return (n.style?.grouped ?? []).reduceRight((inside, bracket) => {
+      const [open, close] = brackets[bracket];
+      return `${open}${inside}${close}`;
+    }, text);
   };
 
   /** `child` printed, in parentheses if it binds looser than `minimum`. */

@@ -64,6 +64,14 @@ describe("combineLikeTerms", () => {
     expect(nodeAt(result, ["args", 1])).toBe(untouched);
   });
 
+  test("keeps every pair of the sum's brackets", () => {
+    const node = grouped(
+      grouped(add("x", multiply.dot(7, "y"), "x")),
+      "square",
+    );
+    expect(text(combine(node))).toBe("[(2x + 7 · y)]");
+  });
+
   test("works inside equations and with `at`", () => {
     const node = eq(add("x", "x"), add("y", "y"));
     expect(text(combine(node))).toBe("2x = 2y");

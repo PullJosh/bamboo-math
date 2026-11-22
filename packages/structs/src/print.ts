@@ -7,7 +7,7 @@ import type {
   Approximate,
   Call,
   Derivative,
-  GroupingBrackets,
+  Bracket,
   Node,
   Rational,
   RelationOperator,
@@ -28,7 +28,7 @@ const multiplicationSymbols = {
   dot: " · ",
 };
 
-const groupingSymbols: Record<GroupingBrackets, [string, string]> = {
+const groupingSymbols: Record<Bracket, [string, string]> = {
   round: ["(", ")"],
   square: ["[", "]"],
   curly: ["{", "}"],
@@ -361,7 +361,10 @@ function printApply(node: Apply, context: Context): string {
     .join(separator);
 }
 
-function groupText(text: string, brackets: GroupingBrackets): string {
-  const [open, close] = groupingSymbols[brackets];
-  return `${open}${text}${close}`;
+/** `text` in each of `brackets`, the first outermost. */
+function groupText(text: string, brackets: readonly Bracket[]): string {
+  return brackets.reduceRight((inside, bracket) => {
+    const [open, close] = groupingSymbols[bracket];
+    return `${open}${inside}${close}`;
+  }, text);
 }

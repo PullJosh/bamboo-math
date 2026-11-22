@@ -1,6 +1,7 @@
 import {
   isKnownFunction,
   spellRational,
+  type Bracket,
   type Node,
   type Rational,
 } from "@math-libraries/structs";
@@ -31,12 +32,18 @@ const enum Binding {
 const chars = (text: string): Bead[] =>
   [...text].map((value) => bead(char, { value }));
 
-/** `strand` in parentheses. */
-const parenthesized = (strand: Strand): Strand => [
-  ...chars("("),
-  ...strand,
-  ...chars(")"),
-];
+/** The characters each bracket opens and closes with. */
+const bracketText: Record<Bracket, [string, string]> = {
+  round: ["(", ")"],
+  square: ["[", "]"],
+  curly: ["{", "}"],
+};
+
+/** `strand` in `bracket`, parentheses unless given. */
+const bracketed = (strand: Strand, bracket: Bracket = "round"): Strand => {
+  const [open, close] = bracketText[bracket];
+  return [...chars(open), ...strand, ...chars(close)];
+};
 
 /**
  * Whether a rational is written with a minus in front, as −3 is but (−1)/2,
@@ -88,7 +95,7 @@ export function writeStrand(root: Node): Strand | undefined {
   const wrap = (node: Node, minimum: Binding): Strand | undefined => {
     const written = write(node);
     if (!written) return undefined;
-    return binding(node) < minimum ? parenthesized(written) : written;
+    return binding(node) < minimum ? bracketed(written) : written;
   };
 
   /** Each of `nodes` written, or nothing if any can't be. */
@@ -106,8 +113,15 @@ export function writeStrand(root: Node): Strand | undefined {
   };
 
   const write = (node: Node): Strand | undefined => {
+    // Each pair of brackets, the first outermost.
     const written = writeUngrouped(node);
-    return written && node.style?.grouped ? parenthesized(written) : written;
+    return (
+      written &&
+      (node.style?.grouped ?? []).reduceRight(
+        (inside, bracket) => bracketed(inside, bracket),
+        written,
+      )
+    );
   };
 
   const writeUngrouped = (node: Node): Strand | undefined => {
@@ -129,7 +143,7 @@ export function writeStrand(root: Node): Strand | undefined {
         const name = write(node.function);
         const args = each(node.args, (arg) => write(arg));
         if (!name || !args) return undefined;
-        return [...name, ...parenthesized(joined(args, ","))];
+        return [...name, ...bracketed(joined(args, ","))];
       }
       case "tuple": {
         const elements = each(node.elements, (e) => wrap(e, Binding.Sum));
@@ -294,5 +308,5 @@ function startsWithLetterOrBracket(strand: Strand): boolean {
   if (first.type === "radical") return true;
   if (first.type !== "char") return false;
   const value = (first.properties as { value: string }).value;
-  return /^[\p{L}(|]$/u.test(value);
+  return /^[\p{L}([|]$/u.test(value);
 }

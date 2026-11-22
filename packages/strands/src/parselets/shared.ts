@@ -1,5 +1,5 @@
 import type { Parselet, Reader } from "@math-libraries/parse";
-import type { Context, GroupingBrackets, Node } from "@math-libraries/structs";
+import type { Bracket, Context, Node } from "@math-libraries/structs";
 import type { BeadOf, BeadType } from "../bead-type.js";
 import type { SlotAddressOf } from "../layout.js";
 import { slotStrand, type PathStep } from "../position.js";
@@ -138,10 +138,7 @@ export function declineUnclosed(
 }
 
 /** Each opening bracket, with its partner and the grouping it writes. */
-export const brackets: Record<
-  string,
-  { close: string; grouping: GroupingBrackets }
-> = {
+export const brackets: Record<string, { close: string; grouping: Bracket }> = {
   "(": { close: ")", grouping: "round" },
   "[": { close: "]", grouping: "square" },
   "{": { close: "}", grouping: "curly" },

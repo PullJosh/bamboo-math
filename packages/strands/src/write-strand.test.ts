@@ -7,6 +7,7 @@ import {
   divide,
   equals,
   fraction as fractionOf,
+  grouped,
   identical,
   integer,
   mixed,
@@ -112,6 +113,10 @@ describe("writeStrand", () => {
     ["an absolute value", abs(x), "|x|"],
     ["a call", call(constants.sin, x), "sin(x)"],
     ["a point", tuple(1, fractionOf(1, 2)), "1,[1/2]"],
+    ["a node in brackets", grouped(x), "(x)"],
+    ["a node in two pairs of brackets", grouped(grouped(x)), "((x))"],
+    ["square brackets", multiply(2, grouped(add(x, 1), "square")), "2[x+1]"],
+    ["curly inside square", grouped(grouped(x, "curly"), "square"), "[{x}]"],
   ])("%s", (_, node, expected) => {
     expect(written(node)).toBe(expected);
   });
@@ -138,6 +143,15 @@ describe("writeStrand", () => {
     const strand = writeStrand(node)!;
     const back = parseStructs(strand, defaultGrammarParselets, {}).result!;
     expect(equals(back, node), toDebugString(back)).toBe(true);
+  });
+
+  test.each<[string, Strand]>([
+    ["((x))", chars("((x))")],
+    ["2[(x+1)]", chars("2[(x+1)]")],
+    ["([x])²", [...chars("([x])"), bead(subsup, {}, { sup: chars("2") })]],
+  ])("writes back every pair of brackets in %s", (_, typed) => {
+    const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
+    expect(written(node)).toBe(text(typed));
   });
 
   const over = (numerator: string, denominator: string) =>

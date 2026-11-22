@@ -114,6 +114,11 @@ describe("cancel", () => {
     expect(cancel(node)).toBe(node);
   });
 
+  test("a lone factor loses only the pair of brackets it had as a factor", () => {
+    const twice = grouped(grouped(add("x", 1)));
+    expect(cancelled(divide(power(twice, 2), add("x", 1)))).toBe("(x + 1)");
+  });
+
   test("only inside the subtree at `at`", () => {
     const node = add(divide(power("x", 2), "x"), divide(power("y", 2), "y"));
     expect(toDebugString(cancel(node, { at: ["args", 1] }))).toBe(

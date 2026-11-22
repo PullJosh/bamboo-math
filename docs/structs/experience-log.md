@@ -739,6 +739,19 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `places`, `scale` and `trailingPoint` are recorded only when they differ from what the value needs, so `decimal("0.5")` is `{ notation: "decimal" }` and `fraction(1, 2)` is `{ notation: "fraction" }`. A fraction bead of integers keeps `notation: "fraction"`, so ½ typed as a fraction and `rational(1, 2)` still differ in style.
   - `toDebugString` rounds an approximate number to its significant digits and drops zeros that only the rounding made after the point, so 0.49999999999999994 to 15 digits prints as `0.5`, while `approximate("3.140")` keeps its zero. With scientific style it prints a mantissa and a power of ten. A sign-on-numerator fraction prints as `(-1)/2`, and the default as `-1/2`. The playground's LaTeX printer still prints an approximate number's raw value.
 
+### 2026-11-21 — `grouped` as a list of brackets
+
+- **Structs**: `grouped` style on every kind, the `Grouped` style and the shared `Bracket` type, `toDebugString`
+- **Task**: structs ADR 0002's `grouped` (#182). `grouped` is now the list of brackets a node is written in, outermost first, and the `grouped` builder adds its pair outside any the node already has, so the bracket parselet keeps both pairs of `((x))`. `toDebugString`, the playground's LaTeX printer and `writeStrand` write every pair. `GroupingBrackets` is now `Bracket`, and `GroupedStyle` is `Grouped`.
+- **Affordances**:
+  - Changing the builder alone was enough for the parser: the bracket parselet already wrapped what it parsed, and the source map already pointed `inner` at the innermost brackets, so `((x))` parsed with both pairs and the right range without touching the parselet.
+  - Every reader that only asked "is it grouped?" (`style?.grouped` truthy) kept working unchanged. Only the writers and the two places that asked _which_ bracket needed changing.
+- **Friction**:
+  - Compute added round brackets to sums it puts in a product and stripped them again in `cancel` and the derivative constructors, stripping the user's too. It now adds a pair only to an ungrouped sum, and takes off only the outermost pair, the one `asFactor` would give, so `((x + 1))² / (x + 1)` cancels to `(x + 1)`. `keepGrouping` copies a sum's brackets onto its result only when the result has none, so nothing doubles. #187 removes this logic.
+  - The graphing calculator's "is this a point?" check compared `grouped` to `"round"`. It now reads the innermost bracket, so `((1, 2))` is still a point. Tuples get their own `brackets` in #185, which removes the guess.
+  - `writeStrand` now writes `[` as an implicit product, as in `2[x+1]`, because the parser reads it that way. It writes curly grouping as `{x}`, which the default grammar reads back as a finite set: curly grouping has no spelling in strands that reads back as itself.
+  - An empty list, `grouped: []`, is truthy, so readers that test `style?.grouped` would call it grouped. Nothing builds one.
+
 ### 2026-11-21 — Function names declared once, in the Context
 
 - **Structs**: `Context`, `Call`, `Symbol`, `Constant`

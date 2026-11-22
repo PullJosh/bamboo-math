@@ -83,6 +83,11 @@ describe("follows style", () => {
       [grouped(add("x", 1), "square"), String.raw`\left[x + 1\right]`],
       [grouped(add("x", 1), "curly"), String.raw`\left\{x + 1\right\}`],
       [grouped("x"), String.raw`\left(x\right)`],
+      [grouped(grouped("x")), String.raw`\left(\left(x\right)\right)`],
+      [
+        grouped(grouped("x", "square"), "curly"),
+        String.raw`\left\{\left[x\right]\right\}`,
+      ],
       [power(grouped(integer(-3)), 2), String.raw`\left(-3\right)^{2}`],
       [
         power(grouped(call.bare(constants.sin, "x")), 2),
