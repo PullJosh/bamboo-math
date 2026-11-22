@@ -4,7 +4,7 @@
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";
-  import { chars, sup } from "./strands";
+  import { chars } from "./strands";
 
   const colors = [
     "#c74440",
@@ -27,16 +27,7 @@
     return { id, color: colors[id % colors.length]!, initial };
   };
 
-  let rows: Row[] = $state.raw([
-    row([...chars("f(x)=x"), sup("2"), ...chars("−3")]),
-    row(chars("a=2")),
-    row(chars("y=a·sin(x)")),
-    row(chars("f(a)")),
-    row(chars("(a,f(a))")),
-    row([...chars("x"), sup("2"), ...chars("+y"), sup("2"), ...chars("=16")]),
-    row(chars("y<x−1")),
-    row(),
-  ]);
+  let rows: Row[] = $state.raw([row()]);
   let parsed: Record<number, StructsParseResult | undefined> = $state.raw({});
 
   const definitions = $derived(scopeOf(rows.map((r) => parsed[r.id]?.result)));

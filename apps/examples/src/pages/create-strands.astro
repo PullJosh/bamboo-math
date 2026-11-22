@@ -16,6 +16,7 @@ import "@math-libraries/input/dom/defaults.css";
     bead,
     charBead,
     fractionBead,
+    radicalBead,
     subsupBead,
   } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
@@ -84,6 +85,25 @@ import "@math-libraries/input/dom/defaults.css";
           {
             sub: [bead(charBead, { value: "i" })],
             sup: [bead(charBead, { value: "2" })],
+          },
+        ),
+      ],
+    },
+    {
+      name: "√x",
+      value: [
+        bead(radicalBead, {}, { radicand: [bead(charBead, { value: "x" })] }),
+      ],
+    },
+    {
+      name: "∛x",
+      value: [
+        bead(
+          radicalBead,
+          {},
+          {
+            index: [bead(charBead, { value: "3" })],
+            radicand: [bead(charBead, { value: "x" })],
           },
         ),
       ],

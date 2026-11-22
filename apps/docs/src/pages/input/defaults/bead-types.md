@@ -168,7 +168,7 @@ input.value = [
 
 ## Scripts
 
-The scripts plugin defines a single bead type called `subsup` that handles both superscripts and subscripts. It also registers key handlers for the `^` and `_` keys for typing superscripts and subscripts, respectively.
+The `scripts` plugin defines a single bead type called `subsup` that handles both superscripts and subscripts. It also registers key handlers for the `^` and `_` keys for typing superscripts and subscripts, respectively.
 
 The `subsup` bead has two slots, `"sub"` and `"sup"`, so it can contain both a subscript and superscript at the same time (for representing cases like $x_i^2$). More often, it contains just one or the other, for representing cases like $x^2$ or $x_i$.
 
@@ -242,6 +242,77 @@ input.value = [
 :::
 
 ## Radicals
+
+The `radicals` plugin defines a single bead type called `radical` that represents roots (square roots, cube roots, etc.)
+
+The radical bead has two slots:
+
+- `index` (optional): The index of the radical (e.g., 2 for square root, 3 for cube root). If no index is provided, nothing is rendered and the regular parser will treat it as a square root.
+- `radicand`: The content under the radical.
+
+The plugin also registers the following shorthands:
+
+| Shorthand | Result                    |
+| --------- | ------------------------- |
+| `sqrt`    | $\sqrt{\square}$          |
+| `cbrt`    | $\sqrt[3]{\square}$       |
+| `root`    | $\sqrt[\square]{\square}$ |
+
+### Usage
+
+The `radicals` plugin is included in the `defaults` preset. It can also be used independently:
+
+```ts
+import { radicals } from "@math-libraries/input";
+import "@math-libraries/input/dom/radicals.css";
+```
+
+:::code-group{syncKey="framework"}
+
+```ts [Vanilla]
+createInput("#math-input", {
+  plugins: [radicals()],
+});
+```
+
+```tsx [React]
+<MathInput plugins={[radicals()]} />
+```
+
+```svelte [Svelte]
+<MathInput plugins={[radicals()]} />
+```
+
+:::
+
+### Examples
+
+:::code-group
+
+```ts [√x]
+import { bead, charBead, radicalBead } from "@math-libraries/input";
+
+input.value = [
+  bead(radicalBead, {}, { radicand: [bead(charBead, { value: "x" })] }),
+];
+```
+
+```ts [∛x]
+import { bead, charBead, radicalBead } from "@math-libraries/input";
+
+input.value = [
+  bead(
+    radicalBead,
+    {},
+    {
+      index: [bead(charBead, { value: "3" })],
+      radicand: [bead(charBead, { value: "x" })],
+    },
+  ),
+];
+```
+
+:::
 
 ## Sums
 
