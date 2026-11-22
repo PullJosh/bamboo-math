@@ -12,13 +12,14 @@ import {
   type Apply,
   type Node,
   type Relation,
+  symbolKey,
 } from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
 import { compileHolds } from "./holds.js";
 import { evaluateFloat } from "./float.js";
 import { inline } from "./inline.js";
 import * as Q from "./q.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 
 // A negative base to a power with the variable in it has a real value only
 // where the exponent is a rational with an odd denominator: (−2)^x is 2^x
@@ -106,7 +107,7 @@ export function denseBranches(
   const inlined = inline(node, scope, names);
   if (!inlined) return undefined;
   const has = (n: Node) =>
-    freeSymbols(n).some((s) => names.includes(scopeName(s)));
+    freeSymbols(n).some((s) => names.includes(symbolKey(s)));
 
   /** Whether a base with no `variable` in it is negative, or may be. */
   const mayBeNegative = (base: Node) =>

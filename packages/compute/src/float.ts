@@ -6,10 +6,11 @@ import {
   type Limit,
   type Node,
   type Rational,
+  symbolKey,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
-import { scopeName, type Scope } from "./scope.js";
+import type { Scope } from "./scope.js";
 
 // Floating-point evaluation. An expression is compiled once into a function
 // of one variable, so evaluating it at many points, as a graph does, doesn't
@@ -137,7 +138,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
       case "approximate":
         return constant(Number(node.value));
       case "symbol": {
-        const name = scopeName(node);
+        const name = symbolKey(node);
         const index = params.indexOf(name);
         if (index >= 0) return (_, args) => args[index]!;
         const variable = variables.indexOf(name);
@@ -257,7 +258,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
    */
   const compileLimit = (node: Limit, params: readonly string[]): Compiled => {
     const outer = [...variables, ...params];
-    const depends = freeSymbols(node).some((s) => outer.includes(scopeName(s)));
+    const depends = freeSymbols(node).some((s) => outer.includes(symbolKey(s)));
     const valueIn = (values: Scope) => {
       const found = findLimit(node, { scope: values });
       return found.value ? evaluateFloat(found.value, values) : NaN;
@@ -280,11 +281,11 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
     if (fn.kind === "lambda") {
       return {
         arity: fn.params.length,
-        body: compile(fn.body, fn.params.map(scopeName), pending),
+        body: compile(fn.body, fn.params.map(symbolKey), pending),
       };
     }
     if (fn.kind !== "symbol") return undefined;
-    const name = scopeName(fn);
+    const name = symbolKey(fn);
     const given = scope[name];
     if (params.includes(name) || variables.includes(name)) return undefined;
     if (given === undefined || typeof given === "number") return undefined;
@@ -295,7 +296,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         arity: given.params.length,
         body: compile(
           given.body,
-          given.params.map(scopeName),
+          given.params.map(symbolKey),
           new Set(pending).add(name),
         ),
       };
