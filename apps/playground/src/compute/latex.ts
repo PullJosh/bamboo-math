@@ -238,7 +238,8 @@ export function toLatex(node: Node): string {
         }
         return `${needsParensAsBase(a!) ? `\\left(${print(a!)}\\right)` : print(a!)}^{${print(b!)}}`;
       case "root":
-        return b!.kind === "rational" &&
+        return !n.style?.showIndex &&
+          b!.kind === "rational" &&
           b.numerator === "2" &&
           b.denominator === "1"
           ? `\\sqrt{${print(a!)}}`

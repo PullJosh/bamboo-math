@@ -332,8 +332,17 @@ export const power = Object.assign(
 );
 export const root = (radicand: NodeLike, index: NodeLike): Apply<"root"> =>
   apply("root", [radicand, index]);
-export const sqrt = (radicand: NodeLike): Apply<"root"> =>
-  root(radicand, integer(2));
+/**
+ * The square root of `radicand`: `root(radicand, 2)`, with the index
+ * unwritten. `sqrt.showIndex(x)` is `²√x`.
+ */
+export const sqrt = Object.assign(
+  (radicand: NodeLike): Apply<"root"> => root(radicand, integer(2)),
+  {
+    showIndex: (radicand: NodeLike): Apply<"root"> =>
+      apply("root", [radicand, integer(2)], { showIndex: true }),
+  },
+);
 /**
  * The absolute value of `a`, written with bars. `abs.function(a)` is written
  * `abs(a)`.

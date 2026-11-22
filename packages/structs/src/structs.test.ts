@@ -40,6 +40,7 @@ import {
   plusMinus,
   power,
   rational,
+  root,
   scientific,
   setBuilder,
   sqrt,
@@ -226,6 +227,15 @@ describe("equality", () => {
     expect(call.bare(constants.sin, "x")).toEqual(
       withStyle(call(constants.sin, "x"), { parentheses: false }),
     );
+  });
+
+  test("a square root is a root of index 2, with the index unwritten", () => {
+    expect(identical(sqrt("x"), root("x", 2))).toBe(true);
+    expect(sqrt.showIndex("x")).toEqual(
+      withStyle(root("x", 2), { showIndex: true }),
+    );
+    expect(equals(sqrt.showIndex("x"), sqrt("x"))).toBe(true);
+    expect(identical(sqrt.showIndex("x"), sqrt("x"))).toBe(false);
   });
 
   test("arcsin and sin⁻¹ differ only in style", () => {
