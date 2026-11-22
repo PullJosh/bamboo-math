@@ -98,6 +98,20 @@ describe("compileFloat", () => {
     expect(float(node, scope)).toBeCloseTo(expected, 12);
   });
 
+  // ⁿ√a and a^(1/n) share their real domain: a root's odd index, like a
+  // power's exponent written as a rational with an odd denominator, is real
+  // for a negative base.
+  test.each([2, 3, -2, -3, 4, 5])(
+    "the %ith root agrees with the power of its reciprocal",
+    (n) => {
+      for (const at of [-8, -0.5, 0, 0.5, 8]) {
+        const rooted = float(root(x, n), { x: at });
+        const powered = float(power(x, fraction(1, n)), { x: at });
+        expect(Object.is(rooted, powered) || rooted === powered).toBe(true);
+      }
+    },
+  );
+
   test.each<[string, Node, Scope]>([
     ["a symbol the scope doesn't give", x, {}],
     ["a square root of a negative", sqrt(-1), {}],

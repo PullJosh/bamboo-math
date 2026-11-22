@@ -162,6 +162,7 @@ describe("follows style", () => {
       [symbol("speed"), String.raw`\mathrm{speed}`],
       [symbol("x", 1), "x_{1}"],
       [sqrt("x"), String.raw`\sqrt{x}`],
+      [sqrt.showIndex("x"), String.raw`\sqrt[2]{x}`],
       [root(8, 3), String.raw`\sqrt[3]{8}`],
       [chain(1, "lt", "x", "le", 3), String.raw`1 < x \le 3`],
       [plusMinus(3), String.raw`\pm 3`],

@@ -156,15 +156,15 @@ export function solveSet(
     switch (left.operator) {
       case "abs":
         return solveSet(eq(a!, 0), v);
-      case "root": {
+      case "root":
+      case "power": {
+        // ⁿ√u is u^(1/n), so both are 0 where u is when the index or exponent
+        // is positive. They're never 0 when it's zero or negative, nor with
+        // the variable in it, which needs a positive base.
         if (isPositive(b!)) return solveSet(eq(a!, 0), v);
-        // A root is never 0 with a zero or negative index, nor with the
-        // variable in its index, which needs a positive radicand.
-        const index = exactValue(b!, {});
-        return has(b!) || !("reason" in index) ? { set: emptySet() } : solving;
+        const known = exactValue(b!, {});
+        return has(b!) || !("reason" in known) ? { set: emptySet() } : solving;
       }
-      case "power":
-        return isPositive(b!) ? solveSet(eq(a!, 0), v) : solving;
       case "multiply": {
         const sets: Node[] = [];
         for (const factor of left.args.filter(has)) {

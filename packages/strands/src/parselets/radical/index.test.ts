@@ -49,6 +49,8 @@ const rad = (radicand: string, index?: string) =>
 describe("radicals", () => {
   test.each<[string, Strand, Node]>([
     ["√x", [rad("x")], sqrt(x)],
+    ["√x, as a root of index 2", [rad("x")], root(x, integer(2))],
+    ["²√x, with its index written", [rad("x", "2")], sqrt.showIndex(x)],
     ["∛x", [rad("x", "3")], root(x, integer(3))],
     ["the nth root of x", [rad("x", "n")], root(x, symbol("n"))],
     ["√(x+1)", [rad("x+1")], sqrt(add(x, integer(1)))],
@@ -64,6 +66,13 @@ describe("radicals", () => {
   test("a square root's 2, written nowhere, is from the radical bead", () => {
     const { rangeAt } = parsed([...chars("1+"), rad("x")]);
     expect(rangeAt(["args", 1, "args", 1])).toEqual(range([], 2, 3));
+  });
+
+  test("a written 2 has its own range", () => {
+    const { rangeAt } = parsed([...chars("1+"), rad("x", "2")]);
+    expect(rangeAt(["args", 1, "args", 1])).toEqual(
+      range([{ bead: 2, slot: "index" }], 0, 1),
+    );
   });
 
   test.each<Position>([

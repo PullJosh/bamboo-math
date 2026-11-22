@@ -30,7 +30,7 @@ import {
 import { describe, expect, test } from "vitest";
 import { chars, defaultGrammarParselets } from "./fixtures/index.js";
 import { bead } from "./bead-type.js";
-import { fraction, subsup } from "./bead-types.js";
+import { fraction, radical, subsup } from "./bead-types.js";
 import { parseStructs } from "./parse-structs.js";
 import type { Strand } from "./strand.js";
 import { writeStrand } from "./write-strand.js";
@@ -117,6 +117,7 @@ describe("writeStrand", () => {
     ["a power of a sum", power(add(x, 1), 2), "(x+1)^{2}"],
     ["a power of a negative", power(integer(-2), x), "(−2)^{x}"],
     ["a square root", sqrt(3), "√{3}"],
+    ["a square root with its index", sqrt.showIndex(3), "root{2}{3}"],
     ["a cube root", root(x, 3), "root{3}{x}"],
     ["a subscript", symbol("a", 1), "a_{1}"],
     ["an absolute value", abs(x), "|x|"],
@@ -252,6 +253,9 @@ describe("writeStrand", () => {
     ["3−−2", chars("3−−2")],
     ["a−(b+c)", chars("a−(b+c)")],
     ["(a+b)−c", chars("(a+b)−c")],
+    ["√x", [bead(radical, {}, { radicand: chars("x") })]],
+    ["²√x", [bead(radical, {}, { radicand: chars("x"), index: chars("2") })]],
+    ["∛x", [bead(radical, {}, { radicand: chars("x"), index: chars("3") })]],
   ])("reads back exactly as written: %s", (_, typed) => {
     const node = parseStructs(typed, defaultGrammarParselets, {}).result!;
     const strand = writeStrand(node)!;

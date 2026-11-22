@@ -5,11 +5,11 @@ import {
   type Approximate,
   type Limit,
   type Node,
-  type Rational,
   symbolKey,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
+import { powerExponent, realPower, rootExponent } from "./realPower.js";
 import type { Scope } from "./scope.js";
 
 // Floating-point evaluation. An expression is compiled once into a function
@@ -54,16 +54,8 @@ export function realFactorial(n: number): number {
  * other roots of negatives have no value, and there is no zeroth root.
  */
 export function realRoot(radicand: number, index: number): number {
-  if (index === 0) return NaN;
-  if (radicand < 0) {
-    const odd = Number.isInteger(index) && Math.abs(index) % 2 === 1;
-    return odd ? -((-radicand) ** (1 / index)) : NaN;
-  }
-  return radicand ** (1 / index);
+  return realPower(radicand, rootExponent(index));
 }
-
-const isOddDenominator = (node: Node): node is Rational =>
-  node.kind === "rational" && BigInt(node.denominator) % 2n === 1n;
 
 /**
  * A compiled piece of an expression: its value given the variables' values,
@@ -180,17 +172,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
             return (v, l) => -a(v, l);
           case "power": {
             const exponent = node.args[1]!;
-            if (!isOddDenominator(exponent)) {
-              return (v, l) => a(v, l) ** b(v, l);
-            }
-            const even = BigInt(exponent.numerator) % 2n === 0n;
-            const e = Number(exponent.numerator) / Number(exponent.denominator);
-            return (v, l) => {
-              const base = a(v, l);
-              if (base >= 0) return base ** e;
-              const magnitude = (-base) ** e;
-              return even ? magnitude : -magnitude;
-            };
+            return (v, l) =>
+              realPower(a(v, l), powerExponent(exponent, b(v, l)));
           }
           case "root":
             return (v, l) => realRoot(a(v, l), b(v, l));

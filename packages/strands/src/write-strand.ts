@@ -260,17 +260,15 @@ export function writeStrand(root: Node): Strand | undefined {
       case "root": {
         const [radicand, index] = args.map(write);
         if (!radicand) return undefined;
-        const isSquare =
+        if (!index) return undefined;
+        // An index of 2 is unwritten unless it's shown.
+        const unwritten =
+          !node.style?.showIndex &&
           args[1]?.kind === "rational" &&
           args[1].numerator === "2" &&
           args[1].denominator === "1";
-        if (args[1] && !index) return undefined;
         return [
-          bead(
-            radical,
-            {},
-            isSquare || !index ? { radicand } : { radicand, index },
-          ),
+          bead(radical, {}, unwritten ? { radicand } : { radicand, index }),
         ];
       }
       case "abs": {
