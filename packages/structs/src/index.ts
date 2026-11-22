@@ -3,6 +3,7 @@ export { isKind } from "./node.js";
 export * from "./build.js";
 export {
   constantNames,
+  functionArity,
   isConstantName,
   isKnownFunction,
   knownConstants,

@@ -206,6 +206,21 @@ describe("validate", () => {
       [{ kind: "misplacedStyle", path: ["args", 0] }],
     ],
     [
+      "a base on a function other than log",
+      call(constants.sin, "x", 2),
+      [{ kind: "arity", path: [] }],
+    ],
+    [
+      "a logarithm with three arguments",
+      call(constants.log, "x", 2, 3),
+      [{ kind: "arity", path: [] }],
+    ],
+    [
+      "a known function with no argument",
+      call(constants.ln),
+      [{ kind: "arity", path: [] }],
+    ],
+    [
       "afterPlus at the root",
       withStyle(negate("x"), { afterPlus: true }),
       [{ kind: "misplacedStyle", path: [] }],
@@ -229,6 +244,8 @@ describe("validate", () => {
     ["a second derivative", functionDerivative("f", 2)],
     ["a negate wrapping a negative literal", negate(-2)],
     ["a + −b", add("a", withStyle(negate("b"), { afterPlus: true }))],
+    ["a logarithm with a base", call.bare(constants.log, "x", 2)],
+    ["a function of the context with any arguments", call("f", "x", "y")],
   ])("accepts %s", (_, node) => {
     expect(validate(node)).toEqual([]);
   });

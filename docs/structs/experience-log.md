@@ -859,3 +859,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Compute reads through every sum inside a sum, grouped or not, as the ADR says, so `1 + (2 + x)` simplifies to `3 + x` and `x + (x + 1)` combines to `2x + 1`. A negated sum is still one term.
   - `negate(0)` is `0`, as unary minus on `0` already gave.
 - **Obsoletes**: the friction in "Reading polynomials off sums" (2026-10-07) about three spellings of minus, `subtract` nesting into chains and compute reading brackets; the "whole sum" note in "Compute without traces" (2026-11-08); and the #182 entry's note on compute adding and stripping brackets.
+
+### 2026-11-22 — A logarithm's base stays positional
+
+- **Structs**: `Call` with `constants.log`, `logBase`, `knownConstants`, `validate`; strands' `writeStrand`
+- **Task**: #191's first judgement call: whether a logarithm's base becomes a named field or stays the second argument behind `logBase`. It stays positional. What changed is that a base can no longer go unnoticed somewhere it means nothing: the `knownConstants` table gives a function's arity when it isn't one (`log` takes one or two), `functionArity` reads it, and `validate` reports a known function called with the wrong number of arguments as `arity`, so `call(constants.sin, x, 2)` and `call(constants.log, x, 2, 3)` are problems. `writeStrand` now writes the base as a subscript, `log₂(8)` and `log₂x`, which reads back identical, where before it wrote `log(8,2)`.
+- **Affordances**:
+  - The base is a child like any other, so `children`, `keyOf`, `substitute`, compute's `restrictions` (base > 0, base ≠ 1) and the evaluators reach it with no case of their own; a named field would have needed one in each walk, for one function.
+  - The arity check was one entry in `validate`'s rules for `call` plus one field in the table that already lists the functions, so the friction in "A logarithm's base as its second argument" (2026-10-31) that "nothing stops `call.bare(constants.sin, "x", 2)`" is answered by `validate` rather than by the type.
+- **Friction**:
+  - Readers still have to know that the second argument of `log` is its base; `logBase` names that, and remains the only way to ask.
+- **Alternatives**:
+  - A `base` field on `Call`, which the 2026-11-01 entry suggested: impossible to miss, but a field every other call carries empty, and every generic walk would have to know it.
+  - A `log` kind or operator with `{ argument, base }`: it would split logarithms from `ln`, `exp` and the other calls that the name parselet, the evaluators and `restrictions` treat alike, and a context's own functions would still be calls.

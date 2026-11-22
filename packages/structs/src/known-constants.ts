@@ -6,6 +6,11 @@ export interface KnownConstant {
   readonly category: ConstantCategory;
   /** How `toDebugString` writes it. */
   readonly text: string;
+  /**
+   * For a function, how many arguments it takes, if not exactly one. A
+   * logarithm's base is its second argument, so `log` takes one or two.
+   */
+  readonly arity?: { readonly min: number; readonly max: number };
 }
 
 /**
@@ -40,7 +45,7 @@ export const knownConstants = {
   coth: { category: "function", text: "coth" },
   ln: { category: "function", text: "ln" },
   /** Base 10 when called on one argument; a second argument is the base. */
-  log: { category: "function", text: "log" },
+  log: { category: "function", text: "log", arity: { min: 1, max: 2 } },
   exp: { category: "function", text: "exp" },
 } as const satisfies Readonly<Record<string, KnownConstant>>;
 
@@ -63,6 +68,15 @@ export const constantNames = Object.keys(
 export const knownFunctions: readonly KnownFunction[] = constantNames.filter(
   (name): name is KnownFunction => knownConstants[name].category === "function",
 );
+
+/** How many arguments a known function takes: one, unless its entry says. */
+export function functionArity(name: KnownFunction): {
+  readonly min: number;
+  readonly max: number;
+} {
+  const entry: KnownConstant = knownConstants[name];
+  return entry.arity ?? { min: 1, max: 1 };
+}
 
 /** Whether `name` is the name of a known constant. */
 export function isConstantName(name: string): name is ConstantName {

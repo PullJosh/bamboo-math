@@ -1,5 +1,6 @@
 import {
   isKnownFunction,
+  logBase,
   spellRational,
   type Bracket,
   type Node,
@@ -63,7 +64,7 @@ const isNegative = (node: Node) =>
 const isBareCall = (node: Node) =>
   node.kind === "call" &&
   node.style?.parentheses === false &&
-  node.args.length === 1 &&
+  (node.args.length === 1 || logBase(node) !== undefined) &&
   binding(node.args[0]!) === Binding.Atom;
 
 /** How tightly `node` holds together, as written. */
@@ -108,7 +109,8 @@ function binding(node: Node): Binding {
  * `×` or `·`, a quotient with `÷` (a slash is written as a fraction bar, as
  * by default), an absolute value as `abs(x)`, and a power on a function's
  * name as `sin²(x)`. A call is written without parentheses where its style
- * asks and that reads back, and a tuple in its own brackets. A rational is
+ * asks and that reads back, a logarithm's base as a subscript on `log`,
+ * and a tuple in its own brackets. A rational is
  * written in the notation
  * its style records (an integer or a fraction by default, or a decimal,
  * mixed number, percent or scientific notation, with the places, scale and
@@ -165,9 +167,18 @@ export function writeStrand(root: Node): Strand | undefined {
         return text === undefined ? undefined : chars(text);
       }
       case "call": {
-        const name = write(node.function);
-        const args = each(node.args, (arg) => write(arg));
-        if (!name || !args) return undefined;
+        const function_ = write(node.function);
+        // A logarithm's base is written as a subscript on its name, as in
+        // log₂(8), which the name parselet reads as the second argument.
+        const base = logBase(node);
+        const sub = base && write(base);
+        const args = each(base ? [node.args[0]!] : node.args, (arg) =>
+          write(arg),
+        );
+        if (!function_ || !args || (base && !sub)) return undefined;
+        const name = sub
+          ? [...function_, bead(subsup, {}, { sub })]
+          : function_;
         if (isBareCall(node)) return [...name, ...args[0]!];
         return [...name, ...bracketed(joined(args, ","))];
       }

@@ -138,6 +138,12 @@ describe("writeStrand", () => {
       power(call.bare(constants.sin, x), 2),
       "(sinx)^{2}",
     ],
+    ["a logarithm with a base", call(constants.log, 8, 2), "log_{2}(8)"],
+    [
+      "a logarithm with a base, without parentheses",
+      call.bare(constants.log, x, 2),
+      "log_{2}x",
+    ],
     ["a point", tuple(1, fractionOf(1, 2)), "(1,[1/2])"],
     ["a bare list", tuple.bare(1, fractionOf(1, 2)), "1,[1/2]"],
     ["a list of points", tuple.bare(tuple(1, 2), tuple(3, 4)), "(1,2),(3,4)"],
@@ -246,6 +252,14 @@ describe("writeStrand", () => {
     ["(1,2),3", chars("(1,2),3")],
     ["sinx", chars("sinx")],
     ["sin(x)", chars("sin(x)")],
+    [
+      "log₂(8)",
+      [...chars("log"), bead(subsup, {}, { sub: chars("2") }), ...chars("(8)")],
+    ],
+    [
+      "log₂x",
+      [...chars("log"), bead(subsup, {}, { sub: chars("2") }), ...chars("x")],
+    ],
     ["2sinx", chars("2sinx")],
     ["sinx·a", chars("sinx·a")],
     ["a+b−c", chars("a+b−c")],

@@ -1,4 +1,5 @@
 import { operatorDefinition, type Context } from "./context.js";
+import { functionArity, isKnownFunction } from "./known-constants.js";
 import type { Node, NodeKind, NodeOf, Rational } from "./node.js";
 import { placesNeeded, rationalParts } from "./rational.js";
 import { children, type PathStep } from "./traverse.js";
@@ -15,7 +16,10 @@ export interface Problem {
 }
 
 export type ProblemKind =
-  /** An operator applied to too few or too many arguments. */
+  /**
+   * An operator, or a known function, applied to too few or too many
+   * arguments.
+   */
   | "arity"
   /** An operator id neither the built-ins nor the context define. */
   | "unknownOperator"
@@ -139,6 +143,21 @@ const rules: Rules = {
         yield {
           kind: "misplacedStyle",
           message: "onFunction is only valid on a power whose base is a call",
+        };
+      }
+    },
+  ],
+  call: [
+    function* knownFunctionArity(node) {
+      const fn = node.function;
+      if (fn.kind !== "constant" || !isKnownFunction(fn.name)) return;
+      const { min, max } = functionArity(fn.name);
+      const count = node.args.length;
+      if (count < min || count > max) {
+        const expected = min === max ? `${min}` : `${min}–${max}`;
+        yield {
+          kind: "arity",
+          message: `${fn.name} takes ${expected} arguments, not ${count}`,
         };
       }
     },

@@ -45,7 +45,7 @@ Written inside one or more pairs of grouping brackets: parentheses, square brack
 _Avoid_: Parenthesized (the brackets may be square or curly), wrapped
 
 **Logarithm base**:
-The optional second argument of a call of the known constant `log`: `log₂ x` is `log` called on `x` and `2`. With no second argument the base is 10.
+The optional second argument of a call of the known constant `log`: `log₂ x` is `log` called on `x` and `2`. With no second argument the base is 10. It stays positional rather than a field of its own, and `logBase` reads it; the `knownConstants` table gives `log` one or two arguments and every other known function one, which `validate` checks.
 _Avoid_: Subscript (that's how a base is written, not what it is)
 
 **Operator**:
