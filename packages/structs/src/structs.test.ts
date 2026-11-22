@@ -454,6 +454,8 @@ describe("grouped", () => {
     [grouped(eq("x", 1)), "(x = 1)"],
     [grouped(vector([1, 2])), "([1, 2])"],
     [grouped(lambda(["x"], "x")), "(x ↦ x)"],
+    [grouped(grouped("x")), "((x))"],
+    [grouped(grouped("x", "square"), "curly"), "{[x]}"],
   ];
 
   test.each(cases)("%#: %s", (node, expected) => {
@@ -464,7 +466,7 @@ describe("grouped", () => {
     expect(equals(grouped("x"), symbol("x"))).toBe(true);
     expect(identical(grouped("x"), symbol("x"))).toBe(false);
     expect(grouped(symbol("x"))).toEqual(
-      withStyle(symbol("x"), { grouped: "round" }),
+      withStyle(symbol("x"), { grouped: ["round"] }),
     );
   });
 
@@ -472,7 +474,13 @@ describe("grouped", () => {
     expect(grouped(decimal("0.5")).style).toEqual({
       notation: "decimal",
       digits: "0.5",
-      grouped: "round",
+      grouped: ["round"],
+    });
+  });
+
+  test("adds brackets outside any it already has, outermost first", () => {
+    expect(grouped(grouped("x"), "square").style).toEqual({
+      grouped: ["square", "round"],
     });
   });
 });

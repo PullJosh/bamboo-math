@@ -11,7 +11,7 @@ import type {
   InverseTrigName,
   InverseTrigStyle,
   FiniteSet,
-  GroupingBrackets,
+  Bracket,
   Interval,
   Lambda,
   Limit,
@@ -271,23 +271,19 @@ export const setDifference = (a: NodeLike, b: NodeLike): Apply =>
   apply("setDifference", [a, b]);
 
 /**
- * The same node written inside explicit grouping symbols, parentheses unless
- * given: `grouped(add("x", 1), "square")` is `[x + 1]` and `grouped("x")` is
- * `(x)`. Any kind of node can be grouped.
+ * The same node written inside one more pair of brackets, parentheses unless
+ * given: `grouped(add("x", 1), "square")` is `[x + 1]`, `grouped("x")` is
+ * `(x)`, and `grouped(grouped("x"))` is `((x))`. The new pair goes outside any
+ * the node already has. Any kind of node can be grouped.
  */
-export function grouped<N extends Node>(
-  node: N,
-  brackets?: GroupingBrackets,
-): N;
+export function grouped<N extends Node>(node: N, bracket?: Bracket): N;
 export function grouped(
   node: string | number | bigint,
-  brackets?: GroupingBrackets,
+  bracket?: Bracket,
 ): Node;
-export function grouped(
-  node: NodeLike,
-  brackets: GroupingBrackets = "round",
-): Node {
+export function grouped(node: NodeLike, bracket: Bracket = "round"): Node {
   const value = toNode(node);
+  const brackets = [bracket, ...(value.style?.grouped ?? [])];
   return { ...value, style: { ...value.style, grouped: brackets } } as Node;
 }
 

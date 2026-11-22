@@ -23,7 +23,14 @@ import { cancel } from "./cancel.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
 import { combineLikeTerms } from "./likeTerms.js";
-import { asFactor, negated, product, styledRational, sumOf } from "./output.js";
+import {
+  asFactor,
+  negated,
+  product,
+  styledRational,
+  sumOf,
+  withoutFactorBrackets,
+} from "./output.js";
 import { isRational, isSum, termsOf } from "./polynomial.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
@@ -135,16 +142,12 @@ function over(top: Node, bottom: Node): Node {
     if (isRational(down)) return styledRational(ratio);
   }
   // A fraction bar groups each side, so neither needs brackets.
-  return withStyle(apply("divide", [ungrouped(up), ungrouped(down)]), {
-    division: "fraction",
-  });
-}
-
-/** `node` without grouping brackets. */
-function ungrouped(node: Node): Node {
-  if (!node.style?.grouped) return node;
-  const { grouped: _, ...style } = node.style;
-  return { ...node, style } as Node;
+  return withStyle(
+    apply("divide", [withoutFactorBrackets(up), withoutFactorBrackets(down)]),
+    {
+      division: "fraction",
+    },
+  );
 }
 
 /** `node` as a number times the rest: `−2x` is −2 and `x`. */

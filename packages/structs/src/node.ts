@@ -34,17 +34,21 @@ export type NodeOf<K extends NodeKind> = Extract<Node, { kind: K }>;
 export type StyleOf<N extends Node> = N extends { style?: infer S } ? S : never;
 
 /** Style every kind of node can carry. */
-export interface GroupedStyle {
+export interface Grouped {
   /**
-   * Written inside explicit grouping symbols: `(…)`, `[…]`, or `{…}`, as in
-   * `2{3[4(x + 1)]}`, `(x)`, or `(-3)`. A grouped node is still the same
-   * value; only how it was written differs.
+   * The brackets the node is written inside, outermost first: `(…)`, `[…]`,
+   * or `{…}`, as in `2{3[4(x + 1)]}`, `(x)`, or `(-3)`, and `((x))` is
+   * `["round", "round"]`. A grouped node is still the same value; only how it
+   * was written differs.
    */
-  readonly grouped?: GroupingBrackets;
+  readonly grouped?: readonly Bracket[];
 }
 
+/** The old name of `Grouped`, kept while other styles move to the new name. */
+export type GroupedStyle = Grouped;
+
 /** Parentheses, square brackets, or curly braces. */
-export type GroupingBrackets = "round" | "square" | "curly";
+export type Bracket = "round" | "square" | "curly";
 
 // Numbers
 

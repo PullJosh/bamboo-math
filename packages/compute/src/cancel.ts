@@ -6,6 +6,7 @@ import {
   powerNode,
   product,
   styledRational,
+  withoutFactorBrackets,
 } from "./output.js";
 import {
   isRational,
@@ -106,15 +107,8 @@ function nodeOf(coefficient: Q.Q, pieces: readonly Piece[]): Node {
   const all = [...number, ...factors];
   if (all.length === 0) return integer(1);
   // A side that's one factor needs no brackets around it.
-  if (all.length === 1) return ungrouped(all[0]!);
+  if (all.length === 1) return withoutFactorBrackets(all[0]!);
   return product(all);
-}
-
-/** `node` without the grouping brackets it had as a factor. */
-function ungrouped(node: Node): Node {
-  if (!node.style?.grouped) return node;
-  const { grouped: _, ...style } = node.style;
-  return { ...node, style } as Node;
 }
 
 /** `fraction` with its common factors cancelled, or itself if it has none. */

@@ -49,9 +49,26 @@ export function styledRational(
   return rationalFromBigInts(value.n, value.d);
 }
 
-/** A sum written as a factor: in round brackets unless it already has some. */
+/**
+ * A sum written as a factor: in round brackets unless it already has some.
+ * Adding them is idempotent, so a sum the parser already grouped keeps
+ * exactly the brackets it was written with.
+ */
 export function asFactor(node: Node): Node {
   return isSum(node) && !node.style?.grouped ? grouped(node) : node;
+}
+
+/**
+ * `node` without the outermost pair of brackets it had as a factor, the pair
+ * `asFactor` gives a sum. Any pairs inside it were written, so they stay.
+ */
+export function withoutFactorBrackets(node: Node): Node {
+  const brackets = node.style?.grouped;
+  if (!brackets) return node;
+  const [, ...inside] = brackets;
+  const { grouped: _, ...style } = node.style;
+  const kept = inside.length > 0 ? { ...style, grouped: inside } : style;
+  return { ...node, style: kept } as Node;
 }
 
 /** `base` to the power `exponent`, or `base` itself for 1. */
@@ -171,8 +188,12 @@ export const polynomialNode = (
   options: MonomialOptions = {},
 ): Node => sumOf(monomials.map((m) => monomialTerm(m, options)));
 
-/** `node` with the grouping brackets of `like`, if it had any. */
+/**
+ * `node` with the grouping brackets of `like`, if it had any and `node` has
+ * none of its own.
+ */
 export function keepGrouping(node: Node, like: Node): Node {
   const brackets = like.kind === "apply" ? like.style?.grouped : undefined;
-  return brackets && node.kind === "apply" ? grouped(node, brackets) : node;
+  if (!brackets || node.kind !== "apply" || node.style?.grouped) return node;
+  return { ...node, style: { ...node.style, grouped: brackets } };
 }
