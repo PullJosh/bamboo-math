@@ -65,7 +65,7 @@ A constant written as a single letter that could just as well be a symbol: `e` (
 _Avoid_: Reserved letter, special symbol
 
 **Binder**:
-A node that binds variables in part of its tree: a lambda binds its parameters, a set-builder binds its bindings, and a limit binds its variable in its body (not in its point). A symbol not bound by any binder is **free**. A derivative is not a binder: its value depends on its variables, so they stay free.
+A node that binds variables in part of its tree: a lambda binds its parameters, a set-builder binds its bindings, and a limit binds its variable in its body (not in its point). `binderOf` sees every binder in one shape, `{ bound, body }`: the symbols it binds and the children they're bound in, so a set-builder's element and conditions are one body, and its domains, like a limit's point, are outside it. `freeSymbols` and `substitute` walk binders only through it. A symbol not bound by any binder is **free**. A derivative is not a binder: its value depends on its variables, so they stay free.
 _Avoid_: Scope (a scope is a parser's, in the parse context)
 
 **Path**:

@@ -144,40 +144,95 @@ export function replaceAt(
 }
 
 /**
+ * A node that binds symbols, seen in one shape: the symbols it binds, each
+ * with its path from the binder, and its body, the children those symbols
+ * are bound in. Its other children, such as a limit's point or a binding's
+ * domain, are outside its scope.
+ */
+export interface Binder {
+  readonly bound: readonly (readonly [SymbolNode, PathStep[]])[];
+  readonly body: readonly (readonly [Node, PathStep[]])[];
+}
+
+/**
+ * `node` as a binder, or nothing if it binds no symbols: a lambda binds its
+ * parameters in its body, a limit its variable in its body, and a
+ * set-builder its variables in its element and conditions, which are one
+ * body. A derivative isn't a binder, since its value depends on its
+ * variables. Every walk that respects binders reads them through this, so
+ * a new binder is one case here.
+ */
+export function binderOf(node: Node): Binder | undefined {
+  switch (node.kind) {
+    case "lambda":
+      return {
+        bound: node.params.map((p, i) => [p, ["params", i]]),
+        body: [[node.body, ["body"]]],
+      };
+    case "limit":
+      return {
+        bound: [[node.variable, ["variable"]]],
+        body: [[node.body, ["body"]]],
+      };
+    case "setBuilder":
+      return {
+        bound: node.bindings.map((b, i) => [
+          b.variable,
+          ["bindings", i, "variable"],
+        ]),
+        body: [
+          [node.element, ["element"]],
+          ...node.conditions.map((c, i): [Node, PathStep[]] => [
+            c,
+            ["conditions", i],
+          ]),
+        ],
+      };
+    default:
+      return undefined;
+  }
+}
+
+/** Whether two paths from a node are the same. */
+const samePath = (a: readonly PathStep[], b: readonly PathStep[]) =>
+  a.length === b.length && a.every((step, i) => step === b[i]);
+
+/**
+ * A binder's children outside its body, other than the symbols it binds:
+ * a limit's point, or a set-builder's domains.
+ */
+export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
+  const inside = [...binder.bound, ...binder.body].map(([, path]) => path);
+  return children(node).filter(
+    ([, path]) => !inside.some((other) => samePath(other, path)),
+  );
+}
+
+/**
  * The symbols that occur free in `root`, in order of first appearance. A
- * symbol is bound inside a lambda that has it as a parameter, a set-builder
- * that binds it, or a limit's body as its variable. A derivative's variables
- * stay free, since its value depends on them.
+ * symbol is bound in a binder's body (see `binderOf`): inside a lambda that
+ * has it as a parameter, a set-builder that binds it, or a limit's body as
+ * its variable. A derivative's variables stay free, since its value depends
+ * on them.
  */
 export function freeSymbols(root: Node): SymbolNode[] {
   const found: SymbolNode[] = [];
   const has = (list: readonly SymbolNode[], s: SymbolNode) =>
     list.some((other) => equals(other, s));
   const walk = (node: Node, bound: readonly SymbolNode[]): void => {
-    switch (node.kind) {
-      case "symbol":
-        if (!has(bound, node) && !has(found, node)) found.push(node);
-        if (node.subscript) walk(node.subscript, bound);
-        return;
-      case "lambda":
-        walk(node.body, [...bound, ...node.params]);
-        return;
-      case "limit":
-        walk(node.point, bound);
-        walk(node.body, [...bound, node.variable]);
-        return;
-      case "setBuilder": {
-        const inner = [...bound, ...node.bindings.map((b) => b.variable)];
-        for (const binding of node.bindings) {
-          if (binding.domain) walk(binding.domain, bound);
-        }
-        walk(node.element, inner);
-        for (const condition of node.conditions) walk(condition, inner);
-        return;
-      }
-      default:
-        for (const [child] of children(node)) walk(child, bound);
+    if (node.kind === "symbol") {
+      if (!has(bound, node) && !has(found, node)) found.push(node);
+      if (node.subscript) walk(node.subscript, bound);
+      return;
     }
+    const binder = binderOf(node);
+    if (!binder) {
+      for (const [child] of children(node)) walk(child, bound);
+      return;
+    }
+    for (const [child] of outsideOf(node, binder)) walk(child, bound);
+    const inner = [...bound, ...binder.bound.map(([s]) => s)];
+    for (const [child] of binder.body) walk(child, inner);
   };
   walk(root, []);
   return found;

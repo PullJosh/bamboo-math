@@ -3,6 +3,7 @@ import {
   add,
   apply,
   approximate,
+  binderOf,
   builtinOperators,
   call,
   chain,
@@ -24,6 +25,7 @@ import {
   freeSymbols,
   functionDerivative,
   grouped,
+  gt,
   identical,
   integer,
   interval,
@@ -353,6 +355,40 @@ describe("traversal", () => {
     expect(freeSymbols(limit(power("x", 2), "x", 2))).toEqual([]);
     // A derivative's value depends on its variable, so it stays free.
     expect(freeSymbols(derivative(power("x", 2), "x"))).toEqual([symbol("x")]);
+  });
+
+  test("sees every binder as the symbols it binds and one body", () => {
+    const f = lambda(["x", "y"], add("x", "y"));
+    expect(binderOf(f)).toEqual({
+      bound: [
+        [symbol("x"), ["params", 0]],
+        [symbol("y"), ["params", 1]],
+      ],
+      body: [[add("x", "y"), ["body"]]],
+    });
+    expect(binderOf(limit(power("x", 2), "x", "a"))).toEqual({
+      bound: [[symbol("x"), ["variable"]]],
+      body: [[power("x", 2), ["body"]]],
+    });
+    // A set-builder's element and conditions are one body; a binding's
+    // domain is outside it.
+    const evens = setBuilder(
+      multiply(2, "k"),
+      [["k", constants.integers]],
+      [gt("k", 0)],
+    );
+    expect(binderOf(evens)).toEqual({
+      bound: [[symbol("k"), ["bindings", 0, "variable"]]],
+      body: [
+        [multiply(2, "k"), ["element"]],
+        [gt("k", 0), ["conditions", 0]],
+      ],
+    });
+  });
+
+  test("sees no binder in a derivative or an operator", () => {
+    expect(binderOf(derivative(power("x", 2), "x"))).toBeUndefined();
+    expect(binderOf(add("x", 1))).toBeUndefined();
   });
 
   test("builds derivatives and limits", () => {

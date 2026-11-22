@@ -37,12 +37,15 @@ export {
 export { equals, identical } from "./equality.js";
 export { contextKey, keyOf, symbolKey } from "./key.js";
 export {
+  binderOf,
   children,
   freeSymbols,
   mapNodes,
   nodeAt,
+  outsideOf,
   replaceAt,
   visit,
+  type Binder,
   type PathStep,
 } from "./traverse.js";
 export { toDebugString } from "./print.js";

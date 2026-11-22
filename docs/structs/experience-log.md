@@ -872,3 +872,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Alternatives**:
   - A `base` field on `Call`, which the 2026-11-01 entry suggested: impossible to miss, but a field every other call carries empty, and every generic walk would have to know it.
   - A `log` kind or operator with `{ argument, base }`: it would split logarithms from `ln`, `exp` and the other calls that the name parselet, the evaluators and `restrictions` treat alike, and a context's own functions would still be calls.
+
+### 2026-11-22 — One `{ bound, body }` view of binders
+
+- **Structs**: `Lambda`, `Limit`, `SetBuilder` (as binders), the new `binderOf`, `outsideOf` and `Binder`, `freeSymbols`, `substituteAll`
+- **Task**: #191's second judgement call, one `{ bound, body }` shape for binders. I made it a view rather than new fields: `binderOf(node)` gives a binder's bound symbols and its body, each with its path, as `children` does, and `outsideOf` gives the rest of its children (a limit's point, a set-builder's domains). `freeSymbols` and `substituteAll` now have one binder case each instead of one per kind, and a set-builder's element and conditions are walked as one body with no tuple wrapped around them.
+- **Affordances**:
+  - Paths made the view enough for rewriting as well as reading: `substituteAll` renames a captured symbol and replaces in the body with `replaceAt` at the paths `binderOf` gives, so nodes with nothing replaced still come back by identity. Every existing `freeSymbols` and `substitute` test passed unchanged, including the limit whose point mentions its own variable.
+  - A future sum, product or integral is a case in `children` and a case in `binderOf`; `freeSymbols` and `substitute` follow. That answers the note in the first entries that adding binders means extending `freeSymbols` case by case, and the friction in "Adding derivatives and limits" (2026-11-10) that `substitute` wrapped a set-builder's element and conditions in a tuple.
+- **Friction**:
+  - The node fields still differ (`params`, `variable`, `bindings[i].variable`; `body`, or `element` and `conditions`), so code that builds a binder, like compute's `inline` applying a lambda, still knows each kind. Only walks that respect binders are generic.
+  - Compute's `inline` leaves every binder as it is (its `default` case), so a definition in the scope isn't written out inside a limit or set-builder. With `binderOf` it could hide the bound names and walk the body; nothing needs it yet.
+- **Alternatives**:
+  - Renaming the fields to `bound` and `body` on every binder. A set-builder's body would have to be one node, which its element and conditions aren't without inventing a pairing node, and its domains and a limit's point would still need fields beside it; parselets, printers, `writeStrand`, compute and the apps would all change for names that read worse (`lambda.bound` for parameters). The view gives the walks one shape and leaves the JSON as it reads.
