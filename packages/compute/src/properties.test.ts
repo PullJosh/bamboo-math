@@ -74,9 +74,12 @@ function monomialNode(r: Random, variables: readonly string[]): Node {
     return e === 0 ? [] : [e === 1 ? symbol(v) : power(v, e)];
   });
   if (factors.length === 0) return coefficient;
-  const one = coefficient.numerator === "1" && coefficient.denominator === "1";
-  const minusOne =
-    coefficient.numerator === "-1" && coefficient.denominator === "1";
+  const integerCoefficient =
+    coefficient.kind === "rational" && coefficient.denominator === "1"
+      ? coefficient.numerator
+      : undefined;
+  const one = integerCoefficient === "1";
+  const minusOne = integerCoefficient === "-1";
   if (one)
     return factors.length === 1 ? factors[0]! : multiply.implicit(...factors);
   if (minusOne && r.chance(0.5)) {
@@ -318,7 +321,7 @@ function termsOf(node: Node): string[] {
       const magnitude = rational(first.numerator.slice(1), first.denominator);
       const rest = n.args.slice(1);
       const args =
-        magnitude.numerator === "1" && magnitude.denominator === "1"
+        first.numerator === "-1" && first.denominator === "1"
           ? rest
           : [magnitude, ...rest];
       return walk(args.length === 1 ? args[0]! : { ...n, args }, flip);

@@ -178,10 +178,13 @@ describe("rationals", () => {
     expect(add(0.25, 3).args).toEqual([rational(1, 4), rational(3)]);
   });
 
+  // Malformed literals are mistakes in the calling code, not math with no
+  // rational meaning, so they still throw (see the experience log, #186).
   test("reject non-numbers", () => {
     expect(() => decimal("1.2.3")).toThrow();
-    expect(() => rational(1, 0)).toThrow();
     expect(() => rational(0.5)).toThrow();
+    expect(() => integer(2 ** 60)).toThrow();
+    expect(() => add(1, Infinity)).toThrow();
   });
 });
 
@@ -307,8 +310,6 @@ describe("traversal", () => {
       symbol("x"),
       symbol("x"),
     ]);
-    expect(() => derivative("y")).toThrow(TypeError);
-    expect(() => functionDerivative("f", 0)).toThrow(TypeError);
     expect(limit("x", "x", 0)).not.toHaveProperty("side");
   });
 });

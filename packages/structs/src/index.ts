@@ -45,4 +45,10 @@ export {
   type PathStep,
 } from "./traverse.js";
 export { toDebugString } from "./print.js";
+export {
+  validate,
+  type Problem,
+  type ProblemKind,
+  type RuleSite,
+} from "./validate.js";
 export { substitute, substituteAll, type Replacement } from "./substitute.js";

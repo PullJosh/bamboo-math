@@ -1,0 +1,255 @@
+import { operatorDefinition, type Context } from "./context.js";
+import type { Node, NodeKind, NodeOf, Rational } from "./node.js";
+import { placesNeeded, rationalParts } from "./rational.js";
+import { children, type PathStep } from "./traverse.js";
+
+/**
+ * Something wrong with a node that its builder built anyway (structs ADR
+ * 0003): `kind` says what, `path` says where from the root, and `message`
+ * says it in words.
+ */
+export interface Problem {
+  readonly kind: ProblemKind;
+  readonly path: readonly PathStep[];
+  readonly message: string;
+}
+
+export type ProblemKind =
+  /** An operator applied to too few or too many arguments. */
+  | "arity"
+  /** An operator id neither the built-ins nor the context define. */
+  | "unknownOperator"
+  /** A style that's only valid in some places, somewhere else. */
+  | "misplacedStyle"
+  /** Fewer places than the value needs. */
+  | "tooFewPlaces"
+  /** A decimal, percent or scientific notation for a value that never ends. */
+  | "nonTerminating"
+  /** A matrix whose rows have different lengths. */
+  | "raggedMatrix"
+  /** An interval whose lower end is above its upper end. */
+  | "crossedInterval"
+  /** A relation without one more operand than operators, or no operator. */
+  | "relationChain"
+  /** A derivative with no variable. */
+  | "derivativeVariables"
+  /** A function's derivative whose order isn't a positive integer. */
+  | "derivativeOrder";
+
+/** Where a rule is looking: the node's path, its parent, and the context. */
+export interface RuleSite {
+  readonly path: readonly PathStep[];
+  /** The node holding this one, or nothing at the root. */
+  readonly parent: Node | undefined;
+  readonly context: Context;
+}
+
+/**
+ * One check on nodes of one kind. It returns the kind and message of each
+ * problem it finds at the node; `validate` adds the path.
+ */
+type Rule<K extends NodeKind> = (
+  node: NodeOf<K>,
+  site: RuleSite,
+) => Iterable<Omit<Problem, "path">>;
+
+type Rules = { readonly [K in NodeKind]?: readonly Rule<K>[] };
+
+/**
+ * Every problem in `root`, parents before children, without throwing. A tree
+ * built by parsing has none. Tests and development builds call it.
+ */
+export function validate(root: Node, context: Context = {}): Problem[] {
+  const found: Problem[] = [];
+  const walk = (node: Node, path: PathStep[], parent: Node | undefined) => {
+    const site = { path, parent, context };
+    const forKind = (rules[node.kind] ?? []) as readonly Rule<NodeKind>[];
+    for (const rule of forKind) {
+      for (const problem of rule(node as never, site)) {
+        found.push({ ...problem, path });
+      }
+    }
+    for (const [child, steps] of children(node)) {
+      walk(child, [...path, ...steps], node);
+    }
+  };
+  walk(root, [], undefined);
+  return found;
+}
+
+// Rules, by the kind of node they check. To add one, add it to the list for
+// its kind, and its problem kind to `ProblemKind`.
+
+const rules: Rules = {
+  apply: [
+    function* operatorArity(node, { context }) {
+      const definition = operatorDefinition(node.operator, context);
+      if (definition === undefined) {
+        yield {
+          kind: "unknownOperator",
+          message: `No operator "${node.operator}" is defined`,
+        };
+        return;
+      }
+      const { min, max } = definition.arity;
+      const count = node.args.length;
+      if (count < min || (max !== undefined && count > max)) {
+        const expected =
+          max === min
+            ? `${min}`
+            : max === undefined
+              ? `${min}+`
+              : `${min}–${max}`;
+        yield {
+          kind: "arity",
+          message: `${node.operator} takes ${expected} arguments, not ${count}`,
+        };
+      }
+    },
+    function* onFunctionOnACall(node) {
+      if (node.operator !== "power" || !node.style) return;
+      if (!("onFunction" in node.style) || !node.style.onFunction) return;
+      if (node.args[0]?.kind !== "call") {
+        yield {
+          kind: "misplacedStyle",
+          message: "onFunction is only valid on a power whose base is a call",
+        };
+      }
+    },
+  ],
+  rational: [rationalPlaces],
+  finiteSet: [
+    function* emptySymbolOnEmpty(node) {
+      if (node.style?.emptySymbol && node.elements.length > 0) {
+        yield {
+          kind: "misplacedStyle",
+          message: "emptySymbol is only valid on an empty set",
+        };
+      }
+    },
+  ],
+  matrix: [
+    function* rectangular(node) {
+      const width = node.rows[0]?.length;
+      if (node.rows.some((row) => row.length !== width)) {
+        yield {
+          kind: "raggedMatrix",
+          message: "Every row of a matrix must have the same length",
+        };
+      }
+    },
+  ],
+  interval: [
+    function* endsInOrder(node) {
+      const lower = endValue(node.lower);
+      const upper = endValue(node.upper);
+      if (
+        lower !== undefined &&
+        upper !== undefined &&
+        compare(lower, upper) > 0
+      ) {
+        yield {
+          kind: "crossedInterval",
+          message: "An interval's lower end must not be above its upper end",
+        };
+      }
+    },
+  ],
+  relation: [
+    function* chainLengths(node) {
+      const { operators, operands } = node;
+      if (operators.length === 0 || operands.length !== operators.length + 1) {
+        yield {
+          kind: "relationChain",
+          message: `A relation has one more operand than operators, and at least one operator, not ${operands.length} and ${operators.length}`,
+        };
+      }
+    },
+  ],
+  derivative: [
+    function* hasVariable(node) {
+      if (node.variables.length === 0) {
+        yield {
+          kind: "derivativeVariables",
+          message: "A derivative needs a variable",
+        };
+      }
+    },
+  ],
+  functionDerivative: [
+    function* positiveOrder(node) {
+      if (!Number.isInteger(node.order) || node.order < 1) {
+        yield {
+          kind: "derivativeOrder",
+          message: `A function's derivative has a positive whole order, not ${node.order}`,
+        };
+      }
+    },
+  ],
+};
+
+/**
+ * A decimal, percent or scientific notation must be able to write the value
+ * exactly, with at least the places it records.
+ */
+function* rationalPlaces(node: Rational): Iterable<Omit<Problem, "path">> {
+  const style = node.style;
+  if (
+    style?.notation !== "decimal" &&
+    style?.notation !== "percent" &&
+    style?.notation !== "scientific"
+  ) {
+    return;
+  }
+  const { numerator: n, denominator: d } = rationalParts(node);
+  let needed: number | undefined;
+  if (style.notation === "decimal") needed = placesNeeded(n, d);
+  else if (style.notation === "percent") needed = placesNeeded(n * 100n, d);
+  else {
+    const power = 10n ** BigInt(Math.abs(style.exponent));
+    needed =
+      style.exponent < 0
+        ? placesNeeded(n * power, d)
+        : placesNeeded(n, d * power);
+  }
+  if (needed === undefined) {
+    yield {
+      kind: "nonTerminating",
+      message: `${n}/${d} has no ${style.notation} notation: its decimal never ends`,
+    };
+  } else if (style.places !== undefined && style.places < needed) {
+    yield {
+      kind: "tooFewPlaces",
+      message: `${n}/${d} needs ${needed} places, not ${style.places}`,
+    };
+  }
+}
+
+/** An interval end whose value is known: an exact rational, or ±∞. */
+type EndValue =
+  | { readonly infinite: 1 | -1 }
+  | { readonly numerator: bigint; readonly denominator: bigint };
+
+function endValue(node: Node): EndValue | undefined {
+  if (node.kind === "rational") return rationalParts(node);
+  if (node.kind === "constant" && node.name === "infinity") {
+    return { infinite: 1 };
+  }
+  if (node.kind === "apply" && node.operator === "negate") {
+    const inner = node.args[0] && endValue(node.args[0]);
+    if (inner === undefined) return undefined;
+    return "infinite" in inner
+      ? { infinite: inner.infinite === 1 ? -1 : 1 }
+      : { numerator: -inner.numerator, denominator: inner.denominator };
+  }
+  return undefined;
+}
+
+function compare(a: EndValue, b: EndValue): number {
+  const rank = (v: EndValue) => ("infinite" in v ? v.infinite : 0);
+  if (rank(a) !== rank(b) || "infinite" in a || "infinite" in b) {
+    return rank(a) - rank(b);
+  }
+  const difference = a.numerator * b.denominator - b.numerator * a.denominator;
+  return difference > 0n ? 1 : difference < 0n ? -1 : 0;
+}

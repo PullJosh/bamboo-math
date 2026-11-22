@@ -72,13 +72,29 @@ export function withStyle<N extends Node & { style?: unknown }>(
 
 // Numbers
 
-/** The exact rational numerator/denominator, reduced, with no style. */
+/**
+ * The exact rational numerator/denominator, reduced, with no style. Over zero
+ * it has no rational meaning, so it's the division `numerator / 0` (structs
+ * ADR 0003).
+ */
+export function rational(numerator: IntegerLike): Rational;
+export function rational(
+  numerator: IntegerLike,
+  denominator: IntegerLike,
+): Rational | Apply<"divide">;
 export function rational(
   numerator: IntegerLike,
   denominator: IntegerLike = 1n,
-): Rational {
-  return rationalFromBigInts(toBigInt(numerator), toBigInt(denominator));
+): Rational | Apply<"divide"> {
+  const n = toBigInt(numerator);
+  const d = toBigInt(denominator);
+  if (d === 0n) return overZero(n);
+  return rationalFromBigInts(n, d);
 }
+
+/** `n / 0`, which is what a rational over zero was written as. */
+const overZero = (n: bigint): Apply<"divide"> =>
+  apply("divide", [n, 0n]) as Apply<"divide">;
 
 /**
  * An integer. It has no style, since an integer is how a rational with
@@ -123,14 +139,17 @@ function scaleOf(value: Rational, denominator: bigint) {
 
 /**
  * A fraction such as 2/4: the value ½ with scale 2. A minus written on the
- * numerator, as in (−1)/2, is recorded as `sign: "numerator"`.
+ * numerator, as in (−1)/2, is recorded as `sign: "numerator"`. Over zero it's
+ * the division it was written as: `fraction(1, 0)` is `1 / 0`, whose default
+ * spelling is a fraction bar.
  */
 export function fraction(
   numerator: IntegerLike,
   denominator: IntegerLike,
-): Rational {
+): Rational | Apply<"divide"> {
   const n = toBigInt(numerator);
   const d = toBigInt(denominator);
+  if (d === 0n) return overZero(n);
   const value = rationalFromBigInts(n, d);
   return withStyle(value, {
     notation: "fraction",
@@ -142,15 +161,20 @@ export function fraction(
 /**
  * A mixed number such as 1 1/2. A negative whole part negates the whole
  * number. A fraction part not in lowest terms, as in 1 2/4, gives a scale.
+ * Over zero it's the sum it was written as: `mixed(1, 2, 0)` is `1 + 2/0`.
  */
 export function mixed(
   whole: IntegerLike,
   numerator: IntegerLike,
   denominator: IntegerLike,
-): Rational {
+): Rational | Apply<"add"> | Apply<"negate"> {
   const w = toBigInt(whole);
   const n = toBigInt(numerator);
   const d = toBigInt(denominator);
+  if (d === 0n) {
+    const sum = add(w < 0n ? -w : w, overZero(n));
+    return w < 0n ? negate(sum) : sum;
+  }
   const magnitude = (w < 0n ? -w : w) * d + n;
   const value = rationalFromBigInts(w < 0n ? -magnitude : magnitude, d);
   return withStyle(value, { notation: "mixed", ...scaleOf(value, d) });
@@ -356,20 +380,19 @@ export function grouped(node: NodeLike, bracket: Bracket = "round"): Node {
 
 /**
  * A chain of relations, alternating operands and operators:
- * `chain(1, "lt", "x", "le", 3)` is `1 < x ≤ 3`.
+ * `chain(1, "lt", "x", "le", 3)` is `1 < x ≤ 3`. One that doesn't end on an
+ * operand, such as `chain(1, "lt")`, is built as given, and `validate`
+ * reports it.
  */
 export function chain(
   first: NodeLike,
   ...rest: (NodeLike | RelationOperator)[]
 ): Relation {
-  if (rest.length === 0 || rest.length % 2 !== 0) {
-    throw new TypeError("A chain alternates operands and operators");
-  }
   const operators: RelationOperator[] = [];
   const operands: Node[] = [toNode(first)];
   for (let i = 0; i < rest.length; i += 2) {
     operators.push(rest[i] as RelationOperator);
-    operands.push(toNode(rest[i + 1] as NodeLike));
+    if (i + 1 < rest.length) operands.push(toNode(rest[i + 1] as NodeLike));
   }
   return { kind: "relation", operators, operands };
 }
@@ -505,15 +528,12 @@ const toSymbol = (s: string | SymbolNode): SymbolNode =>
  * The derivative of `body` with respect to each of `variables` in order:
  * `derivative(power("x", 2), "x")` is `d/dx (x²)`, and
  * `derivative("y", "x", "x")` is `d²y/dx²`. Give its notation with
- * `withStyle`.
+ * `withStyle`. One with no variable is built, and `validate` reports it.
  */
 export function derivative(
   body: NodeLike,
   ...variables: (string | SymbolNode)[]
 ): Derivative {
-  if (variables.length === 0) {
-    throw new TypeError("A derivative needs a variable");
-  }
   return {
     kind: "derivative",
     body: toNode(body),
@@ -523,15 +543,13 @@ export function derivative(
 
 /**
  * The derivative of a function, `f′`, differentiated `order` times:
- * `call(functionDerivative("f"), "x")` is `f′(x)`.
+ * `call(functionDerivative("f"), "x")` is `f′(x)`. An order that isn't a
+ * positive integer is built, and `validate` reports it.
  */
 export function functionDerivative(
   fn: NodeLike,
   order = 1,
 ): FunctionDerivative {
-  if (!Number.isInteger(order) || order < 1) {
-    throw new TypeError("A function's derivative has a positive whole order");
-  }
   return { kind: "functionDerivative", function: toNode(fn), order };
 }
 
@@ -574,13 +592,11 @@ export function vector(
   };
 }
 
+/** Rows of entries. Ragged rows are built as given, and `validate` reports them. */
 export function matrix(
   rows: readonly (readonly NodeLike[])[],
   style?: MatrixStyle,
 ): Matrix {
-  if (rows.some((row) => row.length !== rows[0]?.length)) {
-    throw new RangeError("Every row of a matrix must have the same length");
-  }
   return {
     kind: "matrix",
     rows: rows.map((row) => row.map(toNode)),

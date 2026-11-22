@@ -4,6 +4,7 @@
     freeSymbols,
     identical,
     toDebugString,
+    validate,
     visit,
     type Context,
     type Node,
@@ -198,6 +199,27 @@
         </tbody>
       </table>
     </div>
+  {:else if example.kind === "problems"}
+    {@const node = value<Node>(example.code)}
+    {#if example.latex}
+      <Latex latex={example.latex} />
+    {/if}
+    <Code code={example.code} />
+    <table class="paths">
+      <thead>
+        <tr><th>Path</th><th>Kind</th><th>Message</th></tr>
+      </thead>
+      <tbody>
+        {#each validate(node) as problem, i (i)}
+          <tr>
+            <td><code>{pathText([...problem.path])}</code></td>
+            <td><code>{problem.kind}</code></td>
+            <td>{problem.message}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <Json value={node} open={false} />
   {:else if example.kind === "error"}
     {@const outcome = run(example.code)}
     {#if example.latex}

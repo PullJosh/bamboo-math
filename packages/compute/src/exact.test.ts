@@ -18,7 +18,6 @@ import {
   symbol,
   type Approximate,
   type Node,
-  type Rational,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
 import { evaluateExact } from "./exact.js";
@@ -30,7 +29,7 @@ const a = symbol("a");
 const pi = constants.pi;
 
 describe("evaluateExact", () => {
-  test.each<[string, Node, Scope, Rational]>([
+  test.each<[string, Node, Scope, Node]>([
     [
       "a sum of fractions",
       add(fraction(1, 3), fraction(2, 3)),

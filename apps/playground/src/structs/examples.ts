@@ -47,6 +47,14 @@ export type Example =
   | { kind: "value"; title: string; code: string; note?: string }
   /** Code returning an operator registry, shown as a table. */
   | { kind: "registry"; title: string; code: string; note?: string }
+  /** A node built by `code` that `validate` reports problems with. */
+  | {
+      kind: "problems";
+      title: string;
+      latex?: string;
+      code: string;
+      note?: string;
+    }
   /** Code that structs rejects by throwing. */
   | {
       kind: "error";
@@ -1499,23 +1507,99 @@ return {
     ],
   },
   {
-    id: "errors",
-    title: "Rejected by builders",
+    id: "validate",
+    title: "Reported by validate",
     intro:
-      "Builders throw on input that can't be a valid node, and substitute on a replacement it can't make.",
+      "Builders never throw on math that has no meaning (structs ADR 0003): they build the node as written, and validate(node, context) lists what's wrong with it, each problem at its path. A parsed tree has no problems.",
     examples: [
       {
-        kind: "error",
+        kind: "node",
+        title: "Zero denominator",
+        latex: String.raw`\frac{1}{0}`,
+        code: `fraction(1, 0)`,
+        note: "A rational over zero has no meaning, so fraction builds the division 1 / 0 it was written as. That's a well-formed tree: its value being undefined is compute's business, so validate reports nothing.",
+      },
+      {
+        kind: "problems",
         title: "Ragged matrix",
         code: `matrix([[1, 2], [3]])`,
       },
       {
-        kind: "error",
-        title: "Zero denominator",
-        latex: String.raw`\frac{1}{0}`,
-        code: `fraction(1, 0)`,
-        note: "divide(1, 0) is allowed: it's an operation, not a number.",
+        kind: "problems",
+        title: "Unfinished chain",
+        code: `chain(1, "lt")`,
       },
+      {
+        kind: "problems",
+        title: "A derivative with no variable",
+        code: `derivative(power("x", 2))`,
+      },
+      {
+        kind: "problems",
+        title: "A function's derivative of order 0",
+        code: `functionDerivative("f", 0)`,
+        note: "The order is a positive whole number.",
+      },
+      {
+        kind: "problems",
+        title: "Wrong number of arguments",
+        latex: "1^{2^{3}}?",
+        code: `apply("power", [1, 2, 3])`,
+      },
+      {
+        kind: "problems",
+        title: "Unknown operator",
+        latex: String.raw`\operatorname{frobnicate}(x)`,
+        code: `apply("frobnicate", ["x"])`,
+        note: "A context can define it: validate checks against the context's operators as well as the built-ins.",
+      },
+      {
+        kind: "problems",
+        title: "A decimal that never ends",
+        latex: String.raw`\frac{1}{3} \text{ as a decimal}`,
+        code: `withStyle(rational(1, 3), { notation: "decimal" })`,
+        note: "Style can't disagree with the value, but it can ask for a decimal that never ends. Printers fall back to the default spelling.",
+      },
+      {
+        kind: "problems",
+        title: "Too few decimal places",
+        latex: "0.2?",
+        code: `withStyle(rational(1, 4), { notation: "decimal", places: 1 })`,
+      },
+      {
+        kind: "problems",
+        title: "Interval with its ends crossed",
+        latex: "[5, 1]",
+        code: `interval("[", 5, 1, "]")`,
+      },
+      {
+        kind: "problems",
+        title: "Exponent on a function that isn't one",
+        latex: "x^2",
+        code: `withStyle(power("x", 2), { onFunction: true })`,
+        note: "power.onFunction() only accepts a call, but withStyle() can put the style on any power. The printer ignores it.",
+      },
+      {
+        kind: "problems",
+        title: "∅ with elements",
+        latex: String.raw`\{1\}`,
+        code: `withStyle(finiteSet(1), { emptySymbol: true })`,
+      },
+      {
+        kind: "problems",
+        title: "A problem deep in a tree",
+        latex: String.raw`1 + 2^{x \cdot ?}`,
+        code: `add(1, power(2, apply("multiply", ["x"])))`,
+        note: "Each problem's path leads from the root to the node it's about.",
+      },
+    ],
+  },
+  {
+    id: "errors",
+    title: "Rejected by builders",
+    intro:
+      "Builders still throw on a malformed literal, a mistake in the calling code that no node could stand for, and substitute throws on a replacement it can't make. A parselet never meets these: it passes builders only what its grammar matched.",
+    examples: [
       {
         kind: "error",
         title: "Malformed decimal",
@@ -1540,22 +1624,6 @@ return {
       },
       {
         kind: "error",
-        title: "Unfinished chain",
-        code: `chain(1, "lt")`,
-      },
-      {
-        kind: "error",
-        title: "A derivative with no variable",
-        code: `derivative(power("x", 2))`,
-      },
-      {
-        kind: "error",
-        title: "A function's derivative of order 0",
-        code: `functionDerivative("f", 0)`,
-        note: "The order is a positive whole number.",
-      },
-      {
-        kind: "error",
         title: "Substituting before differentiating",
         latex: String.raw`\frac{d}{dx} x^2 \text{ at } x = 3`,
         code: `substitute(derivative(power("x", 2), "x"), "x", 3)`,
@@ -1567,21 +1635,8 @@ return {
     id: "unchecked",
     title: "Accepted without checks",
     intro:
-      "Structs that are built without complaint even though they may not make sense. Listed so the gaps are visible.",
+      "Structs that are built without complaint, and that validate doesn't report either, even though they may not make sense. Listed so the gaps are visible.",
     examples: [
-      {
-        kind: "node",
-        title: "Wrong number of arguments",
-        latex: "1^{2^{3}}?",
-        code: `apply("power", [1, 2, 3])`,
-        note: "power has arity 2, but apply doesn't check the registry.",
-      },
-      {
-        kind: "node",
-        title: "Unknown operator",
-        latex: String.raw`\operatorname{frobnicate}(x)`,
-        code: `apply("frobnicate", ["x"])`,
-      },
       {
         kind: "node",
         title: "Style for a different operator",
@@ -1591,29 +1646,9 @@ return {
       },
       {
         kind: "node",
-        title: "Style that asks for the impossible",
-        latex: String.raw`\frac{1}{3} \text{ as a decimal}`,
-        code: `withStyle(rational(1, 3), { notation: "decimal" })`,
-        note: "Style can't disagree with the value, but it can ask for a decimal that never ends. Printers fall back to the default spelling.",
-      },
-      {
-        kind: "node",
-        title: "Interval with its ends reversed",
-        latex: "[5, 1]",
-        code: `interval("[", 5, 1, "]")`,
-      },
-      {
-        kind: "node",
         title: "Calling a number",
         latex: "3(x)",
         code: `call(3, "x")`,
-      },
-      {
-        kind: "node",
-        title: "Exponent on a function that isn't one",
-        latex: "x^2",
-        code: `withStyle(power("x", 2), { onFunction: true })`,
-        note: "power.onFunction() only accepts a call, but withStyle() can put the style on any power. The printer ignores it.",
       },
     ],
   },

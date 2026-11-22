@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
+import { validate, type Node } from "@math-libraries/structs";
 import { run } from "./evaluate.js";
 import { sections, type Example } from "./examples.js";
 
 // Example code is plain strings, so nothing typechecks it. Running every
 // example here catches one that structs has stopped accepting.
 
-type Expect = "node" | "value" | "throws";
+type Expect = "node" | "value" | "throws" | "problems";
 
 /** Every piece of code a card runs, and what it should give. */
 function codesOf(example: Example): [string, Expect][] {
@@ -14,6 +15,8 @@ function codesOf(example: Example): [string, Expect][] {
       return [];
     case "error":
       return [[example.code, "throws"]];
+    case "problems":
+      return [[example.code, "problems"]];
     case "compare":
       return [
         [example.a.code, "node"],
@@ -48,8 +51,11 @@ describe.each(sections)("$title", (section) => {
         continue;
       }
       expect(outcome.ok ? null : outcome.error, code).toBeNull();
-      if (expected === "node" && outcome.ok) {
+      if ((expected === "node" || expected === "problems") && outcome.ok) {
         expect(outcome.value, code).toHaveProperty("kind");
+      }
+      if (expected === "problems" && outcome.ok) {
+        expect(validate(outcome.value as Node), code).not.toEqual([]);
       }
     }
   });
