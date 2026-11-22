@@ -25,33 +25,33 @@ export default defineConfig({
     { text: "Welcome", link: "/" },
     {
       text: "Typing",
-      link: "/typing",
+      link: "/input",
       items: [
         {
-          text: "Input",
-          link: "/typing/input",
-          collapsed: true,
+          text: "Getting Started",
+          link: "/input/getting-started",
+        },
+        {
+          text: "Defaults",
+          link: "/input/defaults",
           items: [
             {
-              text: "Getting Started",
-              link: "/typing/input/getting-started",
+              text: "Editing",
+              link: "/input/defaults/editing",
             },
             {
-              text: "Plugins",
-              link: "/typing/input/plugins",
-              collapsed: true,
-              items: [
-                {
-                  text: "Built-in Plugins",
-                  link: "/typing/input/plugins/built-in-plugins",
-                },
-                {
-                  text: "Custom Plugins",
-                  link: "/typing/input/plugins/custom-plugins",
-                },
-              ],
+              text: "Bead Types",
+              link: "/input/defaults/bead-types",
+            },
+            {
+              text: "Shorthands",
+              link: "/input/defaults/shorthands",
             },
           ],
+        },
+        {
+          text: "Custom Plugins",
+          link: "/input/custom-plugins",
         },
       ],
     },

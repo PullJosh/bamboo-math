@@ -15,17 +15,18 @@ type Page =
   | { path: '/graphing/graph'; render: 'static' }
   | { path: '/graphing'; render: 'static' }
   | { path: '/'; render: 'static' }
+  | { path: '/input/custom-plugins'; render: 'static' }
+  | { path: '/input/defaults/bead-types'; render: 'static' }
+  | { path: '/input/defaults/editing'; render: 'static' }
+  | { path: '/input/defaults'; render: 'static' }
+  | { path: '/input/defaults/shorthands'; render: 'static' }
+  | { path: '/input/getting-started'; render: 'static' }
+  | { path: '/input'; render: 'static' }
   | { path: '/representations'; render: 'static' }
   | { path: '/representations/latex'; render: 'static' }
   | { path: '/representations/plain-text'; render: 'static' }
   | { path: '/representations/strands'; render: 'static' }
   | { path: '/representations/structs'; render: 'static' }
-  | { path: '/typing'; render: 'static' }
-  | { path: '/typing/input/getting-started'; render: 'static' }
-  | { path: '/typing/input'; render: 'static' }
-  | { path: '/typing/input/plugins/built-in-plugins'; render: 'static' }
-  | { path: '/typing/input/plugins/custom-plugins'; render: 'static' }
-  | { path: '/typing/input/plugins'; render: 'static' }
 
 // prettier-ignore
 declare module 'waku/router' {

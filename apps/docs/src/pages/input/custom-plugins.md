@@ -1,4 +1,4 @@
-# Plugins
+# Custom Plugins
 
 Plugins can do the following things:
 
@@ -6,5 +6,3 @@ Plugins can do the following things:
 - Register new shorthands
 - Register new key handlers
 - Register new run readers
-
-## Presets
