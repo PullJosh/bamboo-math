@@ -55,9 +55,9 @@ const ac = { commutative: true, associative: true };
 /** The operators every context knows. */
 export const builtinOperators: OperatorRegistry = Object.fromEntries(
   [
-    op("or", "or", "infix", 10, nary, ac),
-    op("and", "and", "infix", 20, nary, ac),
-    op("not", "not ", "prefix", 30, unary),
+    op("or", "∨", "infix", 10, nary, ac),
+    op("and", "∧", "infix", 20, nary, ac),
+    op("not", "¬", "prefix", 30, unary),
     op("union", "∪", "infix", 40, nary, ac),
     op("intersection", "∩", "infix", 45, nary, ac),
     op("setDifference", "∖", "infix", 40, binary),

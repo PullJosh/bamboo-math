@@ -295,6 +295,15 @@ export interface Relation {
   readonly style?: Grouped;
 }
 
+/**
+ * Something that holds or doesn't once its symbols have values: a relation,
+ * a system, or `and`, `or` and `not` of conditions, as in `x < −1 ∨ x > 1`.
+ * Restrictions and the `where` of a curve are conditions, so they can say
+ * "any of these" as well as "all of these".
+ */
+export type Condition =
+  Relation | System | Apply<"and"> | Apply<"or"> | Apply<"not">;
+
 /** Relations that all hold at once. */
 export interface System {
   readonly kind: "system";
@@ -488,6 +497,20 @@ export interface Tuple {
 export interface TupleStyle extends Grouped {
   /** The tuple's own brackets, or `"none"` for a bare list. Default: round, so a point. */
   readonly brackets?: Bracket | "none";
+}
+
+/**
+ * Whether a node is a condition: a relation or system, or `and`, `or` or
+ * `not` whose arguments are all conditions.
+ */
+export function isCondition(node: Node): node is Condition {
+  if (node.kind === "relation" || node.kind === "system") return true;
+  if (node.kind !== "apply") return false;
+  const logic =
+    node.operator === "and" ||
+    node.operator === "or" ||
+    node.operator === "not";
+  return logic && node.args.every(isCondition);
 }
 
 /** Whether a node is of the given kind. */

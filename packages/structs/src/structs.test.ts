@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   abs,
   add,
+  and,
   apply,
   approximate,
   binderOf,
@@ -13,6 +14,7 @@ import {
   decimal,
   derivative,
   defaultFunctions,
+  isCondition,
   isLetterConstant,
   isKnownFunction,
   knownConstants,
@@ -33,12 +35,15 @@ import {
   lambda,
   limit,
   logBase,
+  lt,
   mapNodes,
   matrix,
   mixed,
   multiply,
   negate,
   nodeAt,
+  not,
+  or,
   percent,
   plusMinus,
   power,
@@ -51,6 +56,7 @@ import {
   tuple,
   subtract,
   symbol,
+  system,
   toDebugString,
   union,
   vector,
@@ -595,9 +601,9 @@ describe("operators", () => {
       ]),
     );
     expect(spellings).toEqual({
-      or: ["or", "infix", 10],
-      and: ["and", "infix", 20],
-      not: ["not ", "prefix", 30],
+      or: ["∨", "infix", 10],
+      and: ["∧", "infix", 20],
+      not: ["¬", "prefix", 30],
       union: ["∪", "infix", 40],
       intersection: ["∩", "infix", 45],
       setDifference: ["∖", "infix", 40],
@@ -623,6 +629,29 @@ describe("operators", () => {
     expect(toDebugString(multiply(sign("x"), power(abs("x"), "x")))).toBe(
       "sign(x) * abs(x)^x",
     );
+  });
+
+  test("combine relations with and, or and not", () => {
+    const outside = or(lt("x", -1), gt("x", 1));
+    expect(toDebugString(outside)).toBe("x < -1 ∨ x > 1");
+    expect(toDebugString(withStyle(outside, { notation: "words" }))).toBe(
+      "x < -1 or x > 1",
+    );
+    expect(toDebugString(and(gt("x", 0), not(eq("x", 2))))).toBe(
+      "x > 0 ∧ ¬(x = 2)",
+    );
+    expect(
+      toDebugString(withStyle(not(eq("x", 2)), { notation: "words" })),
+    ).toBe("not (x = 2)");
+  });
+
+  test("tell a condition from a value", () => {
+    expect(isCondition(lt("x", 1))).toBe(true);
+    expect(isCondition(system(eq("x", 1), eq("y", 2)))).toBe(true);
+    expect(isCondition(or(lt("x", -1), gt("x", 1)))).toBe(true);
+    expect(isCondition(not(eq("x", 0)))).toBe(true);
+    expect(isCondition(add("x", 1))).toBe(false);
+    expect(isCondition(symbol("p"))).toBe(false);
   });
 
   const meaningOnly: Context = {

@@ -1,5 +1,5 @@
 export type * from "./node.js";
-export { isKind } from "./node.js";
+export { isCondition, isKind } from "./node.js";
 export * from "./build.js";
 export {
   constantNames,

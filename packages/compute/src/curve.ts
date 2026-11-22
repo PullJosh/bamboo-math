@@ -1,4 +1,10 @@
-import { eq, keyOf, type Node, type Relation } from "@math-libraries/structs";
+import {
+  eq,
+  keyOf,
+  type Condition,
+  type Node,
+  type Relation,
+} from "@math-libraries/structs";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { compileHolds } from "./holds.js";
 import { findLimit } from "./limit.js";
@@ -138,7 +144,7 @@ function classify(
 
 /** A restriction with the solutions of each of its boundaries, if solved. */
 interface Boundary {
-  readonly restriction: Relation;
+  readonly restriction: Condition;
   /**
    * The solutions of each link as an equation, and whether they're in the
    * domain: true for `≤` and `≥`, false for `≠`, `<` and `>`.
@@ -155,21 +161,36 @@ function boundariesOf(
   node: Node,
   scope: Scope,
   variable: string,
-  where: readonly Relation[] = [],
+  where: readonly Condition[] = [],
 ): Boundary[] {
   return [...restrictions(node, scope, variable), ...where].map(
     (restriction) => {
-      const { operands, operators } = restriction;
       const sets: { set: Node; included: boolean }[] = [];
-      for (let i = 0; i + 1 < operands.length; i++) {
-        const solving = solveSet(eq(operands[i]!, operands[i + 1]!), variable);
-        if (solving.problem) return { restriction, sets: undefined };
-        const included = operators[i] === "le" || operators[i] === "ge";
-        sets.push({ set: solving.set, included });
+      for (const { operands, operators } of relationsIn(restriction)) {
+        for (let i = 0; i + 1 < operands.length; i++) {
+          const solving = solveSet(
+            eq(operands[i]!, operands[i + 1]!),
+            variable,
+          );
+          if (solving.problem) return { restriction, sets: undefined };
+          const included = operators[i] === "le" || operators[i] === "ge";
+          sets.push({ set: solving.set, included });
+        }
       }
       return { restriction, sets };
     },
   );
+}
+
+/**
+ * Every relation in a condition, whose boundaries are the condition's:
+ * `x < −1 ∨ x > 1` can only change at −1 and 1.
+ */
+function relationsIn(condition: Node): Relation[] {
+  if (condition.kind === "relation") return [condition];
+  if (condition.kind === "system") return [...condition.relations];
+  if (condition.kind !== "apply") return [];
+  return condition.args.flatMap(relationsIn);
 }
 
 /** The special points among `boundaries`' solutions from `from` to `to`. */
@@ -180,9 +201,9 @@ function pointsBetween(
   from: number,
   to: number,
   refine?: (p: SpecialPoint) => SpecialPoint,
-): { points: SpecialPoint[]; unsolved: Relation[] } {
+): { points: SpecialPoint[]; unsolved: Condition[] } {
   const found: (SetElement & { included: boolean })[] = [];
-  const unsolved: Relation[] = [];
+  const unsolved: Condition[] = [];
   for (const { restriction, sets } of boundaries) {
     const elements = sets?.map(({ set, included }) =>
       elementsBetween(set, scope, from, to)?.map((e) => ({ ...e, included })),
@@ -270,7 +291,7 @@ export function specialPoints(
   variable: string,
   from: number,
   to: number,
-): { points: SpecialPoint[]; unsolved: Relation[] } {
+): { points: SpecialPoint[]; unsolved: Condition[] } {
   const f = compileFloat(node, scope, variable);
   const boundaries = boundariesOf(node, scope, variable);
   const refine = refinerFor(node, scope, variable);
@@ -293,7 +314,7 @@ export interface CurveOptions {
    * curve that's only drawn left of 0. It has no value where they don't
    * hold, and their boundaries are found like its own.
    */
-  readonly where?: readonly Relation[];
+  readonly where?: readonly Condition[];
 }
 
 /** A curve sampled for drawing, from `compileCurve`. */
@@ -549,7 +570,7 @@ export function compileCurve(
 /** `f`, with no value (NaN) where any of `where` doesn't hold. */
 function restricted(
   f: (t: number) => number,
-  where: readonly Relation[],
+  where: readonly Condition[],
   scope: Scope,
   variables: readonly string[],
 ): (t: number) => number {

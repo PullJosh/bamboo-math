@@ -1,4 +1,8 @@
-import type { Node, RelationOperator } from "@math-libraries/structs";
+import {
+  isCondition,
+  type Node,
+  type RelationOperator,
+} from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import * as Q from "./q.js";
@@ -38,6 +42,44 @@ const satisfies: Record<RelationOperator, (order: Order) => boolean> = {
   ge: (order) => order >= 0,
 };
 
+type Truth = boolean | undefined;
+
+/**
+ * `and`, `or` or `not` of conditions, with how to combine what each
+ * argument gives, or nothing for any other node. An argument that can't be
+ * told only matters when the others don't settle it: `x > 0 ∨ 1/y > 0` holds
+ * at x = 1 whatever y is.
+ */
+function logicOf(
+  node: Node,
+): { args: readonly Node[]; combine: (each: Truth[]) => Truth } | undefined {
+  if (!isCondition(node) || node.kind !== "apply") return undefined;
+  const { args } = node;
+  switch (node.operator) {
+    case "and":
+      return {
+        args,
+        combine: (each) =>
+          each.includes(false) ? false : each.every(Boolean) || undefined,
+      };
+    case "or":
+      return {
+        args,
+        combine: (each) =>
+          each.includes(true)
+            ? true
+            : each.includes(undefined)
+              ? undefined
+              : false,
+      };
+    case "not":
+      return {
+        args,
+        combine: ([one]) => (one === undefined ? undefined : !one),
+      };
+  }
+}
+
 /**
  * The order of each pair of neighbouring operands, exactly when every
  * operand has an exact value, or else in floating point. Nothing when an
@@ -60,6 +102,8 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
  * Whether an equation or inequality is true, with symbols valued by
  * `scope`: `holds(x² < 5, { x: 2 })` is true. A chain such as `1 < x ≤ 3`
  * holds when every link does, and a system when every relation in it does.
+ * `and`, `or` and `not` of conditions hold as they say, so `x < −1 ∨ x > 1`
+ * holds at x = 2.
  *
  * The sides are compared exactly when they have exact values, so
  * `0.1 + 0.2 = 0.3` holds. Otherwise they're compared in floating point,
@@ -68,10 +112,14 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
  *
  * Nothing comes back when it can't be told: when a side has no real value
  * (`1/x > 0` at x = 0, a symbol the scope doesn't give, or ∞), or when
- * `node` isn't a relation or system. `evaluationProblems` on each side says
+ * `node` isn't a condition. `evaluationProblems` on each side says
  * why.
  */
 export function holds(node: Node, scope: Scope = {}): boolean | undefined {
+  const logic = logicOf(node);
+  if (logic) {
+    return logic.combine(logic.args.map((arg) => holds(arg, scope)));
+  }
   if (node.kind === "system") {
     let result = true;
     for (const relation of node.relations) {
@@ -103,6 +151,11 @@ export function compileHolds(
   scope: Scope,
   variables: readonly string[],
 ): (...values: number[]) => boolean | undefined {
+  const logic = logicOf(node);
+  if (logic) {
+    const tests = logic.args.map((arg) => compileHolds(arg, scope, variables));
+    return (...values) => logic.combine(tests.map((test) => test(...values)));
+  }
   if (node.kind === "system") {
     const tests = node.relations.map((relation) =>
       compileHolds(relation, scope, variables),

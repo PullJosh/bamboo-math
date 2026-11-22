@@ -594,32 +594,33 @@ export const sections: Section[] = [
   {
     id: "logic",
     title: "Logic",
-    intro: "and, or, and not are operators like any other.",
+    intro:
+      "and, or, and not are operators like any other, written ∧, ∨ and ¬ unless their style asks for words. compute's holds tests them.",
     examples: [
       {
         kind: "node",
         title: "And",
         latex: String.raw`x > 0 \text{ and } x < 5`,
-        code: `and(gt("x", 0), lt("x", 5))`,
+        code: `withStyle(and(gt("x", 0), lt("x", 5)), { notation: "words" })`,
         note: "Compare the chain 0 < x < 5 under Relations.",
       },
       {
         kind: "node",
         title: "Or",
         latex: String.raw`x < -1 \text{ or } x > 1`,
-        code: `or(lt("x", -1), gt("x", 1))`,
+        code: `withStyle(or(lt("x", -1), gt("x", 1)), { notation: "words" })`,
       },
       {
         kind: "node",
         title: "Not",
         latex: String.raw`\text{not } (x = 0)`,
-        code: `not(eq("x", 0))`,
+        code: `withStyle(not(eq("x", 0)), { notation: "words" })`,
       },
       {
         kind: "node",
         title: "Two solutions",
         latex: String.raw`x = 2 \text{ or } x = -2`,
-        code: `or(eq("x", 2), eq("x", -2))`,
+        code: `withStyle(or(eq("x", 2), eq("x", -2)), { notation: "words" })`,
       },
     ],
   },

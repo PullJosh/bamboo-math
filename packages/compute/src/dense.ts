@@ -7,12 +7,13 @@ import {
   mapNodes,
   multiply,
   negate,
+  or,
   power,
   sign,
   visit,
   type Apply,
+  type Condition,
   type Node,
-  type Relation,
   symbolKey,
 } from "@math-libraries/structs";
 import { exactValue } from "./exact.js";
@@ -60,8 +61,12 @@ export type DenseBranches =
        * the graph where `where` holds: the even numerator's first.
        */
       readonly branches: readonly DenseBranch[];
-      /** Where the branches are dense, as restrictions; empty for everywhere. */
-      readonly where: readonly Relation[];
+      /**
+       * Where the branches are dense, as conditions that must all hold;
+       * empty for everywhere. With several bases with the variable in them,
+       * an `or`: `xˣ + (x + 1)ˣ` is dense where `x < 0 ∨ x + 1 < 0`.
+       */
+      readonly where: readonly Condition[];
       /**
        * The exponent the powers share, whose value at a point decides
        * whether there's a point of the graph there and on which branch:
@@ -73,11 +78,9 @@ export type DenseBranches =
       /**
        * Why the dense curves can't be found: powers with different
        * exponents, whose signs needn't be independent ((−1)^x · (−1)^(x+1)
-       * is −1 at every point), or a power with one inside it, or several
-       * bases with the variable in them, whose curves are dense in
-       * different places.
+       * is −1 at every point), or a power with one inside it.
        */
-      readonly problem: "differentExponents" | "nested" | "severalBases";
+      readonly problem: "differentExponents" | "nested";
     };
 
 /**
@@ -143,8 +146,12 @@ export function denseBranches(
   const distinct = varying.filter(
     (b, i) => varying.findIndex((c) => equals(b, c)) === i,
   );
-  if (!everywhere && distinct.length > 1) return { problem: "severalBases" };
-  const where = everywhere ? [] : [lt(distinct[0]!, 0)];
+  // With several, it's dense where any of them is negative.
+  const negative = distinct.map((b) => lt(b, 0));
+  const where: Condition[] = everywhere
+    ? []
+    : [negative.length === 1 ? negative[0]! : or(...negative)];
+  const alone = !everywhere && distinct.length === 1;
 
   const branch = (numerator: "even" | "odd") =>
     mapNodes(inlined, (n) => {
@@ -162,7 +169,7 @@ export function denseBranches(
       if (numerator === "even") return magnitude;
       // Where only this base decides, it's negative wherever the branch is
       // drawn; elsewhere it keeps its sign, 1 where it's positive.
-      return everywhere ? multiply(sign(base), magnitude) : negate(magnitude);
+      return alone ? negate(magnitude) : multiply(sign(base), magnitude);
     });
   return {
     branches: [

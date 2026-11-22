@@ -1,6 +1,7 @@
 import {
   abs,
   add,
+  and,
   call,
   chain,
   constants,
@@ -15,6 +16,8 @@ import {
   multiply,
   ne,
   negate,
+  not,
+  or,
   power,
   sqrt,
   symbol,
@@ -85,6 +88,23 @@ describe("holds", () => {
       { x: 2, y: 3 },
       false,
     ],
+    ["one of an or", or(lt(x, -1), gt(x, 1)), { x: 2 }, true],
+    ["none of an or", or(lt(x, -1), gt(x, 1)), { x: 0 }, false],
+    ["all of an and", and(gt(x, 0), lt(x, 5)), { x: 3 }, true],
+    ["not all of an and", and(gt(x, 0), lt(x, 5)), { x: 6 }, false],
+    ["a not", not(eq(x, 0)), { x: 0 }, false],
+    [
+      "an or with one side undefined but another true",
+      or(gt(x, 0), gt(divide(1, y), 0)),
+      { x: 1, y: 0 },
+      true,
+    ],
+    [
+      "an and with one side undefined but another false",
+      and(gt(x, 0), gt(divide(1, y), 0)),
+      { x: -1, y: 0 },
+      false,
+    ],
   ])("%s", (_, node, scope, expected) => {
     expect(holds(node, scope)).toBe(expected);
   });
@@ -102,6 +122,13 @@ describe("holds", () => {
     ["a system with an undefined relation", system(lt(5, 3), gt(x, 0)), {}],
     ["infinity", gt(constants.infinity, power(10, 300)), {}],
     ["an expression", add(x, 1), { x: 1 }],
+    [
+      "an or with nothing true and one side undefined",
+      or(lt(x, 0), gt(divide(1, y), 0)),
+      { x: 1, y: 0 },
+    ],
+    ["a not of an undefined relation", not(gt(divide(1, x), 0)), { x: 0 }],
+    ["an and of values", and(x, y), { x: 1, y: 1 }],
   ])("nothing for %s", (_, node, scope) => {
     expect(holds(node, scope)).toBeUndefined();
   });
@@ -144,6 +171,16 @@ describe("compileHolds", () => {
       false,
     ],
     ["a system", system(gt(x, 0), lt(y, x)), {}, [2, 1], true],
+    ["an or", or(lt(y, 0), gt(y, x)), {}, [1, 2], true],
+    ["an or, neither", or(lt(y, 0), gt(y, x)), {}, [3, 2], false],
+    ["a not", not(gt(y, x)), {}, [3, 2], true],
+    [
+      "an or with a side with no value",
+      or(gt(divide(1, x), y), gt(y, 1)),
+      {},
+      [0, 2],
+      true,
+    ],
     ["a side with no value", gt(divide(1, x), y), {}, [0, 0], undefined],
     [
       "a side too large for a float, below it",

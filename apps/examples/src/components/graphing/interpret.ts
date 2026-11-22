@@ -22,6 +22,8 @@ import {
   symbol,
   symbolKey,
   toDebugString,
+  visit,
+  type Condition,
   type Context,
   type Node,
   type Relation,
@@ -84,7 +86,7 @@ export interface DenseRegion {
    */
   readonly boundaries: readonly Node[];
   /** Where the region is dense; empty for everywhere, with nothing solid. */
-  readonly where: readonly Relation[];
+  readonly where: readonly Condition[];
   /**
    * Its branches, each an ordinary relation, as `y < 1` and `y < −1` for
    * `y < (−1)^x`. Whether a point solves the region depends only on the
@@ -415,10 +417,14 @@ function denseRegion(
   }
   // Where the branches apply can cut a line across the graph too, as
   // y < 0 does each column.
-  for (const relation of found.where) {
-    const [left, right] = relation.operands as [Node, Node];
-    const solving = solveFor(eq(left, right), across);
-    if (!solving.problem) boundaries.push(...solving.solutions);
+  for (const condition of found.where) {
+    visit(condition, (n) => {
+      if (n.kind !== "relation") return;
+      const [left, right] = n.operands as [Node, Node];
+      const solving = solveFor(eq(left, right), across);
+      if (!solving.problem) boundaries.push(...solving.solutions);
+      return false;
+    });
   }
   return { boundaries, where: found.where, branches, branchBoundaries };
 }

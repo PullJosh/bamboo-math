@@ -501,7 +501,6 @@ const denseProblems: Record<
   differentExponents:
     "powers with different exponents, whose signs can be tied together",
   nested: "a power with a negative base inside another",
-  severalBases: "several bases that are negative in different places",
 };
 
 /** Limits of an expression in one variable as it runs off either way. */

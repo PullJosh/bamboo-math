@@ -7,6 +7,7 @@ import {
   lt,
   multiply,
   negate,
+  or,
   power,
   root,
   symbol,
@@ -103,9 +104,20 @@ describe("denseBranches", () => {
   test("a problem for powers whose signs may be related", () => {
     const related = add(power(negate(1), x), power(negate(1), add(x, 1)));
     expect(denseBranches(related)).toEqual({ problem: "differentExponents" });
-    expect(denseBranches(add(power(x, x), power(add(x, 1), x)))).toEqual({
-      problem: "severalBases",
-    });
+  });
+
+  test("several varying bases are dense where any of them is negative", () => {
+    const sum = add(power(x, x), power(add(x, 1), x));
+    const found = denseBranches(sum);
+    if (!found || !("branches" in found)) throw new Error("no branches");
+    expect(found.where).toEqual([or(lt(x, 0), lt(add(x, 1), 0))]);
+    expect(toDebugString(found.branches[1]!.node)).toBe(
+      "sign(x) * abs(x)^x + sign(x + 1) * abs(x + 1)^x",
+    );
+    // At −⅓ the exponent's numerator is odd: −∛3 + ∛(3/2).
+    expect(valuesAt(sum, -1 / 3)[1]).toBeCloseTo(
+      -Math.cbrt(3) + Math.cbrt(1.5),
+    );
   });
 });
 
@@ -122,6 +134,18 @@ describe("compileCurve with where", () => {
     expect(piece.at(-1)!.t).toBe(0);
     expect(piece.at(-1)!.v).toBeCloseTo(-1, 6);
     expect(piece.every((p) => p.t <= 0)).toBe(true);
+  });
+
+  test("a curve where any of several conditions holds", () => {
+    const sample = compileCurve(x, {}, "x", {
+      where: [or(lt(x, -1), gt(x, 1))],
+    })(-2, 2, 0.25);
+    expect(sample.pieces).toHaveLength(2);
+    const [left, right] = [sample.pieces[0]!, sample.pieces[1]!];
+    expect(left[0]!.t).toBe(-2);
+    expect(left.at(-1)!.t).toBeCloseTo(-1, 6);
+    expect(right[0]!.t).toBeCloseTo(1, 6);
+    expect(right.at(-1)!.t).toBe(2);
   });
 });
 

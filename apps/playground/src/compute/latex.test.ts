@@ -15,11 +15,15 @@ import {
   fraction,
   functionDerivative,
   grouped,
+  gt,
   integer,
   limit,
+  lt,
   mixed,
   multiply,
   negate,
+  not,
+  or,
   percent,
   plusMinus,
   power,
@@ -67,6 +71,19 @@ describe("follows style", () => {
     cases([
       [abs("x"), String.raw`\left|x\right|`],
       [abs.function("x"), String.raw`\operatorname{abs}\left(x\right)`],
+    ]));
+
+  describe("logic", () =>
+    cases([
+      [or(lt("x", 0), gt("x", 1)), String.raw`x < 0 \lor x > 1`],
+      [
+        withStyle(or(lt("x", 0), gt("x", 1)), { notation: "words" }),
+        String.raw`x < 0 \text{ or } x > 1`,
+      ],
+      [
+        withStyle(not(eq("x", 0)), { notation: "words" }),
+        String.raw`\text{not } x = 0`,
+      ],
     ]));
 
   describe("sign", () =>

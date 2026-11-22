@@ -266,14 +266,19 @@ export function toLatex(node: Node): string {
         return `\\operatorname{sgn}\\left(${print(a!)}\\right)`;
       case "factorial":
         return `${wrap(a!, 91)}!`;
-      case "not":
-        return `\\lnot ${wrap(a!, 31)}`;
+      case "not": {
+        const words = n.style?.notation === "words";
+        return `${words ? String.raw`\text{not } ` : String.raw`\lnot `}${wrap(a!, 31)}`;
+      }
       default: {
         const known = infix[n.operator];
         if (!known) {
           return `\\operatorname{${n.operator}}\\left(${list(n.args)}\\right)`;
         }
-        const [symbol, own] = known;
+        const words =
+          n.style && "notation" in n.style && n.style.notation === "words";
+        const symbol = words ? ` \\text{ ${n.operator} } ` : known[0];
+        const own = known[1];
         return n.args
           .map((x, i) => wrap(x, i === 0 ? own : own + 1))
           .join(symbol);
