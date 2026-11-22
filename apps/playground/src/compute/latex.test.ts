@@ -1,4 +1,5 @@
 import {
+  abs,
   add,
   call,
   chain,
@@ -53,6 +54,12 @@ describe("follows style", () => {
       [divide.slash("x", 2), "x / 2"],
       [divide.obelus(6, 3), String.raw`6 \div 3`],
       [divide("x", 2), String.raw`\frac{x}{2}`],
+    ]));
+
+  describe("absolute value", () =>
+    cases([
+      [abs("x"), String.raw`\left|x\right|`],
+      [abs.function("x"), String.raw`\operatorname{abs}\left(x\right)`],
     ]));
 
   describe("functions", () =>

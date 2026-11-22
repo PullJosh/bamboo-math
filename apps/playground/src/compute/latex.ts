@@ -71,7 +71,7 @@ const isFractionStyled = (node: Node) =>
   node.kind === "apply" &&
   node.operator === "divide" &&
   !node.style?.grouped &&
-  (node.style?.division ?? "fraction") === "fraction";
+  node.style?.notation === undefined;
 
 /** How tightly a node holds together when printed. */
 function precedence(node: Node): number {
@@ -211,7 +211,7 @@ export function toLatex(node: Node): string {
       case "negate":
         return `-${operand(a!, 60)}`;
       case "multiply": {
-        const style = n.style?.multiplication;
+        const style = n.style?.sign;
         const separator =
           style === "times" ? String.raw` \times ` : String.raw` \cdot `;
         return n.args
@@ -225,15 +225,15 @@ export function toLatex(node: Node): string {
           .join("");
       }
       case "divide": {
-        const division = n.style?.division ?? "fraction";
-        if (division === "fraction") {
+        const notation = n.style?.notation;
+        if (notation === undefined) {
           return `\\frac{${print(a!)}}{${print(b!)}}`;
         }
-        const symbol = division === "obelus" ? String.raw` \div ` : " / ";
+        const symbol = notation === "obelus" ? String.raw` \div ` : " / ";
         return `${wrap(a!, 60)}${symbol}${operand(b!, 61)}`;
       }
       case "power":
-        if (n.style?.power === "onFunction" && a!.kind === "call") {
+        if (n.style?.onFunction && a!.kind === "call") {
           return printCall(a, b!);
         }
         return `${needsParensAsBase(a!) ? `\\left(${print(a!)}\\right)` : print(a!)}^{${print(b!)}}`;
@@ -244,7 +244,9 @@ export function toLatex(node: Node): string {
           ? `\\sqrt{${print(a!)}}`
           : `\\sqrt[${print(b!)}]{${print(a!)}}`;
       case "abs":
-        return `\\left|${print(a!)}\\right|`;
+        return n.style?.notation === "function"
+          ? `\\operatorname{abs}\\left(${print(a!)}\\right)`
+          : `\\left|${print(a!)}\\right|`;
       case "factorial":
         return `${wrap(a!, 91)}!`;
       case "not":

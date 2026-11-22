@@ -397,7 +397,7 @@ export const sections: Section[] = [
         a: { latex: "2x", code: `multiply.implicit(2, "x")` },
         b: {
           latex: "2x",
-          code: `apply("multiply", [2, "x"], { multiplication: "implicit" })`,
+          code: `apply("multiply", [2, "x"], { sign: "implicit" })`,
         },
         note: "The same node, built the long way.",
       },
@@ -416,25 +416,16 @@ export const sections: Section[] = [
       {
         kind: "node",
         title: "Division with no style",
-        latex: "x / 2",
-        code: `divide("x", 2)`,
-      },
-      {
-        kind: "node",
-        title: "Division as a fraction bar",
         latex: String.raw`\frac{x}{2}`,
-        code: `divide.fraction("x", 2)`,
-        note: "divide.fraction, .slash, and .obelus set the division style.",
+        code: `divide("x", 2)`,
+        note: "With no style, a quotient is written with a fraction bar. divide.slash and .obelus set its notation.",
       },
       {
         kind: "compare",
-        title: "divide.fraction is shorthand",
+        title: "divide.fraction is the default",
         a: { latex: String.raw`\frac{x}{2}`, code: `divide.fraction("x", 2)` },
-        b: {
-          latex: String.raw`\frac{x}{2}`,
-          code: `apply("divide", ["x", 2], { division: "fraction" })`,
-        },
-        note: "The same node, built the long way.",
+        b: { latex: String.raw`\frac{x}{2}`, code: `divide("x", 2)` },
+        note: "A fraction bar is the default spelling, so it has no name in the style: divide.fraction builds the same node as divide.",
       },
       {
         kind: "node",
@@ -489,6 +480,13 @@ export const sections: Section[] = [
         title: "Absolute value",
         latex: "|x - 2|",
         code: `abs(subtract("x", 2))`,
+      },
+      {
+        kind: "node",
+        title: "Absolute value as a function",
+        latex: String.raw`\operatorname{abs}(x)`,
+        code: `abs.function("x")`,
+        note: "Bars are the default. abs.function sets the notation.",
       },
       {
         kind: "node",
@@ -1585,7 +1583,8 @@ return {
         kind: "node",
         title: "Style for a different operator",
         latex: "a + b",
-        code: `apply("add", ["a", "b"], { multiplication: "dot", division: "obelus" })`,
+        code: `apply("add", ["a", "b"], { sign: "dot", notation: "obelus" })`,
+        note: "Each operator's style is typed, so TypeScript rejects this, but nothing checks it at runtime.",
       },
       {
         kind: "node",
@@ -1610,7 +1609,7 @@ return {
         kind: "node",
         title: "Exponent on a function that isn't one",
         latex: "x^2",
-        code: `withStyle(power("x", 2), { power: "onFunction" })`,
+        code: `withStyle(power("x", 2), { onFunction: true })`,
         note: "power.onFunction() only accepts a call, but withStyle() can put the style on any power. The printer ignores it.",
       },
     ],

@@ -26,7 +26,10 @@ const isValue = (node: Node, value: bigint) =>
   node.numerator === String(value) &&
   node.denominator === "1";
 
-const isApply = (node: Node, operator: string): node is Apply =>
+const isApply = <O extends string>(
+  node: Node,
+  operator: O,
+): node is Node & Apply<O> =>
   node.kind === "apply" && node.operator === operator;
 
 /** Whether a node is written with a leading minus sign. */
@@ -82,7 +85,7 @@ const multiplyByNegativeOne: Simplification = (node) => {
   const index = node.args.findIndex((arg) => isValue(arg, -1n));
   if (index < 0) return undefined;
   const rest = node.args.filter((_, i) => i !== index);
-  return negated(product(rest, node.style?.multiplication));
+  return negated(product(rest, node.style?.sign));
 };
 
 const divideNumbers: Simplification = (node) => {

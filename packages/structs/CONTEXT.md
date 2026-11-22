@@ -13,7 +13,7 @@ Stored exactly as it was built. `2/4` written as a division stays a division and
 _Avoid_: Raw, unsimplified
 
 **Style**:
-Strictly typed information on a node about how it was written, such as a decimal's places, parentheses around it, implicit multiplication, or a column vector. Style also guides output, so `compute` carries it through operations.
+Strictly typed information on a node about how it was written, such as a decimal's places, parentheses around it, implicit multiplication, or a column vector. Style is typed per kind, and per operator for an `apply`, so a style that means nothing on its node (a multiplication sign on a sum) doesn't typecheck. Every field is optional, and leaving it out means the default spelling, which no field names. Style also guides output, so `compute` carries it through operations.
 _Avoid_: Metadata, form, format, presentation
 
 **Structural key**:

@@ -141,13 +141,11 @@ function over(top: Node, bottom: Node): Node {
   if (isRational(up)) {
     if (isRational(down)) return styledRational(ratio);
   }
-  // A fraction bar groups each side, so neither needs brackets.
-  return withStyle(
-    apply("divide", [withoutFactorBrackets(up), withoutFactorBrackets(down)]),
-    {
-      division: "fraction",
-    },
-  );
+  // A fraction bar, the default, groups each side, so neither needs brackets.
+  return apply("divide", [
+    withoutFactorBrackets(up),
+    withoutFactorBrackets(down),
+  ]);
 }
 
 /** `node` as a number times the rest: `−2x` is −2 and `x`. */
@@ -187,7 +185,7 @@ const callLike = (like: Call, fn: Node, arg: Node): Node => ({
 /** `fn(arg)²`, written `fn² arg` as in sec²x. */
 const squared = (like: Call, fn: Node, arg: Node): Node =>
   apply("power", [callLike(like, fn, arg), integer(2)], {
-    power: "onFunction",
+    onFunction: true,
   });
 
 // The rules.

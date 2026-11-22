@@ -5,7 +5,7 @@ import {
   negate,
   power,
   rationalFromBigInts,
-  type ApplyStyle,
+  type MultiplyStyle,
   type Node,
   type Rational,
 } from "@math-libraries/structs";
@@ -17,7 +17,7 @@ import * as Q from "./q.js";
 // coefficient times variable, and round brackets on sums that are factors.
 // Style from the nodes being rewritten is carried over where it applies.
 
-type Multiplication = NonNullable<ApplyStyle["multiplication"]>;
+type Multiplication = NonNullable<MultiplyStyle["sign"]>;
 
 /**
  * A rational with value `value`, written like `like` where that still makes
@@ -73,7 +73,7 @@ export function multiplicationOf(
   node: Node | undefined,
 ): Multiplication | undefined {
   return node?.kind === "apply" && node.operator === "multiply"
-    ? node.style?.multiplication
+    ? node.style?.sign
     : undefined;
 }
 
@@ -84,7 +84,7 @@ export function product(
 ): Node {
   if (factors.length === 0) return integer(1);
   if (factors.length === 1) return factors[0]!;
-  return apply("multiply", factors, { multiplication });
+  return apply("multiply", factors, { sign: multiplication });
 }
 
 /** The rational coefficients written in a node, for carrying their notation. */
@@ -143,7 +143,7 @@ export function negated(node: Node): Node {
     const [first, ...rest] = node.args;
     if (first && isRational(first)) {
       const value = Q.neg(Q.qOf(first));
-      if (Q.isOne(value)) return product(rest, node.style?.multiplication);
+      if (Q.isOne(value)) return product(rest, node.style?.sign);
       return { ...node, args: [styledRational(value, [first]), ...rest] };
     }
   }
@@ -187,5 +187,5 @@ export const polynomialNode = (
 export function keepGrouping(node: Node, like: Node): Node {
   const brackets = like.kind === "apply" ? like.style?.grouped : undefined;
   if (!brackets || node.kind !== "apply" || node.style?.grouped) return node;
-  return { ...node, style: { ...node.style, grouped: brackets } };
+  return { ...node, style: { ...node.style, grouped: brackets } } as Node;
 }
