@@ -113,22 +113,30 @@ describe("source ranges", () => {
     ["a+b−c", ["args", 2], range(3, 5)],
     ["a+b−c", ["args", 2, "args", 0], range(4, 5)],
     ["a+−b", ["args", 1], range(2, 4)],
+    ["a+b±c", ["args", 2], range(3, 5)],
+    ["a+b±c", ["args", 2, "args", 0], range(4, 5)],
     ["a+b+c", ["args", 2], range(4, 5)],
   ])("in %s, the node at %j is from %j", (text, path, expected) => {
     expect(parsed(text).rangeAt(path)).toEqual(expected);
   });
 
-  test.each(["2+3×4", "a−b−c", "8÷4÷2", "a+b+c", "2×3·4", "a+−b", "3−−2"])(
-    "every node in %s has a range",
-    (text) => {
-      const { result, rangeAt } = parsed(text);
-      const missing: unknown[] = [];
-      visit(result!, (_, path) => {
-        if (rangeAt(path) === undefined) missing.push(path);
-      });
-      expect(missing).toEqual([]);
-    },
-  );
+  test.each([
+    "2+3×4",
+    "a−b−c",
+    "8÷4÷2",
+    "a+b+c",
+    "2×3·4",
+    "a+−b",
+    "3−−2",
+    "a±b±c",
+  ])("every node in %s has a range", (text) => {
+    const { result, rangeAt } = parsed(text);
+    const missing: unknown[] = [];
+    visit(result!, (_, path) => {
+      if (rangeAt(path) === undefined) missing.push(path);
+    });
+    expect(missing).toEqual([]);
+  });
 
   test("issues and fragments have ranges in positions", () => {
     const { result, issues, fragments } = parsed("12+");

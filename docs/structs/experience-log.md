@@ -859,3 +859,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Compute reads through every sum inside a sum, grouped or not, as the ADR says, so `1 + (2 + x)` simplifies to `3 + x` and `x + (x + 1)` combines to `2x + 1`. A negated sum is still one term.
   - `negate(0)` is `0`, as unary minus on `0` already gave.
 - **Obsoletes**: the friction in "Reading polynomials off sums" (2026-10-07) about three spellings of minus, `subtract` nesting into chains and compute reading brackets; the "whole sum" note in "Compute without traces" (2026-11-08); and the #182 entry's note on compute adding and stripping brackets.
+
+### 2026-11-22 — `±` as a unary term of a sum
+
+- **Structs**: `plusMinus`, the `plusMinus` operator (now unary, `prefix`), `toDebugString`; strands' `±` parselet and `writeStrand`; compute's `branchesOf` and `solveFor`; the playground's LaTeX printer
+- **Task**: #188, the last part of structs ADR 0001. `plusMinus(a, b)` builds `add(a, plusMinus(b))`, the same shape as subtraction, and `plusMinus(b)` is the only `plusMinus` node, so the registry's arity is one. The infix `±` parselet is now one more `defineSumParselet`, appending `±b` to the sum on its left with its own range from the sign, so `a + b ± c − d` is one sum of four terms. `toDebugString`, the LaTeX printer and `writeStrand` write a `plusMinus` term after the first as `a ± b`. `branchesOf` replaces the first `±b` with `b`, then `−b`, through `mapChildren`, so the values are canonical (`1 ± (x + 2)` gives the flat `1 + x + 2`). With this the ADR is fully implemented, and its status is now "Accepted".
+- **Affordances**:
+  - The #187 work made this small: `defineSumParselet` and `giveRange` took `±` with a one-line term builder, and `branchesOf` only lost its two-argument case. The builder still takes two arguments, so compute's quadratic formula and most tests didn't change.
+  - Giving `plusMinus` its own case in each printer's sum loop, next to the negative term, kept "how a term after the first is written" in one place per printer.
+- **Friction**:
+  - `solveFor` returned an equation already solved for the variable, such as `y = ±√(16 − x²)`, as one value with the `±` still in it, which floating-point evaluation can't give a value for. It now splits that value with `branchesOf` too, so the graphing calculator draws both halves of the circle.
+  - The debug spelling of `plusMinus` changes from infix to prefix. Its precedence stays 50, so `±(x + 1)` and `(±2) * x` print as before.
+- **Decisions**:
+  - `plusMinus` keeps one overloaded builder (`Apply<"plusMinus">` with one argument, `Apply<"add">` with two) rather than a separate name for the sum, as the ADR keeps builder names.
+  - A unary `±` written on its own takes scripts but not products, as the parselet reads it, so `writeStrand` writes `plusMinus(2x)` as `±(2x)` and `(±2)x` as `±2x`. A `±` term in a sum takes a whole product, as the infix parselet reads: `a ± 2b`.

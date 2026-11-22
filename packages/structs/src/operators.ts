@@ -62,8 +62,9 @@ export const builtinOperators: OperatorRegistry = Object.fromEntries(
     op("intersection", "∩", "infix", 45, nary, ac),
     op("setDifference", "∖", "infix", 40, binary),
     op("add", "+", "infix", 50, nary, ac),
-    // ±a or a ± b. With one argument it is written before it, like negate.
-    op("plusMinus", "±", "infix", 50, { min: 1, max: 2 }),
+    // ±a, written before its argument like negate. `a ± b` is a sum with a
+    // ±b term (structs ADR 0001).
+    op("plusMinus", "±", "prefix", 50, unary),
     op("multiply", "*", "infix", 60, nary, ac),
     op("divide", "/", "infix", 60, binary),
     op("negate", "-", "prefix", 70, unary),

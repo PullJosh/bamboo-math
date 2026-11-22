@@ -367,7 +367,8 @@ function printApply(node: Apply, context: Context): string {
 /**
  * A sum, with each negative term after the first written as subtraction
  * (structs ADR 0001): `a - b` for a negation without `afterPlus`, and `a - 2`
- * for a negative number written with its minus in front.
+ * for a negative number written with its minus in front, and each `±b` term
+ * after the first as `a ± b`.
  */
 function printSum(terms: readonly Node[], own: number, context: Context) {
   return terms
@@ -380,6 +381,9 @@ function printSum(terms: readonly Node[], own: number, context: Context) {
           !term.style?.afterPlus
         ) {
           return ` - ${wrap(term.args[0]!, own + 1, context)}`;
+        }
+        if (term.kind === "apply" && term.operator === "plusMinus") {
+          return ` ± ${wrap(term.args[0]!, own + 1, context)}`;
         }
         if (term.kind === "rational") {
           const text = printRational(term);

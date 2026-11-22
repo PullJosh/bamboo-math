@@ -371,13 +371,14 @@ export const sections: Section[] = [
         title: "Plus or minus",
         latex: String.raw`x \pm 1`,
         code: `plusMinus("x", 1)`,
+        note: "± is unary only: this is the sum x + (±1), the same shape as subtraction.",
       },
       {
         kind: "node",
         title: "Unary plus or minus",
         latex: String.raw`\pm 3`,
         code: `plusMinus(3)`,
-        note: "The same plusMinus operator with one argument.",
+        note: "The plusMinus operator, which always has one argument.",
       },
       {
         kind: "node",

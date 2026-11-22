@@ -57,7 +57,6 @@ const infix: Record<string, [string, number]> = {
   setDifference: [String.raw` \setminus `, 40],
   intersection: [String.raw` \cap `, 45],
   add: [" + ", 50],
-  plusMinus: [String.raw` \pm `, 50],
   multiply: [String.raw` \cdot `, 60],
   divide: [" / ", 60],
   power: ["^", 80],
@@ -101,9 +100,7 @@ function precedence(node: Node): number {
       if (isFractionStyled(node)) return ATOMIC;
       if (node.operator === "negate") return NEGATIVE;
       if (node.operator === "factorial") return 90;
-      if (node.operator === "plusMinus" && node.args.length === 1) {
-        return NEGATIVE;
-      }
+      if (node.operator === "plusMinus") return NEGATIVE;
       return infix[node.operator]?.[1] ?? ATOMIC;
     }
     default:
@@ -190,6 +187,10 @@ export function toLatex(node: Node): string {
           ? ` + -${operand(x.args[0]!, 60)}`
           : ` - ${operand(x.args[0]!, 51)}`;
       }
+      // `a ± b` is the sum `a + (±b)` (structs ADR 0001).
+      if (x.kind === "apply" && x.operator === "plusMinus") {
+        return ` \\pm ${operand(x.args[0]!, 51)}`;
+      }
       if (x.kind === "rational" && precedence(x) === NEGATIVE) {
         return ` - ${print({ ...x, numerator: x.numerator.slice(1) })}`;
       }
@@ -219,9 +220,7 @@ export function toLatex(node: Node): string {
       case "add":
         return n.args.map((x, i) => (i === 0 ? wrap(x, 50) : term(x))).join("");
       case "plusMinus":
-        return n.args.length === 1
-          ? `\\pm ${wrap(a!, 60)}`
-          : `${wrap(a!, 50)} \\pm ${operand(b!, 51)}`;
+        return `\\pm ${wrap(a!, 60)}`;
       case "negate":
         return `-${operand(a!, 60)}`;
       case "multiply": {

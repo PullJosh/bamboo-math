@@ -6,10 +6,13 @@ import {
   lt,
   multiply,
   negate,
+  plusMinus,
   power,
+  sqrt,
   subtract,
   symbol,
   toDebugString,
+  validate,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
@@ -96,6 +99,30 @@ describe("solveFor", () => {
       "y = (2 ± root(4x, 2)) / 2",
       ["(2 + root(4x, 2)) / 2", "(2 - root(4x, 2)) / 2"],
     ],
+    [
+      "already solved with ±",
+      eq("y", plusMinus(sqrt(subtract(16, squared("x"))))),
+      "y = ±root(16 - x^2, 2)",
+      ["root(16 - x^2, 2)", "-root(16 - x^2, 2)"],
+    ],
+    [
+      "already solved with a ± term",
+      eq("y", plusMinus(1, "x")),
+      "y = 1 ± x",
+      ["1 + x", "1 - x"],
+    ],
+    [
+      "already solved with a ± number",
+      eq("y", plusMinus("x", 2)),
+      "y = x ± 2",
+      ["x + 2", "x - 2"],
+    ],
+    [
+      "already solved with a ± sum",
+      eq("y", plusMinus(1, add("x", 2))),
+      "y = 1 ± (x + 2)",
+      ["1 + x + 2", "1 - (x + 2)"],
+    ],
     ["one repeated solution", eq(squared(add("y", "x")), 0), "y = -x", ["-x"]],
   ])("%s", (_name, equation, solved, solutions) => {
     const solving = solveFor(equation, "y");
@@ -120,6 +147,15 @@ describe("solveFor", () => {
     expect(solving.problem).toEqual(problem);
     expect(solving.solutions).toEqual([]);
     expect(solving.solved).toBeUndefined();
+  });
+
+  test("splitting a ± gives values in their canonical shape", () => {
+    const solving = solveFor(eq("y", plusMinus(1, add("x", 2))), "y");
+    expect(solving.solutions).toEqual([
+      add(1, "x", 2),
+      add(1, negate(add("x", 2))),
+    ]);
+    for (const s of solving.solutions) expect(validate(s)).toEqual([]);
   });
 
   test("solves for x", () => {

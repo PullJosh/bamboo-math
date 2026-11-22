@@ -1,5 +1,4 @@
 import {
-  add,
   divide,
   eq,
   equals,
@@ -8,7 +7,6 @@ import {
   negate,
   plusMinus,
   sqrt,
-  subtract,
   symbol,
   withStyle,
   type Node,
@@ -30,6 +28,7 @@ import {
   type Polynomial,
 } from "./polynomial.js";
 import * as Q from "./q.js";
+import { mapChildren } from "./walk.js";
 
 // Solving an equation for one variable, when it is linear or quadratic in that
 // variable. `left - right` is read as a polynomial in the variable whose
@@ -143,20 +142,22 @@ function exactRoot(p: Polynomial): Monomial | undefined {
   return p.length === 1 ? rootOf(p[0]!, 2) : undefined;
 }
 
-/** The two values of a node with one `±`: with `+`, then with `-`. */
+/**
+ * The two values of a node with a `±`: the first `±b` replaced with `b`, then
+ * with `−b` (structs ADR 0001). `a ± b` is the sum `a + (±b)`, so its values
+ * are `a + b` and `a − b`. A node with no `±` has just itself.
+ */
 export function branchesOf(node: Node): Node[] {
   const [first, second] = [true, false].map((plus) => {
     let found = false;
     const walk = (n: Node): Node => {
       if (n.kind === "apply" && n.operator === "plusMinus" && !found) {
         found = true;
-        const [a, b] = n.args as [Node, Node | undefined];
-        if (b === undefined) return plus ? a : negate(a);
-        const split = plus ? add(a, b) : subtract(a, b);
-        return n.style ? withStyle(split, n.style) : split;
+        const b = n.args[0]!;
+        const value = plus ? b : negate(b);
+        return n.style ? withStyle(value, n.style) : value;
       }
-      if (n.kind === "apply") return { ...n, args: n.args.map(walk) };
-      return n;
+      return mapChildren(n, walk);
     };
     return { node: walk(node), found };
   });
@@ -216,7 +217,8 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
  * Solves an equation for `variable` when it is linear or quadratic in it,
  * treating every other symbol as a number: `xy + y = 1 → y = 1/(x + 1)` and
  * `x² + y² = 4 → y = ±√(4 - x²)`. An equation with the variable alone on one
- * side, such as `y = 2x + 1`, gives the other side as it is written.
+ * side, such as `y = 2x + 1`, gives the other side as it is written, or each
+ * of its two values for a `±`, as in `y = ±√(4 - x²)`.
  */
 export function solveFor(
   equation: Node,
@@ -235,7 +237,7 @@ export function solveFor(
     [right, left],
   ] as const) {
     if (equals(side, v) && !contains(other, v)) {
-      return { solved: eq(side, other), solutions: [other] };
+      return { solved: eq(side, other), solutions: branchesOf(other) };
     }
   }
   const coefficients = coefficientsOf(relation, v);
