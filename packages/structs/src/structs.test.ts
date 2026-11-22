@@ -191,6 +191,7 @@ describe("rationals", () => {
 
   test("from plain numbers in constructors", () => {
     expect(add(0.25, 3).args).toEqual([rational(1, 4), rational(3)]);
+    expect(add(1e-7).args).toEqual([rational(1, 10_000_000)]);
   });
 
   // Malformed literals are mistakes in the calling code, not math with no
@@ -200,6 +201,14 @@ describe("rationals", () => {
     expect(() => rational(0.5)).toThrow();
     expect(() => integer(2 ** 60)).toThrow();
     expect(() => add(1, Infinity)).toThrow();
+    expect(() => approximate(Infinity)).toThrow(RangeError);
+  });
+
+  test("reject a mantissa that isn't a string as a malformed literal", () => {
+    // @ts-expect-error A mantissa is the digits as written.
+    expect(() => scientific(1.5, 2)).toThrow(SyntaxError);
+    // @ts-expect-error So are a decimal's.
+    expect(() => decimal(0.5)).toThrow(SyntaxError);
   });
 });
 
@@ -218,6 +227,19 @@ describe("isNegative", () => {
 test("approximate numbers count significant digits", () => {
   expect(approximate("0.00314").significantDigits).toBe(3);
   expect(approximate("3.140").significantDigits).toBe(4);
+});
+
+// JavaScript writes very small and very large numbers in exponent form.
+test.each<[string, number | string, string, number]>([
+  ["a tiny number", 1e-7, "0.0000001", 1],
+  ["a huge number", 1e21, "1000000000000000000000", 1],
+  ["a negative one", -1.5e-8, "-0.000000015", 2],
+  ["exponent form as a string", "2.50e3", "2500", 3],
+])("approximate takes %s", (_, value, digits, significant) => {
+  const node = approximate(value);
+  expect(node.value).toBe(digits);
+  expect(node.significantDigits).toBe(significant);
+  expect(toDebugString(approximate(value, 1))).not.toContain("e");
 });
 
 describe("equality", () => {

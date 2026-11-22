@@ -1,11 +1,12 @@
 import {
+  approximate,
   type Approximate,
   type Call,
   type Node,
   type Rational,
   symbolKey,
 } from "@math-libraries/structs";
-import { approximateOf, evaluateFloat, plainDecimal } from "./float.js";
+import { approximateOf, evaluateFloat } from "./float.js";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { polynomialOf } from "./polynomial.js";
@@ -35,7 +36,8 @@ const bits = (n: bigint) => (n < 0n ? -n : n).toString(2).length;
 /** A number from a scope as an exact rational: 0.1 is 1/10, as it's written. */
 function numberToQ(value: number): Q.Q | undefined {
   if (!Number.isFinite(value)) return undefined;
-  const plain = plainDecimal(String(value));
+  // Its shortest digits, with no exponent.
+  const plain = approximate(value).value;
   const negative = plain.startsWith("-");
   const [whole = "", fraction = ""] = plain.replace("-", "").split(".");
   const n = BigInt(whole + fraction) * (negative ? -1n : 1n);

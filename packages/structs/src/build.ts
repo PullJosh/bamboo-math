@@ -37,6 +37,8 @@ import {
   parseDecimal,
   placesNeeded,
   rationalFromBigInts,
+  shiftPoint,
+  splitExponent,
   toBigInt,
   type IntegerLike,
 } from "./rational.js";
@@ -57,7 +59,10 @@ export function toNode(value: NodeLike): Node {
     if (!Number.isFinite(value)) {
       throw new RangeError(`${value} is not a finite number`);
     }
-    const { numerator, denominator } = parseDecimal(String(value));
+    const { mantissa, exponent } = splitExponent(String(value));
+    const { numerator, denominator } = parseDecimal(
+      shiftPoint(mantissa, exponent),
+    );
     return rationalFromBigInts(numerator, denominator);
   }
   return value;
@@ -210,19 +215,27 @@ export function scientific(mantissa: string, exponent: IntegerLike): Rational {
   );
 }
 
-/** An approximate number. Significant digits default to those in `value`. */
+/**
+ * An approximate number. Significant digits default to those in `value`. A
+ * number in exponent form, as JavaScript writes 1e-7 and 1e21, or a string
+ * such as "2.50e3", is stored as plain digits, with the significant digits
+ * of its mantissa.
+ */
 export function approximate(
   value: string | number,
   significantDigits?: number,
 ): Approximate {
-  const digits = String(value);
-  parseDecimal(digits);
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new RangeError(`${value} is not a finite number`);
+  }
+  const { mantissa, exponent } = splitExponent(String(value));
+  parseDecimal(mantissa);
   return {
     kind: "approximate",
-    value: digits,
+    value: shiftPoint(mantissa, exponent),
     significantDigits:
       significantDigits ??
-      digits.replace(/^[+-]?[0.]*/, "").replace(".", "").length,
+      mantissa.replace(/^[+-]?[0.]*/, "").replace(".", "").length,
   };
 }
 

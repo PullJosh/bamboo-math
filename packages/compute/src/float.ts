@@ -314,26 +314,8 @@ export function approximateOf(value: number): Approximate | undefined {
   const [mantissa = "", exponent] = written.split("e");
   const digits = mantissa.replace(/[-.]/g, "").replace(/^0+/, "");
   const significant = Math.min(Math.max(digits.length, 1), trustedDigits);
-  const number = approximate(plainDecimal(written), significant);
+  const number = approximate(written, significant);
   return exponent === undefined
     ? number
     : { ...number, style: { notation: "scientific" } };
-}
-
-/** A number's digits as a plain decimal, with no exponent. */
-export function plainDecimal(written: string): string {
-  const [mantissa = "", exponentText = "0"] = written.split("e");
-  const exponent = Number(exponentText);
-  if (exponent === 0) return mantissa;
-  const sign = mantissa.startsWith("-") ? "-" : "";
-  const [whole = "", fraction = ""] = mantissa.replace("-", "").split(".");
-  const digits = whole + fraction;
-  const point = whole.length + exponent;
-  const plain =
-    point <= 0
-      ? `0.${"0".repeat(-point)}${digits}`
-      : point >= digits.length
-        ? digits + "0".repeat(point - digits.length)
-        : `${digits.slice(0, point)}.${digits.slice(point)}`;
-  return sign + plain;
 }

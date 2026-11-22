@@ -92,6 +92,11 @@ export function parseDecimal(digits: string): {
   leadingZero: boolean;
   point: boolean;
 } {
+  // Digits are a string as written; anything else is a mistake in the
+  // calling code, like any other malformed literal.
+  if (typeof digits !== "string") {
+    throw new SyntaxError(`${String(digits)} is not a string of digits`);
+  }
   const match = decimalPattern.exec(digits);
   if (!match || (match[2] === "" && !match[3])) {
     throw new SyntaxError(`"${digits}" is not a decimal`);
@@ -105,6 +110,43 @@ export function parseDecimal(digits: string): {
     leadingZero: whole !== "",
     point: digits.includes("."),
   };
+}
+
+const exponentPattern = /^([^eE]*)[eE]([+-]?\d+)$/;
+
+/**
+ * A decimal string in exponent form, as JavaScript writes very small and
+ * very large numbers ("1e-7", "2.50e3"), split into its mantissa and its
+ * power of ten, which is 0 for one with no exponent.
+ */
+export function splitExponent(text: string): {
+  mantissa: string;
+  exponent: number;
+} {
+  const match = exponentPattern.exec(text);
+  return match
+    ? { mantissa: match[1]!, exponent: Number(match[2]) }
+    : { mantissa: text, exponent: 0 };
+}
+
+/**
+ * A decimal string with its point moved `exponent` places right (left for a
+ * negative one), padding with zeros: "1.5" and −8 is "0.000000015".
+ */
+export function shiftPoint(digits: string, exponent: number): string {
+  if (exponent === 0) return digits;
+  const match = decimalPattern.exec(digits);
+  if (!match) throw new SyntaxError(`"${digits}" is not a decimal`);
+  const [, sign = "", whole = "", fraction = ""] = match;
+  const all = whole + fraction;
+  const point = whole.length + exponent;
+  const shifted =
+    point <= 0
+      ? `0.${"0".repeat(-point)}${all}`
+      : point >= all.length
+        ? all + "0".repeat(point - all.length)
+        : `${all.slice(0, point)}.${all.slice(point)}`;
+  return sign + shifted.replace(/^0+(?=\d)/, "");
 }
 
 const abs = (n: bigint) => (n < 0n ? -n : n);
