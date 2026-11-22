@@ -17,7 +17,7 @@ Strictly typed information on a node about how it was written, such as a decimal
 _Avoid_: Metadata, form, format, presentation
 
 **Structural key**:
-A string from `keyOf` that two trees share exactly when they are `equals`: style is left out and the order of an object's fields doesn't matter. Packages compare or memoize trees by structure with it rather than keying them their own way.
+A string from `keyOf` that two trees share exactly when they are `equals`: style is left out and the order of an object's fields doesn't matter. Packages compare or memoize trees by structure with it rather than keying them their own way. `contextKey` is the same for a `Context`: two contexts that say the same things share one, as the input's parse cache uses.
 _Avoid_: Hash, JSON key
 
 **Symbol key**:

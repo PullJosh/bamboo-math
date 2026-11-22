@@ -265,7 +265,9 @@ describe("issues and fragments", () => {
       bead(sum),
       ...chars("x×2"),
     ]);
-    expect(issues).toEqual([{ kind: "unsupported", range: range(2, 3) }]);
+    expect(issues).toEqual([
+      { kind: "unsupported", range: range(2, 3), beadType: "sum" },
+    ]);
     expect(fragments).toEqual([
       { result: integer(1), range: range(0, 1) },
       { result: multiply.times(symbol("x"), integer(2)), range: range(3, 6) },

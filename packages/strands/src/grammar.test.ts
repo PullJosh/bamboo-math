@@ -55,7 +55,7 @@ describe("resolveGrammar", () => {
   ])("%s is unsupported", (_case, strand) => {
     const pieces = [defaultGrammar({ fractions: false })];
     expect(parse(pieces, strand).issues).toEqual([
-      { kind: "unsupported", range: range(0, 1) },
+      { kind: "unsupported", range: range(0, 1), beadType: strand[0]!.type },
     ]);
   });
 
