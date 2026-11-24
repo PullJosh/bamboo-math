@@ -216,7 +216,7 @@ export class Words {
     return parts.join(", ");
   }
 
-  /** What a jump to `to`, as Tab makes, says: the slot it lands in. */
+  /** What a jump to `to` says: the slot it lands in. */
   jump(to: Position): string {
     const step = to.path.at(-1)!;
     const outer = to.path.slice(0, -1);

@@ -213,19 +213,17 @@ function caretStrand(element: HTMLElement) {
 }
 
 describe("Tab", () => {
-  test("moves between a fraction's slots, then out to the next element", async () => {
-    const { before, element, after } = mount({
+  test("moves focus through the input as through a plain text input, never between slots", async () => {
+    const { before, element, after, input } = mount({
       state: createState([a, bead(fraction)]),
     });
     before.focus();
     await userEvent.keyboard("{Tab}");
-    expect(caretStrand(element)?.hasAttribute("data-root")).toBe(true);
-    await userEvent.keyboard("{Tab}");
-    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("numerator");
-    await userEvent.keyboard("{Tab}");
-    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("denominator");
+    expect(element.contains(document.activeElement)).toBe(true);
+    const selection = input.state.selection;
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement).toBe(after);
+    expect(input.state.selection).toEqual(selection);
   });
 
   test("Shift+Tab does the same backwards", async () => {
@@ -233,10 +231,6 @@ describe("Tab", () => {
     after.focus();
     await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
     expect(element.contains(document.activeElement)).toBe(true);
-    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("denominator");
-    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(caretStrand(element)?.getAttribute("data-slot")).toBe("numerator");
     await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
     expect(document.activeElement).toBe(before);
   });

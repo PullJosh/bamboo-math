@@ -227,7 +227,6 @@ export {
   whereAmI,
   type ReviewOptions,
 } from "./review.js";
-export { tabKeyHandler } from "./plugins/editing/tab.js";
 export { typeCharacter, typeKey } from "./plugins/typing/key-handlers.js";
 export { redo, undo, undoKeyHandlers } from "./plugins/editing/undo.js";
 export { selectAll } from "./plugins/editing/select-all.js";

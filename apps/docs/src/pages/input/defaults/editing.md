@@ -115,7 +115,6 @@ Defines key handlers for editing operations.
 | Undo/redo                      | `mod+z`, `mod+shift+z` or `mod+y`         |
 | Select all                     | `mod+a`                                   |
 | Clipboard                      | `mod+c`, `mod+x`, `mod+v`                 |
-| Tab key navigation             | `tab`, `shift+tab`                        |
 | Insert row/col in arrays       | `,`, `;`, `enter`                         |
 | Delete                         | `backspace`, `delete`                     |
 

@@ -21,7 +21,6 @@ import {
   resolvePlugins,
   selectAll,
   slot,
-  tabKeyHandler,
   undoKeyHandlers,
   piecewise,
   system,
@@ -330,7 +329,6 @@ const editingWithoutSlotArrays = definePlugin("editing", () => ({
     ...undoKeyHandlers,
     selectAll,
     ...clipboardKeyHandlers,
-    tabKeyHandler,
     ...deleteKeyHandlers,
   ],
 }));

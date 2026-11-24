@@ -31,7 +31,7 @@ export function selectionAnnouncement(
   const { before, after, actions, config, verbosity } = input;
   const last = actions.at(-1);
   if (collapsed(after) && last?.action !== "move") {
-    // Dropped by something other than a move key, such as Tab.
+    // Dropped by something other than a move key, such as a click.
     const to = after.selection.head;
     const jump =
       last?.action === "select" &&

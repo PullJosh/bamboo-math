@@ -414,7 +414,7 @@ describe("announcements", () => {
     expect(minus("x−1", 1)).toBe("minus");
   });
 
-  test("Tab and Shift+Tab leaving the input say nothing, leaving the press to the browser", () => {
+  test("Tab and Shift+Tab are left to the browser and say nothing", () => {
     for (const shift of [false, true]) {
       const after = handleKeyPress(
         xPlus,

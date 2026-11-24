@@ -44,7 +44,7 @@ ADR 0016 already says how parse results reach reading: as an optional field on a
 
 **For the user:** move the caret past one mathematical term or factor at a time ("2x", "(a + b)", "sin x"), hearing it read whole, and climb out to the enclosing expression and back.
 
-**v1 instead:** the chunk keys, Ctrl/Option+Left/Right, move past one bead or one run that a run reader reads as one, and read it whole (ADR 0017 amendment). Plain arrows move by bead; Tab jumps to empty slots.
+**v1 instead:** the chunk keys, Ctrl/Option+Left/Right, move past one bead or one run that a run reader reads as one, and read it whole (ADR 0017 amendment). Plain arrows move by bead.
 
 **Needs from the parser:** the term and factor tree with bead ranges, and the smallest node around the caret.
 

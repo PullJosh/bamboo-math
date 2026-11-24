@@ -4,7 +4,6 @@ import { deleteKeyHandlers } from "./delete.js";
 import { moveKeyHandlers } from "./move.js";
 import { selectAll } from "./select-all.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
-import { tabKeyHandler } from "./tab.js";
 import { undoKeyHandlers } from "./undo.js";
 import { definePlugin } from "../../plugin.js";
 
@@ -14,8 +13,8 @@ import { definePlugin } from "../../plugin.js";
 
 /**
  * Editing: moving and selecting, by chunk too, deleting, undo and redo,
- * select all, the clipboard, Tab between slots, and adding items to slot
- * arrays.
+ * select all, the clipboard, and adding items to slot arrays. Tab is left
+ * to the browser, as in a plain text input, so it moves focus.
  */
 export const editing = definePlugin("editing", () => ({
   keyHandlers: [
@@ -24,7 +23,6 @@ export const editing = definePlugin("editing", () => ({
     ...undoKeyHandlers,
     selectAll,
     ...clipboardKeyHandlers,
-    tabKeyHandler,
     ...slotArrayKeyHandlers,
     ...deleteKeyHandlers,
   ],

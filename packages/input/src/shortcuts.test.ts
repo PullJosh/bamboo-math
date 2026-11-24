@@ -84,7 +84,6 @@ describe("listShortcuts", () => {
       "Move by chunk",
       "Select by chunk",
       "Delete chunk",
-      "Next or previous slot",
       "New row",
       "New column",
       "Read all",

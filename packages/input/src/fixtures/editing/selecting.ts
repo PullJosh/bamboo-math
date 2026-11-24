@@ -64,31 +64,6 @@ const selectAllScenarios = editingGroup("Select all", [
   },
 ]);
 
-// Tab jumps from the head, dropping the selection, and says only the slot
-// it lands in, as from a caret.
-const tabScenarios = editingGroup("Tab on a selection", [
-  {
-    name: "Tab drops the selection and says only the slot it lands in",
-    expression: "x (a)/() y",
-    root: [
-      ...chars("x"),
-      bead(fraction, {}, { numerator: chars("a") }),
-      ...chars("y"),
-    ],
-    start: select(at(0), at(1)),
-    steps: [
-      press("Tab", {
-        selection: caret(0, inSlot(1, "numerator")),
-        announcement: {
-          verbose: "fraction, numerator",
-          brief: "numerator",
-          superbrief: "num",
-        },
-      }),
-    ],
-  },
-]);
-
 // ADR 0006: every Shift press changes the range unless the move has nowhere
 // to go. Away from the input's edges that's Up and Down with no column to
 // take them, which say the edge they're stopped at, as from a caret.
@@ -113,6 +88,5 @@ const unchangedScenarios = editingGroup("Shift with nowhere to go", [
 
 export const selectingScenarios = [
   ...selectAllScenarios,
-  ...tabScenarios,
   ...unchangedScenarios,
 ];
