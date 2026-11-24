@@ -20,6 +20,14 @@ _Avoid_: Node, atom, element, token
 The definition of a kind of bead: the properties its beads carry and the slots they contain, arranged in a layout.
 _Avoid_: Node type, kind, component
 
+**Bead serializer**:
+How the beads of one bead type are written out in one way of writing, plain text or LaTeX, given only the bead and its slots as already written. Every bead type has one for each. It writes the bead as typed, whether or not the contents parse. Not the opposite of a bead reader, which reads a bead aloud; reading LaTeX into beads is parsing.
+_Avoid_: Bead writer, printer, formatter, exporter
+
+**Closed**:
+Said of plain text that nothing written beside it can split: one number (`12.5`), one letter or constant (`x`, `pi`), anything in its own brackets (`(x+1)`), or a keyword with bracketed arguments (`sqrt(x+1)`). `2x`, `xy`, `1/2` and `x+1` are not closed. A slot that isn't closed is written in parentheses, and so is a bead that isn't closed when what's beside it would stick to it, as in `(1/2)x`.
+_Avoid_: Token, atom, atomic
+
 **Slot**:
 A space within a bead that contains exactly one nested strand. A bead has every required slot its bead type declares; an optional slot may be present or absent, and a present slot may hold an empty strand.
 _Avoid_: Child, field, argument, hole

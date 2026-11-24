@@ -1,6 +1,7 @@
 # One parser core, and a package for each way of writing math
 
 - **Status:** Accepted
+- **Superseded in part by:** ADR 0003: bead types serialize themselves; the plaintext and latex packages don't write their own form back out
 - **Date:** 2026-10-31
 
 Turning an input's beads into structs and turning plain text or LaTeX into beads are both done by one Pratt parser core, `@math-libraries/parse`. It is generic over what it reads (beads, or text as a list of characters) and what it builds, and it ships no parselets. The parselets live with the way of writing math they read, in one package for each: `beads` (beads → structs), `plaintext` and `latex` (text → beads). Each of these packages will also write its own form back out. Text never parses straight to structs: it goes through beads, so one set of parselets decides what math means.
