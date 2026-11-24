@@ -11,10 +11,17 @@
   cursor: ew-resize;
 }
 
-[data-math-input] .math-number-drag:is([data-hovered], [data-dragging]) {
+[data-math-input] .math-number-drag:is([data-hovered]) {
   background-color: var(
     --math-number-drag-color,
     light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.15))
+  );
+}
+
+[data-math-input] .math-number-drag:is([data-dragging]) {
+  background-color: var(
+    --math-number-drag-color,
+    light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.3))
   );
 }
 
