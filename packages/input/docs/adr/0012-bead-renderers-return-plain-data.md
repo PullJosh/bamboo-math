@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; superseded in part by ADR 0029, in which bead renderers come with the bead type from `defineBead` rather than beside the config
 - **Date:** 2026-10-10
+- **Amended:** 2026-11-23 by ADR 0032: no escape hatch; what needs listeners or measuring is an overlay
 
 A bead renderer is a function from a bead to a plain-data description of one element: its tag, attributes, text and children, with markers where the bead's slots go. It doesn't return DOM nodes or framework components, and it's given only the bead, never the selection or focus. The input turns that description into DOM, fills each slot with its strand, and draws everything around the beads itself, such as the caret and the range. Bead renderers are passed to the input as a record keyed by bead type name, beside the input config rather than inside it or on the bead types. `@math-libraries/input/dom` exports the built-in ones, and the input throws if a bead type in the config has none (ADR 0010).
 

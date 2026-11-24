@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
+- **Amended:** 2026-11-23 by ADR 0032: listeners hear the states of drags and held transactions, marked `held`
 
 `createInput` used to take an `onChange` option, called with the new state after every edit, including edits that only moved the selection. It was read once, so it couldn't be replaced or removed, and only one function could hear it.
 

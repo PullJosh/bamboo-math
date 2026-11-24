@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-28
+- **Amended:** 2026-11-23 by ADR 0032: a pointer gesture on an overlay's pointer target can edit the contents
 - **Amended:** 2026-10-28, hit-test ties go to the more nested strand
 
 A pointer gesture places the selection the way it does in a native input, deviating only where the math forces it. A point maps to the gap whose drawn segment is nearest it, anywhere in the input: a gap's segment is the vertical line where the caret would be drawn there, at the gap's x and as tall as its strand's drawn box. Exact ties go to the outer strand (decided since: ties go to the more nested strand; see the amendment below). So a click at the height of an exponent's last character goes into the exponent, and one at the baseline beside it goes after the power bead, and a click below everything lands on the nearest gap, as a native textarea puts the caret on its nearest line. Keyboard navigation still comes from the layout only (ADR 0003, ADR 0004). A click is about what the user sees, so it is the one thing that measures the page; that happens in `@math-libraries/input/dom`, which hands the core a position.

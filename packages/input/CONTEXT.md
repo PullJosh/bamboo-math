@@ -110,6 +110,18 @@ _Avoid_: Cursor, insertion point
 What the user sees of a range: rectangles drawn behind what it covers, as few as the range's shape allows. A strand range is always one rectangle.
 _Avoid_: Selection box, range background
 
+**Overlay**:
+Something a plugin draws over the math, covering one bead or range, such as a handle for resizing a matrix or a zone for dragging a number's value. It is drawn by the input where it measures the bead or range to be, never by a bead renderer, and parts of it can take pointer gestures that edit the contents.
+_Avoid_: Decoration, widget, handle, adornment
+
+**Pointer target**:
+A part of an overlay that the user can click or drag to edit the contents, such as a matrix's resize handle. While a drag moves, its edit is worked out again from the contents as they were when it began, so the whole drag is one transaction and one undo step, and Escape takes it all back. A click is one transaction too; one that takes no action, like a press on a target that only drags, is an ordinary click on the math beneath. A pointer target is never the only way to make an edit.
+_Avoid_: Drag target, handle, grip, control, draggable
+
+**Held transaction**:
+A transaction that code on the page keeps open while something outside the input is dragged, such as a slider's thumb: each update works out the edit again from the contents as they were when it began, and it ends when the code commits it or cancels it. Like a drag on a drag target, it is one undo step.
+_Avoid_: Live transaction, preview, session
+
 **Reading order**:
 The order of positions in an input when its math is written out on one line, the way it is spoken or typed: by bead, then by the order a bead's slots are read, then by gap. A bead's slots aren't always read in the order they're arranged: an integral's lower limit is read before the upper limit above it.
 _Avoid_: Layout order, visual order
