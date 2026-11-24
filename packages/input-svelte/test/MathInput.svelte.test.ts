@@ -490,9 +490,9 @@ describe("plugins and overrides", () => {
       },
     });
 
-    expect(input.current!.plugins?.map((plugin) => plugin.name)).toEqual([
-      "defaults",
-    ]);
+    expect(
+      input.current!.plugins?.map((plugin) => plugin && plugin.name),
+    ).toEqual(["defaults"]);
   });
 
   test("changing the plugins takes effect, keeping the selection", async () => {

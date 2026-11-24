@@ -1,0 +1,25 @@
+/*
+ * Styles for the `numberDragging` plugin from `@math-libraries/input`, which
+ * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
+ *
+ * Each number written in digits has a box over it, `.math-number-drag`, that
+ * takes the drag. It shows a gray background while the pointer is over it
+ * (`data-hovered`) and while it's dragged (`data-dragging`).
+ */
+[data-math-input] .math-number-drag {
+  border-radius: 2px;
+  cursor: ew-resize;
+}
+
+[data-math-input] .math-number-drag:is([data-hovered], [data-dragging]) {
+  background-color: var(
+    --math-number-drag-color,
+    light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.15))
+  );
+}
+
+@media (forced-colors: active) {
+  [data-math-input] .math-number-drag:is([data-hovered], [data-dragging]) {
+    outline: 1px solid Highlight;
+  }
+}

@@ -1,4 +1,8 @@
-import type { Context } from "@math-libraries/structs";
+import type {
+  Context,
+  PathStep as StructsPathStep,
+} from "@math-libraries/structs";
+import { replaceNode, type ReplaceNodeOptions } from "./replace-node.js";
 import { addOptionalSlot } from "./add-optional-slot.js";
 import {
   defaultAnnouncement,
@@ -7,7 +11,7 @@ import {
 } from "./announcement.js";
 import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
 import type { InputConfig, InputContext } from "./config.js";
-import { deleteRange, insert } from "./edit.js";
+import { deleteRange, insert, replaceRange } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
 import {
@@ -32,6 +36,9 @@ import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import {
   addSlotArrayItem,
   removeSlotArrayItem,
+  resizeGrid,
+  type GridLocation,
+  type GridSize,
   type SlotArrayGrowth,
   type SlotArrayRemoval,
 } from "./slot-arrays.js";
@@ -147,6 +154,34 @@ export interface Transaction {
     removal: SlotArrayRemoval,
     direction: EditDirection,
   ): boolean;
+  /**
+   * Replaces the beads a strand range covers, keeping the selection where it
+   * was in the contents around them (see `replaceRange`), as a drag or a
+   * slider changing a number does.
+   */
+  replaceRange(
+    range: { path: readonly PathStep[]; start: number; end: number },
+    beads: readonly Bead[],
+  ): void;
+  /**
+   * Replaces the beads a parsed node was written with, so that the contents
+   * parse as the node replaced by what `beads` parse to, in brackets if they
+   * need them, or folding their sign into the operator before the node with
+   * `flipOperator` (see `replaceNode`). Returns `false`, taking no action,
+   * when there's no such node or no way of writing the beads there gives
+   * that.
+   */
+  replaceNode(
+    path: readonly StructsPathStep[],
+    beads: readonly Bead[],
+    options?: ReplaceNodeOptions,
+  ): boolean;
+  /**
+   * Resizes a grid, such as a matrix's cells (see `resizeGrid`). Returns
+   * `false`, taking no action, when there's no such grid or it's already
+   * that size within its limits.
+   */
+  resizeGrid(grid: GridLocation, size: GridSize): boolean;
   /**
    * Adds an optional slot (see `addOptionalSlot`). Returns `false`, taking no
    * action, when there's no optional slot there.
@@ -435,6 +470,17 @@ export function runTransaction(
         () => removeSlotArrayItem(draft, slotPath, removal, direction, config),
         { action: "edit", name: "removeSlotArrayItem", slotPath, removal },
       );
+    },
+    replaceRange(range, beads) {
+      edit("replaceRange", () => replaceRange(draft, range, beads));
+    },
+    replaceNode(path, beads, options) {
+      return maybe("replaceNode", () =>
+        replaceNode(draft, path, beads, parse, options),
+      );
+    },
+    resizeGrid(grid, size) {
+      return maybe("resizeGrid", () => resizeGrid(draft, grid, size, config));
     },
     addOptionalSlot(slotPath) {
       return maybe("addOptionalSlot", () =>

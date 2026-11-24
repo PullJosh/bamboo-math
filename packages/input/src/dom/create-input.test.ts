@@ -825,7 +825,9 @@ describe("plugins", () => {
       input.destroy();
       element.remove();
     });
-    expect(input.plugins.map(({ name }) => name)).toEqual(["defaults"]);
+    expect(input.plugins.map((plugin) => plugin && plugin.name)).toEqual([
+      "defaults",
+    ]);
     expect(element.querySelector(".ratio")).not.toBe(null);
     expect(() =>
       createInput(document.createElement("span"), {
@@ -861,7 +863,9 @@ describe("defaults", () => {
       input.destroy();
       element.remove();
     });
-    expect(input.plugins.map(({ name }) => name)).toEqual(["defaults"]);
+    expect(input.plugins.map((plugin) => plugin && plugin.name)).toEqual([
+      "defaults",
+    ]);
     input.focus();
     await userEvent.keyboard("1/2");
     expect(input.value).toEqual([

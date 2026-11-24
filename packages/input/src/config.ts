@@ -3,6 +3,7 @@ import {
   type BeadType,
   type Grammar,
 } from "@math-libraries/strands";
+import type { OverlaySource } from "./overlay.js";
 import type { Context } from "@math-libraries/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
@@ -95,6 +96,11 @@ export interface InputConfig {
   grammar?: Grammar;
   /** The run readers the input reads aloud with, in priority order. */
   runReaders: readonly RunReader[];
+  /**
+   * The plugins' overlays (ADR 0032), in plugin order: a later plugin's are
+   * drawn on top. Left out, there are none.
+   */
+  overlays?: readonly OverlaySource[];
   /**
    * The key handlers and shorthands in the order the help screen lists
    * them: plugin order, which isn't their priority order (ADR 0030).

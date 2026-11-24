@@ -1,0 +1,47 @@
+/*
+ * Styles for the `matrixResizing` plugin from `@math-libraries/input`, which
+ * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
+ *
+ * Each matrix has a box over it, `.math-matrix-resize-zone`, holding the
+ * handle in its bottom right corner. The handle shows while the pointer is
+ * over the matrix (`data-hovered`), the caret is in it (`data-active`), or
+ * it's being dragged (`data-dragging`), and is hidden otherwise, so it never
+ * takes a press it can't be seen for.
+ */
+[data-math-input] .math-matrix-resize {
+  position: absolute;
+  right: -0.35em;
+  bottom: -0.35em;
+  width: 0.6em;
+  height: 0.6em;
+  box-sizing: border-box;
+  border-right: 2px solid var(--math-matrix-resize-color, currentColor);
+  border-bottom: 2px solid var(--math-matrix-resize-color, currentColor);
+  border-bottom-right-radius: 2px;
+  opacity: 0.5;
+  cursor: nwse-resize;
+  visibility: hidden;
+}
+
+[data-math-input]
+  .math-matrix-resize-zone:is([data-hovered], [data-active], [data-dragging])
+  .math-matrix-resize {
+  visibility: visible;
+}
+
+[data-math-input] .math-matrix-resize:is(:hover, [data-dragging]) {
+  opacity: 1;
+}
+
+/* The matrix's size, shown beside the handle while it's dragged. */
+[data-math-input] .math-matrix-resize-size {
+  position: absolute;
+  left: calc(100% + 0.5em);
+  top: calc(100% + 0.2em);
+  padding: 0 0.3em;
+  border-radius: 2px;
+  font-size: 0.75em;
+  white-space: nowrap;
+  color: Canvas;
+  background-color: CanvasText;
+}

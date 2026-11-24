@@ -27,10 +27,26 @@ export {
   type PluginBeads,
   type PluginContents,
   type PluginFactory,
+  type PluginList,
   type PresetPlugins,
   type UntypedBeadOverride,
   type UntypedOverrides,
 } from "./plugin.js";
+export {
+  type BeadAnchor,
+  type Box,
+  type DragHandler,
+  type DragMove,
+  type Overlay,
+  type OverlayAnchor,
+  type OverlayDrag,
+  type OverlayPart,
+  type OverlaySource,
+  type OverlayView,
+  type PointerClick,
+  type PointerModifiers,
+  type RangeAnchor,
+} from "./overlay.js";
 export {
   charBead,
   defaultKeyMap,
@@ -70,6 +86,14 @@ export {
   matrixBead,
   matrixShorthands,
 } from "./plugins/matrices/index.js";
+export {
+  matrixResizing,
+  type MatrixResizingOptions,
+} from "./plugins/matrix-resizing/index.js";
+export {
+  numberDragging,
+  type NumberDraggingOptions,
+} from "./plugins/number-dragging/index.js";
 export { systemBead, systems } from "./plugins/systems/index.js";
 export {
   piecewiseBead,
@@ -230,7 +254,14 @@ export {
 export { typeCharacter, typeKey } from "./plugins/typing/key-handlers.js";
 export { redo, undo, undoKeyHandlers } from "./plugins/editing/undo.js";
 export { selectAll } from "./plugins/editing/select-all.js";
-export { caretAt, deleteRange, insert, updateStrand } from "./edit.js";
+export { replaceNode, type ReplaceNodeOptions } from "./replace-node.js";
+export {
+  caretAt,
+  deleteRange,
+  insert,
+  replaceRange,
+  updateStrand,
+} from "./edit.js";
 export { wrap } from "./wrap.js";
 export {
   defaultNumerator,
@@ -272,6 +303,9 @@ export {
   addSlotArrayItem,
   inSameItem,
   removeSlotArrayItem,
+  resizeGrid,
+  type GridLocation,
+  type GridSize,
   type SlotArrayGrowth,
   type SlotArrayRemoval,
 } from "./slot-arrays.js";

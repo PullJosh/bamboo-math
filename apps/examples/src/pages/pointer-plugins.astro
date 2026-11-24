@@ -1,0 +1,80 @@
+---
+import "@math-libraries/input/dom/defaults.css";
+import "@math-libraries/input/dom/matrix-resizing.css";
+import "@math-libraries/input/dom/number-dragging.css";
+---
+
+<a href="/">Back to Examples</a>
+<h1>Plugins: Matrix Resizing and Number Dragging</h1>
+
+<p>
+  Drag the handle at a matrix's bottom right corner to add or take away rows and
+  columns. With number dragging on, drag any number left or right to change it
+  (hold Shift for finer steps). Escape cancels a drag, and each drag is one undo
+  step.
+</p>
+
+<p>
+  <label>
+    <input id="dragging" type="checkbox" checked />
+    Number dragging
+  </label>
+</p>
+<p>
+  Math: <span id="math-input" style="font-size: 1.5rem; width: 40ch"></span>
+</p>
+<p>
+  Last change: <output id="last"></output>
+</p>
+
+<script>
+  import {
+    bead,
+    char,
+    defaults,
+    matrix,
+    matrixResizing,
+    numberDragging,
+    type Bead,
+  } from "@math-libraries/input";
+  import { createInput } from "@math-libraries/input/dom";
+
+  const chars = (text: string): Bead[] =>
+    [...text].map((value) => bead(char, { value }));
+  const cell = (text: string) => ({ entry: chars(text) });
+
+  // Both plugins are left out of `defaults()`: they're added to the list,
+  // and number dragging is turned on and off by leaving it out.
+  const pluginsWith = (dragging: boolean) => [
+    defaults(),
+    matrixResizing(),
+    dragging && numberDragging(),
+  ];
+
+  const input = createInput("#math-input", {
+    plugins: pluginsWith(true),
+    value: [
+      ...chars("y=2.5x+1−"),
+      bead(
+        matrix,
+        {},
+        {
+          cells: [
+            [cell("1"), cell("0")],
+            [cell("0"), cell("1")],
+          ],
+        },
+      ),
+    ],
+  });
+
+  const toggle = document.querySelector<HTMLInputElement>("#dragging")!;
+  toggle.addEventListener("change", () => {
+    input.plugins = pluginsWith(toggle.checked);
+  });
+
+  const last = document.querySelector("#last")!;
+  input.on("input", (_, { held }) => {
+    last.textContent = held ? "while dragging" : "edit finished";
+  });
+</script>

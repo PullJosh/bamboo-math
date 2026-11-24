@@ -12,6 +12,7 @@ import {
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
 import type { KeyHandler } from "./key-handler.js";
+import type { Overlay, OverlayView } from "./overlay.js";
 import type { RunReader, SlotNames } from "./reading.js";
 import type { Shorthand } from "./shorthand.js";
 
@@ -42,6 +43,14 @@ export interface PluginContents<
   shorthands?: readonly Shorthand[];
   keyHandlers?: readonly WithFallback<KeyHandler>[];
   runReaders?: readonly WithFallback<RunReader>[];
+  /**
+   * What the plugin draws over the math (ADR 0032): overlays covering beads
+   * or strand ranges, worked out again after every draw, with pointer
+   * targets that click or drag to edit the contents. A later plugin's are
+   * drawn on top. Anything a pointer target does must also be possible
+   * from the keyboard.
+   */
+  overlays?: (view: OverlayView) => readonly Overlay[];
   /**
    * The names of the plugins this one needs. A missing one is an error: it's
    * never added.
@@ -238,9 +247,17 @@ export function definePreset<
 }
 
 /**
+ * A plugin list as an input takes it. `false`, `null` and `undefined` are
+ * left out, so a plugin is turned on and off where the list is written:
+ * `[defaults(), dragging && numberDragging()]`.
+ */
+export type PluginList = readonly (MathPlugin | false | null | undefined)[];
+
+/**
  * Combines a plugin list into one config: every plugin's bead types, key
  * handlers, shorthands and run readers. Presets are flattened into their
- * plugins, in order, and each `replace(…)` takes its target's place. The
+ * plugins, in order, and each `replace(…)` takes its target's place;
+ * `false`, `null` and `undefined` in the list are left out. The
  * config has no grammar: the input adds its own (ADR 0031). The list is the
  * whole list: nothing is added to it. Key handlers and run readers are
  * in priority order (ADR 0030): a later plugin's win, and within a plugin the
@@ -258,11 +275,12 @@ export function definePreset<
  * untyped override's reading leaves out a slot's name or two shorthands
  * clash (see `checkConfig`).
  */
-export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
+export function resolvePlugins<Plugins extends PluginList>(
   list: Plugins,
   overrides?: NoInfer<Overrides<Plugins>>,
 ): InputConfig {
-  const { all, leaves: plugins } = flattenParts<MathPlugin>(list, {
+  const present = list.filter((plugin): plugin is MathPlugin => !!plugin);
+  const { all, leaves: plugins } = flattenParts<MathPlugin>(present, {
     parts: (plugin) => plugin.plugins,
     noun: "plugin",
   });
@@ -278,6 +296,9 @@ export function resolvePlugins<Plugins extends readonly MathPlugin[]>(
     keyHandlers: inPriorityOrder(plugins, (plugin) => plugin.keyHandlers),
     shorthands: inPriorityOrder(plugins, (plugin) => plugin.shorthands),
     runReaders: inPriorityOrder(plugins, (plugin) => plugin.runReaders),
+    overlays: plugins.flatMap(({ name, overlays }) =>
+      overlays ? [{ plugin: name, overlays }] : [],
+    ),
     helpOrder: {
       keyHandlers: plugins.flatMap((plugin) => plugin.keyHandlers ?? []),
       shorthands: plugins.flatMap((plugin) => plugin.shorthands ?? []),

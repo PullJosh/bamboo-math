@@ -1,16 +1,11 @@
+import type { Box } from "../overlay.js";
 import type { Range } from "../range.js";
 import { addressKey, drawnStrandAt, type DrawnStrand } from "./draw.js";
 
 // Measures the highlight: the rectangles drawn behind what a range covers,
 // as few as its shape allows (ADR 0026).
 
-/** A rectangle on the page, in client coordinates. */
-export interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
+export type { Box };
 
 /**
  * The rectangles that highlight a range. A strand range is one rectangle,
@@ -24,15 +19,7 @@ export function highlightBoxes(root: DrawnStrand, range: Range): Box[] {
   const drawn = drawnStrandAt(root, range.path);
   if (range.kind === "strand") {
     if (range.start === range.end) return [];
-    const start = caretBox(drawn, range.start);
-    const end = caretBox(drawn, range.end);
-    const beads = drawn.beads.slice(range.start, range.end);
-    const { top, bottom } = bounding([
-      start,
-      end,
-      ...beads.map((bead) => bead.element.getBoundingClientRect()),
-    ]);
-    return [{ left: start.left, top, right: end.left, bottom }];
+    return [strandRangeBox(drawn, range.start, range.end)];
   }
   const { slots } = drawn.beads[range.bead]!;
   const boxes = range.slots.map((address) =>
@@ -44,6 +31,34 @@ export function highlightBoxes(root: DrawnStrand, range: Range): Box[] {
     "array" in first &&
     range.slots.every((a) => "array" in a && a.array === first.array);
   return oneArray ? [bounding(boxes)] : boxes.map(plain);
+}
+
+/**
+ * The box of the run of a drawn strand from gap `start` to gap `end`, as a
+ * strand range's highlight covers it: across from where the caret would be
+ * drawn at `start` to where it would be at `end`, and up and down over the
+ * beads' border boxes and at least the caret's own box there. An empty run
+ * is as wide as the caret.
+ */
+export function strandRangeBox(
+  drawn: DrawnStrand,
+  start: number,
+  end: number,
+): Box {
+  const first = caretBox(drawn, start);
+  const last = caretBox(drawn, end);
+  const beads = drawn.beads.slice(start, end);
+  const { top, bottom } = bounding([
+    first,
+    last,
+    ...beads.map((bead) => bead.element.getBoundingClientRect()),
+  ]);
+  return {
+    left: first.left,
+    top,
+    right: Math.max(last.left, first.right),
+    bottom,
+  };
 }
 
 /**

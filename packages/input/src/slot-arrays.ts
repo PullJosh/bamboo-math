@@ -4,7 +4,10 @@ import {
   fillSlots,
   findArray,
   locateSlot,
+  samePath,
+  strandAt,
   type ArrayTemplate,
+  type Position,
   type SlotArrayItem,
   type SlotContents,
   type TemplateNode,
@@ -192,4 +195,85 @@ function firstSlot(node: ArrayTemplate | TemplateNode): string {
   const { children, readFrom } = node;
   const reversed = readFrom === "right" || readFrom === "bottom";
   return firstSlot((reversed ? children.at(-1) : children[0])!);
+}
+
+/**
+ * A grid of slots in the contents: the strand holding its bead, the bead's
+ * index there, and the name of the grid in the bead's layout, such as a
+ * matrix's `cells`.
+ */
+export interface GridLocation {
+  path: readonly PathStep[];
+  bead: number;
+  array: string;
+}
+
+/** A grid's size, in rows and columns. */
+export interface GridSize {
+  rows: number;
+  cols: number;
+}
+
+/**
+ * Resizes a grid to `size`, within the grid's least and greatest numbers of
+ * rows and columns, by adding empty rows and columns at the bottom and right
+ * or taking them away there, whatever their cells hold (ADR 0032). The
+ * selection keeps its place, except that a position in a cell that's taken
+ * away goes to the end of the nearest cell kept. Returns `undefined` if
+ * there's no such grid, or if it's already that size once the size is kept
+ * within its limits.
+ */
+export function resizeGrid<S extends Snapshot>(
+  state: S,
+  grid: GridLocation,
+  size: GridSize,
+  config: NavigationConfig,
+): S | undefined {
+  const bead = strandAt(state.root, grid.path)[grid.bead];
+  if (!bead) return undefined;
+  const array = findArray(beadType(bead, config).layout, grid.array);
+  if (array?.kind !== "grid") return undefined;
+  const cells = bead.slots[grid.array] as SlotArrayItem[][];
+  const within = (value: number, min: number, max: number | null) =>
+    Math.max(min, max === null ? value : Math.min(value, max));
+  const rows = within(Math.round(size.rows), array.minRows, array.maxRows);
+  const cols = within(Math.round(size.cols), array.minCols, array.maxCols);
+  if (rows === cells.length && cols === (cells[0]?.length ?? 0)) {
+    return undefined;
+  }
+  const blank = () => fillSlots(array.template, {}) as SlotArrayItem;
+  const resized = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols }, (__, c) => cells[r]?.[c] ?? blank()),
+  );
+  const root = updateBead(state.root, grid.path, grid.bead, (b) => ({
+    ...b,
+    slots: { ...b.slots, [grid.array]: resized },
+  }));
+  const depth = grid.path.length;
+  const map = (position: Position): Position => {
+    const step = position.path[depth];
+    if (
+      !step ||
+      step.bead !== grid.bead ||
+      !("row" in step) ||
+      step.array !== grid.array ||
+      !samePath(position.path.slice(0, depth), grid.path)
+    ) {
+      return position;
+    }
+    if (step.row < rows && step.col < cols) return position;
+    const kept = {
+      ...step,
+      row: Math.min(step.row, rows - 1),
+      col: Math.min(step.col, cols - 1),
+    };
+    const path = [...grid.path, kept];
+    return { path, gap: strandAt(root, path).length };
+  };
+  const { anchor, head } = state.selection;
+  return {
+    ...state,
+    root,
+    selection: { anchor: map(anchor), head: map(head) },
+  };
 }

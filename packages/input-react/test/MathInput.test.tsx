@@ -458,9 +458,9 @@ describe("plugins and overrides", () => {
     const ref = createRef<Input>();
     render(<MathInput ref={ref} />);
 
-    expect(ref.current!.plugins?.map((plugin) => plugin.name)).toEqual([
-      "defaults",
-    ]);
+    expect(
+      ref.current!.plugins?.map((plugin) => plugin && plugin.name),
+    ).toEqual(["defaults"]);
   });
 
   test("changing the plugins takes effect, keeping the selection", async () => {

@@ -2,10 +2,14 @@
   // One row of the expression list: a math input, its color, and a message
   // saying what the row means (or why it can't be graphed). A row defining a
   // name as a number has a slider that rewrites the number.
-  import { charOf, type StructsParseResult } from "@math-libraries/input";
+  import type {
+    PluginList,
+    StructsParseResult,
+    Transaction,
+  } from "@math-libraries/input";
   import type { Context } from "@math-libraries/structs";
   import { MathInput } from "@math-libraries/input-svelte";
-  import type { Input } from "@math-libraries/input/dom";
+  import type { HeldTransaction, Input } from "@math-libraries/input/dom";
   import type { Strand } from "@math-libraries/input";
   import { untrack } from "svelte";
   import { chars } from "./strands";
@@ -19,6 +23,8 @@
     /** A name the row needs, which a button can define with a slider. */
     missing: string | undefined;
     context: Context;
+    /** The plugins the row's input is made of. */
+    plugins: PluginList;
     onparse: (parsed: StructsParseResult | undefined) => void;
     onremove: () => void;
     onaddslider: (name: string) => void;
@@ -31,6 +37,7 @@
     slider,
     missing,
     context,
+    plugins,
     onparse,
     onremove,
     onaddslider,
@@ -56,29 +63,26 @@
   const written = (value: number): string =>
     String(Math.round(value * 10) / 10 || 0).replace("-", "−");
 
-  // Whether the slider's thumb is held. The numbers one drag writes are one
-  // undo step: each replaces the last by undoing it first.
-  let dragging = false;
-  let merging = false;
+  /**
+   * Writes `value` in place of the number the row defines its name as, the
+   * right side of its `=`, where it was parsed from. The caret stays where
+   * it was.
+   */
+  const write = (tx: Transaction, value: number) => {
+    tx.replaceNode(["operands", 1], chars(written(value)));
+  };
 
-  /** Writes `value` in place of everything after the row's `=`. */
+  // While the slider's thumb is held, the numbers it writes are one held
+  // transaction: one undo step, announced once, when the thumb is let go.
+  // Moved from the keyboard, each number is an edit of its own.
+  let held: HeldTransaction | undefined;
   const setValue = (value: number) => {
-    input?.act((tx) => {
-      if (merging) tx.undo();
-      const root = tx.state.root;
-      const equals = root.findIndex((b) => charOf(b) === "=");
-      if (equals < 0) return;
-      tx.select({
-        anchor: { path: [], gap: equals + 1 },
-        head: { path: [], gap: root.length },
-      });
-      tx.insert(chars(written(value)));
-    });
-    merging = dragging;
+    if (held?.active) held.update((tx) => write(tx, value));
+    else input?.act((tx) => write(tx, value));
   };
   const endDrag = () => {
-    dragging = false;
-    merging = false;
+    held?.commit();
+    held = undefined;
   };
 </script>
 
@@ -88,6 +92,7 @@
     <MathInput
       bind:input
       bind:value
+      {plugins}
       element="div"
       class="math"
       aria-label="Expression"
@@ -103,7 +108,7 @@
           step="0.1"
           value={slider}
           aria-label="Value"
-          onpointerdown={() => (dragging = true)}
+          onpointerdown={() => (held = input?.hold())}
           onpointerup={endDrag}
           onpointercancel={endDrag}
           oninput={(event) => setValue(event.currentTarget.valueAsNumber)}

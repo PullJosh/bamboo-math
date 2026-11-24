@@ -7,6 +7,7 @@ import {
   type DefaultPlugins,
   type GrammarPiece,
   type MathPlugin,
+  type PluginList,
   type Overrides,
   type UntypedOverrides,
   type InputState,
@@ -20,6 +21,7 @@ import {
 import {
   createInput,
   defaultShowHelp,
+  type EditInfo,
   type Input,
 } from "@math-libraries/input/dom";
 import {
@@ -44,7 +46,7 @@ const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
  * from which the keys of `overrides` are inferred.
  */
 export interface MathInputProps<
-  Plugins extends readonly MathPlugin[] = readonly MathPlugin[],
+  Plugins extends PluginList = readonly MathPlugin[],
 > extends Omit<
   HTMLAttributes<HTMLElement>,
   "onChange" | "defaultValue" | "children"
@@ -61,12 +63,12 @@ export interface MathInputProps<
    * Called with the new state after every edit the user makes to the
    * contents, as React's own inputs call `onChange`.
    */
-  onChange?: (state: InputState) => void;
+  onChange?: (state: InputState, info: EditInfo) => void;
   /**
    * Called with the new state after every edit the user makes that moves
    * the selection, whether or not it changes the contents too.
    */
-  onSelectionChange?: (state: InputState) => void;
+  onSelectionChange?: (state: InputState, info: EditInfo) => void;
   /**
    * The plugins the input is made of, the whole list (ADR 0029). Compared
    * by identity, so make the list once, outside the component: a new list
@@ -133,9 +135,7 @@ export interface MathInputProps<
   element?: "span" | "div";
 }
 
-export function MathInput<
-  const Plugins extends readonly MathPlugin[] = DefaultPlugins,
->({
+export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   value,
   defaultValue,
   onChange,
@@ -156,7 +156,7 @@ export function MathInput<
   ...attributes
 }: MathInputProps<Plugins>) {
   // With no plugins, the input is made of the defaults.
-  const plugins: readonly MathPlugin[] = ownPlugins ?? defaultPlugins;
+  const plugins: PluginList = ownPlugins ?? defaultPlugins;
   const overrides = ownOverrides as UntypedOverrides | undefined;
   const grammar = ownGrammar === undefined ? defaultGrammarPieces : ownGrammar;
   useRebuiltListWarning(ownPlugins);
@@ -240,12 +240,12 @@ export function MathInput<
         announce: (message: string) => latestAnnounce.current?.(message),
       }),
     });
-    mounted.on("input", (state) => {
-      latestOnChange.current?.(state);
+    mounted.on("input", (state, info) => {
+      latestOnChange.current?.(state, info);
       setEdits((count) => count + 1);
     });
-    mounted.on("selectionchange", (state) =>
-      latestOnSelectionChange.current?.(state),
+    mounted.on("selectionchange", (state, info) =>
+      latestOnSelectionChange.current?.(state, info),
     );
     core.current = mounted;
     return () => {
@@ -317,7 +317,7 @@ const rebuildsBeforeWarning = 3;
  * names several renders in a row: each new list resolves the plugins again,
  * so it should be made once, outside the component.
  */
-function useRebuiltListWarning(plugins: readonly MathPlugin[] | undefined) {
+function useRebuiltListWarning(plugins: PluginList | undefined) {
   const last = useRef(plugins);
   const rebuilds = useRef(0);
   const warned = useRef(false);
@@ -343,8 +343,8 @@ function useRebuiltListWarning(plugins: readonly MathPlugin[] | undefined) {
 }
 
 /** The names of a plugin list's plugins, as text. */
-const namesOf = (plugins: readonly MathPlugin[]) =>
-  plugins.map((plugin) => plugin.name).join(", ");
+const namesOf = (plugins: PluginList) =>
+  plugins.flatMap((plugin) => (plugin ? [plugin.name] : [])).join(", ");
 
 /** A store for a controlled preference, told when the prop changes. */
 interface ControlledStore extends PreferenceStore<unknown> {

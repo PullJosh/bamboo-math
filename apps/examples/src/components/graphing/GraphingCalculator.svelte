@@ -1,6 +1,11 @@
 <script lang="ts">
   // A graphing calculator: a list of expressions beside a graph.
-  import type { Strand, StructsParseResult } from "@math-libraries/input";
+  import {
+    defaults,
+    numberDragging,
+    type Strand,
+    type StructsParseResult,
+  } from "@math-libraries/input";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";
@@ -28,6 +33,14 @@
   };
 
   let rows: Row[] = $state.raw([row()]);
+
+  // With number dragging on, every number in a row can be dragged left and
+  // right to change it. Each list is made once, so switching between them
+  // keeps every row's contents and undo history.
+  let dragging = $state(false);
+  const withoutDragging = [defaults()];
+  const withDragging = [defaults(), numberDragging()];
+  const plugins = $derived(dragging ? withDragging : withoutDragging);
   let parsed: Record<number, StructsParseResult | undefined> = $state.raw({});
 
   const definitions = $derived(scopeOf(rows.map((r) => parsed[r.id]?.result)));
@@ -58,6 +71,10 @@
 
 <div class="calculator">
   <aside class="list">
+    <label class="option">
+      <input type="checkbox" bind:checked={dragging} />
+      Drag numbers to change them
+    </label>
     <ol>
       {#each rows as r, i (r.id)}
         <ExpressionRow
@@ -67,6 +84,7 @@
           slider={meanings[i]?.slider}
           missing={meanings[i]?.missing}
           {context}
+          {plugins}
           onparse={(result) => (parsed = { ...parsed, [r.id]: result })}
           onremove={() => (rows = rows.filter((other) => other !== r))}
           onaddslider={(name) => {
@@ -99,6 +117,14 @@
     overflow-y: auto;
     border-right: 1px solid #ccc;
     background: #fff;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #e3e3e3;
+    font-size: 0.85rem;
   }
   ol {
     margin: 0;

@@ -5,6 +5,8 @@
 export {
   createInput,
   type CreateInputOptions,
+  type EditInfo,
+  type HeldTransaction,
   type Input,
   type InputEventMap,
 } from "./create-input.js";

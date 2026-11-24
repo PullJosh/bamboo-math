@@ -1,7 +1,4 @@
-<script
-  lang="ts"
-  generics="const Plugins extends readonly MathPlugin[] = DefaultPlugins"
->
+<script lang="ts" generics="const Plugins extends PluginList = DefaultPlugins">
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
@@ -12,6 +9,7 @@
     type DefaultPlugins,
     type InputState,
     type MathPlugin,
+    type PluginList,
     type Overrides,
     type Platform,
     type PreferenceName,
@@ -24,6 +22,7 @@
   import {
     createInput,
     defaultShowHelp,
+    type EditInfo,
     type Input,
   } from "@math-libraries/input/dom";
   import { untrack } from "svelte";
@@ -61,12 +60,12 @@
      * Called with the new state after every edit the user makes to the
      * contents.
      */
-    onchange?: (state: InputState) => void;
+    onchange?: (state: InputState, info: EditInfo) => void;
     /**
      * Called with the new state after every edit the user makes that moves
      * the selection, whether or not it changes the contents too.
      */
-    onselectionchange?: (state: InputState) => void;
+    onselectionchange?: (state: InputState, info: EditInfo) => void;
     /**
      * User preferences to control, for `bind:preferences`: the input uses
      * the value given for each one listed, and writes the user's change back
@@ -138,7 +137,7 @@
   // With no plugins, the input is made of the defaults, made once so the
   // list keeps its identity.
   const defaultPlugins = [defaults()];
-  const plugins: readonly MathPlugin[] = $derived(ownPlugins ?? defaultPlugins);
+  const plugins: PluginList = $derived(ownPlugins ?? defaultPlugins);
   const overrides = $derived(ownOverrides as UntypedOverrides | undefined);
   // With no grammar, the default one, made once for the same reason.
   const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
@@ -234,13 +233,15 @@
       });
     });
     // The latest functions given are called.
-    mounted.on("input", (state) => {
+    mounted.on("input", (state, info) => {
       reported = state.root;
       value = state.root;
       reportedAs = untrack(() => value);
-      onchange?.(state);
+      onchange?.(state, info);
     });
-    mounted.on("selectionchange", (state) => onselectionchange?.(state));
+    mounted.on("selectionchange", (state, info) =>
+      onselectionchange?.(state, info),
+    );
     core = mounted;
     input = mounted;
     return () => mounted.destroy();
