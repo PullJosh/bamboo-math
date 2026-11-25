@@ -341,43 +341,62 @@ describe("STIX Two Math marks", () => {
     },
   );
 
-  test.each([1, 2.5, 7])(
-    "a bar %fem tall is drawn centred across its mark",
-    async (height) => {
-      for (const bar of ["|", "‖"]) {
-        const { marks } = await fence(bar, bar, height);
-        for (const { markBox, inkBox } of marks) {
-          const inkMiddle = (inkBox.left + inkBox.right) / 2;
-          const markMiddle = (markBox.left + markBox.right) / 2;
-          expect(Math.abs(inkMiddle - markMiddle)).toBeLessThan(1);
-        }
-      }
-    },
-  );
+  test.each([
+    ["|", 1],
+    ["|", 2.5],
+    ["|", 7],
+    ["‖", 1],
+    ["‖", 2.5],
+    ["‖", 7],
+  ])("%s %fem tall is drawn centred across its mark", async (bar, height) => {
+    const { marks } = await fence(bar, bar, height);
+    for (const { markBox, inkBox } of marks) {
+      const inkMiddle = (inkBox.left + inkBox.right) / 2;
+      const markMiddle = (markBox.left + markBox.right) / 2;
+      expect(Math.abs(inkMiddle - markMiddle)).toBeLessThan(1);
+    }
+  });
 
-  test.each(["(", "⟨", "{"])(
-    "%s is drawn whole at the size it picks, however far that overflows its mark",
-    async (drawn) => {
-      // Just past each threshold, where the size picked is the furthest
-      // past the mark.
-      for (const height of [1.2, 1.35, 1.5, 2.1, 2.7, 3.3]) {
-        const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
-        // Room in the input, which clips what overflows it.
-        element.style.padding = "1em";
-        const open = element.querySelector<HTMLElement>(".test-open")!;
-        const style = getComputedStyle(open, "::before");
-        const layers = (style.maskSize || style.webkitMaskSize).split(",");
-        if (layers.length > 1) continue;
-        const size = parseFloat(layers[0]!.trim().split(/\s+/)[1]!);
-        const ink = await inkOf(frame);
-        const markBox = open.getBoundingClientRect();
-        const inkBox = ink.bounds(grown(markBox, 2, markBox.height))!;
-        expect(
-          Math.abs(inkBox.height - size),
-          `${drawn} ${height}em: ink ${inkBox.height}px, size ${size}px`,
-        ).toBeLessThan(0.08 * fontSize);
-        cleanups.splice(0).forEach((cleanup) => cleanup());
-      }
+  // Just past each threshold, where the size picked is the furthest past
+  // the mark, and all below the largest size, so a size is drawn and not
+  // the assembly.
+  test.each([
+    ["(", 1.2],
+    ["(", 1.35],
+    ["(", 1.5],
+    ["(", 2.1],
+    ["(", 2.7],
+    ["(", 3.3],
+    ["⟨", 1.2],
+    ["⟨", 1.35],
+    ["⟨", 1.5],
+    ["⟨", 2.1],
+    ["⟨", 2.7],
+    ["⟨", 3.3],
+    ["{", 1.2],
+    ["{", 1.35],
+    ["{", 1.5],
+    ["{", 2.1],
+    ["{", 2.7],
+    ["{", 3.3],
+  ])(
+    "%s around a box %fem tall is drawn whole at the size it picks, however far that overflows its mark",
+    async (drawn, height) => {
+      const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
+      // Room in the input, which clips what overflows it.
+      element.style.padding = "1em";
+      const open = element.querySelector<HTMLElement>(".test-open")!;
+      const style = getComputedStyle(open, "::before");
+      const layers = (style.maskSize || style.webkitMaskSize).split(",");
+      expect(layers).toHaveLength(1);
+      const size = parseFloat(layers[0]!.trim().split(/\s+/)[1]!);
+      const ink = await inkOf(frame);
+      const markBox = open.getBoundingClientRect();
+      const inkBox = ink.bounds(grown(markBox, 2, markBox.height))!;
+      expect(
+        Math.abs(inkBox.height - size),
+        `ink ${inkBox.height}px, size ${size}px`,
+      ).toBeLessThan(0.08 * fontSize);
     },
   );
 
@@ -431,22 +450,24 @@ describe("STIX Two Math marks", () => {
     },
   );
 
-  test.each(["∛", "∜"])(
-    "%s fills its mark's height exactly between its sizes",
-    async (drawn) => {
-      for (const height of [1.5, 2.2]) {
-        const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
-        element.style.padding = "1em";
-        const open = element.querySelector<HTMLElement>(".test-open")!;
-        const markBox = open.getBoundingClientRect();
-        const inkBox = (await inkOf(frame)).bounds(
-          grown(markBox, 0, markBox.height),
-        )!;
-        const at = `${height}em: mark ${markBox.top}–${markBox.bottom}, ink ${inkBox.top}–${inkBox.bottom}`;
-        expect(Math.abs(inkBox.top - markBox.top), at).toBeLessThan(1.5);
-        expect(Math.abs(inkBox.bottom - markBox.bottom), at).toBeLessThan(1.5);
-        cleanups.splice(0).forEach((cleanup) => cleanup());
-      }
+  test.each([
+    ["∛", 1.5],
+    ["∛", 2.2],
+    ["∜", 1.5],
+    ["∜", 2.2],
+  ])(
+    "%s %fem tall fills its mark's height exactly between its sizes",
+    async (drawn, height) => {
+      const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
+      element.style.padding = "1em";
+      const open = element.querySelector<HTMLElement>(".test-open")!;
+      const markBox = open.getBoundingClientRect();
+      const inkBox = (await inkOf(frame)).bounds(
+        grown(markBox, 0, markBox.height),
+      )!;
+      const at = `mark ${markBox.top}–${markBox.bottom}, ink ${inkBox.top}–${inkBox.bottom}`;
+      expect(Math.abs(inkBox.top - markBox.top), at).toBeLessThan(1.5);
+      expect(Math.abs(inkBox.bottom - markBox.bottom), at).toBeLessThan(1.5);
     },
   );
 
@@ -492,31 +513,37 @@ describe("STIX Two Math marks", () => {
   });
 
   test.each([
-    ["(", ")"],
-    ["[", "]"],
-    ["{", "}"],
-    ["⟨", "⟩"],
+    ["(", ")", 1],
+    ["(", ")", 2.5],
+    ["(", ")", 7],
+    ["[", "]", 1],
+    ["[", "]", 2.5],
+    ["[", "]", 7],
+    ["{", "}", 1],
+    ["{", "}", 2.5],
+    ["{", "}", 7],
+    ["⟨", "⟩", 1],
+    ["⟨", "⟩", 2.5],
+    ["⟨", "⟩", 7],
   ])(
-    "%s and %s are drawn facing each other, at each height",
-    async (open, close) => {
-      for (const height of [1, 2.5, 7]) {
-        const { ink, marks } = await fence(open, close, height);
-        for (const [i, { markBox, inkBox }] of marks.entries()) {
-          // At the middle, an opening mark's ink is at its left, a closing
-          // mark's at its right.
-          const middle = (markBox.top + markBox.bottom) / 2;
-          const band = 0.1 * fontSize;
-          const across = new DOMRect(
-            inkBox.left,
-            middle - band,
-            inkBox.width,
-            2 * band,
-          );
-          const at = ink.bounds(across)!;
-          const fromLeft = (at.left + at.right) / 2 - inkBox.left;
-          if (i === 0) expect(fromLeft).toBeLessThan(inkBox.width / 2);
-          else expect(fromLeft).toBeGreaterThan(inkBox.width / 2);
-        }
+    "%s and %s %fem tall are drawn facing each other",
+    async (open, close, height) => {
+      const { ink, marks } = await fence(open, close, height);
+      for (const [i, { markBox, inkBox }] of marks.entries()) {
+        // At the middle, an opening mark's ink is at its left, a closing
+        // mark's at its right.
+        const middle = (markBox.top + markBox.bottom) / 2;
+        const band = 0.1 * fontSize;
+        const across = new DOMRect(
+          inkBox.left,
+          middle - band,
+          inkBox.width,
+          2 * band,
+        );
+        const at = ink.bounds(across)!;
+        const fromLeft = (at.left + at.right) / 2 - inkBox.left;
+        if (i === 0) expect(fromLeft).toBeLessThan(inkBox.width / 2);
+        else expect(fromLeft).toBeGreaterThan(inkBox.width / 2);
       }
     },
   );
