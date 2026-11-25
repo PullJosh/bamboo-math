@@ -24,6 +24,10 @@ Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace 
 
 `structs`, `compute`, and `check` hold math computation, and the parselets in `strands` build structs. Structs are an experiment: designs may change, and agents must log their experiences with them. Read `docs/agents/math-packages.md` before working in any of them.
 
+### Math fonts
+
+Adding or updating a font shipped in `@math-libraries/input` follows the licensing checklist in `packages/input/docs/adding-a-font.md`.
+
 ### Example apps
 
 The apps in `apps/examples` are UI only: the math comes from the packages, and a missing math capability is reported back instead of written in the app. Read `apps/examples/AGENTS.md` before working there.

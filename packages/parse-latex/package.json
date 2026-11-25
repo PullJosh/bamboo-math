@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/parse-latex",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "Parselets that read LaTeX math into beads.",
   "type": "module",
   "main": "./dist/index.js",
