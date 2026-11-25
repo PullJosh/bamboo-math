@@ -22,6 +22,12 @@ export type Part = ElementDescription | SlotMarker;
 export type Align = "start" | "center" | "end";
 
 /**
+ * A mark's side: a start mark opens toward what follows it, as `(` does,
+ * and an end mark toward what precedes it, as `)` does.
+ */
+export type Side = "start" | "end";
+
+/**
  * Where a stack's baseline is: centred on the math axis, or at a part's own
  * baseline, its top edge or its bottom edge. `index` counts the parts as
  * passed, absent optional slots included.
@@ -94,35 +100,39 @@ export interface CellsOptions {
  *
  * A closing character's built-in shape is its opening one's, mirrored.
  */
-export type MarkCharacter =
-  | "("
-  | ")"
-  | "["
-  | "]"
-  | "{"
-  | "}"
-  | "⟨"
-  | "⟩"
-  | "|"
-  | "‖"
-  | "√"
-  | "⌈"
-  | "⌉"
-  | "⌊"
-  | "⌋"
-  | "⟦"
-  | "⟧"
-  | "⏞"
-  | "⏟"
-  | "⎴"
-  | "⎵"
-  | "⏜"
-  | "⏝"
-  | "/"
-  | "\\"
-  | "↑"
-  | "↓"
-  | "↕";
+export const markCharacters = [
+  "(",
+  ")",
+  "[",
+  "]",
+  "{",
+  "}",
+  "⟨",
+  "⟩",
+  "|",
+  "‖",
+  "√",
+  "⌈",
+  "⌉",
+  "⌊",
+  "⌋",
+  "⟦",
+  "⟧",
+  "⏞",
+  "⏟",
+  "⎴",
+  "⎵",
+  "⏜",
+  "⏝",
+  "/",
+  "\\",
+  "↑",
+  "↓",
+  "↕",
+] as const;
+
+/** One of `markCharacters`: a character editors offer to name a mark by. */
+export type MarkCharacter = (typeof markCharacters)[number];
 
 /**
  * A mark's shape: the opening version, drawn upright and facing right, as
@@ -159,7 +169,7 @@ export interface MarkOptions {
    * `"start"` (unless set) opens toward what follows the mark, `"end"`
    * toward what precedes it.
    */
-  side?: "start" | "end";
+  side?: Side;
   [attribute: string]: unknown;
 }
 
@@ -181,7 +191,7 @@ export interface MarkDescription extends ElementDescription<never> {
   readonly mark: {
     char: string | undefined;
     shape: MarkShape | undefined;
-    side: "start" | "end";
+    side: Side;
     attributes: Attributes;
   };
 }
@@ -269,22 +279,20 @@ export const radicalShape: MarkShape = {
 };
 
 /** The characters with a built-in shape, and the side it's drawn on. */
-const builtInMarks: ReadonlyMap<
-  string,
-  { shape: MarkShape; side: "start" | "end" }
-> = new Map([
-  ["(", { shape: parenShape, side: "start" }],
-  [")", { shape: parenShape, side: "end" }],
-  ["[", { shape: bracketShape, side: "start" }],
-  ["]", { shape: bracketShape, side: "end" }],
-  ["{", { shape: braceShape, side: "start" }],
-  ["}", { shape: braceShape, side: "end" }],
-  ["⟨", { shape: angleShape, side: "start" }],
-  ["⟩", { shape: angleShape, side: "end" }],
-  ["|", { shape: verticalBarShape, side: "start" }],
-  ["‖", { shape: doubleVerticalBarShape, side: "start" }],
-  ["√", { shape: radicalShape, side: "start" }],
-]);
+const builtInMarks: ReadonlyMap<string, { shape: MarkShape; side: Side }> =
+  new Map([
+    ["(", { shape: parenShape, side: "start" }],
+    [")", { shape: parenShape, side: "end" }],
+    ["[", { shape: bracketShape, side: "start" }],
+    ["]", { shape: bracketShape, side: "end" }],
+    ["{", { shape: braceShape, side: "start" }],
+    ["}", { shape: braceShape, side: "end" }],
+    ["⟨", { shape: angleShape, side: "start" }],
+    ["⟩", { shape: angleShape, side: "end" }],
+    ["|", { shape: verticalBarShape, side: "start" }],
+    ["‖", { shape: doubleVerticalBarShape, side: "start" }],
+    ["√", { shape: radicalShape, side: "start" }],
+  ]);
 
 /**
  * Draws a mark named by its character, stretched to fill the space it's
@@ -332,7 +340,7 @@ export function mark(
  * The character a shape draws on a side: the closing character on the end
  * side of a built-in shape that has one, else the shape's own.
  */
-function charOf(shape: MarkShape, side: "start" | "end"): string | undefined {
+function charOf(shape: MarkShape, side: Side): string | undefined {
   for (const [char, builtIn] of builtInMarks) {
     if (builtIn.shape === shape && builtIn.side === side) return char;
   }
@@ -508,7 +516,7 @@ function across(part: MarkDescription): MarkDescription {
 function drawMark(
   char: string | undefined,
   shape: MarkShape | undefined,
-  side: "start" | "end",
+  side: Side,
   attributes: Attributes,
   lying: boolean,
 ): MarkDescription {
@@ -535,7 +543,7 @@ function drawMark(
 /** A shape's SVG, mirrored on the end side and turned when lying. */
 function drawShape(
   shape: MarkShape,
-  side: "start" | "end",
+  side: Side,
   lying: boolean,
 ): ElementDescription<never> {
   const [x, y, width, height] = shape.viewBox

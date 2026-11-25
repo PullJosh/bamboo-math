@@ -2,7 +2,7 @@
 // and glyph outlines once, in Node, and writes the stylesheet that fits an
 // input to the font. Never imported by the input's browser code.
 import { create, type Font, type PathCommand } from "fontkitten";
-import type { MarkCharacter } from "../drawing.js";
+import { markCharacters, type MarkCharacter } from "../drawing.js";
 import {
   MathFontError,
   readMathTable,
@@ -50,35 +50,10 @@ export interface FontStylesheet {
 }
 
 /**
- * The mark characters the input knows (see `MarkCharacter`): upright ones,
- * then lying ones, each lying one with the upright character it is when
- * turned, for fonts with no horizontal drawing of it.
+ * The lying mark characters the input knows that are an upright one turned,
+ * for fonts with no horizontal drawing of them.
  */
-const uprightMarks = [
-  "(",
-  ")",
-  "[",
-  "]",
-  "{",
-  "}",
-  "⟨",
-  "⟩",
-  "|",
-  "‖",
-  "√",
-  "⌈",
-  "⌉",
-  "⌊",
-  "⌋",
-  "⟦",
-  "⟧",
-  "/",
-  "\\",
-  "↑",
-  "↓",
-  "↕",
-] satisfies MarkCharacter[];
-const lyingMarks = {
+const turnedMarks = {
   "⏞": "{",
   "⏟": "}",
   "⎴": "[",
@@ -86,15 +61,6 @@ const lyingMarks = {
   "⏜": "(",
   "⏝": ")",
 } satisfies Partial<Record<MarkCharacter, MarkCharacter>>;
-
-// Every mark character is in one list or the other: a type error here
-// names the ones missing.
-const _everyMarkListed: Exclude<
-  MarkCharacter,
-  (typeof uprightMarks)[number] | keyof typeof lyingMarks
-> extends never
-  ? true
-  : never = true;
 
 /** N-ary operators, drawn at display size rather than stretched. */
 function isBigOperator(codePoint: number): boolean {
@@ -290,7 +256,7 @@ class Writer {
     // drawn as that upright one: turned lying, and as it is upright.
     const named = (char: string) => [
       char,
-      ...Object.entries(lyingMarks)
+      ...Object.entries(turnedMarks)
         .filter(([lyingChar, uprightChar]) => {
           if (uprightChar !== char) return false;
           return !horizontal.has(lyingChar) && !vertical.has(lyingChar);
@@ -359,9 +325,7 @@ class Writer {
     const operatorRules = bigOperators.map(({ char, construction }) =>
       this.bigOperator(char, construction),
     );
-    const fallbackMarks = [...uprightMarks, ...Object.keys(lyingMarks)].filter(
-      (char) => !drawn.has(char),
-    );
+    const fallbackMarks = markCharacters.filter((char) => !drawn.has(char));
 
     const spacing = this.spacing(bigOperators);
     const licence = this.licence();

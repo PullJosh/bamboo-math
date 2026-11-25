@@ -146,6 +146,7 @@ export {
   cells,
   doubleVerticalBarShape,
   mark,
+  markCharacters,
   parenShape,
   radicalShape,
   stack,
