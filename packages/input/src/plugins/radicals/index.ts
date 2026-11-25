@@ -5,7 +5,7 @@ import {
   type SlotAddressOf,
 } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
-import { beside, mark, radicalShape } from "../../drawing.js";
+import { beside, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import { nestingDepth, readSlot, type Speech } from "../../reading.js";
 import { renderSlot } from "../../renderer.js";
@@ -50,7 +50,7 @@ export const radicalBead = defineBead({
     beside(
       [
         renderSlot("index", { size: "script", class: "math-radical-index" }),
-        mark(radicalShape),
+        mark("√"),
         renderSlot("radicand", { class: "math-radical-radicand" }),
       ],
       { class: "math-radical" },

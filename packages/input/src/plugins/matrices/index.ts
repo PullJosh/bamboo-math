@@ -1,6 +1,6 @@
 import { bead, matrix, type SlotAddressOf } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
-import { beside, bracketShape, cells, mark } from "../../drawing.js";
+import { beside, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import { ordinal, readSlot, type Speech } from "../../reading.js";
 import { renderSlot } from "../../renderer.js";
@@ -38,9 +38,9 @@ export const matrixBead = defineBead({
     );
     return beside(
       [
-        mark(bracketShape),
+        mark("["),
         cells(entries, { columns: cols, class: "math-matrix-cells" }),
-        mark(bracketShape, { side: "end" }),
+        mark("]"),
       ],
       { class: "math-matrix" },
     );

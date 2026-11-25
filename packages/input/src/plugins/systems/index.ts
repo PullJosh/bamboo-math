@@ -1,6 +1,6 @@
 import { system, type SlotAddressOf } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
-import { beside, braceShape, cells, mark } from "../../drawing.js";
+import { beside, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import {
   ordinal,
@@ -33,7 +33,7 @@ export const systemBead = defineBead({
   render: (bead) =>
     beside(
       [
-        mark(braceShape, { class: "math-system-brace" }),
+        mark("{", { class: "math-system-brace" }),
         cells(
           Array.from({ length: bead.slots.equations }, (_, item) =>
             renderSlot(

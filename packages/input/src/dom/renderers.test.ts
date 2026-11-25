@@ -23,6 +23,12 @@ import {
   subsup,
   sum,
   system,
+  beside,
+  cells,
+  mark,
+  renderSlot,
+  type MarkDescription,
+  type MarkShape,
   type Strand,
 } from "../index.js";
 import { createInput } from "./index.js";
@@ -101,7 +107,10 @@ const half = () => [frac(chars("1"), chars("2"))];
  * Mounts an input in a line of 32px text, and returns it with the text's
  * baseline and math axis (half an x-height above it), as y coordinates.
  */
-function inLine(value: Strand) {
+function inLine(
+  value: Strand,
+  overrides?: { system: { render: typeof systemBead.render } },
+) {
   const line = document.createElement("div");
   line.style.font = "32px / 1.5 serif";
   // The input takes the line's font, as a text field's own doesn't.
@@ -117,6 +126,7 @@ function inLine(value: Strand) {
   const input = createInput(element, {
     plugins,
     value,
+    overrides,
   });
   cleanups.push(() => {
     input.destroy();
@@ -337,6 +347,179 @@ describe("matrix, piecewise and system", () => {
   });
 });
 
+describe("marks named by their character", () => {
+  // A system of three equations, with a mark before them in place of its
+  // brace: a tall row for the mark to stretch to, or not.
+  const three = bead(
+    system,
+    {},
+    {
+      equations: [
+        { equation: chars("x") },
+        { equation: chars("y") },
+        { equation: chars("z") },
+      ],
+    },
+  );
+  const ceilShape: MarkShape = {
+    name: "ceil",
+    viewBox: "0 0 10 100",
+    path: "M9 0 L2 0 L2 100",
+    size: "0.25em",
+  };
+
+  /** Draws `three` with `drawn` before its equations, in a line of text. */
+  function before(drawn: MarkDescription) {
+    const mounted = inLine([three], {
+      system: {
+        render: ({ slots }) =>
+          beside([
+            drawn,
+            cells(
+              Array.from({ length: slots.equations }, (_, item) =>
+                renderSlot({ array: "equations", item, slot: "equation" }),
+              ),
+              { columns: 1 },
+            ),
+          ]),
+      },
+    });
+    const markElement = mounted.element.querySelector(".math-mark")!;
+    return {
+      ...mounted,
+      markElement,
+      drawingElement: markElement.querySelector(".math-mark-drawing")!,
+      rows: box(mounted.element, ".math-cells"),
+    };
+  }
+
+  function expectSameBox(actual: DOMRect, expected: DOMRect) {
+    for (const side of ["top", "bottom", "left", "right"] as const) {
+      expect(Math.abs(actual[side] - expected[side])).toBeLessThan(0.5);
+    }
+  }
+
+  test.each([
+    ["with its built-in shape", mark("[")],
+    ["with the fallback shape", mark("⌈", { shape: ceilShape })],
+  ])(
+    "a character drawn %s stretches to its row, its drawing filling it",
+    (_, drawn) => {
+      const { markElement, drawingElement, rows } = before(drawn);
+      const markBox = markElement.getBoundingClientRect();
+      expect(Math.abs(markBox.top - rows.top)).toBeLessThan(0.5);
+      expect(Math.abs(markBox.bottom - rows.bottom)).toBeLessThan(0.5);
+      expect(markBox.width).toBeGreaterThan(1);
+      expectSameBox(drawingElement.getBoundingClientRect(), markBox);
+    },
+  );
+
+  test("a character with no shape is drawn as its text, unstretched", () => {
+    const { markElement, drawingElement, rows } = before(mark("⌈"));
+    expect(drawingElement.textContent).toBe("⌈");
+    const markBox = markElement.getBoundingClientRect();
+    expect(markBox.width).toBeGreaterThan(1);
+    expect(markBox.height).toBeLessThan(rows.height / 2);
+  });
+
+  describe("drawn by a font stylesheet", () => {
+    // What a font stylesheet does to draw a character (ADR 0033): it hides
+    // the built-in drawing, and fills the mark's `::before`, here with a
+    // solid box, sizing the mark as it needs.
+    const fontStylesheet = `
+      [data-math-input][data-math-font="test"] .math-mark:is([data-char="["], [data-char="⌈"]) {
+        contain: size;
+        align-self: stretch;
+        width: 0.3em;
+      }
+      [data-math-input][data-math-font="test"] .math-mark:is([data-char="["], [data-char="⌈"]) > .math-mark-drawing {
+        display: none;
+      }
+      [data-math-input][data-math-font="test"] .math-mark:is([data-char="["], [data-char="⌈"])::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: currentColor;
+      }
+    `;
+    beforeAll(() => {
+      const style = document.createElement("style");
+      style.textContent = fontStylesheet;
+      document.head.append(style);
+      return () => style.remove();
+    });
+
+    test.each([
+      ["with a built-in shape", mark("[")],
+      ["drawn as text", mark("⌈")],
+    ])(
+      "a character %s is drawn by the font in its place, stretched to its row",
+      (_, drawn) => {
+        const { element, markElement, drawingElement, rows } = before(drawn);
+        element.setAttribute("data-math-font", "test");
+        expect(getComputedStyle(drawingElement).display).toBe("none");
+        const markBox = markElement.getBoundingClientRect();
+        expect(Math.abs(markBox.top - rows.top)).toBeLessThan(0.5);
+        expect(Math.abs(markBox.bottom - rows.bottom)).toBeLessThan(0.5);
+        const drawnByFont = getComputedStyle(markElement, "::before");
+        expect(
+          Math.abs(parseFloat(drawnByFont.height) - markBox.height),
+        ).toBeLessThan(0.5);
+        expect(
+          Math.abs(parseFloat(drawnByFont.width) - markBox.width),
+        ).toBeLessThan(0.5);
+      },
+    );
+
+    test("an input without the font keeps the built-in drawing", () => {
+      const { drawingElement } = before(mark("["));
+      expect(getComputedStyle(drawingElement).display).not.toBe("none");
+    });
+  });
+
+  test.each([
+    ["a fraction", bead(fraction)],
+    ["a radical", bead(radical)],
+    ["a matrix", bead(matrix)],
+    ["a piecewise function", bead(piecewise, { separator: "," })],
+    ["a system", bead(system)],
+  ])("%s's marks each sit in a grid row", (_, value) => {
+    const { element } = inLine([value]);
+    const marks = [...element.querySelectorAll(".math-mark")];
+    expect(marks.length).toBeGreaterThan(0);
+    for (const drawnMark of marks) {
+      expect(getComputedStyle(drawnMark.parentElement!).display).toMatch(
+        /grid/,
+      );
+    }
+  });
+
+  test.each([
+    ["a fraction", bead(fraction), [null]],
+    ["a radical", bead(radical), ["√"]],
+    ["a matrix", bead(matrix), ["[", "]"]],
+    ["a piecewise function", bead(piecewise, { separator: "," }), ["{"]],
+    ["a system", bead(system), ["{"]],
+  ])("%s's marks are named %j", (_, value, names) => {
+    const { element } = inLine([value]);
+    const named = [...element.querySelectorAll(".math-mark")].map((drawn) =>
+      drawn.getAttribute("data-char"),
+    );
+    expect(named).toEqual(names);
+  });
+
+  test.each([
+    ["a sum", sum, ".math-sum-sign", "∑"],
+    ["an integral", integral, ".math-integral-glyph", "∫"],
+    ["a limit", limit, ".math-limit-sign", "lim"],
+  ] as const)("%s's sign is named by its text", (_, type, selector, sign) => {
+    const { element } = inLine([bead(type)]);
+    const drawn = element.querySelector(selector)!;
+    expect(drawn.getAttribute("data-char")).toBe(sign);
+    expect(drawn.textContent).toBe(sign);
+  });
+});
+
 describe("renderers.css", () => {
   // Marks are always drawn in the text's color, which the range sets with
   // `--math-input-range-text-color` (ADR 0026).
@@ -370,7 +553,7 @@ describe("renderers.css", () => {
 
   test.each(marks)(
     "$name is the text's colour, in the range too, with or without focus",
-    ({ value, mark }) => {
+    ({ value, mark: selector }) => {
       const { element, input } = mount(value);
       element.style.color = "rgb(0, 0, 0)";
       element.style.setProperty(
@@ -381,8 +564,10 @@ describe("renderers.css", () => {
         "--math-input-blurred-range-text-color",
         "rgb(0, 0, 255)",
       );
-      const markElement = element.querySelector(mark)!;
-      const colour = () => getComputedStyle(markElement).stroke;
+      const drawing = element.querySelector(
+        `${selector} > .math-mark-drawing`,
+      )!;
+      const colour = () => getComputedStyle(drawing).stroke;
       expect(colour()).toBe("rgb(0, 0, 0)");
       input.focus();
       input.act((tx) =>

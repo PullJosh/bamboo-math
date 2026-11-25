@@ -21,6 +21,8 @@ export const limitSlots = {
  * Draws a big operator: its upper limit, its sign and its lower limit,
  * stacked, on the sign's baseline. `className` is the class of the whole,
  * such as `math-sum`; the parts get it with `-upper`, `-sign` and `-lower`.
+ * The sign is named by its text in `data-char`, so a font stylesheet can
+ * draw the font's display-size sign over it (ADR 0033).
  * Given `drop`, the whole is lowered by the custom property
  * `--<className>-drop`, falling back to `drop`, such as `0.35em`.
  */
@@ -32,7 +34,7 @@ export function bigOperator(
   return stack(
     [
       renderSlot("upper", { size: "script", class: `${className}-upper` }),
-      h("span", { class: `${className}-sign` }, sign),
+      h("span", { class: `${className}-sign`, "data-char": sign }, sign),
       renderSlot("lower", { size: "script", class: `${className}-lower` }),
     ],
     {

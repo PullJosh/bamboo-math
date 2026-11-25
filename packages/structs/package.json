@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/structs",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "Shared data types for mathematical expressions, relations, sets, and objects.",
   "type": "module",
   "main": "./dist/index.js",

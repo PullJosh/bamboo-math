@@ -1,6 +1,6 @@
 import { piecewise, type SlotAddressOf } from "@math-libraries/strands";
 import { defineBead } from "../../define-bead.js";
-import { beside, braceShape, cells, mark } from "../../drawing.js";
+import { beside, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import {
   ordinal,
@@ -48,7 +48,7 @@ export const piecewiseBead = defineBead({
     ]).flat();
     return beside(
       [
-        mark(braceShape, { class: "math-piecewise-brace" }),
+        mark("{", { class: "math-piecewise-brace" }),
         cells(cases, {
           columns: 3,
           align: "start",

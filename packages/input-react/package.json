@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/input-react",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "A React component for math inputs from @math-libraries/input.",
   "type": "module",
   "main": "./dist/index.js",

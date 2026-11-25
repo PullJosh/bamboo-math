@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/input",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "Customizable math inputs for the browser.",
   "type": "module",
   "main": "./dist/index.js",
