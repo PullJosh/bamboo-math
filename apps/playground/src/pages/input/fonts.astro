@@ -1,10 +1,8 @@
 ---
 // Math fonts: each row is the same math in two real inputs, one with the
 // input's own drawing and one fitted to STIX Two Math through its font
-// stylesheet, `@math-libraries/input/fonts/stix-two.css` (ADR 0033). The
-// font's input has `data-math-font="stix-two"` set on it directly, which is
-// all the `font` option will do. Both are editable, so marks can be grown
-// by typing.
+// stylesheet, `@math-libraries/input/fonts/stix-two.css` (ADR 0033), and
+// the `font` option. Both are editable, so marks can be grown by typing.
 import Layout from "../../layouts/Layout.astro";
 ---
 
@@ -158,9 +156,11 @@ import Layout from "../../layouts/Layout.astro";
     for (const cell of [plain!, font!]) {
       const mount = document.createElement("span");
       cell.append(mount);
-      const input = createInput(mount, { plugins, value: c.root });
-      if (cell === font)
-        input.element.setAttribute("data-math-font", "stix-two");
+      createInput(mount, {
+        plugins,
+        value: c.root,
+        ...(cell === font && { font: "stix-two" }),
+      });
     }
   }
 

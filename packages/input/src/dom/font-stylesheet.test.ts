@@ -22,7 +22,7 @@ import {
 import { createInput } from "./index.js";
 
 // The shipped STIX Two Math font stylesheet (ADR 0033), measured where it
-// draws in real inputs with `data-math-font="stix-two"`. A mark the font
+// draws in real inputs with `font: "stix-two"`. A mark the font
 // draws is a mask on its `::before`, which no DOM box shows, so its ink is
 // read from screenshots of the page.
 
@@ -140,10 +140,13 @@ function mount(value: Strand, { font = true } = {}) {
   // narrow in Firefox, which sizes a mark by its min-width when it measures
   // the input's contents.
   element.style.cssText = "font: inherit; width: 24em; border: none";
-  if (font) element.setAttribute("data-math-font", "stix-two");
   frame.append(element);
   document.body.append(frame);
-  const input = createInput(element, { plugins, value });
+  const input = createInput(element, {
+    plugins,
+    value,
+    ...(font && { font: "stix-two" }),
+  });
   cleanups.push(() => {
     input.destroy();
     frame.remove();

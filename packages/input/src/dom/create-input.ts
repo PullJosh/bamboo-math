@@ -154,6 +154,15 @@ export interface CreateInputOptions<
    * hint. There is none while no key handler in the config opens help.
    */
   helpHint?: (keys: string) => string | undefined;
+  /**
+   * The math font the input is drawn in, by name, such as `"stix-two"` (ADR
+   * 0033). It only marks the element with `data-math-font`; the font's
+   * stylesheet, such as `@math-libraries/input/fonts/stix-two.css`, does
+   * the rest, so import it too. Once the page has loaded, a console warning
+   * says when no stylesheet for the font is. By default, none: the input's
+   * built-in drawing.
+   */
+  font?: string;
 }
 
 /**
@@ -291,6 +300,11 @@ export interface Input {
   showHelp: (input: Input) => void;
   /** The wording of the help hint (see `CreateInputOptions.helpHint`). */
   helpHint: (keys: string) => string | undefined;
+  /**
+   * The math font the input is drawn in (see `CreateInputOptions.font`).
+   * Setting it changes or, with `undefined`, removes `data-math-font`.
+   */
+  font: string | undefined;
   /**
    * Takes actions on the input as the user would, from code on the page,
    * such as a button that inserts a fraction: `input.act((tx) => …)` runs
@@ -1193,8 +1207,36 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     return { anchor: { path, gap: 0 }, head: { path, gap: length } };
   };
 
+  let font: string | undefined;
+  /** The fonts already warned about, so each is warned about once. */
+  const warnedFonts = new Set<string>();
+  /**
+   * Warns if no stylesheet for the input's font is loaded: a font stylesheet
+   * sets `--math-font` to its font's name on the inputs it draws.
+   */
+  const checkFont = () => {
+    if (font === undefined || warnedFonts.has(font)) return;
+    const loaded = getComputedStyle(element)
+      .getPropertyValue("--math-font")
+      .trim();
+    if (loaded === font) return;
+    warnedFonts.add(font);
+    console.warn(
+      `No stylesheet for the math font "${font}" is loaded; import "@math-libraries/input/fonts/${font}.css"`,
+    );
+  };
+  /** Marks the element with its math font, or unmarks it. */
+  const setFont = (next: string | undefined) => {
+    font = next;
+    if (next === undefined) element.removeAttribute("data-math-font");
+    else element.setAttribute("data-math-font", next);
+    // Stylesheets may still be loading until the page has.
+    if (document.readyState === "complete") checkFont();
+  };
+
   draw(true);
   element.setAttribute("data-math-input", "");
+  if (options.font !== undefined) setFont(options.font);
   element.append(
     textarea,
     ...(announcer.region ? [announcer.region] : []),
@@ -1228,6 +1270,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     passive: true,
   });
   window.addEventListener("resize", placeFloats);
+  if (document.readyState !== "complete") {
+    window.addEventListener("load", checkFont);
+  }
   // The contents move when the input or they change size, and when a font
   // loads, which can change the contents' shape without their size.
   const resized = new ResizeObserver(placeAll);
@@ -1339,6 +1384,12 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       helpHint = next;
       setHelpHint();
     },
+    get font() {
+      return font;
+    },
+    set font(next) {
+      setFont(next);
+    },
     act(body) {
       commitHeld();
       const handled = act(state, config, context(), body);
@@ -1403,6 +1454,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       element.removeEventListener("scroll", placeOverlays);
       document.removeEventListener("scroll", placeFloats, { capture: true });
       window.removeEventListener("resize", placeFloats);
+      window.removeEventListener("load", checkFont);
       held = undefined;
       endPress();
       endGesture();
@@ -1419,6 +1471,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       overlayLayer.clear();
       overlayLayer.element.remove();
       element.removeAttribute("data-math-input");
+      if (font !== undefined) element.removeAttribute("data-math-font");
       listeners.input.clear();
       listeners.selectionchange.clear();
     },

@@ -129,6 +129,12 @@ export interface MathInputProps<
    * such as "Option Shift H". By default, "… for math commands".
    */
   helpHint?: (keys: string) => string | undefined;
+  /**
+   * The math font the input is drawn in, by name, such as `"stix-two"` (ADR
+   * 0033). Import the font's stylesheet too, such as
+   * `@math-libraries/input/fonts/stix-two.css`. By default, none.
+   */
+  font?: string;
   /** Gives the core input. */
   ref?: Ref<Input | null>;
   /** The element the input is mounted in. */
@@ -150,6 +156,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   announce,
   showHelp,
   helpHint,
+  font,
   ref,
   element: Element = "span",
   "aria-label": label,
@@ -236,6 +243,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
       },
       ...(showHelp && { showHelp }),
       ...(helpHint && { helpHint }),
+      ...(font !== undefined && { font }),
       ...(announcing && {
         announce: (message: string) => latestAnnounce.current?.(message),
       }),
@@ -296,6 +304,10 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
       core.current!.helpHint = helpHint;
     }
   }, [helpHint]);
+
+  useLayoutEffect(() => {
+    if (core.current!.font !== font) core.current!.font = font;
+  }, [font]);
 
   useLayoutEffect(() => {
     if (platform && core.current!.platform !== platform) {
