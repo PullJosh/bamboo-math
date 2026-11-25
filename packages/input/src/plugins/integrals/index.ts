@@ -31,18 +31,18 @@ export const integralBead = defineBead({
     const { upper, lower } = slots;
     // Named by its character, as a big operator's sign is, so a font
     // stylesheet can draw the font's display-size integral (ADR 0033).
-    const glyph = h(
+    const sign = h(
       "span",
       { class: "math-integral-glyph", "data-char": "∫" },
       "∫",
     );
-    const sign = stack([glyph], {
+    const lowered = stack([sign], {
       baseline: { index: 0, at: "baseline" },
       raise: "calc(-1 * var(--math-integral-drop, 0.32em))",
       align: "start",
       class: "math-integral-sign",
     });
-    if (!upper && !lower) return beside([sign], { class: "math-integral" });
+    if (!upper && !lower) return beside([lowered], { class: "math-integral" });
     const line = h(
       "span",
       { class: "math-integral-line" },
@@ -67,7 +67,7 @@ export const integralBead = defineBead({
         class: "math-integral-limits",
       },
     );
-    return beside([sign, limits], { class: "math-integral" });
+    return beside([lowered, limits], { class: "math-integral" });
   },
   read: {
     name: "integral",
