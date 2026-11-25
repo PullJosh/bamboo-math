@@ -1,0 +1,176 @@
+---
+// Math fonts: each row is the same math in two real inputs, one with the
+// input's own drawing and one fitted to STIX Two Math through its font
+// stylesheet, `@math-libraries/input/fonts/stix-two.css` (ADR 0033). The
+// font's input has `data-math-font="stix-two"` set on it directly, which is
+// all the `font` option will do. Both are editable, so marks can be grown
+// by typing.
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout packageId="input" tabId="fonts">
+  <main class="mf-page">
+    <h1>Math fonts</h1>
+    <p class="mf-intro">
+      The same math in two inputs: on the left with the input's own drawing, on
+      the right with STIX Two Math's font stylesheet. The font draws its own
+      parens, brackets, braces, bars and radicals at its drawn sizes or
+      assembled from its pieces, its display-size sums and integrals, and sets
+      the spacing numbers it has. Type in either to see the marks follow.
+    </p>
+    <label class="mf-size">
+      Size <input type="range" min="14" max="56" value="28" />
+      <span></span>
+    </label>
+    <table class="mf-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Without a font</th>
+          <th>STIX Two Math</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+</Layout>
+
+<style is:global>
+  .mf-page {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 24px 48px;
+    --mf-size: 28px;
+  }
+
+  .mf-intro {
+    max-width: 60em;
+    color: var(--muted);
+  }
+
+  .mf-table {
+    border-collapse: collapse;
+  }
+
+  .mf-table th {
+    font-weight: 600;
+    text-align: left;
+    padding: 4px 12px;
+  }
+
+  .mf-table td {
+    padding: 12px;
+    border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    vertical-align: middle;
+  }
+
+  .mf-table td:first-child {
+    font-size: 13px;
+    color: var(--muted);
+    width: 10em;
+  }
+
+  .mf-table [data-math-input] {
+    font-size: var(--mf-size);
+    min-width: 8em;
+  }
+</style>
+
+<script>
+  import "@math-libraries/input/dom/defaults.css";
+  import "@math-libraries/input/fonts/stix-two.css";
+  import "../../fixtures.css";
+  import { bead, type Strand } from "@math-libraries/input";
+  import { fraction, integral, radical, subsup } from "@math-libraries/input";
+  import { chars, examples, tuple } from "@math-libraries/input/fixtures";
+  import { createInput } from "@math-libraries/input/dom";
+  import { plugins } from "../../plugins.js";
+
+  const frac = (numerator: Strand, denominator: Strand) =>
+    bead(fraction, {}, { numerator, denominator });
+  const sup = (s: Strand) => bead(subsup, {}, { sup: s });
+  const example = (name: string) => examples.find((e) => e.name === name)!.root;
+  const half = () => frac(chars("1"), chars("2"));
+
+  const cases: { name: string; root: Strand }[] = [
+    { name: "Quadratic formula", root: example("Quadratic formula") },
+    {
+      name: "Radicals",
+      root: [
+        bead(radical, {}, { radicand: chars("2") }),
+        ...chars("+"),
+        bead(radical, {}, { index: chars("3"), radicand: chars("x") }),
+        ...chars("+"),
+        bead(radical, {}, { radicand: [frac([half()], chars("y"))] }),
+      ],
+    },
+    { name: "Tuple (a custom bead's parens)", root: example("Tuple") },
+    {
+      name: "Parens, growing",
+      root: [
+        bead(tuple, {}, { entries: [{ entry: chars("x") }] }),
+        bead(tuple, {}, { entries: [{ entry: [half()] }] }),
+        bead(tuple, {}, { entries: [{ entry: [frac([half()], [half()])] }] }),
+        bead(
+          tuple,
+          {},
+          {
+            entries: [{ entry: [frac([frac([half()], [half()])], [half()])] }],
+          },
+        ),
+      ],
+    },
+    { name: "Matrix", root: example("Matrix") },
+    { name: "Piecewise", root: example("Piecewise") },
+    { name: "System", root: example("System of equations") },
+    { name: "Sum", root: example("Sum") },
+    { name: "Integral", root: example("Integral") },
+    {
+      name: "Integral, tall limits",
+      root: [
+        bead(
+          integral,
+          {},
+          {
+            upper: [half()],
+            lower: [...chars("-"), half()],
+          },
+        ),
+        ...chars("xdx"),
+      ],
+    },
+    { name: "Nested", root: example("Nested") },
+    {
+      name: "Scripts",
+      root: [...chars("x"), sup(chars("2")), ...chars("+y"), sup([half()])],
+    },
+  ];
+
+  const tbody = document.querySelector(".mf-table tbody")!;
+  for (const c of cases) {
+    const row = document.createElement("tr");
+    const [label, plain, font] = [0, 1, 2].map(() =>
+      document.createElement("td"),
+    );
+    label!.textContent = c.name;
+    row.append(label!, plain!, font!);
+    tbody.append(row);
+    for (const cell of [plain!, font!]) {
+      const mount = document.createElement("span");
+      cell.append(mount);
+      const input = createInput(mount, { plugins, value: c.root });
+      if (cell === font)
+        input.element.setAttribute("data-math-font", "stix-two");
+    }
+  }
+
+  const page = document.querySelector<HTMLElement>(".mf-page")!;
+  const slider = document.querySelector<HTMLInputElement>(".mf-size input")!;
+  const readout = document.querySelector<HTMLElement>(".mf-size span")!;
+  function resize() {
+    page.style.setProperty("--mf-size", `${slider.value}px`);
+    readout.textContent = `${slider.value}px`;
+  }
+  slider.addEventListener("input", resize);
+  resize();
+</script>
