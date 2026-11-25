@@ -548,8 +548,9 @@ ${sign}::before {
       }
     }
     const fixed = !lying && !fit;
-    // Pinned to the top right, where a radical's rule starts.
-    const end = !lying && (fixed || radicals.has(char));
+    // A radical is pinned to the top right, where its rule starts; every
+    // other mark is centred, as wide as it is or not.
+    const end = !lying && radicals.has(char);
 
     const description = `${char} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})${lying ? ", lying" : ""}${turned ? ", the upright mark turned" : ""}: ${variants.length} size${variants.length === 1 ? "" : "s"}${parts.length ? `, then an assembly of ${parts.length} pieces` : ""}${fixed ? ", as wide as its widest size" : ""}.`;
     const own = [
