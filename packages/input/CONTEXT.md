@@ -24,6 +24,14 @@ _Avoid_: Decoration, glyph, ornament, symbol
 The line half an x-height above the baseline of the text around a bead, where fraction bars and the middles of matrices sit.
 _Avoid_: Center line, middle, axis height
 
+**Math font**:
+A font made for setting math, which carries the math data an input can be fitted to, such as STIX Two Math. An input works without one.
+_Avoid_: Font kit, math typeface
+
+**Font stylesheet**:
+The stylesheet that fits an input to one math font: the font's letters, its own drawings of the marks and big operators, and its spacing. It applies only to the inputs that ask for its font.
+_Avoid_: Font theme, font package
+
 **Plugin**:
 A bundle of everything one feature of an input's editing needs: bead types with how they're drawn and their structure read aloud, and any shorthands, key handlers and run readers. An input is made entirely of plugins, the built-in features included. Each has a name unique in the input; a later plugin takes priority over an earlier one. What the contents mean is never a plugin's: it comes from the input's grammar (see [Strands](../strands/CONTEXT.md)), which plugins may read but never define.
 _Avoid_: Extension, kit, module, addon
