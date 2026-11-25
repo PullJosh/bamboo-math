@@ -55,13 +55,21 @@ describe("the live region", () => {
 });
 
 describe("sending", () => {
-  test("a key press's announcement goes to the region", async () => {
-    const { element, input } = mount({ value: chars("xy") });
-    input.focus();
-    const recorder = recordAnnouncements(element);
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(await recorder.last()).toBe("y");
-  });
+  // When every package's tests run at once on a busy machine, Chromium
+  // sometimes detaches the test's frame during the key press ("Frame was
+  // detached"), which is Vitest's frame handling, not the input; the test
+  // passes alone and when retried.
+  test(
+    "a key press's announcement goes to the region",
+    { retry: 2 },
+    async () => {
+      const { element, input } = mount({ value: chars("xy") });
+      input.focus();
+      const recorder = recordAnnouncements(element);
+      await userEvent.keyboard("{ArrowLeft}");
+      expect(await recorder.last()).toBe("y");
+    },
+  );
 
   test("a repeated message still changes the region", async () => {
     const { element, input } = mount();

@@ -1,7 +1,7 @@
 import { row, slot } from "@math-libraries/strands";
 import { testSerializers } from "@math-libraries/strands/fixtures";
 import { commands, page, server } from "vitest/browser";
-import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import {
   bead,
@@ -25,6 +25,11 @@ import { createInput } from "./index.js";
 // draws in real inputs with `font: "stix-two"`. A mark the font
 // draws is a mask on its `::before`, which no DOM box shows, so its ink is
 // read from screenshots of the page.
+
+// Nearly every test takes a screenshot, which waits for the page to hold
+// still. On a busy machine running every package's tests at once, that wait
+// alone outran the default 15s in WebKit, so these tests get longer.
+vi.setConfig({ testTimeout: 60_000 });
 
 const links: HTMLLinkElement[] = [];
 function link(href: string): Promise<unknown> {
