@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { gzipSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 import { generateFontStylesheet } from "./generate.js";
 
@@ -19,6 +20,12 @@ describe("the shipped STIX Two Math", () => {
     expect(readFileSync(new URL("stix-two.css", folder), "utf8")).toBe(
       stylesheet,
     );
+  });
+
+  test("its stylesheet is small: under 300 KB, and 45 KB gzipped", () => {
+    const css = readFileSync(new URL("stix-two.css", folder));
+    expect(css.byteLength).toBeLessThan(300_000);
+    expect(gzipSync(css).byteLength).toBeLessThan(45_000);
   });
 
   test("@math-libraries/input/fonts/stix-two.css resolves to it", () => {

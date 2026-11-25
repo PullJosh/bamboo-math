@@ -1,7 +1,7 @@
 // The font stylesheet generator (ADR 0033): reads a math font's MATH table
 // and glyph outlines once, in Node, and writes the stylesheet that fits an
 // input to the font. Never imported by the input's browser code.
-import { create, type Font } from "fontkitten";
+import { create, type Font, type PathCommand } from "fontkitten";
 import type { MarkCharacter } from "../drawing.js";
 import {
   MathFontError,
@@ -159,8 +159,8 @@ export function formatReport(report: FontReport): string {
 }
 
 interface Box {
-  /** The outline as SVG path data, in font units, y up. */
-  d: string;
+  /** The outline, in font units, y up. */
+  commands: PathCommand[];
   /** Left and right: the advance, or the ink where it reaches further. */
   x0: number;
   x1: number;
@@ -179,6 +179,8 @@ interface Piece {
   height: number;
   /** Turned: transposed, so the glyph's y runs left to right. */
   turned: boolean;
+  /** Stretched along the mark, out of its own proportions: an extender. */
+  stretched?: boolean;
 }
 
 /** A mark drawn by the font, upright or lying. */
@@ -243,12 +245,51 @@ class Writer {
       (char) => !drawn.has(char),
     );
 
+    // Marks drawn alike share their rules: the same pieces, or the mirror
+    // image across the mark of an earlier mark's, such as `)` of `(`, which
+    // draws that mark's pieces flipped.
+    const groups: { leader: Mark; same: Mark[]; flipped: Mark[] }[] = [];
+    const byDrawing = new Map<string, (typeof groups)[number]>();
+    for (const mark of marks) {
+      const key = (flip: boolean) =>
+        `${mark.lying} ${mark.turned}\n` +
+        this.mark(mark, "", (piece) => pieceKey(piece, flip, mark)).css;
+      const mirrored = byDrawing.get(key(true));
+      const same = byDrawing.get(key(false));
+      if (same) same.same.push(mark);
+      else if (mirrored) mirrored.flipped.push(mark);
+      else {
+        const group = { leader: mark, same: [mark], flipped: [] };
+        groups.push(group);
+        byDrawing.set(key(false), group);
+      }
+    }
+
     const fixedWidthMarks: string[] = [];
     const fitted: string[] = [];
-    const markRules = marks.map((mark) => {
-      const { css, fixed } = this.mark(mark);
-      if (!mark.lying) (fixed ? fixedWidthMarks : fitted).push(mark.char);
-      return css;
+    const markRules = groups.map(({ leader, same, flipped }) => {
+      const members = [...same, ...flipped];
+      const selector = `${this.scope} .math-mark${is(members.map((m) => m.char))}`;
+      const { description, css, fixed } = this.mark(leader, selector, (piece) =>
+        this.uri(piece),
+      );
+      for (const mark of members) {
+        if (!mark.lying) (fixed ? fixedWidthMarks : fitted).push(mark.char);
+      }
+      const others = (list: Mark[]) => list.map((m) => m.char).join(" ");
+      const comments = [
+        description,
+        ...(same.length > 1
+          ? [`Drawn the same: ${others(same.slice(1))}.`]
+          : []),
+        ...(flipped.length ? [`Drawn mirrored: ${others(flipped)}.`] : []),
+      ];
+      const flip = flipped.length
+        ? [
+            `${this.scope} .math-mark${is(flipped.map((m) => m.char))}::before {\n  transform: ${leader.lying ? "scaleY(-1)" : "scaleX(-1)"};\n}`,
+          ]
+        : [];
+      return [`/* ${comments.join(" ")} */`, css, ...flip].join("\n\n");
     });
     const operatorRules = bigOperators.map(({ char, construction }) =>
       this.bigOperator(char, construction),
@@ -460,8 +501,6 @@ class Writer {
     bigOperators: string[],
   ): string {
     const s = this.scope;
-    const is = (chars: string[]) =>
-      `:is(${chars.map((c) => `[data-char="${cssString(c)}"]`).join(", ")})`;
     const mark = `${s} .math-mark${is(marks)}`;
     const fit = `${s} .math-mark:not(.math-mark-across)${is(fitted)}`;
     const sign = `${s} :not(.math-mark)${is(bigOperators)}`;
@@ -564,9 +603,16 @@ ${sign}::before {
     return rules.join("\n\n");
   }
 
-  private mark(mark: Mark): { css: string; fixed: boolean } {
+  /**
+   * A mark's rules, for `selector`, with each piece drawn by `image`: its
+   * description, the rules, and whether its width is fixed.
+   */
+  private mark(
+    mark: Mark,
+    selector: string,
+    image: (piece: Piece) => string,
+  ): { description: string; css: string; fixed: boolean } {
     const { char, lying, construction, turned } = mark;
-    const selector = `${this.scope} .math-mark[data-char="${cssString(char)}"]`;
     // Upright, a size is (across: width, along: height); lying, the other
     // way round. A turned mark's glyphs are upright ones.
     const vertical = !lying || turned;
@@ -625,7 +671,7 @@ ${sign}::before {
         `  --math-mark-fit-max: ${this.em(size)};`,
       );
     }
-    const css = [`/* ${description} */`, `${selector} {\n${own.join("\n")}\n}`];
+    const css = [`${selector} {\n${own.join("\n")}\n}`];
 
     // The pieces' position across the mark: centred, or at its end.
     const acrossAt = lying ? "50%" : end ? "100%" : "50%";
@@ -656,7 +702,7 @@ ${sign}::before {
           : ["top: -6%;", "bottom: -6%;"];
       return [
         ...reach,
-        `mask-image: ${this.uri(piece)};`,
+        `mask-image: ${image(piece)};`,
         `mask-size: ${sizes};`,
         `mask-position: ${end ? "100% 0" : "50% 50%"};`,
       ];
@@ -687,6 +733,7 @@ ${sign}::before {
               y: along,
               height: part.fullAdvance,
               turned,
+              stretched: part.extender,
             }
           : {
               box: part.box,
@@ -695,8 +742,9 @@ ${sign}::before {
               y: a0,
               height: assemblyAcross,
               turned: false,
+              stretched: part.extender,
             };
-        images.push(this.uri(piece));
+        images.push(image(piece));
         // A part's offset from the start is fixedBefore + extendersBefore *
         // (L - fixedLength) / extenders, for the mark's length L; each
         // extender also reaches `overlap` under both its neighbours. A
@@ -751,7 +799,7 @@ ${sign}::before {
           .join("\n")}\n  }\n}`,
       );
     }
-    return { css: css.join("\n\n"), fixed };
+    return { description, css: css.join("\n\n"), fixed };
   }
 
   /** The variant a big operator takes in display style, as TeX picks it. */
@@ -797,7 +845,7 @@ ${sign}::before {
       const { bbox } = g;
       const ink = Number.isFinite(bbox.minX) && Number.isFinite(bbox.minY);
       box = {
-        d: g.path.toSVG(),
+        commands: g.path.commands,
         x0: Math.min(0, ink ? bbox.minX : 0),
         x1: Math.max(g.advanceWidth, ink ? bbox.maxX : 0),
         y0: ink ? bbox.minY : 0,
@@ -809,15 +857,18 @@ ${sign}::before {
   }
 
   /**
-   * A piece as an SVG data URI, stretched to its layer. Upright, the font's
+   * A piece as an SVG data URI, the size of its layer. Upright, the font's
    * y up is flipped to the screen's y down. Turned, the glyph is transposed:
-   * its y runs left to right and its x top to bottom.
+   * its y runs left to right and its x top to bottom. Every layer but an
+   * extender's keeps the piece's proportions, so only an extender needs
+   * `preserveAspectRatio` to stretch.
    */
   private uri(piece: Piece): string {
     const { box, x, width, y, height, turned } = piece;
+    const stretch = piece.stretched ? ' preserveAspectRatio="none"' : "";
     const svg = turned
-      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${y} ${x} ${height} ${width}" preserveAspectRatio="none"><path transform="matrix(0 1 1 0 0 0)" d="${box.d}"/></svg>`
-      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${-(y + height)} ${width} ${height}" preserveAspectRatio="none"><path transform="scale(1 -1)" d="${box.d}"/></svg>`;
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${y} ${x} ${height} ${width}"${stretch}><path d="${pathData(box.commands, (px, py) => [py, px])}"/></svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${-(y + height)} ${width} ${height}"${stretch}><path d="${pathData(box.commands, (px, py) => [px, -py])}"/></svg>`;
     return dataUri(svg);
   }
 
@@ -841,6 +892,71 @@ function round(n: number): number {
   return r === 0 ? 0 : r;
 }
 
+/**
+ * An outline as compact SVG path data, each point mapped by `map` (to flip
+ * or turn it, so the path needs no transform): relative commands after the
+ * first move, `h` and `v` for straight lines, a repeated command's letter
+ * left out, and no separators an SVG parser doesn't need.
+ */
+function pathData(
+  commands: PathCommand[],
+  map: (x: number, y: number) => [number, number],
+): string {
+  const tokens: string[] = [];
+  let last = "";
+  const emit = (letter: string, ...numbers: number[]) => {
+    if (letter !== last || letter === "m" || letter === "M")
+      tokens.push(letter);
+    last = letter;
+    for (const n of numbers) tokens.push(`${round(n)}`);
+  };
+  let cx = 0;
+  let cy = 0;
+  let startX = 0;
+  let startY = 0;
+  for (const { command, args } of commands) {
+    const points: [number, number][] = [];
+    for (let i = 0; i + 1 < args.length; i += 2) {
+      points.push(map(args[i]!, args[i + 1]!));
+    }
+    const relative = points.flatMap(([px, py]) => [px - cx, py - cy]);
+    const end = points.at(-1);
+    switch (command) {
+      case "moveTo":
+        if (tokens.length) emit("m", ...relative);
+        else emit("M", ...points[0]!);
+        [startX, startY] = end!;
+        break;
+      case "lineTo": {
+        const [dx, dy] = relative as [number, number];
+        if (dy === 0) emit("h", dx);
+        else if (dx === 0) emit("v", dy);
+        else emit("l", dx, dy);
+        break;
+      }
+      case "quadraticCurveTo":
+        emit("q", ...relative);
+        break;
+      case "bezierCurveTo":
+        emit("c", ...relative);
+        break;
+      case "closePath":
+        emit("z");
+        [cx, cy] = [startX, startY];
+        continue;
+    }
+    [cx, cy] = end!;
+  }
+  // A space only between two numbers, and none before a minus sign.
+  return tokens.reduce(
+    (d, token) =>
+      d && /[\d.]$/.test(d) && /^[\d.]/.test(token)
+        ? `${d} ${token}`
+        : d + token,
+    "",
+  );
+}
+
 /** An SVG as a URL-escaped data URI, which is smaller than base64. */
 function dataUri(svg: string): string {
   const escaped = svg
@@ -850,6 +966,41 @@ function dataUri(svg: string): string {
     .replace(/</g, "%3C")
     .replace(/>/g, "%3E");
   return `url("data:image/svg+xml,${escaped}")`;
+}
+
+/** A selector for the elements named by any of `chars`. */
+function is(chars: string[]): string {
+  const named = chars.map((c) => `[data-char="${cssString(c)}"]`);
+  return named.length === 1 ? named[0]! : `:is(${named.join(", ")})`;
+}
+
+/**
+ * What a piece draws, to tell marks drawn alike apart: its region and its
+ * outline's points and commands, in any order, so that two glyphs drawn
+ * alike from different starting points match. Mirrored, the points are
+ * flipped across the mark, within the region.
+ */
+function pieceKey(piece: Piece, mirrored: boolean, mark: Mark): string {
+  const { box, x, width, y, height, turned } = piece;
+  // Across an upright or a turned mark is the glyph's x; across a lying
+  // one, its y.
+  const acrossX = !mark.lying || mark.turned;
+  const points: string[] = [];
+  const commands: string[] = [];
+  for (const { command, args } of box.commands) {
+    commands.push(command);
+    for (let i = 0; i + 1 < args.length; i += 2) {
+      let px = args[i]!;
+      let py = args[i + 1]!;
+      // Relative to the region, which the drawing doesn't depend on.
+      px -= x;
+      py -= y;
+      if (mirrored && acrossX) px = width - px;
+      if (mirrored && !acrossX) py = height - py;
+      points.push(`${px},${py}`);
+    }
+  }
+  return `[${width} ${height} ${turned} ${commands.sort().join(" ")} ${points.sort().join(" ")}]`;
 }
 
 /** A character inside a CSS string in double quotes. */
