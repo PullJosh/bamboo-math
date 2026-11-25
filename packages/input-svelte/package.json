@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/input-svelte",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "A Svelte component for math inputs from @math-libraries/input.",
   "type": "module",
   "svelte": "./dist/index.js",

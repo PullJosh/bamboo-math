@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/strands",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "An input's contents as plain data: strands, beads and bead types.",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/compute",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "Functions that manipulate structs: simplifying, expanding, factoring, solving and evaluating.",
   "type": "module",
   "main": "./dist/index.js",
