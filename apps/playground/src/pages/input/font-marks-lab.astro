@@ -1,0 +1,837 @@
+---
+// PROTOTYPE. The font marks lab answers one question: can a math font's
+// stretchy delimiters be drawn in plain CSS, as layered mask-images on one
+// element filled with currentColor, with the font's size variants chosen by
+// container queries? Nothing here uses the input: each row is static HTML
+// shaped like the input's `beside` (a grid row with a tall part between two
+// marks), and the marks are empty spans styled by ../../lab/font-marks.css,
+// generated from STIX Two Math's glyphs and MATH table. Next to each is the
+// input's own drawn mark (the same SVG `drawMark` builds) and the browser's
+// MathML in the same font, which stretches with the same MATH table.
+// `window.fontMarksLab` holds what each mark measured and chose.
+import Layout from "../../layouts/Layout.astro";
+import "../../lab/font-marks.css";
+import {
+  braceShape,
+  bracketShape,
+  parenShape,
+  radicalShape,
+  type MarkShape,
+} from "@math-libraries/input";
+
+/** The input's drawn mark, as `drawMark` in packages/input builds it. */
+function drawn(shape: MarkShape, side: "start" | "end", lying = false) {
+  const [x, y, width, height] = shape.viewBox.split(/[\s,]+/).map(Number) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const mirror =
+    side === "end"
+      ? ` transform="translate(${2 * x + width} 0) scale(-1 1)"`
+      : "";
+  const turn = lying
+    ? ` transform="translate(${height} 0) rotate(90) translate(${-x} ${-y})"`
+    : "";
+  const crisp = shape.crisp ? ' shape-rendering="crispEdges"' : "";
+  const classes =
+    `fm-drawn fm-drawn-${side}` +
+    (lying ? " fm-drawn-across" : "") +
+    (shape.crisp ? " fm-drawn-crisp" : "");
+  const viewBox = lying ? `0 0 ${height} ${width}` : shape.viewBox;
+  return `<svg class="${classes}" style="--fm-drawn-size: ${shape.size}" viewBox="${viewBox}" preserveAspectRatio="none" aria-hidden="true"><g${turn}><g${mirror}><path d="${shape.path}" vector-effect="non-scaling-stroke"${crisp}/></g></g></svg>`;
+}
+
+// One line of the lab's text is 1.15em; the tallest about six.
+const heights = [1.15, 1.6, 2.37, 3.3, 4.13, 5.55, 6.9];
+const widths = [1.3, 2.75, 4.6, 7.35];
+
+interface Shape {
+  name: string;
+  label: string;
+  drawnShape: MarkShape;
+  open: string;
+  close?: string;
+}
+
+const shapes: Shape[] = [
+  {
+    name: "paren",
+    label: "Parentheses",
+    drawnShape: parenShape,
+    open: "(",
+    close: ")",
+  },
+  {
+    name: "bracket",
+    label: "Square brackets",
+    drawnShape: bracketShape,
+    open: "[",
+    close: "]",
+  },
+  {
+    name: "brace",
+    label: "Curly braces",
+    drawnShape: braceShape,
+    open: "{",
+    close: "}",
+  },
+];
+
+/** A MathML box `em` tall, centred on the axis as the marks centre theirs. */
+function mspace(h: number, wide = 0.9) {
+  const axis = 0.258;
+  return `<mspace width="${wide}em" height="${(h / 2 + axis).toFixed(3)}em" depth="${(h / 2 - axis).toFixed(3)}em" style="background: var(--fm-box)"></mspace>`;
+}
+---
+
+<Layout packageId="input" tabId="font-marks-lab">
+  <main class="fm-lab">
+    <h1>
+      Font marks lab <span class="fm-tag">prototype</span>
+    </h1>
+    <p class="fm-question">
+      Can a math font's stretchy delimiters be drawn in plain CSS, as layered{" "}
+      <code>mask-image</code>s on one element filled with{" "}
+      <code>currentColor</code>, with the font's size variants chosen by
+      container queries, well enough in Chromium, Firefox and WebKit?
+    </p>
+    <p class="fm-intro">
+      Each mark is an empty span stretched by its row, like the input's marks.
+      Its <code>::before</code> is filled with the text colour and cut out by
+      STIX Two Math's own pieces: up to about 3.8em the font's base glyph or one
+      of its twelve larger sizes, chosen by an{" "}
+      <code>@container (height &lt; …)</code> query on the mark; above that, the
+      glyph assembly, with the top piece pinned to the top, the bottom one to
+      the bottom, a brace's middle piece centred and the straight extender
+      stretched between them. <b>Joins</b> chooses how the extender meets its
+      neighbours: running 0.1em under them (the font's minConnectorOverlap),
+      which doubles up their antialiased edges; running 1px under them;
+      abutting; or abutting with a solid cap 1px narrower than the bar over each
+      join. The grey box is the content the mark stretches to. <b>Drawn</b> is
+      the input's mark today; <b>MathML</b> is this browser's own stretching of
+      the same font, for reference. Under each font mark: its height and the
+      piece the query chose, ✓ when it's the expected one.
+    </p>
+
+    <form class="fm-controls">
+      <label>
+        Joins
+        <select name="fm-join">
+          <option value="fm-join-overlap">overlap 0.1em</option>
+          <option value="fm-join-1px">overlap 1px</option>
+          <option value="fm-join-abut">abut</option>
+          <option value="fm-join-capped">abut, with caps</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" name="fm-fill-border" /> Fill with a border, not
+        a background
+      </label>
+      <label>
+        <input type="checkbox" name="fm-print-exact" />{" "}
+        <code>print-color-adjust: exact</code>
+      </label>
+      <label>
+        Width (see <a href="#fit">below</a>)
+        <select name="fm-width">
+          <option value="fm-fit-off">the widest piece's</option>
+          <option value="fm-fit">follows height</option>
+          <option value="fm-fit-pct">
+            follows height, % height everywhere
+          </option>
+          <option value="fm-fit-stretch">
+            follows height, stretch everywhere
+          </option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" name="fm-fc-fix" checked /> Forced-colours fix (
+        <code>forced-color-adjust: none; background-color: CanvasText</code>)
+      </label>
+      <label>
+        Zoom{" "}
+        <input
+          type="range"
+          name="fm-zoom"
+          min="0.5"
+          max="2"
+          step="0.05"
+          value="1"
+        />{" "}
+        <output>1</output>
+      </label>
+    </form>
+    <p class="fm-ua"></p>
+
+    <div class="fm-zoomable">
+      {shapes.map((shape) => (
+        <section class="fm-section" id={shape.name}>
+          <h2>{shape.label}</h2>
+          <table class="fm-table">
+            <thead>
+              <tr>
+                <th>Height</th>
+                <th>Font, CSS masks</th>
+                <th>Drawn</th>
+                <th>MathML</th>
+              </tr>
+            </thead>
+            <tbody>
+              {heights.map((h) => (
+                <tr>
+                  <td class="fm-h">{h}em</td>
+                  <td>
+                    <span
+                      class="fm-line"
+                      data-fm-shape={shape.name}
+                      data-fm-height={h}
+                    >
+                      x =
+                      <span class="fm-beside">
+                        <span
+                          class={`fm-mark fm-mark-${shape.name} fm-start`}
+                        />
+                        <span class="fm-box" style={`height: ${h}em`} />
+                        <span class={`fm-mark fm-mark-${shape.name} fm-end`} />
+                      </span>
+                    </span>
+                    <span class="fm-readout" />
+                  </td>
+                  <td>
+                    <span class="fm-line fm-drawn-line">
+                      x =
+                      <span class="fm-beside">
+                        <Fragment set:html={drawn(shape.drawnShape, "start")} />
+                        <span class="fm-box" style={`height: ${h}em`} />
+                        <Fragment set:html={drawn(shape.drawnShape, "end")} />
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="fm-line">
+                      x ={" "}
+                      <Fragment
+                        set:html={`<math><mrow><mo>${shape.open}</mo>${mspace(h)}<mo>${shape.close}</mo></mrow></math>`}
+                      />
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+
+      <section class="fm-section" id="radical">
+        <h2>Radical</h2>
+        <p class="fm-note">
+          Upright only. The glyph is pinned to the mark's top-right corner,
+          where the radicand's rule (the font's radicalRuleThickness, 0.068em)
+          starts, so smaller sizes leave space below rather than miss the rule.
+        </p>
+        <table class="fm-table">
+          <thead>
+            <tr>
+              <th>Height</th>
+              <th>Font, CSS masks</th>
+              <th>Drawn</th>
+              <th>MathML</th>
+            </tr>
+          </thead>
+          <tbody>
+            {heights.map((h) => (
+              <tr>
+                <td class="fm-h">{h}em</td>
+                <td>
+                  <span
+                    class="fm-line"
+                    data-fm-shape="radical"
+                    data-fm-height={h}
+                  >
+                    x =
+                    <span class="fm-beside">
+                      <span class="fm-mark fm-mark-radical fm-start" />
+                      <span class="fm-radicand">
+                        <span class="fm-box" style={`height: ${h}em`} />
+                      </span>
+                    </span>
+                  </span>
+                  <span class="fm-readout" />
+                </td>
+                <td>
+                  <span class="fm-line fm-drawn-line">
+                    x =
+                    <span class="fm-beside">
+                      <Fragment set:html={drawn(radicalShape, "start")} />
+                      <span class="fm-radicand fm-drawn-radicand">
+                        <span class="fm-box" style={`height: ${h}em`} />
+                      </span>
+                    </span>
+                  </span>
+                </td>
+                <td>
+                  <span class="fm-line">
+                    x ={" "}
+                    <Fragment
+                      set:html={`<math><msqrt>${mspace(h)}</msqrt></math>`}
+                    />
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="fm-section" id="across">
+        <h2>A brace lying across a stack</h2>
+        <p class="fm-note">
+          The start brace turned a quarter turn clockwise, above the stack it
+          spans, chosen by <code>@container (width &lt; …)</code>. The font's
+          pieces are pre-rotated in the generated SVGs. MathML here is{" "}
+          <code>&lt;mover&gt;</code> with U+23DE, the font's own horizontal
+          brace, which is a differently drawn glyph.
+        </p>
+        <table class="fm-table">
+          <thead>
+            <tr>
+              <th>Width</th>
+              <th>Font, CSS masks</th>
+              <th>Drawn</th>
+              <th>MathML</th>
+            </tr>
+          </thead>
+          <tbody>
+            {widths.map((w) => (
+              <tr>
+                <td class="fm-h">{w}em</td>
+                <td>
+                  <span
+                    class="fm-line"
+                    data-fm-shape="brace-across"
+                    data-fm-height={w}
+                  >
+                    x =
+                    <span class="fm-stack">
+                      <span class="fm-mark fm-mark-brace fm-start fm-across" />
+                      <span
+                        class="fm-box"
+                        style={`width: ${w}em; height: 1em`}
+                      />
+                    </span>
+                  </span>
+                  <span class="fm-readout" />
+                </td>
+                <td>
+                  <span class="fm-line fm-drawn-line">
+                    x =
+                    <span class="fm-stack">
+                      <Fragment set:html={drawn(braceShape, "start", true)} />
+                      <span
+                        class="fm-box"
+                        style={`width: ${w}em; height: 1em`}
+                      />
+                    </span>
+                  </span>
+                </td>
+                <td>
+                  <span class="fm-line">
+                    x ={" "}
+                    <Fragment
+                      set:html={`<math><mover>${mspace(1, w).replace(/height="[^"]*" depth="[^"]*"/, 'height="0.758em" depth="0.242em"')}<mo stretchy="true">&#x23DE;</mo></mover></math>`}
+                    />
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="fm-section fm-fit" id="fit">
+        <h2>Width follows height</h2>
+        <p class="fm-note">
+          A container query can't change its container's width, so a mark is as
+          wide as its widest piece. Here (and everywhere with <b>Width</b> set
+          to follow height) it isn't: <code>aspect-ratio</code> turns the mark's
+          height into a width,{" "}
+          <code>clamp(min, slope × height + offset, max)</code>, fitted to the
+          font's sizes, with the padding as the offset. The grid sizes its
+          columns again once it knows its rows (css-grid-2 §12.1 step 3), and
+          the height must be definite by then: a stretched mark's is in Chromium
+          and WebKit, but not Firefox, which gets <code>height: 100%</code> of
+          the grid area instead (picked with{" "}
+          <code>@supports (-moz-appearance: none)</code>). A percentage height
+          everywhere lags in WebKit when the row shrinks (try the slider with{" "}
+          <b>% height everywhere</b>); stretch everywhere leaves Firefox's marks
+          at their narrowest. A flex row works in no engine: its height isn't
+          definite when it sizes its items' widths. Under each mark: its width,
+          then ✓ when it's on the line.
+        </p>
+        <table class="fm-table">
+          <tbody>
+            <tr>
+              <td class="fm-h">Row height from a slider</td>
+              <td>
+                <span class="fm-line" data-fm-shape="paren" data-fm-height="0">
+                  x =
+                  <span class="fm-beside">
+                    <span class="fm-mark fm-mark-paren fm-start" />
+                    <span class="fm-box fm-live" style="height: 1.15em" />
+                    <span class="fm-mark fm-mark-paren fm-end" />
+                  </span>
+                </span>
+                <span class="fm-readout" />
+              </td>
+              <td>
+                <input
+                  type="range"
+                  class="fm-live-height"
+                  min="0.8"
+                  max="5"
+                  step="0.01"
+                  value="1.15"
+                />
+              </td>
+            </tr>
+            <tr>
+              <td class="fm-h">Spanning two rows of cells</td>
+              <td>
+                <span class="fm-line" data-fm-shape="paren" data-fm-height="0">
+                  x =
+                  <span class="fm-cells">
+                    <span class="fm-mark fm-mark-paren fm-start" />
+                    <span class="fm-box" style="height: 1em; grid-row: 1" />
+                    <span class="fm-box" style="height: 1em; grid-row: 2" />
+                    <span class="fm-mark fm-mark-paren fm-end" />
+                  </span>
+                </span>
+                <span class="fm-readout" />
+              </td>
+            </tr>
+            <tr>
+              <td class="fm-h">Beside a part that wraps</td>
+              <td>
+                <span class="fm-line" data-fm-shape="paren" data-fm-height="0">
+                  x =
+                  <span class="fm-beside fm-narrow">
+                    <span class="fm-mark fm-mark-paren fm-start" />
+                    <span class="fm-wraps">a b c d e f</span>
+                    <span class="fm-mark fm-mark-paren fm-end" />
+                  </span>
+                </span>
+                <span class="fm-readout" />
+              </td>
+            </tr>
+            <tr>
+              <td class="fm-h">In a flex row (fails)</td>
+              <td>
+                <span class="fm-line" data-fm-shape="paren" data-fm-height="0">
+                  x =
+                  <span class="fm-beside fm-flex">
+                    <span class="fm-mark fm-mark-paren fm-start" />
+                    <span class="fm-box" style="height: 2.37em" />
+                    <span class="fm-mark fm-mark-paren fm-end" />
+                  </span>
+                </span>
+                <span class="fm-readout" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="fm-section" id="self">
+        <h2>Masks on the mark itself</h2>
+        <p class="fm-note">
+          The plan as first written: the masks on the size container itself
+          rather than its <code>::before</code>. An element can't query its own
+          size, so the queries never match it and it keeps the assembly,
+          squeezed, at every height.
+        </p>
+        <table class="fm-table">
+          <tbody>
+            {[1.15, 2.37, 4.13].map((h) => (
+              <tr>
+                <td class="fm-h">{h}em</td>
+                <td>
+                  <span
+                    class="fm-line"
+                    data-fm-shape="paren-self"
+                    data-fm-height={h}
+                  >
+                    x =
+                    <span class="fm-beside">
+                      <span class="fm-mark fm-mark-paren fm-self" />
+                      <span class="fm-box" style={`height: ${h}em`} />
+                    </span>
+                  </span>
+                  <span class="fm-readout" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<style is:global>
+  /* The system copy of STIX Two Math (macOS), for the text and MathML. */
+  @font-face {
+    font-family: "Font Marks Lab STIX";
+    src: local("STIX Two Math"), local("STIXTwoMath-Regular");
+  }
+
+  .fm-lab {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 24px 48px;
+    --fm-box: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .fm-tag {
+    font-size: 13px;
+    font-weight: 600;
+    vertical-align: middle;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--chrome);
+    color: var(--muted);
+  }
+
+  .fm-question {
+    max-width: 50em;
+    font-size: 18px;
+  }
+
+  .fm-intro,
+  .fm-note,
+  .fm-ua {
+    max-width: 60em;
+    color: var(--muted);
+  }
+
+  .fm-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 13px;
+  }
+
+  .fm-section h2 {
+    margin-top: 2em;
+  }
+
+  .fm-table {
+    border-collapse: collapse;
+  }
+
+  .fm-table th {
+    font-weight: 600;
+    text-align: left;
+    padding: 4px 16px;
+  }
+
+  .fm-table td {
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .fm-h {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .fm-line {
+    display: inline-block;
+    font:
+      32px / 1.15 "Font Marks Lab STIX",
+      serif;
+    white-space: nowrap;
+  }
+
+  .fm-line math {
+    font-family: "Font Marks Lab STIX", math;
+  }
+
+  .fm-readout {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fm-readout.fm-bad {
+    color: var(--bad);
+  }
+
+  /* `beside`: parts in a grid row; marks stretch to the tallest. */
+  .fm-beside {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: baseline;
+    vertical-align: middle;
+  }
+
+  /* Two rows of cells, the marks spanning both. */
+  .fm-cells {
+    display: inline-grid;
+    grid-template-columns: auto auto auto;
+    vertical-align: middle;
+  }
+
+  .fm-cells > .fm-mark {
+    grid-row: 1 / span 2;
+  }
+
+  .fm-cells > .fm-end {
+    grid-column: 3;
+  }
+
+  .fm-cells > .fm-box {
+    grid-column: 2;
+    margin: 0.05em 0;
+  }
+
+  /* A beside too narrow for its middle part, which wraps. */
+  .fm-narrow {
+    width: 3em;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .fm-wraps {
+    white-space: normal;
+    background: var(--fm-box);
+  }
+
+  .fm-flex {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  /* A stack, with its mark lying across it. */
+  .fm-stack {
+    display: inline-grid;
+    justify-items: center;
+    vertical-align: middle;
+  }
+
+  .fm-box {
+    display: inline-block;
+    width: 0.9em;
+    background: var(--fm-box);
+  }
+
+  /* The radicand's rule, the font's radicalRuleThickness and gap. */
+  .fm-radicand {
+    display: block;
+    border-top: 0.068em solid;
+    padding-top: 0.085em;
+  }
+
+  .fm-drawn-radicand {
+    border-top-width: max(1px, 0.06em);
+  }
+
+  /* The input's drawn marks, as base.css styles `.math-mark`. */
+  .fm-drawn {
+    display: block;
+    contain: size;
+    align-self: stretch;
+    width: var(--fm-drawn-size);
+    height: auto;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: max(1px, 0.06em);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fm-drawn-across {
+    justify-self: stretch;
+    width: auto;
+    height: var(--fm-drawn-size);
+  }
+
+  .fm-drawn-crisp {
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
+  }
+
+  /* Print everything, not just the scrolled part of the page. */
+  @media print {
+    body {
+      display: block;
+      height: auto;
+    }
+
+    .fm-lab {
+      overflow: visible;
+    }
+
+    .fm-controls {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // What each font mark measured and chose. The expected piece is the
+  // largest size no taller than the mark, or the assembly from the largest
+  // size's height up (the same rule the generated container queries encode).
+  const sizes: Record<string, number[]> = {
+    paren: [
+      933, 1187, 1427, 1667, 1907, 2145, 2385, 2625, 2865, 3101, 3341, 3581,
+      3821,
+    ],
+    bracket: [
+      933, 1187, 1427, 1667, 1907, 2146, 2386, 2626, 2866, 3102, 3342, 3582,
+      3822,
+    ],
+    brace: [
+      934, 1188, 1428, 1668, 1908, 2146, 2386, 2626, 2866, 3102, 3342, 3582,
+      3822,
+    ],
+    radical: [1188, 1855, 2371, 2892],
+  };
+
+  function expectedChoice(shape: string, ems: number): string {
+    const list = sizes[shape]!;
+    const units = ems * 1000;
+    if (units >= list[list.length - 1]!) return "assembly";
+    let i = 0;
+    while (i + 1 < list.length && units >= list[i + 1]!) i++;
+    return i === 0 ? "base" : `size ${i}`;
+  }
+
+  /** The fitted width, in em, for a mark `height` em tall. */
+  function fitWidth(style: CSSStyleDeclaration, height: number): number {
+    const fontSize = parseFloat(style.fontSize);
+    const em = (name: string) =>
+      parseFloat(style.getPropertyValue(name)) /
+      (style.getPropertyValue(name).trim().endsWith("px") ? fontSize : 1);
+    const slope = parseFloat(style.getPropertyValue("--fm-fit-slope"));
+    return Math.min(
+      em("--fm-fit-max"),
+      Math.max(em("--fm-fit-min"), slope * height + em("--fm-fit-offset")),
+    );
+  }
+
+  interface Measured {
+    shape: string;
+    side: string;
+    target: number;
+    length: number;
+    across: number;
+    choice: string;
+    expected: string;
+  }
+
+  function measure(): Measured[] {
+    const results: Measured[] = [];
+    for (const line of document.querySelectorAll<HTMLElement>(
+      "[data-fm-shape]",
+    )) {
+      const shape = line.dataset.fmShape!;
+      const readout = line.nextElementSibling as HTMLElement;
+      const parts: string[] = [];
+      let allGood = true;
+      for (const mark of line.querySelectorAll<HTMLElement>(".fm-mark")) {
+        const fontSize = parseFloat(getComputedStyle(mark).fontSize);
+        const rect = mark.getBoundingClientRect();
+        const lying = mark.classList.contains("fm-across");
+        const self = mark.classList.contains("fm-self");
+        // Unzoomed CSS px: getBoundingClientRect includes CSS zoom.
+        const zoom = Number(zoomable.style.zoom || "1");
+        const length = (lying ? rect.width : rect.height) / zoom;
+        const style = self
+          ? getComputedStyle(mark)
+          : getComputedStyle(mark, "::before");
+        const choice = style
+          .getPropertyValue("--fm-choice")
+          .replace(/"/g, "")
+          .trim();
+        const base = shape.replace(/-(across|self)$/, "");
+        const expected = expectedChoice(base, length / fontSize);
+        const side = mark.classList.contains("fm-end") ? "end" : "start";
+        // With the width following the height, the width the line gives.
+        const markStyle = getComputedStyle(mark);
+        const fitted =
+          !lying && !self && markStyle.aspectRatio !== "auto"
+            ? fitWidth(markStyle, length / fontSize)
+            : undefined;
+        const width = (lying ? rect.height : rect.width) / zoom / fontSize;
+        results.push({
+          shape,
+          side,
+          target: Number(line.dataset.fmHeight),
+          length,
+          across: (lying ? rect.height : rect.width) / zoom,
+          choice,
+          expected,
+        });
+        const good = choice === expected;
+        const fits = fitted === undefined || Math.abs(width - fitted) < 0.005;
+        allGood &&= good && fits;
+        const widthNote =
+          fitted === undefined
+            ? ""
+            : `, ${width.toFixed(3)}em wide${fits ? " ✓" : ` ✗ (want ${fitted.toFixed(3)})`}`;
+        parts.push(
+          `${side}: ${(length / fontSize).toFixed(3)}em → ${choice}${good ? " ✓" : ` ✗ (want ${expected})`}${widthNote}`,
+        );
+      }
+      readout.textContent = parts.join(" · ");
+      readout.classList.toggle("fm-bad", !allGood);
+    }
+    return results;
+  }
+
+  const lab = document.querySelector<HTMLElement>(".fm-lab")!;
+  const form = document.querySelector<HTMLFormElement>(".fm-controls")!;
+  const zoomable = document.querySelector<HTMLElement>(".fm-zoomable")!;
+
+  function applyControls() {
+    for (const input of form.querySelectorAll<HTMLInputElement>(
+      "input[type=checkbox]",
+    )) {
+      lab.classList.toggle(input.name, input.checked);
+    }
+    for (const select of form.querySelectorAll("select")) {
+      for (const option of select.options) {
+        lab.classList.toggle(option.value, option.selected);
+      }
+    }
+    const zoom = form.querySelector<HTMLInputElement>("[name=fm-zoom]")!;
+    zoomable.style.zoom = zoom.value;
+    form.querySelector("output")!.textContent = zoom.value;
+    requestAnimationFrame(() => {
+      (window as unknown as { fontMarksLab: Measured[] }).fontMarksLab =
+        measure();
+    });
+  }
+
+  form.addEventListener("input", applyControls);
+  const liveHeight =
+    document.querySelector<HTMLInputElement>(".fm-live-height")!;
+  liveHeight.addEventListener("input", () => {
+    document.querySelector<HTMLElement>(".fm-live")!.style.height =
+      `${liveHeight.value}em`;
+    requestAnimationFrame(() => {
+      (window as unknown as { fontMarksLab: Measured[] }).fontMarksLab =
+        measure();
+    });
+  });
+  document.querySelector(".fm-ua")!.textContent =
+    `${navigator.userAgent} · devicePixelRatio ${devicePixelRatio}`;
+  applyControls();
+  (
+    window as unknown as { fontMarksMeasure: () => Measured[] }
+  ).fontMarksMeasure = measure;
+</script>

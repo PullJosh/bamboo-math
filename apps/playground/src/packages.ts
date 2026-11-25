@@ -27,6 +27,7 @@ export const packages: Package[] = [
       { id: "baseline-basics", label: "Baseline basics", flush: false },
       { id: "baseline-lab", label: "Baseline lab", flush: false },
       { id: "rendering", label: "Rendering", flush: false },
+      { id: "font-marks-lab", label: "Font marks lab", flush: false },
     ],
   },
   {
