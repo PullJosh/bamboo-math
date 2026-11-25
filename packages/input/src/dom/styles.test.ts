@@ -436,7 +436,9 @@ describe("contrast modes", () => {
     mounted.input.act((tx) =>
       tx.select({ anchor: { path: [], gap: 0 }, head: { path: [], gap: 1 } }),
     );
-    const bar = mounted.element.querySelector(".math-mark-bar")!;
+    const bar = mounted.element.querySelector(
+      ".math-mark-bar > .math-mark-drawing",
+    )!;
     return {
       ...mounted,
       bar: () => getComputedStyle(bar).stroke,

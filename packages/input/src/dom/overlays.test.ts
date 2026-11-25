@@ -558,7 +558,7 @@ describe("matrixResizing", () => {
       // mirrored from `bracketShape`, and along its bottom. A path's own box
       // can't be used, since Firefox's takes in a guess at its stroke.
       const svg = [
-        ...element.querySelectorAll('[data-bead="matrix"] svg.math-mark'),
+        ...element.querySelectorAll('[data-bead="matrix"] .math-mark'),
       ]
         .at(-1)!
         .getBoundingClientRect();

@@ -332,24 +332,20 @@
 }
 
 /*
- * Marks: an SVG stretched to the box the layout gives it, with strokes that
- * don't stretch. Size containment drops the aspect ratio its viewBox would
- * otherwise give it, and a grid aligns an SVG to the start unless told to
- * stretch. Upright, `--math-mark-size` is its width; lying across a stack,
- * its height.
+ * Marks (ADR 0034): a span stretched to the box the layout gives it, with
+ * its built-in drawing, `.math-mark-drawing`, filling it. Size containment
+ * keeps its contents from sizing it, and it's positioned, so that a font
+ * stylesheet can hide the drawing and fill the span's `::before` instead
+ * (ADR 0033). Upright, `--math-mark-size` is its width; lying across a
+ * stack, its height.
  */
 [data-math-input] .math-mark {
   display: block;
+  position: relative;
   contain: size;
   align-self: stretch;
   width: var(--math-mark-size);
   height: auto;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--math-input-mark-thickness);
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 [data-math-input] .math-mark-across {
@@ -359,9 +355,35 @@
   height: var(--math-mark-size);
 }
 
-[data-math-input] .math-mark-crisp {
+/* A shape: an SVG over the whole span, with strokes that don't stretch. */
+[data-math-input] svg.math-mark-drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--math-input-mark-thickness);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-math-input] .math-mark-crisp > svg.math-mark-drawing {
   stroke-linecap: butt;
   stroke-linejoin: miter;
+}
+
+/*
+ * A character with no shape: its text, at its own size, on the baseline it
+ * shares beside other parts, and centred across a stack.
+ */
+[data-math-input] .math-mark-text {
+  contain: none;
+  align-self: baseline;
+  width: auto;
+  height: auto;
+  text-align: center;
 }
 
 /* The root strand, when empty, keeps a line's height. */

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 import {
   barShape,
   bead,
@@ -14,6 +14,8 @@ import {
   subsup,
   subsupBead,
   type ElementDescription,
+  type MarkCharacter,
+  type MarkShape,
   type Part,
   type Strand,
 } from "../index.js";
@@ -111,8 +113,9 @@ describe("stack", () => {
     });
     const lying = children(drawn)[1] as ElementDescription;
     expect(classes(lying)).toContain("math-mark-across");
-    expect(lying.attributes.viewBox).toBe("0 0 100 10");
-    const turn = lying.children[0] as ElementDescription;
+    const svg = lying.children[0] as ElementDescription;
+    expect(svg.attributes.viewBox).toBe("0 0 100 10");
+    const turn = svg.children[0] as ElementDescription;
     expect(turn.attributes.transform).toBe(
       "translate(100 0) rotate(90) translate(0 0)",
     );
@@ -145,7 +148,8 @@ describe("beside", () => {
   test("marks in it stand upright", () => {
     const [upright] = children(beside([mark(bracketShape), a]));
     expect(classes(upright!)).not.toContain("math-mark-across");
-    expect(upright!.attributes.viewBox).toBe("0 0 10 100");
+    const svg = (upright as ElementDescription).children[0] as Part;
+    expect(svg.attributes.viewBox).toBe("0 0 10 100");
   });
 });
 
@@ -181,33 +185,194 @@ describe("cells", () => {
 });
 
 describe("mark", () => {
-  test("is an SVG of its shape's path, sized by a variable named after it", () => {
-    const drawn = mark(parenShape, { class: "mine" });
-    expect(drawn.tag).toBe("svg");
+  /** A mark's built-in drawing: the one child of its span. */
+  function drawing(drawn: ElementDescription): ElementDescription {
+    expect(drawn.children).toHaveLength(1);
+    return drawn.children[0] as ElementDescription;
+  }
+
+  /** The transforms around the path in a mark's SVG: the turn, the mirror. */
+  function transforms(svg: ElementDescription): unknown[] {
+    const turn = svg.children[0] as ElementDescription;
+    const mirror = turn.children[0] as ElementDescription;
+    return [turn.attributes.transform, mirror.attributes.transform];
+  }
+
+  /** The path in a mark's SVG. */
+  function path(svg: ElementDescription): ElementDescription {
+    const turn = svg.children[0] as ElementDescription;
+    const mirror = turn.children[0] as ElementDescription;
+    return mirror.children[0] as ElementDescription;
+  }
+
+  const ceilShape: MarkShape = {
+    name: "ceil",
+    viewBox: "0 0 10 100",
+    path: "M9 0 L2 0 L2 100",
+    size: "0.25em",
+  };
+
+  test("MarkCharacter lists the characters editors offer, and mark takes any other", () => {
+    expectTypeOf<MarkCharacter>().toEqualTypeOf<
+      | "("
+      | ")"
+      | "["
+      | "]"
+      | "{"
+      | "}"
+      | "⟨"
+      | "⟩"
+      | "|"
+      | "‖"
+      | "√"
+      | "⌈"
+      | "⌉"
+      | "⌊"
+      | "⌋"
+      | "⟦"
+      | "⟧"
+      | "⏞"
+      | "⏟"
+      | "⎴"
+      | "⎵"
+      | "⏜"
+      | "⏝"
+      | "/"
+      | "\\"
+      | "↑"
+      | "↓"
+      | "↕"
+    >();
+    expectTypeOf(mark).toBeCallableWith("⏞" as MarkCharacter);
+    expectTypeOf(mark).toBeCallableWith("⟅");
+    expectTypeOf(mark).toBeCallableWith("⟅", { shape: parenShape });
+    expectTypeOf(mark).toBeCallableWith(parenShape, { side: "end" });
+  });
+
+  test("a character's mark is a span naming its character, around the built-in SVG", () => {
+    const drawn = mark("(", { class: "mine" });
+    expect(drawn.tag).toBe("span");
     expect(drawn.attributes).toMatchObject({
       class: "math-mark math-mark-paren math-mark-start mine",
-      viewBox: "0 0 10 100",
-      preserveAspectRatio: "none",
+      "data-char": "(",
       "aria-hidden": "true",
       style: "--math-mark-size: var(--math-mark-paren-size, 0.3em)",
     });
+    const svg = drawing(drawn);
+    expect(svg.tag).toBe("svg");
+    expect(svg.attributes).toMatchObject({
+      class: "math-mark-drawing",
+      viewBox: "0 0 10 100",
+      preserveAspectRatio: "none",
+    });
+  });
+
+  test.each([
+    ["(", "paren", "start"],
+    [")", "paren", "end"],
+    ["[", "bracket", "start"],
+    ["]", "bracket", "end"],
+    ["{", "brace", "start"],
+    ["}", "brace", "end"],
+    ["⟨", "angle", "start"],
+    ["⟩", "angle", "end"],
+    ["|", "vertical-bar", "start"],
+    ["‖", "double-vertical-bar", "start"],
+    ["√", "radical", "start"],
+  ])(
+    "%s has a built-in shape, the %s, on its %s side",
+    (character, name, side) => {
+      const drawn = mark(character);
+      expect(classes(drawn).slice(0, 3)).toEqual([
+        "math-mark",
+        `math-mark-${name}`,
+        `math-mark-${side}`,
+      ]);
+      expect(drawn.attributes["data-char"]).toBe(character);
+      expect(drawing(drawn).tag).toBe("svg");
+    },
+  );
+
+  test("a closing character's built-in shape is the opening one mirrored", () => {
+    expect(transforms(drawing(mark(")")))).toEqual([
+      undefined,
+      "translate(10 0) scale(-1 1)",
+    ]);
+    expect(transforms(drawing(mark("(")))).toEqual([undefined, undefined]);
+  });
+
+  test("the built-in shapes name their characters, but the bar doesn't", () => {
+    expect(parenShape.char).toBe("(");
+    expect(bracketShape.char).toBe("[");
+    expect(barShape.char).toBeUndefined();
+  });
+
+  test("a character without a built-in shape is drawn with the fallback shape", () => {
+    const drawn = mark("⌈", { shape: ceilShape, title: "t" });
+    expect(drawn.attributes).toEqual({
+      class: "math-mark math-mark-ceil math-mark-start",
+      "data-char": "⌈",
+      title: "t",
+      style: "--math-mark-size: var(--math-mark-ceil-size, 0.25em)",
+      "aria-hidden": "true",
+    });
+    expect(path(drawing(drawn)).attributes.d).toBe("M9 0 L2 0 L2 100");
+  });
+
+  test("a built-in shape comes before the fallback shape", () => {
+    expect(classes(mark("(", { shape: ceilShape }))).toContain(
+      "math-mark-paren",
+    );
+  });
+
+  test("a character with no shape at all is drawn as its text", () => {
+    const drawn = mark("⌈");
+    expect(drawn.attributes).toEqual({
+      class: "math-mark math-mark-text math-mark-start",
+      "data-char": "⌈",
+      "aria-hidden": "true",
+    });
+    expect(drawing(drawn)).toMatchObject({
+      tag: "span",
+      attributes: { class: "math-mark-drawing" },
+      children: ["⌈"],
+    });
+  });
+
+  test("a shape's mark is a span around its SVG, naming the shape's character if it has one", () => {
+    const bar = mark(barShape);
+    expect(bar.tag).toBe("span");
+    expect(bar.attributes).not.toHaveProperty("data-char");
+    expect(drawing(bar).tag).toBe("svg");
+    expect(mark(parenShape).attributes["data-char"]).toBe("(");
+    expect(mark(parenShape, { side: "end" }).attributes["data-char"]).toBe(")");
   });
 
   test("its end version is mirrored left to right", () => {
-    const drawn = mark(parenShape, { side: "end" });
-    const mirror = (drawn.children[0] as ElementDescription)
-      .children[0] as ElementDescription;
-    expect(mirror.attributes.transform).toBe("translate(10 0) scale(-1 1)");
+    expect(transforms(drawing(mark(parenShape, { side: "end" })))).toEqual([
+      undefined,
+      "translate(10 0) scale(-1 1)",
+    ]);
   });
 
   test("a crisp shape is drawn with crisp edges", () => {
     const drawn = mark(barShape);
     expect(classes(drawn)).toContain("math-mark-crisp");
-    const path = (
-      (drawn.children[0] as ElementDescription)
-        .children[0] as ElementDescription
-    ).children[0] as ElementDescription;
-    expect(path.attributes["shape-rendering"]).toBe("crispEdges");
+    expect(path(drawing(drawn)).attributes["shape-rendering"]).toBe(
+      "crispEdges",
+    );
+  });
+
+  test("a character's mark lies across a stack: its shape turned, its text as it is", () => {
+    const [shaped, text] = children(
+      stack([mark("{"), mark("⏞")], { baseline: "centered" }),
+    ) as ElementDescription[];
+    expect(classes(shaped!)).toContain("math-mark-across");
+    expect(shaped!.attributes["data-char"]).toBe("{");
+    expect(drawing(shaped!).attributes.viewBox).toBe("0 0 100 10");
+    expect(classes(text!)).toContain("math-mark-across");
+    expect(text!.attributes["data-char"]).toBe("⏞");
+    expect(drawing(text!).children).toEqual(["⏞"]);
   });
 });
 

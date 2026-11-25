@@ -70,6 +70,61 @@ export interface CellsOptions {
 }
 
 /**
+ * The characters a mark can be named by that editors offer (ADR 0034): the
+ * ones the input has a built-in shape for, and the stretchy ones the shipped
+ * math fonts draw. `mark` takes any other character too.
+ *
+ * | Character | Name                            | Built-in shape                |
+ * | --------- | ------------------------------- | ----------------------------- |
+ * | `(` `)`   | parentheses                     | `parenShape`                  |
+ * | `[` `]`   | square brackets                 | `bracketShape`                |
+ * | `{` `}`   | curly braces                    | `braceShape`                  |
+ * | `⟨` `⟩`   | angle brackets                  | `angleShape`                  |
+ * | `\|`      | vertical bar                    | `verticalBarShape`            |
+ * | `‖`       | double vertical bar             | `doubleVerticalBarShape`      |
+ * | `√`       | radical sign                    | `radicalShape`                |
+ * | `⌈` `⌉`   | ceiling brackets                | none                          |
+ * | `⌊` `⌋`   | floor brackets                  | none                          |
+ * | `⟦` `⟧`   | white square brackets           | none                          |
+ * | `⏞` `⏟`   | over and under braces           | none                          |
+ * | `⎴` `⎵`   | over and under square brackets  | none                          |
+ * | `⏜` `⏝`   | over and under parentheses      | none                          |
+ * | `/` `\`   | slash and backslash             | none                          |
+ * | `↑` `↓` `↕` | up, down and up-down arrows   | none                          |
+ *
+ * A closing character's built-in shape is its opening one's, mirrored.
+ */
+export type MarkCharacter =
+  | "("
+  | ")"
+  | "["
+  | "]"
+  | "{"
+  | "}"
+  | "⟨"
+  | "⟩"
+  | "|"
+  | "‖"
+  | "√"
+  | "⌈"
+  | "⌉"
+  | "⌊"
+  | "⌋"
+  | "⟦"
+  | "⟧"
+  | "⏞"
+  | "⏟"
+  | "⎴"
+  | "⎵"
+  | "⏜"
+  | "⏝"
+  | "/"
+  | "\\"
+  | "↑"
+  | "↓"
+  | "↕";
+
+/**
  * A mark's shape: the opening version, drawn upright and facing right, as
  * an SVG path in its viewBox. A mark stretches the path to fill its box, and
  * draws it mirrored for `side: "end"` and turned a quarter turn when it lies
@@ -81,6 +136,12 @@ export interface MarkShape {
    * its size, `--math-mark-<name>-size`.
    */
   name: string;
+  /**
+   * The character the shape draws, which a mark drawn with it is named by,
+   * so that a math font draws it. Unset for marks that aren't a character,
+   * such as a fraction's bar.
+   */
+  char?: string;
   viewBox: string;
   path: string;
   /**
@@ -102,10 +163,24 @@ export interface MarkOptions {
   [attribute: string]: unknown;
 }
 
-/** A mark's element description, which keeps its shape and side. */
+/** What `mark` takes beside its character. Other keys are attributes. */
+export interface CharacterMarkOptions {
+  /**
+   * The shape to draw a character the input has no built-in shape for,
+   * when no math font draws it either. Without one, it's drawn as text.
+   */
+  shape?: MarkShape;
+  [attribute: string]: unknown;
+}
+
+/**
+ * A mark's element description, which keeps its character, the shape it's
+ * drawn with (none when it's drawn as text) and its side.
+ */
 export interface MarkDescription extends ElementDescription<never> {
   readonly mark: {
-    shape: MarkShape;
+    char: string | undefined;
+    shape: MarkShape | undefined;
     side: "start" | "end";
     attributes: Attributes;
   };
@@ -118,6 +193,7 @@ export type CellPart =
 /** A parenthesis. */
 export const parenShape: MarkShape = {
   name: "paren",
+  char: "(",
   viewBox: "0 0 10 100",
   path: "M9 1 Q1 50 9 99",
   size: "0.3em",
@@ -126,6 +202,7 @@ export const parenShape: MarkShape = {
 /** A square bracket. */
 export const bracketShape: MarkShape = {
   name: "bracket",
+  char: "[",
   viewBox: "0 0 10 100",
   path: "M9 0 L2 0 L2 100 L9 100",
   size: "0.25em",
@@ -135,6 +212,7 @@ export const bracketShape: MarkShape = {
 /** A curly brace. */
 export const braceShape: MarkShape = {
   name: "brace",
+  char: "{",
   viewBox: "0 0 10 100",
   path: "M9 1 C5 1 5 3 5 8 L5 42 C5 47 4 50 1 50 C4 50 5 53 5 58 L5 92 C5 97 5 99 9 99",
   size: "0.45em",
@@ -143,14 +221,35 @@ export const braceShape: MarkShape = {
 /** An angle bracket. */
 export const angleShape: MarkShape = {
   name: "angle",
+  char: "⟨",
   viewBox: "0 0 10 100",
   path: "M9 1 L2 50 L9 99",
   size: "0.3em",
 };
 
+/** A vertical bar, such as an absolute value's. */
+export const verticalBarShape: MarkShape = {
+  name: "vertical-bar",
+  char: "|",
+  viewBox: "0 0 10 100",
+  path: "M5 0 L5 100",
+  size: "0.2em",
+  crisp: true,
+};
+
+/** A double vertical bar, such as a norm's. */
+export const doubleVerticalBarShape: MarkShape = {
+  name: "double-vertical-bar",
+  char: "‖",
+  viewBox: "0 0 10 100",
+  path: "M3 0 L3 100 M7 0 L7 100",
+  size: "0.3em",
+  crisp: true,
+};
+
 /**
- * A straight bar, as thick as a mark's line: a fraction's bar across a
- * stack, or an absolute value's bar beside its contents.
+ * A straight bar, as thick as a mark's line, such as a fraction's bar
+ * across a stack. It isn't a character, so no math font draws it.
  */
 export const barShape: MarkShape = {
   name: "bar",
@@ -163,21 +262,81 @@ export const barShape: MarkShape = {
 /** A radical sign, whose top meets a bar along the top of what follows. */
 export const radicalShape: MarkShape = {
   name: "radical",
+  char: "√",
   viewBox: "0 0 10 20",
   path: "M0.5 12.4 L2.3 11.2 L4.8 19.5 L10 0",
   size: "0.65em",
 };
 
+/** The characters with a built-in shape, and the side it's drawn on. */
+const builtInMarks: ReadonlyMap<
+  string,
+  { shape: MarkShape; side: "start" | "end" }
+> = new Map([
+  ["(", { shape: parenShape, side: "start" }],
+  [")", { shape: parenShape, side: "end" }],
+  ["[", { shape: bracketShape, side: "start" }],
+  ["]", { shape: bracketShape, side: "end" }],
+  ["{", { shape: braceShape, side: "start" }],
+  ["}", { shape: braceShape, side: "end" }],
+  ["⟨", { shape: angleShape, side: "start" }],
+  ["⟩", { shape: angleShape, side: "end" }],
+  ["|", { shape: verticalBarShape, side: "start" }],
+  ["‖", { shape: doubleVerticalBarShape, side: "start" }],
+  ["√", { shape: radicalShape, side: "start" }],
+]);
+
 /**
- * Draws a mark: a shape that stretches to fill the space it's given, up and
- * down beside other parts, or across a stack.
+ * Draws a mark named by its character, stretched to fill the space it's
+ * given: up and down beside other parts, or across a stack. It's drawn by
+ * the input's math font when its font stylesheet has the character; else by
+ * the input's built-in shape for it; else by `shape`; else as the character's
+ * text, unstretched (ADR 0034).
  */
 export function mark(
-  shape: MarkShape,
-  options: MarkOptions = {},
+  char: MarkCharacter | (string & {}),
+  options?: CharacterMarkOptions,
+): MarkDescription;
+/**
+ * Draws a mark that isn't named by a character, such as a fraction's bar:
+ * a shape that stretches to fill the space it's given. A shape with a
+ * `char` is named by it, so a math font draws it.
+ */
+export function mark(shape: MarkShape, options?: MarkOptions): MarkDescription;
+export function mark(
+  named: string | MarkShape,
+  options: CharacterMarkOptions | MarkOptions = {},
 ): MarkDescription {
-  const { side = "start", ...attributes } = options;
-  return drawMark(shape, side, attributes as Attributes, false);
+  if (typeof named === "string") {
+    const { shape: fallback, ...attributes } = options;
+    const builtIn = builtInMarks.get(named);
+    return drawMark(
+      named,
+      builtIn?.shape ?? (fallback as MarkShape | undefined),
+      builtIn?.side ?? "start",
+      attributes as Attributes,
+      false,
+    );
+  }
+  const { side = "start", ...attributes } = options as MarkOptions;
+  return drawMark(
+    charOf(named, side),
+    named,
+    side,
+    attributes as Attributes,
+    false,
+  );
+}
+
+/**
+ * The character a shape draws on a side: the closing character on the end
+ * side of a built-in shape that has one, else the shape's own.
+ */
+function charOf(shape: MarkShape, side: "start" | "end"): string | undefined {
+  for (const [char, builtIn] of builtInMarks) {
+    if (builtIn.shape === shape && builtIn.side === side) return char;
+  }
+  return shape.char;
 }
 
 /**
@@ -336,16 +495,49 @@ function isMark(part: Part): part is MarkDescription {
 
 /** A mark redrawn to lie across a stack. */
 function across(part: MarkDescription): MarkDescription {
-  const { shape, side, attributes } = part.mark;
-  return drawMark(shape, side, attributes, true);
+  const { char, shape, side, attributes } = part.mark;
+  return drawMark(char, shape, side, attributes, true);
 }
 
+/**
+ * A mark's element: a span, named by its character, holding the built-in
+ * drawing, `math-mark-drawing`, which a font stylesheet that draws the
+ * character hides, drawing the span's `::before` instead (ADR 0033). The
+ * drawing is the shape's SVG, or without a shape, the character as text.
+ */
 function drawMark(
-  shape: MarkShape,
+  char: string | undefined,
+  shape: MarkShape | undefined,
   side: "start" | "end",
   attributes: Attributes,
   lying: boolean,
 ): MarkDescription {
+  const classes =
+    `math-mark math-mark-${shape ? shape.name : "text"} math-mark-${side}` +
+    (lying ? " math-mark-across" : "") +
+    (shape?.crisp ? " math-mark-crisp" : "");
+  const own = withClass(attributes, classes);
+  if (char !== undefined) own["data-char"] = char;
+  if (shape) {
+    const size = `--math-mark-size: var(--math-mark-${shape.name}-size, ${shape.size})`;
+    own.style = own.style ? `${size}; ${own.style}` : size;
+  }
+  own["aria-hidden"] = "true";
+  const drawing = shape
+    ? drawShape(shape, side, lying)
+    : h("span", { class: "math-mark-drawing" }, char ?? "");
+  return {
+    ...h("span", own, drawing),
+    mark: { char, shape, side, attributes },
+  };
+}
+
+/** A shape's SVG, mirrored on the end side and turned when lying. */
+function drawShape(
+  shape: MarkShape,
+  side: "start" | "end",
+  lying: boolean,
+): ElementDescription<never> {
   const [x, y, width, height] = shape.viewBox
     .trim()
     .split(/[\s,]+/)
@@ -368,24 +560,15 @@ function drawMark(
     { transform: turn },
     h("g", { transform: mirror }, path),
   );
-  const classes =
-    `math-mark math-mark-${shape.name} math-mark-${side}` +
-    (lying ? " math-mark-across" : "") +
-    (shape.crisp ? " math-mark-crisp" : "");
-  const own = withClass(attributes, classes);
-  const size = `--math-mark-size: var(--math-mark-${shape.name}-size, ${shape.size})`;
-  const element = h(
+  return h(
     "svg",
     {
-      ...own,
-      style: own.style ? `${size}; ${own.style}` : size,
+      class: "math-mark-drawing",
       viewBox: lying ? `0 0 ${height} ${width}` : shape.viewBox,
       preserveAspectRatio: "none",
-      "aria-hidden": "true",
     },
     drawn,
   );
-  return { ...element, mark: { shape, side, attributes } };
 }
 
 function contained(part: Part): Part {
