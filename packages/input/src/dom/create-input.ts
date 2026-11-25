@@ -1222,7 +1222,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (loaded === font) return;
     warnedFonts.add(font);
     console.warn(
-      `No stylesheet for the math font "${font}" is loaded; import "@math-libraries/input/fonts/${font}.css"`,
+      `No stylesheet for the math font "${font}" is loaded; import "@math-libraries/input/fonts/${font}.css", or the stylesheet the math-font command wrote for it`,
     );
   };
   /** Marks the element with its math font, or unmarks it. */
