@@ -1,6 +1,7 @@
 {
   "name": "@math-libraries/parse",
   "version": "0.0.1",
+  "license": "MIT",
   "description": "A Pratt parser core built from small, replaceable parselets.",
   "type": "module",
   "main": "./dist/index.js",
