@@ -352,6 +352,33 @@ describe("STIX Two Math marks", () => {
     },
   );
 
+  test.each(["√", "(", "⟨", "{"])(
+    "%s is drawn whole at the size it picks, however far that overflows its mark",
+    async (drawn) => {
+      // Just past each threshold, where the size picked is the furthest
+      // past the mark: the radical's next size is half again as tall.
+      for (const height of [1.2, 1.35, 1.5, 2.1, 2.7, 3.3]) {
+        const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
+        // Room in the input, which clips what overflows it, for a size that
+        // hangs below its mark, as a radical's does.
+        element.style.padding = "1em";
+        const open = element.querySelector<HTMLElement>(".test-open")!;
+        const style = getComputedStyle(open, "::before");
+        const layers = (style.maskSize || style.webkitMaskSize).split(",");
+        if (layers.length > 1) continue;
+        const size = parseFloat(layers[0]!.trim().split(/\s+/)[1]!);
+        const ink = await inkOf(frame);
+        const markBox = open.getBoundingClientRect();
+        const inkBox = ink.bounds(grown(markBox, 2, markBox.height))!;
+        expect(
+          Math.abs(inkBox.height - size),
+          `${drawn} ${height}em: ink ${inkBox.height}px, size ${size}px`,
+        ).toBeLessThan(0.08 * fontSize);
+        cleanups.splice(0).forEach((cleanup) => cleanup());
+      }
+    },
+  );
+
   test.each([1, 2.5, 7])(
     "a radical %fem tall is drawn from its mark's top right, where its rule starts",
     async (height) => {

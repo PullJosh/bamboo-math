@@ -673,6 +673,21 @@ ${sign}::before {
     }
     const css = [`${selector} {\n${own.join("\n")}\n}`];
 
+    // How far, as a share of the mark's length, the size it picks can
+    // overflow it: the base size on a mark its min-length long, and each
+    // larger size on a mark just past the size before it over 0.9, where
+    // sizes far apart, such as a radical's, overflow by half again.
+    const lengthOf = (v: (typeof variants)[number]) =>
+      vertical ? v.box.y1 - v.box.y0 : v.box.x1 - v.box.x0;
+    const overflow = Math.max(
+      0,
+      ...variants.map((v, i) =>
+        i === 0
+          ? lengthOf(v) / v.advance - 1
+          : lengthOf(v) / (variants[i - 1]!.advance / sizeFactor) - 1,
+      ),
+    );
+
     // The pieces' position across the mark: centred, or at its end.
     const acrossAt = lying ? "50%" : end ? "100%" : "50%";
     const drawing = `${selector}::before`;
@@ -692,14 +707,16 @@ ${sign}::before {
       const sizes = lying
         ? `${this.em(along)} ${this.em(v.across)}`
         : `${this.em(v.across)} ${this.em(along)}`;
-      // A size up to a ninth longer than the mark overflows it, and a mask
-      // clips to its box, so the box reaches past the mark: 6% each way,
-      // or 12% down when pinned to the top.
+      // A size longer than the mark overflows it, and a mask clips to its
+      // box, so the box reaches past the mark as far as any size does:
+      // half of that each way, or all of it down when pinned to the top.
+      const half = `-${Math.ceil(overflow * 50) + 1}%;`;
+      const whole = `-${Math.ceil(overflow * 100) + 1}%;`;
       const reach = lying
-        ? ["left: -6%;", "right: -6%;"]
+        ? [`left: ${half}`, `right: ${half}`]
         : end
-          ? ["top: 0;", "bottom: -12%;"]
-          : ["top: -6%;", "bottom: -6%;"];
+          ? ["top: 0;", `bottom: ${whole}`]
+          : [`top: ${half}`, `bottom: ${half}`];
       return [
         ...reach,
         `mask-image: ${image(piece)};`,
