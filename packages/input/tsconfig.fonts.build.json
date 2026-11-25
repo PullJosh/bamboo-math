@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.fonts.json",
+  "exclude": ["src/**/*.test.ts"]
+}

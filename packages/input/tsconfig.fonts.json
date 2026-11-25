@@ -1,0 +1,12 @@
+{
+  // The font stylesheet generator (`src/fonts`) runs in Node, never in a
+  // browser: it gets Node's types and not the DOM's, and the browser code's
+  // tsconfig.json leaves it out.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": ["src/fonts"],
+  "exclude": []
+}

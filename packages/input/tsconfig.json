@@ -14,8 +14,10 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     // The package runs in browsers: Node's types are only for the screen
-    // reader suite (screen-reader/tsconfig.json).
+    // reader suite (screen-reader/tsconfig.json) and the font stylesheet
+    // generator (tsconfig.fonts.json).
     "types": []
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/fonts"]
 }

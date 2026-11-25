@@ -5,6 +5,9 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "math-font": "./dist/fonts/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -18,16 +21,20 @@
     "./fixtures": {
       "types": "./dist/fixtures/index.d.ts",
       "default": "./dist/fixtures/index.js"
+    },
+    "./fonts/generate": {
+      "types": "./dist/fonts/generate.d.ts",
+      "default": "./dist/fonts/generate.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && pnpm copy-css",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.fonts.build.json && pnpm copy-css",
     "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
     "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p screen-reader",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.fonts.json && tsc --noEmit -p screen-reader",
     "clean": "rm -rf dist",
     "test": "vitest run",
     "test:screen-reader": "playwright test -c screen-reader"
@@ -50,7 +57,8 @@
     "@math-libraries/parse-latex": "workspace:*",
     "@math-libraries/strands": "workspace:*",
     "@math-libraries/structs": "workspace:*",
-    "@standard-schema/spec": "^1.1.0"
+    "@standard-schema/spec": "^1.1.0",
+    "fontkitten": "^1.0.3"
   },
   "peerDependencies": {
     "zod": "^4.6.5"
