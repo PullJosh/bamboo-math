@@ -1,0 +1,160 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { generateFontStylesheet } from "./generate.js";
+
+// STIX Two Math 2.13 b171, as released. Expected values were read from the
+// same file with fontTools, not with the generator.
+const stixTwoMath = readFileSync(
+  new URL(
+    "../../test-fixtures/stix-two-math/STIXTwoMath-Regular.otf",
+    import.meta.url,
+  ),
+);
+
+const { stylesheet, licence, report } = generateFontStylesheet(stixTwoMath, {
+  name: "stix-two",
+  fontUrl: "STIXTwoMath-Regular.otf",
+});
+
+/** A selector list's selectors: its commas outside brackets and strings. */
+function splitSelectorList(list: string): string[] {
+  const selectors = [""];
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < list.length; i++) {
+    const char = list[i];
+    if (quoted) {
+      if (char === "\\") selectors[selectors.length - 1] += list[i++];
+      else if (char === '"') quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (char === "(" || char === "[") depth++;
+    else if (char === ")" || char === "]") depth--;
+    else if (char === "," && depth === 0) {
+      selectors.push("");
+      continue;
+    }
+    selectors[selectors.length - 1] += char;
+  }
+  return selectors.map((selector) => selector.trim());
+}
+
+describe("generateFontStylesheet", () => {
+  test("starts the stylesheet with the font's copyright and licence", () => {
+    expect(licence).toBe(
+      [
+        "/*",
+        " * STIX Two Math Regular",
+        " *",
+        " * Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts)",
+        " *",
+        " * STIX Fonts and STIX Two are trademarks of The Institute of Electrical and Electronics Engineers, Inc.",
+        " *",
+        " * This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL",
+        " *",
+        " * https://scripts.sil.org/OFL",
+        " *",
+        " * The marks and big operators below are drawn from the font's outlines, and are licensed as the font is.",
+        " */",
+      ].join("\n"),
+    );
+    expect(stylesheet.startsWith(`${licence}\n`)).toBe(true);
+  });
+
+  test("reports no fallback marks for a font that draws every one", () => {
+    expect(report.fallbackMarks).toEqual([]);
+  });
+
+  test("reports the spacing numbers it sets and where they come from", () => {
+    expect(report.spacing).toEqual([
+      {
+        property: "--math-input-mark-thickness",
+        value: "max(1px, 0.068em)",
+        source: "MathConstants.fractionRuleThickness",
+      },
+      {
+        property: "--math-input-script-scale",
+        value: "0.7",
+        source: "MathConstants.scriptPercentScaleDown",
+      },
+      {
+        property: "--math-input-script-floor",
+        value: "0.55",
+        source: "MathConstants.scriptScriptPercentScaleDown",
+      },
+      {
+        property: "--math-integral-upper-shift",
+        value: "0.54em",
+        source: "the display integral's italic correction",
+      },
+    ]);
+  });
+
+  test("reports the radical's width as fixed, since its sizes fit no line", () => {
+    expect(report.fixedWidthMarks).toContain("√");
+    expect(report.fixedWidthMarks).not.toContain("(");
+  });
+
+  test("reports the marks and big operators it draws", () => {
+    expect(report.marks).toEqual(
+      expect.arrayContaining(["(", ")", "[", "]", "{", "}", "⟨", "⟩", "√"]),
+    );
+    expect(report.marks).toEqual(expect.arrayContaining(["⏞", "⏟", "→"]));
+    expect(report.marks).not.toContain("∑");
+    expect(report.bigOperators).toEqual(
+      expect.arrayContaining(["∑", "∏", "∫", "∮", "⋃", "⨁"]),
+    );
+  });
+
+  test("scopes every rule to inputs that ask for the font", () => {
+    const scope = '[data-math-input][data-math-font="stix-two"]';
+    const rules = stylesheet
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      // Strings, such as `[data-char="{"]`, hold no braces or semicolons.
+      .replace(/"(?:\\.|[^"\\])*"/g, (string) => string.replace(/[{};]/g, "_"))
+      .match(/[^{};]+\{/g)!
+      .map((selector) => selector.slice(0, -1).trim())
+      .filter((selector) => !selector.startsWith("@"));
+    const unscoped = rules
+      .flatMap(splitSelectorList)
+      .filter((selector) => !selector.startsWith(scope));
+    expect(unscoped).toEqual([]);
+  });
+
+  test("sets the font, its name and its spacing on the input", () => {
+    expect(stylesheet).toContain("--math-font: stix-two;");
+    expect(stylesheet).toContain(
+      "--math-input-mark-thickness: max(1px, 0.068em);",
+    );
+    expect(stylesheet).toContain('src: url("STIXTwoMath-Regular.otf")');
+    expect(stylesheet).toContain("font-display: swap;");
+  });
+
+  test("draws a mark's sizes by the TeX rule, then its assembly", () => {
+    // The paren's base size is 0.933em tall and its largest 3.821em: each
+    // size draws marks up to its height over 0.9.
+    expect(stylesheet).toContain("@container math-mark (height <= 1.0367em)");
+    expect(stylesheet).toContain("@container math-mark (height <= 4.2456em)");
+  });
+
+  test("draws pieces as URL-escaped SVG data URIs, not base64", () => {
+    expect(stylesheet).toContain('url("data:image/svg+xml,%3Csvg ');
+    expect(stylesheet).not.toContain("base64");
+  });
+
+  test("a font without a MATH table is an error", () => {
+    const font = new Uint8Array(12);
+    new DataView(font.buffer).setUint32(0, 0x00010000);
+    expect(() =>
+      generateFontStylesheet(font, { name: "plain", fontUrl: "plain.ttf" }),
+    ).toThrow(/has no MATH table/);
+  });
+
+  test("a name that isn't a CSS identifier is an error", () => {
+    expect(() =>
+      generateFontStylesheet(stixTwoMath, {
+        name: 'stix"two',
+        fontUrl: "STIXTwoMath-Regular.otf",
+      }),
+    ).toThrow(/name/);
+  });
+});
