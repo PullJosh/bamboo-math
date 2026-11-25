@@ -786,6 +786,27 @@ describe.runIf(server.browser === "chromium")("in forced colours", () => {
       expect(inkBox!.height).toBeGreaterThan(box.height * 0.8);
     }
   });
+
+  test.each([
+    [() => bead(sum), ".math-sum-sign"],
+    [() => bead(integral), ".math-integral-glyph"],
+  ])(
+    "a big operator's sign is drawn once, its text hidden under the font's drawing (%#)",
+    async (operator, selector) => {
+      await forcedColors("active");
+      const { frame, element } = mount([operator()]);
+      // With the font's drawing cleared, nothing of the sign is left.
+      const clear = document.createElement("style");
+      clear.textContent = `${selector}::before { background-color: transparent !important; }`;
+      document.head.append(clear);
+      cleanups.push(() => clear.remove());
+      const ink = await inkOf(frame);
+      const sign = element.querySelector(selector)!;
+      expect(
+        ink.bounds(grown(sign.getBoundingClientRect(), 0, fontSize)),
+      ).toBeNull();
+    },
+  );
 });
 
 describe("an input without the font", () => {

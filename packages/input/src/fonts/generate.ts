@@ -704,10 +704,20 @@ ${sign}::before {
   print-color-adjust: exact;
 }`);
     }
+    // Forced colours replace background colours, and a sign's text fill
+    // colour, which would draw its text over the font's drawing.
     rules.push(`@media (forced-colors: active) {
   ${mark}::before${bigOperators.length ? `,\n  ${sign}::before` : ""} {
     forced-color-adjust: none;
     background-color: CanvasText;
+  }${
+    bigOperators.length
+      ? `
+
+  ${sign} {
+    forced-color-adjust: none;
+  }`
+      : ""
   }
 }`);
     return rules.join("\n\n");

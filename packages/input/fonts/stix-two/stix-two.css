@@ -166,6 +166,10 @@
     forced-color-adjust: none;
     background-color: CanvasText;
   }
+
+  [data-math-input][data-math-font="stix-two"] :not(.math-mark):is([data-char="⅀"],[data-char="∏"],[data-char="∐"],[data-char="∑"],[data-char="∫"],[data-char="∬"],[data-char="∭"],[data-char="∮"],[data-char="∯"],[data-char="∰"],[data-char="∱"],[data-char="∲"],[data-char="∳"],[data-char="⋀"],[data-char="⋁"],[data-char="⋂"],[data-char="⋃"],[data-char="⨀"],[data-char="⨁"],[data-char="⨂"],[data-char="⨃"],[data-char="⨄"],[data-char="⨅"],[data-char="⨆"],[data-char="⨇"],[data-char="⨈"],[data-char="⨉"],[data-char="⨊"],[data-char="⨋"],[data-char="⨌"],[data-char="⨍"],[data-char="⨎"],[data-char="⨏"],[data-char="⨐"],[data-char="⨑"],[data-char="⨒"],[data-char="⨓"],[data-char="⨔"],[data-char="⨕"],[data-char="⨖"],[data-char="⨗"],[data-char="⨘"],[data-char="⨙"],[data-char="⨚"],[data-char="⨛"],[data-char="⨜"],[data-char="⫼"],[data-char="⫿"]) {
+    forced-color-adjust: none;
+  }
 }
 
 /* / (U+002F): 5 sizes. */
