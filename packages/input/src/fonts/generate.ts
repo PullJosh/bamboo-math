@@ -414,21 +414,23 @@ class Writer {
  * A mark the font draws: a size container whose ::before is filled with the
  * text colour and cut out by the font's pieces as mask layers. The input's
  * own drawing inside it is hidden. A mark the input draws as text is sized
- * as a shape is, stretched by its row.
+ * as a shape is, stretched by its row. Its size across is the font's own,
+ * --math-font-mark-size, since a built-in shape sets --math-mark-size on
+ * the element itself.
  */
 ${mark} {
   position: relative;
   contain: size;
   container: math-mark / size;
   align-self: stretch;
-  width: var(--math-mark-size);
+  width: var(--math-font-mark-size);
   height: auto;
 }
 
 ${mark}.math-mark-across {
   justify-self: stretch;
   width: auto;
-  height: var(--math-mark-size);
+  height: var(--math-font-mark-size);
 }
 
 ${mark} > .math-mark-drawing {
@@ -473,8 +475,8 @@ ${fit} {
 
 ${fit}::before {
   right: auto;
-  left: calc(50% - var(--math-mark-size) / 2);
-  width: var(--math-mark-size);
+  left: calc(50% - var(--math-font-mark-size) / 2);
+  width: var(--math-font-mark-size);
 }`);
     }
     if (bigOperators.length) {
@@ -554,7 +556,7 @@ ${sign}::before {
 
     const description = `${char} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})${lying ? ", lying" : ""}${turned ? ", the upright mark turned" : ""}: ${variants.length} size${variants.length === 1 ? "" : "s"}${parts.length ? `, then an assembly of ${parts.length} pieces` : ""}${fixed ? ", as wide as its widest size" : ""}.`;
     const own = [
-      `  --math-mark-size: ${this.em(size)};`,
+      `  --math-font-mark-size: ${this.em(size)};`,
       lying
         ? `  min-width: ${this.em(variants[0].advance)};`
         : `  min-height: ${this.em(variants[0].advance)};`,

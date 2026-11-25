@@ -119,7 +119,10 @@ function mount(value: Strand, { font = true } = {}) {
   const frame = document.createElement("div");
   frame.style.cssText = `font: ${fontSize}px / 1.5 serif; color: black; background: white; padding: 1em; width: fit-content`;
   const element = document.createElement("span");
-  element.style.cssText = "font: inherit; width: fit-content; border: none";
+  // Wide enough for what each test draws: a shrink-to-fit input would be too
+  // narrow in Firefox, which sizes a mark by its min-width when it measures
+  // the input's contents.
+  element.style.cssText = "font: inherit; width: 24em; border: none";
   if (font) element.setAttribute("data-math-font", "stix-two");
   frame.append(element);
   document.body.append(frame);
@@ -145,6 +148,9 @@ interface Ink {
 
 /** Screenshots `frame` and reads its ink. */
 async function inkOf(frame: HTMLElement): Promise<Ink> {
+  // Firefox decodes a mask image it hasn't drawn before after a frame or
+  // two, so the screenshot waits for it.
+  await new Promise((resolve) => setTimeout(resolve, 100));
   const shot = await page.screenshot({ element: frame, save: false });
   const image = new Image();
   image.src = `data:image/png;base64,${shot}`;
@@ -343,4 +349,155 @@ describe("STIX Two Math marks", () => {
       expect(Math.abs(inkBox.top - markBox.top)).toBeLessThan(1.5);
     },
   );
+
+  test("a paren's width follows its height as it changes, holding its ink", async () => {
+    const { frame, input, element } = mount([fenced("(", ")", tall(1))]);
+    const widths: number[] = [];
+    for (const height of [0.6, 1, 1.5, 2, 3, 4, 6, 3, 1]) {
+      input.value = [fenced("(", ")", tall(height))];
+      const open = element.querySelector<HTMLElement>(".test-open")!;
+      const markBox = open.getBoundingClientRect();
+      const inkBox = (await inkOf(frame)).bounds(
+        grown(markBox, 0.2 * fontSize, markBox.height * 0.1),
+      )!;
+      widths.push(markBox.width / fontSize);
+      // The ink stays inside its mark.
+      expect(inkBox.left).toBeGreaterThanOrEqual(markBox.left - 1);
+      expect(inkBox.right).toBeLessThanOrEqual(markBox.right + 1);
+    }
+    // Wider as it grows, and back as it shrinks.
+    for (let i = 1; i < 7; i++) {
+      expect(widths[i]!).toBeGreaterThanOrEqual(widths[i - 1]! - 0.01);
+    }
+    expect(widths[6]! - widths[0]!).toBeGreaterThan(0.1);
+    expect(widths[7]).toBeCloseTo(widths[4]!, 2);
+    expect(widths[8]).toBeCloseTo(widths[1]!, 2);
+  });
+
+  test("a paren around contents that wrap is as wide as for any contents that tall", async () => {
+    const boxes = Array.from({ length: 12 }, () => tall(0.8, 0.6)).flat();
+    const { element } = mount([fenced("(", ")", boxes)]);
+    // As an input author might let the contents wrap, in a narrow input.
+    element.style.whiteSpace = "normal";
+    element.style.width = "5em";
+    const open = element.querySelector<HTMLElement>(".test-open")!;
+    const wrapped = open.getBoundingClientRect();
+    expect(wrapped.height).toBeGreaterThan(1.6 * fontSize);
+    const unwrapped = mount([
+      fenced("(", ")", tall(wrapped.height / fontSize - 0.02)),
+    ]).element.querySelector<HTMLElement>(".test-open")!;
+    const same = unwrapped.getBoundingClientRect();
+    expect(Math.abs(same.height - wrapped.height)).toBeLessThan(1.5);
+    expect(Math.abs(same.width - wrapped.width)).toBeLessThan(0.5);
+  });
+
+  test.each([
+    ["(", ")"],
+    ["[", "]"],
+    ["{", "}"],
+    ["⟨", "⟩"],
+  ])(
+    "%s and %s are drawn facing each other, at each height",
+    async (open, close) => {
+      for (const height of [1, 2.5, 7]) {
+        const { ink, marks } = await fence(open, close, height);
+        for (const [i, { markBox, inkBox }] of marks.entries()) {
+          // At the middle, an opening mark's ink is at its left, a closing
+          // mark's at its right.
+          const middle = (markBox.top + markBox.bottom) / 2;
+          const band = 0.1 * fontSize;
+          const across = new DOMRect(
+            inkBox.left,
+            middle - band,
+            inkBox.width,
+            2 * band,
+          );
+          const at = ink.bounds(across)!;
+          const fromLeft = (at.left + at.right) / 2 - inkBox.left;
+          if (i === 0) expect(fromLeft).toBeLessThan(inkBox.width / 2);
+          else expect(fromLeft).toBeGreaterThan(inkBox.width / 2);
+        }
+      }
+    },
+  );
+
+  test.each([
+    ["⏞", "up"],
+    ["⏟", "down"],
+  ])(
+    "%s lies across what it's over, wider as that widens, pointing %s at its middle",
+    async (lying, points) => {
+      for (const width of [3, 8]) {
+        const { frame, element } = mount([
+          bead(overBead, { char: lying }, { body: tall(0.6, width) }),
+        ]);
+        const across = element.querySelector<HTMLElement>(".test-lying")!;
+        const markBox = across.getBoundingClientRect();
+        const ink = await inkOf(frame);
+        const inkBox = ink.bounds(grown(markBox, markBox.width * 0.1, 2))!;
+        expect(Math.abs(inkBox.width - markBox.width)).toBeLessThan(
+          0.1 * fontSize,
+        );
+        expect(inkBox.height).toBeLessThan(0.6 * fontSize);
+        // The brace's tip, at the middle, reaches past its ends.
+        const middle = (markBox.left + markBox.right) / 2;
+        const tip = ink.bounds(
+          new DOMRect(middle - 1, inkBox.top, 2, inkBox.height),
+        )!;
+        const end = ink.bounds(
+          new DOMRect(inkBox.left + 2, inkBox.top, 2, inkBox.height),
+        )!;
+        if (points === "up") expect(tip.top).toBeLessThan(end.top - 2);
+        else expect(tip.bottom).toBeGreaterThan(end.bottom + 2);
+      }
+    },
+  );
+
+  test("a custom bead's mark is drawn by the font, though the input has no shape for it", async () => {
+    const { frame, element } = mount([fenced("⌈", "⌉", tall(3))]);
+    const open = element.querySelector<HTMLElement>(".test-open")!;
+    const drawing = open.querySelector(".math-mark-drawing")!;
+    expect(getComputedStyle(drawing).display).toBe("none");
+    const markBox = open.getBoundingClientRect();
+    expect(markBox.height).toBeGreaterThan(2.9 * fontSize);
+    const inkBox = (await inkOf(frame)).bounds(
+      grown(markBox, 2, markBox.height * 0.1),
+    )!;
+    expect(inkBox.height).toBeGreaterThan(markBox.height * 0.9);
+  });
+
+  test.each([
+    // The font's largest sizes: their advance and ink widths, in
+    // thousandths of an em.
+    ["⟨", 7, 675, 570],
+    ["√", 7, 1243, 1157],
+    ["(", 4, 633, 498],
+  ])(
+    "%s %fem tall is as wide as the font draws it, and its ink is whole",
+    async (char, height, advance, inkWidth) => {
+      const { frame, element } = mount([fenced(char, char, tall(height))]);
+      const open = element.querySelector<HTMLElement>(".test-open")!;
+      const markBox = open.getBoundingClientRect();
+      const inkBox = (await inkOf(frame)).bounds(
+        grown(markBox, 2, markBox.height * 0.1),
+      )!;
+      expect((markBox.width / fontSize) * 1000).toBeCloseTo(advance, -1);
+      expect(
+        Math.abs((inkBox.width / fontSize) * 1000 - inkWidth),
+      ).toBeLessThan(40);
+    },
+  );
+
+  test("a character the font has no drawing for falls back to its text", async () => {
+    // U+2307 WAVY LINE: no mark the font stretches.
+    const { element } = mount([fenced("⌇", "⌇", tall(3))]);
+    const open = element.querySelector<HTMLElement>(".test-open")!;
+    const drawing = open.querySelector(".math-mark-drawing")!;
+    expect(drawing.textContent).toBe("⌇");
+    expect(getComputedStyle(drawing).display).not.toBe("none");
+    expect(getComputedStyle(open, "::before").content).toMatch(
+      /^(none|normal)$/,
+    );
+    expect(open.getBoundingClientRect().height).toBeLessThan(2 * fontSize);
+  });
 });
