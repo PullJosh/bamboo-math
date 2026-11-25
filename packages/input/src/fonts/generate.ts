@@ -177,19 +177,36 @@ interface Piece {
   width: number;
   y: number;
   height: number;
-  /** Turned: transposed, so the glyph's y runs left to right. */
-  turned: boolean;
   /** Stretched along the mark, out of its own proportions: an extender. */
   stretched?: boolean;
 }
 
-/** A mark drawn by the font, upright or lying. */
+/**
+ * A mark drawn by the font: upright, from its vertical construction, or
+ * lying across a stack, from its horizontal one.
+ */
 interface Mark {
   char: string;
   lying: boolean;
   construction: GlyphConstruction;
-  /** Upright marks drawn lying, from the upright character's construction. */
-  turned: boolean;
+}
+
+/**
+ * The selectors a group of marks drawn alike is written for. Its marks are
+ * drawn natively, as its construction runs, and turned a quarter turn the
+ * other way, upright or lying, for characters the font has no drawing of
+ * that way.
+ */
+interface MarkSelectors {
+  /** The marks drawn natively. */
+  native: string;
+  /** The marks drawn turned, or "" for none. */
+  turned: string;
+  /**
+   * The marks either way, when the same characters are drawn natively and
+   * turned: a shorter selector for the rules both share. Else "".
+   */
+  either: string;
 }
 
 class Writer {
@@ -207,6 +224,16 @@ class Writer {
     this.scope = `[data-math-input][data-math-font="${name}"]`;
   }
 
+  /** The upright marks named by any of `chars`. */
+  private upright(chars: string[]): string {
+    return `${this.scope} .math-mark:not(.math-mark-across)${is(chars)}`;
+  }
+
+  /** The marks named by any of `chars` lying across a stack. */
+  private lying(chars: string[]): string {
+    return `${this.scope} .math-mark.math-mark-across${is(chars)}`;
+  }
+
   write(): FontStylesheet {
     const { table } = this;
     const chars = this.characters();
@@ -215,35 +242,24 @@ class Writer {
     const marks: Mark[] = [];
     const bigOperators: { char: string; construction: GlyphConstruction }[] =
       [];
-    const upright = new Map<string, GlyphConstruction>();
+    const vertical = new Set<string>();
     for (const [glyph, construction] of table.vertical) {
       const char = charOf(glyph);
       if (char === undefined || construction.variants.length === 0) continue;
       if (isBigOperator(char.codePointAt(0)!)) {
         bigOperators.push({ char, construction });
       } else {
-        upright.set(char, construction);
-        marks.push({ char, lying: false, construction, turned: false });
+        vertical.add(char);
+        marks.push({ char, lying: false, construction });
       }
     }
-    const lying = new Set<string>();
+    const horizontal = new Set<string>();
     for (const [glyph, construction] of table.horizontal) {
       const char = charOf(glyph);
-      if (char === undefined || upright.has(char)) continue;
-      if (construction.variants.length === 0) continue;
-      lying.add(char);
-      marks.push({ char, lying: true, construction, turned: false });
+      if (char === undefined || construction.variants.length === 0) continue;
+      horizontal.add(char);
+      marks.push({ char, lying: true, construction });
     }
-    for (const [char, uprightChar] of Object.entries(lyingMarks)) {
-      const construction = upright.get(uprightChar);
-      if (lying.has(char) || !construction) continue;
-      marks.push({ char, lying: true, construction, turned: true });
-    }
-
-    const drawn = new Set(marks.map((m) => m.char));
-    const fallbackMarks = [...uprightMarks, ...Object.keys(lyingMarks)].filter(
-      (char) => !drawn.has(char),
-    );
 
     // Marks drawn alike share their rules: the same pieces, or the mirror
     // image across the mark of an earlier mark's, such as `)` of `(`, which
@@ -252,8 +268,10 @@ class Writer {
     const byDrawing = new Map<string, (typeof groups)[number]>();
     for (const mark of marks) {
       const key = (flip: boolean) =>
-        `${mark.lying} ${mark.turned}\n` +
-        this.mark(mark, "", (piece) => pieceKey(piece, flip, mark)).css;
+        `${mark.lying}\n` +
+        this.mark(mark, { native: "", turned: "", either: "" }, (piece) =>
+          pieceKey(piece, flip, mark),
+        ).css;
       const mirrored = byDrawing.get(key(true));
       const same = byDrawing.get(key(false));
       if (same) same.same.push(mark);
@@ -265,34 +283,84 @@ class Writer {
       }
     }
 
+    // Every character is drawn both ways: a lying mark with no horizontal
+    // drawing is its upright one turned, and an upright mark with no
+    // vertical drawing its lying one turned. A lying mark named for an
+    // upright one turned, such as ⏞ for {, with no drawing of its own, is
+    // drawn as that upright one: turned lying, and as it is upright.
+    const named = (char: string) => [
+      char,
+      ...Object.entries(lyingMarks)
+        .filter(([lyingChar, uprightChar]) => {
+          if (uprightChar !== char) return false;
+          return !horizontal.has(lyingChar) && !vertical.has(lyingChar);
+        })
+        .map(([lyingChar]) => lyingChar),
+    ];
+    const drawn = new Set<string>();
+    const turnedUp: string[] = [];
+    const turnedLying: string[] = [];
     const fixedWidthMarks: string[] = [];
     const fitted: string[] = [];
     const markRules = groups.map(({ leader, same, flipped }) => {
-      const members = [...same, ...flipped];
-      const selector = `${this.scope} .math-mark${is(members.map((m) => m.char))}`;
-      const { description, css, fixed } = this.mark(leader, selector, (piece) =>
-        this.uri(piece),
+      const { lying } = leader;
+      const native = (list: Mark[]) =>
+        list.flatMap((m) => (lying ? [m.char] : named(m.char)));
+      const nativeSame = native(same);
+      const nativeFlipped = native(flipped);
+      const other = lying ? vertical : horizontal;
+      const turnedSame = nativeSame.filter((c) => !other.has(c));
+      const turnedFlipped = nativeFlipped.filter((c) => !other.has(c));
+      const natives = [...nativeSame, ...nativeFlipped];
+      const turned = [...turnedSame, ...turnedFlipped];
+      for (const char of natives) drawn.add(char);
+      (lying ? turnedUp : turnedLying).push(...turned);
+      const drawNative = lying
+        ? (list: string[]) => this.lying(list)
+        : (list: string[]) => this.upright(list);
+      const drawTurned = lying
+        ? (list: string[]) => this.upright(list)
+        : (list: string[]) => this.lying(list);
+      const { description, css, fixed } = this.mark(
+        leader,
+        {
+          native: drawNative(natives),
+          turned: turned.length ? drawTurned(turned) : "",
+          either:
+            turned.join(" ") === natives.join(" ")
+              ? `${this.scope} .math-mark${is(natives)}`
+              : "",
+        },
+        (piece) => this.uri(piece),
       );
-      for (const mark of members) {
-        if (!mark.lying) (fixed ? fixedWidthMarks : fitted).push(mark.char);
-      }
-      const others = (list: Mark[]) => list.map((m) => m.char).join(" ");
+      if (!lying) (fixed ? fixedWidthMarks : fitted).push(...natives);
       const comments = [
         description,
-        ...(same.length > 1
-          ? [`Drawn the same: ${others(same.slice(1))}.`]
+        ...(nativeSame.length > 1
+          ? [`Drawn the same: ${nativeSame.slice(1).join(" ")}.`]
           : []),
-        ...(flipped.length ? [`Drawn mirrored: ${others(flipped)}.`] : []),
+        ...(nativeFlipped.length
+          ? [`Drawn mirrored: ${nativeFlipped.join(" ")}.`]
+          : []),
       ];
-      const flip = flipped.length
-        ? [
-            `${this.scope} .math-mark${is(flipped.map((m) => m.char))}::before {\n  transform: ${leader.lying ? "scaleY(-1)" : "scaleX(-1)"};\n}`,
-          ]
-        : [];
-      return [`/* ${comments.join(" ")} */`, css, ...flip].join("\n\n");
+      const flips: string[] = [];
+      if (nativeFlipped.length) {
+        flips.push(
+          `${drawNative(nativeFlipped)}::before {\n  transform: ${lying ? "scaleY(-1)" : "scaleX(-1)"};\n}`,
+        );
+      }
+      if (turnedFlipped.length) {
+        flips.push(
+          `${drawTurned(turnedFlipped)}::before {\n  transform: ${turn(lying)} ${lying ? "scaleY(-1)" : "scaleX(-1)"};\n}`,
+        );
+      }
+      return [`/* ${comments.join(" ")} */`, css, ...flips].join("\n\n");
     });
     const operatorRules = bigOperators.map(({ char, construction }) =>
       this.bigOperator(char, construction),
+    );
+    const fallbackMarks = [...uprightMarks, ...Object.keys(lyingMarks)].filter(
+      (char) => !drawn.has(char),
     );
 
     const spacing = this.spacing(bigOperators);
@@ -301,7 +369,7 @@ class Writer {
       licence,
       this.input(spacing, bigOperators),
       this.common(
-        marks.map((m) => m.char),
+        { all: [...drawn], turnedUp, turnedLying },
         fitted,
         bigOperators.map((b) => b.char),
       ),
@@ -313,7 +381,7 @@ class Writer {
       stylesheet: `${stylesheet}\n`,
       licence,
       report: {
-        marks: marks.map((m) => m.char),
+        marks: [...drawn],
         bigOperators: bigOperators.map((b) => b.char),
         fallbackMarks,
         fixedWidthMarks,
@@ -496,14 +564,15 @@ class Writer {
 
   /** What every mark and sign the font draws shares. */
   private common(
-    marks: string[],
+    marks: { all: string[]; turnedUp: string[]; turnedLying: string[] },
     fitted: string[],
     bigOperators: string[],
   ): string {
     const s = this.scope;
-    const mark = `${s} .math-mark${is(marks)}`;
-    const fit = `${s} .math-mark:not(.math-mark-across)${is(fitted)}`;
+    const mark = `${s} .math-mark${is(marks.all)}`;
+    const fit = this.upright(fitted);
     const sign = `${s} :not(.math-mark)${is(bigOperators)}`;
+    const reach = "var(--math-font-mark-reach, 0)";
     const rules = [
       `/*
  * A mark the font draws: a size container whose ::before is filled with the
@@ -511,7 +580,7 @@ class Writer {
  * own drawing inside it is hidden. A mark the input draws as text is sized
  * as a shape is, stretched by its row. Its size across is the font's own,
  * --math-font-mark-size, since a built-in shape sets --math-mark-size on
- * the element itself.
+ * the element itself, and it's at least --math-font-mark-min long.
  */
 ${mark} {
   position: relative;
@@ -520,34 +589,75 @@ ${mark} {
   align-self: stretch;
   width: var(--math-font-mark-size);
   height: auto;
+  min-height: var(--math-font-mark-min);
 }
 
 ${mark}.math-mark-across {
   justify-self: stretch;
   width: auto;
   height: var(--math-font-mark-size);
+  min-width: var(--math-font-mark-min);
+  min-height: 0;
 }
 
 ${mark} > .math-mark-drawing {
   display: none;
 }
 
+/*
+ * A size longer than the mark overflows it, and a mask clips to its box, so
+ * the box reaches past both ends of the mark by --math-font-mark-reach, a
+ * share of its length. A size is centred unless its mark says otherwise.
+ */
 ${mark}::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: calc(-100% * ${reach}) 0;
   background-color: currentColor;
   mask-repeat: no-repeat;
+  mask-position: 50% 50%;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+${s} .math-mark.math-mark-across[data-char]::before {
+  inset: 0 calc(-100% * ${reach});
 }`,
     ];
+    // Before it's turned, the drawing is as the font draws it: as wide as
+    // the mark is tall, and as tall as the mark is wide.
+    if (marks.turnedLying.length) {
+      rules.push(`/*
+ * A lying mark the font has no horizontal drawing of: its upright drawing
+ * turned a quarter turn clockwise, as a built-in shape turns, so a start
+ * mark opens down onto what follows it.
+ */
+${this.lying(marks.turnedLying)}::before {
+  inset: 50% auto auto 50%;
+  width: 100cqh;
+  height: calc(100cqw * (1 + 2 * ${reach}));
+  transform: ${turn(false)};
+}`);
+    }
+    if (marks.turnedUp.length) {
+      rules.push(`/*
+ * An upright mark the font has no vertical drawing of: its lying drawing
+ * turned back a quarter turn, so a mark that opens down opens right.
+ */
+${this.upright(marks.turnedUp)}::before {
+  inset: 50% auto auto 50%;
+  width: calc(100cqh * (1 + 2 * ${reach}));
+  height: 100cqw;
+  transform: ${turn(true)};
+}`);
+    }
     if (fitted.length) {
       rules.push(`/*
  * A mark's width follows its height: clamp(min, slope * height + offset,
- * max), fitted to the font's sizes. aspect-ratio turns the height into the
- * content width, the padding adds the offset, and min-width and max-width
- * clamp it. The pieces keep the widest size's box, centred on the mark.
+ * max), fitted to the font's sizes, where max is the widest size's width,
+ * --math-font-mark-size. aspect-ratio turns the height into the content
+ * width, the padding adds the offset, and min-width and max-width clamp it.
+ * The pieces keep the widest size's box, centred on the mark.
  */
 ${fit} {
   box-sizing: content-box;
@@ -557,7 +667,7 @@ ${fit} {
   aspect-ratio: var(--math-mark-fit-slope) / 1;
   padding-inline: calc(var(--math-mark-fit-offset) / 2);
   min-width: calc(var(--math-mark-fit-min) - var(--math-mark-fit-offset));
-  max-width: calc(var(--math-mark-fit-max) - var(--math-mark-fit-offset));
+  max-width: calc(var(--math-font-mark-size) - var(--math-mark-fit-offset));
 }
 
 /* Firefox doesn't carry a stretched height through aspect-ratio. */
@@ -604,21 +714,21 @@ ${sign}::before {
   }
 
   /**
-   * A mark's rules, for `selector`, with each piece drawn by `image`: its
-   * description, the rules, and whether its width is fixed.
+   * A mark's rules, for its `selectors`, with each piece drawn by `image`:
+   * its description, the rules, and whether its width is fixed.
    */
   private mark(
     mark: Mark,
-    selector: string,
+    selectors: MarkSelectors,
     image: (piece: Piece) => string,
   ): { description: string; css: string; fixed: boolean } {
-    const { char, lying, construction, turned } = mark;
+    const { char, lying, construction } = mark;
+    const { native, turned, either } = selectors;
     // Upright, a size is (across: width, along: height); lying, the other
-    // way round. A turned mark's glyphs are upright ones.
-    const vertical = !lying || turned;
+    // way round.
     const variants = construction.variants.map((v) => {
       const box = this.box(v.glyph);
-      const across = vertical ? box.x1 - box.x0 : box.y1 - box.y0;
+      const across = lying ? box.y1 - box.y0 : box.x1 - box.x0;
       return { ...v, box, across };
     });
     const assembly = construction.assembly;
@@ -627,8 +737,8 @@ ${sign}::before {
       box: this.box(p.glyph),
     }));
     // The assembly's pieces share one range across.
-    const a0 = Math.min(...parts.map((p) => (vertical ? p.box.x0 : p.box.y0)));
-    const a1 = Math.max(...parts.map((p) => (vertical ? p.box.x1 : p.box.y1)));
+    const a0 = Math.min(...parts.map((p) => (lying ? p.box.y0 : p.box.x0)));
+    const a1 = Math.max(...parts.map((p) => (lying ? p.box.y1 : p.box.x1)));
     const assemblyAcross = parts.length ? a1 - a0 : 0;
     const size = Math.max(assemblyAcross, ...variants.map((v) => v.across));
 
@@ -659,29 +769,12 @@ ${sign}::before {
     // as the mark, scaled down evenly to fill it exactly.
     const end = !lying && radicals.has(char);
 
-    const description = `${char} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})${lying ? ", lying" : ""}${turned ? ", the upright mark turned" : ""}: ${variants.length} size${variants.length === 1 ? "" : "s"}${parts.length ? `, then an assembly of ${parts.length} pieces` : ""}${fixed ? ", as wide as its widest size" : ""}.`;
-    const own = [
-      `  --math-font-mark-size: ${this.em(size)};`,
-      lying
-        ? `  min-width: ${this.em(variants[0].advance)};`
-        : `  min-height: ${this.em(variants[0].advance)};`,
-    ];
-    if (fit) {
-      own.push(
-        `  --math-mark-fit-slope: ${round(fit.slope)};`,
-        `  --math-mark-fit-offset: ${this.em(fit.offset)};`,
-        `  --math-mark-fit-min: ${this.em(variants[0].across)};`,
-        `  --math-mark-fit-max: ${this.em(size)};`,
-      );
-    }
-    const css = [`${selector} {\n${own.join("\n")}\n}`];
-
     // How far, as a share of the mark's length, the size it picks can
     // overflow it: the base size on a mark its min-length long, and each
     // larger size on a mark just past the size before it over 0.9, where
     // sizes far apart overflow by half again. A radical never overflows.
     const lengthOf = (v: (typeof variants)[number]) =>
-      vertical ? v.box.y1 - v.box.y0 : v.box.x1 - v.box.x0;
+      lying ? v.box.x1 - v.box.x0 : v.box.y1 - v.box.y0;
     const overflow = end
       ? 0
       : Math.max(
@@ -693,11 +786,37 @@ ${sign}::before {
           ),
         );
 
-    // The pieces' position across the mark: centred, or at its end.
-    const acrossAt = lying ? "50%" : end ? "100%" : "50%";
-    const drawing = `${selector}::before`;
+    const description = `${char} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})${lying ? ", lying" : ""}: ${variants.length} size${variants.length === 1 ? "" : "s"}${parts.length ? `, then an assembly of ${parts.length} pieces` : ""}${fixed ? ", as wide as its widest size" : ""}.`;
+    const own = [
+      `--math-font-mark-size: ${this.em(size)};`,
+      `--math-font-mark-min: ${this.em(variants[0].advance)};`,
+    ];
+    // Half the furthest any size reaches past the mark, each way.
+    if (!end) {
+      own.push(
+        `--math-font-mark-reach: ${(Math.ceil(overflow * 50) + 1) / 100};`,
+      );
+    }
+    if (fit) {
+      own.push(
+        `--math-mark-fit-slope: ${round(fit.slope)};`,
+        `--math-mark-fit-offset: ${this.em(fit.offset)};`,
+        `--math-mark-fit-min: ${this.em(variants[0].across)};`,
+      );
+    }
+    const block = (list: string[], lines: string[], indent = "") =>
+      `${indent}${list.join(`,\n${indent}`)} {\n${lines
+        .map((line) => `${indent}  ${line}`)
+        .join("\n")}\n${indent}}`;
+    const marks = either ? [either] : [native, turned].filter(Boolean);
+    // The drawing, native and turned.
+    const drawings = marks.map((s) => `${s}::before`);
+    const css = [block(marks, own)];
+    if (end) css.push(block(drawings, ["mask-position: 100% 0;"]));
+
     // A size is drawn whole, at its natural size: its ink along the mark,
-    // which can reach past the advance the font measures it by.
+    // which can reach past the advance the font measures it by, and across
+    // it as its own proportions have it.
     const drawVariant = (v: (typeof variants)[number]) => {
       const { box } = v;
       const piece: Piece = {
@@ -706,40 +825,48 @@ ${sign}::before {
         width: box.x1 - box.x0,
         y: box.y0,
         height: box.y1 - box.y0,
-        turned,
       };
-      const along = vertical ? box.y1 - box.y0 : box.x1 - box.x0;
-      if (end) {
-        // Never scaled up: a mark taller than the largest size, in a font
-        // with no assembly, gets that size whole.
-        return [
-          `mask-image: ${image(piece)};`,
-          `mask-size: auto min(100%, ${this.em(along)});`,
-          "mask-position: 100% 0;",
-        ];
-      }
-      const sizes = lying
-        ? `${this.em(along)} ${this.em(v.across)}`
-        : `${this.em(v.across)} ${this.em(along)}`;
-      // A size longer than the mark overflows it, and a mask clips to its
-      // box, so the box reaches past the mark as far as any size does:
-      // half of that each way.
-      const half = `-${Math.ceil(overflow * 50) + 1}%;`;
-      const reach = lying
-        ? [`left: ${half}`, `right: ${half}`]
-        : [`top: ${half}`, `bottom: ${half}`];
+      const along = this.em(lengthOf(v));
+      // Never scaled up: a mark taller than the largest size, in a font with
+      // no assembly, gets that size whole.
+      const length = end ? `min(100%, ${along})` : along;
       return [
-        ...reach,
         `mask-image: ${image(piece)};`,
-        `mask-size: ${sizes};`,
-        "mask-position: 50% 50%;",
+        `mask-size: ${lying ? `${length} auto` : `auto ${length}`};`,
       ];
     };
 
-    let base: string[];
+    // Each size draws the marks it's at least 90% of, or a radical's the
+    // marks it's at least as tall as.
+    const reaches = (v: (typeof variants)[number]) =>
+      // The base size also draws a radical its min-height tall, its advance.
+      !end
+        ? v.advance / sizeFactor
+        : v === variants[0]
+          ? Math.max(lengthOf(v), v.advance)
+          : lengthOf(v);
+    // The mark's length is at most `length` long, native or turned. A mark
+    // is at most --math-font-mark-size across, as a turned one is, so where
+    // that's shorter than the length, the longer side is the length; else
+    // it's the side across from the size across.
+    const along = lying ? "width" : "height";
+    const across = lying ? "height" : "width";
+    const atMost = (length: number) => {
+      const l = this.em(length);
+      if (!turned) return `(${along} <= ${l})`;
+      if (size + this.upm / 100 <= length) {
+        return `(width <= ${l}) and (height <= ${l})`;
+      }
+      const s = this.em(size + this.upm / 100);
+      return `((${along} <= ${l}) and (${across} <= ${s})) or ((${across} <= ${l}) and (${along} <= ${s}))`;
+    };
+    const query = (condition: string, lines: string[]) =>
+      `@container math-mark ${condition} {\n${block(drawings, lines, "  ")}\n}`;
+
     if (parts.length) {
-      // Along the mark from its start: top to bottom upright (the font's
-      // parts run bottom to top), left to right lying.
+      // Above the largest size, the assembly, along the mark from its start:
+      // top to bottom upright (the font's parts run bottom to top), left to
+      // right lying. Its pieces fill the mark exactly.
       const ordered = lying ? parts : [...parts].reverse();
       const extenders = ordered.filter((p) => p.extender).length;
       const fixedLength = ordered
@@ -752,24 +879,22 @@ ${sign}::before {
       let fixedBefore = 0;
       let extendersBefore = 0;
       for (const part of ordered) {
-        const along = vertical ? part.box.y0 : part.box.x0;
-        const piece: Piece = vertical
+        const start = lying ? part.box.x0 : part.box.y0;
+        const piece: Piece = lying
           ? {
               box: part.box,
-              x: a0,
-              width: assemblyAcross,
-              y: along,
-              height: part.fullAdvance,
-              turned,
+              x: start,
+              width: part.fullAdvance,
+              y: a0,
+              height: assemblyAcross,
               stretched: part.extender,
             }
           : {
               box: part.box,
-              x: along,
-              width: part.fullAdvance,
-              y: a0,
-              height: assemblyAcross,
-              turned: false,
+              x: a0,
+              width: assemblyAcross,
+              y: start,
+              height: part.fullAdvance,
               stretched: part.extender,
             };
         images.push(image(piece));
@@ -797,42 +922,28 @@ ${sign}::before {
           position = offset(share, this.em(c));
           fixedBefore += part.fullAdvance;
         }
-        const across = this.em(assemblyAcross);
-        sizes.push(lying ? `${length} ${across}` : `${across} ${length}`);
-        positions.push(
-          lying ? `${position} ${acrossAt}` : `${acrossAt} ${position}`,
-        );
+        const thickness = this.em(assemblyAcross);
+        const at = end ? "100%" : "50%";
+        sizes.push(lying ? `${length} ${thickness}` : `${thickness} ${length}`);
+        positions.push(lying ? `${position} ${at}` : `${at} ${position}`);
       }
-      base = [
-        `mask-image:\n    ${images.join(",\n    ")};`,
-        `mask-size: ${sizes.join(", ")};`,
-        `mask-position: ${positions.join(", ")};`,
-      ];
+      css.push(
+        query(`not (${atMost(reaches(variants[variants.length - 1]))})`, [
+          "--math-font-mark-reach: 0;",
+          `mask-image:\n    ${images.join(",\n    ")};`,
+          `mask-size: ${sizes.join(", ")};`,
+          `mask-position: ${positions.join(", ")};`,
+        ]),
+      );
     } else {
-      base = drawVariant(variants[variants.length - 1]);
+      // Without an assembly, the largest size draws every mark longer.
+      css.push(block(drawings, drawVariant(variants[variants.length - 1])));
     }
-    css.push(`${drawing} {\n${base.map((line) => `  ${line}`).join("\n")}\n}`);
 
-    // Each size draws the marks it's at least 90% of, or a radical's the
-    // marks it's at least as tall as. Largest first, so a smaller size's
-    // later rule wins; without an assembly, the largest size draws every
-    // mark above that too.
-    const dimension = lying ? "width" : "height";
+    // Largest first, so a smaller size's later rule wins.
     const queried = parts.length ? variants : variants.slice(0, -1);
     for (const v of [...queried].reverse()) {
-      // The base size also draws a radical its min-height tall, its advance.
-      const reaches = !end
-        ? v.advance / sizeFactor
-        : v === variants[0]
-          ? Math.max(lengthOf(v), v.advance)
-          : lengthOf(v);
-      css.push(
-        `@container math-mark (${dimension} <= ${this.em(reaches)}) {\n  ${drawing} {\n${drawVariant(
-          v,
-        )
-          .map((line) => `    ${line}`)
-          .join("\n")}\n  }\n}`,
-      );
+      css.push(query(atMost(reaches(v)), drawVariant(v)));
     }
     return { description, css: css.join("\n\n"), fixed };
   }
@@ -858,7 +969,6 @@ ${sign}::before {
       width,
       y: box.y0,
       height,
-      turned: false,
     };
     return [
       `/* ${char}: the display size, ${this.em(height)} tall. */`,
@@ -892,24 +1002,29 @@ ${sign}::before {
   }
 
   /**
-   * A piece as an SVG data URI, the size of its layer. Upright, the font's
-   * y up is flipped to the screen's y down. Turned, the glyph is transposed:
-   * its y runs left to right and its x top to bottom. Every layer but an
-   * extender's keeps the piece's proportions, so only an extender needs
-   * `preserveAspectRatio` to stretch.
+   * A piece as an SVG data URI, the size of its layer, with the font's y up
+   * flipped to the screen's y down. Every layer but an extender's keeps the
+   * piece's proportions, so only an extender needs `preserveAspectRatio` to
+   * stretch.
    */
   private uri(piece: Piece): string {
-    const { box, x, width, y, height, turned } = piece;
+    const { box, x, width, y, height } = piece;
     const stretch = piece.stretched ? ' preserveAspectRatio="none"' : "";
-    const svg = turned
-      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${y} ${x} ${height} ${width}"${stretch}><path d="${pathData(box.commands, (px, py) => [py, px])}"/></svg>`
-      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${-(y + height)} ${width} ${height}"${stretch}><path d="${pathData(box.commands, (px, py) => [px, -py])}"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${-(y + height)} ${width} ${height}"${stretch}><path d="${pathData(box.commands, (px, py) => [px, -py])}"/></svg>`;
     return dataUri(svg);
   }
 
   private em(units: number): string {
     return `${round(units / this.upm)}em`;
   }
+}
+
+/**
+ * Turns a mark's drawing, centred on it, a quarter turn the other way:
+ * clockwise from upright to lying, and back from lying to upright.
+ */
+function turn(fromLying: boolean): string {
+  return `translate(-50%, -50%) rotate(${fromLying ? "-90deg" : "90deg"})`;
 }
 
 /** A position along a mark: p of (its length minus the layer's) plus c. */
@@ -992,21 +1107,23 @@ function pathData(
   );
 }
 
-/** An SVG as a URL-escaped data URI, which is smaller than base64. */
+/**
+ * An SVG as a data URI, which is smaller than base64: only the characters a
+ * URL or the CSS string can't hold are escaped, and a data URI's `<` and `>`
+ * need not be.
+ */
 function dataUri(svg: string): string {
   const escaped = svg
     .replace(/"/g, "'")
     .replace(/%/g, "%25")
-    .replace(/#/g, "%23")
-    .replace(/</g, "%3C")
-    .replace(/>/g, "%3E");
+    .replace(/#/g, "%23");
   return `url("data:image/svg+xml,${escaped}")`;
 }
 
 /** A selector for the elements named by any of `chars`. */
 function is(chars: string[]): string {
   const named = chars.map((c) => `[data-char="${cssString(c)}"]`);
-  return named.length === 1 ? named[0]! : `:is(${named.join(", ")})`;
+  return named.length === 1 ? named[0]! : `:is(${named.join(",")})`;
 }
 
 /**
@@ -1016,10 +1133,9 @@ function is(chars: string[]): string {
  * flipped across the mark, within the region.
  */
 function pieceKey(piece: Piece, mirrored: boolean, mark: Mark): string {
-  const { box, x, width, y, height, turned } = piece;
-  // Across an upright or a turned mark is the glyph's x; across a lying
-  // one, its y.
-  const acrossX = !mark.lying || mark.turned;
+  const { box, x, width, y, height } = piece;
+  // Across an upright mark is the glyph's x; across a lying one, its y.
+  const acrossX = !mark.lying;
   const points: string[] = [];
   const commands: string[] = [];
   for (const { command, args } of box.commands) {
@@ -1035,7 +1151,7 @@ function pieceKey(piece: Piece, mirrored: boolean, mark: Mark): string {
       points.push(`${px},${py}`);
     }
   }
-  return `[${width} ${height} ${turned} ${commands.sort().join(" ")} ${points.sort().join(" ")}]`;
+  return `[${width} ${height} ${commands.sort().join(" ")} ${points.sort().join(" ")}]`;
 }
 
 /** A character inside a CSS string in double quotes. */

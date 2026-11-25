@@ -521,35 +521,76 @@ describe("STIX Two Math marks", () => {
     },
   );
 
+  // The font's horizontal drawings (⏞ ⏟), and upright marks it has no
+  // horizontal drawing of, turned as the input's own shapes turn: a start
+  // mark opens down onto what follows it.
   test.each([
-    ["⏞", "up"],
-    ["⏟", "down"],
+    ["⏞", 3, "up"],
+    ["⏞", 8, "up"],
+    ["⏟", 3, "down"],
+    ["⏟", 8, "down"],
+    ["(", 3, "up"],
+    ["(", 8, "up"],
+    [")", 3, "down"],
+    ["{", 3, "up"],
+    ["{", 8, "up"],
+    ["}", 3, "down"],
   ])(
-    "%s lies across what it's over, wider as that widens, pointing %s at its middle",
-    async (lying, points) => {
-      for (const width of [3, 8]) {
-        const { frame, element } = mount([
-          bead(overBead, { char: lying }, { body: tall(0.6, width) }),
-        ]);
-        const across = element.querySelector<HTMLElement>(".test-lying")!;
-        const markBox = across.getBoundingClientRect();
-        const ink = await inkOf(frame);
-        const inkBox = ink.bounds(grown(markBox, markBox.width * 0.1, 2))!;
-        expect(Math.abs(inkBox.width - markBox.width)).toBeLessThan(
-          0.1 * fontSize,
-        );
-        expect(inkBox.height).toBeLessThan(0.6 * fontSize);
-        // The brace's tip, at the middle, reaches past its ends.
-        const middle = (markBox.left + markBox.right) / 2;
-        const tip = ink.bounds(
-          new DOMRect(middle - 1, inkBox.top, 2, inkBox.height),
-        )!;
-        const end = ink.bounds(
-          new DOMRect(inkBox.left + 2, inkBox.top, 2, inkBox.height),
-        )!;
-        if (points === "up") expect(tip.top).toBeLessThan(end.top - 2);
-        else expect(tip.bottom).toBeGreaterThan(end.bottom + 2);
-      }
+    "%s lies across what it's over, %fem wide, its middle reaching %s past its ends",
+    async (lying, width, points) => {
+      const { frame, element } = mount([
+        bead(overBead, { char: lying }, { body: tall(0.6, width) }),
+      ]);
+      const across = element.querySelector<HTMLElement>(".test-lying")!;
+      const drawing = across.querySelector(".math-mark-drawing")!;
+      expect(getComputedStyle(drawing).display).toBe("none");
+      const markBox = across.getBoundingClientRect();
+      const ink = await inkOf(frame);
+      const inkBox = ink.bounds(grown(markBox, markBox.width * 0.1, 4))!;
+      // At least 90% of the mark's length, by TeX's rule, and not past it.
+      expect(inkBox.width).toBeGreaterThan(0.9 * markBox.width - 2);
+      expect(inkBox.width).toBeLessThan(markBox.width + 2);
+      expect(inkBox.height).toBeLessThan(0.6 * fontSize);
+      // The mark's middle reaches past its ends.
+      const middle = (markBox.left + markBox.right) / 2;
+      const tip = ink.bounds(
+        new DOMRect(middle - 1, inkBox.top, 2, inkBox.height),
+      )!;
+      const end = ink.bounds(
+        new DOMRect(inkBox.left + 2, inkBox.top, 2, inkBox.height),
+      )!;
+      if (points === "up") expect(tip.top).toBeLessThan(end.top - 2);
+      else expect(tip.bottom).toBeGreaterThan(end.bottom + 2);
+    },
+  );
+
+  // Marks the font draws only lying, upright: their lying drawing turned
+  // back, so a mark that opens down opens right.
+  test.each([
+    ["⏞", "left"],
+    ["⏟", "right"],
+  ])(
+    "%s stands upright beside what it fences, its middle reaching %s past its ends",
+    async (drawn, points) => {
+      const { frame, element } = mount([fenced(drawn, drawn, tall(3))]);
+      const open = element.querySelector<HTMLElement>(".test-open")!;
+      const drawing = open.querySelector(".math-mark-drawing")!;
+      expect(getComputedStyle(drawing).display).toBe("none");
+      const markBox = open.getBoundingClientRect();
+      const ink = await inkOf(frame);
+      const inkBox = ink.bounds(grown(markBox, 4, markBox.height * 0.1))!;
+      expect(inkBox.height).toBeGreaterThan(0.9 * markBox.height - 2);
+      expect(inkBox.height).toBeLessThan(markBox.height + 2);
+      expect(inkBox.width).toBeLessThan(0.6 * fontSize);
+      const middle = (markBox.top + markBox.bottom) / 2;
+      const tip = ink.bounds(
+        new DOMRect(inkBox.left, middle - 1, inkBox.width, 2),
+      )!;
+      const end = ink.bounds(
+        new DOMRect(inkBox.left, inkBox.top + 2, inkBox.width, 2),
+      )!;
+      if (points === "left") expect(tip.left).toBeLessThan(end.left - 2);
+      else expect(tip.right).toBeGreaterThan(end.right + 2);
     },
   );
 

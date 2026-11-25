@@ -148,13 +148,21 @@ describe("generateFontStylesheet", () => {
 
   test("draws a mark's sizes by the TeX rule, then its assembly", () => {
     // The paren's base size is 0.933em tall and its largest 3.821em: each
-    // size draws marks up to its height over 0.9.
-    expect(stylesheet).toContain("@container math-mark (height <= 1.0367em)");
-    expect(stylesheet).toContain("@container math-mark (height <= 4.2456em)");
+    // size draws marks up to its height over 0.9, upright or turned to lie
+    // across a stack, and the assembly draws longer ones.
+    expect(stylesheet).toContain(
+      "@container math-mark (width <= 1.0367em) and (height <= 1.0367em)",
+    );
+    expect(stylesheet).toContain(
+      "@container math-mark (width <= 4.2456em) and (height <= 4.2456em)",
+    );
+    expect(stylesheet).toContain(
+      "@container math-mark not ((width <= 4.2456em) and (height <= 4.2456em))",
+    );
   });
 
-  test("draws pieces as URL-escaped SVG data URIs, not base64", () => {
-    expect(stylesheet).toContain('url("data:image/svg+xml,%3Csvg ');
+  test("draws pieces as SVG data URIs, not base64", () => {
+    expect(stylesheet).toContain('url("data:image/svg+xml,<svg ');
     expect(stylesheet).not.toContain("base64");
   });
 
