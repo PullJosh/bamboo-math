@@ -5,10 +5,7 @@ import { readMathTable } from "./math-table.js";
 // STIX Two Math 2.13 b171, as released. The expected values were read from
 // the same file with fontTools, not with this parser.
 const stixTwoMath = readFileSync(
-  new URL(
-    "../../test-fixtures/stix-two-math/STIXTwoMath-Regular.otf",
-    import.meta.url,
-  ),
+  new URL("../../fonts/stix-two/STIXTwoMath-Regular.otf", import.meta.url),
 );
 
 const table = readMathTable(stixTwoMath);

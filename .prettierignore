@@ -11,3 +11,6 @@ static/
 .claude/settings.local.json
 # Worktrees Claude Code makes for agents, each a separate checkout.
 .claude/worktrees/
+# Font stylesheets the generator writes: `pnpm generate-fonts` in
+# packages/input. A test checks they match its output byte for byte.
+packages/input/fonts/*/*.css

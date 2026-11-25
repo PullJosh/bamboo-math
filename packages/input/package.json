@@ -1,7 +1,7 @@
 {
   "name": "@math-libraries/input",
   "version": "0.0.1",
-  "license": "MIT",
+  "license": "MIT AND OFL-1.1",
   "description": "Customizable math inputs for the browser.",
   "type": "module",
   "main": "./dist/index.js",
@@ -26,16 +26,22 @@
     "./fonts/generate": {
       "types": "./dist/fonts/generate.d.ts",
       "default": "./dist/fonts/generate.js"
-    }
+    },
+    "./fonts/stix-two.css": "./fonts/stix-two/stix-two.css"
   },
   "files": [
     "dist",
-    "bin"
+    "bin",
+    "fonts/*/*.css",
+    "fonts/*/*.woff2",
+    "fonts/*/OFL.txt",
+    "fonts/*/README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.fonts.build.json && pnpm copy-css",
     "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
     "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/",
+    "generate-fonts": "pnpm --filter \"@math-libraries/input...\" build && node bin/math-font.js fonts/stix-two/STIXTwoMath-Regular.otf --name stix-two --out fonts --web-font fonts/stix-two/STIXTwoMath-Regular.woff2",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.fonts.json && tsc --noEmit -p screen-reader",
     "clean": "rm -rf dist",
     "test": "vitest run",

@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mathFont } from "./command.js";
 
 const fontPath = new URL(
-  "../../test-fixtures/stix-two-math/STIXTwoMath-Regular.otf",
+  "../../fonts/stix-two/STIXTwoMath-Regular.otf",
   import.meta.url,
 ).pathname;
 
