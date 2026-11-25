@@ -83,6 +83,26 @@ describe("generateFontStylesheet", () => {
         value: "0.54em",
         source: "the display integral's italic correction",
       },
+      // The display integral's ink is 2.346em tall, centred half an
+      // x-height (0.473em) up: its top 1.4095em above the baseline and its
+      // foot 0.9365em below. In script ems (0.7):
+      {
+        // (1.4095 - 0.23) / 0.7
+        property: "--math-integral-upper-raise",
+        value: "1.685em",
+        source:
+          "the display integral's height and MathConstants.superscriptBaselineDropMax",
+      },
+      {
+        // The limits' line is 1.15em tall and the font's ascent and
+        // descent are 0.762em and 0.238em, so the line ends 0.313em below
+        // the baseline, and a script's baseline is 0.762 * 0.7em below its
+        // top: (0.9365 + 0.16 - 0.313 - 0.5334) / 0.7
+        property: "--math-integral-gap",
+        value: "0.3573em",
+        source:
+          "the display integral's depth and MathConstants.subscriptBaselineDropMin",
+      },
     ]);
   });
 

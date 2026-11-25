@@ -345,8 +345,59 @@ class Writer {
         value: this.em(this.table.italicsCorrection.get(glyph) ?? 0),
         source: "the display integral's italic correction",
       });
+      spacing.push(...this.integralLimits(glyph));
     }
     return spacing;
+  }
+
+  /**
+   * Where an integral's limits go on the display sign, as TeX places
+   * scripts: the superscript's baseline superscriptBaselineDropMax below the
+   * sign's top, the subscript's subscriptBaselineDropMin below its foot, or
+   * further out by the plain shifts. The sign is centred half an x-height up
+   * (ADR 0025), and integrals.css lays the limits out in script ems: the
+   * upper raised in a line 1.15em tall (base.css's for stacks), the lower in
+   * a line 1em tall under it.
+   */
+  private integralLimits(glyph: number): FontReport["spacing"] {
+    const { constants } = this.table;
+    const upm = this.upm;
+    const scale = constants.scriptPercentScaleDown / 100 || 0.7;
+    const os2 = this.font["OS/2"];
+    const metrics = os2?.fsSelection?.useTypoMetrics
+      ? { ascent: os2.typoAscender, descent: -os2.typoDescender }
+      : { ascent: this.font.ascent, descent: -this.font.descent };
+    const ascent = metrics.ascent / upm;
+    const descent = metrics.descent / upm;
+    const axis = (os2?.xHeight ?? this.font.xHeight) / upm / 2;
+    const box = this.box(glyph);
+    const half = (box.y1 - box.y0) / upm / 2;
+    const top = axis + half;
+    const foot = half - axis;
+    const rise = Math.max(
+      constants.superscriptShiftUp / upm,
+      top - constants.superscriptBaselineDropMax / upm,
+    );
+    const drop = Math.max(
+      constants.subscriptShiftDown / upm,
+      foot + constants.subscriptBaselineDropMin / upm,
+    );
+    const lineBottom = descent + (1.15 - ascent - descent) / 2;
+    const scriptBaseline = (ascent + (1 - ascent - descent) / 2) * scale;
+    return [
+      {
+        property: "--math-integral-upper-raise",
+        value: `${round(rise / scale)}em`,
+        source:
+          "the display integral's height and MathConstants.superscriptBaselineDropMax",
+      },
+      {
+        property: "--math-integral-gap",
+        value: `${round(Math.max(0, drop - lineBottom - scriptBaseline) / scale)}em`,
+        source:
+          "the display integral's depth and MathConstants.subscriptBaselineDropMin",
+      },
+    ];
   }
 
   /** The input itself: the font, its name and its spacing numbers. */
@@ -371,14 +422,19 @@ class Writer {
     }
     const integral = bigOperators.find((b) => b.char === "∫");
     if (integral) {
-      const box = this.box(this.displayVariant(integral.construction).glyph);
+      // As TeX places scripts on a display integral: the subscript at its
+      // advance less its italic correction, past its foot, and the
+      // superscript the italic correction further right (the upper shift,
+      // with no lean), past its top.
+      const glyph = this.displayVariant(integral.construction).glyph;
+      const box = this.box(glyph);
+      const italic = this.table.italicsCorrection.get(glyph) ?? 0;
       signs.push(
         "--math-integral-size: 1em;",
         "--math-integral-narrow: 1;",
         "--math-integral-drop: 0em;",
-        `--math-integral-width: ${this.em(box.x1 - box.x0)};`,
-        // The upper limit starts the italic correction past the sign's box.
-        "--math-integral-lean: var(--math-integral-upper-shift);",
+        `--math-integral-width: ${this.em(box.x1 - box.x0 - italic)};`,
+        "--math-integral-lean: 0em;",
       );
     }
     return [

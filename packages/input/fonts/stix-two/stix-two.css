@@ -25,13 +25,15 @@
   --math-input-script-scale: 0.7;
   --math-input-script-floor: 0.55;
   --math-integral-upper-shift: 0.54em;
+  --math-integral-upper-raise: 1.685em;
+  --math-integral-gap: 0.3573em;
   --math-sum-size: 1em;
   --math-sum-drop: 0em;
   --math-integral-size: 1em;
   --math-integral-narrow: 1;
   --math-integral-drop: 0em;
-  --math-integral-width: 1.032em;
-  --math-integral-lean: var(--math-integral-upper-shift);
+  --math-integral-width: 0.492em;
+  --math-integral-lean: 0em;
 }
 
 /*

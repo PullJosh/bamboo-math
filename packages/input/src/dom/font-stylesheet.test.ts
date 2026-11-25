@@ -1,6 +1,6 @@
 import { row, slot } from "@math-libraries/strands";
 import { testSerializers } from "@math-libraries/strands/fixtures";
-import { page } from "vitest/browser";
+import { commands, page, server } from "vitest/browser";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { z } from "zod";
 import {
@@ -8,10 +8,13 @@ import {
   beside,
   defaults,
   defineBead,
+  integral,
+  char,
   definePlugin,
   h,
   mark,
   radical,
+  sum,
   renderSlot,
   stack,
   type Strand,
@@ -37,6 +40,9 @@ function link(href: string): Promise<unknown> {
 }
 
 beforeAll(async () => {
+  // Room for every frame a test mounts, so taking a screenshot never scrolls
+  // the page and moves what was measured before it.
+  await page.viewport(1200, 1000);
   await link(new URL("./defaults.css", import.meta.url).href);
   await link(
     new URL("../../fonts/stix-two/stix-two.css", import.meta.url).href,
@@ -102,6 +108,17 @@ const fenced = (open: string, close: string, body: Strand) =>
 const tall = (height: number, width = 0.5) => [
   bead(boxBead, { height, width }),
 ];
+const chars = (text: string) => [...text].map((value) => bead(char, { value }));
+
+/** The baseline of an element's last line of text, as a y coordinate. */
+function baselineOf(element: Element): number {
+  const probe = document.createElement("span");
+  probe.style.cssText = "display: inline-block; width: 0; height: 0";
+  element.append(probe);
+  const y = probe.getBoundingClientRect().bottom;
+  probe.remove();
+  return y;
+}
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -474,8 +491,8 @@ describe("STIX Two Math marks", () => {
     ["(", 4, 633, 498],
   ])(
     "%s %fem tall is as wide as the font draws it, and its ink is whole",
-    async (char, height, advance, inkWidth) => {
-      const { frame, element } = mount([fenced(char, char, tall(height))]);
+    async (drawn, height, advance, inkWidth) => {
+      const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
       const open = element.querySelector<HTMLElement>(".test-open")!;
       const markBox = open.getBoundingClientRect();
       const inkBox = (await inkOf(frame)).bounds(
@@ -499,5 +516,172 @@ describe("STIX Two Math marks", () => {
       /^(none|normal)$/,
     );
     expect(open.getBoundingClientRect().height).toBeLessThan(2 * fontSize);
+  });
+});
+
+describe("STIX Two Math big operators", () => {
+  // The display sizes, from the font's MATH table and outlines (read with
+  // fontTools), in thousandths of an em: the first size at least
+  // displayOperatorMinHeight (1800) tall, or the largest.
+  const displaySum = { inkHeight: 1325 };
+  const displayIntegral = {
+    advance: 1032,
+    italicCorrection: 540,
+    inkTop: 1429,
+    inkBottom: -917,
+  };
+
+  /** The ink of a sign alone, and where it sits against the baseline. */
+  async function signOf(value: Strand, selector: string) {
+    const { frame, element } = mount(value);
+    const sign = element.querySelector<HTMLElement>(selector)!;
+    const base = baselineOf(frame);
+    const box = sign.getBoundingClientRect();
+    const ink = (await inkOf(frame)).bounds(
+      grown(element.getBoundingClientRect(), 0, 0.8 * fontSize),
+    )!;
+    return { frame, element, sign, base, box, ink };
+  }
+
+  test("a sum's sign is the font's display size, centred on the math axis, its text left to copy", async () => {
+    const { sign, base, ink } = await signOf([bead(sum)], ".math-sum-sign");
+    expect(sign.textContent).toBe("∑");
+    expect((ink.height / fontSize) * 1000).toBeCloseTo(
+      displaySum.inkHeight,
+      -2,
+    );
+    // Half an x-height above the baseline (ADR 0025): STIX Two's is 0.473em.
+    const middle = (ink.top + ink.bottom) / 2;
+    expect((base - middle) / fontSize).toBeCloseTo(0.473 / 2, 1);
+  });
+
+  test("an integral's sign is the font's display size", async () => {
+    const { ink } = await signOf([bead(integral)], ".math-integral-glyph");
+    const height = displayIntegral.inkTop - displayIntegral.inkBottom;
+    expect((ink.height / fontSize) * 1000).toBeCloseTo(height, -2);
+  });
+
+  test("an integral's limits sit beside its sign, as TeX places scripts on a display integral", async () => {
+    // The sign alone, then with limits: the sign doesn't move.
+    const alone = await signOf([bead(integral)], ".math-integral-glyph");
+    const { frame, element } = mount([
+      bead(integral, {}, { upper: chars("1"), lower: chars("0") }),
+    ]);
+    const signBox = element
+      .querySelector(".math-integral-glyph")!
+      .getBoundingClientRect();
+    const dx = signBox.left - alone.box.left;
+    const dy = baselineOf(frame) - alone.base;
+    const inkTop = alone.ink.top + dy;
+    const inkBottom = alone.ink.bottom + dy;
+    const upper = element.querySelector(".math-integral-upper")!;
+    const lower = element.querySelector(".math-integral-lower")!;
+    const em = (px: number) => px / fontSize;
+    const { advance, italicCorrection } = displayIntegral;
+    // The superscript at the sign's advance, past its top; the subscript
+    // the italic correction left of that, past its foot.
+    const upperLeft = upper.getBoundingClientRect().left;
+    const lowerLeft = lower.getBoundingClientRect().left;
+    expect(em(upperLeft - signBox.left) * 1000).toBeCloseTo(advance, -2);
+    expect(em(lowerLeft - signBox.left) * 1000).toBeCloseTo(
+      advance - italicCorrection,
+      -2,
+    );
+    // Their baselines: superscriptBaselineDropMax (0.23em) below the
+    // sign's top, subscriptBaselineDropMin (0.16em) below its foot.
+    const upperDrop = em(baselineOf(upper) - inkTop);
+    const lowerDrop = em(baselineOf(lower) - inkBottom);
+    expect(Math.abs(upperDrop - 0.23)).toBeLessThan(0.04);
+    expect(Math.abs(lowerDrop - 0.16)).toBeLessThan(0.04);
+    // Neither touches the sign: with the sign clear, the limits' ink is
+    // nowhere the sign alone has ink.
+    const signInk = await inkOf(alone.frame);
+    const glyph = element.querySelector<HTMLElement>(".math-integral-glyph")!;
+    glyph.style.color = "transparent";
+    const limitsInk = await inkOf(frame);
+    const touching: string[] = [];
+    for (const limit of [upper, lower]) {
+      const box = limit.getBoundingClientRect();
+      for (let y = box.top; y < box.bottom; y += 0.5) {
+        for (let x = box.left; x < box.right; x += 0.5) {
+          if (!limitsInk.has(x, y)) continue;
+          for (const [ox, oy] of [
+            [0, 0],
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+          ]) {
+            if (signInk.has(x - dx + ox!, y - dy + oy!)) {
+              touching.push(`${Math.round(x)},${Math.round(y)}`);
+            }
+          }
+        }
+      }
+    }
+    expect(touching).toEqual([]);
+  });
+});
+
+// The command vitest.config.ts adds for the contrast media queries.
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    emulateContrast: (media: {
+      forcedColors?: "active" | "none" | null;
+      contrast?: "more" | "no-preference" | null;
+    }) => Promise<void>;
+  }
+}
+
+// Only Chromium emulates forced colours.
+describe.runIf(server.browser === "chromium")("in forced colours", () => {
+  /** Emulates forced colours, re-evaluating the stylesheets' media queries. */
+  async function forcedColors(forced: "active" | "none") {
+    await commands.emulateContrast({ forcedColors: forced });
+    for (const element of links) {
+      element.sheet!.disabled = true;
+      element.sheet!.disabled = false;
+    }
+  }
+  afterEach(() => forcedColors("none"));
+
+  test("the font's marks and signs are drawn in the text colour", async () => {
+    await forcedColors("active");
+    expect(matchMedia("(forced-colors: active)").matches).toBe(true);
+    const { frame, element } = mount([
+      fenced("(", ")", tall(3)),
+      bead(sum),
+      bead(radical, {}, { index: null, radicand: tall(1) }),
+    ]);
+    const ink = await inkOf(frame);
+    for (const selector of [".test-open", ".math-sum-sign", ".math-mark"]) {
+      const drawn = element.querySelector(selector)!;
+      const box = drawn.getBoundingClientRect();
+      const inkBox = ink.bounds(grown(box, 2, box.height * 0.1));
+      expect(inkBox, selector).not.toBeNull();
+      expect(inkBox!.height).toBeGreaterThan(box.height * 0.8);
+    }
+  });
+});
+
+describe("an input without the font", () => {
+  test("draws exactly as it does with no font stylesheet loaded", async () => {
+    const value = [
+      fenced("(", ")", tall(2)),
+      fenced("⌈", "⌉", tall(1)),
+      bead(sum, {}, { upper: chars("n"), lower: chars("1") }),
+      bead(integral, {}, { upper: chars("1"), lower: chars("0") }),
+      bead(radical, {}, { index: null, radicand: chars("x") }),
+    ];
+    const { frame } = mount(value, { font: false });
+    const shot = () => page.screenshot({ element: frame, save: false });
+    const withStylesheet = await shot();
+    const stylesheet = links.at(-1)!.sheet!;
+    stylesheet.disabled = true;
+    try {
+      expect(await shot()).toBe(withStylesheet);
+    } finally {
+      stylesheet.disabled = false;
+    }
   });
 });

@@ -27,8 +27,14 @@
 /*
  * The limits start at the end of the sign's box, under the sign's top, which
  * overhangs it. The upper is raised in the limits' line, and further right,
- * clear of the sign's top.
+ * clear of the sign's top: by `--math-integral-upper-shift`, in the sign's
+ * ems, such as a math font's italic correction for its integral (ADR 0033),
+ * and by `--math-integral-lean`, in the limit's own.
  */
+[data-math-input] .math-integral-line {
+  padding-left: var(--math-integral-upper-shift, 0em);
+}
+
 [data-math-input] .math-integral-upper {
   vertical-align: var(--math-integral-upper-raise, 1.32em);
   padding-left: var(--math-integral-lean, 0.45em);
