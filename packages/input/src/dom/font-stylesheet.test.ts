@@ -352,15 +352,14 @@ describe("STIX Two Math marks", () => {
     },
   );
 
-  test.each(["√", "(", "⟨", "{"])(
+  test.each(["(", "⟨", "{"])(
     "%s is drawn whole at the size it picks, however far that overflows its mark",
     async (drawn) => {
       // Just past each threshold, where the size picked is the furthest
-      // past the mark: the radical's next size is half again as tall.
+      // past the mark.
       for (const height of [1.2, 1.35, 1.5, 2.1, 2.7, 3.3]) {
         const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
-        // Room in the input, which clips what overflows it, for a size that
-        // hangs below its mark, as a radical's does.
+        // Room in the input, which clips what overflows it.
         element.style.padding = "1em";
         const open = element.querySelector<HTMLElement>(".test-open")!;
         const style = getComputedStyle(open, "::before");
@@ -391,6 +390,60 @@ describe("STIX Two Math marks", () => {
       const inkBox = ink.bounds(grown(markBox, 0, markBox.height * 0.2))!;
       expect(Math.abs(inkBox.right - markBox.right)).toBeLessThan(1.5);
       expect(Math.abs(inkBox.top - markBox.top)).toBeLessThan(1.5);
+    },
+  );
+
+  // Mark heights between the radical's sizes (1.19em, 1.85em, 2.37em and
+  // 2.89em tall), where a size drawn at its natural height would hang below
+  // the radicand.
+  test.each([1.2, 1.5, 1.9, 2.4])(
+    "a radical %fem tall fills its mark's height exactly, from its rule to its radicand's foot",
+    async (height) => {
+      const { frame, element } = mount([
+        bead(radical, {}, { index: null, radicand: tall(height) }),
+      ]);
+      // Room in the input, which clips what overflows it.
+      element.style.padding = "1em";
+      const sign = element.querySelector<HTMLElement>(".math-mark")!;
+      const radicand = element.querySelector<HTMLElement>(
+        ".math-radical-radicand",
+      )!;
+      const ink = await inkOf(frame);
+      const markBox = sign.getBoundingClientRect();
+      // Left of the rule, and far below the mark.
+      const inkBox = ink.bounds(
+        new DOMRect(
+          markBox.left - 2,
+          markBox.top - 0.5 * fontSize,
+          markBox.width + 1,
+          markBox.height + fontSize,
+        ),
+      )!;
+      const at = `${height}em: mark ${markBox.top}–${markBox.bottom}, ink ${inkBox.top}–${inkBox.bottom}`;
+      expect(Math.abs(inkBox.top - markBox.top), at).toBeLessThan(1.5);
+      expect(Math.abs(inkBox.bottom - markBox.bottom), at).toBeLessThan(1.5);
+      expect(inkBox.bottom, at).toBeLessThanOrEqual(
+        radicand.getBoundingClientRect().bottom + 1,
+      );
+    },
+  );
+
+  test.each(["∛", "∜"])(
+    "%s fills its mark's height exactly between its sizes",
+    async (drawn) => {
+      for (const height of [1.5, 2.2]) {
+        const { frame, element } = mount([fenced(drawn, drawn, tall(height))]);
+        element.style.padding = "1em";
+        const open = element.querySelector<HTMLElement>(".test-open")!;
+        const markBox = open.getBoundingClientRect();
+        const inkBox = (await inkOf(frame)).bounds(
+          grown(markBox, 0, markBox.height),
+        )!;
+        const at = `${height}em: mark ${markBox.top}–${markBox.bottom}, ink ${inkBox.top}–${inkBox.bottom}`;
+        expect(Math.abs(inkBox.top - markBox.top), at).toBeLessThan(1.5);
+        expect(Math.abs(inkBox.bottom - markBox.bottom), at).toBeLessThan(1.5);
+        cleanups.splice(0).forEach((cleanup) => cleanup());
+      }
     },
   );
 

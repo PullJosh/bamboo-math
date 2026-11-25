@@ -653,7 +653,10 @@ ${sign}::before {
     }
     const fixed = !lying && !fit;
     // A radical is pinned to the top right, where its rule starts; every
-    // other mark is centred, as wide as it is or not.
+    // other mark is centred, as wide as it is or not. Its sizes are far
+    // apart, and a mark can't grow its line, so a size overflowing it would
+    // hang below the radicand: it draws the smallest size at least as tall
+    // as the mark, scaled down evenly to fill it exactly.
     const end = !lying && radicals.has(char);
 
     const description = `${char} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})${lying ? ", lying" : ""}${turned ? ", the upright mark turned" : ""}: ${variants.length} size${variants.length === 1 ? "" : "s"}${parts.length ? `, then an assembly of ${parts.length} pieces` : ""}${fixed ? ", as wide as its widest size" : ""}.`;
@@ -676,17 +679,19 @@ ${sign}::before {
     // How far, as a share of the mark's length, the size it picks can
     // overflow it: the base size on a mark its min-length long, and each
     // larger size on a mark just past the size before it over 0.9, where
-    // sizes far apart, such as a radical's, overflow by half again.
+    // sizes far apart overflow by half again. A radical never overflows.
     const lengthOf = (v: (typeof variants)[number]) =>
       vertical ? v.box.y1 - v.box.y0 : v.box.x1 - v.box.x0;
-    const overflow = Math.max(
-      0,
-      ...variants.map((v, i) =>
-        i === 0
-          ? lengthOf(v) / v.advance - 1
-          : lengthOf(v) / (variants[i - 1]!.advance / sizeFactor) - 1,
-      ),
-    );
+    const overflow = end
+      ? 0
+      : Math.max(
+          0,
+          ...variants.map((v, i) =>
+            i === 0
+              ? lengthOf(v) / v.advance - 1
+              : lengthOf(v) / (variants[i - 1]!.advance / sizeFactor) - 1,
+          ),
+        );
 
     // The pieces' position across the mark: centred, or at its end.
     const acrossAt = lying ? "50%" : end ? "100%" : "50%";
@@ -704,24 +709,30 @@ ${sign}::before {
         turned,
       };
       const along = vertical ? box.y1 - box.y0 : box.x1 - box.x0;
+      if (end) {
+        // Never scaled up: a mark taller than the largest size, in a font
+        // with no assembly, gets that size whole.
+        return [
+          `mask-image: ${image(piece)};`,
+          `mask-size: auto min(100%, ${this.em(along)});`,
+          "mask-position: 100% 0;",
+        ];
+      }
       const sizes = lying
         ? `${this.em(along)} ${this.em(v.across)}`
         : `${this.em(v.across)} ${this.em(along)}`;
       // A size longer than the mark overflows it, and a mask clips to its
       // box, so the box reaches past the mark as far as any size does:
-      // half of that each way, or all of it down when pinned to the top.
+      // half of that each way.
       const half = `-${Math.ceil(overflow * 50) + 1}%;`;
-      const whole = `-${Math.ceil(overflow * 100) + 1}%;`;
       const reach = lying
         ? [`left: ${half}`, `right: ${half}`]
-        : end
-          ? ["top: 0;", `bottom: ${whole}`]
-          : [`top: ${half}`, `bottom: ${half}`];
+        : [`top: ${half}`, `bottom: ${half}`];
       return [
         ...reach,
         `mask-image: ${image(piece)};`,
         `mask-size: ${sizes};`,
-        `mask-position: ${end ? "100% 0" : "50% 50%"};`,
+        "mask-position: 50% 50%;",
       ];
     };
 
@@ -802,14 +813,21 @@ ${sign}::before {
     }
     css.push(`${drawing} {\n${base.map((line) => `  ${line}`).join("\n")}\n}`);
 
-    // Each size draws the marks it's at least 90% of. Largest first, so a
-    // smaller size's later rule wins; without an assembly, the largest
-    // size draws every mark above that too.
+    // Each size draws the marks it's at least 90% of, or a radical's the
+    // marks it's at least as tall as. Largest first, so a smaller size's
+    // later rule wins; without an assembly, the largest size draws every
+    // mark above that too.
     const dimension = lying ? "width" : "height";
     const queried = parts.length ? variants : variants.slice(0, -1);
     for (const v of [...queried].reverse()) {
+      // The base size also draws a radical its min-height tall, its advance.
+      const reaches = !end
+        ? v.advance / sizeFactor
+        : v === variants[0]
+          ? Math.max(lengthOf(v), v.advance)
+          : lengthOf(v);
       css.push(
-        `@container math-mark (${dimension} <= ${this.em(v.advance / sizeFactor)}) {\n  ${drawing} {\n${drawVariant(
+        `@container math-mark (${dimension} <= ${this.em(reaches)}) {\n  ${drawing} {\n${drawVariant(
           v,
         )
           .map((line) => `    ${line}`)
