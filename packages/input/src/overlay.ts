@@ -77,6 +77,13 @@ export interface OverlayPart {
   attributes?: Attributes;
   children?: readonly (string | OverlayPart)[];
   /**
+   * Whether to draw the part above the page, so the input's edges don't clip
+   * it, as a native tooltip isn't. It's still placed against its overlay's
+   * box, as its CSS says, even where the box is scrolled out of the input's
+   * view.
+   */
+  float?: boolean;
+  /**
    * Called in a transaction when the pointer target is clicked: released
    * before a drag begins, or at all when it has no `drag`. A click that takes
    * no action goes through to the math beneath, placing the caret as any

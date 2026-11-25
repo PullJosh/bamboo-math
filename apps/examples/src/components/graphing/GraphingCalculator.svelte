@@ -2,7 +2,8 @@
   // A graphing calculator: a list of expressions beside a graph.
   import {
     defaults,
-    numberDragging,
+    matrixResizing,
+    scrubbableDecimals,
     type Strand,
     type StructsParseResult,
   } from "@math-libraries/input";
@@ -34,12 +35,13 @@
 
   let rows: Row[] = $state.raw([row()]);
 
-  // With number dragging on, every number in a row can be dragged left and
+  // Every matrix in a row has a handle in its corner to drag to resize it.
+  // With scrubbable decimals on, every number in a row can be dragged left and
   // right to change it. Each list is made once, so switching between them
   // keeps every row's contents and undo history.
   let dragging = $state(false);
-  const withoutDragging = [defaults()];
-  const withDragging = [defaults(), numberDragging()];
+  const withoutDragging = [defaults(), matrixResizing()];
+  const withDragging = [defaults(), matrixResizing(), scrubbableDecimals()];
   const plugins = $derived(dragging ? withDragging : withoutDragging);
   let parsed: Record<number, StructsParseResult | undefined> = $state.raw({});
 

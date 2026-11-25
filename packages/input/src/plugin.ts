@@ -57,7 +57,7 @@ export interface PluginContents<
    */
   requires?: readonly string[];
   /**
-   * Overrides of how bead types are drawn or read aloud, its own or other
+   * Overrides of how bead types are drawn, read aloud or serialized, its own or other
    * plugins'. Plugins' overrides apply in plugin order, then the input
    * author's. Type them with `satisfies Overrides<…>`.
    */
@@ -103,13 +103,15 @@ export type PluginBeads<Plugin> = 0 extends 1 & Plugin
     : never;
 
 /**
- * A replacement for how one bead type is drawn (`render`) or read aloud
- * (`read`), typed from its definition. Each replaces the whole of the
- * original; spread the original to change part of it.
+ * A replacement for how one bead type is drawn (`render`), read aloud
+ * (`read`) or written out as plain text and LaTeX (`serialize`), typed from
+ * its definition. Each replaces the whole of the original; spread the
+ * original to change part of it.
  */
 export interface BeadOverride<Bead extends AnyBeadDefinition> {
   render?: Bead["render"];
   read?: Bead["read"];
+  serialize?: Bead["serialize"];
 }
 
 /**
@@ -118,6 +120,7 @@ export interface BeadOverride<Bead extends AnyBeadDefinition> {
  */
 export interface UntypedBeadOverride {
   render?: AnyBeadDefinition["render"];
+  serialize?: AnyBeadDefinition["serialize"];
   read?: {
     name: string;
     speech?: AnyBeadDefinition["read"]["speech"];
@@ -145,7 +148,7 @@ export type BeadsIn<T> = T extends AnyBeadDefinition
         : never;
 
 /**
- * Overrides of how bead types are drawn or read aloud, keyed by bead type
+ * Overrides of how bead types are drawn, read aloud or serialized, keyed by bead type
  * name: `{ fraction: { read: … } }`. `T` gives the bead types, as a bead
  * definition, a plugin, a plugin factory or a list of them, such as
  * `Overrides<typeof defaults>`. A plugin or list whose bead types aren't
@@ -249,7 +252,7 @@ export function definePreset<
 /**
  * A plugin list as an input takes it. `false`, `null` and `undefined` are
  * left out, so a plugin is turned on and off where the list is written:
- * `[defaults(), dragging && numberDragging()]`.
+ * `[defaults(), dragging && scrubbableDecimals()]`.
  */
 export type PluginList = readonly (MathPlugin | false | null | undefined)[];
 
@@ -320,7 +323,7 @@ function overridden(
     beads.map((bead) => [bead.name, bead]),
   );
   for (const override of overrides) {
-    for (const [name, { render, read } = {}] of Object.entries(
+    for (const [name, { render, read, serialize } = {}] of Object.entries(
       override ?? {},
     )) {
       const bead = byName.get(name);
@@ -328,6 +331,7 @@ function overridden(
       byName.set(name, {
         ...bead,
         ...(render && { render }),
+        ...(serialize && { serialize }),
         // An untyped reading may leave out `slots`, as any reading of a
         // bead type with no slots does: readers treat both alike.
         ...(read && { read: read as AnyBeadDefinition["read"] }),

@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
   beadsMimeType,
+  latexMimeType,
   bead,
   colArray,
   createState,
+  defaults,
   defineBead,
   fraction,
   grid,
@@ -11,6 +13,7 @@ import {
   handleKeyPress,
   matrix,
   piecewise,
+  resolvePlugins,
   slot,
   subsup,
   type Bead,
@@ -24,6 +27,7 @@ import {
   caret,
   chars,
   defaultsWith,
+  testSerializers,
   inCell,
   inSlot,
   select,
@@ -34,6 +38,7 @@ import {
 
 /** A grid that's at most two columns wide. */
 const pair = defineBead({
+  serialize: testSerializers,
   name: "pair",
   layout: grid("cells", slot("entry"), { maxCols: 2 }),
   render: () => h("span"),
@@ -46,6 +51,7 @@ const pair = defineBead({
 
 /** A column that always has at least three lines. */
 const lines = defineBead({
+  serialize: testSerializers,
   name: "lines",
   layout: colArray("lines", slot("line"), { min: 3 }),
   render: () => h("span"),
@@ -101,11 +107,12 @@ describe("copy", () => {
     ...chars("y"),
   ];
 
-  test("puts the beads on the clipboard, and their chars as plain text", () => {
+  test("puts the beads on the clipboard, and writes them as plain text and LaTeX", () => {
     const from = state(xFracY, select(at(0), at(3)));
     const result = handleKeyPress(from, copy, config, { platform: "other" })!;
     expect(result.state.root).toBe(from.root);
-    expect(result.clipboard!["text/plain"]).toBe("xy");
+    expect(result.clipboard!["text/plain"]).toBe("x(1/2)y");
+    expect(result.clipboard![latexMimeType]).toBe("x\\frac{1}{2}y");
     expect(JSON.parse(result.clipboard![beadsMimeType]!)).toEqual({
       beads: xFracY,
     });
@@ -189,6 +196,46 @@ describe("paste", () => {
     expect(pressed(createState([]), paste(clipboard)).root).toEqual(chars("q"));
   });
 
+  test("reads LaTeX into beads, before plain text", () => {
+    const clipboard = {
+      [latexMimeType]: "\\frac{1}{2}x",
+      "text/plain": "(1/2)x",
+    };
+    expect(pressed(createState([]), paste(clipboard)).root).toEqual([
+      bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+      ...chars("x"),
+    ]);
+  });
+
+  test("prefers copied beads to LaTeX", () => {
+    const beads = JSON.stringify({ beads: chars("q") });
+    const clipboard = { [beadsMimeType]: beads, [latexMimeType]: "x" };
+    expect(pressed(createState([]), paste(clipboard)).root).toEqual(chars("q"));
+  });
+
+  test.each([
+    ["LaTeX that doesn't read whole", "\\frac{1}{"],
+    ["LaTeX with a command beads have no bead type for", "\\mathbb{R}"],
+  ])("falls back to plain text for %s", (_, latex) => {
+    const clipboard = { [latexMimeType]: latex, "text/plain": "q" };
+    expect(pressed(createState([]), paste(clipboard)).root).toEqual(chars("q"));
+  });
+
+  test("falls back to plain text for LaTeX of a bead type the input doesn't have", () => {
+    const noMatrices = resolvePlugins([defaults({ matrices: false })]);
+    const clipboard = {
+      [latexMimeType]: "\\begin{bmatrix}1\\end{bmatrix}",
+      "text/plain": "q",
+    };
+    const result = handleKeyPress(
+      createState([]),
+      paste(clipboard),
+      noMatrices,
+      { platform: "other" },
+    )!;
+    expect(result.state.root).toEqual(chars("q"));
+  });
+
   test("ignores an empty clipboard, and a press without the clipboard", () => {
     expect(
       handleKeyPress(createState([]), paste({ "text/plain": " " }), config, {
@@ -225,8 +272,11 @@ describe("copying and pasting blocks", () => {
     state([abcd], select(at(0, cell(1, 1)), at(0, cell(2, 2)))),
   );
 
-  test("copies a block, with the plain text of its slots", () => {
-    expect(efhi["text/plain"]).toBe("e f h i");
+  test("copies a block, written as a bead of its type with only its slots", () => {
+    expect(efhi["text/plain"]).toBe("[[e,f],[h,i]]");
+    expect(efhi[latexMimeType]).toBe(
+      "\\begin{bmatrix}e&f\\\\h&i\\end{bmatrix}",
+    );
   });
 
   test("overwrites cells starting at the caret's cell, and selects them", () => {
@@ -395,7 +445,7 @@ describe("copying and pasting blocks", () => {
         select(at(0, inSlot(0, "sup")), at(0, inSlot(0, "sub"))),
       ),
     );
-    expect(block["text/plain"]).toBe("1 2");
+    expect(block["text/plain"]).toBe("_1^2");
     const slots = JSON.parse(block[beadsMimeType]!).block.slots;
     expect(slots.map((s: { address: object }) => s.address)).toEqual([
       { slot: "sub" },

@@ -12,11 +12,15 @@ import type { Overlay } from "../../overlay.js";
 import { definePlugin } from "../../plugin.js";
 import type { Selection } from "../../selection.js";
 import { presentSlots } from "../../structure-edits.js";
+import {
+  defaultMatrixResizeHandle,
+  type MatrixResizeHandle,
+} from "./handles.js";
 
 // The `matrixResizing` plugin (ADR 0032): a handle in each matrix's bottom
 // right corner that drags the matrix to more or fewer rows and columns. It's
-// not in `defaults()`. Its handle is styled by `matrix-resizing.css`, beside
-// it. From the keyboard, Enter and `,` add a row or column and Backspace in an
+// not in `defaults()`. Its handle is drawn by a `MatrixResizeHandle`, from
+// `handles.ts`, and styled by `matrix-resizing.css`, beside it. From the keyboard, Enter and `,` add a row or column and Backspace in an
 // empty one takes it away.
 
 /** Options for `matrixResizing`. */
@@ -26,7 +30,23 @@ export interface MatrixResizingOptions {
    * column. By default, the size of a row or column where the drag began.
    */
   step?: number;
+  /**
+   * Draws the handle. By default, `defaultMatrixResizeHandle`: an L-shaped
+   * corner just outside the matrix. `matrixResizeCircle`,
+   * `matrixResizeTriangle` and `matrixResizeGrip` draw others.
+   */
+  handle?: MatrixResizeHandle;
+  /**
+   * Where the matrix's size is shown while it's dragged, beside the handle:
+   * `"below"` it, `"above"`, `"left"` or `"right"`; or `false` to not show
+   * it. By default, `"below"`.
+   */
+  sizeLabel?: MatrixResizeSizeLabel;
 }
+
+/** Where `matrixResizing` shows a matrix's size while it's dragged. */
+export type MatrixResizeSizeLabel =
+  "below" | "above" | "left" | "right" | false;
 
 /** A matrix in the contents: the strand holding it and its index there. */
 interface FoundMatrix {
@@ -49,7 +69,15 @@ export const matrixResizing = definePlugin(
     overlays: ({ state, config, drag }) =>
       matricesIn(state.root, config).map((found): Overlay => {
         const key = keyOf(found);
+        const sizeLabel = options.sizeLabel ?? "below";
         const dragging = drag?.plugin === "matrixResizing" && drag.key === key;
+        const active = inside(state.selection, found);
+        const handle = (options.handle ?? defaultMatrixResizeHandle)({
+          rows: found.rows,
+          cols: found.cols,
+          active,
+          dragging,
+        });
         const grid = {
           path: found.path,
           bead: found.index,
@@ -60,12 +88,15 @@ export const matrixResizing = definePlugin(
           key,
           class: "math-matrix-resize-zone",
           attributes: {
-            "data-active": inside(state.selection, found) || undefined,
+            "data-active": active || undefined,
           },
           children: [
             {
-              class: "math-matrix-resize",
-              attributes: { title: "Drag to resize" },
+              ...handle,
+              class: ["math-matrix-resize", handle.class]
+                .filter(Boolean)
+                .join(" "),
+              attributes: { title: "Drag to resize", ...handle.attributes },
               drag: {
                 threshold: 0,
                 move(tx, { dx, dy, box }) {
@@ -84,10 +115,12 @@ export const matrixResizing = definePlugin(
                 },
               },
             },
-            ...(dragging
+            ...(dragging && sizeLabel
               ? [
                   {
                     class: "math-matrix-resize-size",
+                    float: true,
+                    attributes: { "data-placement": sizeLabel },
                     children: [`${found.rows}×${found.cols}`],
                   },
                 ]

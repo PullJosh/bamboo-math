@@ -1,8 +1,15 @@
+import { parse as parseSource } from "@math-libraries/parse";
+import {
+  defaultLatexParselets,
+  tokenizeLatex,
+} from "@math-libraries/parse-latex";
 import {
   bead,
   char,
   fillSlots,
   findArray,
+  serializeLatex,
+  serializePlainText,
   unknownBeadType,
   slotStrand,
   strandAt,
@@ -12,7 +19,8 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
-import type { NavigationConfig } from "./config.js";
+import { functionsOf, type Context } from "@math-libraries/structs";
+import type { InputConfig, NavigationConfig } from "./config.js";
 import { insert, setSlot, updateBead } from "./edit.js";
 import { beadType } from "./nav-tree.js";
 import { rangeOf, type SlotRange } from "./range.js";
@@ -20,13 +28,19 @@ import type { Snapshot } from "./state.js";
 
 /**
  * What the clipboard holds, or what to put on it: strings by MIME type, as in
- * `DataTransfer`. The input reads and writes `text/plain` and
- * `beadsMimeType`.
+ * `DataTransfer`. The input reads and writes `beadsMimeType`, `latexMimeType`
+ * and `text/plain` (root ADR 0003).
  */
 export type ClipboardContent = Readonly<Record<string, string>>;
 
 /** The MIME type the input copies beads as, so they paste back losslessly. */
 export const beadsMimeType = "application/x-math-beads+json";
+
+/**
+ * The MIME type the input copies LaTeX as, bare, with no `$` around it, as
+ * Desmos and MathLive do.
+ */
+export const latexMimeType = "application/x-latex";
 
 /**
  * The slots a slot range covers, with their contents and their arrangement,
@@ -49,18 +63,22 @@ export interface Block {
 type Copied = { beads: Bead[] } | { block: Block };
 
 /**
- * What copying the selection puts on the clipboard: what its range covers, as
- * beads or a block under `beadsMimeType`, and as `text/plain`, which holds
- * only the chars that aren't inside other beads. `undefined` when the
- * selection is just a caret.
+ * What copying the selection puts on the clipboard (root ADR 0003): what its
+ * range covers as beads or a block under `beadsMimeType`, which paste back
+ * losslessly, and written out as LaTeX under `latexMimeType` and as plain
+ * text under `text/plain`, with the bead types' serializers. A block is
+ * written as a bead of its bead type that holds only the copied slots. The
+ * LaTeX writes function names, from `structsContext`, and the grammar's
+ * declared symbols as names. `undefined` when the selection is just a caret.
  */
 export function clipboardOf(
   state: Snapshot,
-  config: NavigationConfig,
+  config: NavigationConfig & Pick<InputConfig, "grammar">,
+  structsContext?: Context,
 ): ClipboardContent | undefined {
   const range = rangeOf(state.root, state.selection, config);
   let copied: Copied;
-  let text: string;
+  let written: Strand;
   if (range.kind === "strand") {
     if (range.start === range.end) return undefined;
     const beads = strandAt(state.root, range.path).slice(
@@ -68,20 +86,41 @@ export function clipboardOf(
       range.end,
     );
     copied = { beads };
-    text = textOf(beads);
+    written = beads;
   } else {
     const block = blockOf(state.root, range);
     copied = { block };
-    text = block.slots.map((slot) => textOf(slot.strand)).join(" ");
+    written = [beadOfBlock(block, config)];
   }
-  return { [beadsMimeType]: JSON.stringify(copied), "text/plain": text };
+  const names = config.grammar && {
+    functions: functionsOf(structsContext).map(({ name }) => name),
+    symbols: config.grammar.names.symbols,
+  };
+  return {
+    [beadsMimeType]: JSON.stringify(copied),
+    [latexMimeType]: serializeLatex(written, config.beadTypes, {
+      ...(names && { names }),
+    }),
+    "text/plain": serializePlainText(written, config.beadTypes),
+  };
 }
 
-function textOf(beads: readonly Bead[]): string {
-  return beads
-    .filter((b) => b.type === char.name)
-    .map((b) => b.properties.value)
-    .join("");
+/**
+ * A bead of a block's bead type that holds only its slots, at their places
+ * counted from its first, with any others empty.
+ */
+function beadOfBlock(block: Block, config: NavigationConfig): Bead {
+  const type = config.beadTypes.find((t) => t.name === block.type)!;
+  let made: Bead = {
+    type: block.type,
+    properties: block.properties,
+    slots: fillSlots(type.layout, {}),
+  };
+  for (const { address, strand } of block.slots) {
+    const grown = growTo(made, address, config);
+    if (grown) made = setSlot(grown, address, strand);
+  }
+  return made;
 }
 
 /** Where a block's first slot lands in a slot array. */
@@ -129,7 +168,8 @@ function moved(
 
 /**
  * Pastes clipboard content at the selection. Beads the input copied are
- * inserted as `insert` does. A block overwrites whole slots of the nearest
+ * inserted as `insert` does, and so is LaTeX under `latexMimeType`, read into
+ * beads with parse-latex, when it reads whole into bead types the input has. A block overwrites whole slots of the nearest
  * bead of its bead type that holds the selection, starting at the slot the
  * head is in, or the first slot of a slot range, and the bead's slot arrays
  * grow to fit as far as their maximums allow. Elsewhere, a block from a slot
@@ -146,7 +186,10 @@ export function pasteClipboard<S extends Snapshot>(
   if (copied && "block" in copied) {
     return pasteBlock(state, copied.block, config);
   }
-  const beads = copied?.beads ?? charsOf(content["text/plain"] ?? "");
+  const beads =
+    copied?.beads ??
+    latexBeads(content[latexMimeType], config) ??
+    charsOf(content["text/plain"] ?? "");
   if (beads.length === 0) return undefined;
   return insert(state, beads, config);
 }
@@ -188,6 +231,27 @@ function parse(
     }
   }
   return undefined;
+}
+
+/**
+ * The beads LaTeX reads into, or `undefined` if there's none, it doesn't
+ * read whole, or it reads into a bead type the input doesn't have.
+ */
+function latexBeads(
+  latex: string | undefined,
+  config: NavigationConfig,
+): Bead[] | undefined {
+  if (latex === undefined) return undefined;
+  const { result } = parseSource(
+    tokenizeLatex(latex),
+    defaultLatexParselets,
+    undefined,
+  );
+  if (!result || result.length === 0) return undefined;
+  if (unknownBeadType(result, config.beadTypes) !== undefined) {
+    return undefined;
+  }
+  return [...result];
 }
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });

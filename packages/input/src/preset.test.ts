@@ -1,3 +1,4 @@
+import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { symbol } from "@math-libraries/structs";
 import {
@@ -53,6 +54,7 @@ describe("definePreset", () => {
 
   test("false turns a plugin off, removing everything it brings", () => {
     const star = defineBead({
+      serialize: testSerializers,
       name: "acme/star",
       render: () => h("span", {}, "★"),
       read: { name: "star" },
@@ -143,11 +145,13 @@ describe("definePreset", () => {
 
   test("its type carries every bead definition, nested ones included", () => {
     const star = defineBead({
+      serialize: testSerializers,
       name: "acme/star",
       render: () => h("span", {}),
       read: { name: "star" },
     });
     const moon = defineBead({
+      serialize: testSerializers,
       name: "acme/moon",
       layout: row(slot("inside")),
       render: () => h("span", renderSlot("inside")),

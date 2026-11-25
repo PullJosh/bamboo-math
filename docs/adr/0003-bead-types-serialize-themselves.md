@@ -11,7 +11,7 @@ Copying from an input puts three types on the clipboard: the beads (`application
 - **Serialize the beads as typed, not the parsed structs.** Copying works on contents that don't parse, which is most of the time while typing, and keeps what the user wrote.
 - **Plain text groups by whether text is closed, not by precedence.** A slot that isn't closed is written in parentheses (`(x+1)/2`, `1/(2x)`, `x^(2y)`), and so is a bead that isn't closed when what's beside it would stick to it (`(1/2)x`). This reads the same whether a tool takes `1/2x` as `(1/2)x` or `1/(2x)`, and needs no binding powers from the grammar. LaTeX needs no added grouping: braces do it.
 - **Plain text is ASCII**, in AsciiMath's spellings (`*`, `-`, `<=`, `sqrt(x)`, `root(3)(x)`, `pi`, `oo`, Greek letters by name, `[[a,b],[c,d]]`), which calculators and CASes read. A mixed number is written `2 1/3`; an empty slot `()`.
-- **LaTeX takes the grammar, optionally**, to write function names as `\sin` or `\operatorname{lcm}`; without it, letters stay letters. Brackets are written as typed, without `\left`/`\right`; an empty slot is `{}`.
+- **LaTeX optionally takes names**, found in runs of letters as the name parselet finds them: the structs context's function names (root ADR 0002), written as `\sin` or `\operatorname{lcm}`, and the grammar's declared symbols, written as `\mathrm{cost}`. Without them, letters stay letters. Brackets are written as typed, without `\left`/`\right`; an empty slot is `{}`.
 - **A block is serialized as a bead of its type holding only the copied slots.**
 - **Paste** reads the beads, then `application/x-latex` through parse-latex, then `text/plain` as chars.
 

@@ -1,3 +1,4 @@
+import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   defineBead,
@@ -14,10 +15,11 @@ import {
   type UntypedOverrides,
 } from "./index.js";
 
-// Overrides of a bead type's render and read (ADR 0029), through the core
+// Overrides of a bead type's render, read and serializers (ADR 0029), through the core
 // entry point.
 
 const star = defineBead({
+  serialize: testSerializers,
   name: "acme/star",
   render: () => h("span", { class: "acme-star" }, "★"),
   read: { name: "star" },
@@ -56,6 +58,21 @@ describe("overrides", () => {
     expect(beadNamed(config, "acme/star")).toMatchObject({
       render,
       read: { name: "star" },
+    });
+  });
+
+  test("an override can replace how a bead type is serialized", () => {
+    const serialize = {
+      plainText: () => ({ text: "star", closed: true }),
+      latex: () => "\\star",
+    };
+    const config = resolvePlugins([stars()], {
+      "acme/star": { serialize },
+    });
+    expect(beadNamed(config, "acme/star")).toMatchObject({
+      serialize,
+      read: star.read,
+      render: star.render,
     });
   });
 
@@ -144,6 +161,7 @@ describe("overrides", () => {
 
 describe("override types", () => {
   const pair = defineBead({
+    serialize: testSerializers,
     name: "acme/pair",
     layout: row(slot("left"), slot("right")),
     render: () => h("span", renderSlot("left"), renderSlot("right")),

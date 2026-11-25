@@ -5,9 +5,11 @@ import {
   validateLayout,
   type LayoutNode,
   type RowNode,
+  type SlotAddressOf,
   type SlotsInputOf,
   type SlotsOf,
 } from "./layout.js";
+import type { PlainText } from "./serialize.js";
 
 /** A Standard Schema describing a bead's properties. Its output must be JSON-serializable. */
 export type PropertiesSchema = StandardSchemaV1<
@@ -26,10 +28,49 @@ export interface BeadType<
   properties: Properties;
   /** The normalized layout. A bead type with no slots has an empty row. */
   layout: Layout;
+  /** How its beads are written as plain text and LaTeX (root ADR 0003). */
+  serialize: BeadSerializers<Name, Properties, Layout>;
+}
+
+/** What a bead's type gives it: its name, properties and layout. */
+interface BeadShape {
+  name: string;
+  properties: PropertiesSchema | undefined;
+  layout: LayoutNode;
 }
 
 /**
- * Throws if the layout reuses a name, has a slot that isn't named by a
+ * How the beads of a bead type are written out, as plain text and as LaTeX
+ * (see `serializePlainText` and `serializeLatex`). Each is given the bead
+ * and `write`, which writes one of its slots, an absent one as empty. A bead
+ * is written as typed, whether or not it parses.
+ */
+export interface BeadSerializers<
+  Name extends string = string,
+  Properties extends PropertiesSchema | undefined =
+    PropertiesSchema | undefined,
+  Layout extends LayoutNode = LayoutNode,
+> {
+  /**
+   * The bead as ASCII plain text, in AsciiMath's spellings, and whether it's
+   * closed. A bead that isn't is written in parentheses where what's beside
+   * it would stick to it: `(1/2)x`. Put a slot that isn't closed in
+   * parentheses with `grouped`.
+   */
+  plainText(
+    bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,
+    write: (address: SlotAddressOf<Layout>) => PlainText,
+  ): PlainText;
+  /** The bead as LaTeX: `\frac{1}{2}`. */
+  latex(
+    bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,
+    write: (address: SlotAddressOf<Layout>) => string,
+  ): string;
+}
+
+/**
+ * Defines a bead type: its name, properties, layout and serializers. Throws
+ * if the layout reuses a name, has a slot that isn't named by a
  * string, puts `optional` directly in a slot array, or nests slot arrays.
  */
 export function defineBeadType<
@@ -40,6 +81,7 @@ export function defineBeadType<
   name: Name;
   properties?: Properties;
   layout?: Layout;
+  serialize: NoInfer<BeadSerializers<Name, Properties, Layout>>;
 }): BeadType<Name, Properties, Layout> {
   const layout = definition.layout ?? (row() as LayoutNode as Layout);
   validateLayout(layout);
@@ -47,11 +89,12 @@ export function defineBeadType<
     name: definition.name,
     properties: definition.properties as Properties,
     layout,
+    serialize: definition.serialize,
   };
 }
 
 /** The shape of a bead of the given bead type. Slot contents are untyped strands. */
-export type BeadOf<T extends BeadType> = {
+export type BeadOf<T extends BeadShape> = {
   type: T["name"];
   properties: T["properties"] extends PropertiesSchema
     ? StandardSchemaV1.InferOutput<T["properties"]>

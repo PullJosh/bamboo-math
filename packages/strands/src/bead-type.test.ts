@@ -1,3 +1,4 @@
+import { testSerializers } from "./fixtures/index.js";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { z } from "zod";
 import { bead, defineBeadType, type BeadOf } from "./bead-type.js";
@@ -15,31 +16,37 @@ import type { Strand } from "./strand.js";
 // These bead types are only for tests. They are not a standard bead set.
 
 const char = defineBeadType({
+  serialize: testSerializers,
   name: "char",
   properties: z.object({ value: z.string() }),
 });
 
 const subsup = defineBeadType({
+  serialize: testSerializers,
   name: "subsup",
   layout: col(optional("sup"), optional("sub")),
 });
 
 const fraction = defineBeadType({
+  serialize: testSerializers,
   name: "fraction",
   layout: col(slot("numerator"), slot("denominator")),
 });
 
 const radical = defineBeadType({
+  serialize: testSerializers,
   name: "radical",
   layout: row(optional("index"), slot("radicand")),
 });
 
 const sum = defineBeadType({
+  serialize: testSerializers,
   name: "sum",
   layout: row(col(optional("upper"), optional("lower")), slot("body")),
 });
 
 const accent = defineBeadType({
+  serialize: testSerializers,
   name: "accent",
   properties: z.object({
     style: z.enum(["hat", "bar", "tilde"]).default("hat"),
@@ -48,6 +55,7 @@ const accent = defineBeadType({
 });
 
 const matrix = defineBeadType({
+  serialize: testSerializers,
   name: "matrix",
   properties: z.object({
     delimiterStyle: z.enum(["none", "parenthesis", "bracket"]).default("none"),
@@ -56,11 +64,13 @@ const matrix = defineBeadType({
 });
 
 const piecewise = defineBeadType({
+  serialize: testSerializers,
   name: "piecewise",
   layout: colArray("cases", row(slot("expr"), optional("cond"))),
 });
 
 const system = defineBeadType({
+  serialize: testSerializers,
   name: "system",
   layout: colArray("equations", slot("eq")),
 });
@@ -95,6 +105,7 @@ describe("defineBeadType", () => {
       name: "char",
       properties: char.properties,
       layout: { kind: "row", readFrom: "left", children: [] },
+      serialize: testSerializers,
     });
   });
 
@@ -185,6 +196,7 @@ describe("defineBeadType", () => {
   test("throws when a group reads from a side it doesn't have", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: a column reads from the top or bottom
         layout: col({ readFrom: "left" }, slot("a")),
@@ -192,6 +204,7 @@ describe("defineBeadType", () => {
     ).toThrow(/"top" or "bottom"/);
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: a grid reads from a corner
         layout: grid("cells", slot("a"), { readFrom: "top" }),
@@ -199,6 +212,7 @@ describe("defineBeadType", () => {
     ).toThrow(/"top-left"/);
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: a grid reads by rows or columns
         layout: grid("cells", slot("a"), { readBy: "diagonals" }),
@@ -213,23 +227,34 @@ describe("defineBeadType", () => {
   });
 
   test("throws on a bare string instead of a slot", () => {
-    // @ts-expect-error: slots are written slot(name)
-    expect(() => defineBeadType({ name: "x", layout: "body" })).toThrow();
     expect(() =>
       // @ts-expect-error: slots are written slot(name)
-      defineBeadType({ name: "x", layout: row("a", slot("b")) }),
+      defineBeadType({ serialize: testSerializers, name: "x", layout: "body" }),
+    ).toThrow();
+    expect(() =>
+      defineBeadType({
+        serialize: testSerializers,
+        name: "x",
+        // @ts-expect-error: slots are written slot(name)
+        layout: row("a", slot("b")),
+      }),
     ).toThrow();
   });
 
   test("throws when two slots share a name", () => {
     expect(() =>
-      defineBeadType({ name: "x", layout: row(slot("a"), optional("a")) }),
+      defineBeadType({
+        serialize: testSerializers,
+        name: "x",
+        layout: row(slot("a"), optional("a")),
+      }),
     ).toThrow(/"a"/);
   });
 
   test("throws when a slot array shares a name with a slot", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         layout: col(slot("rows"), colArray("rows", slot("cell"))),
       }),
@@ -239,6 +264,7 @@ describe("defineBeadType", () => {
   test("throws when two slots in a template share a name", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         layout: colArray("rows", row(slot("a"), slot("a"))),
       }),
@@ -248,6 +274,7 @@ describe("defineBeadType", () => {
   test("scopes names in a template to each item", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         layout: col(slot("body"), rowArray("items", slot("body"))),
       }),
@@ -257,6 +284,7 @@ describe("defineBeadType", () => {
   test("throws when optional wraps anything but a slot name", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: optional takes a single slot name
         layout: optional(row(slot("a"), slot("b"))),
@@ -267,20 +295,26 @@ describe("defineBeadType", () => {
   test("throws when optional is the direct child of a slot array", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: items of a slot array always exist
         layout: colArray("rows", optional("eq")),
       }),
     ).toThrow(/optional/);
     expect(() =>
-      // @ts-expect-error: items of a slot array always exist
-      defineBeadType({ name: "x", layout: grid("cells", optional("entry")) }),
+      defineBeadType({
+        serialize: testSerializers,
+        name: "x",
+        // @ts-expect-error: items of a slot array always exist
+        layout: grid("cells", optional("entry")),
+      }),
     ).toThrow(/optional/);
   });
 
   test("throws when a slot array is nested inside another's template", () => {
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: slot arrays can't be nested
         layout: colArray("rows", row(slot("a"), rowArray("b", slot("c")))),
@@ -288,6 +322,7 @@ describe("defineBeadType", () => {
     ).toThrow(/"b"/);
     expect(() =>
       defineBeadType({
+        serialize: testSerializers,
         name: "x",
         // @ts-expect-error: slot arrays can't be nested
         layout: grid("cells", colArray("rows", slot("a"))),
@@ -338,6 +373,7 @@ describe("BeadOf", () => {
 
   test("ignores whether slots are arranged in a row or a column", () => {
     const stacked = defineBeadType({
+      serialize: testSerializers,
       name: "radical",
       layout: col(optional("index"), slot("radicand")),
     });
@@ -402,6 +438,7 @@ describe("bead", () => {
       cases: [{ expr: [], cond: null }],
     });
     const list = defineBeadType({
+      serialize: testSerializers,
       name: "list",
       layout: rowArray("items", slot("item"), { min: 3 }),
     });
@@ -412,6 +449,7 @@ describe("bead", () => {
 
   test("leaves a slot array with min: 0 empty", () => {
     const list = defineBeadType({
+      serialize: testSerializers,
       name: "list",
       layout: rowArray("items", slot("item"), { min: 0 }),
     });
@@ -436,6 +474,7 @@ describe("bead", () => {
 
   test("doesn't check slot arrays against their limits", () => {
     const pair = defineBeadType({
+      serialize: testSerializers,
       name: "pair",
       layout: rowArray("items", slot("item"), { min: 2, max: 2 }),
     });
@@ -449,6 +488,7 @@ describe("bead", () => {
       cells: [[{ entry: [] }]],
     });
     const square = defineBeadType({
+      serialize: testSerializers,
       name: "square",
       layout: grid("cells", slot("entry"), { minRows: 2, minCols: 2 }),
     });
@@ -462,6 +502,7 @@ describe("bead", () => {
 
   test("fills in slots left out of a grid's items", () => {
     const augmented = defineBeadType({
+      serialize: testSerializers,
       name: "augmented",
       layout: grid("cells", row(slot("entry"), optional("note"))),
     });
@@ -533,6 +574,7 @@ describe("bead", () => {
 
 test("a bead using every kind of combinator survives a JSON round trip", () => {
   const everything = defineBeadType({
+    serialize: testSerializers,
     name: "everything",
     layout: col(
       row(optional("label"), slot("title")),

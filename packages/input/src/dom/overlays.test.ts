@@ -5,8 +5,12 @@ import {
   definePlugin,
   matrices,
   matrix,
+  matrixResizeCircle,
+  matrixResizeCorner,
+  matrixResizeGrip,
+  matrixResizeTriangle,
   matrixResizing,
-  numberDragging,
+  scrubbableDecimals,
   subsup,
   type Bead,
   type InputState,
@@ -25,7 +29,7 @@ import {
 import type { Point } from "./pointer.js";
 import "./defaults.css";
 import "./matrix-resizing.css";
-import "./number-dragging.css";
+import "./scrubbable-decimals.css";
 
 // Overlays, pointer targets and held transactions (ADR 0032).
 
@@ -283,13 +287,57 @@ describe("overlays", () => {
     expect(box.hasAttribute("data-hovered")).toBe(false);
   });
 
+  test("draw floating parts above the page, unclipped by the input, even when their box scrolls out of view", async () => {
+    const floating = definePlugin("floating", () => ({
+      overlays: () => [
+        {
+          at: { path: [], start: 0, end: 1 },
+          class: "test-zone",
+          children: [
+            {
+              class: "test-float",
+              float: true,
+              attributes: {
+                style:
+                  "position: absolute; left: 0; top: calc(100% + 40px); width: 10px; height: 10px",
+              },
+              click: () => {},
+            },
+          ],
+        },
+      ],
+    }));
+    const { element } = mount(chars(`1${"2".repeat(200)}`), {
+      plugins: [defaults(), floating()],
+    });
+    const zone = element.querySelector(".test-zone")!.getBoundingClientRect();
+    const float = element.querySelector(".test-float")!;
+    expect(float.parentElement!.matches(":popover-open")).toBe(true);
+    const drawn = float.getBoundingClientRect();
+    expect(drawn.left).toBeCloseTo(zone.left, 0);
+    expect(drawn.top).toBeCloseTo(zone.bottom + 40, 0);
+    // Below the input, where the input would clip it, it's still drawn and
+    // still takes the pointer.
+    expect(drawn.top).toBeGreaterThan(element.getBoundingClientRect().bottom);
+    expect(document.elementFromPoint(drawn.left + 5, drawn.top + 5)).toBe(
+      float,
+    );
+    element.scrollLeft = element.scrollWidth;
+    await vi.waitFor(() =>
+      expect(float.getBoundingClientRect().left).toBeLessThan(
+        element.getBoundingClientRect().left,
+      ),
+    );
+    expect(float.parentElement!.matches(":popover-open")).toBe(true);
+  });
+
   test("leave out false, null and undefined in the plugin list", () => {
     const { element, input } = mount(chars("1"), {
       plugins: [defaults(), false, null, undefined],
     });
     expect(element.querySelector("[data-overlay]")).toBe(null);
-    input.plugins = [defaults(), numberDragging()];
-    expect(element.querySelector(".math-number-drag")).not.toBe(null);
+    input.plugins = [defaults(), scrubbableDecimals()];
+    expect(element.querySelector(".math-scrubbable-decimal")).not.toBe(null);
   });
 });
 
@@ -442,6 +490,140 @@ describe("matrixResizing", () => {
     expect(input.state.history.undo).toHaveLength(1);
   });
 
+  const matrixOf = () => [
+    bead(matrix, {}, { cells: [[{ entry: chars("1") }]] }),
+  ];
+
+  test("draws the handle its handle option gives", () => {
+    const { element } = mount(matrixOf(), {
+      plugins: [
+        defaults(),
+        matrixResizing({
+          handle: ({ rows, cols }) => ({
+            class: "test-handle",
+            children: [`${rows},${cols}`],
+          }),
+        }),
+      ],
+    });
+    const handle = element.querySelector(".math-matrix-resize")!;
+    expect(handle.classList.contains("test-handle")).toBe(true);
+    expect(handle.textContent).toBe("1,1");
+    expect(handle.hasAttribute("data-pointer-target")).toBe(true);
+  });
+
+  test.each([
+    ["matrixResizeCorner", matrixResizeCorner, "math-matrix-resize-corner"],
+    ["matrixResizeCircle", matrixResizeCircle, "math-matrix-resize-circle"],
+    [
+      "matrixResizeTriangle",
+      matrixResizeTriangle,
+      "math-matrix-resize-triangle",
+    ],
+    ["matrixResizeGrip", matrixResizeGrip, "math-matrix-resize-grip"],
+  ])(
+    "%s draws its handle with its class and its looks, clipped by the input like the math",
+    (_, handle, className) => {
+      const { element, input } = mount(matrixOf(), {
+        plugins: [defaults(), matrixResizing({ handle: handle() })],
+      });
+      const drawn = element.querySelector(".math-matrix-resize")!;
+      expect(drawn.classList.contains(className)).toBe(true);
+      expect(drawn.getAttribute("style")).not.toContain("--math-matrix");
+      expect(drawn.closest("[popover]")).toBe(null);
+      input.plugins = [
+        defaults(),
+        matrixResizing({ handle: handle({ size: "1em", color: "red" }) }),
+      ];
+      expect(
+        element.querySelector(".math-matrix-resize")!.getAttribute("style"),
+      ).toContain(
+        "--math-matrix-resize-size: 1em; --math-matrix-resize-color: red",
+      );
+    },
+  );
+
+  test.each([
+    ["matrixResizeCorner", matrixResizeCorner, 1],
+    ["matrixResizeCircle", matrixResizeCircle, 1],
+    ["matrixResizeTriangle", matrixResizeTriangle, -1],
+    ["matrixResizeGrip", matrixResizeGrip, -1],
+  ])(
+    "%s sits square to the corner of the right bracket, outside or inside it",
+    (_, handle, side) => {
+      const { element } = mount(matrixOf(), {
+        plugins: [defaults(), matrixResizing({ handle: handle() })],
+      });
+      // The middle of the right bracket's line: 8 of its 10 units across,
+      // mirrored from `bracketShape`, and along its bottom. A path's own box
+      // can't be used, since Firefox's takes in a guess at its stroke.
+      const svg = [
+        ...element.querySelectorAll('[data-bead="matrix"] svg.math-mark'),
+      ]
+        .at(-1)!
+        .getBoundingClientRect();
+      const corner = { x: svg.left + svg.width * 0.8, y: svg.bottom };
+      const drawn = element
+        .querySelector(".math-matrix-resize")!
+        .getBoundingClientRect();
+      const across = drawn.right - corner.x;
+      const down = drawn.bottom - corner.y;
+      expect(Math.sign(across)).toBe(side);
+      expect(down).toBeCloseTo(across, 1);
+    },
+  );
+
+  /**
+   * Points at a matrix, so its handle shows, then presses the handle and
+   * drags it a little, without letting go.
+   */
+  const dragHandle = (element: Element) => {
+    element.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        ...middleXY(element.querySelector(".math-matrix-resize-zone")!),
+      }),
+    );
+    const from = middle(element.querySelector(".math-matrix-resize")!);
+    press(from);
+    moveTo({ x: from.x + 2, y: from.y + 2 });
+  };
+
+  test.each([
+    ["below", "y", 1],
+    ["above", "y", -1],
+    ["right", "x", 1],
+    ["left", "x", -1],
+  ] as const)(
+    "the size shown while dragging is %s the handle, centered on it",
+    (sizeLabel, axis, side) => {
+      const { element } = mount(matrixOf(), {
+        plugins: [
+          defaults(),
+          matrixResizing({ handle: matrixResizeTriangle(), sizeLabel }),
+        ],
+      });
+      dragHandle(element);
+      const handle = middle(element.querySelector(".math-matrix-resize")!);
+      const label = element.querySelector(".math-matrix-resize-size")!;
+      expect(label.textContent).toBe("1×1");
+      const at = middle(label);
+      const other = axis === "x" ? "y" : "x";
+      expect(Math.sign(at[axis] - handle[axis])).toBe(side);
+      expect(at[other]).toBeCloseTo(handle[other], 0);
+      release(at);
+    },
+  );
+
+  test("with sizeLabel false, no size is shown while dragging", () => {
+    const { element } = mount(matrixOf(), {
+      plugins: [defaults(), matrixResizing({ sizeLabel: false })],
+    });
+    dragHandle(element);
+    expect(element.querySelector("[data-dragging]")).not.toBe(null);
+    expect(element.querySelector(".math-matrix-resize-size")).toBe(null);
+  });
+
   test("requires matrices", () => {
     expect(() => mount([], { plugins: [matrixResizing()] as never })).toThrow(
       /requires the plugin "matrices"/,
@@ -452,13 +634,13 @@ describe("matrixResizing", () => {
   });
 });
 
-describe("numberDragging", () => {
+describe("scrubbableDecimals", () => {
   test("a number that needs brackets to stay itself gets them, and loses them again", () => {
     const { element, input } = mount(
       [...chars("2"), bead(subsup, {}, { sup: chars("x"), sub: null })],
-      { plugins: [defaults(), numberDragging()] },
+      { plugins: [defaults(), scrubbableDecimals()] },
     );
-    const from = middle(element.querySelector(".math-number-drag")!);
+    const from = middle(element.querySelector(".math-scrubbable-decimal")!);
     press(from);
     moveTo({ x: from.x - 20, y: from.y });
     expect(text(input.state.root.slice(0, -1))).toBe("(−3)");
@@ -469,9 +651,11 @@ describe("numberDragging", () => {
 
   test("a subtracted number turns its − into + as it passes zero", () => {
     const { element, input } = mount(chars("2−3"), {
-      plugins: [defaults(), numberDragging()],
+      plugins: [defaults(), scrubbableDecimals()],
     });
-    const from = middle(element.querySelectorAll(".math-number-drag")[1]!);
+    const from = middle(
+      element.querySelectorAll(".math-scrubbable-decimal")[1]!,
+    );
     press(from);
     moveTo({ x: from.x + 16, y: from.y });
     expect(text(input.state.root)).toBe("2+1");
@@ -482,9 +666,9 @@ describe("numberDragging", () => {
 
   test("covers each number written in digits, and a drag steps it by its last place", async () => {
     const { element, input, announce } = mount(chars("2x+3.14−5"), {
-      plugins: [defaults(), numberDragging()],
+      plugins: [defaults(), scrubbableDecimals()],
     });
-    const zones = [...element.querySelectorAll(".math-number-drag")];
+    const zones = [...element.querySelectorAll(".math-scrubbable-decimal")];
     expect(zones).toHaveLength(3);
     const from = middle(zones[1]!);
     press(from);
@@ -504,9 +688,9 @@ describe("numberDragging", () => {
 
   test("the hovered number gets data-hovered, for the gray background", () => {
     const { element } = mount(chars("12"), {
-      plugins: [defaults(), numberDragging()],
+      plugins: [defaults(), scrubbableDecimals()],
     });
-    const zone = element.querySelector(".math-number-drag")!;
+    const zone = element.querySelector(".math-scrubbable-decimal")!;
     element.dispatchEvent(
       new PointerEvent("pointermove", { bubbles: true, ...middleXY(zone) }),
     );
@@ -516,9 +700,9 @@ describe("numberDragging", () => {
 
   test("with no grammar, there are no numbers to drag", () => {
     const { element } = mount(chars("12"), {
-      plugins: [defaults(), numberDragging()],
+      plugins: [defaults(), scrubbableDecimals()],
       grammar: null,
     });
-    expect(element.querySelector(".math-number-drag")).toBe(null);
+    expect(element.querySelector(".math-scrubbable-decimal")).toBe(null);
   });
 });

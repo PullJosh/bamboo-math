@@ -1,6 +1,7 @@
 import {
   defineBeadType,
   type ArrayNamesOf,
+  type BeadSerializers,
   type BeadType,
   type LayoutNode,
   type PropertiesSchema,
@@ -57,11 +58,12 @@ export interface BeadDefinition<
 }
 
 /**
- * Defines a bead type with how its beads are drawn and read aloud. `render`
- * is given only the bead and returns one element, built with `h` and
- * `renderSlot`; `read` names the bead, every slot and each slot array's
- * items, as a bead reader does. Slot names and properties in both are
- * checked against the layout and properties schema. Throws as
+ * Defines a bead type with how its beads are drawn and read aloud, and
+ * written out as plain text and LaTeX (`serialize`, as `defineBeadType`
+ * takes it). `render` is given only the bead and returns one element, built
+ * with `h` and `renderSlot`; `read` names the bead, every slot and each slot
+ * array's items, as a bead reader does. Slot names and properties in all of
+ * them are checked against the layout and properties schema. Throws as
  * `defineBeadType` does.
  */
 export function defineBead<
@@ -72,6 +74,7 @@ export function defineBead<
   name: Name;
   properties?: Properties;
   layout?: Layout;
+  serialize: NoInfer<BeadSerializers<Name, Properties, Layout>>;
   render: NoInfer<BeadRender<BeadType<Name, Properties, Layout>>>;
   read: NoInfer<BeadReading<BeadType<Name, Properties, Layout>>>;
 }): BeadDefinition<NoInfer<Name>, NoInfer<Properties>, NoInfer<Layout>> {

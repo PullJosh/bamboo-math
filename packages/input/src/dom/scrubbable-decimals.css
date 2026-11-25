@@ -1,0 +1,34 @@
+/*
+ * Styles for the `scrubbableDecimals` plugin from `@math-libraries/input`, which
+ * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
+ *
+ * Each number written in digits has a box over it, `.math-scrubbable-decimal`, that
+ * takes the drag. It shows a gray background while the pointer is over it
+ * (`data-hovered`, `--math-scrubbable-decimal-hover-color`) and a darker one while
+ * it's dragged (`data-dragging`, `--math-scrubbable-decimal-dragging-color`).
+ */
+[data-math-input] .math-scrubbable-decimal {
+  border-radius: 2px;
+  cursor: ew-resize;
+}
+
+[data-math-input] .math-scrubbable-decimal[data-hovered] {
+  background-color: var(
+    --math-scrubbable-decimal-hover-color,
+    light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.15))
+  );
+}
+
+[data-math-input] .math-scrubbable-decimal[data-dragging] {
+  background-color: var(
+    --math-scrubbable-decimal-dragging-color,
+    light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.3))
+  );
+}
+
+@media (forced-colors: active) {
+  [data-math-input]
+    .math-scrubbable-decimal:is([data-hovered], [data-dragging]) {
+    outline: 1px solid Highlight;
+  }
+}

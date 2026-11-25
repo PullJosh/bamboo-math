@@ -1,3 +1,4 @@
+import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   bead,
@@ -22,6 +23,7 @@ import { chars } from "./fixtures/index.js";
 // 0030), through the core entry point.
 
 const star = defineBead({
+  serialize: testSerializers,
   name: "acme/star",
   render: () => h("span", { class: "acme-star" }, "★"),
   read: { name: "star" },
@@ -202,7 +204,12 @@ describe("priority", () => {
     // Typing x inserts a star, which a shorthand of each plugin turns into
     // its own bead: a tie.
     const [a, b] = ["test/a", "test/b"].map((name) =>
-      defineBead({ name, render: () => h("span", {}), read: { name } }),
+      defineBead({
+        serialize: testSerializers,
+        name,
+        render: () => h("span", {}),
+        read: { name },
+      }),
     );
     const into = (to: typeof a) =>
       defineShorthand({

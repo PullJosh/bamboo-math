@@ -1,3 +1,4 @@
+import { testSerializers } from "./fixtures/index.js";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   call,
@@ -39,7 +40,7 @@ const range = (start: number, end: number) => ({
   end: { path: [], gap: end },
 });
 
-const star = defineBeadType({ name: "acme/star" });
+const star = defineBeadType({ serialize: testSerializers, name: "acme/star" });
 
 describe("resolveGrammar", () => {
   test("parses with every piece of the default grammar", () => {

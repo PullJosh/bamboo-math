@@ -1,3 +1,4 @@
+import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
 import * as z from "zod";
 import * as core from "./index.js";
@@ -27,6 +28,7 @@ import { caret, chars, defaultsWith } from "./fixtures/index.js";
 // read aloud, through the core entry point.
 
 const star = defineBead({
+  serialize: testSerializers,
   name: "acme/star",
   render: () => h("span", { class: "acme-star" }, "★"),
   read: { name: "star" },
@@ -60,6 +62,7 @@ describe("defineBead", () => {
 
   test("properties are checked against the schema and typed in render and read", () => {
     const tally = defineBead({
+      serialize: testSerializers,
       name: "acme/tally",
       properties: z.object({ count: z.number() }),
       render: (tallyBead) => h("span", String(tallyBead.properties.count)),
@@ -77,6 +80,7 @@ describe("defineBead", () => {
 describe("defineBead's slot names are checked against the layout", () => {
   test("render and read name every slot", () => {
     defineBead({
+      serialize: testSerializers,
       name: "acme/pair",
       layout: row(slot("left"), slot("right")),
       render: () => h("span", renderSlot("left"), renderSlot("right")),
@@ -90,6 +94,7 @@ describe("defineBead's slot names are checked against the layout", () => {
 
   test("a missing slot name is a type error", () => {
     defineBead({
+      serialize: testSerializers,
       name: "acme/pair",
       layout: row(slot("left"), slot("right")),
       render: () => h("span", renderSlot("left"), renderSlot("right")),
@@ -103,6 +108,7 @@ describe("defineBead's slot names are checked against the layout", () => {
 
   test("a misspelled slot name is a type error, in read and in render", () => {
     defineBead({
+      serialize: testSerializers,
       name: "acme/pair",
       layout: row(slot("left"), slot("right")),
       // @ts-expect-error -- there's no slot "rigth"
@@ -114,6 +120,7 @@ describe("defineBead's slot names are checked against the layout", () => {
       },
     });
     defineBead({
+      serialize: testSerializers,
       name: "acme/pair",
       layout: row(slot("left"), slot("right")),
       render: () => h("span", renderSlot("left"), renderSlot("right")),
@@ -128,6 +135,7 @@ describe("defineBead's slot names are checked against the layout", () => {
 
   test("read.slots is required for a bead type with slots", () => {
     defineBead({
+      serialize: testSerializers,
       name: "acme/box",
       layout: slot("body"),
       render: () => h("span", renderSlot("body")),
@@ -135,6 +143,7 @@ describe("defineBead's slot names are checked against the layout", () => {
       read: { name: "box" },
     });
     defineBead({
+      serialize: testSerializers,
       name: "acme/box",
       layout: optional("body"),
       render: () => h("span", renderSlot("body")),
@@ -145,6 +154,7 @@ describe("defineBead's slot names are checked against the layout", () => {
 
   test("a slot array's items are named, and its slots", () => {
     defineBead({
+      serialize: testSerializers,
       name: "acme/list",
       layout: rowArray("items", slot("item")),
       render: (list) =>
@@ -161,6 +171,7 @@ describe("defineBead's slot names are checked against the layout", () => {
       },
     });
     defineBead({
+      serialize: testSerializers,
       name: "acme/list",
       layout: rowArray("items", slot("item")),
       render: () => h("span"),
@@ -177,6 +188,7 @@ describe("defineBead inside a plugin's beads types as it does on its own", () =>
     definePlugin("acme/star", () => ({
       beads: [
         defineBead({
+          serialize: testSerializers,
           name: "acme/star",
           render: () => h("span", "★"),
           read: { name: "star" },
@@ -189,6 +201,7 @@ describe("defineBead inside a plugin's beads types as it does on its own", () =>
     definePlugin("acme/pair", () => ({
       beads: [
         defineBead({
+          serialize: testSerializers,
           name: "acme/pair",
           layout: row(slot("left"), slot("right")),
           // @ts-expect-error -- there's no slot "rigth"
@@ -207,6 +220,7 @@ describe("defineBead inside a plugin's beads types as it does on its own", () =>
     definePlugin("acme/tally", () => ({
       beads: [
         defineBead({
+          serialize: testSerializers,
           name: "acme/tally",
           properties: z.object({ count: z.number() }),
           // @ts-expect-error -- a tally has no property "cuont"

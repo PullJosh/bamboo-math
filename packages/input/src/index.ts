@@ -88,12 +88,23 @@ export {
 } from "./plugins/matrices/index.js";
 export {
   matrixResizing,
+  type MatrixResizeSizeLabel,
   type MatrixResizingOptions,
 } from "./plugins/matrix-resizing/index.js";
 export {
-  numberDragging,
-  type NumberDraggingOptions,
-} from "./plugins/number-dragging/index.js";
+  defaultMatrixResizeHandle,
+  matrixResizeCircle,
+  matrixResizeCorner,
+  matrixResizeGrip,
+  matrixResizeTriangle,
+  type MatrixResizeHandle,
+  type MatrixResizeHandleStyle,
+  type MatrixResizeHandleView,
+} from "./plugins/matrix-resizing/handles.js";
+export {
+  scrubbableDecimals,
+  type ScrubbableDecimalsOptions,
+} from "./plugins/scrubbable-decimals/index.js";
 export { systemBead, systems } from "./plugins/systems/index.js";
 export {
   piecewiseBead,
@@ -176,6 +187,7 @@ export {
 export {
   beadsMimeType,
   clipboardOf,
+  latexMimeType,
   pasteClipboard,
   type Block,
   type ClipboardContent,

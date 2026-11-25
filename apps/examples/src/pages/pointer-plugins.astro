@@ -1,23 +1,23 @@
 ---
 import "@math-libraries/input/dom/defaults.css";
 import "@math-libraries/input/dom/matrix-resizing.css";
-import "@math-libraries/input/dom/number-dragging.css";
+import "@math-libraries/input/dom/scrubbable-decimals.css";
 ---
 
 <a href="/">Back to Examples</a>
-<h1>Plugins: Matrix Resizing and Number Dragging</h1>
+<h1>Plugins: Matrix Resizing and Scrubbable Decimals</h1>
 
 <p>
   Drag the handle at a matrix's bottom right corner to add or take away rows and
-  columns. With number dragging on, drag any number left or right to change it
-  (hold Shift for finer steps). Escape cancels a drag, and each drag is one undo
-  step.
+  columns. With scrubbable decimals on, drag any number left or right to change
+  it (hold Shift for finer steps). Escape cancels a drag, and each drag is one
+  undo step.
 </p>
 
 <p>
   <label>
     <input id="dragging" type="checkbox" checked />
-    Number dragging
+    Scrubbable decimals
   </label>
 </p>
 <p>
@@ -34,7 +34,7 @@ import "@math-libraries/input/dom/number-dragging.css";
     defaults,
     matrix,
     matrixResizing,
-    numberDragging,
+    scrubbableDecimals,
     type Bead,
   } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
@@ -44,11 +44,11 @@ import "@math-libraries/input/dom/number-dragging.css";
   const cell = (text: string) => ({ entry: chars(text) });
 
   // Both plugins are left out of `defaults()`: they're added to the list,
-  // and number dragging is turned on and off by leaving it out.
+  // and scrubbable decimals are turned on and off by leaving it out.
   const pluginsWith = (dragging: boolean) => [
     defaults(),
     matrixResizing(),
-    dragging && numberDragging(),
+    dragging && scrubbableDecimals(),
   ];
 
   const input = createInput("#math-input", {

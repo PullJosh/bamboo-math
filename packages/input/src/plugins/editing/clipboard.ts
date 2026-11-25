@@ -9,7 +9,8 @@ import { defineKeyHandler } from "../../key-handler.js";
 export const copy = defineKeyHandler({
   keys: "Mod+c",
   handle: (press, tx) => {
-    const clipboard = press.clipboard && clipboardOf(tx.state, tx.config);
+    const clipboard =
+      press.clipboard && clipboardOf(tx.state, tx.config, tx.structsContext);
     if (clipboard) tx.setClipboard(clipboard);
   },
 });
@@ -18,7 +19,8 @@ export const copy = defineKeyHandler({
 export const cut = defineKeyHandler({
   keys: "Mod+x",
   handle: (press, tx) => {
-    const clipboard = press.clipboard && clipboardOf(tx.state, tx.config);
+    const clipboard =
+      press.clipboard && clipboardOf(tx.state, tx.config, tx.structsContext);
     if (!clipboard) return;
     tx.setClipboard(clipboard);
     tx.delete();

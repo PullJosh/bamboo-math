@@ -1,3 +1,4 @@
+import { testSerializers } from "@math-libraries/input/fixtures";
 import {
   defineBead,
   type MathPlugin,
@@ -538,6 +539,7 @@ describe("plugins and overrides", () => {
     const star = definePlugin("star", () => ({
       beads: [
         defineBead({
+          serialize: testSerializers,
           name: "star",
           render: () => h("span", {}, "*"),
           read: { name: "star" },

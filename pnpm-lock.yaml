@@ -227,6 +227,9 @@ importers:
       '@math-libraries/parse':
         specifier: workspace:*
         version: link:../parse
+      '@math-libraries/parse-latex':
+        specifier: workspace:*
+        version: link:../parse-latex
       '@math-libraries/strands':
         specifier: workspace:*
         version: link:../strands

@@ -3,6 +3,7 @@ export {
   bead,
   defineBeadType,
   type BeadOf,
+  type BeadSerializers,
   type BeadType,
   type PropertiesSchema,
 } from "./bead-type.js";
@@ -55,6 +56,13 @@ export {
 } from "@math-libraries/parse";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
 export { writeStrand } from "./write-strand.js";
+export {
+  grouped,
+  serializeLatex,
+  serializePlainText,
+  type PlainText,
+  type SerializeLatexOptions,
+} from "./serialize.js";
 export {
   parseStructs,
   type LocatedNode,

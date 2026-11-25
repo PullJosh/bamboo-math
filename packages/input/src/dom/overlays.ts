@@ -14,6 +14,8 @@ import type { Point } from "./pointer.js";
 // overlay's bead or strand range, measured from the drawn page as the
 // highlight is (ADR 0026), holding the overlay's parts. Only pointer targets
 // take the pointer; the boxes and other parts let it through to the math.
+// Floating parts go in a popover in the box, which the browser draws in the
+// top layer, above the page, placed over the box's place on the screen.
 
 /** An overlay as drawn, with what it was drawn from. */
 export interface DrawnOverlay {
@@ -24,6 +26,10 @@ export interface DrawnOverlay {
   /** What it was drawn from, without its handlers, to tell when to redraw. */
   signature: string;
   element: HTMLElement;
+  /** Each part's element, by where the part is (see `DrawnTarget`). */
+  parts: Map<string, Element>;
+  /** The popover holding the floating parts, if there are any. */
+  floats: HTMLElement | undefined;
 }
 
 /** A pointer target as drawn: its part, and the overlay it's in. */
@@ -82,12 +88,14 @@ export class OverlayLayer {
                 overlay,
                 signature,
                 element: document.createElement("span"),
+                parts: new Map(),
+                floats: undefined,
               };
         if (drawn.element !== old?.element) {
           old?.element.remove();
           this.build(drawn);
         } else {
-          this.register(drawn, drawn.element, overlay, "");
+          this.register(drawn, overlay, "");
         }
         next.push(drawn);
       });
@@ -104,25 +112,47 @@ export class OverlayLayer {
 
   /**
    * Places each overlay's box over what it covers, measured from the drawn
-   * contents, relative to the input's padding box. An overlay whose anchor
-   * isn't in the contents is hidden.
+   * contents, relative to the input's padding box, and its floating parts'
+   * popover over the same place on the screen, even where the box is
+   * scrolled out of the input's view. An overlay whose anchor isn't in the
+   * contents is hidden.
    */
   place(element: HTMLElement, root: DrawnStrand): void {
     const outer = element.getBoundingClientRect();
+    const view: Box = {
+      left: outer.left + element.clientLeft,
+      top: outer.top + element.clientTop,
+      right: outer.left + element.clientLeft + element.clientWidth,
+      bottom: outer.top + element.clientTop + element.clientHeight,
+    };
     for (const drawn of this.drawn) {
       const box = anchorBox(root, drawn.overlay.at);
       if (!box) {
         drawn.element.style.display = "none";
+        if (drawn.floats) showPopover(drawn.floats, false);
         continue;
       }
       Object.assign(drawn.element.style, {
         display: "",
-        left: `${box.left - (outer.left + element.clientLeft) + element.scrollLeft}px`,
-        top: `${box.top - (outer.top + element.clientTop) + element.scrollTop}px`,
+        left: `${box.left - view.left + element.scrollLeft}px`,
+        top: `${box.top - view.top + element.scrollTop}px`,
         width: `${box.right - box.left}px`,
         height: `${box.bottom - box.top}px`,
       });
+      if (!drawn.floats) continue;
+      Object.assign(drawn.floats.style, {
+        left: `${box.left}px`,
+        top: `${box.top}px`,
+        width: `${box.right - box.left}px`,
+        height: `${box.bottom - box.top}px`,
+      });
+      showPopover(drawn.floats, true);
     }
+  }
+
+  /** Whether any overlay has floating parts, which page scrolling moves. */
+  get floating(): boolean {
+    return this.drawn.some((drawn) => drawn.floats);
   }
 
   /** The pointer target an element is in, if any. */
@@ -139,15 +169,7 @@ export class OverlayLayer {
    * again.
    */
   targetElement(id: string, partPath: string): Element | undefined {
-    const drawn = this.drawn.find((d) => d.id === id);
-    if (!drawn) return undefined;
-    let element: Element = drawn.element;
-    for (const index of partPath.split(".").filter(Boolean)) {
-      const child = element.children[Number(index)];
-      if (!child) return undefined;
-      element = child;
-    }
-    return element;
+    return this.drawn.find((d) => d.id === id)?.parts.get(partPath);
   }
 
   /**
@@ -182,21 +204,23 @@ export class OverlayLayer {
       boxSizing: "border-box",
       pointerEvents: "none",
     });
-    fill(element, overlay);
-    this.register(drawn, element, overlay, "");
+    drawn.parts = new Map();
+    drawn.floats = undefined;
+    fill(drawn, element, overlay, "");
+    this.register(drawn, overlay, "");
   }
 
   /**
    * Records which parts of an overlay are pointer targets, and gives them
-   * the pointer, walking its elements as they were built.
+   * the pointer, walking its parts as they were built.
    */
   private register(
     drawn: DrawnOverlay,
-    element: Element,
     part: OverlayPart,
     partPath: string,
   ): void {
-    if (part.click || part.drag) {
+    const element = drawn.parts.get(partPath);
+    if (element && (part.click || part.drag)) {
       element.setAttribute("data-pointer-target", "");
       Object.assign((element as HTMLElement).style, {
         pointerEvents: "auto",
@@ -204,20 +228,24 @@ export class OverlayLayer {
       });
       this.targets.set(element, { part, overlay: drawn, partPath });
     }
-    let index = 0;
-    for (const child of part.children ?? []) {
-      if (typeof child === "string") continue;
-      const childElement = element.children[index];
-      if (childElement) {
-        this.register(drawn, childElement, child, `${partPath}.${index}`);
-      }
-      index++;
-    }
+    part.children?.forEach((child, index) => {
+      if (typeof child === "string") return;
+      this.register(drawn, child, `${partPath}.${index}`);
+    });
   }
 }
 
-/** Sets a part's attributes on an element and builds its children in it. */
-function fill(element: Element, part: OverlayPart): void {
+/**
+ * Sets a part's attributes on an element and builds its children in it, or
+ * a floating child in the overlay's popover, recording each part's element.
+ */
+function fill(
+  drawn: DrawnOverlay,
+  element: Element,
+  part: OverlayPart,
+  partPath: string,
+): void {
+  drawn.parts.set(partPath, element);
   for (const [name, value] of Object.entries(part.attributes ?? {})) {
     if (value === false || value === null || value === undefined) continue;
     element.setAttribute(name, value === true ? "" : String(value));
@@ -228,15 +256,53 @@ function fill(element: Element, part: OverlayPart): void {
       [element.getAttribute("class"), part.class].filter(Boolean).join(" "),
     );
   }
-  for (const child of part.children ?? []) {
+  part.children?.forEach((child, index) => {
     if (typeof child === "string") {
       element.append(document.createTextNode(child));
-      continue;
+      return;
     }
     const childElement = document.createElement(child.tag ?? "span");
-    fill(childElement, child);
-    element.append(childElement);
+    fill(drawn, childElement, child, `${partPath}.${index}`);
+    (child.float ? floatsOf(drawn) : element).append(childElement);
+  });
+}
+
+/**
+ * The popover an overlay's floating parts go in, made the first time it's
+ * needed. It's in the overlay's box, so the parts are still in the input for
+ * events, CSS and `contains`, but drawn in the top layer. Placed with fixed
+ * coordinates over the box, it's the box its floating parts are placed
+ * against. Inline styles undo the browser's for popovers.
+ */
+function floatsOf(drawn: DrawnOverlay): HTMLElement {
+  if (drawn.floats) return drawn.floats;
+  const floats = document.createElement("span");
+  floats.setAttribute("popover", "manual");
+  floats.setAttribute("data-overlay-floats", "");
+  Object.assign(floats.style, {
+    position: "fixed",
+    inset: "auto",
+    margin: "0",
+    padding: "0",
+    border: "none",
+    boxSizing: "border-box",
+    overflow: "visible",
+    color: "inherit",
+    background: "none",
+    pointerEvents: "none",
+  });
+  drawn.element.append(floats);
+  drawn.floats = floats;
+  return floats;
+}
+
+/** Shows or hides a popover, if it isn't already. */
+function showPopover(popover: HTMLElement, show: boolean): void {
+  if (!popover.isConnected || popover.matches(":popover-open") === show) {
+    return;
   }
+  if (show) popover.showPopover();
+  else popover.hidePopover();
 }
 
 /** An overlay as data, without its handlers, but marking where they are. */

@@ -12,7 +12,7 @@ import {
   type StructsParseResult,
 } from "@math-libraries/strands";
 import type { Context } from "@math-libraries/structs";
-import { beadsMimeType } from "../clipboard.js";
+import { beadsMimeType, latexMimeType } from "../clipboard.js";
 import {
   detectPlatform,
   type InputConfig,
@@ -474,6 +474,13 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     overlayLayer.place(element, root);
     overlayLayer.hover(pointerAt);
   };
+  /**
+   * Places floating overlay parts again when the page, or anything the input
+   * is in, scrolls or is resized, since they're placed on the screen.
+   */
+  const placeFloats = () => {
+    if (overlayLayer.floating) placeOverlays();
+  };
   /** What the plugins' overlays are worked out from. */
   const overlayView = (): OverlayView => {
     const drawn = state;
@@ -753,7 +760,12 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (event.type === "paste") {
       // Ask for the input's own types by name too: on Linux, browsers don't
       // always list them in `types` under exactly these names.
-      const types = new Set([...data.types, beadsMimeType, "text/plain"]);
+      const types = new Set([
+        ...data.types,
+        beadsMimeType,
+        latexMimeType,
+        "text/plain",
+      ]);
       for (const type of types) {
         if (type === "Files") continue;
         const content = data.getData(type);
@@ -1211,6 +1223,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   textarea.addEventListener("blur", onFocusChange);
   element.addEventListener("scroll", placeTextarea);
   element.addEventListener("scroll", placeOverlays);
+  document.addEventListener("scroll", placeFloats, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener("resize", placeFloats);
   // The contents move when the input or they change size, and when a font
   // loads, which can change the contents' shape without their size.
   const resized = new ResizeObserver(placeAll);
@@ -1384,6 +1401,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       textarea.removeEventListener("focus", onFocusChange);
       textarea.removeEventListener("blur", onFocusChange);
       element.removeEventListener("scroll", placeOverlays);
+      document.removeEventListener("scroll", placeFloats, { capture: true });
+      window.removeEventListener("resize", placeFloats);
       held = undefined;
       endPress();
       endGesture();

@@ -3,21 +3,31 @@
  * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
  *
  * Each matrix has a box over it, `.math-matrix-resize-zone`, holding the
- * handle in its bottom right corner. The handle shows while the pointer is
- * over the matrix (`data-hovered`), the caret is in it (`data-active`), or
- * it's being dragged (`data-dragging`), and is hidden otherwise, so it never
- * takes a press it can't be seen for.
+ * handle, `.math-matrix-resize`, in its bottom right corner. The handle shows
+ * while the pointer is over the matrix (`data-hovered`), the caret is in it
+ * (`data-active`), or it's being dragged (`data-dragging`), and is hidden
+ * otherwise, so it never takes a press it can't be seen for.
+ *
+ * Each built-in handle has a class of its own for its looks, and reads its
+ * size and color from `--math-matrix-resize-size` and
+ * `--math-matrix-resize-color`, which its options set.
+ *
+ * The handles are placed against the corner of the matrix's right bracket,
+ * not the box's: the bracket's line runs a fifth of its width,
+ * `--math-mark-bracket-size`, in from the box's right edge, and along its
+ * bottom edge, and is `--math-input-mark-thickness` thick with square
+ * corners. `--inner` and `--outer` are how far the inside and outside of the
+ * bracket's corner are from the box's right edge, and `--gap` is the space
+ * between the bracket and the handle, the same down as across.
  */
 [data-math-input] .math-matrix-resize {
+  --thickness: var(--math-input-mark-thickness, max(1px, 0.06em));
+  --line: calc(var(--math-mark-bracket-size, 0.25em) / 5);
+  --inner: calc(var(--line) + var(--thickness) / 2);
+  --outer: calc(var(--line) - var(--thickness) / 2);
+  --gap: max(2px, 0.08em);
   position: absolute;
-  right: -0.35em;
-  bottom: -0.35em;
-  width: 0.6em;
-  height: 0.6em;
   box-sizing: border-box;
-  border-right: 2px solid var(--math-matrix-resize-color, currentColor);
-  border-bottom: 2px solid var(--math-matrix-resize-color, currentColor);
-  border-bottom-right-radius: 2px;
   opacity: 0.5;
   cursor: nwse-resize;
   visibility: hidden;
@@ -33,15 +43,147 @@
   opacity: 1;
 }
 
-/* The matrix's size, shown beside the handle while it's dragged. */
+/*
+ * `matrixResizeCorner`: an L just outside the matrix's corner, with a little
+ * more space than the other handles, so it reads as apart from the bracket.
+ */
+[data-math-input] .math-matrix-resize-corner {
+  --size: var(--math-matrix-resize-size, 0.4em);
+  --gap: max(3px, 0.14em);
+  right: calc(var(--outer) - var(--gap));
+  bottom: calc(var(--thickness) / -2 - var(--gap));
+  width: var(--size);
+  height: var(--size);
+  border-right: 2px solid var(--math-matrix-resize-color, currentColor);
+  border-bottom: 2px solid var(--math-matrix-resize-color, currentColor);
+  border-bottom-right-radius: 2px;
+}
+
+/*
+ * `matrixResizeCircle`: a dot centered on the bracket's corner, where its
+ * line ends, which grows while it's pointed at or dragged. Half of it hangs
+ * below the matrix, so in an input that uses it, matrices get more margin
+ * below, enough for the default size grown. The handle is always in the
+ * input, only hidden, so the margin never comes and goes.
+ */
+[data-math-input] .math-matrix-resize-circle {
+  --size: var(--math-matrix-resize-size, 0.45em);
+  right: calc(var(--line) - var(--size) / 2);
+  bottom: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background-color: var(--math-matrix-resize-color, currentColor);
+  transition: scale 0.1s;
+}
+
+[data-math-input] .math-matrix-resize-circle:is(:hover, [data-dragging]) {
+  scale: 1.3;
+}
+
+[data-math-input]:has(.math-matrix-resize-circle) .math-matrix {
+  margin-bottom: 0.3em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-math-input] .math-matrix-resize-circle {
+    transition: none;
+  }
+}
+
+/* `matrixResizeTriangle`: a solid triangle inside the matrix's corner. */
+[data-math-input] .math-matrix-resize-triangle {
+  --size: var(--math-matrix-resize-size, 0.35em);
+  right: calc(var(--inner) + var(--gap));
+  bottom: calc(var(--thickness) / 2 + var(--gap));
+  width: var(--size);
+  height: var(--size);
+  background-color: var(--math-matrix-resize-color, currentColor);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/*
+ * `matrixResizeGrip`: three rows of dots in a triangle inside the matrix's
+ * corner, one, two and three across.
+ */
+[data-math-input] .math-matrix-resize-grip {
+  --size: var(--math-matrix-resize-size, 0.4em);
+  right: calc(var(--inner) + var(--gap));
+  bottom: calc(var(--thickness) / 2 + var(--gap));
+  width: var(--size);
+  height: var(--size);
+  background-image: radial-gradient(
+    circle,
+    var(--math-matrix-resize-color, currentColor) 35%,
+    transparent 45%
+  );
+  background-size: calc(var(--size) / 3) calc(var(--size) / 3);
+  clip-path: polygon(
+    66.67% 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 66.67%,
+    33.33% 66.67%,
+    33.33% 33.33%,
+    66.67% 33.33%
+  );
+}
+
+/*
+ * The matrix's size while it's dragged, beside the handle as the plugin's
+ * `sizeLabel` option says (`data-placement`), centered on it. It floats above
+ * the page, so the input's edge never clips it, and is placed against the
+ * handle by anchor positioning; each matrix's box scopes the anchor's name to
+ * its own handle.
+ */
+[data-math-input] .math-matrix-resize-zone {
+  anchor-scope: --math-matrix-resize-handle;
+}
+
+[data-math-input] .math-matrix-resize {
+  anchor-name: --math-matrix-resize-handle;
+}
+
 [data-math-input] .math-matrix-resize-size {
-  position: absolute;
-  left: calc(100% + 0.5em);
-  top: calc(100% + 0.2em);
+  --space: 0.3em;
+  /*
+   * Fixed, so it can be anchored to a handle that isn't in its popover, as
+   * the triangle and grip aren't.
+   */
+  position: fixed;
+  /* Shown for the whole drag, even while its handle is scrolled away. */
+  position-visibility: always;
+  position-anchor: --math-matrix-resize-handle;
   padding: 0 0.3em;
   border-radius: 2px;
   font-size: 0.75em;
+  line-height: normal;
   white-space: nowrap;
   color: Canvas;
   background-color: CanvasText;
+}
+
+[data-math-input] .math-matrix-resize-size[data-placement="below"] {
+  top: calc(anchor(bottom) + var(--space));
+  left: anchor(center);
+  translate: -50% 0;
+}
+
+[data-math-input] .math-matrix-resize-size[data-placement="above"] {
+  bottom: calc(anchor(top) + var(--space));
+  left: anchor(center);
+  translate: -50% 0;
+}
+
+[data-math-input] .math-matrix-resize-size[data-placement="right"] {
+  left: calc(anchor(right) + var(--space));
+  top: anchor(center);
+  translate: 0 -50%;
+}
+
+[data-math-input] .math-matrix-resize-size[data-placement="left"] {
+  right: calc(anchor(left) + var(--space));
+  top: anchor(center);
+  translate: 0 -50%;
 }

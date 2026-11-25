@@ -118,6 +118,10 @@ _Avoid_: Decoration, widget, handle, adornment
 A part of an overlay that the user can click or drag to edit the contents, such as a matrix's resize handle. While a drag moves, its edit is worked out again from the contents as they were when it began, so the whole drag is one transaction and one undo step, and Escape takes it all back. A click is one transaction too; one that takes no action, like a press on a target that only drags, is an ordinary click on the math beneath. A pointer target is never the only way to make an edit.
 _Avoid_: Drag target, handle, grip, control, draggable
 
+**Floating part**:
+A part of an overlay drawn above the page instead of in the input, so the input's edges don't clip it, as with a matrix's size shown while it's resized. It's still placed against its overlay's box, even where that box is scrolled out of the input's view, and is still part of the input for events and styles.
+_Avoid_: Tooltip, popup, portal
+
 **Held transaction**:
 A transaction that code on the page keeps open while something outside the input is dragged, such as a slider's thumb: each update works out the edit again from the contents as they were when it began, and it ends when the code commits it or cancels it. Like a drag on a drag target, it is one undo step.
 _Avoid_: Live transaction, preview, session

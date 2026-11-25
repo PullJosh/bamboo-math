@@ -16,16 +16,16 @@ import {
 import type { Overlay, RangeAnchor } from "../../overlay.js";
 import { definePlugin } from "../../plugin.js";
 
-// The `numberDragging` plugin (ADR 0032): every number written in digits can
+// The `scrubbableDecimals` plugin (ADR 0032): every number written in digits can
 // be dragged left and right to change its value, as in Blender. It's not in
 // `defaults()`: an input author turns it on by putting it in the plugin
 // list, and off by leaving it out. Its zones are styled by
-// `number-dragging.css`, beside it. Numbers are found in the parsed contents,
+// `scrubbable-decimals.css`, beside it. Numbers are found in the parsed contents,
 // so it needs the input to have a grammar. From the keyboard, a number is
 // changed by typing it.
 
-/** Options for `numberDragging`. */
-export interface NumberDraggingOptions {
+/** Options for `scrubbableDecimals`. */
+export interface ScrubbableDecimalsOptions {
   /**
    * How far, in CSS pixels, the pointer moves to change a number by one step:
    * one in its last written place, so 3.14 steps by 0.01. By default, 4.
@@ -51,9 +51,9 @@ interface WrittenNumber {
  * hidden. A click without moving places the caret as usual, so the number
  * can still be typed in. Escape cancels a drag.
  */
-export const numberDragging = definePlugin(
-  "numberDragging",
-  (options: NumberDraggingOptions = {}) => {
+export const scrubbableDecimals = definePlugin(
+  "scrubbableDecimals",
+  (options: ScrubbableDecimalsOptions = {}) => {
     const pixelsPerStep = options.pixelsPerStep ?? 4;
     return {
       overlays: ({ state, parsed }) =>
@@ -61,7 +61,7 @@ export const numberDragging = definePlugin(
           ({ range, text, root, path }): Overlay => ({
             at: range,
             key: JSON.stringify([range.path, range.start]),
-            class: "math-number-drag",
+            class: "math-scrubbable-decimal",
             drag: {
               lockPointer: true,
               move(tx, { dx, shift }) {

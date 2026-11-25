@@ -35,6 +35,10 @@ import "@math-libraries/input/dom/defaults.css";
   const star = definePlugin("examples/star", () => {
     const starBead = defineBead({
       name: "examples/star",
+      serialize: {
+        plainText: () => ({ text: "star", closed: true }),
+        latex: () => "\\star",
+      },
       render: () => h("span", { class: "examples-star" }, "★"),
       read: { name: "star" },
     });
