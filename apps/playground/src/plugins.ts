@@ -1,13 +1,11 @@
 import {
   beside,
-  braceShape,
   cells,
   defaults,
   defineBead,
   definePlugin,
   h,
   mark,
-  parenShape,
   renderSlot as slot,
   resolvePlugins,
   stack,
@@ -70,7 +68,7 @@ const piecewiseOptionalCondBead = defineBead({
     ]).flat();
     return beside(
       [
-        mark(braceShape, { class: "fixture-piecewise-brace" }),
+        mark("{", { class: "fixture-piecewise-brace" }),
         cells(cases, {
           columns: 3,
           align: "start",
@@ -131,7 +129,7 @@ const tupleBead = defineBead({
   render: (bead) =>
     beside(
       [
-        mark(parenShape),
+        mark("("),
         ...Array.from({ length: bead.slots.entries }, (_, item) => [
           ...(item > 0
             ? [h("span", { class: "fixture-tuple-comma" }, ",")]
@@ -141,7 +139,7 @@ const tupleBead = defineBead({
             { class: "fixture-tuple-entry" },
           ),
         ]).flat(),
-        mark(parenShape, { side: "end" }),
+        mark(")"),
       ],
       { class: "fixture-tuple" },
     ),
