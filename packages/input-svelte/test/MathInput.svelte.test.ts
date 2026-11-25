@@ -15,7 +15,7 @@ import {
 import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import MathInput from "../src/MathInput.svelte";
 
@@ -455,6 +455,31 @@ describe("attributes", () => {
     const textarea = element.querySelector("textarea")!;
     expect(textarea.getAttribute("aria-label")).toBe("Final answer");
     expect(element.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
+describe("font", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test("font marks the input with its math font, and changing it updates or removes the mark", () => {
+    // No font stylesheet is loaded, so the input warns.
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const font = bound<string | undefined>("stix-two");
+    const { element } = render({
+      plugins,
+      get font() {
+        return font.current;
+      },
+    });
+    expect(element.getAttribute("data-math-font")).toBe("stix-two");
+
+    font.current = "other";
+    flushSync();
+    expect(element.getAttribute("data-math-font")).toBe("other");
+
+    font.current = undefined;
+    flushSync();
+    expect(element.hasAttribute("data-math-font")).toBe(false);
   });
 });
 

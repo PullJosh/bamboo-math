@@ -740,6 +740,25 @@ describe("preferences", () => {
   });
 });
 
+describe("font", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test("font marks the input with its math font, and changing it updates or removes the mark", () => {
+    // No font stylesheet is loaded, so the input warns.
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { element, rerender } = render(
+      <MathInput plugins={plugins} font="stix-two" />,
+    );
+    expect(element.getAttribute("data-math-font")).toBe("stix-two");
+
+    rerender(<MathInput plugins={plugins} font="other" />);
+    expect(element.getAttribute("data-math-font")).toBe("other");
+
+    rerender(<MathInput plugins={plugins} />);
+    expect(element.hasAttribute("data-math-font")).toBe(false);
+  });
+});
+
 test("in StrictMode, one input is mounted and can be edited", async () => {
   const { before, element } = render(
     <StrictMode>

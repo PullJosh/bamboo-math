@@ -108,6 +108,12 @@
      * such as "Option Shift H". By default, "… for math commands".
      */
     helpHint?: (keys: string) => string | undefined;
+    /**
+     * The math font the input is drawn in, by name, such as `"stix-two"`
+     * (ADR 0033). Import the font's stylesheet too, such as
+     * `@math-libraries/input/fonts/stix-two.css`. By default, none.
+     */
+    font?: string;
     /** The core input, for `bind:input`. */
     input?: Input;
     /** The element the input is mounted in. */
@@ -128,6 +134,7 @@
     announce,
     showHelp,
     helpHint,
+    font,
     input = $bindable(),
     element = "span",
     "aria-label": label,
@@ -226,6 +233,7 @@
         },
         ...(showHelp && { showHelp }),
         ...(helpHint && { helpHint }),
+        ...(font !== undefined && { font }),
         // The latest function given is called.
         ...(withAnnounce && {
           announce: (message: string) => announce?.(message),
@@ -289,6 +297,10 @@
     if (core && helpHint && core.helpHint !== helpHint) {
       core.helpHint = helpHint;
     }
+  });
+
+  $effect(() => {
+    if (core && core.font !== font) core.font = font;
   });
 
   $effect(() => {
