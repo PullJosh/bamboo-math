@@ -3,16 +3,20 @@ import {
   samePath,
   strandAt,
   type LocatedNode,
+  type Position,
   type PositionRange,
   type Strand,
+  type StructsParseResult,
 } from "@math-libraries/strands";
+import type { SymbolNode } from "@math-libraries/structs";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
 import type { BeadAnchor, PluginView } from "../../view.js";
 
 // The `caretMatches` plugin (ADR 0035): while the input is focused, it tags
 // what matches what's at the caret with `caret-match`. A bracket beside the
-// caret and its partner get `caret-match="pair"`. It's styled by
+// caret and its partner get `caret-match="pair"`, and every occurrence of the
+// variable at the caret gets `caret-match="symbol"`. It's styled by
 // `caret-matches.css`, beside the other stylesheets in `dom/`.
 
 /** The chars that open a pair, and the chars that close one. */
@@ -24,7 +28,10 @@ const closing = new Set([")", "]", "}", "|"]);
  * bracket just before the caret, or else just after it, and its partner are
  * tagged `caret-match="pair"`. Brackets around a node pair up, nested ones
  * from the inside out, as do the left and right beads of a node written
- * between them, such as absolute value bars or a function call's parens.
+ * between them, such as absolute value bars or a function call's parens. A
+ * symbol just before the caret, or else just after it, and every occurrence
+ * of the same variable are tagged `caret-match="symbol"`: the symbols bound
+ * by the same binder, or, when it's free, the free symbols of its name.
  */
 export const caretMatches = definePlugin("caretMatches", () => ({
   semanticStyles: (view: PluginView): SemanticStyle[] => {
@@ -34,23 +41,65 @@ export const caretMatches = definePlugin("caretMatches", () => ({
     const { parsed, state } = view;
     if (parsed === undefined) return [];
     const { head } = state.selection;
-    const pairs = parsed.nodes().flatMap((n) => pairsOf(state.root, n));
-    const beside = [head.gap - 1, head.gap].map((index): BeadAnchor => ({
-      path: head.path,
-      index,
-    }));
-    for (const bead of beside) {
-      const pair = pairs.find((p) => p.some((b) => sameBead(b, bead)));
-      if (pair) {
-        return pair.map((at) => ({
-          at,
-          attributes: { "caret-match": "pair" },
-        }));
-      }
-    }
-    return [];
+    return [
+      ...pairAt(state.root, parsed, head).map((at) => ({
+        at,
+        attributes: { "caret-match": "pair" },
+      })),
+      ...occurrencesAt(parsed, head).map((at) => ({
+        at,
+        attributes: { "caret-match": "symbol" },
+      })),
+    ];
   },
 }));
+
+/**
+ * The bracket just before the caret, or else just after it, and its partner,
+ * or nothing when neither is a bracket that pairs.
+ */
+function pairAt(
+  root: Strand,
+  parsed: StructsParseResult,
+  head: Position,
+): BeadAnchor[] {
+  const pairs = parsed.nodes().flatMap((n) => pairsOf(root, n));
+  const beside = [head.gap - 1, head.gap].map((index): BeadAnchor => ({
+    path: head.path,
+    index,
+  }));
+  for (const bead of beside) {
+    const pair = pairs.find((p) => p.some((b) => sameBead(b, bead)));
+    if (pair) return pair;
+  }
+  return [];
+}
+
+/**
+ * Every occurrence of the symbol just before the caret, or else just after
+ * it: the symbols bound by the same binder at the same index when it's bound,
+ * or the free symbols of its name when it's free.
+ */
+function occurrencesAt(
+  parsed: StructsParseResult,
+  head: Position,
+): LocatedNode<SymbolNode>[] {
+  const symbols = parsed.nodes("symbol");
+  const atCaret = (n: LocatedNode, gap: number) =>
+    gap === head.gap && samePath(n.range.start.path, head.path);
+  const at =
+    symbols.find((n) => atCaret(n, n.range.end.gap)) ??
+    symbols.find((n) => atCaret(n, n.range.start.gap));
+  if (at === undefined) return [];
+  const binding = at.boundBy();
+  return symbols.filter((n) => {
+    const other = n.boundBy();
+    if (binding === undefined) {
+      return other === undefined && n.node.name === at.node.name;
+    }
+    return other?.binder === binding.binder && other.index === binding.index;
+  });
+}
 
 /** A node's pairs of brackets, each its opening bead and its closing bead. */
 function pairsOf(root: Strand, n: LocatedNode): [BeadAnchor, BeadAnchor][] {

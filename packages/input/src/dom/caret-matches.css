@@ -4,7 +4,8 @@
  *
  * While the input has focus, the plugin tags what matches what's at the
  * caret with `data-math-caret-match`: `pair` on a bracket beside the caret
- * and its partner. Each tagged bead gets a soft tint behind it
+ * and its partner, and `symbol` on every occurrence of the variable beside
+ * the caret. Each tagged bead gets a soft tint behind it
  * (`--math-caret-match-color`). Only paint changes, never layout, so nothing
  * moves as the caret does.
  */
