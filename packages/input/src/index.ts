@@ -72,6 +72,7 @@ export {
 } from "./plugins/screen-reader/run-readers.js";
 export { greek, greekShorthands } from "./plugins/greek/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
+export { names } from "./plugins/names/index.js";
 export {
   fractionBead,
   fractions,
