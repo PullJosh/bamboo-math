@@ -335,8 +335,9 @@ describe("what binds a symbol", () => {
           : [n.node.name];
       });
 
-  test("a function definition binds its parameters, where they're bound and where they're used", () => {
+  test("a function definition binds its parameters, where they're bound and where they're used, and leaves its name free", () => {
     expect(bindings(chars("f(x,y)=x+y"))).toEqual([
+      ["f"],
       ["x", "relation", 0],
       ["y", "relation", 1],
       ["x", "relation", 0],
@@ -354,6 +355,7 @@ describe("what binds a symbol", () => {
 
   test("a symbol outside the binder's body is free, even with a bound symbol's name", () => {
     expect(bindings(chars("f(x)=x+a,x"))).toEqual([
+      ["f"],
       ["x", "relation", 0],
       ["x", "relation", 0],
       ["a"],

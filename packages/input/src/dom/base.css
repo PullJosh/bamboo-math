@@ -199,6 +199,17 @@
 }
 
 /*
+ * Letters are italic (ADR 0035): a char bead holding a Latin or lowercase
+ * Greek letter. Digits, operators and uppercase Greek stay upright, and
+ * upright-names.css sets upright what a styler tags `upright`. A slant
+ * changes only the glyphs, never a bead's spacing, so nothing moves when a
+ * letter's meaning changes as the user types.
+ */
+[data-math-input] [data-letter] {
+  font-style: italic;
+}
+
+/*
  * The input-wide drawing settings. `--math-input-size` is registered so it
  * computes where it's set: it holds the input's own font size in every
  * slot. Without `@property` it's each slot's own size, and nested scripts

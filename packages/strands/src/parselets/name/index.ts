@@ -133,6 +133,7 @@ export function defineNameParselet(
       }
       const named = functionNode(name);
       if (fn !== undefined && startsWith(reader, "(")) {
+        reader.giveRange(named);
         const args = parenthesizedArguments(reader);
         return args && call(named, ...args);
       }

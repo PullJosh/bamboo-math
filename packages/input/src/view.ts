@@ -1,3 +1,4 @@
+import type { Context } from "@math-libraries/structs";
 import type {
   LocatedNode,
   PathStep,
@@ -23,6 +24,12 @@ export interface PluginView {
    * none. Parsed when first read.
    */
   readonly parsed: StructsParseResult | undefined;
+  /**
+   * What symbols mean for the grammar, such as which names are functions and
+   * which symbols are indexed, as the contents were parsed with it, or
+   * `undefined` when the input has none.
+   */
+  readonly structsContext: Context | undefined;
   readonly config: InputConfig;
   readonly preferences: Readonly<Preferences>;
   /** Whether the input has focus. */
