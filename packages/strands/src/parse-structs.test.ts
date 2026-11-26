@@ -3,6 +3,7 @@ import {
   add,
   apply,
   constants,
+  derivative,
   integer,
   multiply,
   nodeAt,
@@ -10,11 +11,13 @@ import {
   symbol,
   visit,
 } from "@math-libraries/structs";
-import { defineInfixParselet } from "@math-libraries/parse";
+import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
 import {
   bead,
+  consumeBead,
   defineInfixOperatorParselet,
   defineMissingLeftOperandParselet,
+  fraction,
   isChar,
   parseStructs,
   productBindingPower,
@@ -295,6 +298,126 @@ describe("every node with where it is", () => {
 
   test("nothing is listed when nothing parses", () => {
     expect(parsed("").nodes()).toEqual([]);
+  });
+});
+
+describe("a node's own beads and its brackets", () => {
+  /** A located node's bead group as plain runs. */
+  const runs = (group: { runs: readonly unknown[] }) => [...group.runs];
+
+  /** The node at a structs path in the complete result of the text. */
+  const nodeIn = (text: string, path: unknown[]) =>
+    parsed(text)
+      .nodes()
+      .find((n) => JSON.stringify(n.path) === JSON.stringify(path))!;
+
+  test("an operator's own beads are its signs", () => {
+    expect(runs(nodeIn("a+b+c", []).own)).toEqual([range(1, 2), range(3, 4)]);
+  });
+
+  test("a sign that negates is the negation's, not the sum's", () => {
+    const [added, , , negation] = parsed("a+b−c").nodes();
+    expect(runs(added!.own)).toEqual([range(1, 2)]);
+    expect(runs(negation!.own)).toEqual([range(3, 4)]);
+  });
+
+  test("a relation's own bead is its sign, and not its sides' brackets", () => {
+    expect(runs(nodeIn("(a+b)=c", []).own)).toEqual([range(5, 6)]);
+  });
+
+  test("a bracketed node's own beads are inside its brackets", () => {
+    const added = nodeIn("(a+b)=c", ["operands", 0]);
+    expect(runs(added.own)).toEqual([range(2, 3)]);
+    expect(runs(added.brackets)).toEqual([range(0, 1), range(4, 5)]);
+  });
+
+  test("a node without brackets has no brackets", () => {
+    expect(runs(nodeIn("(a+b)=c", []).brackets)).toEqual([]);
+  });
+
+  test("a symbol's own beads are its own letters", () => {
+    expect(runs(nodeIn("(a+b)=c", ["operands", 1]).own)).toEqual([range(6, 7)]);
+  });
+
+  test("an implicit product has no own beads", () => {
+    expect(runs(nodeIn("2x", []).own)).toEqual([]);
+  });
+
+  test("nested brackets are all the node's brackets", () => {
+    const x = nodeIn("((x))", []);
+    expect(runs(x.own)).toEqual([range(2, 3)]);
+    expect(runs(x.brackets)).toEqual([range(0, 2), range(3, 5)]);
+  });
+
+  test("brackets around a part are that part's, not the whole's", () => {
+    const [whole, , added] = parsed("2(x+1)").nodes();
+    expect(runs(whole!.brackets)).toEqual([]);
+    expect(runs(whole!.own)).toEqual([]);
+    expect(runs(added!.brackets)).toEqual([range(1, 2), range(5, 6)]);
+  });
+
+  test("a node in a slot has its own beads in the slot", () => {
+    const strand = [
+      bead(fraction, {}, { numerator: chars("a+b"), denominator: chars("2") }),
+    ];
+    const [division, added] = parseStructs(
+      strand,
+      defaultGrammarParselets,
+      {},
+    ).nodes();
+    const numerator = [{ bead: 0, slot: "numerator" }];
+    expect(runs(added!.own)).toEqual([
+      { start: { path: numerator, gap: 1 }, end: { path: numerator, gap: 2 } },
+    ]);
+    expect(runs(division!.own)).toEqual([]);
+    expect(runs(division!.brackets)).toEqual([]);
+  });
+
+  test("a derivative's own beads are its d's", () => {
+    // `dy/dx` as a fraction bead, read by a parselet of the author's.
+    const derivativeParselet: StructsParselet = defineLeafParselet({
+      parse(reader) {
+        const consumed = consumeBead(reader, fraction);
+        if (consumed === undefined) return undefined;
+        const top = consumed.parseSlot({ slot: "numerator" });
+        const bottom = consumed.parseSlot({ slot: "denominator" });
+        const factors = (node: typeof top) =>
+          node?.kind === "apply" && node.operator === "multiply"
+            ? node.args
+            : [];
+        const [d1, body] = factors(top);
+        const [d2, variable] = factors(bottom);
+        if (
+          d1?.kind !== "symbol" ||
+          d1.name !== "d" ||
+          d2?.kind !== "symbol" ||
+          d2.name !== "d" ||
+          body === undefined ||
+          variable?.kind !== "symbol"
+        ) {
+          return undefined;
+        }
+        return derivative(body, variable);
+      },
+    });
+    const strand = [
+      bead(fraction, {}, { numerator: chars("dy"), denominator: chars("dx") }),
+    ];
+    const { result, nodes } = parseStructs(
+      strand,
+      [derivativeParselet, ...defaultGrammarParselets],
+      {},
+    );
+    expect(result).toEqual(derivative("y", "x"));
+    const numerator = [{ bead: 0, slot: "numerator" }];
+    const denominator = [{ bead: 0, slot: "denominator" }];
+    expect(runs(nodes()[0]!.own)).toEqual([
+      { start: { path: numerator, gap: 0 }, end: { path: numerator, gap: 1 } },
+      {
+        start: { path: denominator, gap: 0 },
+        end: { path: denominator, gap: 1 },
+      },
+    ]);
   });
 });
 

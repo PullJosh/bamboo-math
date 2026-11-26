@@ -1044,3 +1044,15 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - `children` lists a node's children in struct order, not reading order: a derivative's body comes before its variables, and a limit's body before its variable. `nodes()` sorts each node's children by where their beads start. Two children in different slots of one bead (a radical's index and radicand) can't be ordered that way without the bead type's layout, which strands' parse doesn't consult, so they keep `children`'s order: `∛x` lists `x` before `3`.
   - A node with no beads of its own (a square root's implied 2) has to be left out, and a node inside one skips it for its `parent`. Nothing in the struct says a node was implied; only the parse's source map knows.
+
+### 2026-11-25 — A node's own beads and its brackets (#208)
+
+- **Structs**: `Derivative`, `Apply` (`add`, `negate`, `multiply`), `Relation`; strands' `LocatedNode.own` and `.brackets`
+- **Task**: give each located node the beads no child accounts for (`own`, such as `+` and `=`) and its brackets, so a styler can tag operators and brackets apart from what's in them.
+- **Affordances**:
+  - Brackets are style on the node they're around, not a node of their own, so a node's range and the range inside its brackets already say which beads are brackets: `((x))` is one symbol whose brackets are all four parens.
+  - A derivative's `d`s fall out as own beads with no derivative-specific code: its body and variable have ranges, and what's left in the fraction bead's slots is the `d`s.
+- **Friction**:
+  - Strands has no derivative parselet yet, so the test for `dy/dx` builds one: it parses the fraction's slots as implicit products `d·y` and `d·x` and takes the second factors. That the core still finds ranges for `y` and `x` inside products that aren't in the result was handy but surprising.
+  - `a+b−c` is `add(a, b, negate(c))`, so the `−` is the negation's own bead, not the sum's. A styler that tags a sum's signs as "operators" misses subtraction unless it also tags negations.
+  - Own beads must look into the slots of a bead that holds a child, since the `d` of `dy/dx` sits beside `y` in the numerator. The bead with slots (the fraction itself) isn't counted, so a division's own group is empty: there's no bead for the fraction bar alone.

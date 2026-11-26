@@ -1,3 +1,4 @@
+import type { BeadGroup } from "@math-libraries/strands";
 import type { BeadRun, PluginView } from "./view.js";
 
 // Semantic styles (ADR 0035): what a plugin's styler says beads are, as
@@ -13,9 +14,13 @@ export type SemanticAttributes = Readonly<
   Record<string, boolean | string | number | undefined>
 >;
 
-/** Attributes a styler gives to the beads it's `at`. */
+/**
+ * Attributes a styler gives to the beads it's `at`: a run of beads, as an
+ * overlay is at, or one of a node's bead groups (`own` or `brackets`), whose
+ * beads can have gaps between them.
+ */
 export interface SemanticStyle {
-  at: BeadRun;
+  at: BeadRun | BeadGroup;
   attributes: SemanticAttributes;
 }
 
