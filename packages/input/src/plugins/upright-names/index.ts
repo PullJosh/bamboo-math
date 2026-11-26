@@ -11,7 +11,7 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // The `uprightNames` plugin (ADR 0035), made with the same public exports
 // plugin authors use. Letters are italic in the base stylesheet; this styler
 // sets `upright` on what should be upright because of what it means, and
-// `upright-names.css` draws it, as it draws any other styler's `upright`.
+// base.css draws it, as it draws any other styler's `upright`.
 
 /** Options for `uprightNames`. */
 export interface UprightNamesOptions {

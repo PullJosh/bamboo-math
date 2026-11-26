@@ -23,6 +23,7 @@ import {
   type Bead,
   type MathPlugin,
 } from "../index.js";
+import { chars } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 
 // Each built-in plugin that draws its beads with classes has its own
@@ -126,4 +127,15 @@ describe("the built-in plugins' stylesheets", () => {
       expect(missing).toEqual([]);
     },
   );
+});
+
+describe("the base stylesheet", () => {
+  test("draws a letter italic, and upright where a styler tags it upright", async () => {
+    await link("./base.css");
+    const element = mount([typing()], [...chars("xy")]);
+    const [x, y] = element.querySelectorAll('[data-bead="char"]');
+    y!.setAttribute("data-math-upright", "");
+    expect(getComputedStyle(x!).fontStyle).toBe("italic");
+    expect(getComputedStyle(y!).fontStyle).toBe("normal");
+  });
 });
