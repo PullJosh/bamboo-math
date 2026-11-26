@@ -9,6 +9,8 @@ import {
   children,
   type Context,
   type Node,
+  type NodeKind,
+  type NodeOf,
   type PathStep as StructsPathStep,
 } from "@math-libraries/structs";
 import type { StructsParselet } from "./parselets/shared.js";
@@ -62,13 +64,20 @@ export interface StructsFragment {
 
 /**
  * A node in a parse result, with the root it's in (the complete result, or a
- * fragment's result), its structs path from that root, and its range.
+ * fragment's result), its structs path from that root, its range, and the
+ * node it's in. Only a node with beads of its own is located.
  */
-export interface LocatedNode {
-  node: Node;
+export interface LocatedNode<N extends Node = Node> {
+  node: N;
   root: Node;
   path: StructsPathStep[];
   range: NodeRange;
+  /**
+   * The nearest located node this one is in, or nothing for a root. A node
+   * with no beads of its own is skipped, so a node inside it has the node
+   * around it as its parent.
+   */
+  parent: LocatedNode | undefined;
 }
 
 /** What `parseStructs` returns. */
@@ -99,6 +108,15 @@ export interface StructsParseResult {
    * position not in the contents.
    */
   nodeAround(position: Position): LocatedNode | undefined;
+  /**
+   * Every node with beads of its own, depth-first in reading order (a node
+   * before the nodes in it), in the complete result, or else in every
+   * fragment. With a kind, only the nodes of that kind. A node with no beads
+   * of its own, such as a square root's 2, is left out. Nodes in different
+   * slots of one bead keep their order as structs' `children` gives it.
+   */
+  nodes(): LocatedNode[];
+  nodes<K extends NodeKind>(kind: K): LocatedNode<NodeOf<K>>[];
 }
 
 /**
@@ -168,6 +186,59 @@ export function parseStructs(
     }),
   );
 
+  /** Every located node, worked out the first time it's asked for. */
+  let cache:
+    | {
+        list: LocatedNode[];
+        byPath: Map<Node, Map<string, LocatedNode>>;
+      }
+    | undefined;
+  const located = () => {
+    if (cache !== undefined) return cache;
+    const list: LocatedNode[] = [];
+    const byPath = new Map<Node, Map<string, LocatedNode>>();
+    for (const [root, { ranges, ownRanges }] of sourceMaps) {
+      const paths = new Map<string, LocatedNode>();
+      byPath.set(root, paths);
+      /** The located nodes in a node, as trees, nearest first. */
+      const collect = (
+        node: Node,
+        path: StructsPathStep[],
+        parent: LocatedNode | undefined,
+      ): LocatedTree[] => {
+        const key = pathKey(path);
+        if (!ownRanges.has(key)) {
+          return children(node).flatMap(([child, steps]) =>
+            collect(child, [...path, ...steps], parent),
+          );
+        }
+        const here: LocatedNode = {
+          node,
+          root,
+          path,
+          range: ranges.get(key)!,
+          parent,
+        };
+        paths.set(key, here);
+        const inside = children(node)
+          .flatMap(([child, steps]) =>
+            collect(child, [...path, ...steps], here),
+          )
+          .sort((a, b) =>
+            compareStarts(a.located.range.start, b.located.range.start),
+          );
+        return [{ located: here, inside }];
+      };
+      const flatten = (tree: LocatedTree) => {
+        list.push(tree.located);
+        tree.inside.forEach(flatten);
+      };
+      collect(root, [], undefined).forEach(flatten);
+    }
+    cache = { list, byPath };
+    return cache;
+  };
+
   return {
     result,
     issues: parsed.issues.map((issue) => toStructsIssue(strand, issue)),
@@ -205,7 +276,7 @@ export function parseStructs(
           }
           if (best) return best;
           return own
-            ? { node, root, path, range: ranges.get(pathKey(path))! }
+            ? located().byPath.get(root)!.get(pathKey(path))
             : undefined;
         };
         const found = find(root, []);
@@ -213,7 +284,32 @@ export function parseStructs(
       }
       return undefined;
     },
-  };
+    nodes(kind?: NodeKind) {
+      const { list } = located();
+      return kind === undefined
+        ? [...list]
+        : list.filter((n) => n.node.kind === kind);
+    },
+  } as StructsParseResult;
+}
+
+/** A located node and the located nodes in it, in reading order. */
+interface LocatedTree {
+  located: LocatedNode;
+  inside: LocatedTree[];
+}
+
+/**
+ * Which of two positions comes first in reading order, where they're in one
+ * strand, or one is in a slot of a bead in the other's strand. Positions in
+ * different slots of one bead are neither first.
+ */
+function compareStarts(a: Position, b: Position): number {
+  const depth = sharedDepth(a.path, b.path);
+  /** A gap, or a bead between its two gaps. */
+  const place = ({ path, gap }: Position) =>
+    depth < path.length ? path[depth]!.bead + 0.5 : gap;
+  return place(a) - place(b);
 }
 
 const pathKey = (path: readonly StructsPathStep[]) => JSON.stringify(path);

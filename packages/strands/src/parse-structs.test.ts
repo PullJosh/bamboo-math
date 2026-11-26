@@ -241,6 +241,63 @@ describe("the smallest node around a position", () => {
   });
 });
 
+describe("every node with where it is", () => {
+  test("nodes are listed depth-first in reading order", () => {
+    const paths = parsed("2+3×4")
+      .nodes()
+      .map((n) => n.path);
+    expect(paths).toEqual([
+      [],
+      ["args", 0],
+      ["args", 1],
+      ["args", 1, "args", 0],
+      ["args", 1, "args", 1],
+    ]);
+  });
+
+  test("each node has its root, path and range", () => {
+    const { result, nodes } = parsed("2×(x+1)");
+    const bracketed = nodes()[2]!;
+    expect(bracketed.root).toBe(result);
+    expect(bracketed.path).toEqual(["args", 1]);
+    expect(bracketed.node).toBe(nodeAt(result!, ["args", 1]));
+    expect(bracketed.range).toEqual({ ...range(2, 7), inner: range(3, 6) });
+  });
+
+  test("a kind narrows the nodes to that kind", () => {
+    const names = parsed("x+2y−x")
+      .nodes("symbol")
+      .map((n) => n.node.name);
+    expect(names).toEqual(["x", "y", "x"]);
+  });
+
+  test("each node's parent is the node it's in", () => {
+    const [whole, two, product, three, four] = parsed("2+3×4").nodes();
+    expect(whole!.parent).toBeUndefined();
+    expect(two!.parent).toBe(whole);
+    expect(product!.parent).toBe(whole);
+    expect(three!.parent).toBe(product);
+    expect(four!.parent).toBe(product);
+  });
+
+  test("when the whole doesn't parse, every fragment's nodes are listed", () => {
+    const { fragments, nodes } = parsed("2+3@x−1");
+    const [first, second] = fragments.map((fragment) => fragment.result);
+    expect(nodes().map((n) => [n.root, n.path])).toEqual([
+      [first, []],
+      [first, ["args", 0]],
+      [first, ["args", 1]],
+      [second, []],
+      [second, ["args", 0]],
+      [second, ["args", 1]],
+    ]);
+  });
+
+  test("nothing is listed when nothing parses", () => {
+    expect(parsed("").nodes()).toEqual([]);
+  });
+});
+
 describe("issues and fragments", () => {
   const parsedStrand = (strand: Strand) =>
     parseStructs(strand, defaultGrammarParselets, {});

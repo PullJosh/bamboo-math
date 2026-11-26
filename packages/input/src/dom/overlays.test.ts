@@ -15,7 +15,7 @@ import {
   type Bead,
   type InputState,
   type Overlay,
-  type OverlayView,
+  type PluginView,
   type PluginList,
   type SlotArrayItem,
 } from "../index.js";
@@ -159,7 +159,7 @@ const textarea = (element: Element) =>
  * view its overlays are worked out from.
  */
 function dragsTheStart(end: number, extra: Partial<Overlay> = {}) {
-  const views: OverlayView[] = [];
+  const views: PluginView[] = [];
   const plugin = definePlugin("dragsTheStart", () => ({
     overlays: (view) => {
       views.push(view);

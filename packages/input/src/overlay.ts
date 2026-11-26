@@ -1,9 +1,6 @@
-import type { PathStep, StructsParseResult } from "@math-libraries/strands";
-import type { InputConfig } from "./config.js";
-import type { Preferences } from "./preferences.js";
 import type { Attributes } from "./renderer.js";
-import type { InputState } from "./state.js";
 import type { Transaction } from "./transaction.js";
+import type { BeadRun, PluginView } from "./view.js";
 
 // Overlays: what plugins draw over the math, covering a bead or a strand
 // range, with pointer targets that click or drag to edit the contents (ADR
@@ -18,44 +15,8 @@ export interface Box {
   bottom: number;
 }
 
-/** A bead an overlay covers: the strand holding it, and its index there. */
-export interface BeadAnchor {
-  path: readonly PathStep[];
-  index: number;
-}
-
-/** A strand range an overlay covers, from gap `start` to gap `end`. */
-export interface RangeAnchor {
-  path: readonly PathStep[];
-  start: number;
-  end: number;
-}
-
-/** What an overlay covers: a bead or a strand range. */
-export type OverlayAnchor = BeadAnchor | RangeAnchor;
-
 /**
- * What a plugin's overlays are worked out from: the state as it's drawn, the
- * draft during a drag, and what's around it. Pointer hover isn't in it:
- * that's `data-hovered`, for the plugin's stylesheet.
- */
-export interface OverlayView {
-  readonly state: InputState;
-  /**
-   * The contents parsed with the input's grammar, or `undefined` when it has
-   * none. Parsed when first read.
-   */
-  readonly parsed: StructsParseResult | undefined;
-  readonly config: InputConfig;
-  readonly preferences: Readonly<Preferences>;
-  /** Whether the input has focus. */
-  readonly focused: boolean;
-  /** The drag under way on a pointer target, if any. */
-  readonly drag: OverlayDrag | undefined;
-}
-
-/**
- * A drag under way, as overlays see it: the plugin whose pointer target is
+ * A drag under way, as plugins see it: the plugin whose pointer target is
  * being dragged, the `key` of the overlay it's in, and how far the pointer
  * has moved since the press, in CSS pixels.
  */
@@ -101,7 +62,7 @@ export interface OverlayPart {
  * `OverlayDrag`), and keeps its elements from one draw to the next.
  */
 export interface Overlay extends OverlayPart {
-  at: OverlayAnchor;
+  at: BeadRun;
   key?: string;
 }
 
@@ -167,5 +128,5 @@ export interface PointerClick extends PointerModifiers {
 /** A plugin's overlays, as a config holds them. */
 export interface OverlaySource {
   plugin: string;
-  overlays: (view: OverlayView) => readonly Overlay[];
+  overlays: (view: PluginView) => readonly Overlay[];
 }
