@@ -1,0 +1,12 @@
+/*
+ * Styles for the `uprightNames` plugin from `@math-libraries/input`, in
+ * `defaults()`. Scoped to `[data-math-input]`.
+ *
+ * Letters are italic (base.css). A bead tagged `data-math-upright`, by this
+ * plugin or any other styler, is upright, and so is every letter in it. Only
+ * the glyphs change, never a bead's spacing.
+ */
+[data-math-input] [data-math-upright],
+[data-math-input] [data-math-upright] [data-letter] {
+  font-style: normal;
+}

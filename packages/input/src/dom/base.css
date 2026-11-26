@@ -200,18 +200,13 @@
 
 /*
  * Letters are italic (ADR 0035): a char bead holding a Latin or lowercase
- * Greek letter. Digits, operators and uppercase Greek stay upright. A bead
- * that a styler sets `upright`, and every letter in it, is upright. A slant
+ * Greek letter. Digits, operators and uppercase Greek stay upright, and
+ * upright-names.css sets upright what a styler tags `upright`. A slant
  * changes only the glyphs, never a bead's spacing, so nothing moves when a
  * letter's meaning changes as the user types.
  */
 [data-math-input] [data-letter] {
   font-style: italic;
-}
-
-[data-math-input] [data-math-upright],
-[data-math-input] [data-math-upright] [data-letter] {
-  font-style: normal;
 }
 
 /*
