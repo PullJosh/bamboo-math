@@ -73,6 +73,7 @@ export {
 export { greek, greekShorthands } from "./plugins/greek/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
 export { names } from "./plugins/names/index.js";
+export { bracketDepth } from "./plugins/bracket-depth/index.js";
 export {
   fractionBead,
   fractions,

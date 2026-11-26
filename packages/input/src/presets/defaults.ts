@@ -1,4 +1,6 @@
+import { offByDefault } from "@math-libraries/strands";
 import { definePreset } from "../plugin.js";
+import { bracketDepth } from "../plugins/bracket-depth/index.js";
 import { editing } from "../plugins/editing/index.js";
 import { fractions } from "../plugins/fractions/index.js";
 import { greek } from "../plugins/greek/index.js";
@@ -27,7 +29,8 @@ import type { Shorthand } from "../shorthand.js";
 /**
  * Every built-in plugin: what `createInput` uses when it's given no plugins.
  * Each can be turned off or configured through its options, as in
- * `defaults({ greek: false, fractions: { slashKey: false } })`. The help
+ * `defaults({ greek: false, fractions: { slashKey: false } })`. Bracket
+ * depth is off unless it's turned on: `defaults({ bracketDepth: true })`. The help
  * screen lists shortcuts in this order: structures, then Greek letters, then
  * symbols.
  */
@@ -47,6 +50,7 @@ export const defaults = definePreset("defaults", [
   greek,
   symbols,
   names,
+  offByDefault(bracketDepth),
 ]);
 
 /**

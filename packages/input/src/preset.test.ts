@@ -8,6 +8,7 @@ import {
   definePlugin,
   definePreset,
   defineShorthand,
+  offByDefault,
   h,
   rename,
   renderSlot,
@@ -107,6 +108,39 @@ describe("definePreset", () => {
       expect(calls).toEqual(received);
     },
   );
+
+  test.each([
+    ["left out leaves it out", {}, ["a"], []],
+    ["true turns it on", { keyed: true }, ["a", "k"], [undefined]],
+    ["false leaves it out", { keyed: false }, ["a"], []],
+    [
+      "an options object turns it on",
+      { keyed: { key: "z" } },
+      ["a", "z"],
+      [{ key: "z" }],
+    ],
+  ] as const)(
+    "an off-by-default plugin's option %s",
+    (_case, presetOptions, labels, received) => {
+      const calls: unknown[] = [];
+      const keyed = definePlugin("keyed", (options?: { key?: string }) => {
+        calls.push(options);
+        return {
+          keyHandlers: [
+            defineKeyHandler({ keys: options?.key ?? "k", handle: () => {} }),
+          ],
+        };
+      });
+      const preset = definePreset("preset", [a, offByDefault(keyed)]);
+      expect(labelsOf(resolvePlugins([preset(presetOptions)]))).toEqual(labels);
+      expect(calls).toEqual(received);
+    },
+  );
+
+  test("an off-by-default plugin can still be listed on its own", () => {
+    const preset = definePreset("preset", [a, offByDefault(b)]);
+    expect(labelsOf(resolvePlugins([preset(), b()]))).toEqual(["a", "b"]);
+  });
 
   test.each([
     ["two presets", [definePreset("p", [a])(), definePreset("q", [a])()]],
