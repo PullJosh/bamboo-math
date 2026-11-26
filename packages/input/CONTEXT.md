@@ -40,6 +40,14 @@ _Avoid_: Extension, kit, module, addon
 A plugin made of other plugins, in an order it sets, each of which the input author can turn off or configure through the preset's options.
 _Avoid_: Plugin collection, bundle, kit
 
+**Semantic style**:
+A look given to beads because of what they mean as math, such as an upright function name or a parameter's color, set as data attributes on the beads' elements and drawn by CSS. It follows the meaning, so it changes when the parse does. It's named apart from any style a user might one day apply to a range by hand.
+_Avoid_: Syntax highlighting, highlight, decoration
+
+**Styler**:
+A function a plugin gives that reads an input's parsed contents and says which semantic styles go on which beads. It never changes the contents or how a bead is laid out.
+_Avoid_: Highlighter, syntax highlighter, theme
+
 **Override**:
 A replacement for how one bead type is drawn or read aloud, given by a later plugin or the input author, that leaves the rest of the bead type as it is.
 _Avoid_: Patch, customization
