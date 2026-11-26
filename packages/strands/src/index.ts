@@ -65,6 +65,7 @@ export {
 } from "./serialize.js";
 export {
   parseStructs,
+  type BeadGroup,
   type LocatedNode,
   type NodeRange,
   type PositionRange,

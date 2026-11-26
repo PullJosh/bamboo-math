@@ -36,7 +36,15 @@ export class SemanticStyles {
         continue;
       }
       for (const { at, attributes } of styles) {
-        const elements = elementsOf(root, rangeOfRun(at));
+        const runs =
+          "runs" in at
+            ? at.runs.map(({ start, end }) => ({
+                path: start.path,
+                start: start.gap,
+                end: end.gap,
+              }))
+            : [rangeOfRun(at)];
+        const elements = runs.flatMap((run) => elementsOf(root, run));
         for (const [name, given] of Object.entries(attributes)) {
           const value = attributeValue(given);
           if (value === undefined) continue;

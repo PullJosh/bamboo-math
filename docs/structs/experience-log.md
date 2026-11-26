@@ -1055,3 +1055,15 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A symbol in a bound symbol's subscript (the `i` of a bound `xᵢ`) sits under a bound path without being the bound symbol, so the walk has to tell "at a bound path" from "inside one" and leave the latter to outer binders.
   - Nothing in strands' default grammar writes lambdas, limits or set-builders, so testing them needed parselets made for tests (`bindersGrammar` in strands' fixtures). The function in a call (`f` in `f(x)`) has no beads of its own in the parse, so it isn't a located node at all.
+
+### 2026-11-25 — A node's own beads and its brackets (#208)
+
+- **Structs**: `Derivative`, `Apply` (`add`, `negate`, `multiply`), `Relation`; strands' `LocatedNode.own` and `.brackets`
+- **Task**: give each located node the beads no child accounts for (`own`, such as `+` and `=`) and its brackets, so a styler can tag operators and brackets apart from what's in them.
+- **Affordances**:
+  - Brackets are style on the node they're around, not a node of their own, so a node's range and the range inside its brackets already say which beads are brackets: `((x))` is one symbol whose brackets are all four parens.
+  - A derivative's `d`s fall out as own beads with no derivative-specific code: its body and variable have ranges, and what's left in the fraction bead's slots is the `d`s.
+- **Friction**:
+  - Strands has no derivative parselet yet, so the test for `dy/dx` builds one: it parses the fraction's slots as implicit products `d·y` and `d·x` and takes the second factors. That the core still finds ranges for `y` and `x` inside products that aren't in the result was handy but surprising.
+  - `a+b−c` is `add(a, b, negate(c))`, so the `−` is the negation's own bead, not the sum's. A styler that tags a sum's signs as "operators" misses subtraction unless it also tags negations.
+  - Own beads must look into the slots of a bead that holds a child, since the `d` of `dy/dx` sits beside `y` in the numerator. The bead with slots (the fraction itself) isn't counted, so a division's own group is empty: there's no bead for the fraction bar alone.
