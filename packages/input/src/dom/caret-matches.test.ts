@@ -178,6 +178,18 @@ describe("caret matches for symbols", () => {
     expect(symbols(element)).toBe("  ^    ^");
   });
 
+  test("the caret just inside the brackets around a symbol marks it", () => {
+    const { element } = mount("(x)+x", 1);
+    expect(symbols(element)).toBe(" ^  ^");
+  });
+
+  test("the caret inside a symbol written with several letters marks it", () => {
+    const { element } = mount("cost+cost", 2, {
+      grammar: [defaultGrammar({ names: { symbols: ["cost"] } })],
+    });
+    expect(symbols(element)).toBe("^^^^ ^^^^");
+  });
+
   test("moving the caret off the symbol removes the marks", () => {
     const { element, input } = mount("x+x+1", 1);
     input.act((tx) => tx.select(caret(5)));

@@ -2,6 +2,7 @@ import type { Context } from "@math-libraries/structs";
 import type {
   LocatedNode,
   PathStep,
+  PositionRange,
   StructsParseResult,
 } from "@math-libraries/strands";
 import type { InputConfig } from "./config.js";
@@ -60,12 +61,39 @@ export type BeadRun = LocatedNode | BeadAnchor | RangeAnchor;
 
 /** The strand range a run of beads covers. */
 export function rangeOfRun(at: BeadRun): RangeAnchor {
-  if ("node" in at) {
-    const { start, end } = at.range;
-    return { path: start.path, start: start.gap, end: end.gap };
-  }
+  if ("node" in at) return rangeAnchorOf(at.range);
   if ("index" in at) {
     return { path: at.path, start: at.index, end: at.index + 1 };
   }
   return at;
+}
+
+/**
+ * A strand range given as positions, such as a located node's range or one
+ * of a bead group's runs, as an anchor.
+ */
+export function rangeAnchorOf({ start, end }: PositionRange): RangeAnchor {
+  return { path: start.path, start: start.gap, end: end.gap };
+}
+
+/**
+ * The pairs of brackets written around a node, as `((x))` has two, outermost
+ * first, each its opening bead and its closing bead. They pair from the
+ * inside out, so a bracket with no partner on the other side pairs with
+ * nothing.
+ */
+export function bracketPairs(n: LocatedNode): [BeadAnchor, BeadAnchor][] {
+  const [before, after] = n.brackets.runs;
+  if (before === undefined || after === undefined) return [];
+  const count = Math.min(
+    before.end.gap - before.start.gap,
+    after.end.gap - after.start.gap,
+  );
+  return Array.from({ length: count }, (_, i): [BeadAnchor, BeadAnchor] => {
+    const out = count - 1 - i;
+    return [
+      { path: before.start.path, index: before.end.gap - 1 - out },
+      { path: after.start.path, index: after.start.gap + out },
+    ];
+  });
 }

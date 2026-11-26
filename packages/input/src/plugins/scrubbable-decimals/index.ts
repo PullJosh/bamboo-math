@@ -10,7 +10,7 @@ import {
 } from "@math-libraries/strands";
 import type { Rational } from "@math-libraries/structs";
 import type { Overlay } from "../../overlay.js";
-import type { BeadRun } from "../../view.js";
+import { rangeAnchorOf, type BeadRun } from "../../view.js";
 import { definePlugin } from "../../plugin.js";
 
 // The `scrubbableDecimals` plugin (ADR 0032): every number written in digits can
@@ -98,8 +98,7 @@ function writtenNumber(
   // A number in brackets, as in `(−3)^x`, is what's inside them.
   const digits = inner ?? located.range;
   if (!samePath(digits.start.path, digits.end.path)) return undefined;
-  const { path, gap: start } = digits.start;
-  const end = digits.end.gap;
+  const { path, start, end } = rangeAnchorOf(digits);
   const text = strandAt(root, path)
     .slice(start, end)
     .map((b) => charOf(b))
@@ -107,7 +106,7 @@ function writtenNumber(
   if (!/^[-−]?(\d+\.?\d*|\.\d+)$/.test(text)) return undefined;
   return {
     located,
-    at: inner ? { path, start, end } : located,
+    at: inner ? rangeAnchorOf(inner) : located,
     key: JSON.stringify([path, start]),
     text: text.replace("−", "-"),
   };
