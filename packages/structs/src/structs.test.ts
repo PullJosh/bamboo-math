@@ -411,6 +411,13 @@ describe("traversal", () => {
     expect(freeSymbols(derivative(power("x", 2), "x"))).toEqual([symbol("x")]);
   });
 
+  test("finds a function definition's parameters bound, on both sides", () => {
+    expect(freeSymbols(eq(call("f", "x", "y"), add("x", "y", "z")))).toEqual([
+      symbol("f"),
+      symbol("z"),
+    ]);
+  });
+
   test("sees every binder as the symbols it binds and one body", () => {
     const f = lambda(["x", "y"], add("x", "y"));
     expect(binderOf(f)).toEqual({
@@ -438,6 +445,27 @@ describe("traversal", () => {
         [gt("k", 0), ["conditions", 0]],
       ],
     });
+  });
+
+  test("sees a function definition as binding its parameters in its right side", () => {
+    const sumOfSquares = add(power("x", 2), power("y", 2));
+    expect(binderOf(eq(call("f", "x", "y"), sumOfSquares))).toEqual({
+      bound: [
+        [symbol("x"), ["operands", 0, "args", 0]],
+        [symbol("y"), ["operands", 0, "args", 1]],
+      ],
+      body: [[sumOfSquares, ["operands", 1]]],
+    });
+  });
+
+  test("sees no binder in a relation whose left side isn't a call of a symbol on distinct symbols", () => {
+    expect(binderOf(eq(call("f", "x", "x"), "x"))).toBeUndefined();
+    expect(binderOf(eq(call("f", 2), 4))).toBeUndefined();
+    expect(binderOf(eq("x", 3))).toBeUndefined();
+    expect(binderOf(lt(call("f", "x"), 2))).toBeUndefined();
+    expect(binderOf(chain(call("f", "x"), "eq", "x", "eq", 2))).toBeUndefined();
+    expect(binderOf(eq(call(constants.sin, "x"), "y"))).toBeUndefined();
+    expect(binderOf(eq(call("f"), 1))).toBeUndefined();
   });
 
   test("sees no binder in a derivative or an operator", () => {

@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
   add,
+  call,
   constants,
   derivative,
+  eq,
   lambda,
   limit,
   multiply,
@@ -74,6 +76,27 @@ describe("substitute", () => {
       "a",
       x,
       limit(multiply(x1, "x"), x1, 2),
+    ],
+    [
+      "not a function definition's parameter, on either side",
+      eq(call("f", "x"), add("x", "a")),
+      "x",
+      symbol("t"),
+      eq(call("f", "x"), add("x", "a")),
+    ],
+    [
+      "a function definition's name and right side",
+      eq(call("f", "x"), add("x", "a")),
+      "f",
+      symbol("g"),
+      eq(call("g", "x"), add("x", "a")),
+    ],
+    [
+      "a function definition's parameter renamed on both sides so it doesn't capture",
+      eq(call("f", "x", "y"), add("x", "y", "a")),
+      "a",
+      x,
+      eq(call("f", x1, "y"), add(x1, "y", "x")),
     ],
     [
       "into a derivative, when it doesn't involve its variable",
