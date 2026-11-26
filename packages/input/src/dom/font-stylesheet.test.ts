@@ -8,6 +8,7 @@ import {
   beside,
   defaults,
   defineBead,
+  fraction,
   integral,
   char,
   definePlugin,
@@ -19,6 +20,7 @@ import {
   stack,
   type Strand,
 } from "../index.js";
+import { examples } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 
 // The shipped STIX Two Math font stylesheet (ADR 0033), measured where it
@@ -673,6 +675,75 @@ describe("STIX Two Math marks", () => {
     );
     expect(open.getBoundingClientRect().height).toBeLessThan(2 * fontSize);
   });
+});
+
+describe("an input with STIX Two Math", () => {
+  const frac = (numerator: Strand, denominator: Strand) =>
+    bead(fraction, {}, { numerator, denominator });
+  const half = () => frac(chars("1"), chars("2"));
+  const example = (name: string) => examples.find((e) => e.name === name)!.root;
+
+  // The rows of the playground's fonts page, a custom bead's parens drawn by
+  // the test's fence.
+  test.each<[string, () => Strand]>([
+    ["Quadratic formula", () => example("Quadratic formula")],
+    [
+      "Radicals",
+      () => [
+        bead(radical, {}, { index: null, radicand: chars("2") }),
+        ...chars("+"),
+        bead(radical, {}, { index: chars("3"), radicand: chars("x") }),
+        ...chars("+"),
+        bead(
+          radical,
+          {},
+          { index: null, radicand: [frac([half()], chars("y"))] },
+        ),
+      ],
+    ],
+    ["Parens", () => [fenced("(", ")", chars("x,y"))]],
+    [
+      "Parens, growing",
+      () => [
+        fenced("(", ")", chars("x")),
+        fenced("(", ")", [half()]),
+        fenced("(", ")", [frac([half()], [half()])]),
+        fenced("(", ")", [frac([frac([half()], [half()])], [half()])]),
+      ],
+    ],
+    ["Matrix", () => example("Matrix")],
+    ["Piecewise", () => example("Piecewise")],
+    ["System", () => example("System of equations")],
+    ["Sum", () => example("Sum")],
+    ["Integral", () => example("Integral")],
+    [
+      "Integral, tall limits",
+      () => [
+        bead(integral, {}, { upper: [half()], lower: [...chars("-"), half()] }),
+        ...chars("xdx"),
+      ],
+    ],
+    ["Nested", () => example("Nested")],
+  ])(
+    "%s can't be scrolled any more than without the font",
+    async (_, value) => {
+      const overflow = (font: boolean) => {
+        const { element } = mount(value(), { font });
+        // A field's own line height, as the playground's inputs have.
+        element.style.lineHeight = "normal";
+        return {
+          y: element.scrollHeight - element.clientHeight,
+          x: element.scrollWidth - element.clientWidth,
+        };
+      };
+      const plain = overflow(false);
+      const fitted = overflow(true);
+      expect(fitted.y, "vertically").toBeLessThanOrEqual(Math.max(0, plain.y));
+      expect(fitted.x, "horizontally").toBeLessThanOrEqual(
+        Math.max(0, plain.x),
+      );
+    },
+  );
 });
 
 describe("STIX Two Math big operators", () => {

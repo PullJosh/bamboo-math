@@ -333,7 +333,12 @@ class Writer {
       licence,
       this.input(spacing, bigOperators),
       this.common(
-        { all: [...drawn], turnedUp, turnedLying },
+        {
+          all: [...drawn],
+          upright: [...fitted, ...fixedWidthMarks],
+          turnedUp,
+          turnedLying,
+        },
         fitted,
         bigOperators.map((b) => b.char),
       ),
@@ -528,7 +533,13 @@ class Writer {
 
   /** What every mark and sign the font draws shares. */
   private common(
-    marks: { all: string[]; turnedUp: string[]; turnedLying: string[] },
+    marks: {
+      all: string[];
+      /** The marks drawn upright as the font draws them, not turned. */
+      upright: string[];
+      turnedUp: string[];
+      turnedLying: string[];
+    },
     fitted: string[],
     bigOperators: string[],
   ): string {
@@ -569,23 +580,24 @@ ${mark} > .math-mark-drawing {
 }
 
 /*
- * A size longer than the mark overflows it, and a mask clips to its box, so
- * the box reaches past both ends of the mark by --math-font-mark-reach, a
- * share of its length. A size is centred unless its mark says otherwise.
+ * The ::before is the mark's box, but a size can be longer than the mark, as
+ * TeX picks it, and a little wider. A box reaching past the mark would count
+ * toward the input's scrollable overflow and let it scroll, so the colour
+ * reaches past it as a spread shadow, which is only ink, and the mask isn't
+ * clipped to the box. A size is centred unless its mark says otherwise.
  */
 ${mark}::before {
   content: "";
   position: absolute;
-  inset: calc(-100% * ${reach}) 0;
+  inset: 0;
   background-color: currentColor;
+  box-shadow: 0 0 0 calc(max(50cqw, 50cqh) + var(--math-font-mark-size))
+    currentColor;
   mask-repeat: no-repeat;
   mask-position: 50% 50%;
+  mask-clip: no-clip;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
-}
-
-${s} .math-mark.math-mark-across[data-char]::before {
-  inset: 0 calc(-100% * ${reach});
 }`,
     ];
     // Before it's turned, the drawing is as the font draws it: as wide as
@@ -599,7 +611,7 @@ ${s} .math-mark.math-mark-across[data-char]::before {
 ${this.lying(marks.turnedLying)}::before {
   inset: 50% auto auto 50%;
   width: 100cqh;
-  height: calc(100cqw * (1 + 2 * ${reach}));
+  height: 100cqw;
   transform: ${turn(false)};
 }`);
     }
@@ -610,7 +622,7 @@ ${this.lying(marks.turnedLying)}::before {
  */
 ${this.upright(marks.turnedUp)}::before {
   inset: 50% auto auto 50%;
-  width: calc(100cqh * (1 + 2 * ${reach}));
+  width: 100cqh;
   height: 100cqw;
   transform: ${turn(true)};
 }`);
@@ -621,7 +633,7 @@ ${this.upright(marks.turnedUp)}::before {
  * max), fitted to the font's sizes, where max is the widest size's width,
  * --math-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces keep the widest size's box, centred on the mark.
+ * The pieces are centred on the mark, and can be a little wider than it.
  */
 ${fit} {
   box-sizing: content-box;
@@ -640,14 +652,33 @@ ${fit} {
     align-self: start;
     height: 100%;
   }
-}
-
-${fit}::before {
-  right: auto;
-  left: calc(50% - var(--math-font-mark-size) / 2);
-  width: var(--math-font-mark-size);
 }`);
     }
+    // After the rules above, which it overrides.
+    const turnedUp = marks.turnedUp.length
+      ? `
+
+  ${this.upright(marks.turnedUp)}::before {
+    width: calc(100cqh * (1 + 2 * ${reach}));
+  }`
+      : "";
+    rules.push(`/*
+ * WebKit clips a mask to its box whatever mask-clip says. Where the clip
+ * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
+ * an upright mark's box reaches past both its ends by --math-font-mark-reach,
+ * a share of its length, and the input's contents clip what reaches past
+ * them up and down, so that it doesn't count toward the input's scrollable
+ * overflow. Ink past the mark's sides, which is little, is clipped.
+ */
+@supports not (overflow-clip-margin: 0px) {
+  ${s} [data-root] {
+    overflow-y: clip;
+  }
+
+  ${this.upright(marks.upright)}::before {
+    inset: calc(-100% * ${reach}) 0;
+  }${turnedUp}
+}`);
     if (bigOperators.length) {
       rules.push(`/*
  * A big operator's sign: the font's display size, drawn on ::before over the
@@ -673,6 +704,7 @@ ${sign}::before {
     rules.push(`@media (forced-colors: active) {
   ${mark}::before${bigOperators.length ? `,\n  ${sign}::before` : ""} {
     forced-color-adjust: none;
+    color: CanvasText;
     background-color: CanvasText;
   }${
     bigOperators.length

@@ -67,23 +67,24 @@
 }
 
 /*
- * A size longer than the mark overflows it, and a mask clips to its box, so
- * the box reaches past both ends of the mark by --math-font-mark-reach, a
- * share of its length. A size is centred unless its mark says otherwise.
+ * The ::before is the mark's box, but a size can be longer than the mark, as
+ * TeX picks it, and a little wider. A box reaching past the mark would count
+ * toward the input's scrollable overflow and let it scroll, so the colour
+ * reaches past it as a spread shadow, which is only ink, and the mask isn't
+ * clipped to the box. A size is centred unless its mark says otherwise.
  */
 [data-math-input][data-math-font="stix-two"] .math-mark:is([data-char="/"],[data-char="\\"],[data-char="|"],[data-char="‖"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="↑"],[data-char="↓"],[data-char="↕"],[data-char="⇑"],[data-char="⇓"],[data-char="⇕"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="∣"],[data-char="∥"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⟰"],[data-char="⟱"],[data-char="⤊"],[data-char="⤋"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="⎰"],[data-char="⎱"],[data-char="̂"],[data-char="̌"],[data-char="̃"],[data-char="̅"],[data-char="̰"],[data-char="̲"],[data-char="_"],[data-char="‾"],[data-char="⃐"],[data-char="⃑"],[data-char="⃖"],[data-char="⃮"],[data-char="⃗"],[data-char="⃯"],[data-char="⃡"],[data-char="⃬"],[data-char="⃭"],[data-char="←"],[data-char="→"],[data-char="↔"],[data-char="↤"],[data-char="↦"],[data-char="↩"],[data-char="↪"],[data-char="↼"],[data-char="↽"],[data-char="⇀"],[data-char="⇁"],[data-char="⇐"],[data-char="⇒"],[data-char="⇔"],[data-char="⇚"],[data-char="⇛"],[data-char="⎴"],[data-char="⎵"],[data-char="⏜"],[data-char="⏝"],[data-char="⏞"],[data-char="⏟"],[data-char="⏠"],[data-char="⏡"],[data-char="⥎"],[data-char="⥐"],[data-char="⥚"],[data-char="⥛"],[data-char="⥞"],[data-char="⥟"])::before {
   content: "";
   position: absolute;
-  inset: calc(-100% * var(--math-font-mark-reach, 0)) 0;
+  inset: 0;
   background-color: currentColor;
+  box-shadow: 0 0 0 calc(max(50cqw, 50cqh) + var(--math-font-mark-size))
+    currentColor;
   mask-repeat: no-repeat;
   mask-position: 50% 50%;
+  mask-clip: no-clip;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
-}
-
-[data-math-input][data-math-font="stix-two"] .math-mark.math-mark-across[data-char]::before {
-  inset: 0 calc(-100% * var(--math-font-mark-reach, 0));
 }
 
 /*
@@ -94,7 +95,7 @@
 [data-math-input][data-math-font="stix-two"] .math-mark.math-mark-across:is([data-char="/"],[data-char="\\"],[data-char="|"],[data-char="‖"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="↑"],[data-char="↓"],[data-char="↕"],[data-char="⇑"],[data-char="⇓"],[data-char="⇕"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="∣"],[data-char="∥"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⟰"],[data-char="⟱"],[data-char="⤊"],[data-char="⤋"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="⎰"],[data-char="⎱"])::before {
   inset: 50% auto auto 50%;
   width: 100cqh;
-  height: calc(100cqw * (1 + 2 * var(--math-font-mark-reach, 0)));
+  height: 100cqw;
   transform: translate(-50%, -50%) rotate(90deg);
 }
 
@@ -104,7 +105,7 @@
  */
 [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="̂"],[data-char="̌"],[data-char="̃"],[data-char="̅"],[data-char="̰"],[data-char="̲"],[data-char="_"],[data-char="‾"],[data-char="⃐"],[data-char="⃑"],[data-char="⃖"],[data-char="⃮"],[data-char="⃗"],[data-char="⃯"],[data-char="⃡"],[data-char="⃬"],[data-char="⃭"],[data-char="←"],[data-char="→"],[data-char="↔"],[data-char="↤"],[data-char="↦"],[data-char="↩"],[data-char="↪"],[data-char="↼"],[data-char="↽"],[data-char="⇀"],[data-char="⇁"],[data-char="⇐"],[data-char="⇒"],[data-char="⇔"],[data-char="⇚"],[data-char="⇛"],[data-char="⎴"],[data-char="⎵"],[data-char="⏜"],[data-char="⏝"],[data-char="⏞"],[data-char="⏟"],[data-char="⏠"],[data-char="⏡"],[data-char="⥎"],[data-char="⥐"],[data-char="⥚"],[data-char="⥛"],[data-char="⥞"],[data-char="⥟"])::before {
   inset: 50% auto auto 50%;
-  width: calc(100cqh * (1 + 2 * var(--math-font-mark-reach, 0)));
+  width: 100cqh;
   height: 100cqw;
   transform: translate(-50%, -50%) rotate(-90deg);
 }
@@ -114,7 +115,7 @@
  * max), fitted to the font's sizes, where max is the widest size's width,
  * --math-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces keep the widest size's box, centred on the mark.
+ * The pieces are centred on the mark, and can be a little wider than it.
  */
 [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"]) {
   box-sizing: content-box;
@@ -135,10 +136,26 @@
   }
 }
 
-[data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"])::before {
-  right: auto;
-  left: calc(50% - var(--math-font-mark-size) / 2);
-  width: var(--math-font-mark-size);
+/*
+ * WebKit clips a mask to its box whatever mask-clip says. Where the clip
+ * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
+ * an upright mark's box reaches past both its ends by --math-font-mark-reach,
+ * a share of its length, and the input's contents clip what reaches past
+ * them up and down, so that it doesn't count toward the input's scrollable
+ * overflow. Ink past the mark's sides, which is little, is clipped.
+ */
+@supports not (overflow-clip-margin: 0px) {
+  [data-math-input][data-math-font="stix-two"] [data-root] {
+    overflow-y: clip;
+  }
+
+  [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="|"],[data-char="‖"],[data-char="↑"],[data-char="↓"],[data-char="↕"],[data-char="⇑"],[data-char="⇓"],[data-char="⇕"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="∣"],[data-char="∥"],[data-char="⟰"],[data-char="⟱"],[data-char="⤊"],[data-char="⤋"],[data-char="⎰"],[data-char="⎱"])::before {
+    inset: calc(-100% * var(--math-font-mark-reach, 0)) 0;
+  }
+
+  [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="̂"],[data-char="̌"],[data-char="̃"],[data-char="̅"],[data-char="̰"],[data-char="̲"],[data-char="_"],[data-char="‾"],[data-char="⃐"],[data-char="⃑"],[data-char="⃖"],[data-char="⃮"],[data-char="⃗"],[data-char="⃯"],[data-char="⃡"],[data-char="⃬"],[data-char="⃭"],[data-char="←"],[data-char="→"],[data-char="↔"],[data-char="↤"],[data-char="↦"],[data-char="↩"],[data-char="↪"],[data-char="↼"],[data-char="↽"],[data-char="⇀"],[data-char="⇁"],[data-char="⇐"],[data-char="⇒"],[data-char="⇔"],[data-char="⇚"],[data-char="⇛"],[data-char="⎴"],[data-char="⎵"],[data-char="⏜"],[data-char="⏝"],[data-char="⏞"],[data-char="⏟"],[data-char="⏠"],[data-char="⏡"],[data-char="⥎"],[data-char="⥐"],[data-char="⥚"],[data-char="⥛"],[data-char="⥞"],[data-char="⥟"])::before {
+    width: calc(100cqh * (1 + 2 * var(--math-font-mark-reach, 0)));
+  }
 }
 
 /*
@@ -164,6 +181,7 @@
   [data-math-input][data-math-font="stix-two"] .math-mark:is([data-char="/"],[data-char="\\"],[data-char="|"],[data-char="‖"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="↑"],[data-char="↓"],[data-char="↕"],[data-char="⇑"],[data-char="⇓"],[data-char="⇕"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="∣"],[data-char="∥"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⟰"],[data-char="⟱"],[data-char="⤊"],[data-char="⤋"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="⎰"],[data-char="⎱"],[data-char="̂"],[data-char="̌"],[data-char="̃"],[data-char="̅"],[data-char="̰"],[data-char="̲"],[data-char="_"],[data-char="‾"],[data-char="⃐"],[data-char="⃑"],[data-char="⃖"],[data-char="⃮"],[data-char="⃗"],[data-char="⃯"],[data-char="⃡"],[data-char="⃬"],[data-char="⃭"],[data-char="←"],[data-char="→"],[data-char="↔"],[data-char="↤"],[data-char="↦"],[data-char="↩"],[data-char="↪"],[data-char="↼"],[data-char="↽"],[data-char="⇀"],[data-char="⇁"],[data-char="⇐"],[data-char="⇒"],[data-char="⇔"],[data-char="⇚"],[data-char="⇛"],[data-char="⎴"],[data-char="⎵"],[data-char="⏜"],[data-char="⏝"],[data-char="⏞"],[data-char="⏟"],[data-char="⏠"],[data-char="⏡"],[data-char="⥎"],[data-char="⥐"],[data-char="⥚"],[data-char="⥛"],[data-char="⥞"],[data-char="⥟"])::before,
   [data-math-input][data-math-font="stix-two"] :not(.math-mark):is([data-char="⅀"],[data-char="∏"],[data-char="∐"],[data-char="∑"],[data-char="∫"],[data-char="∬"],[data-char="∭"],[data-char="∮"],[data-char="∯"],[data-char="∰"],[data-char="∱"],[data-char="∲"],[data-char="∳"],[data-char="⋀"],[data-char="⋁"],[data-char="⋂"],[data-char="⋃"],[data-char="⨀"],[data-char="⨁"],[data-char="⨂"],[data-char="⨃"],[data-char="⨄"],[data-char="⨅"],[data-char="⨆"],[data-char="⨇"],[data-char="⨈"],[data-char="⨉"],[data-char="⨊"],[data-char="⨋"],[data-char="⨌"],[data-char="⨍"],[data-char="⨎"],[data-char="⨏"],[data-char="⨐"],[data-char="⨑"],[data-char="⨒"],[data-char="⨓"],[data-char="⨔"],[data-char="⨕"],[data-char="⨖"],[data-char="⨗"],[data-char="⨘"],[data-char="⨙"],[data-char="⨚"],[data-char="⨛"],[data-char="⨜"],[data-char="⫼"],[data-char="⫿"])::before {
     forced-color-adjust: none;
+    color: CanvasText;
     background-color: CanvasText;
   }
 
