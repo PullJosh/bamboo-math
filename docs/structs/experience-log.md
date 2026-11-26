@@ -1067,3 +1067,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Strands has no derivative parselet yet, so the test for `dy/dx` builds one: it parses the fraction's slots as implicit products `d·y` and `d·x` and takes the second factors. That the core still finds ranges for `y` and `x` inside products that aren't in the result was handy but surprising.
   - `a+b−c` is `add(a, b, negate(c))`, so the `−` is the negation's own bead, not the sum's. A styler that tags a sum's signs as "operators" misses subtraction unless it also tags negations.
   - Own beads must look into the slots of a bead that holds a child, since the `d` of `dy/dx` sits beside `y` in the numerator. The bead with slots (the fraction itself) isn't counted, so a division's own group is empty: there's no bead for the fraction bar alone.
+
+### 2026-11-25 — Bracket depth for rainbow brackets (#215)
+
+- **Structs**: `grouped` and bracket style on nodes, tuples; strands' `LocatedNode.brackets` and `.parent`
+- **Task**: tag every bracket with how many pairs it's nested in, counting through slots, so a stylesheet can draw rainbow brackets.
+- **Affordances**:
+  - Because brackets are style on the node they're around, a node's `brackets` runs are its pairs, outermost first on the left and last on the right, so `((x))`'s two pairs come from one node with no special case. Depth is the pairs of every `parent` plus the pair's place in its own run.
+  - `parent` skips nodes without beads of their own and crosses slots, so brackets in a fraction's numerator count the pairs around the fraction with no slot-specific code.
+- **Friction**:
+  - A function call's parentheses, as in `f((x))`, aren't brackets of any node but the call's own beads, so they don't count toward depth and aren't tagged. An interval's brackets are its own beads too. A styler wanting every bracket-like bead would have to recognise those by node kind.

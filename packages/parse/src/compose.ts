@@ -66,10 +66,28 @@ export function nameFactory<Factory extends (options?: never) => unknown>(
   return factory;
 }
 
+/** Marks a factory made by `offByDefault`. */
+const offByDefaultMark = Symbol("offByDefault");
+
+/**
+ * The same factory, marked so a preset that lists it leaves its part out
+ * unless the preset's options name it: `true` or an options object turns it
+ * on, and leaving it out or `false` keeps it off.
+ */
+export function offByDefault<Factory extends AnyComposableFactory>(
+  factory: Factory,
+): Factory {
+  const marked = nameFactory(factory.name, ((options?: never) =>
+    factory(options)) as Factory);
+  Object.defineProperty(marked, offByDefaultMark, { value: true });
+  return marked;
+}
+
 /**
  * The parts a preset's factories make with the preset's options, in order:
  * one turned off with `false` is left out, `true` makes it with no options,
- * and an object is passed to its factory.
+ * and an object is passed to its factory. One marked `offByDefault` is left
+ * out unless its options are `true` or an object.
  */
 export function presetParts<Made>(
   factories: readonly ((options?: never) => Made)[],
@@ -79,6 +97,7 @@ export function presetParts<Made>(
   return factories.flatMap((factory) => {
     const partOptions = byName[factory.name];
     if (partOptions === false) return [];
+    if (partOptions === undefined && offByDefaultMark in factory) return [];
     return [factory((partOptions === true ? undefined : partOptions) as never)];
   });
 }
