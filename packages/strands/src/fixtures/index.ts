@@ -5,6 +5,8 @@ import { bead } from "../bead-type.js";
 import type { BeadSerializers } from "../bead-type.js";
 import type { Bead } from "../strand.js";
 
+export { bindersGrammar } from "./binders.js";
+
 /**
  * Serializers for bead types made only for tests, which write every bead as
  * its bead type's name. Not for a bead type anyone copies.

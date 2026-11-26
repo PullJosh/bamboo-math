@@ -104,6 +104,7 @@ export {
   type MatrixResizeHandleStyle,
   type MatrixResizeHandleView,
 } from "./plugins/matrix-resizing/handles.js";
+export { parameters } from "./plugins/parameters/index.js";
 export {
   scrubbableDecimals,
   type ScrubbableDecimalsOptions,
