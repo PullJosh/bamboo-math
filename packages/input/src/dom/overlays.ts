@@ -1,11 +1,6 @@
 import type { InputConfig } from "../config.js";
-import type {
-  Box,
-  Overlay,
-  OverlayAnchor,
-  OverlayPart,
-  OverlayView,
-} from "../overlay.js";
+import type { Box, Overlay, OverlayPart } from "../overlay.js";
+import { rangeOfRun, type BeadRun, type PluginView } from "../view.js";
 import { drawnStrandAt, mark, type DrawnStrand } from "./draw.js";
 import { strandRangeBox } from "./highlight.js";
 import type { Point } from "./pointer.js";
@@ -63,7 +58,7 @@ export class OverlayLayer {
    * `overlays` throws draws none, and its error is reported, as an event
    * listener's is, so it can't stop the input drawing.
    */
-  draw(config: InputConfig, view: OverlayView): void {
+  draw(config: InputConfig, view: PluginView): void {
     const previous = new Map(this.drawn.map((d) => [d.id, d]));
     const next: DrawnOverlay[] = [];
     for (const source of config.overlays ?? []) {
@@ -307,7 +302,9 @@ function showPopover(popover: HTMLElement, show: boolean): void {
 
 /** An overlay as data, without its handlers, but marking where they are. */
 function signatureOf(overlay: Overlay): string {
-  return JSON.stringify(overlay, (key, value) =>
+  // A located node is signed by its beads, not by the whole parse it's in.
+  const signed = { ...overlay, at: rangeOfRun(overlay.at) };
+  return JSON.stringify(signed, (key, value) =>
     typeof value === "function" ? true : key === "key" ? undefined : value,
   );
 }
@@ -317,10 +314,8 @@ function signatureOf(overlay: Overlay): string {
  * strand range's box, measured as its highlight is. `undefined` if it isn't
  * in the drawn contents.
  */
-export function anchorBox(
-  root: DrawnStrand,
-  at: OverlayAnchor,
-): Box | undefined {
+export function anchorBox(root: DrawnStrand, run: BeadRun): Box | undefined {
+  const at = "node" in run ? rangeOfRun(run) : run;
   try {
     if ("index" in at) {
       const bead = drawnStrandAt(root, at.path).beads[at.index];

@@ -65,12 +65,14 @@ export {
 } from "./serialize.js";
 export {
   parseStructs,
+  type BeadGroup,
   type LocatedNode,
   type NodeRange,
   type PositionRange,
   type StructsFragment,
   type StructsIssue,
   type StructsParseResult,
+  type SymbolBinding,
 } from "./parse-structs.js";
 export {
   charOf,

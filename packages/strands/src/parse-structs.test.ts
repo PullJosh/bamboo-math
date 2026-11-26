@@ -3,6 +3,8 @@ import {
   add,
   apply,
   constants,
+  defaultFunctions,
+  derivative,
   integer,
   multiply,
   nodeAt,
@@ -10,21 +12,30 @@ import {
   symbol,
   visit,
 } from "@math-libraries/structs";
-import { defineInfixParselet } from "@math-libraries/parse";
+import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
 import {
   bead,
+  defaultGrammar,
+  consumeBead,
   defineInfixOperatorParselet,
   defineMissingLeftOperandParselet,
+  fraction,
   isChar,
+  limit,
   parseStructs,
   productBindingPower,
+  resolveGrammar,
   sum,
   sumBindingPower,
   timesParselet,
   type Strand,
   type StructsParselet,
 } from "./index.js";
-import { chars, defaultGrammarParselets } from "./fixtures/index.js";
+import {
+  bindersGrammar,
+  chars,
+  defaultGrammarParselets,
+} from "./fixtures/index.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
 // written by hand from #150's mappings.
@@ -238,6 +249,290 @@ describe("the smallest node around a position", () => {
 
   test("nothing is around a position outside every fragment", () => {
     expect(parsed("2+").nodeAround({ path: [], gap: 2 })).toBeUndefined();
+  });
+});
+
+describe("every node with where it is", () => {
+  test("nodes are listed depth-first in reading order", () => {
+    const paths = parsed("2+3×4")
+      .nodes()
+      .map((n) => n.path);
+    expect(paths).toEqual([
+      [],
+      ["args", 0],
+      ["args", 1],
+      ["args", 1, "args", 0],
+      ["args", 1, "args", 1],
+    ]);
+  });
+
+  test("each node has its root, path and range", () => {
+    const { result, nodes } = parsed("2×(x+1)");
+    const bracketed = nodes()[2]!;
+    expect(bracketed.root).toBe(result);
+    expect(bracketed.path).toEqual(["args", 1]);
+    expect(bracketed.node).toBe(nodeAt(result!, ["args", 1]));
+    expect(bracketed.range).toEqual({ ...range(2, 7), inner: range(3, 6) });
+  });
+
+  test("a kind narrows the nodes to that kind", () => {
+    const names = parsed("x+2y−x")
+      .nodes("symbol")
+      .map((n) => n.node.name);
+    expect(names).toEqual(["x", "y", "x"]);
+  });
+
+  test("each node's parent is the node it's in", () => {
+    const [whole, two, product, three, four] = parsed("2+3×4").nodes();
+    expect(whole!.parent).toBeUndefined();
+    expect(two!.parent).toBe(whole);
+    expect(product!.parent).toBe(whole);
+    expect(three!.parent).toBe(product);
+    expect(four!.parent).toBe(product);
+  });
+
+  test("when the whole doesn't parse, every fragment's nodes are listed", () => {
+    const { fragments, nodes } = parsed("2+3@x−1");
+    const [first, second] = fragments.map((fragment) => fragment.result);
+    expect(nodes().map((n) => [n.root, n.path])).toEqual([
+      [first, []],
+      [first, ["args", 0]],
+      [first, ["args", 1]],
+      [second, []],
+      [second, ["args", 0]],
+      [second, ["args", 1]],
+    ]);
+  });
+
+  test("nothing is listed when nothing parses", () => {
+    expect(parsed("").nodes()).toEqual([]);
+  });
+
+  test("a node is found by its path, in the complete result or a fragment's", () => {
+    const whole = parsed("2×(x+1)");
+    expect(whole.locatedAt(["args", 1])).toBe(whole.nodes()[2]);
+    expect(whole.locatedAt(["args", 5])).toBeUndefined();
+    const { fragments, locatedAt, nodes } = parsed("2+3@x−1");
+    expect(locatedAt(["args", 0], fragments[1]!.result)).toBe(nodes()[4]);
+    expect(locatedAt([])).toBeUndefined();
+  });
+});
+
+describe("what binds a symbol", () => {
+  // Lambdas, limits and set-builders are written as `bindersGrammar` says.
+  const bindersParselets = resolveGrammar([
+    defaultGrammar(),
+    bindersGrammar(),
+  ]).parselets;
+  const context = {
+    functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+  };
+  const parsedWith = (strand: Strand) =>
+    parseStructs(strand, bindersParselets, context);
+
+  /**
+   * Each symbol's name, with the kind of node that binds it and its index
+   * among that node's bound symbols, or nothing more for a free symbol.
+   */
+  const bindings = (strand: Strand) =>
+    parsedWith(strand)
+      .nodes("symbol")
+      .map((n) => {
+        const bound = n.boundBy();
+        return bound
+          ? [n.node.name, bound.binder.node.kind, bound.index]
+          : [n.node.name];
+      });
+
+  test("a function definition binds its parameters, where they're bound and where they're used, and leaves its name free", () => {
+    expect(bindings(chars("f(x,y)=x+y"))).toEqual([
+      ["f"],
+      ["x", "relation", 0],
+      ["y", "relation", 1],
+      ["x", "relation", 0],
+      ["y", "relation", 1],
+    ]);
+  });
+
+  test("the binder is the located node that binds the symbol", () => {
+    const { nodes } = parsedWith(chars("f(x)=x"));
+    const [definition] = nodes();
+    for (const x of nodes("symbol").filter((n) => n.node.name === "x")) {
+      expect(x.boundBy()?.binder).toBe(definition);
+    }
+  });
+
+  test("a symbol outside the binder's body is free, even with a bound symbol's name", () => {
+    expect(bindings(chars("f(x)=x+a,x"))).toEqual([
+      ["f"],
+      ["x", "relation", 0],
+      ["x", "relation", 0],
+      ["a"],
+      ["x"],
+    ]);
+  });
+
+  test("symbols with no binder are free", () => {
+    expect(bindings(chars("x+y"))).toEqual([["x"], ["y"]]);
+  });
+
+  test("a lambda binds its parameters", () => {
+    expect(bindings(chars("(x,y)↦x+y+z"))).toEqual([
+      ["x", "lambda", 0],
+      ["y", "lambda", 1],
+      ["x", "lambda", 0],
+      ["y", "lambda", 1],
+      ["z"],
+    ]);
+  });
+
+  test("the innermost binder of a symbol binds it", () => {
+    const { nodes } = parsedWith(chars("(x,y)↦(y↦x+y)"));
+    const [outer] = nodes();
+    const inner = nodes("lambda")[1];
+    expect(
+      nodes("symbol")
+        .slice(2)
+        .map((n) => n.boundBy()),
+    ).toEqual([
+      { binder: inner, index: 0 },
+      { binder: outer, index: 0 },
+      { binder: inner, index: 0 },
+    ]);
+  });
+
+  test("a limit binds its variable", () => {
+    expect(
+      bindings([bead(limit, {}, { lower: chars("x=0") }), ...chars("x+a")]),
+    ).toEqual([["x", "limit", 0], ["x", "limit", 0], ["a"]]);
+  });
+
+  test("a set-builder binds its variables", () => {
+    expect(bindings(chars("{x:x>a}"))).toEqual([
+      ["x", "setBuilder", 0],
+      ["x", "setBuilder", 0],
+      ["a"],
+    ]);
+  });
+});
+
+describe("a node's own beads and its brackets", () => {
+  /** A located node's bead group as plain runs. */
+  const runs = (group: { runs: readonly unknown[] }) => [...group.runs];
+
+  /** The node at a structs path in the complete result of the text. */
+  const nodeIn = (text: string, path: unknown[]) =>
+    parsed(text)
+      .nodes()
+      .find((n) => JSON.stringify(n.path) === JSON.stringify(path))!;
+
+  test("an operator's own beads are its signs", () => {
+    expect(runs(nodeIn("a+b+c", []).own)).toEqual([range(1, 2), range(3, 4)]);
+  });
+
+  test("a sign that negates is the negation's, not the sum's", () => {
+    const [added, , , negation] = parsed("a+b−c").nodes();
+    expect(runs(added!.own)).toEqual([range(1, 2)]);
+    expect(runs(negation!.own)).toEqual([range(3, 4)]);
+  });
+
+  test("a relation's own bead is its sign, and not its sides' brackets", () => {
+    expect(runs(nodeIn("(a+b)=c", []).own)).toEqual([range(5, 6)]);
+  });
+
+  test("a bracketed node's own beads are inside its brackets", () => {
+    const added = nodeIn("(a+b)=c", ["operands", 0]);
+    expect(runs(added.own)).toEqual([range(2, 3)]);
+    expect(runs(added.brackets)).toEqual([range(0, 1), range(4, 5)]);
+  });
+
+  test("a node without brackets has no brackets", () => {
+    expect(runs(nodeIn("(a+b)=c", []).brackets)).toEqual([]);
+  });
+
+  test("a symbol's own beads are its own letters", () => {
+    expect(runs(nodeIn("(a+b)=c", ["operands", 1]).own)).toEqual([range(6, 7)]);
+  });
+
+  test("an implicit product has no own beads", () => {
+    expect(runs(nodeIn("2x", []).own)).toEqual([]);
+  });
+
+  test("nested brackets are all the node's brackets", () => {
+    const x = nodeIn("((x))", []);
+    expect(runs(x.own)).toEqual([range(2, 3)]);
+    expect(runs(x.brackets)).toEqual([range(0, 2), range(3, 5)]);
+  });
+
+  test("brackets around a part are that part's, not the whole's", () => {
+    const [whole, , added] = parsed("2(x+1)").nodes();
+    expect(runs(whole!.brackets)).toEqual([]);
+    expect(runs(whole!.own)).toEqual([]);
+    expect(runs(added!.brackets)).toEqual([range(1, 2), range(5, 6)]);
+  });
+
+  test("a node in a slot has its own beads in the slot", () => {
+    const strand = [
+      bead(fraction, {}, { numerator: chars("a+b"), denominator: chars("2") }),
+    ];
+    const [division, added] = parseStructs(
+      strand,
+      defaultGrammarParselets,
+      {},
+    ).nodes();
+    const numerator = [{ bead: 0, slot: "numerator" }];
+    expect(runs(added!.own)).toEqual([
+      { start: { path: numerator, gap: 1 }, end: { path: numerator, gap: 2 } },
+    ]);
+    expect(runs(division!.own)).toEqual([]);
+    expect(runs(division!.brackets)).toEqual([]);
+  });
+
+  test("a derivative's own beads are its d's", () => {
+    // `dy/dx` as a fraction bead, read by a parselet of the author's.
+    const derivativeParselet: StructsParselet = defineLeafParselet({
+      parse(reader) {
+        const consumed = consumeBead(reader, fraction);
+        if (consumed === undefined) return undefined;
+        const top = consumed.parseSlot({ slot: "numerator" });
+        const bottom = consumed.parseSlot({ slot: "denominator" });
+        const factors = (node: typeof top) =>
+          node?.kind === "apply" && node.operator === "multiply"
+            ? node.args
+            : [];
+        const [d1, body] = factors(top);
+        const [d2, variable] = factors(bottom);
+        if (
+          d1?.kind !== "symbol" ||
+          d1.name !== "d" ||
+          d2?.kind !== "symbol" ||
+          d2.name !== "d" ||
+          body === undefined ||
+          variable?.kind !== "symbol"
+        ) {
+          return undefined;
+        }
+        return derivative(body, variable);
+      },
+    });
+    const strand = [
+      bead(fraction, {}, { numerator: chars("dy"), denominator: chars("dx") }),
+    ];
+    const { result, nodes } = parseStructs(
+      strand,
+      [derivativeParselet, ...defaultGrammarParselets],
+      {},
+    );
+    expect(result).toEqual(derivative("y", "x"));
+    const numerator = [{ bead: 0, slot: "numerator" }];
+    const denominator = [{ bead: 0, slot: "denominator" }];
+    expect(runs(nodes()[0]!.own)).toEqual([
+      { start: { path: numerator, gap: 0 }, end: { path: numerator, gap: 1 } },
+      {
+        start: { path: denominator, gap: 0 },
+        end: { path: denominator, gap: 1 },
+      },
+    ]);
   });
 });
 

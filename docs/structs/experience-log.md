@@ -1020,3 +1020,92 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A `Rational` doesn't say on its own whether it was written in digits: an integer has no style, a fraction `1/2` has none either, a minus folded into it (`-2`) leaves no trace, and `grouped` brackets are part of its range. The plugin settles it by reading the chars in its range against a pattern (digits, one point, a leading minus), which is a second, syntactic reading of what the parser already knew. compute's `spellRational` gives the notation, but the input doesn't depend on compute. A `written: "digits"` style, or a `notation` that's always set, would let both callers ask the struct.
   - A matrix with an empty cell doesn't parse, and its numbers aren't in any fragment, so they can't be dragged until every cell is filled.
   - Writing a number back where it was parsed from needed the parse to check it: a negative base of `2^x` written as `−3` parses as `−(3^x)`. The input's `replaceNode` compares the reparsed tree with the old one with the node replaced, using structs' `equals`, which ignoring style made exactly right: brackets it adds only change `grouped`. Subtraction folding its minus into the number (`2−3` is `2 + (−3)`, with the `−` in the number's range) made the `−` to `+` flip natural, since the dragged node is the signed term. The check is structural, so `2+3x` with −1 stays `2+−1x`: `2−1x` subtracts the product `1x`, a different tree with the same value.
+
+### 2026-11-25 — Function definitions as binders (#207)
+
+- **Structs**: `Relation`, `Call`, `SymbolNode`; `binderOf`, `outsideOf`, `freeSymbols`, `substituteAll`
+- **Task**: make `f(x, y) = x² + y²` bind `x` and `y`, so semantic styles (#204) can color them as parameters and every walk that respects binders treats them as bound.
+- **Affordances**:
+  - Binders seen in one shape through `binderOf` paid off: one new case, and `freeSymbols` and substitution, including renaming a parameter that would capture (`a ↦ x` in `f(x) = x + a` gives `f(x₁) = x₁ + x`), followed with no changes of their own.
+  - Bound symbols are given by path, so a binder can bind symbols that aren't its direct children: a definition binds `["operands", 0, "args", i]`.
+- **Friction**:
+  - `outsideOf` had assumed every bound symbol is a direct child, so the whole left call `f(x, y)` counted as outside the binder and its `x` and `y` came out free. It now descends into a child that holds a bound symbol deeper down and gives that child's other parts (here, the name `f`) as outside. Paths from `outsideOf` can now be longer than one child step.
+  - A definition is recognised by shape, not by a struct of its own: any `=` with `f(x, y)` on the left is a definition, so the equation `f(x) = 3`, meant as "where does f equal 3", also binds `x`. Today nothing distinguishes the two readings.
+  - The function's own name stays free (`freeSymbols` of `f(x, y) = x + y + z` is `f`, `z`), so a definition doesn't hide what it defines from callers that look for free names.
+- **Alternatives**: a `definition` node (name, params, body) would say what it is and keep `Relation` a plain relation, but strands, the printer, `validate` and compute would each need a new kind, and the same text would parse differently depending on whether it's read as an equation or a definition. Recognising the shape in `binderOf` keeps that choice open.
+
+### 2026-11-25 — Walking located nodes for semantic styles (#206)
+
+- **Structs**: structs' `children`, `NodeKind` and `NodeOf`; strands' `StructsParseResult.nodes()` and `LocatedNode`
+- **Task**: give plugins' stylers (input ADR 0035) every node of the parse with its beads, in reading order, narrowed by kind, so a styler can tag `parsed.nodes("symbol")` without walking the tree or looking up ranges.
+- **Affordances**:
+  - `children` already gave every child with its path steps, and the parse already knew which nodes had ranges of their own, so `nodes()` is one walk over the source maps `rangeAt` and `nodeAround` use. `nodeAround` now returns the same located objects, `parent` included.
+  - `NodeOf<K>` made narrowing by kind a one-line overload: `n.node.name` typechecks on `nodes("symbol")`.
+- **Friction**:
+  - `children` lists a node's children in struct order, not reading order: a derivative's body comes before its variables, and a limit's body before its variable. `nodes()` sorts each node's children by where their beads start. Two children in different slots of one bead (a radical's index and radicand) can't be ordered that way without the bead type's layout, which strands' parse doesn't consult, so they keep `children`'s order: `∛x` lists `x` before `3`.
+  - A node with no beads of its own (a square root's implied 2) has to be left out, and a node inside one skips it for its `parent`. Nothing in the struct says a node was implied; only the parse's source map knows.
+
+### 2026-11-25 — What binds a located symbol (#212)
+
+- **Structs**: `binderOf`, `Binder`, `equals`, `nodeAt`; strands' `LocatedNode.boundBy()`
+- **Task**: give each located symbol its binder and its index among the binder's bound symbols, so the `parameters` styler in the input can tag `param="<index>"` on every bound symbol, where it's bound and where it's used.
+- **Affordances**:
+  - `binderOf` giving bound symbols and body as paths made the lookup a walk down the symbol's own path: at each binder on the way, the symbol is bound if its path ends at one of the bound paths, or goes into a body and the symbol `equals` a bound one. The innermost such binder wins, so shadowing (`(x, y) ↦ (y ↦ x + y)`) came for free. Function definitions from #207 needed nothing of their own.
+  - The index among `bound` is the parameter position directly, for every kind of binder.
+- **Friction**:
+  - A symbol in a bound symbol's subscript (the `i` of a bound `xᵢ`) sits under a bound path without being the bound symbol, so the walk has to tell "at a bound path" from "inside one" and leave the latter to outer binders.
+  - Nothing in strands' default grammar writes lambdas, limits or set-builders, so testing them needed parselets made for tests (`bindersGrammar` in strands' fixtures). The function in a call (`f` in `f(x)`) has no beads of its own in the parse, so it isn't a located node at all.
+
+### 2026-11-25 — A node's own beads and its brackets (#208)
+
+- **Structs**: `Derivative`, `Apply` (`add`, `negate`, `multiply`), `Relation`; strands' `LocatedNode.own` and `.brackets`
+- **Task**: give each located node the beads no child accounts for (`own`, such as `+` and `=`) and its brackets, so a styler can tag operators and brackets apart from what's in them.
+- **Affordances**:
+  - Brackets are style on the node they're around, not a node of their own, so a node's range and the range inside its brackets already say which beads are brackets: `((x))` is one symbol whose brackets are all four parens.
+  - A derivative's `d`s fall out as own beads with no derivative-specific code: its body and variable have ranges, and what's left in the fraction bead's slots is the `d`s.
+- **Friction**:
+  - Strands has no derivative parselet yet, so the test for `dy/dx` builds one: it parses the fraction's slots as implicit products `d·y` and `d·x` and takes the second factors. That the core still finds ranges for `y` and `x` inside products that aren't in the result was handy but surprising.
+  - `a+b−c` is `add(a, b, negate(c))`, so the `−` is the negation's own bead, not the sum's. A styler that tags a sum's signs as "operators" misses subtraction unless it also tags negations.
+  - Own beads must look into the slots of a bead that holds a child, since the `d` of `dy/dx` sits beside `y` in the numerator. The bead with slots (the fraction itself) isn't counted, so a division's own group is empty: there's no bead for the fraction bar alone.
+
+### 2026-11-25 — Bracket depth for rainbow brackets (#215)
+
+- **Structs**: `grouped` and bracket style on nodes, tuples; strands' `LocatedNode.brackets` and `.parent`
+- **Task**: tag every bracket with how many pairs it's nested in, counting through slots, so a stylesheet can draw rainbow brackets.
+- **Affordances**:
+  - Because brackets are style on the node they're around, a node's `brackets` runs are its pairs, outermost first on the left and last on the right, so `((x))`'s two pairs come from one node with no special case. Depth is the pairs of every `parent` plus the pair's place in its own run.
+  - `parent` skips nodes without beads of their own and crosses slots, so brackets in a fraction's numerator count the pairs around the fraction with no slot-specific code.
+- **Friction**:
+  - A function call's parentheses, as in `f((x))`, aren't brackets of any node but the call's own beads, so they don't count toward depth and aren't tagged. An interval's brackets are its own beads too. A styler wanting every bracket-like bead would have to recognise those by node kind.
+
+### 2026-11-25 — Upright names from the parse (#210)
+
+- **Structs**: `Constant`, `SymbolNode.subscript`, `Call`, `Apply` (`divide`, `multiply`, `power`); structs' `Context` (`functions`, `indexed`); strands' `LocatedNode`
+- **Task**: the input's built-in `uprightNames` styler sets function names, constants other than `e` and `i`, subscripts of symbols the context doesn't index, and a derivative's `d`s upright.
+- **Affordances**:
+  - Known functions are constants, so `sin`, `log` and `π` are one case: every constant but `e` and `i`. The name parselet already gave a function's constant its own range in `sin x`.
+  - A subscript is a child of its symbol at `["subscript"]`, and `Context.indexed` lists the symbols whose subscripts are indices, so "descriptive or index?" is one lookup on the symbol's name.
+- **Friction**:
+  - Strands has no derivative parselet, so `d/dx` parses as a division of `d` by the implicit product `d·x`. The styler recognises that shape (a numerator that is or starts with `d`, over a product starting with `d`) and tags those `d` symbols, and tags `own` of a `derivative` node for when a grammar gives one. Telling `d/dx` from "d over d times x" by shape is a guess a `derivative` struct would make unnecessary.
+  - A function called with required parentheses (`lcm(a, b)` with `lcm` declared) had no range for its name, unlike `sin x`, so its symbol wasn't located. The name parselet now gives it one.
+  - `e` and `i` are constants or symbols depending on the context, and `x_i`'s subscript is the constant `i` unless `i` is declared. With `uprightLetterConstants` on, an index `i` inside an indexed symbol's subscript is set upright as the imaginary unit, since the parse can't tell them apart.
+  - `sin` with no argument yet doesn't parse and leaves no fragment, so it stays italic until its argument is typed. That's the error recovery #205 is about.
+
+### 2026-11-25 — Marking the occurrences of the variable at the caret (#214)
+
+- **Structs**: `SymbolNode`, binders as structs' `binderOf` sees them (function definitions, lambdas); strands' `LocatedNode.boundBy()` and `parsed.nodes("symbol")`
+- **Task**: with the caret beside a symbol, tag every occurrence of the same variable: the symbols bound by the same binder, or the free symbols of its name.
+- **Affordances**:
+  - `boundBy()` returns the same located binder object for every symbol it binds, so "same variable" is a reference comparison on `binder` plus the `index`, with no path arithmetic. A bound `x` and a free `x` are told apart with no name-shadowing logic in the styler.
+  - `parsed.nodes("symbol")` narrows to `LocatedNode<SymbolNode>`, so `n.node.name` typechecks without a cast.
+- **Friction**:
+  - A declared function's name (`f` in `f(x)` with `f` in the context's `functions`) is a constant, not a symbol, so the caret on it marks nothing, even where `f` appears more than once. Whether a function name should match its other occurrences like a variable is left open.
+
+### 2026-11-25 — Which binder binds a symbol moves into structs
+
+- **Structs**: `binderOf`, the new `bindingAt` and `Binding`; strands' `LocatedNode.boundBy()`
+- **Task**: strands worked out "the innermost binder of a symbol's name wins" itself, walking structs paths through `binderOf`. That's scoping, which belongs with `freeSymbols` and `binderOf`, so it's now structs' `bindingAt(root, path)`, and `boundBy()` only maps the binder's path to a located node.
+- **Affordances**:
+  - `binderOf` gives each binder's bound symbols and body with their paths, so finding the binder of a symbol at a path is a prefix check against those paths at each node the path goes through, with no case per binder kind.
+- **Friction**:
+  - `freeSymbols` walks down carrying the bound symbols, and `bindingAt` walks a path checking prefixes, so the scoping rule is written twice in structs, though now side by side. A single scope walk that both could use would keep them from drifting.

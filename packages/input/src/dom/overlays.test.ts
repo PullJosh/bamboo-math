@@ -15,7 +15,7 @@ import {
   type Bead,
   type InputState,
   type Overlay,
-  type OverlayView,
+  type PluginView,
   type PluginList,
   type SlotArrayItem,
 } from "../index.js";
@@ -159,7 +159,7 @@ const textarea = (element: Element) =>
  * view its overlays are worked out from.
  */
 function dragsTheStart(end: number, extra: Partial<Overlay> = {}) {
-  const views: OverlayView[] = [];
+  const views: PluginView[] = [];
   const plugin = definePlugin("dragsTheStart", () => ({
     overlays: (view) => {
       views.push(view);
@@ -271,6 +271,33 @@ describe("overlays", () => {
     expect(target.hasAttribute("data-pointer-target")).toBe(true);
     expect(getComputedStyle(target).pointerEvents).toBe("auto");
     expect(box.textContent).toBe("label");
+  });
+
+  test("at a located node, are drawn over that node's beads", () => {
+    const zone = definePlugin("zone", () => ({
+      overlays: ({ parsed }) =>
+        (parsed?.nodes("rational") ?? []).map((n) => ({
+          at: n,
+          class: "test-zone",
+        })),
+    }));
+    const { element } = mount(chars("12+3"), {
+      plugins: [defaults(), zone()],
+    });
+    const boxes = [...element.querySelectorAll(".test-zone")];
+    const beads = [...element.querySelectorAll('[data-bead="char"]')];
+    expect(boxes).toHaveLength(2);
+    const [first, second] = boxes.map((box) => box.getBoundingClientRect());
+    expect(first!.left).toBeCloseTo(beads[0]!.getBoundingClientRect().left, 0);
+    expect(first!.right).toBeCloseTo(
+      beads[1]!.getBoundingClientRect().right,
+      0,
+    );
+    expect(second!.left).toBeCloseTo(beads[3]!.getBoundingClientRect().left, 0);
+    expect(second!.right).toBeCloseTo(
+      beads[3]!.getBoundingClientRect().right,
+      0,
+    );
   });
 
   test("are marked data-hovered while the pointer is over them", () => {
@@ -647,6 +674,19 @@ describe("scrubbableDecimals", () => {
     moveTo({ x: from.x + 4, y: from.y });
     expect(text(input.state.root.slice(0, -1))).toBe("3");
     release({ x: from.x + 4, y: from.y });
+  });
+
+  test("a number in brackets is covered inside them", () => {
+    const { element } = mount(
+      [...chars("(−3)"), bead(subsup, {}, { sup: chars("x"), sub: null })],
+      { plugins: [defaults(), scrubbableDecimals()] },
+    );
+    const zones = [...element.querySelectorAll(".math-scrubbable-decimal")];
+    expect(zones).toHaveLength(1);
+    const beads = [...element.querySelectorAll('[data-bead="char"]')];
+    const zone = zones[0]!.getBoundingClientRect();
+    expect(zone.left).toBeCloseTo(beads[1]!.getBoundingClientRect().left, 0);
+    expect(zone.right).toBeCloseTo(beads[2]!.getBoundingClientRect().right, 0);
   });
 
   test("a subtracted number turns its − into + as it passes zero", () => {

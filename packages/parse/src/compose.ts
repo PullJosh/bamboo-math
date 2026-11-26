@@ -67,17 +67,23 @@ export function nameFactory<Factory extends (options?: never) => unknown>(
 }
 
 /**
- * The parts a preset's factories make with the preset's options, in order:
- * one turned off with `false` is left out, `true` makes it with no options,
- * and an object is passed to its factory.
+ * The parts a preset's factories make with the preset's options, in order.
+ * Each part's option is the one given, or else the preset's own default for
+ * it: `false` leaves the part out, `true` or no option makes it with no
+ * options, and an object is passed to its factory. So a preset turns a part
+ * off by default with `{ name: false }` in `defaults`, and `{ name: true }`
+ * in the options turns it back on.
  */
 export function presetParts<Made>(
   factories: readonly ((options?: never) => Made)[],
   options: object = {},
+  defaults: object = {},
 ): Made[] {
-  const byName = options as Record<string, object | boolean | undefined>;
+  type ByName = Record<string, object | boolean | undefined>;
+  const given = options as ByName;
+  const fallback = defaults as ByName;
   return factories.flatMap((factory) => {
-    const partOptions = byName[factory.name];
+    const partOptions = given[factory.name] ?? fallback[factory.name];
     if (partOptions === false) return [];
     return [factory((partOptions === true ? undefined : partOptions) as never)];
   });

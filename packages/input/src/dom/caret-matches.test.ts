@@ -1,0 +1,258 @@
+import { afterEach, describe, expect, test } from "vitest";
+import { defaultFunctions } from "@math-libraries/structs";
+import { bindersGrammar } from "@math-libraries/strands/fixtures";
+import {
+  bead,
+  defaultGrammar,
+  defaults,
+  subsupBead,
+  type Bead,
+  type PluginList,
+} from "../index.js";
+import { caret, chars } from "../fixtures/index.js";
+import { createInput, type CreateInputOptions } from "./index.js";
+import "./defaults.css";
+
+// The `caretMatches` plugin in `defaults()`: while the input is focused, a
+// bracket beside the caret and its partner get `data-math-caret-match="pair"`,
+// and every occurrence of the variable at the caret gets
+// `data-math-caret-match="symbol"`.
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+/**
+ * Mounts a focused input holding `text` (or those beads), with its caret at
+ * `gap` in the root strand.
+ */
+function mount(
+  text: string | Bead[],
+  gap: number,
+  options: Partial<CreateInputOptions<PluginList>> = {},
+) {
+  const element = document.createElement("span");
+  document.body.append(element);
+  const value: Bead[] = typeof text === "string" ? chars(text) : text;
+  const input = createInput(element, { value, ...options });
+  cleanups.push(() => {
+    input.destroy();
+    element.remove();
+  });
+  input.focus();
+  input.act((tx) => tx.select(caret(gap)));
+  return { element, input };
+}
+
+/** Each root bead's `data-math-caret-match`, or null where it has none. */
+const matches = (element: Element) =>
+  [...element.querySelectorAll("[data-root] > [data-bead]")].map((b) =>
+    b.getAttribute("data-math-caret-match"),
+  );
+
+/** Which root beads are marked `pair`, as `^` under the text. */
+const marked = (element: Element) =>
+  matches(element)
+    .map((match) => (match === "pair" ? "^" : " "))
+    .join("")
+    .trimEnd();
+
+describe("caret matches for bracket pairs", () => {
+  test.each([
+    [
+      "the caret just after an inner closing bracket marks the inner pair, not the outer",
+      "(a+(b+c))",
+      8,
+      "   ^   ^",
+    ],
+    [
+      "the caret just inside an opening bracket marks that pair",
+      "(a+(b+c))",
+      4,
+      "   ^   ^",
+    ],
+    [
+      "the caret just before an opening bracket marks that pair",
+      "2(x+1)",
+      1,
+      " ^   ^",
+    ],
+    [
+      "nested brackets around one node pair from the inside out",
+      "((x))",
+      1,
+      "^   ^",
+    ],
+    ["absolute value bars pair the same way", "|a|+|b|", 7, "    ^ ^"],
+    ["a function call's parens pair", "sin(x)", 6, "   ^ ^"],
+    ["set braces pair", "{x}", 1, "^ ^"],
+  ])("%s", (_name, text, gap, expected) => {
+    const { element } = mount(text, gap);
+    expect(marked(element)).toBe(expected);
+  });
+
+  test("moving the caret away from the brackets removes the marks", () => {
+    const { element, input } = mount("(a+b)", 1);
+    input.act((tx) => tx.select(caret(2)));
+    expect(marked(element)).toBe("");
+  });
+
+  test("blurring the input removes the marks, and focusing it restores them", () => {
+    const { element, input } = mount("(a+b)", 1);
+    input.blur();
+    expect(marked(element)).toBe("");
+    input.focus();
+    expect(marked(element)).toBe("^   ^");
+  });
+
+  test("marks the pair with caret-match=pair", () => {
+    const { element } = mount("(2)", 1);
+    expect(matches(element)).toEqual(["pair", null, "pair"]);
+  });
+
+  test("turning it off through defaults() removes the marks", () => {
+    const { element } = mount("(a+b)", 1, {
+      plugins: [defaults({ caretMatches: false })],
+    });
+    expect(matches(element)).toEqual([null, null, null, null, null]);
+  });
+});
+
+describe("caret matches for symbols", () => {
+  /** `f` as a function, so `f(x)` is a call. */
+  const structsContext = {
+    functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+  };
+
+  /** Which root beads are marked `symbol`, as `^` under the text. */
+  const symbols = (element: Element) =>
+    matches(element)
+      .map((match) => (match === "symbol" ? "^" : " "))
+      .join("")
+      .trimEnd();
+
+  /** `f(x) = x² + x`. */
+  const definition = () => [
+    ...chars("f(x)=x"),
+    bead(subsupBead, {}, { sup: chars("2"), sub: null }),
+    ...chars("+x"),
+  ];
+
+  /** The default grammar, with lambdas. */
+  const lambdas = { grammar: [defaultGrammar(), bindersGrammar()] };
+
+  test.each<
+    [
+      string,
+      string | Bead[],
+      number,
+      Partial<CreateInputOptions<PluginList>>,
+      string,
+    ]
+  >([
+    [
+      "the caret on a function definition's parameter marks every occurrence of it",
+      definition(),
+      3,
+      { structsContext },
+      "  ^  ^  ^",
+    ],
+    [
+      "the caret just before a symbol marks it too",
+      definition(),
+      8,
+      { structsContext },
+      "  ^  ^  ^",
+    ],
+    [
+      "the caret on a free symbol marks the free occurrences, not a bound one with its name",
+      "f(x)=x,x+x",
+      10,
+      { structsContext },
+      "       ^ ^",
+    ],
+    [
+      "the caret on a bound symbol doesn't mark a free one with its name",
+      "f(x)=x,x+x",
+      3,
+      { structsContext },
+      "  ^  ^",
+    ],
+    [
+      "a symbol a lambda binds isn't marked from a free one with its name",
+      "(x↦x+a)+x+x",
+      11,
+      lambdas,
+      "        ^ ^",
+    ],
+    [
+      "another symbol bound by the same binder isn't marked",
+      "f(x,y)=x+y",
+      3,
+      { structsContext },
+      "  ^    ^",
+    ],
+    [
+      "the caret just inside the brackets around a symbol marks it",
+      "(x)+x",
+      1,
+      {},
+      " ^  ^",
+    ],
+    [
+      "the caret inside a symbol written with several letters marks it",
+      "cost+cost",
+      2,
+      { grammar: [defaultGrammar({ names: { symbols: ["cost"] } })] },
+      "^^^^ ^^^^",
+    ],
+    ["a symbol with no other occurrence isn't marked", "x+y", 1, {}, ""],
+    [
+      "a bound symbol with no other occurrence isn't marked",
+      "f(x)=2",
+      3,
+      { structsContext },
+      "",
+    ],
+    [
+      "a free symbol whose only namesake is bound elsewhere isn't marked",
+      "f(x)=x,x",
+      8,
+      { structsContext },
+      "",
+    ],
+  ])("%s", (_name, value, gap, options, expected) => {
+    const { element } = mount(value, gap, options);
+    expect(symbols(element)).toBe(expected);
+  });
+
+  test("marks the occurrences with caret-match=symbol", () => {
+    const { element } = mount("x+x", 1);
+    expect(matches(element)).toEqual(["symbol", null, "symbol"]);
+  });
+
+  test("moving the caret off the symbol removes the marks", () => {
+    const { element, input } = mount("x+x+1", 1);
+    input.act((tx) => tx.select(caret(5)));
+    expect(symbols(element)).toBe("");
+  });
+
+  test("blurring the input removes the marks, and focusing it restores them", () => {
+    const { element, input } = mount("x+x", 1);
+    input.blur();
+    expect(symbols(element)).toBe("");
+    input.focus();
+    expect(symbols(element)).toBe("^ ^");
+  });
+});
+
+describe("the caret match stylesheet", () => {
+  test("gives a marked bead a background the others don't have", () => {
+    const { element } = mount("(2)", 1);
+    const [open, two] = element.querySelectorAll("[data-root] > [data-bead]");
+    expect(getComputedStyle(open!).backgroundColor).not.toBe(
+      getComputedStyle(two!).backgroundColor,
+    );
+  });
+});

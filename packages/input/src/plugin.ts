@@ -12,9 +12,11 @@ import {
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
 import type { KeyHandler } from "./key-handler.js";
-import type { Overlay, OverlayView } from "./overlay.js";
+import type { Overlay } from "./overlay.js";
 import type { RunReader, SlotNames } from "./reading.js";
+import type { SemanticStyle } from "./semantic-style.js";
 import type { Shorthand } from "./shorthand.js";
+import type { PluginView } from "./view.js";
 
 // Plugins: everything one feature of an input's editing needs, written,
 // installed and removed as one unit (ADR 0029, ADR 0031), and how a plugin
@@ -50,7 +52,16 @@ export interface PluginContents<
    * drawn on top. Anything a pointer target does must also be possible
    * from the keyboard.
    */
-  overlays?: (view: OverlayView) => readonly Overlay[];
+  overlays?: (view: PluginView) => readonly Overlay[];
+  /**
+   * The plugin's styler (ADR 0035): the semantic styles it gives beads,
+   * worked out again after every draw from the same view as overlays. Each
+   * attribute is set as `data-math-<name>` on the elements of the beads it's
+   * `at`. A later plugin's value wins on the same bead and attribute, and
+   * within the plugin, a later style's. It says what beads are, never how
+   * they look: that's for CSS.
+   */
+  semanticStyles?: (view: PluginView) => readonly SemanticStyle[];
   /**
    * The names of the plugins this one needs. A missing one is an error: it's
    * never added.
@@ -220,7 +231,9 @@ export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
  * plugins': `defaults({ greek: false, fractions: { slashKey: false } })`
  * turns `greek` off and passes `{ slashKey: false }` to `fractions`, and
  * `true` keeps a plugin as it is. Turning a plugin off removes everything it
- * brings.
+ * brings. `defaults` are the preset's own options, used for each plugin its
+ * options don't name: `definePreset("p", [a, b], { b: false })` leaves `b`
+ * out unless it's turned on with `p({ b: true })`.
  */
 export function definePreset<
   const Name extends string,
@@ -228,6 +241,7 @@ export function definePreset<
 >(
   name: Name,
   factories: Factories,
+  defaults: PresetOptions<Factories> = {},
 ): PluginFactory<
   Name,
   PresetOptions<Factories>,
@@ -238,7 +252,7 @@ export function definePreset<
     name,
     (options?: PresetOptions<Factories>): MathPlugin => ({
       name,
-      plugins: presetParts<MathPlugin>(factories, options),
+      plugins: presetParts<MathPlugin>(factories, options, defaults),
     }),
   );
   return factory as unknown as PluginFactory<
@@ -301,6 +315,9 @@ export function resolvePlugins<Plugins extends PluginList>(
     runReaders: inPriorityOrder(plugins, (plugin) => plugin.runReaders),
     overlays: plugins.flatMap(({ name, overlays }) =>
       overlays ? [{ plugin: name, overlays }] : [],
+    ),
+    semanticStyles: plugins.flatMap(({ name, semanticStyles }) =>
+      semanticStyles ? [{ plugin: name, semanticStyles }] : [],
     ),
     helpOrder: {
       keyHandlers: plugins.flatMap((plugin) => plugin.keyHandlers ?? []),

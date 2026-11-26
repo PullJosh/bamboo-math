@@ -68,6 +68,18 @@ describe("radicals", () => {
     expect(rangeAt(["args", 1, "args", 1])).toEqual(range([], 2, 3));
   });
 
+  test("a square root's 2, written nowhere, isn't among the nodes", () => {
+    const paths = parsed([...chars("1+"), rad("x")])
+      .nodes()
+      .map((n) => n.path);
+    expect(paths).toEqual([
+      [],
+      ["args", 0],
+      ["args", 1],
+      ["args", 1, "args", 0],
+    ]);
+  });
+
   test("a written 2 has its own range", () => {
     const { rangeAt } = parsed([...chars("1+"), rad("x", "2")]);
     expect(rangeAt(["args", 1, "args", 1])).toEqual(

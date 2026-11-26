@@ -1,10 +1,14 @@
 import { definePreset } from "../plugin.js";
+import { bracketDepth } from "../plugins/bracket-depth/index.js";
+import { caretMatches } from "../plugins/caret-matches/index.js";
 import { editing } from "../plugins/editing/index.js";
 import { fractions } from "../plugins/fractions/index.js";
 import { greek } from "../plugins/greek/index.js";
 import { integralShorthands, integrals } from "../plugins/integrals/index.js";
 import { limitShorthands, limits } from "../plugins/limits/index.js";
 import { matrices, matrixShorthands } from "../plugins/matrices/index.js";
+import { names } from "../plugins/names/index.js";
+import { parameters } from "../plugins/parameters/index.js";
 import { piecewiseFunctions } from "../plugins/piecewise-functions/index.js";
 import { radicalShorthands, radicals } from "../plugins/radicals/index.js";
 import { screenReader } from "../plugins/screen-reader/index.js";
@@ -13,6 +17,7 @@ import { sumShorthands, sums } from "../plugins/sums/index.js";
 import { symbols } from "../plugins/symbols/index.js";
 import { systems } from "../plugins/systems/index.js";
 import { typing } from "../plugins/typing/index.js";
+import { uprightNames } from "../plugins/upright-names/index.js";
 import type { Shorthand } from "../shorthand.js";
 
 // The `defaults` preset: every built-in plugin (`plugins/`), made with the
@@ -26,26 +31,37 @@ import type { Shorthand } from "../shorthand.js";
 /**
  * Every built-in plugin: what `createInput` uses when it's given no plugins.
  * Each can be turned off or configured through its options, as in
- * `defaults({ greek: false, fractions: { slashKey: false } })`. The help
+ * `defaults({ greek: false, fractions: { slashKey: false } })`. Bracket
+ * depth is off unless it's turned on: `defaults({ bracketDepth: true })`. The help
  * screen lists shortcuts in this order: structures, then Greek letters, then
  * symbols.
  */
-export const defaults = definePreset("defaults", [
-  typing,
-  editing,
-  screenReader,
-  fractions,
-  scripts,
-  radicals,
-  sums,
-  integrals,
-  limits,
-  matrices,
-  systems,
-  piecewiseFunctions,
-  greek,
-  symbols,
-]);
+export const defaults = definePreset(
+  "defaults",
+  [
+    typing,
+    editing,
+    screenReader,
+    fractions,
+    scripts,
+    radicals,
+    sums,
+    integrals,
+    limits,
+    matrices,
+    systems,
+    piecewiseFunctions,
+    greek,
+    symbols,
+    uprightNames,
+    names,
+    parameters,
+    bracketDepth,
+    caretMatches,
+  ],
+  // Rainbow brackets are opt-in: `defaults({ bracketDepth: true })`.
+  { bracketDepth: false },
+);
 
 /**
  * The plugins of an input given none, `[defaults()]`, as a type: what the

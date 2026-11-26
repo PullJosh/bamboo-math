@@ -1,6 +1,6 @@
 import { equals } from "./equality.js";
 import { keyOf } from "./key.js";
-import type { Node, SymbolNode } from "./node.js";
+import type { Node, Relation, SymbolNode } from "./node.js";
 
 /** One step from a node to a child: a property name or an array index. */
 export type PathStep = string | number;
@@ -204,7 +204,8 @@ export interface Binder {
  * `node` as a binder, or nothing if it binds no symbols: a lambda binds its
  * parameters in its body, a limit its variable in its body, and a
  * set-builder its variables in its element and conditions, which are one
- * body. A derivative isn't a binder, since its value depends on its
+ * body, and a function definition `f(x, y) = body` its parameters in its
+ * right side. A derivative isn't a binder, since its value depends on its
  * variables. Every walk that respects binders reads them through this, so
  * a new binder is one case here.
  */
@@ -234,24 +235,66 @@ export function binderOf(node: Node): Binder | undefined {
           ]),
         ],
       };
+    case "relation":
+      return functionDefinition(node);
     default:
       return undefined;
   }
+}
+
+/**
+ * A relation as a function definition: `=` whose left side is a call of a
+ * symbol on one or more distinct symbols, as in `f(x, y) = x² + y²`. The
+ * call's arguments are the symbols it binds, and its right side is its
+ * body. The function's own name isn't bound: it stays free, as what the
+ * definition is about.
+ */
+function functionDefinition(node: Relation): Binder | undefined {
+  if (node.operators.length !== 1 || node.operators[0] !== "eq") return;
+  const [left, right] = node.operands as [Node, Node];
+  if (left.kind !== "call" || left.function.kind !== "symbol") return;
+  const params: SymbolNode[] = [];
+  for (const arg of left.args) {
+    if (arg.kind !== "symbol" || params.some((p) => equals(p, arg))) return;
+    params.push(arg);
+  }
+  if (params.length === 0) return;
+  return {
+    bound: params.map((p, i) => [p, ["operands", 0, "args", i]]),
+    body: [[right, ["operands", 1]]],
+  };
 }
 
 /** Whether two paths from a node are the same. */
 const samePath = (a: readonly PathStep[], b: readonly PathStep[]) =>
   a.length === b.length && a.every((step, i) => step === b[i]);
 
+/** Whether `path` is a proper prefix of `other`. */
+const isAbove = (path: readonly PathStep[], other: readonly PathStep[]) =>
+  path.length < other.length && path.every((step, i) => step === other[i]);
+
 /**
- * A binder's children outside its body, other than the symbols it binds:
- * a limit's point, or a set-builder's domains.
+ * The nodes in a binder outside its body and the symbols it binds, each
+ * with its path from the binder: a limit's point, a set-builder's domains,
+ * or the function name on a definition's left side. A child that holds a
+ * bound symbol deeper down, such as a definition's call `f(x, y)`, isn't
+ * outside itself, but its other parts are.
  */
 export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
   const inside = [...binder.bound, ...binder.body].map(([, path]) => path);
-  return children(node).filter(
-    ([, path]) => !inside.some((other) => samePath(other, path)),
-  );
+  const outside = (
+    parent: Node,
+    from: readonly PathStep[],
+  ): [Node, PathStep[]][] =>
+    children(parent).flatMap(([child, steps]) => {
+      const path = [...from, ...steps];
+      if (inside.some((other) => samePath(other, path))) return [];
+      if (inside.some((other) => isAbove(path, other))) {
+        return outside(child, path);
+      }
+      return [[child, path]];
+    });
+  return outside(node, []);
 }
 
 /**
@@ -288,3 +331,50 @@ export function freeSymbols(root: Node): SymbolNode[] {
   walk(root, []);
   return found;
 }
+
+/** What binds a symbol: see `bindingAt`. */
+export interface Binding {
+  /** The binder's path from the root. */
+  binder: PathStep[];
+  /** The symbol's index among the symbols the binder binds. */
+  index: number;
+}
+
+/**
+ * What binds the symbol at `path` in `root`: the binder's path, and the
+ * symbol's index among the symbols it binds (see `binderOf`), or nothing if
+ * it's free or not a symbol. Each binder the path goes through binds the
+ * symbol if the path goes on to one of its bound symbols, or into its body
+ * to a symbol equal to one of them, and the innermost such binder wins. A
+ * symbol in a bound symbol's subscript is bound only by the binders around
+ * that one.
+ */
+export function bindingAt(
+  root: Node,
+  path: readonly PathStep[],
+): Binding | undefined {
+  const symbol = nodeAt(root, path);
+  if (symbol?.kind !== "symbol") return undefined;
+  let found: Binding | undefined;
+  for (let depth = 0; depth < path.length; depth++) {
+    const node = nodeAt(root, path.slice(0, depth));
+    const binder = node && binderOf(node);
+    if (!binder) continue;
+    const rest = path.slice(depth);
+    const at = binder.bound.findIndex(([, steps]) => startsWith(rest, steps));
+    if (at >= 0) {
+      if (rest.length === binder.bound[at]![1].length) {
+        found = { binder: path.slice(0, depth), index: at };
+      }
+      continue;
+    }
+    if (!binder.body.some(([, steps]) => startsWith(rest, steps))) continue;
+    const index = binder.bound.findIndex(([bound]) => equals(bound, symbol));
+    if (index >= 0) found = { binder: path.slice(0, depth), index };
+  }
+  return found;
+}
+
+/** Whether `path` starts with the steps of `prefix`. */
+const startsWith = (path: readonly PathStep[], prefix: readonly PathStep[]) =>
+  prefix.length <= path.length && prefix.every((step, i) => step === path[i]);

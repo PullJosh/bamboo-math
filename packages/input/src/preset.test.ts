@@ -109,6 +109,39 @@ describe("definePreset", () => {
   );
 
   test.each([
+    ["left out leaves it out", {}, ["a"], []],
+    ["true turns it on", { keyed: true }, ["a", "k"], [undefined]],
+    ["false leaves it out", { keyed: false }, ["a"], []],
+    [
+      "an options object turns it on",
+      { keyed: { key: "z" } },
+      ["a", "z"],
+      [{ key: "z" }],
+    ],
+  ] as const)(
+    "a plugin the preset turns off by default: its option %s",
+    (_case, presetOptions, labels, received) => {
+      const calls: unknown[] = [];
+      const keyed = definePlugin("keyed", (options?: { key?: string }) => {
+        calls.push(options);
+        return {
+          keyHandlers: [
+            defineKeyHandler({ keys: options?.key ?? "k", handle: () => {} }),
+          ],
+        };
+      });
+      const preset = definePreset("preset", [a, keyed], { keyed: false });
+      expect(labelsOf(resolvePlugins([preset(presetOptions)]))).toEqual(labels);
+      expect(calls).toEqual(received);
+    },
+  );
+
+  test("a plugin the preset turns off by default can still be listed on its own", () => {
+    const preset = definePreset("preset", [a, b], { b: false });
+    expect(labelsOf(resolvePlugins([preset(), b()]))).toEqual(["a", "b"]);
+  });
+
+  test.each([
     ["two presets", [definePreset("p", [a])(), definePreset("q", [a])()]],
     ["a preset and a plugin", [definePreset("p", [b, a])(), a()]],
     ["a preset and its own plugin", [definePreset("a", [a])()]],

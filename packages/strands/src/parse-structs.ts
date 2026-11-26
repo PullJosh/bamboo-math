@@ -6,9 +6,12 @@ import {
   type SourceRange,
 } from "@math-libraries/parse";
 import {
+  bindingAt,
   children,
   type Context,
   type Node,
+  type NodeKind,
+  type NodeOf,
   type PathStep as StructsPathStep,
 } from "@math-libraries/structs";
 import type { StructsParselet } from "./parselets/shared.js";
@@ -19,8 +22,10 @@ import {
   strandAt,
   type PathStep,
   type Position,
+  type SlotAddress,
 } from "./position.js";
-import type { Strand } from "./strand.js";
+import type { SlotArrayItem } from "./layout.js";
+import type { Bead, Strand } from "./strand.js";
 
 /**
  * The beads something was parsed from, in the positions a selection uses: a
@@ -61,14 +66,60 @@ export interface StructsFragment {
 }
 
 /**
- * A node in a parse result, with the root it's in (the complete result, or a
- * fragment's result), its structs path from that root, and its range.
+ * Some of a node's beads, which can have gaps between them: runs of beads,
+ * each in one strand, in reading order.
  */
-export interface LocatedNode {
-  node: Node;
+export interface BeadGroup {
+  readonly runs: readonly PositionRange[];
+}
+
+/**
+ * A node in a parse result, with the root it's in (the complete result, or a
+ * fragment's result), its structs path from that root, its range, and the
+ * node it's in. Only a node with beads of its own is located.
+ */
+export interface LocatedNode<N extends Node = Node> {
+  node: N;
   root: Node;
   path: StructsPathStep[];
   range: NodeRange;
+  /**
+   * The nearest located node this one is in, or nothing for a root. A node
+   * with no beads of its own is skipped, so a node inside it has the node
+   * around it as its parent.
+   */
+  parent: LocatedNode | undefined;
+  /**
+   * The beads in the node's range, inside its brackets, that none of the
+   * nodes in it are from, such as the `+` in `a+b` or the `d`s of `dy/dx`.
+   * Never its brackets. A bead with a node in one of its slots isn't one of
+   * them, but the beads in its slots that no node is from are.
+   */
+  readonly own: BeadGroup;
+  /**
+   * The beads between the node's range and the range inside its brackets,
+   * such as both parens of `(a+b)`: none when it isn't in brackets.
+   */
+  readonly brackets: BeadGroup;
+  /**
+   * For a symbol bound by a binder (a lambda, a limit, a set-builder or a
+   * function definition, as structs' `binderOf` sees them), the binder and
+   * the symbol's index among the symbols it binds, both where the symbol is
+   * bound and where it's used. The innermost binder of a symbol's name wins.
+   * Nothing for a free symbol, or for a node that isn't a symbol.
+   */
+  boundBy(): SymbolBinding | undefined;
+}
+
+/** What binds a symbol: see `LocatedNode.boundBy`. */
+export interface SymbolBinding {
+  /**
+   * The binder, located. Were it to have no beads of its own, the nearest
+   * located node around it.
+   */
+  binder: LocatedNode;
+  /** The symbol's index among the symbols the binder binds. */
+  index: number;
 }
 
 /** What `parseStructs` returns. */
@@ -88,6 +139,15 @@ export interface StructsParseResult {
    */
   rangeAt(path: readonly StructsPathStep[], root?: Node): NodeRange | undefined;
   /**
+   * The located node at a structs path in `root`, the complete result (the
+   * default) or a fragment's result, or nothing if there's no node there
+   * with beads of its own.
+   */
+  locatedAt(
+    path: readonly StructsPathStep[],
+    root?: Node,
+  ): LocatedNode | undefined;
+  /**
    * The smallest node whose beads are around a position, in the complete
    * result, or when there's none, in the first fragment that has one: the
    * position is inside the node's range or at either end of it, or in a slot
@@ -99,6 +159,15 @@ export interface StructsParseResult {
    * position not in the contents.
    */
   nodeAround(position: Position): LocatedNode | undefined;
+  /**
+   * Every node with beads of its own, depth-first in reading order (a node
+   * before the nodes in it), in the complete result, or else in every
+   * fragment. With a kind, only the nodes of that kind. A node with no beads
+   * of its own, such as a square root's 2, is left out. Nodes in different
+   * slots of one bead keep their order as structs' `children` gives it.
+   */
+  nodes(): LocatedNode[];
+  nodes<K extends NodeKind>(kind: K): LocatedNode<NodeOf<K>>[];
 }
 
 /**
@@ -168,6 +237,83 @@ export function parseStructs(
     }),
   );
 
+  /** Every located node, worked out the first time it's asked for. */
+  let cache:
+    | {
+        list: LocatedNode[];
+        byPath: Map<Node, Map<string, LocatedNode>>;
+      }
+    | undefined;
+  const located = () => {
+    if (cache !== undefined) return cache;
+    const list: LocatedNode[] = [];
+    const byPath = new Map<Node, Map<string, LocatedNode>>();
+    for (const [root, { ranges, ownRanges }] of sourceMaps) {
+      const paths = new Map<string, LocatedNode>();
+      byPath.set(root, paths);
+      /** The located nodes in a node, as trees, nearest first. */
+      const collect = (
+        node: Node,
+        path: StructsPathStep[],
+        parent: LocatedNode | undefined,
+      ): LocatedTree[] => {
+        const key = pathKey(path);
+        if (!ownRanges.has(key)) {
+          return children(node).flatMap(([child, steps]) =>
+            collect(child, [...path, ...steps], parent),
+          );
+        }
+        const range = ranges.get(key)!;
+        let inside: LocatedTree[] = [];
+        let own: BeadGroup | undefined;
+        const here: LocatedNode = {
+          node,
+          root,
+          path,
+          range,
+          parent,
+          boundBy() {
+            const found = bindingAt(root, path);
+            if (found === undefined) return undefined;
+            // The binder, or the nearest located node around it.
+            for (let end = found.binder.length; end >= 0; end--) {
+              const binder = paths.get(pathKey(found.binder.slice(0, end)));
+              if (binder) return { binder, index: found.index };
+            }
+            return undefined;
+          },
+          get own() {
+            own ??= {
+              runs: ownRuns(
+                strand,
+                range,
+                inside.map((tree) => tree.located.range),
+              ),
+            };
+            return own;
+          },
+          brackets: { runs: bracketRuns(range) },
+        };
+        paths.set(key, here);
+        inside = children(node)
+          .flatMap(([child, steps]) =>
+            collect(child, [...path, ...steps], here),
+          )
+          .sort((a, b) =>
+            compareStarts(a.located.range.start, b.located.range.start),
+          );
+        return [{ located: here, inside }];
+      };
+      const flatten = (tree: LocatedTree) => {
+        list.push(tree.located);
+        tree.inside.forEach(flatten);
+      };
+      collect(root, [], undefined).forEach(flatten);
+    }
+    cache = { list, byPath };
+    return cache;
+  };
+
   return {
     result,
     issues: parsed.issues.map((issue) => toStructsIssue(strand, issue)),
@@ -205,7 +351,7 @@ export function parseStructs(
           }
           if (best) return best;
           return own
-            ? { node, root, path, range: ranges.get(pathKey(path))! }
+            ? located().byPath.get(root)!.get(pathKey(path))
             : undefined;
         };
         const found = find(root, []);
@@ -213,7 +359,133 @@ export function parseStructs(
       }
       return undefined;
     },
+    locatedAt(path, root = result) {
+      if (root === undefined) return undefined;
+      return located().byPath.get(root)?.get(pathKey(path));
+    },
+    nodes(kind?: NodeKind) {
+      const { list } = located();
+      return kind === undefined
+        ? [...list]
+        : list.filter((n) => n.node.kind === kind);
+    },
+  } as StructsParseResult;
+}
+
+/**
+ * The beads in `range`, inside its brackets, that none of the ranges `inside`
+ * it cover, as runs in reading order. A bead with one of those ranges in a
+ * slot isn't counted, but the beads in its slots are looked through.
+ */
+function ownRuns(
+  strand: Strand,
+  range: NodeRange,
+  inside: readonly NodeRange[],
+): PositionRange[] {
+  const runs: PositionRange[] = [];
+  const { start, end } = range.inner ?? range;
+  const walk = (path: PathStep[], from: number, to: number) => {
+    const beads = strandAt(strand, path);
+    let runStart: number | undefined;
+    const close = (gap: number) => {
+      if (runStart !== undefined) {
+        runs.push({
+          start: { path, gap: runStart },
+          end: { path, gap },
+        });
+      }
+      runStart = undefined;
+    };
+    for (let index = from; index < to; index++) {
+      const covered = inside.some(
+        (child) =>
+          samePath(child.start.path, path) &&
+          child.start.gap <= index &&
+          index < child.end.gap,
+      );
+      const holds = inside.some(
+        (child) =>
+          child.start.path.length > path.length &&
+          sharedDepth(child.start.path, path) === path.length &&
+          child.start.path[path.length]!.bead === index,
+      );
+      if (!covered && !holds) {
+        runStart ??= index;
+        continue;
+      }
+      close(index);
+      if (holds) {
+        for (const address of slotsOf(beads[index]!)) {
+          const slotPath = [...path, { bead: index, ...address } as PathStep];
+          walk(slotPath, 0, strandAt(strand, slotPath).length);
+        }
+      }
+    }
+    close(to);
   };
+  walk(start.path, start.gap, end.gap);
+  return runs;
+}
+
+/** The beads of a range outside the range inside its brackets, as runs. */
+function bracketRuns(range: NodeRange): PositionRange[] {
+  const { inner } = range;
+  if (inner === undefined) return [];
+  return [
+    { start: range.start, end: inner.start },
+    { start: inner.end, end: range.end },
+  ].filter((run) => run.start.gap < run.end.gap);
+}
+
+/** The addresses of a bead's slots that hold strands, in its slots' order. */
+function slotsOf(bead: Bead): SlotAddress[] {
+  const addresses: SlotAddress[] = [];
+  const isBead = (value: unknown) =>
+    typeof value === "object" && value !== null && "properties" in value;
+  for (const [name, contents] of Object.entries(bead.slots)) {
+    if (contents === null || contents.length === 0) continue;
+    if (isBead(contents[0])) {
+      addresses.push({ slot: name });
+    } else if (Array.isArray(contents[0])) {
+      (contents as SlotArrayItem[][]).forEach((cells, row) =>
+        cells.forEach((cell, col) => {
+          for (const [slot, inside] of Object.entries(cell)) {
+            if (inside !== null) {
+              addresses.push({ array: name, row, col, slot });
+            }
+          }
+        }),
+      );
+    } else {
+      (contents as SlotArrayItem[]).forEach((item, index) => {
+        for (const [slot, inside] of Object.entries(item)) {
+          if (inside !== null) {
+            addresses.push({ array: name, item: index, slot });
+          }
+        }
+      });
+    }
+  }
+  return addresses;
+}
+
+/** A located node and the located nodes in it, in reading order. */
+interface LocatedTree {
+  located: LocatedNode;
+  inside: LocatedTree[];
+}
+
+/**
+ * Which of two positions comes first in reading order, where they're in one
+ * strand, or one is in a slot of a bead in the other's strand. Positions in
+ * different slots of one bead are neither first.
+ */
+function compareStarts(a: Position, b: Position): number {
+  const depth = sharedDepth(a.path, b.path);
+  /** A gap, or a bead between its two gaps. */
+  const place = ({ path, gap }: Position) =>
+    depth < path.length ? path[depth]!.bead + 0.5 : gap;
+  return place(a) - place(b);
 }
 
 const pathKey = (path: readonly StructsPathStep[]) => JSON.stringify(path);

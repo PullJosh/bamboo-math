@@ -33,20 +33,29 @@ export {
   type UntypedOverrides,
 } from "./plugin.js";
 export {
-  type BeadAnchor,
   type Box,
   type DragHandler,
   type DragMove,
   type Overlay,
-  type OverlayAnchor,
   type OverlayDrag,
   type OverlayPart,
   type OverlaySource,
-  type OverlayView,
   type PointerClick,
   type PointerModifiers,
-  type RangeAnchor,
 } from "./overlay.js";
+export {
+  bracketPairs,
+  rangeAnchorOf,
+  type BeadAnchor,
+  type BeadRun,
+  type PluginView,
+  type RangeAnchor,
+} from "./view.js";
+export type {
+  SemanticAttributes,
+  SemanticStyle,
+  SemanticStyleSource,
+} from "./semantic-style.js";
 export {
   charBead,
   defaultKeyMap,
@@ -69,7 +78,13 @@ export {
   numberReader,
 } from "./plugins/screen-reader/run-readers.js";
 export { greek, greekShorthands } from "./plugins/greek/index.js";
+export {
+  uprightNames,
+  type UprightNamesOptions,
+} from "./plugins/upright-names/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
+export { names } from "./plugins/names/index.js";
+export { bracketDepth } from "./plugins/bracket-depth/index.js";
 export {
   fractionBead,
   fractions,
@@ -101,6 +116,7 @@ export {
   type MatrixResizeHandleStyle,
   type MatrixResizeHandleView,
 } from "./plugins/matrix-resizing/handles.js";
+export { parameters } from "./plugins/parameters/index.js";
 export {
   scrubbableDecimals,
   type ScrubbableDecimalsOptions,
@@ -117,6 +133,7 @@ export {
   integralShorthands,
 } from "./plugins/integrals/index.js";
 export { limitBead, limits, limitShorthands } from "./plugins/limits/index.js";
+export { caretMatches } from "./plugins/caret-matches/index.js";
 export {
   defaults,
   structureShorthands,
