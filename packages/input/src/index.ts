@@ -122,6 +122,7 @@ export {
   integralShorthands,
 } from "./plugins/integrals/index.js";
 export { limitBead, limits, limitShorthands } from "./plugins/limits/index.js";
+export { caretMatches } from "./plugins/caret-matches/index.js";
 export {
   defaults,
   structureShorthands,

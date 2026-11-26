@@ -1,6 +1,7 @@
 import { offByDefault } from "@math-libraries/strands";
 import { definePreset } from "../plugin.js";
 import { bracketDepth } from "../plugins/bracket-depth/index.js";
+import { caretMatches } from "../plugins/caret-matches/index.js";
 import { editing } from "../plugins/editing/index.js";
 import { fractions } from "../plugins/fractions/index.js";
 import { greek } from "../plugins/greek/index.js";
@@ -53,6 +54,7 @@ export const defaults = definePreset("defaults", [
   names,
   parameters,
   offByDefault(bracketDepth),
+  caretMatches,
 ]);
 
 /**
