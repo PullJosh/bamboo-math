@@ -59,24 +59,37 @@ const marked = (element: Element) =>
     .trimEnd();
 
 describe("caret matches for bracket pairs", () => {
-  test("the caret just after an inner closing bracket marks the inner pair, not the outer", () => {
-    const { element } = mount("(a+(b+c))", 8);
-    expect(marked(element)).toBe("   ^   ^");
-  });
-
-  test("the caret just inside an opening bracket marks that pair", () => {
-    const { element } = mount("(a+(b+c))", 4);
-    expect(marked(element)).toBe("   ^   ^");
-  });
-
-  test("the caret just before an opening bracket marks that pair", () => {
-    const { element } = mount("2(x+1)", 1);
-    expect(marked(element)).toBe(" ^   ^");
-  });
-
-  test("nested brackets around one node pair from the inside out", () => {
-    const { element } = mount("((x))", 1);
-    expect(marked(element)).toBe("^   ^");
+  test.each([
+    [
+      "the caret just after an inner closing bracket marks the inner pair, not the outer",
+      "(a+(b+c))",
+      8,
+      "   ^   ^",
+    ],
+    [
+      "the caret just inside an opening bracket marks that pair",
+      "(a+(b+c))",
+      4,
+      "   ^   ^",
+    ],
+    [
+      "the caret just before an opening bracket marks that pair",
+      "2(x+1)",
+      1,
+      " ^   ^",
+    ],
+    [
+      "nested brackets around one node pair from the inside out",
+      "((x))",
+      1,
+      "^   ^",
+    ],
+    ["absolute value bars pair the same way", "|a|+|b|", 7, "    ^ ^"],
+    ["a function call's parens pair", "sin(x)", 6, "   ^ ^"],
+    ["set braces pair", "{x}", 1, "^ ^"],
+  ])("%s", (_name, text, gap, expected) => {
+    const { element } = mount(text, gap);
+    expect(marked(element)).toBe(expected);
   });
 
   test("moving the caret away from the brackets removes the marks", () => {
@@ -91,21 +104,6 @@ describe("caret matches for bracket pairs", () => {
     expect(marked(element)).toBe("");
     input.focus();
     expect(marked(element)).toBe("^   ^");
-  });
-
-  test("absolute value bars pair the same way", () => {
-    const { element } = mount("|a|+|b|", 7);
-    expect(marked(element)).toBe("    ^ ^");
-  });
-
-  test("a function call's parens pair", () => {
-    const { element } = mount("sin(x)", 6);
-    expect(marked(element)).toBe("   ^ ^");
-  });
-
-  test("set braces pair", () => {
-    const { element } = mount("{x}", 1);
-    expect(marked(element)).toBe("^ ^");
   });
 
   test("marks the pair with caret-match=pair", () => {
@@ -141,53 +139,82 @@ describe("caret matches for symbols", () => {
     ...chars("+x"),
   ];
 
-  test("the caret on a function definition's parameter marks every occurrence of it", () => {
-    const { element } = mount(definition(), 3, { structsContext });
-    expect(symbols(element)).toBe("  ^  ^  ^");
-  });
+  /** The default grammar, with lambdas. */
+  const lambdas = { grammar: [defaultGrammar(), bindersGrammar()] };
 
-  test("the caret just before a symbol marks it too", () => {
-    const { element } = mount(definition(), 8, { structsContext });
-    expect(symbols(element)).toBe("  ^  ^  ^");
+  test.each<
+    [
+      string,
+      string | Bead[],
+      number,
+      Partial<CreateInputOptions<PluginList>>,
+      string,
+    ]
+  >([
+    [
+      "the caret on a function definition's parameter marks every occurrence of it",
+      definition(),
+      3,
+      { structsContext },
+      "  ^  ^  ^",
+    ],
+    [
+      "the caret just before a symbol marks it too",
+      definition(),
+      8,
+      { structsContext },
+      "  ^  ^  ^",
+    ],
+    [
+      "the caret on a free symbol marks the free occurrences, not a bound one with its name",
+      "f(x)=x,x+x",
+      10,
+      { structsContext },
+      "       ^ ^",
+    ],
+    [
+      "the caret on a bound symbol doesn't mark a free one with its name",
+      "f(x)=x,x+x",
+      3,
+      { structsContext },
+      "  ^  ^",
+    ],
+    [
+      "a symbol a lambda binds isn't marked from a free one with its name",
+      "(x↦x+a)+x+x",
+      11,
+      lambdas,
+      "        ^ ^",
+    ],
+    [
+      "another symbol bound by the same binder isn't marked",
+      "f(x,y)=x+y",
+      3,
+      { structsContext },
+      "  ^    ^",
+    ],
+    [
+      "the caret just inside the brackets around a symbol marks it",
+      "(x)+x",
+      1,
+      {},
+      " ^  ^",
+    ],
+    [
+      "the caret inside a symbol written with several letters marks it",
+      "cost+cost",
+      2,
+      { grammar: [defaultGrammar({ names: { symbols: ["cost"] } })] },
+      "^^^^ ^^^^",
+    ],
+  ])("%s", (_name, value, gap, options, expected) => {
+    const { element } = mount(value, gap, options);
+    expect(symbols(element)).toBe(expected);
   });
 
   test("marks the occurrences with caret-match=symbol", () => {
     const { element } = mount("x+x", 1);
     expect(matches(element)).toEqual(["symbol", null, "symbol"]);
-  });
-
-  test("the caret on a free symbol marks the free occurrences, not a bound one with its name", () => {
-    const { element } = mount("f(x)=x,x+x", 10, { structsContext });
-    expect(symbols(element)).toBe("       ^ ^");
-  });
-
-  test("the caret on a bound symbol doesn't mark a free one with its name", () => {
-    const { element } = mount("f(x)=x,x+x", 3, { structsContext });
-    expect(symbols(element)).toBe("  ^  ^");
-  });
-
-  test("a symbol a lambda binds isn't marked from a free one with its name", () => {
-    const { element } = mount("(x↦x+a)+x+x", 11, {
-      grammar: [defaultGrammar(), bindersGrammar()],
-    });
-    expect(symbols(element)).toBe("        ^ ^");
-  });
-
-  test("another symbol bound by the same binder isn't marked", () => {
-    const { element } = mount("f(x,y)=x+y", 3, { structsContext });
-    expect(symbols(element)).toBe("  ^    ^");
-  });
-
-  test("the caret just inside the brackets around a symbol marks it", () => {
-    const { element } = mount("(x)+x", 1);
-    expect(symbols(element)).toBe(" ^  ^");
-  });
-
-  test("the caret inside a symbol written with several letters marks it", () => {
-    const { element } = mount("cost+cost", 2, {
-      grammar: [defaultGrammar({ names: { symbols: ["cost"] } })],
-    });
-    expect(symbols(element)).toBe("^^^^ ^^^^");
   });
 
   test("moving the caret off the symbol removes the marks", () => {

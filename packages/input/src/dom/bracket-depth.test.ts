@@ -43,57 +43,50 @@ const depths = (strand: Element) =>
 const root = (element: Element) => element.querySelector("[data-root]")!;
 
 describe("bracketDepth", () => {
-  test("counts depth from 1 at the outermost pair", () => {
-    const { element } = mount(chars("((a)+(b))"), turnedOn);
-    expect(depths(root(element))).toEqual([
-      "1",
-      "2",
-      null,
-      "2",
-      null,
-      "2",
-      null,
-      "2",
-      "1",
-    ]);
-  });
-
-  test("counts each pair around one node", () => {
-    const { element } = mount(chars("((x))"), turnedOn);
-    expect(depths(root(element))).toEqual(["1", "2", null, "2", "1"]);
-  });
-
-  test("brackets in a slot count depth within the contents as a whole", () => {
-    const { element } = mount(
-      [
-        ...chars("("),
-        bead(
-          fraction,
-          {},
-          { numerator: chars("(a)+b"), denominator: chars("c") },
-        ),
-        ...chars(")"),
-      ],
-      turnedOn,
+  /** A fraction bead of `numerator` over `c`. */
+  const fractionOf = (numerator: string) =>
+    bead(
+      fraction,
+      {},
+      { numerator: chars(numerator), denominator: chars("c") },
     );
-    expect(depths(root(element))).toEqual(["1", null, "1"]);
-    const numerator = element.querySelector("[data-slot='numerator']")!;
-    expect(depths(numerator)).toEqual(["2", null, "2", null, null]);
+
+  test.each<[string, Bead[], (string | null)[]]>([
+    [
+      "counts depth from 1 at the outermost pair",
+      chars("((a)+(b))"),
+      ["1", "2", null, "2", null, "2", null, "2", "1"],
+    ],
+    [
+      "counts each pair around one node",
+      chars("((x))"),
+      ["1", "2", null, "2", "1"],
+    ],
+    [
+      "counts brackets around a bead with slots",
+      [...chars("("), fractionOf("(a)+b"), ...chars(")")],
+      ["1", null, "1"],
+    ],
+  ])("%s", (_name, value, expected) => {
+    const { element } = mount(value, turnedOn);
+    expect(depths(root(element))).toEqual(expected);
   });
 
-  test("brackets in a slot outside any brackets start at depth 1", () => {
-    const { element } = mount(
-      [
-        bead(
-          fraction,
-          {},
-          { numerator: chars("(a)"), denominator: chars("c") },
-        ),
-      ],
-      turnedOn,
-    );
+  test.each<[string, Bead[], (string | null)[]]>([
+    [
+      "brackets in a slot count depth within the contents as a whole",
+      [...chars("("), fractionOf("(a)+b"), ...chars(")")],
+      ["2", null, "2", null, null],
+    ],
+    [
+      "brackets in a slot outside any brackets start at depth 1",
+      [fractionOf("(a)")],
+      ["1", null, "1"],
+    ],
+  ])("%s", (_name, value, expected) => {
+    const { element } = mount(value, turnedOn);
     const numerator = element.querySelector("[data-slot='numerator']")!;
-    expect(depths(numerator)).toEqual(["1", null, "1"]);
+    expect(depths(numerator)).toEqual(expected);
   });
 
   test("defaults() as it ships tags no depth", () => {

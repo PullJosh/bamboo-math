@@ -79,79 +79,54 @@ async function link(file: string) {
 }
 
 describe("bound parameters", () => {
-  test("a function definition's parameters are tagged with their index, where they're bound and where they're used", () => {
-    const element = mount(definition());
-    expect(params(element)).toEqual([
-      null, // f
-      null,
-      "0", // x
-      null,
-      "1", // y
-      null,
-      null,
-      "0", // x
-      null,
-      null,
-      "1", // y
-      null,
-    ]);
+  /** The default grammar, with lambdas, limits and set-builders. */
+  const binders = { grammar: [defaultGrammar(), bindersGrammar()] };
+
+  test.each<
+    [string, Bead[], Partial<CreateInputOptions<PluginList>>, (string | null)[]]
+  >([
+    [
+      "a function definition's parameters are tagged with their index, where they're bound and where they're used",
+      definition(),
+      {},
+      // f ( x , y ) = x ² + y ²
+      [null, null, "0", null, "1", null, null, "0", null, null, "1", null],
+    ],
+    [
+      "a free symbol with a bound symbol's name isn't tagged",
+      chars("f(x)=x+1,x"),
+      {},
+      [null, null, "0", null, null, "0", null, null, null, null],
+    ],
+    [
+      "a lambda's parameters are tagged",
+      chars("(a,b)↦b+a+c"),
+      binders,
+      [null, "0", null, "1", null, null, "1", null, "0", null, null],
+    ],
+    [
+      "a set-builder's variable is tagged",
+      chars("{x:x>a}"),
+      binders,
+      [null, "0", null, "0", null, null, null],
+    ],
+  ])("%s", (_name, value, options, expected) => {
+    expect(params(mount(value, options))).toEqual(expected);
   });
 
-  test("a free symbol with a bound symbol's name isn't tagged", () => {
-    const element = mount(chars("f(x)=x+1,x"));
-    expect(params(element)).toEqual([
-      null,
-      null,
-      "0",
-      null,
-      null,
-      "0",
-      null,
-      null,
-      null,
-      null,
-    ]);
-  });
-
-  describe("other binders", () => {
-    const grammar = [defaultGrammar(), bindersGrammar()];
-
-    test("a lambda's parameters are tagged", () => {
-      const element = mount(chars("(a,b)↦b+a+c"), { grammar });
-      expect(params(element)).toEqual([
-        null,
-        "0",
-        null,
-        "1",
-        null,
-        null,
-        "1",
-        null,
-        "0",
-        null,
-        null,
-      ]);
-    });
-
-    test("a limit's variable is tagged", () => {
-      const element = mount(
-        [
-          bead(limitBead, {}, { lower: chars("x=0"), upper: null }),
-          ...chars("x+a"),
-        ],
-        { grammar },
-      );
-      expect(params(element)).toEqual([null, "0", null, null]);
-      const lower = element.querySelector(
-        "[data-root] > [data-bead] [data-bead]",
-      );
-      expect(lower?.getAttribute("data-math-param")).toBe("0");
-    });
-
-    test("a set-builder's variable is tagged", () => {
-      const element = mount(chars("{x:x>a}"), { grammar });
-      expect(params(element)).toEqual([null, "0", null, "0", null, null, null]);
-    });
+  test("a limit's variable is tagged", () => {
+    const element = mount(
+      [
+        bead(limitBead, {}, { lower: chars("x=0"), upper: null }),
+        ...chars("x+a"),
+      ],
+      binders,
+    );
+    expect(params(element)).toEqual([null, "0", null, null]);
+    const lower = element.querySelector(
+      "[data-root] > [data-bead] [data-bead]",
+    );
+    expect(lower?.getAttribute("data-math-param")).toBe("0");
   });
 
   test("turning the plugin off through defaults() takes the attributes away", () => {

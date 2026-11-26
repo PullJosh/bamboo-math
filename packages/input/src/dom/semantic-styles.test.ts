@@ -4,6 +4,7 @@ import {
   definePlugin,
   type Bead,
   type LocatedNode,
+  type MathPlugin,
   type Overlay,
   type PluginList,
   type PluginView,
@@ -53,12 +54,66 @@ const tagsSymbols = (name: string, attributes: SemanticStyle["attributes"]) =>
     (parsed?.nodes("symbol") ?? []).map((n) => ({ at: n, attributes })),
   );
 
+/** What a mounted input's root beads get from a plugin's styler. */
+type Case = [string, string, MathPlugin, string, (string | null)[]];
+
+/** Mounts `text` with `plugin` after `defaults()`, and reads `name`. */
+const styled = (text: string, plugin: MathPlugin, name: string) =>
+  attribute(
+    mount(chars(text), { plugins: [defaults(), plugin] }).element,
+    name,
+  );
+
 describe("a styler", () => {
-  test("sets bare attributes for true on exactly the beads of each symbol", () => {
-    const { element } = mount(chars("x+2y"), {
-      plugins: [defaults(), tagsSymbols("tag", { variable: true })],
-    });
-    expect(attribute(element, "variable")).toEqual(["", null, null, ""]);
+  test.each<Case>([
+    [
+      "sets bare attributes for true on exactly the beads of each symbol",
+      "x+2y",
+      tagsSymbols("tag", { variable: true }),
+      "variable",
+      ["", null, null, ""],
+    ],
+    [
+      // `ab` is a product of two symbols, each one bead.
+      "tags the beads of each node of a name written with several letters",
+      "ab",
+      styling("named", ({ parsed }) =>
+        (parsed?.nodes("symbol") ?? []).map((n) => ({
+          at: n,
+          attributes: { name: n.node.name },
+        })),
+      ),
+      "name",
+      ["a", "b"],
+    ],
+    [
+      "within one plugin, a later entry wins",
+      "x",
+      styling("twice", () => [
+        { at: { path: [], index: 0 }, attributes: { color: "red" } },
+        { at: { path: [], index: 0 }, attributes: { color: "blue" } },
+      ]),
+      "color",
+      ["blue"],
+    ],
+    [
+      "contents that don't parse still get styles from their fragments",
+      "x+@y",
+      tagsSymbols("tag", { variable: true }),
+      "variable",
+      ["", null, null, ""],
+    ],
+    [
+      "a strand range tags every bead in it",
+      "abcd",
+      styling("range", () => [
+        { at: { path: [], start: 1, end: 3 }, attributes: { middle: true } },
+      ]),
+      "middle",
+      [null, "", "", null],
+    ],
+  ])("%s", (_name, text, plugin, name, expected) => {
+    expect(styled(text, plugin, name)).toEqual(expected);
   });
 
   test("sets attributes with a value for strings and numbers, and none for false or undefined", () => {
@@ -79,20 +134,6 @@ describe("a styler", () => {
     expect(attribute(element, "missing")).toEqual([null, null, null]);
   });
 
-  test("tags the beads of each node of a name written with several letters", () => {
-    const named = styling("named", ({ parsed }) =>
-      (parsed?.nodes("symbol") ?? []).map((n) => ({
-        at: n,
-        attributes: { name: n.node.name },
-      })),
-    );
-    const { element } = mount(chars("ab"), {
-      plugins: [defaults(), named],
-    });
-    // `ab` is a product of two symbols, each one bead.
-    expect(attribute(element, "name")).toEqual(["a", "b"]);
-  });
-
   test("a later plugin's value wins over an earlier one's on the same bead", () => {
     const { element } = mount(chars("x+y"), {
       plugins: [
@@ -103,15 +144,6 @@ describe("a styler", () => {
     });
     expect(attribute(element, "color")).toEqual(["blue", null, "blue"]);
     expect(attribute(element, "first")).toEqual(["", null, ""]);
-  });
-
-  test("within one plugin, a later entry wins", () => {
-    const plugin = styling("twice", () => [
-      { at: { path: [], index: 0 }, attributes: { color: "red" } },
-      { at: { path: [], index: 0 }, attributes: { color: "blue" } },
-    ]);
-    const { element } = mount(chars("x"), { plugins: [defaults(), plugin] });
-    expect(attribute(element, "color")).toEqual(["blue"]);
   });
 
   test("an attribute goes away when an edit means no styler gives it", () => {
@@ -143,21 +175,6 @@ describe("a styler", () => {
     expect(attribute(element, "before-caret")).toEqual([null, "", null]);
     input.act((tx) => tx.select(caret(1)));
     expect(attribute(element, "before-caret")).toEqual(["", null, null]);
-  });
-
-  test("contents that don't parse still get styles from their fragments", () => {
-    const { element } = mount(chars("x+@y"), {
-      plugins: [defaults(), tagsSymbols("tag", { variable: true })],
-    });
-    expect(attribute(element, "variable")).toEqual(["", null, null, ""]);
-  });
-
-  test("a strand range tags every bead in it", () => {
-    const plugin = styling("range", () => [
-      { at: { path: [], start: 1, end: 3 }, attributes: { middle: true } },
-    ]);
-    const { element } = mount(chars("abcd"), { plugins: [defaults(), plugin] });
-    expect(attribute(element, "middle")).toEqual([null, "", "", null]);
   });
 
   test("an input with no grammar gives its stylers no parse", () => {
@@ -213,34 +230,23 @@ describe("a node's bead groups", () => {
         .map((n) => ({ at: n[group], attributes: { [group]: true } })),
     );
 
-  test("own tags only the signs of sums and relations, not the parens", () => {
-    const { element } = mount(chars("(a+b)=c"), {
-      plugins: [defaults(), tagsGroup("own")],
-    });
-    expect(attribute(element, "own")).toEqual([
-      null,
-      null,
-      "",
-      null,
-      null,
-      "",
-      null,
-    ]);
-  });
-
-  test("brackets tags only the parens", () => {
-    const { element } = mount(chars("(a+b)=c"), {
-      plugins: [defaults(), tagsGroup("brackets")],
-    });
-    expect(attribute(element, "brackets")).toEqual([
-      "",
-      null,
-      null,
-      null,
-      "",
-      null,
-      null,
-    ]);
+  test.each<Case>([
+    [
+      "own tags only the signs of sums and relations, not the parens",
+      "(a+b)=c",
+      tagsGroup("own"),
+      "own",
+      [null, null, "", null, null, "", null],
+    ],
+    [
+      "brackets tags only the parens",
+      "(a+b)=c",
+      tagsGroup("brackets"),
+      "brackets",
+      ["", null, null, null, "", null, null],
+    ],
+  ])("%s", (_name, text, plugin, name, expected) => {
+    expect(styled(text, plugin, name)).toEqual(expected);
   });
 
   test("an empty group tags nothing", () => {
