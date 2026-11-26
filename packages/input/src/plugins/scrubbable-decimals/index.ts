@@ -5,16 +5,12 @@ import {
   samePath,
   strandAt,
   type Bead,
-  type StructsParseResult,
+  type LocatedNode,
   type Strand,
 } from "@math-libraries/strands";
-import {
-  children,
-  type Node,
-  type PathStep as StructsPathStep,
-} from "@math-libraries/structs";
+import type { Rational } from "@math-libraries/structs";
 import type { Overlay } from "../../overlay.js";
-import type { RangeAnchor } from "../../view.js";
+import type { BeadRun } from "../../view.js";
 import { definePlugin } from "../../plugin.js";
 
 // The `scrubbableDecimals` plugin (ADR 0032): every number written in digits can
@@ -37,13 +33,14 @@ export interface ScrubbableDecimalsOptions {
 
 /** A number written in digits, found in the parsed contents. */
 interface WrittenNumber {
-  /** Its digits, inside any brackets around it. */
-  range: RangeAnchor;
+  /** Its rational, as the parse located it. */
+  located: LocatedNode<Rational>;
+  /** Its beads: the rational's, or what's inside its brackets. */
+  at: BeadRun;
+  /** Names its overlay by where its digits start. */
+  key: string;
   /** Its text, with `-` for a minus. */
   text: string;
-  /** The parse result's root it's in, and its structs path there. */
-  root: Node;
-  path: StructsPathStep[];
 }
 
 /**
@@ -58,88 +55,61 @@ export const scrubbableDecimals = definePlugin(
     const pixelsPerStep = options.pixelsPerStep ?? 4;
     return {
       overlays: ({ state, parsed }) =>
-        numbersIn(state.root, parsed).map(
-          ({ range, text, root, path }): Overlay => ({
-            at: range,
-            key: JSON.stringify([range.path, range.start]),
-            class: "math-scrubbable-decimal",
-            drag: {
-              lockPointer: true,
-              move(tx, { dx, shift }) {
-                const steps = Math.round(dx / pixelsPerStep);
-                const value = stepped(text, steps, shift);
-                // Written where the number was parsed from, in brackets if it
-                // needs them, as `(−3)^x`, and with its sign folded into the
-                // operator before it, as `2−3` becomes `2+1`.
-                const written = tx.replaceNode(path, charsOf(value), {
-                  root,
-                  flipOperator: true,
-                });
-                if (written) tx.announce(value.replace("-", "minus "));
+        (parsed?.nodes("rational") ?? []).flatMap((n): Overlay[] => {
+          const number = writtenNumber(state.root, n);
+          if (!number) return [];
+          const { at, key, text, located } = number;
+          return [
+            {
+              at,
+              key,
+              class: "math-scrubbable-decimal",
+              drag: {
+                lockPointer: true,
+                move(tx, { dx, shift }) {
+                  const steps = Math.round(dx / pixelsPerStep);
+                  const value = stepped(text, steps, shift);
+                  // Written where the number was parsed from, in brackets if
+                  // it needs them, as `(−3)^x`, and with its sign folded into
+                  // the operator before it, as `2−3` becomes `2+1`.
+                  const written = tx.replaceNode(located.path, charsOf(value), {
+                    root: located.root,
+                    flipOperator: true,
+                  });
+                  if (written) tx.announce(value.replace("-", "minus "));
+                },
               },
             },
-          }),
-        ),
+          ];
+        }),
     };
   },
 );
 
 /**
- * Every number written only in digits, with a point or a minus or neither,
- * in the parsed contents, or in the pieces that parsed when the whole
- * didn't.
- */
-function numbersIn(
-  root: Strand,
-  parsed: StructsParseResult | undefined,
-): WrittenNumber[] {
-  if (!parsed) return [];
-  const roots = parsed.result
-    ? [parsed.result]
-    : parsed.fragments.map((fragment) => fragment.result);
-  const found: WrittenNumber[] = [];
-  const visit = (node: Node, path: StructsPathStep[], top: Node) => {
-    if (node.kind === "rational") {
-      const number = writtenNumber(root, parsed, path, top);
-      if (number) found.push(number);
-      return;
-    }
-    for (const [child, steps] of children(node)) {
-      visit(child, [...path, ...steps], top);
-    }
-  };
-  for (const top of roots) visit(top, [], top);
-  return found;
-}
-
-/**
  * The number a rational was written as, if it was written only in digits,
- * with a point or a minus: not as a fraction, nor in brackets.
+ * with a point or a minus or neither: not as a fraction, for one.
  */
 function writtenNumber(
   root: Strand,
-  parsed: StructsParseResult,
-  path: StructsPathStep[],
-  top: Node,
+  located: LocatedNode<Rational>,
 ): WrittenNumber | undefined {
-  const located = parsed.rangeAt(path, top);
+  const { inner } = located.range;
   // A number in brackets, as in `(−3)^x`, is what's inside them.
-  const digits = located?.inner ?? located;
-  if (!digits || !samePath(digits.start.path, digits.end.path)) {
-    return undefined;
-  }
-  const { path: strandPath, gap: start } = digits.start;
+  const digits = inner ?? located.range;
+  if (!samePath(digits.start.path, digits.end.path)) return undefined;
+  const { path, gap: start } = digits.start;
   const end = digits.end.gap;
-  const text = strandAt(root, strandPath)
+  const text = strandAt(root, path)
     .slice(start, end)
     .map((b) => charOf(b))
     .join("");
   if (!/^[-−]?(\d+\.?\d*|\.\d+)$/.test(text)) return undefined;
   return {
-    range: { path: strandPath, start, end },
+    located,
+    at: inner ? { path, start, end } : located,
+    key: JSON.stringify([path, start]),
     text: text.replace("−", "-"),
-    root: top,
-    path,
   };
 }
 
