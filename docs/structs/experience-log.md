@@ -1044,3 +1044,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - `children` lists a node's children in struct order, not reading order: a derivative's body comes before its variables, and a limit's body before its variable. `nodes()` sorts each node's children by where their beads start. Two children in different slots of one bead (a radical's index and radicand) can't be ordered that way without the bead type's layout, which strands' parse doesn't consult, so they keep `children`'s order: `∛x` lists `x` before `3`.
   - A node with no beads of its own (a square root's implied 2) has to be left out, and a node inside one skips it for its `parent`. Nothing in the struct says a node was implied; only the parse's source map knows.
+
+### 2026-11-25 — What binds a located symbol (#212)
+
+- **Structs**: `binderOf`, `Binder`, `equals`, `nodeAt`; strands' `LocatedNode.boundBy()`
+- **Task**: give each located symbol its binder and its index among the binder's bound symbols, so the `parameters` styler in the input can tag `param="<index>"` on every bound symbol, where it's bound and where it's used.
+- **Affordances**:
+  - `binderOf` giving bound symbols and body as paths made the lookup a walk down the symbol's own path: at each binder on the way, the symbol is bound if its path ends at one of the bound paths, or goes into a body and the symbol `equals` a bound one. The innermost such binder wins, so shadowing (`(x, y) ↦ (y ↦ x + y)`) came for free. Function definitions from #207 needed nothing of their own.
+  - The index among `bound` is the parameter position directly, for every kind of binder.
+- **Friction**:
+  - A symbol in a bound symbol's subscript (the `i` of a bound `xᵢ`) sits under a bound path without being the bound symbol, so the walk has to tell "at a bound path" from "inside one" and leave the latter to outer binders.
+  - Nothing in strands' default grammar writes lambdas, limits or set-builders, so testing them needed parselets made for tests (`bindersGrammar` in strands' fixtures). The function in a call (`f` in `f(x)`) has no beads of its own in the parse, so it isn't a located node at all.

@@ -89,8 +89,9 @@ describe("the parse result", () => {
 
   test("the same contents are parsed at most once", () => {
     const { contexts, grammar } = counting();
+    // `defaults()`'s stylers ask for the parse as the input draws, so it may
+    // already be parsed.
     const input = mount({ grammar, value: chars("x") });
-    expect(contexts).toEqual([]);
     const first = input.parsed;
     const calls = contexts.length;
     expect(calls).toBeGreaterThan(0);
