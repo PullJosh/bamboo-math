@@ -36,7 +36,8 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
  * occurs free: `x + y` with x ↦ y and y ↦ x is `y + x`.
  *
  * Bound symbols are left alone: a lambda's parameters, a set-builder's
- * variables, and a limit's variable in its body. Where a replacement would
+ * variables, a limit's variable in its body, and a function definition's
+ * parameters on both its sides. Where a replacement would
  * be captured by one of them, the bound symbol is renamed first, to the
  * same name with a numbered subscript: `a` ↦ `x` in `x ↦ x + a` gives
  * `x₁ ↦ x₁ + x`.
