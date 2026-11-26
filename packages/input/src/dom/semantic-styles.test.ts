@@ -3,6 +3,7 @@ import {
   defaults,
   definePlugin,
   type Bead,
+  type LocatedNode,
   type Overlay,
   type PluginList,
   type PluginView,
@@ -196,5 +197,74 @@ describe("a styler", () => {
     }))();
     const { element } = mount(chars("x+y"), { plugins: [defaults(), boxed] });
     expect(element.querySelectorAll(".test-box")).toHaveLength(2);
+  });
+});
+
+describe("a node's bead groups", () => {
+  /** Tags `group` of every sum and relation. */
+  const tagsGroup = (group: "own" | "brackets") =>
+    styling(`tags-${group}`, ({ parsed }) =>
+      (parsed?.nodes() ?? [])
+        .filter(
+          (n) =>
+            n.node.kind === "relation" ||
+            (n.node.kind === "apply" && n.node.operator === "add"),
+        )
+        .map((n) => ({ at: n[group], attributes: { [group]: true } })),
+    );
+
+  test("own tags only the signs of sums and relations, not the parens", () => {
+    const { element } = mount(chars("(a+b)=c"), {
+      plugins: [defaults(), tagsGroup("own")],
+    });
+    expect(attribute(element, "own")).toEqual([
+      null,
+      null,
+      "",
+      null,
+      null,
+      "",
+      null,
+    ]);
+  });
+
+  test("brackets tags only the parens", () => {
+    const { element } = mount(chars("(a+b)=c"), {
+      plugins: [defaults(), tagsGroup("brackets")],
+    });
+    expect(attribute(element, "brackets")).toEqual([
+      "",
+      null,
+      null,
+      null,
+      "",
+      null,
+      null,
+    ]);
+  });
+
+  test("an empty group tags nothing", () => {
+    const products = styling("products", ({ parsed }) =>
+      (parsed?.nodes("apply") ?? []).flatMap((n) => [
+        { at: n.own, attributes: { own: true } },
+        { at: n.brackets, attributes: { brackets: true } },
+      ]),
+    );
+    const { element } = mount(chars("2x"), {
+      plugins: [defaults(), products],
+    });
+    expect(attribute(element, "own")).toEqual([null, null]);
+    expect(attribute(element, "brackets")).toEqual([null, null]);
+  });
+
+  test("an overlay can't be at a bead group", () => {
+    const overlaysAt = (n: LocatedNode): Overlay[] => {
+      // @ts-expect-error: an overlay is one box, and a group can have gaps.
+      const own: Overlay["at"] = n.own;
+      // @ts-expect-error: an overlay is one box, and a group can have gaps.
+      const brackets: Overlay["at"] = n.brackets;
+      return [{ at: own }, { at: brackets }];
+    };
+    expect(overlaysAt).toBeDefined();
   });
 });
