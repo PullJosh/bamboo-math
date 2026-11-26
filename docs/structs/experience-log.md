@@ -1021,6 +1021,19 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A matrix with an empty cell doesn't parse, and its numbers aren't in any fragment, so they can't be dragged until every cell is filled.
   - Writing a number back where it was parsed from needed the parse to check it: a negative base of `2^x` written as `−3` parses as `−(3^x)`. The input's `replaceNode` compares the reparsed tree with the old one with the node replaced, using structs' `equals`, which ignoring style made exactly right: brackets it adds only change `grouped`. Subtraction folding its minus into the number (`2−3` is `2 + (−3)`, with the `−` in the number's range) made the `−` to `+` flip natural, since the dragged node is the signed term. The check is structural, so `2+3x` with −1 stays `2+−1x`: `2−1x` subtracts the product `1x`, a different tree with the same value.
 
+### 2026-11-25 — Function definitions as binders (#207)
+
+- **Structs**: `Relation`, `Call`, `SymbolNode`; `binderOf`, `outsideOf`, `freeSymbols`, `substituteAll`
+- **Task**: make `f(x, y) = x² + y²` bind `x` and `y`, so semantic styles (#204) can color them as parameters and every walk that respects binders treats them as bound.
+- **Affordances**:
+  - Binders seen in one shape through `binderOf` paid off: one new case, and `freeSymbols` and substitution, including renaming a parameter that would capture (`a ↦ x` in `f(x) = x + a` gives `f(x₁) = x₁ + x`), followed with no changes of their own.
+  - Bound symbols are given by path, so a binder can bind symbols that aren't its direct children: a definition binds `["operands", 0, "args", i]`.
+- **Friction**:
+  - `outsideOf` had assumed every bound symbol is a direct child, so the whole left call `f(x, y)` counted as outside the binder and its `x` and `y` came out free. It now descends into a child that holds a bound symbol deeper down and gives that child's other parts (here, the name `f`) as outside. Paths from `outsideOf` can now be longer than one child step.
+  - A definition is recognised by shape, not by a struct of its own: any `=` with `f(x, y)` on the left is a definition, so the equation `f(x) = 3`, meant as "where does f equal 3", also binds `x`. Today nothing distinguishes the two readings.
+  - The function's own name stays free (`freeSymbols` of `f(x, y) = x + y + z` is `f`, `z`), so a definition doesn't hide what it defines from callers that look for free names.
+- **Alternatives**: a `definition` node (name, params, body) would say what it is and keep `Relation` a plain relation, but strands, the printer, `validate` and compute would each need a new kind, and the same text would parse differently depending on whether it's read as an equation or a definition. Recognising the shape in `binderOf` keeps that choice open.
+
 ### 2026-11-25 — Walking located nodes for semantic styles (#206)
 
 - **Structs**: structs' `children`, `NodeKind` and `NodeOf`; strands' `StructsParseResult.nodes()` and `LocatedNode`
