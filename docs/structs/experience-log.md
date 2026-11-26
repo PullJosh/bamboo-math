@@ -1077,3 +1077,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `parent` skips nodes without beads of their own and crosses slots, so brackets in a fraction's numerator count the pairs around the fraction with no slot-specific code.
 - **Friction**:
   - A function call's parentheses, as in `f((x))`, aren't brackets of any node but the call's own beads, so they don't count toward depth and aren't tagged. An interval's brackets are its own beads too. A styler wanting every bracket-like bead would have to recognise those by node kind.
+
+### 2026-11-25 — Marking the occurrences of the variable at the caret (#214)
+
+- **Structs**: `SymbolNode`, binders as structs' `binderOf` sees them (function definitions, lambdas); strands' `LocatedNode.boundBy()` and `parsed.nodes("symbol")`
+- **Task**: with the caret beside a symbol, tag every occurrence of the same variable: the symbols bound by the same binder, or the free symbols of its name.
+- **Affordances**:
+  - `boundBy()` returns the same located binder object for every symbol it binds, so "same variable" is a reference comparison on `binder` plus the `index`, with no path arithmetic. A bound `x` and a free `x` are told apart with no name-shadowing logic in the styler.
+  - `parsed.nodes("symbol")` narrows to `LocatedNode<SymbolNode>`, so `n.node.name` typechecks without a cast.
+- **Friction**:
+  - The function in a call (`f` in `f(x)`) isn't a located node, so the caret on `f` marks nothing, even where `f` appears more than once.
