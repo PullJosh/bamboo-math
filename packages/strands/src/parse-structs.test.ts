@@ -3,6 +3,7 @@ import {
   add,
   apply,
   constants,
+  defaultFunctions,
   derivative,
   integer,
   multiply,
@@ -14,20 +15,27 @@ import {
 import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
 import {
   bead,
+  defaultGrammar,
   consumeBead,
   defineInfixOperatorParselet,
   defineMissingLeftOperandParselet,
   fraction,
   isChar,
+  limit,
   parseStructs,
   productBindingPower,
+  resolveGrammar,
   sum,
   sumBindingPower,
   timesParselet,
   type Strand,
   type StructsParselet,
 } from "./index.js";
-import { chars, defaultGrammarParselets } from "./fixtures/index.js";
+import {
+  bindersGrammar,
+  chars,
+  defaultGrammarParselets,
+} from "./fixtures/index.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
 // written by hand from #150's mappings.
@@ -298,6 +306,102 @@ describe("every node with where it is", () => {
 
   test("nothing is listed when nothing parses", () => {
     expect(parsed("").nodes()).toEqual([]);
+  });
+});
+
+describe("what binds a symbol", () => {
+  // Lambdas, limits and set-builders are written as `bindersGrammar` says.
+  const bindersParselets = resolveGrammar([
+    defaultGrammar(),
+    bindersGrammar(),
+  ]).parselets;
+  const context = {
+    functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+  };
+  const parsedWith = (strand: Strand) =>
+    parseStructs(strand, bindersParselets, context);
+
+  /**
+   * Each symbol's name, with the kind of node that binds it and its index
+   * among that node's bound symbols, or nothing more for a free symbol.
+   */
+  const bindings = (strand: Strand) =>
+    parsedWith(strand)
+      .nodes("symbol")
+      .map((n) => {
+        const bound = n.boundBy();
+        return bound
+          ? [n.node.name, bound.binder.node.kind, bound.index]
+          : [n.node.name];
+      });
+
+  test("a function definition binds its parameters, where they're bound and where they're used", () => {
+    expect(bindings(chars("f(x,y)=x+y"))).toEqual([
+      ["x", "relation", 0],
+      ["y", "relation", 1],
+      ["x", "relation", 0],
+      ["y", "relation", 1],
+    ]);
+  });
+
+  test("the binder is the located node that binds the symbol", () => {
+    const { nodes } = parsedWith(chars("f(x)=x"));
+    const [definition] = nodes();
+    for (const x of nodes("symbol").filter((n) => n.node.name === "x")) {
+      expect(x.boundBy()?.binder).toBe(definition);
+    }
+  });
+
+  test("a symbol outside the binder's body is free, even with a bound symbol's name", () => {
+    expect(bindings(chars("f(x)=x+a,x"))).toEqual([
+      ["x", "relation", 0],
+      ["x", "relation", 0],
+      ["a"],
+      ["x"],
+    ]);
+  });
+
+  test("symbols with no binder are free", () => {
+    expect(bindings(chars("x+y"))).toEqual([["x"], ["y"]]);
+  });
+
+  test("a lambda binds its parameters", () => {
+    expect(bindings(chars("(x,y)↦x+y+z"))).toEqual([
+      ["x", "lambda", 0],
+      ["y", "lambda", 1],
+      ["x", "lambda", 0],
+      ["y", "lambda", 1],
+      ["z"],
+    ]);
+  });
+
+  test("the innermost binder of a symbol binds it", () => {
+    const { nodes } = parsedWith(chars("(x,y)↦(y↦x+y)"));
+    const [outer] = nodes();
+    const inner = nodes("lambda")[1];
+    expect(
+      nodes("symbol")
+        .slice(2)
+        .map((n) => n.boundBy()),
+    ).toEqual([
+      { binder: inner, index: 0 },
+      { binder: outer, index: 0 },
+      { binder: inner, index: 0 },
+    ]);
+  });
+
+  test("a limit binds its variable", () => {
+    expect(
+      bindings([bead(limit, {}, { lower: chars("x=0") }), ...chars("x+a")]),
+    ).toEqual([["x", "limit", 0], ["x", "limit", 0], ["a"]]);
+  });
+
+  test("a set-builder binds its variables", () => {
+    expect(bindings(chars("{x:x>a}"))).toEqual([
+      ["x", "setBuilder", 0],
+      ["x", "setBuilder", 0],
+      ["a"],
+    ]);
   });
 });
 

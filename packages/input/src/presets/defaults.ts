@@ -8,6 +8,7 @@ import { integralShorthands, integrals } from "../plugins/integrals/index.js";
 import { limitShorthands, limits } from "../plugins/limits/index.js";
 import { matrices, matrixShorthands } from "../plugins/matrices/index.js";
 import { names } from "../plugins/names/index.js";
+import { parameters } from "../plugins/parameters/index.js";
 import { piecewiseFunctions } from "../plugins/piecewise-functions/index.js";
 import { radicalShorthands, radicals } from "../plugins/radicals/index.js";
 import { screenReader } from "../plugins/screen-reader/index.js";
@@ -50,6 +51,7 @@ export const defaults = definePreset("defaults", [
   greek,
   symbols,
   names,
+  parameters,
   offByDefault(bracketDepth),
 ]);
 
