@@ -331,3 +331,50 @@ export function freeSymbols(root: Node): SymbolNode[] {
   walk(root, []);
   return found;
 }
+
+/** What binds a symbol: see `bindingAt`. */
+export interface Binding {
+  /** The binder's path from the root. */
+  binder: PathStep[];
+  /** The symbol's index among the symbols the binder binds. */
+  index: number;
+}
+
+/**
+ * What binds the symbol at `path` in `root`: the binder's path, and the
+ * symbol's index among the symbols it binds (see `binderOf`), or nothing if
+ * it's free or not a symbol. Each binder the path goes through binds the
+ * symbol if the path goes on to one of its bound symbols, or into its body
+ * to a symbol equal to one of them, and the innermost such binder wins. A
+ * symbol in a bound symbol's subscript is bound only by the binders around
+ * that one.
+ */
+export function bindingAt(
+  root: Node,
+  path: readonly PathStep[],
+): Binding | undefined {
+  const symbol = nodeAt(root, path);
+  if (symbol?.kind !== "symbol") return undefined;
+  let found: Binding | undefined;
+  for (let depth = 0; depth < path.length; depth++) {
+    const node = nodeAt(root, path.slice(0, depth));
+    const binder = node && binderOf(node);
+    if (!binder) continue;
+    const rest = path.slice(depth);
+    const at = binder.bound.findIndex(([, steps]) => startsWith(rest, steps));
+    if (at >= 0) {
+      if (rest.length === binder.bound[at]![1].length) {
+        found = { binder: path.slice(0, depth), index: at };
+      }
+      continue;
+    }
+    if (!binder.body.some(([, steps]) => startsWith(rest, steps))) continue;
+    const index = binder.bound.findIndex(([bound]) => equals(bound, symbol));
+    if (index >= 0) found = { binder: path.slice(0, depth), index };
+  }
+  return found;
+}
+
+/** Whether `path` starts with the steps of `prefix`. */
+const startsWith = (path: readonly PathStep[], prefix: readonly PathStep[]) =>
+  prefix.length <= path.length && prefix.every((step, i) => step === path[i]);

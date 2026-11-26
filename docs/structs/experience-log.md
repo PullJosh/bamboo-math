@@ -1100,3 +1100,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `parsed.nodes("symbol")` narrows to `LocatedNode<SymbolNode>`, so `n.node.name` typechecks without a cast.
 - **Friction**:
   - A declared function's name (`f` in `f(x)` with `f` in the context's `functions`) is a constant, not a symbol, so the caret on it marks nothing, even where `f` appears more than once. Whether a function name should match its other occurrences like a variable is left open.
+
+### 2026-11-25 — Which binder binds a symbol moves into structs
+
+- **Structs**: `binderOf`, the new `bindingAt` and `Binding`; strands' `LocatedNode.boundBy()`
+- **Task**: strands worked out "the innermost binder of a symbol's name wins" itself, walking structs paths through `binderOf`. That's scoping, which belongs with `freeSymbols` and `binderOf`, so it's now structs' `bindingAt(root, path)`, and `boundBy()` only maps the binder's path to a located node.
+- **Affordances**:
+  - `binderOf` gives each binder's bound symbols and body with their paths, so finding the binder of a symbol at a path is a prefix check against those paths at each node the path goes through, with no case per binder kind.
+- **Friction**:
+  - `freeSymbols` walks down carrying the bound symbols, and `bindingAt` walks a path checking prefixes, so the scoping rule is written twice in structs, though now side by side. A single scope walk that both could use would keep them from drifting.

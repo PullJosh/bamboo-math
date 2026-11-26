@@ -6,10 +6,8 @@ import {
   type SourceRange,
 } from "@math-libraries/parse";
 import {
-  binderOf,
+  bindingAt,
   children,
-  equals,
-  nodeAt,
   type Context,
   type Node,
   type NodeKind,
@@ -140,6 +138,15 @@ export interface StructsParseResult {
    * node that appears at two paths, such as π in `π+π`, has a range at each.
    */
   rangeAt(path: readonly StructsPathStep[], root?: Node): NodeRange | undefined;
+  /**
+   * The located node at a structs path in `root`, the complete result (the
+   * default) or a fragment's result, or nothing if there's no node there
+   * with beads of its own.
+   */
+  locatedAt(
+    path: readonly StructsPathStep[],
+    root?: Node,
+  ): LocatedNode | undefined;
   /**
    * The smallest node whose beads are around a position, in the complete
    * result, or when there's none, in the first fragment that has one: the
@@ -352,6 +359,10 @@ export function parseStructs(
       }
       return undefined;
     },
+    locatedAt(path, root = result) {
+      if (root === undefined) return undefined;
+      return located().byPath.get(root)?.get(pathKey(path));
+    },
     nodes(kind?: NodeKind) {
       const { list } = located();
       return kind === undefined
@@ -360,49 +371,6 @@ export function parseStructs(
     },
   } as StructsParseResult;
 }
-
-/**
- * The structs path of the binder of the symbol at `path` in `root`, and the
- * symbol's index among the symbols it binds, or nothing if it's free or not
- * a symbol. Each binder the path goes through binds the symbol if the path
- * goes on to one of its bound symbols, or into its body to a symbol equal
- * to one of them, and the innermost such binder wins.
- */
-function bindingAt(
-  root: Node,
-  path: readonly StructsPathStep[],
-): { binder: StructsPathStep[]; index: number } | undefined {
-  const symbol = nodeAt(root, path);
-  if (symbol?.kind !== "symbol") return undefined;
-  let found: { binder: StructsPathStep[]; index: number } | undefined;
-  for (let depth = 0; depth < path.length; depth++) {
-    const node = nodeAt(root, path.slice(0, depth));
-    const binder = node && binderOf(node);
-    if (!binder) continue;
-    const rest = path.slice(depth);
-    const at = binder.bound.findIndex(([, steps]) => startsWith(rest, steps));
-    if (at >= 0) {
-      // The symbol it binds there, or a symbol in that one's subscript,
-      // which only the binders around this one can bind.
-      if (rest.length === binder.bound[at]![1].length) {
-        found = { binder: path.slice(0, depth), index: at };
-      }
-      continue;
-    }
-    if (!binder.body.some(([, steps]) => startsWith(rest, steps))) continue;
-    const index = binder.bound.findIndex(([bound]) => equals(bound, symbol));
-    if (index < 0) continue;
-    found = { binder: path.slice(0, depth), index };
-  }
-  return found;
-}
-
-/** Whether `path` starts with the steps of `prefix`. */
-const startsWith = (
-  path: readonly StructsPathStep[],
-  prefix: readonly StructsPathStep[],
-) =>
-  prefix.length <= path.length && prefix.every((step, i) => step === path[i]);
 
 /**
  * The beads in `range`, inside its brackets, that none of the ranges `inside`
