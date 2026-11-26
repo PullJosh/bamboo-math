@@ -13,6 +13,17 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Creating several issues at once: use bash, not zsh
+
+The agent's shell is zsh, and bulk issue creation run there has repeatedly come out off by one: tickets numbered or linked to the wrong blockers. zsh arrays start at 1, unlike bash's, and a script written for bash silently picks the neighbouring element.
+
+When publishing more than one issue (as `/to-tickets` does):
+
+- Write the work as a script file and run it with `/bin/bash script.sh`, never inline in the shell. macOS's `/bin/bash` is 3.2, so use indexed arrays only, no `declare -A`.
+- Write each body to its own file and pass it with `--body-file`.
+- Record each new issue's number from `gh issue create`'s output as it's created, then refer to blockers by those recorded numbers, never by counting from a first number.
+- Afterwards, check every issue's title, sub-issue parent and blockers with `gh issue view` or `gh api` before reporting them.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
