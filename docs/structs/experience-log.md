@@ -1109,3 +1109,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `binderOf` gives each binder's bound symbols and body with their paths, so finding the binder of a symbol at a path is a prefix check against those paths at each node the path goes through, with no case per binder kind.
 - **Friction**:
   - `freeSymbols` walks down carrying the bound symbols, and `bindingAt` walks a path checking prefixes, so the scoping rule is written twice in structs, though now side by side. A single scope walk that both could use would keep them from drifting.
+
+### 2026-11-26 — Showing structs as boxes on the examples canvas
+
+- **Structs**: every node kind, as `toDebugString` and a generic tree view see them; the builders (`add`, `multiply`, `eq`, …) as a TypeScript scope
+- **Task**: the canvas example (`apps/examples/src/components/canvas`) draws a struct as nested rectangles, and lets you write one as JSON, as builder calls, or a mix, type-checked against `Node`.
+- **Affordances**:
+  - Every node is plain data with a string `kind`, so the tree view needs no case per kind: a field holding a node or an array of nodes is a child, anything else is a property. It will keep up as structs change.
+  - Because the builders take `NodeLike`, JSON and builder calls mix freely (`add(multiply(2, "x"), { kind: "symbol", name: "y" })`), and annotating the expression as `Node` gives completions for `kind` values and their fields while typing JSON.
+- **Friction**:
+  - A builder given a wrong argument still returns a node (`add(…, { kind: "symbl" })` prints as `2x + undefined`), so a type error is the only warning. A `validate` call on the result would catch it at run time; the canvas doesn't yet show `validate`'s problems.
+  - Strands and structs both export `fraction`, `matrix`, `system` and `limit` (a bead type and a builder), so the two can't share one scope; the canvas gives strand code and struct code separate scopes.
