@@ -457,6 +457,63 @@ describe("STIX Two Math marks", () => {
     },
   );
 
+  // Around a letter, and boxes from one line to past the largest size, with
+  // how much further, in em, the sign may sit. The mark's width is a line,
+  // but a size scaled down to a mark just past the size below it is
+  // narrower than that size at its full height, by up to 0.14em, and STIX
+  // Two's 2.89em size by 0.22em, as it's narrower than its 2.37em size.
+  test.each<[string, () => Strand, number]>([
+    ["x", () => chars("x"), 0.15],
+    ["a box 1.3em tall", () => tall(1.3), 0.15],
+    ["a box 1.7em tall", () => tall(1.7), 0.15],
+    // A mark 2.41em tall, just past the 2.37em size.
+    ["a box 2.2em tall", () => tall(2.2), 0.25],
+    ["a box 2.7em tall", () => tall(2.7), 0.05],
+  ])(
+    "a radical around %s sits no further from what's before it than without the font, its ink inside its mark",
+    async (_, radicand, further) => {
+      const gap = async (font: boolean) => {
+        const { frame, element } = mount(
+          [
+            // Ink with no side bearings of its own, in either input.
+            ...tall(0.6, 0.3),
+            bead(radical, {}, { index: null, radicand: radicand() }),
+          ],
+          { font },
+        );
+        element.style.padding = "1em";
+        const before = element.querySelector<HTMLElement>(".test-box")!;
+        before.style.background = "black";
+        const sign = element.querySelector<HTMLElement>(".math-mark")!;
+        const ink = await inkOf(frame);
+        const beforeInk = ink.bounds(before.getBoundingClientRect())!;
+        const markBox = sign.getBoundingClientRect();
+        // The sign alone: from the end of what's before it to the rule.
+        const signInk = ink.bounds(
+          new DOMRect(
+            beforeInk.right + 1,
+            markBox.top - 0.2 * fontSize,
+            markBox.right - beforeInk.right - 1,
+            markBox.height + 0.4 * fontSize,
+          ),
+        )!;
+        return { gap: signInk.left - beforeInk.right, markBox, signInk };
+      };
+      const plain = await gap(false);
+      const fitted = await gap(true);
+      const at = `gap ${fitted.gap}px, without the font ${plain.gap}px`;
+      expect(fitted.gap, at).toBeLessThanOrEqual(
+        plain.gap + further * fontSize,
+      );
+      expect(fitted.signInk.left).toBeGreaterThanOrEqual(
+        fitted.markBox.left - 1,
+      );
+      expect(fitted.signInk.right).toBeLessThanOrEqual(
+        fitted.markBox.right + 1,
+      );
+    },
+  );
+
   test.each([
     ["∛", 1.5],
     ["∛", 2.2],
@@ -645,7 +702,8 @@ describe("STIX Two Math marks", () => {
     // The font's largest sizes: their advance and ink widths, in
     // thousandths of an em.
     ["⟨", 7, 675, 570],
-    ["√", 7, 1243, 1157],
+    // A radical's from its ink: as wide as its widest size's ink, 1182.
+    ["√", 7, 1182, 1157],
     ["(", 4, 633, 498],
   ])(
     "%s %fem tall is as wide as the font draws it, and its ink is whole",

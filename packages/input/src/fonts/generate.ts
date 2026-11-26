@@ -130,6 +130,8 @@ interface Box {
   /** Left and right: the advance, or the ink where it reaches further. */
   x0: number;
   x1: number;
+  /** The ink's left. */
+  inkX0: number;
   /** The ink's bottom and top. */
   y0: number;
   y1: number;
@@ -730,17 +732,28 @@ ${sign}::before {
   ): { description: string; css: string; fixed: boolean } {
     const { char, lying, construction } = mark;
     const { native, turned, either } = selectors;
+    // A radical is pinned to the top right, where its rule starts; every
+    // other mark is centred, as wide as it is or not. Its sizes are far
+    // apart, and a mark can't grow its line, so a size overflowing it would
+    // hang below the radicand: it draws the smallest size at least as tall
+    // as the mark, scaled down evenly to fill it exactly. Its pieces start
+    // at their ink, so its mark starts where its sign does.
+    const end = !lying && radicals.has(char);
+    const boxOf = (glyph: number) => {
+      const box = this.box(glyph);
+      return end ? { ...box, x0: box.inkX0 } : box;
+    };
     // Upright, a size is (across: width, along: height); lying, the other
     // way round.
     const variants = construction.variants.map((v) => {
-      const box = this.box(v.glyph);
+      const box = boxOf(v.glyph);
       const across = lying ? box.y1 - box.y0 : box.x1 - box.x0;
       return { ...v, box, across };
     });
     const assembly = construction.assembly;
     const parts = (assembly?.parts ?? []).map((p) => ({
       ...p,
-      box: this.box(p.glyph),
+      box: boxOf(p.glyph),
     }));
     // The assembly's pieces share one range across.
     const a0 = Math.min(...parts.map((p) => (lying ? p.box.y0 : p.box.x0)));
@@ -748,11 +761,37 @@ ${sign}::before {
     const assemblyAcross = parts.length ? a1 - a0 : 0;
     const size = Math.max(assemblyAcross, ...variants.map((v) => v.across));
 
+    const lengthOf = (v: (typeof variants)[number]) =>
+      lying ? v.box.x1 - v.box.x0 : v.box.y1 - v.box.y0;
+
     // An upright mark's width follows its height on a line through its
     // smallest and largest sizes, raised so no size is wider than the line
     // at its own height, unless the sizes miss the line by more than 0.1em.
     let fit: { slope: number; offset: number } | null = null;
-    if (!lying && variants.length >= 2) {
+    if (end && variants.length >= 2) {
+      // A radical's scaled size is as wide as a size at its full height,
+      // and narrower between, by the share it's scaled down. A size just
+      // past the one below it is scaled down most, so the radical's widths
+      // jump down at each new size, and no line follows them closely. Its
+      // line runs through its base size, on a mark its min-height tall, as
+      // a radical around one line of text is, and is as steep as any larger
+      // size, or the assembly past them, needs, so none is wider than it.
+      const first = variants[0];
+      const h0 = first.advance;
+      const points = variants
+        .slice(1)
+        .map((v) => ({ h: lengthOf(v), w: v.across }));
+      if (parts.length) {
+        const last = variants[variants.length - 1];
+        points.push({ h: lengthOf(last), w: assemblyAcross });
+      }
+      const slope = Math.max(
+        ...points.map((p) => (p.w - first.across) / (p.h - h0)),
+      );
+      if (slope > 0 && Number.isFinite(slope)) {
+        fit = { slope, offset: first.across - slope * h0 };
+      }
+    } else if (!lying && variants.length >= 2) {
       const first = variants[0];
       const last = variants[variants.length - 1];
       const slope =
@@ -768,19 +807,11 @@ ${sign}::before {
       }
     }
     const fixed = !lying && !fit;
-    // A radical is pinned to the top right, where its rule starts; every
-    // other mark is centred, as wide as it is or not. Its sizes are far
-    // apart, and a mark can't grow its line, so a size overflowing it would
-    // hang below the radicand: it draws the smallest size at least as tall
-    // as the mark, scaled down evenly to fill it exactly.
-    const end = !lying && radicals.has(char);
 
     // How far, as a share of the mark's length, the size it picks can
     // overflow it: the base size on a mark its min-length long, and each
     // larger size on a mark just past the size before it over 0.9, where
     // sizes far apart overflow by half again. A radical never overflows.
-    const lengthOf = (v: (typeof variants)[number]) =>
-      lying ? v.box.x1 - v.box.x0 : v.box.y1 - v.box.y0;
     const overflow = end
       ? 0
       : Math.max(
@@ -999,6 +1030,7 @@ ${sign}::before {
         commands: g.path.commands,
         x0: Math.min(0, ink ? bbox.minX : 0),
         x1: Math.max(g.advanceWidth, ink ? bbox.maxX : 0),
+        inkX0: ink ? bbox.minX : 0,
         y0: ink ? bbox.minY : 0,
         y1: ink ? bbox.maxY : 0,
       };

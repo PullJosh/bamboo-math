@@ -106,9 +106,10 @@ describe("generateFontStylesheet", () => {
     ]);
   });
 
-  test("reports the radical's width as fixed, since its sizes fit no line", () => {
-    expect(report.fixedWidthMarks).toContain("√");
+  test("reports a bar's width as fixed, since its sizes fit no line, and a radical's as following its height", () => {
+    expect(report.fixedWidthMarks).toContain("|");
     expect(report.fixedWidthMarks).not.toContain("(");
+    expect(report.fixedWidthMarks).not.toContain("√");
   });
 
   test("reports the marks and big operators it draws", () => {

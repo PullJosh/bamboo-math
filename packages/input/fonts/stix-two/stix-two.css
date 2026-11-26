@@ -117,7 +117,7 @@
  * width, the padding adds the offset, and min-width and max-width clamp it.
  * The pieces are centred on the mark, and can be a little wider than it.
  */
-[data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"]) {
+[data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"]) {
   box-sizing: content-box;
   align-self: stretch;
   max-height: 10000em;
@@ -130,7 +130,7 @@
 
 /* Firefox doesn't carry a stretched height through aspect-ratio. */
 @supports (-moz-appearance: none) {
-  [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"]) {
+  [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"]) {
     align-self: start;
     height: 100%;
   }
@@ -149,7 +149,7 @@
     overflow-y: clip;
   }
 
-  [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="|"],[data-char="‖"],[data-char="↑"],[data-char="↓"],[data-char="↕"],[data-char="⇑"],[data-char="⇓"],[data-char="⇕"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="∣"],[data-char="∥"],[data-char="⟰"],[data-char="⟱"],[data-char="⤊"],[data-char="⤋"],[data-char="⎰"],[data-char="⎱"])::before {
+  [data-math-input][data-math-font="stix-two"] .math-mark:not(.math-mark-across):is([data-char="/"],[data-char="\\"],[data-char="("],[data-char=")"],[data-char="["],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="❲"],[data-char="❳"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="|"],[data-char="‖"],[data-char="↑"],[data-char="↓"],[data-char="↕"],[data-char="⇑"],[data-char="⇓"],[data-char="⇕"],[data-char="∣"],[data-char="∥"],[data-char="⟰"],[data-char="⟱"],[data-char="⤊"],[data-char="⤋"],[data-char="⎰"],[data-char="⎱"])::before {
     inset: calc(-100% * var(--math-font-mark-reach, 0)) 0;
   }
 
@@ -964,11 +964,14 @@
   }
 }
 
-/* √ (U+221A): 4 sizes, then an assembly of 3 pieces, as wide as its widest size. */
+/* √ (U+221A): 4 sizes, then an assembly of 3 pieces. */
 
 [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"] {
-  --math-font-mark-size: 1.243em;
+  --math-font-mark-size: 1.182em;
   --math-font-mark-min: 1.188em;
+  --math-mark-fit-slope: 0.3529;
+  --math-mark-fit-offset: 0.3918em;
+  --math-mark-fit-min: 0.811em;
 }
 
 [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"]::before {
@@ -979,47 +982,50 @@
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"]::before {
     --math-font-mark-reach: 0;
     mask-image:
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -642 1243 642'><path d='M1243-573v-68h-394v641h67v-573z'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -651 1243 651' preserveAspectRatio='none'><path d='M916 0v-650h-67v650z'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1900 1243 1905'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904z'/></svg>");
-    mask-size: 1.243em 0.642em, 1.243em max(0px, (100% - 2.547em) / 1 + 0.2em), 1.243em 1.905em;
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -642 1157 642'><path d='M1243-573v-68h-394v641h67v-573z'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -651 1157 651' preserveAspectRatio='none'><path d='M916 0v-650h-67v650z'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -1900 1157 1905'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904z'/></svg>");
+    mask-size: 1.157em 0.642em, 1.157em max(0px, (100% - 2.547em) / 1 + 0.2em), 1.157em 1.905em;
     mask-position: 100% 0em, 100% 0.542em, 100% 100%;
   }
 }
 
 @container math-mark (width <= 2.891em) and (height <= 2.891em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2626 1205 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2626 1175 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68z'/></svg>");
     mask-size: auto min(100%, 2.891em);
   }
 }
 
 @container math-mark (width <= 2.37em) and (height <= 2.37em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2105 1212 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2105 1182 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68z'/></svg>");
     mask-size: auto min(100%, 2.37em);
   }
 }
 
 @container math-mark (width <= 1.854em) and (height <= 1.854em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1589 1076 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -1589 1046 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68z'/></svg>");
     mask-size: auto min(100%, 1.854em);
   }
 }
 
-@container math-mark ((height <= 1.188em) and (width <= 1.253em)) or ((width <= 1.188em) and (height <= 1.253em)) {
+@container math-mark ((height <= 1.188em) and (width <= 1.192em)) or ((width <= 1.188em) and (height <= 1.192em)) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="√"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -922 829 1187'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='18 -922 811 1187'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68z'/></svg>");
     mask-size: auto min(100%, 1.187em);
   }
 }
 
-/* ∛ (U+221B): 4 sizes, then an assembly of 3 pieces, as wide as its widest size. */
+/* ∛ (U+221B): 4 sizes, then an assembly of 3 pieces. */
 
 [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"] {
-  --math-font-mark-size: 1.243em;
+  --math-font-mark-size: 1.182em;
   --math-font-mark-min: 1.203em;
+  --math-mark-fit-slope: 0.361;
+  --math-mark-fit-offset: 0.3767em;
+  --math-mark-fit-min: 0.811em;
 }
 
 [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"]::before {
@@ -1030,47 +1036,50 @@
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"]::before {
     --math-font-mark-reach: 0;
     mask-image:
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -642 1243 642'><path d='M1243-573v-68h-394v641h67v-573z'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -651 1243 651' preserveAspectRatio='none'><path d='M916 0v-650h-67v650z'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2196 1243 2201'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904zm-678-194c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
-    mask-size: 1.243em 0.642em, 1.243em max(0px, (100% - 2.843em) / 1 + 0.2em), 1.243em 2.201em;
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -642 1157 642'><path d='M1243-573v-68h-394v641h67v-573z'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -651 1157 651' preserveAspectRatio='none'><path d='M916 0v-650h-67v650z'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -2196 1157 2201'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904zm-678-194c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
+    mask-size: 1.157em 0.642em, 1.157em max(0px, (100% - 2.843em) / 1 + 0.2em), 1.157em 2.201em;
     mask-position: 100% 0em, 100% 0.542em, 100% 100%;
   }
 }
 
 @container math-mark (width <= 2.891em) and (height <= 2.891em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2626 1205 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68zm-973 1191c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2626 1175 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68zm-973 1191c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
     mask-size: auto min(100%, 2.891em);
   }
 }
 
 @container math-mark (width <= 2.37em) and (height <= 2.37em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2105 1212 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68zm-976 867c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2105 1182 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68zm-976 867c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
     mask-size: auto min(100%, 2.37em);
   }
 }
 
 @container math-mark (width <= 1.854em) and (height <= 1.854em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1589 1076 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68zm-844 546c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -1589 1046 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68zm-844 546c21-36 54-51 91-51 42 0 74 20 74 60 0 57-52 88-101 88h-15v36h16c72 0 127 38 127 98 0 70-50 87-87 87-21 0-27-4-57-20-25-14-32-18-39-18-23 0-31 21-31 34 0 22 15 42 82 42 102 0 201-39 201-143 0-66-51-102-107-116v-5c45-27 80-52 80-100 0-57-53-94-124-94-57 0-105 30-132 91z'/></svg>");
     mask-size: auto min(100%, 1.854em);
   }
 }
 
-@container math-mark ((height <= 1.203em) and (width <= 1.253em)) or ((width <= 1.203em) and (height <= 1.253em)) {
+@container math-mark (width <= 1.203em) and (height <= 1.203em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∛"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -937 829 1202'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68zm-595 84c20-34 52-49 88-49 40 0 71 20 71 59 0 55-50 85-98 85h-15v35h17c69 0 122 36 122 95 0 68-49 84-84 84-20 0-26-4-55-20-25-13-31-17-38-17-23 0-30 20-30 33 0 22 14 41 79 41 99 0 195-38 195-138 0-65-49-100-104-113v-5c44-27 78-51 78-97 0-56-51-92-121-92-54 0-101 30-127 89z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='18 -937 811 1202'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68zm-595 84c20-34 52-49 88-49 40 0 71 20 71 59 0 55-50 85-98 85h-15v35h17c69 0 122 36 122 95 0 68-49 84-84 84-20 0-26-4-55-20-25-13-31-17-38-17-23 0-30 20-30 33 0 22 14 41 79 41 99 0 195-38 195-138 0-65-49-100-104-113v-5c44-27 78-51 78-97 0-56-51-92-121-92-54 0-101 30-127 89z'/></svg>");
     mask-size: auto min(100%, 1.202em);
   }
 }
 
-/* ∜ (U+221C): 4 sizes, then an assembly of 3 pieces, as wide as its widest size. */
+/* ∜ (U+221C): 4 sizes, then an assembly of 3 pieces. */
 
 [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"] {
-  --math-font-mark-size: 1.243em;
+  --math-font-mark-size: 1.182em;
   --math-font-mark-min: 1.2em;
+  --math-mark-fit-slope: 0.3593;
+  --math-mark-fit-offset: 0.3798em;
+  --math-mark-fit-min: 0.811em;
 }
 
 [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"]::before {
@@ -1081,38 +1090,38 @@
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"]::before {
     --math-font-mark-reach: 0;
     mask-image:
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -642 1243 642'><path d='M1243-573v-68h-394v641h67v-573z'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -651 1243 651' preserveAspectRatio='none'><path d='M916 0v-650h-67v650z'/></svg>"),
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2194 1243 2199'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904zm-366 51v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
-    mask-size: 1.243em 0.642em, 1.243em max(0px, (100% - 2.841em) / 1 + 0.2em), 1.243em 2.199em;
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -642 1157 642'><path d='M1243-573v-68h-394v641h67v-573z'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -651 1157 651' preserveAspectRatio='none'><path d='M916 0v-650h-67v650z'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -2194 1157 2199'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904zm-366 51v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
+    mask-size: 1.157em 0.642em, 1.157em max(0px, (100% - 2.841em) / 1 + 0.2em), 1.157em 2.199em;
     mask-position: 100% 0em, 100% 0.542em, 100% 100%;
   }
 }
 
 @container math-mark (width <= 2.891em) and (height <= 2.891em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2626 1205 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68zm-661 1436v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2626 1175 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68zm-661 1436v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
     mask-size: auto min(100%, 2.891em);
   }
 }
 
 @container math-mark (width <= 2.37em) and (height <= 2.37em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2105 1212 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68zm-664 1112v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2105 1182 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68zm-664 1112v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
     mask-size: auto min(100%, 2.37em);
   }
 }
 
 @container math-mark (width <= 1.854em) and (height <= 1.854em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -1589 1076 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68zm-532 791v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -1589 1046 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68zm-532 791v-60h-74v-285h-56l-217 289v56h201v103h72v-103zm-146-60h-149v-7l143-191h6z'/></svg>");
     mask-size: auto min(100%, 1.854em);
   }
 }
 
-@container math-mark ((height <= 1.2em) and (width <= 1.253em)) or ((width <= 1.2em) and (height <= 1.253em)) {
+@container math-mark (width <= 1.2em) and (height <= 1.2em) {
   [data-math-input][data-math-font="stix-two"] .math-mark[data-char="∜"]::before {
-    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -934 829 1199'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68zm-293 322v-58h-72v-276h-55l-210 280v54h195v100h70v-100zm-142-58h-145v-6l139-186h6z'/></svg>");
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='18 -934 811 1199'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68zm-293 322v-58h-72v-276h-55l-210 280v54h195v100h70v-100zm-142-58h-145v-6l139-186h6z'/></svg>");
     mask-size: auto min(100%, 1.199em);
   }
 }
