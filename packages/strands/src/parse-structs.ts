@@ -6,7 +6,10 @@ import {
   type SourceRange,
 } from "@math-libraries/parse";
 import {
+  binderOf,
   children,
+  equals,
+  nodeAt,
   type Context,
   type Node,
   type NodeKind,
@@ -100,6 +103,25 @@ export interface LocatedNode<N extends Node = Node> {
    * such as both parens of `(a+b)`: none when it isn't in brackets.
    */
   readonly brackets: BeadGroup;
+  /**
+   * For a symbol bound by a binder (a lambda, a limit, a set-builder or a
+   * function definition, as structs' `binderOf` sees them), the binder and
+   * the symbol's index among the symbols it binds, both where the symbol is
+   * bound and where it's used. The innermost binder of a symbol's name wins.
+   * Nothing for a free symbol, or for a node that isn't a symbol.
+   */
+  boundBy(): SymbolBinding | undefined;
+}
+
+/** What binds a symbol: see `LocatedNode.boundBy`. */
+export interface SymbolBinding {
+  /**
+   * The binder, located. Were it to have no beads of its own, the nearest
+   * located node around it.
+   */
+  binder: LocatedNode;
+  /** The symbol's index among the symbols the binder binds. */
+  index: number;
 }
 
 /** What `parseStructs` returns. */
@@ -243,6 +265,16 @@ export function parseStructs(
           path,
           range,
           parent,
+          boundBy() {
+            const found = bindingAt(root, path);
+            if (found === undefined) return undefined;
+            // The binder, or the nearest located node around it.
+            for (let end = found.binder.length; end >= 0; end--) {
+              const binder = paths.get(pathKey(found.binder.slice(0, end)));
+              if (binder) return { binder, index: found.index };
+            }
+            return undefined;
+          },
           get own() {
             own ??= {
               runs: ownRuns(
@@ -328,6 +360,49 @@ export function parseStructs(
     },
   } as StructsParseResult;
 }
+
+/**
+ * The structs path of the binder of the symbol at `path` in `root`, and the
+ * symbol's index among the symbols it binds, or nothing if it's free or not
+ * a symbol. Each binder the path goes through binds the symbol if the path
+ * goes on to one of its bound symbols, or into its body to a symbol equal
+ * to one of them, and the innermost such binder wins.
+ */
+function bindingAt(
+  root: Node,
+  path: readonly StructsPathStep[],
+): { binder: StructsPathStep[]; index: number } | undefined {
+  const symbol = nodeAt(root, path);
+  if (symbol?.kind !== "symbol") return undefined;
+  let found: { binder: StructsPathStep[]; index: number } | undefined;
+  for (let depth = 0; depth < path.length; depth++) {
+    const node = nodeAt(root, path.slice(0, depth));
+    const binder = node && binderOf(node);
+    if (!binder) continue;
+    const rest = path.slice(depth);
+    const at = binder.bound.findIndex(([, steps]) => startsWith(rest, steps));
+    if (at >= 0) {
+      // The symbol it binds there, or a symbol in that one's subscript,
+      // which only the binders around this one can bind.
+      if (rest.length === binder.bound[at]![1].length) {
+        found = { binder: path.slice(0, depth), index: at };
+      }
+      continue;
+    }
+    if (!binder.body.some(([, steps]) => startsWith(rest, steps))) continue;
+    const index = binder.bound.findIndex(([bound]) => equals(bound, symbol));
+    if (index < 0) continue;
+    found = { binder: path.slice(0, depth), index };
+  }
+  return found;
+}
+
+/** Whether `path` starts with the steps of `prefix`. */
+const startsWith = (
+  path: readonly StructsPathStep[],
+  prefix: readonly StructsPathStep[],
+) =>
+  prefix.length <= path.length && prefix.every((step, i) => step === path[i]);
 
 /**
  * The beads in `range`, inside its brackets, that none of the ranges `inside`

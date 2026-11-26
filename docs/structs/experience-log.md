@@ -1045,6 +1045,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `children` lists a node's children in struct order, not reading order: a derivative's body comes before its variables, and a limit's body before its variable. `nodes()` sorts each node's children by where their beads start. Two children in different slots of one bead (a radical's index and radicand) can't be ordered that way without the bead type's layout, which strands' parse doesn't consult, so they keep `children`'s order: `∛x` lists `x` before `3`.
   - A node with no beads of its own (a square root's implied 2) has to be left out, and a node inside one skips it for its `parent`. Nothing in the struct says a node was implied; only the parse's source map knows.
 
+### 2026-11-25 — What binds a located symbol (#212)
+
+- **Structs**: `binderOf`, `Binder`, `equals`, `nodeAt`; strands' `LocatedNode.boundBy()`
+- **Task**: give each located symbol its binder and its index among the binder's bound symbols, so the `parameters` styler in the input can tag `param="<index>"` on every bound symbol, where it's bound and where it's used.
+- **Affordances**:
+  - `binderOf` giving bound symbols and body as paths made the lookup a walk down the symbol's own path: at each binder on the way, the symbol is bound if its path ends at one of the bound paths, or goes into a body and the symbol `equals` a bound one. The innermost such binder wins, so shadowing (`(x, y) ↦ (y ↦ x + y)`) came for free. Function definitions from #207 needed nothing of their own.
+  - The index among `bound` is the parameter position directly, for every kind of binder.
+- **Friction**:
+  - A symbol in a bound symbol's subscript (the `i` of a bound `xᵢ`) sits under a bound path without being the bound symbol, so the walk has to tell "at a bound path" from "inside one" and leave the latter to outer binders.
+  - Nothing in strands' default grammar writes lambdas, limits or set-builders, so testing them needed parselets made for tests (`bindersGrammar` in strands' fixtures). The function in a call (`f` in `f(x)`) has no beads of its own in the parse, so it isn't a located node at all.
+
 ### 2026-11-25 — A node's own beads and its brackets (#208)
 
 - **Structs**: `Derivative`, `Apply` (`add`, `negate`, `multiply`), `Relation`; strands' `LocatedNode.own` and `.brackets`
@@ -1056,6 +1067,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Strands has no derivative parselet yet, so the test for `dy/dx` builds one: it parses the fraction's slots as implicit products `d·y` and `d·x` and takes the second factors. That the core still finds ranges for `y` and `x` inside products that aren't in the result was handy but surprising.
   - `a+b−c` is `add(a, b, negate(c))`, so the `−` is the negation's own bead, not the sum's. A styler that tags a sum's signs as "operators" misses subtraction unless it also tags negations.
   - Own beads must look into the slots of a bead that holds a child, since the `d` of `dy/dx` sits beside `y` in the numerator. The bead with slots (the fraction itself) isn't counted, so a division's own group is empty: there's no bead for the fraction bar alone.
+
+### 2026-11-25 — Bracket depth for rainbow brackets (#215)
+
+- **Structs**: `grouped` and bracket style on nodes, tuples; strands' `LocatedNode.brackets` and `.parent`
+- **Task**: tag every bracket with how many pairs it's nested in, counting through slots, so a stylesheet can draw rainbow brackets.
+- **Affordances**:
+  - Because brackets are style on the node they're around, a node's `brackets` runs are its pairs, outermost first on the left and last on the right, so `((x))`'s two pairs come from one node with no special case. Depth is the pairs of every `parent` plus the pair's place in its own run.
+  - `parent` skips nodes without beads of their own and crosses slots, so brackets in a fraction's numerator count the pairs around the fraction with no slot-specific code.
+- **Friction**:
+  - A function call's parentheses, as in `f((x))`, aren't brackets of any node but the call's own beads, so they don't count toward depth and aren't tagged. An interval's brackets are its own beads too. A styler wanting every bracket-like bead would have to recognise those by node kind.
 
 ### 2026-11-25 — Upright names from the parse (#210)
 

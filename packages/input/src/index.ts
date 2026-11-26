@@ -76,6 +76,8 @@ export {
   type UprightNamesOptions,
 } from "./plugins/upright-names/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
+export { names } from "./plugins/names/index.js";
+export { bracketDepth } from "./plugins/bracket-depth/index.js";
 export {
   fractionBead,
   fractions,
@@ -107,6 +109,7 @@ export {
   type MatrixResizeHandleStyle,
   type MatrixResizeHandleView,
 } from "./plugins/matrix-resizing/handles.js";
+export { parameters } from "./plugins/parameters/index.js";
 export {
   scrubbableDecimals,
   type ScrubbableDecimalsOptions,
@@ -123,6 +126,7 @@ export {
   integralShorthands,
 } from "./plugins/integrals/index.js";
 export { limitBead, limits, limitShorthands } from "./plugins/limits/index.js";
+export { caretMatches } from "./plugins/caret-matches/index.js";
 export {
   defaults,
   structureShorthands,

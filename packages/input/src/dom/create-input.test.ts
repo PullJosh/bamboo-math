@@ -472,8 +472,8 @@ describe("state and value", () => {
     expect(input.value).toBe(state.root);
     expect(drawn(element)).toBe(
       '<span data-caret=""></span>' +
-        '<span class="math-char" data-letter="" data-bead="char">a</span>' +
-        '<span class="math-char" data-letter="" data-bead="char">b</span>',
+        '<span class="math-char" data-letter="" data-bead="char" data-math-name="a">a</span>' +
+        '<span class="math-char" data-letter="" data-bead="char" data-math-name="b">b</span>',
     );
     expect(events).not.toHaveBeenCalled();
   });
@@ -933,7 +933,7 @@ describe("changing plugins and overrides", () => {
     };
     expect(input.state.selection).toBe(selection);
     expect(drawn(element)).toBe(
-      '<span data-caret=""></span><b data-bead="char">a</b>',
+      '<span data-caret=""></span><b data-bead="char" data-math-name="a">a</b>',
     );
   });
 });

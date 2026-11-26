@@ -1,0 +1,72 @@
+import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
+import {
+  lambda,
+  limit as limitOf,
+  setBuilder,
+  type Node,
+  type SymbolNode,
+} from "@math-libraries/structs";
+import { limit } from "../bead-types.js";
+import { defineGrammarPiece } from "../grammar.js";
+import {
+  commaBindingPower,
+  consumeBead,
+  isChar,
+  type StructsParselet,
+} from "../parselets/shared.js";
+
+// The default grammar writes no lambdas, limits or set-builders, so tests of
+// what binds a symbol write them with these parselets, made only for tests.
+
+/** `x↦body` and `(x, y)↦body`: a lambda of its parameters. */
+const mapsToParselet: StructsParselet = defineInfixParselet({
+  bindingPower: commaBindingPower + 5,
+  associativity: "right",
+  parse(reader, left) {
+    if (!reader.consume(isChar("↦"))) return undefined;
+    const params =
+      left.kind === "tuple" && left.elements.every((e) => e.kind === "symbol")
+        ? (left.elements as SymbolNode[])
+        : left.kind === "symbol"
+          ? [left]
+          : undefined;
+    if (params === undefined) return undefined;
+    const body = reader.parseRight();
+    return body && lambda(params, body);
+  },
+});
+
+/** A limit bead with `x=0` below it, then its body: x approaching 0. */
+const limitParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    const consumed = consumeBead(reader, limit);
+    const approach = consumed?.parseSlot({ slot: "lower" });
+    if (approach?.kind !== "relation") return undefined;
+    const [variable, point] = approach.operands as [Node, Node];
+    if (variable.kind !== "symbol") return undefined;
+    const body = reader.parseRight();
+    return body && limitOf(body, variable, point);
+  },
+});
+
+/** `{x : condition}`: the set of `x` for which the condition holds. */
+const setBuilderParselet: StructsParselet = defineLeafParselet({
+  parse(reader) {
+    if (!reader.consume(isChar("{"))) return undefined;
+    const element = reader.parseRight({ bindingPower: commaBindingPower });
+    if (element?.kind !== "symbol") return undefined;
+    if (!reader.consume(isChar(":"))) return undefined;
+    const condition = reader.parseRight();
+    if (!condition || !reader.consume(isChar("}"))) return undefined;
+    return setBuilder(element, [element], [condition]);
+  },
+});
+
+/**
+ * Lambdas, limits and set-builders, for tests: a grammar piece to put after
+ * `defaultGrammar()`, so its parselets are tried first.
+ */
+export const bindersGrammar = defineGrammarPiece("binders", () => ({
+  beadTypes: ["limit"],
+  parselets: [setBuilderParselet, limitParselet, mapsToParselet],
+}));
