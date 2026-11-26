@@ -72,6 +72,7 @@ export {
   type StructsFragment,
   type StructsIssue,
   type StructsParseResult,
+  type SymbolBinding,
 } from "./parse-structs.js";
 export {
   charOf,
