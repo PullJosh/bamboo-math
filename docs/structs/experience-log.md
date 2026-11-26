@@ -1090,3 +1090,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A function called with required parentheses (`lcm(a, b)` with `lcm` declared) had no range for its name, unlike `sin x`, so its symbol wasn't located. The name parselet now gives it one.
   - `e` and `i` are constants or symbols depending on the context, and `x_i`'s subscript is the constant `i` unless `i` is declared. With `uprightLetterConstants` on, an index `i` inside an indexed symbol's subscript is set upright as the imaginary unit, since the parse can't tell them apart.
   - `sin` with no argument yet doesn't parse and leaves no fragment, so it stays italic until its argument is typed. That's the error recovery #205 is about.
+
+### 2026-11-25 — Marking the occurrences of the variable at the caret (#214)
+
+- **Structs**: `SymbolNode`, binders as structs' `binderOf` sees them (function definitions, lambdas); strands' `LocatedNode.boundBy()` and `parsed.nodes("symbol")`
+- **Task**: with the caret beside a symbol, tag every occurrence of the same variable: the symbols bound by the same binder, or the free symbols of its name.
+- **Affordances**:
+  - `boundBy()` returns the same located binder object for every symbol it binds, so "same variable" is a reference comparison on `binder` plus the `index`, with no path arithmetic. A bound `x` and a free `x` are told apart with no name-shadowing logic in the styler.
+  - `parsed.nodes("symbol")` narrows to `LocatedNode<SymbolNode>`, so `n.node.name` typechecks without a cast.
+- **Friction**:
+  - A declared function's name (`f` in `f(x)` with `f` in the context's `functions`) is a constant, not a symbol, so the caret on it marks nothing, even where `f` appears more than once. Whether a function name should match its other occurrences like a variable is left open.
