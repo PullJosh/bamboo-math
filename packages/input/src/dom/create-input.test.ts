@@ -312,7 +312,7 @@ describe("drawing", () => {
     expect(drawnFraction.classList).toContain("math-fraction");
     expect(
       drawnFraction.querySelector('[data-slot="numerator"]')!.innerHTML,
-    ).toBe('<span class="math-char" data-bead="char">a</span>');
+    ).toBe('<span class="math-char" data-letter="" data-bead="char">a</span>');
     const denominator = drawnFraction.querySelector(
       '[data-slot="denominator"]',
     )!;
@@ -472,8 +472,8 @@ describe("state and value", () => {
     expect(input.value).toBe(state.root);
     expect(drawn(element)).toBe(
       '<span data-caret=""></span>' +
-        '<span class="math-char" data-bead="char" data-math-name="a">a</span>' +
-        '<span class="math-char" data-bead="char" data-math-name="b">b</span>',
+        '<span class="math-char" data-letter="" data-bead="char" data-math-name="a">a</span>' +
+        '<span class="math-char" data-letter="" data-bead="char" data-math-name="b">b</span>',
     );
     expect(events).not.toHaveBeenCalled();
   });

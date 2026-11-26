@@ -94,13 +94,31 @@ export function speakCharacter(value: string): string {
 }
 
 /**
- * Draws a character as text.
+ * Whether a character is a letter drawn italic by default (ADR 0035): a
+ * Latin letter, or a lowercase Greek one. Uppercase Greek letters stay
+ * upright, as do letterlike symbols such as `ℝ`.
+ */
+function isSlantedLetter(value: string): boolean {
+  return /^(?:\p{Script=Latin}|(?=\p{Ll})\p{Script=Greek})$/u.test(value);
+}
+
+/**
+ * Draws a character as text, marking a letter drawn italic by default with
+ * `data-letter`.
  *
  * Reads a character by its symbol name, with "cap" for capitals.
  */
 export const charBead = defineBead({
   ...char,
-  render: (bead) => h("span", { class: "math-char" }, bead.properties.value),
+  render: (bead) =>
+    h(
+      "span",
+      {
+        class: "math-char",
+        "data-letter": isSlantedLetter(bead.properties.value),
+      },
+      bead.properties.value,
+    ),
   read: {
     name: "character",
     slots: {},

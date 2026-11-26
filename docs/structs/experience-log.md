@@ -1077,3 +1077,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `parent` skips nodes without beads of their own and crosses slots, so brackets in a fraction's numerator count the pairs around the fraction with no slot-specific code.
 - **Friction**:
   - A function call's parentheses, as in `f((x))`, aren't brackets of any node but the call's own beads, so they don't count toward depth and aren't tagged. An interval's brackets are its own beads too. A styler wanting every bracket-like bead would have to recognise those by node kind.
+
+### 2026-11-25 — Upright names from the parse (#210)
+
+- **Structs**: `Constant`, `SymbolNode.subscript`, `Call`, `Apply` (`divide`, `multiply`, `power`); structs' `Context` (`functions`, `indexed`); strands' `LocatedNode`
+- **Task**: the input's built-in `uprightNames` styler sets function names, constants other than `e` and `i`, subscripts of symbols the context doesn't index, and a derivative's `d`s upright.
+- **Affordances**:
+  - Known functions are constants, so `sin`, `log` and `π` are one case: every constant but `e` and `i`. The name parselet already gave a function's constant its own range in `sin x`.
+  - A subscript is a child of its symbol at `["subscript"]`, and `Context.indexed` lists the symbols whose subscripts are indices, so "descriptive or index?" is one lookup on the symbol's name.
+- **Friction**:
+  - Strands has no derivative parselet, so `d/dx` parses as a division of `d` by the implicit product `d·x`. The styler recognises that shape (a numerator that is or starts with `d`, over a product starting with `d`) and tags those `d` symbols, and tags `own` of a `derivative` node for when a grammar gives one. Telling `d/dx` from "d over d times x" by shape is a guess a `derivative` struct would make unnecessary.
+  - A function called with required parentheses (`lcm(a, b)` with `lcm` declared) had no range for its name, unlike `sin x`, so its symbol wasn't located. The name parselet now gives it one.
+  - `e` and `i` are constants or symbols depending on the context, and `x_i`'s subscript is the constant `i` unless `i` is declared. With `uprightLetterConstants` on, an index `i` inside an indexed symbol's subscript is set upright as the imaginary unit, since the parse can't tell them apart.
+  - `sin` with no argument yet doesn't parse and leaves no fragment, so it stays italic until its argument is typed. That's the error recovery #205 is about.

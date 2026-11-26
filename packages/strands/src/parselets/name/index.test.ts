@@ -198,6 +198,14 @@ describe("source ranges of a call", () => {
     expect(parsed("sinx").result).toMatchObject({ function: constants.sin });
   });
 
+  test("the function in a call that needs parentheses has its own range", () => {
+    const { rangeAt } = parsed("lcm(a,b)", {
+      functions: [...defaultFunctions, required("lcm")],
+    });
+    expect(rangeAt(["function"])).toEqual(range(0, 3));
+    expect(rangeAt(["args", 0])).toEqual(range(4, 5));
+  });
+
   test("what's in the parentheses has its own range", () => {
     const { rangeAt } = parsed("sin(x+1)");
     expect(rangeAt([])).toEqual(range(0, 8));
