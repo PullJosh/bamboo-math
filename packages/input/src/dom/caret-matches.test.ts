@@ -207,6 +207,21 @@ describe("caret matches for symbols", () => {
       { grammar: [defaultGrammar({ names: { symbols: ["cost"] } })] },
       "^^^^ ^^^^",
     ],
+    ["a symbol with no other occurrence isn't marked", "x+y", 1, {}, ""],
+    [
+      "a bound symbol with no other occurrence isn't marked",
+      "f(x)=2",
+      3,
+      { structsContext },
+      "",
+    ],
+    [
+      "a free symbol whose only namesake is bound elsewhere isn't marked",
+      "f(x)=x,x",
+      8,
+      { structsContext },
+      "",
+    ],
   ])("%s", (_name, value, gap, options, expected) => {
     const { element } = mount(value, gap, options);
     expect(symbols(element)).toBe(expected);

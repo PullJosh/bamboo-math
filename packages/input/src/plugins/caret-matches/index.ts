@@ -37,7 +37,8 @@ const closing = new Set([")", "]", "}", "|"]);
  * symbol just before the caret, or else the one the caret is in or just
  * before, and every occurrence of the same variable are tagged
  * `caret-match="symbol"`, inside any brackets around them: the symbols bound
- * by the same binder, or, when it's free, the free symbols of its name.
+ * by the same binder, or, when it's free, the free symbols of its name. A
+ * variable that occurs only once isn't tagged.
  */
 export const caretMatches = definePlugin("caretMatches", () => ({
   semanticStyles: (view: PluginView): SemanticStyle[] => {
@@ -86,6 +87,7 @@ function pairAt(
  * else the one the caret is in or just before, not counting brackets around
  * it, as in `(x)`. That's the symbols bound by the same binder at the same
  * index when it's bound, or the free symbols of its name when it's free.
+ * Nothing when the symbol occurs only once.
  */
 function occurrencesAt(
   parsed: StructsParseResult,
@@ -105,15 +107,16 @@ function occurrencesAt(
     });
   if (at === undefined) return [];
   const binding = at.boundBy();
-  return symbols
-    .filter((n) => {
-      const other = n.boundBy();
-      if (binding === undefined) {
-        return other === undefined && n.node.name === at.node.name;
-      }
-      return other?.binder === binding.binder && other.index === binding.index;
-    })
-    .map((n) => rangeAnchorOf(n.range.inner ?? n.range));
+  const occurrences = symbols.filter((n) => {
+    const other = n.boundBy();
+    if (binding === undefined) {
+      return other === undefined && n.node.name === at.node.name;
+    }
+    return other?.binder === binding.binder && other.index === binding.index;
+  });
+  // A lone symbol has nothing to match, so marking it would tell nothing.
+  if (occurrences.length < 2) return [];
+  return occurrences.map((n) => rangeAnchorOf(n.range.inner ?? n.range));
 }
 
 /**
