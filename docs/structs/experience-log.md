@@ -1033,3 +1033,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A definition is recognised by shape, not by a struct of its own: any `=` with `f(x, y)` on the left is a definition, so the equation `f(x) = 3`, meant as "where does f equal 3", also binds `x`. Today nothing distinguishes the two readings.
   - The function's own name stays free (`freeSymbols` of `f(x, y) = x + y + z` is `f`, `z`), so a definition doesn't hide what it defines from callers that look for free names.
 - **Alternatives**: a `definition` node (name, params, body) would say what it is and keep `Relation` a plain relation, but strands, the printer, `validate` and compute would each need a new kind, and the same text would parse differently depending on whether it's read as an equation or a definition. Recognising the shape in `binderOf` keeps that choice open.
+
+### 2026-11-25 — Walking located nodes for semantic styles (#206)
+
+- **Structs**: structs' `children`, `NodeKind` and `NodeOf`; strands' `StructsParseResult.nodes()` and `LocatedNode`
+- **Task**: give plugins' stylers (input ADR 0035) every node of the parse with its beads, in reading order, narrowed by kind, so a styler can tag `parsed.nodes("symbol")` without walking the tree or looking up ranges.
+- **Affordances**:
+  - `children` already gave every child with its path steps, and the parse already knew which nodes had ranges of their own, so `nodes()` is one walk over the source maps `rangeAt` and `nodeAround` use. `nodeAround` now returns the same located objects, `parent` included.
+  - `NodeOf<K>` made narrowing by kind a one-line overload: `n.node.name` typechecks on `nodes("symbol")`.
+- **Friction**:
+  - `children` lists a node's children in struct order, not reading order: a derivative's body comes before its variables, and a limit's body before its variable. `nodes()` sorts each node's children by where their beads start. Two children in different slots of one bead (a radical's index and radicand) can't be ordered that way without the bead type's layout, which strands' parse doesn't consult, so they keep `children`'s order: `∛x` lists `x` before `3`.
+  - A node with no beads of its own (a square root's implied 2) has to be left out, and a node inside one skips it for its `parent`. Nothing in the struct says a node was implied; only the parse's source map knows.

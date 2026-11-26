@@ -4,6 +4,7 @@ import {
   type Grammar,
 } from "@math-libraries/strands";
 import type { OverlaySource } from "./overlay.js";
+import type { SemanticStyleSource } from "./semantic-style.js";
 import type { Context } from "@math-libraries/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
@@ -101,6 +102,11 @@ export interface InputConfig {
    * drawn on top. Left out, there are none.
    */
   overlays?: readonly OverlaySource[];
+  /**
+   * The plugins' stylers (ADR 0035), in plugin order: a later plugin's value
+   * wins on the same bead and attribute. Left out, there are none.
+   */
+  semanticStyles?: readonly SemanticStyleSource[];
   /**
    * The key handlers and shorthands in the order the help screen lists
    * them: plugin order, which isn't their priority order (ADR 0030).

@@ -33,20 +33,22 @@ export {
   type UntypedOverrides,
 } from "./plugin.js";
 export {
-  type BeadAnchor,
   type Box,
   type DragHandler,
   type DragMove,
   type Overlay,
-  type OverlayAnchor,
   type OverlayDrag,
   type OverlayPart,
   type OverlaySource,
-  type OverlayView,
   type PointerClick,
   type PointerModifiers,
-  type RangeAnchor,
 } from "./overlay.js";
+export type { BeadAnchor, BeadRun, PluginView, RangeAnchor } from "./view.js";
+export type {
+  SemanticAttributes,
+  SemanticStyle,
+  SemanticStyleSource,
+} from "./semantic-style.js";
 export {
   charBead,
   defaultKeyMap,

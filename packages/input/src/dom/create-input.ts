@@ -48,7 +48,9 @@ import {
 import { createAnnouncer } from "./announcer.js";
 import { highlightBoxes, type Box } from "./highlight.js";
 import { anchorBox, OverlayLayer, type DrawnTarget } from "./overlays.js";
-import type { OverlayView, PointerModifiers } from "../overlay.js";
+import { SemanticStyles } from "./semantic-styles.js";
+import type { PointerModifiers } from "../overlay.js";
+import type { PluginView } from "../view.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
 import { defaultShowHelp } from "./help.js";
 import { storeFor } from "./preference-stores.js";
@@ -437,6 +439,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   caret.setAttribute("data-caret", "");
   /** The plugins' overlays, drawn above the contents (ADR 0032). */
   const overlayLayer = new OverlayLayer();
+  /** The plugins' semantic styles, set on the drawn beads (ADR 0035). */
+  const semanticStyles = new SemanticStyles();
   /** Where the pointer is over the input, for `data-hovered`. */
   let pointerAt: Point | undefined;
 
@@ -471,7 +475,19 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     for (const covered of inRange) mark(covered, "data-in-range", true);
     placeHighlight();
     placeTextarea();
+    drawPluginViews();
+  };
+  /**
+   * Works out the plugins' semantic styles and overlays again, for the state
+   * as drawn.
+   */
+  const drawPluginViews = () => {
+    applySemanticStyles();
     drawOverlays();
+  };
+  const applySemanticStyles = () => {
+    if (!config.semanticStyles?.length && !semanticStyles.any) return;
+    semanticStyles.apply(config, pluginView(), root);
   };
   /**
    * Works out the plugins' overlays again, for the state as drawn, and draws
@@ -479,7 +495,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    */
   const drawOverlays = () => {
     if (!config.overlays?.length && overlayLayer.overlays.length === 0) return;
-    overlayLayer.draw(config, overlayView());
+    overlayLayer.draw(config, pluginView());
     markDragging();
     placeOverlays();
   };
@@ -495,8 +511,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   const placeFloats = () => {
     if (overlayLayer.floating) placeOverlays();
   };
-  /** What the plugins' overlays are worked out from. */
-  const overlayView = (): OverlayView => {
+  /** What the plugins' overlays and semantic styles are worked out from. */
+  const pluginView = (): PluginView => {
     const drawn = state;
     return {
       state: drawn,
@@ -846,8 +862,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     polling = undefined;
     announcer.empty();
   };
-  /** Draws the overlays again when focus comes or goes, which they see. */
-  const onFocusChange = () => drawOverlays();
+  /**
+   * Works out the semantic styles and overlays again when focus comes or
+   * goes, which they see.
+   */
+  const onFocusChange = () => drawPluginViews();
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
     const now = performance.now();

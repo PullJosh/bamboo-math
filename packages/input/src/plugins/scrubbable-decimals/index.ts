@@ -13,7 +13,8 @@ import {
   type Node,
   type PathStep as StructsPathStep,
 } from "@math-libraries/structs";
-import type { Overlay, RangeAnchor } from "../../overlay.js";
+import type { Overlay } from "../../overlay.js";
+import type { RangeAnchor } from "../../view.js";
 import { definePlugin } from "../../plugin.js";
 
 // The `scrubbableDecimals` plugin (ADR 0032): every number written in digits can
