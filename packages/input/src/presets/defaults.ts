@@ -1,4 +1,3 @@
-import { offByDefault } from "@math-libraries/strands";
 import { definePreset } from "../plugin.js";
 import { bracketDepth } from "../plugins/bracket-depth/index.js";
 import { caretMatches } from "../plugins/caret-matches/index.js";
@@ -37,27 +36,32 @@ import type { Shorthand } from "../shorthand.js";
  * screen lists shortcuts in this order: structures, then Greek letters, then
  * symbols.
  */
-export const defaults = definePreset("defaults", [
-  typing,
-  editing,
-  screenReader,
-  fractions,
-  scripts,
-  radicals,
-  sums,
-  integrals,
-  limits,
-  matrices,
-  systems,
-  piecewiseFunctions,
-  greek,
-  symbols,
-  uprightNames,
-  names,
-  parameters,
-  offByDefault(bracketDepth),
-  caretMatches,
-]);
+export const defaults = definePreset(
+  "defaults",
+  [
+    typing,
+    editing,
+    screenReader,
+    fractions,
+    scripts,
+    radicals,
+    sums,
+    integrals,
+    limits,
+    matrices,
+    systems,
+    piecewiseFunctions,
+    greek,
+    symbols,
+    uprightNames,
+    names,
+    parameters,
+    bracketDepth,
+    caretMatches,
+  ],
+  // Rainbow brackets are opt-in: `defaults({ bracketDepth: true })`.
+  { bracketDepth: false },
+);
 
 /**
  * The plugins of an input given none, `[defaults()]`, as a type: what the

@@ -231,7 +231,9 @@ export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
  * plugins': `defaults({ greek: false, fractions: { slashKey: false } })`
  * turns `greek` off and passes `{ slashKey: false }` to `fractions`, and
  * `true` keeps a plugin as it is. Turning a plugin off removes everything it
- * brings.
+ * brings. `defaults` are the preset's own options, used for each plugin its
+ * options don't name: `definePreset("p", [a, b], { b: false })` leaves `b`
+ * out unless it's turned on with `p({ b: true })`.
  */
 export function definePreset<
   const Name extends string,
@@ -239,6 +241,7 @@ export function definePreset<
 >(
   name: Name,
   factories: Factories,
+  defaults: PresetOptions<Factories> = {},
 ): PluginFactory<
   Name,
   PresetOptions<Factories>,
@@ -249,7 +252,7 @@ export function definePreset<
     name,
     (options?: PresetOptions<Factories>): MathPlugin => ({
       name,
-      plugins: presetParts<MathPlugin>(factories, options),
+      plugins: presetParts<MathPlugin>(factories, options, defaults),
     }),
   );
   return factory as unknown as PluginFactory<

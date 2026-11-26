@@ -31,7 +31,6 @@ export {
   flattenParts,
   inPriorityOrder,
   nameFactory,
-  offByDefault,
   presetParts,
   rename,
   replace,

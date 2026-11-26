@@ -49,7 +49,6 @@ export {
 } from "./grammar.js";
 export {
   didYouMean,
-  offByDefault,
   rename,
   replace,
   type PresetOptions,

@@ -89,7 +89,8 @@ export function defineGrammarPiece<
  * make, in that order, which brings nothing of its own. Its options are
  * generated from its pieces': `defaultGrammar({ brackets: false, names: {
  * symbols: ["cost"] } })` turns `brackets` off and passes `{ symbols:
- * ["cost"] }` to `names`.
+ * ["cost"] }` to `names`. `defaults` are the preset's own options, used for
+ * each piece its options don't name, as in `definePreset`.
  */
 export function defineGrammarPreset<
   const Name extends string,
@@ -98,12 +99,13 @@ export function defineGrammarPreset<
 >(
   name: Name,
   factories: Factories,
+  defaults: PresetOptions<Factories> = {},
 ): GrammarPieceFactory<Name, PresetOptions<Factories>> {
   return nameFactory(
     name,
     (options?: PresetOptions<Factories>): GrammarPiece<Name> => ({
       name,
-      pieces: presetParts(factories, options),
+      pieces: presetParts(factories, options, defaults),
     }),
   ) as GrammarPieceFactory<Name, PresetOptions<Factories>>;
 }

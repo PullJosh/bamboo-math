@@ -8,7 +8,6 @@ import {
   definePlugin,
   definePreset,
   defineShorthand,
-  offByDefault,
   h,
   rename,
   renderSlot,
@@ -120,7 +119,7 @@ describe("definePreset", () => {
       [{ key: "z" }],
     ],
   ] as const)(
-    "an off-by-default plugin's option %s",
+    "a plugin the preset turns off by default: its option %s",
     (_case, presetOptions, labels, received) => {
       const calls: unknown[] = [];
       const keyed = definePlugin("keyed", (options?: { key?: string }) => {
@@ -131,14 +130,14 @@ describe("definePreset", () => {
           ],
         };
       });
-      const preset = definePreset("preset", [a, offByDefault(keyed)]);
+      const preset = definePreset("preset", [a, keyed], { keyed: false });
       expect(labelsOf(resolvePlugins([preset(presetOptions)]))).toEqual(labels);
       expect(calls).toEqual(received);
     },
   );
 
-  test("an off-by-default plugin can still be listed on its own", () => {
-    const preset = definePreset("preset", [a, offByDefault(b)]);
+  test("a plugin the preset turns off by default can still be listed on its own", () => {
+    const preset = definePreset("preset", [a, b], { b: false });
     expect(labelsOf(resolvePlugins([preset(), b()]))).toEqual(["a", "b"]);
   });
 
