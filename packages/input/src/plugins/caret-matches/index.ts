@@ -8,10 +8,15 @@ import {
   type Strand,
   type StructsParseResult,
 } from "@math-libraries/strands";
-import type { SymbolNode } from "@math-libraries/structs";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
-import type { BeadAnchor, PluginView } from "../../view.js";
+import {
+  bracketPairs,
+  rangeAnchorOf,
+  type BeadAnchor,
+  type PluginView,
+  type RangeAnchor,
+} from "../../view.js";
 
 // The `caretMatches` plugin (ADR 0035): while the input is focused, it tags
 // what matches what's at the caret with `caret-match`. A bracket beside the
@@ -29,8 +34,9 @@ const closing = new Set([")", "]", "}", "|"]);
  * tagged `caret-match="pair"`. Brackets around a node pair up, nested ones
  * from the inside out, as do the left and right beads of a node written
  * between them, such as absolute value bars or a function call's parens. A
- * symbol just before the caret, or else just after it, and every occurrence
- * of the same variable are tagged `caret-match="symbol"`: the symbols bound
+ * symbol just before the caret, or else the one the caret is in or just
+ * before, and every occurrence of the same variable are tagged
+ * `caret-match="symbol"`, inside any brackets around them: the symbols bound
  * by the same binder, or, when it's free, the free symbols of its name.
  */
 export const caretMatches = definePlugin("caretMatches", () => ({
@@ -76,46 +82,47 @@ function pairAt(
 }
 
 /**
- * Every occurrence of the symbol just before the caret, or else just after
- * it: the symbols bound by the same binder at the same index when it's bound,
- * or the free symbols of its name when it's free.
+ * Every occurrence of the symbol at the caret: the one just before it, or
+ * else the one the caret is in or just before, not counting brackets around
+ * it, as in `(x)`. That's the symbols bound by the same binder at the same
+ * index when it's bound, or the free symbols of its name when it's free.
  */
 function occurrencesAt(
   parsed: StructsParseResult,
   head: Position,
-): LocatedNode<SymbolNode>[] {
+): RangeAnchor[] {
   const symbols = parsed.nodes("symbol");
-  const atCaret = (n: LocatedNode, gap: number) =>
-    gap === head.gap && samePath(n.range.start.path, head.path);
+  /** A symbol's beads inside any brackets, if the caret is in its strand. */
+  const inside = (n: LocatedNode) => {
+    const { start, end } = n.range.inner ?? n.range;
+    return samePath(start.path, head.path) ? { start, end } : undefined;
+  };
   const at =
-    symbols.find((n) => atCaret(n, n.range.end.gap)) ??
-    symbols.find((n) => atCaret(n, n.range.start.gap));
+    symbols.find((n) => inside(n)?.end.gap === head.gap) ??
+    symbols.find((n) => {
+      const range = inside(n);
+      return range && range.start.gap <= head.gap && head.gap < range.end.gap;
+    });
   if (at === undefined) return [];
   const binding = at.boundBy();
-  return symbols.filter((n) => {
-    const other = n.boundBy();
-    if (binding === undefined) {
-      return other === undefined && n.node.name === at.node.name;
-    }
-    return other?.binder === binding.binder && other.index === binding.index;
-  });
+  return symbols
+    .filter((n) => {
+      const other = n.boundBy();
+      if (binding === undefined) {
+        return other === undefined && n.node.name === at.node.name;
+      }
+      return other?.binder === binding.binder && other.index === binding.index;
+    })
+    .map((n) => rangeAnchorOf(n.range.inner ?? n.range));
 }
 
-/** A node's pairs of brackets, each its opening bead and its closing bead. */
+/**
+ * A node's pairs of brackets, each its opening bead and its closing bead:
+ * the brackets around it, and its own first and last beads when they're a
+ * pair.
+ */
 function pairsOf(root: Strand, n: LocatedNode): [BeadAnchor, BeadAnchor][] {
-  const pairs: [BeadAnchor, BeadAnchor][] = [];
-  // Its brackets, as `((x))` has, are a run before and a run after, paired
-  // from the inside out.
-  const [before, after] = n.brackets.runs;
-  if (before && after) {
-    const count = Math.min(width(before), width(after));
-    for (let i = 0; i < count; i++) {
-      pairs.push([
-        { path: before.start.path, index: before.end.gap - 1 - i },
-        { path: after.start.path, index: after.start.gap + i },
-      ]);
-    }
-  }
+  const pairs = bracketPairs(n);
   // Its own beads, as `|a|` and `sin(x)` have, pair when the first opens and
   // the last closes, and both are in the node's strand.
   const own = n.own.runs.filter((run) =>

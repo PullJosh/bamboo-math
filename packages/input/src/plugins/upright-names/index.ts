@@ -1,4 +1,4 @@
-import type { LocatedNode, StructsParseResult } from "@math-libraries/strands";
+import type { StructsParseResult } from "@math-libraries/strands";
 import {
   functionsOf,
   type Context,
@@ -11,7 +11,7 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // The `uprightNames` plugin (ADR 0035), made with the same public exports
 // plugin authors use. Letters are italic in the base stylesheet; this styler
 // sets `upright` on what should be upright because of what it means, and
-// `upright-names.css` draws it, as it draws any other styler's `upright`.
+// base.css draws it, as it draws any other styler's `upright`.
 
 /** Options for `uprightNames`. */
 export interface UprightNamesOptions {
@@ -49,15 +49,13 @@ function uprightIn(
   context: Context,
   uprightLetterConstants: boolean,
 ): SemanticStyle[] {
-  const all = parsed.nodes();
-  const at = locator(all);
   const functionNames = new Set(
     functionsOf(context)
       .map(({ name }) => name)
       .filter((name) => [...name].length > 1),
   );
   const indexed = new Set(context.indexed ?? []);
-  return all.flatMap((n): SemanticStyle[] => {
+  return parsed.nodes().flatMap((n): SemanticStyle[] => {
     const { node } = n;
     switch (node.kind) {
       case "constant":
@@ -71,7 +69,7 @@ function uprightIn(
           styles.push({ at: n, attributes: upright });
         }
         if (node.subscript && !indexed.has(node.name)) {
-          const subscript = at(n.root, [...n.path, "subscript"]);
+          const subscript = parsed.locatedAt([...n.path, "subscript"], n.root);
           if (subscript) styles.push({ at: subscript, attributes: upright });
         }
         return styles;
@@ -80,28 +78,12 @@ function uprightIn(
         return [{ at: n.own, attributes: upright }];
       case "apply":
         return leibnizDs(node, n.path)
-          .flatMap((path) => at(n.root, path) ?? [])
+          .flatMap((path) => parsed.locatedAt(path, n.root) ?? [])
           .map((d) => ({ at: d, attributes: upright }));
       default:
         return [];
     }
   });
-}
-
-/**
- * Finds a located node by its root and its path there, if it has beads of
- * its own.
- */
-function locator(
-  all: readonly LocatedNode[],
-): (root: Node, path: readonly PathStep[]) => LocatedNode | undefined {
-  const byRoot = new Map<Node, Map<string, LocatedNode>>();
-  for (const n of all) {
-    let byPath = byRoot.get(n.root);
-    if (!byPath) byRoot.set(n.root, (byPath = new Map()));
-    byPath.set(JSON.stringify(n.path), n);
-  }
-  return (root, path) => byRoot.get(root)?.get(JSON.stringify(path));
 }
 
 /**

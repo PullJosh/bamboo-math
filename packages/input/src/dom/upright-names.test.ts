@@ -46,20 +46,43 @@ const slants = (element: Element) =>
     (char) => `${char.textContent} ${getComputedStyle(char).fontStyle}`,
   );
 
+/** Options whose structs context declares `name` as a function too. */
+const declaring = (name: string) => ({
+  structsContext: {
+    functions: [...defaultFunctions, { name, parenthesesRequired: true }],
+  },
+});
+
+/** Options whose grammar reads `cost` as one symbol. */
+const costGrammar = {
+  grammar: [defaultGrammar({ names: { symbols: ["cost"] } })],
+};
+
+type Case = [string, Bead[], Partial<CreateInputOptions<PluginList>>, string[]];
+
 describe("letters", () => {
-  test("are italic, and digits and operators upright", () => {
-    const { element } = mount(chars("x+2"));
-    expect(slants(element)).toEqual(["x italic", "+ normal", "2 normal"]);
-  });
-
-  test("are italic in an input with no grammar", () => {
-    const { element } = mount(chars("x+2"), { grammar: null });
-    expect(slants(element)).toEqual(["x italic", "+ normal", "2 normal"]);
-  });
-
-  test("are italic in lowercase Greek, and upright in uppercase Greek", () => {
-    const { element } = mount(chars("αΓ"), { grammar: null });
-    expect(slants(element)).toEqual(["α italic", "Γ normal"]);
+  test.each<Case>([
+    [
+      "are italic, and digits and operators upright",
+      chars("x+2"),
+      {},
+      ["x italic", "+ normal", "2 normal"],
+    ],
+    [
+      "are italic in an input with no grammar",
+      chars("x+2"),
+      { grammar: null },
+      ["x italic", "+ normal", "2 normal"],
+    ],
+    [
+      "are italic in lowercase Greek, and upright in uppercase Greek",
+      chars("αΓ"),
+      { grammar: null },
+      ["α italic", "Γ normal"],
+    ],
+  ])("%s", (_name, value, options, expected) => {
+    const { element } = mount(value, options);
+    expect(slants(element)).toEqual(expected);
   });
 
   test("are upright where a styler sets them upright", () => {
@@ -69,9 +92,7 @@ describe("letters", () => {
   });
 
   test("of a symbol written with several letters stay italic, snug as one word", () => {
-    const { element } = mount(chars("cost"), {
-      grammar: [defaultGrammar({ names: { symbols: ["cost"] } })],
-    });
+    const { element } = mount(chars("cost"), costGrammar);
     expect(slants(element)).toEqual([
       "c italic",
       "o italic",
@@ -86,142 +107,100 @@ describe("letters", () => {
 });
 
 describe("the uprightNames plugin", () => {
-  test("sets a function's name upright and its argument italic", () => {
-    // Beads hold no spaces, so `sin x` is typed as `sinx`.
-    const { element } = mount(chars("sinx"));
-    expect(slants(element)).toEqual([
-      "s normal",
-      "i normal",
-      "n normal",
-      "x italic",
-    ]);
-  });
-
-  test("sets the name of a function the structs context declares upright", () => {
-    const { element } = mount(chars("lcm(a,b)"), {
-      structsContext: {
-        functions: [
-          ...defaultFunctions,
-          { name: "lcm", parenthesesRequired: true },
-        ],
+  // Beads hold no spaces, so `sin x` is typed as `sinx`.
+  test.each<Case>([
+    [
+      "sets a function's name upright and its argument italic",
+      chars("sinx"),
+      {},
+      ["s normal", "i normal", "n normal", "x italic"],
+    ],
+    [
+      "sets the name of a function the structs context declares upright",
+      chars("lcm(a,b)"),
+      declaring("lcm"),
+      [
+        "l normal",
+        "c normal",
+        "m normal",
+        "( normal",
+        "a italic",
+        ", normal",
+        "b italic",
+        ") normal",
+      ],
+    ],
+    [
+      "leaves a function named by one letter italic",
+      chars("f(x)"),
+      declaring("f"),
+      ["f italic", "( normal", "x italic", ") normal"],
+    ],
+    [
+      "sets π upright, and leaves e and i italic",
+      chars("π+e+i"),
+      {},
+      ["π normal", "+ normal", "e italic", "+ normal", "i italic"],
+    ],
+    [
+      "sets e and i upright too with uprightLetterConstants",
+      chars("π+e+i"),
+      {
+        plugins: [defaults({ uprightNames: { uprightLetterConstants: true } })],
       },
-    });
-    expect(slants(element).slice(0, 5)).toEqual([
-      "l normal",
-      "c normal",
-      "m normal",
-      "( normal",
-      "a italic",
-    ]);
-  });
-
-  test("leaves a function named by one letter italic", () => {
-    const { element } = mount(chars("f(x)"), {
-      structsContext: {
-        functions: [
-          ...defaultFunctions,
-          { name: "f", parenthesesRequired: true },
-        ],
-      },
-    });
-    expect(slants(element)).toEqual([
-      "f italic",
-      "( normal",
-      "x italic",
-      ") normal",
-    ]);
-  });
-
-  test("sets π upright, and leaves e and i italic", () => {
-    const { element } = mount(chars("π+e+i"));
-    expect(slants(element)).toEqual([
-      "π normal",
-      "+ normal",
-      "e italic",
-      "+ normal",
-      "i italic",
-    ]);
-  });
-
-  test("sets e and i upright too with uprightLetterConstants", () => {
-    const { element } = mount(chars("π+e+i"), {
-      plugins: [defaults({ uprightNames: { uprightLetterConstants: true } })],
-    });
-    expect(slants(element)).toEqual([
-      "π normal",
-      "+ normal",
-      "e normal",
-      "+ normal",
-      "i normal",
-    ]);
-  });
-
-  test("sets a descriptive subscript upright", () => {
-    const { element } = mount([
-      ...chars("v"),
-      bead(subsup, {}, { sub: chars("max"), sup: null }),
-    ]);
-    expect(slants(element)).toEqual([
-      "v italic",
-      "m normal",
-      "a normal",
-      "x normal",
-    ]);
-  });
-
-  test("leaves the subscript of a symbol the structs context indexes italic", () => {
-    const { element } = mount(
+      ["π normal", "+ normal", "e normal", "+ normal", "i normal"],
+    ],
+    [
+      "sets a descriptive subscript upright",
+      [...chars("v"), bead(subsup, {}, { sub: chars("max"), sup: null })],
+      {},
+      ["v italic", "m normal", "a normal", "x normal"],
+    ],
+    [
+      "leaves the subscript of a symbol the structs context indexes italic",
       [...chars("x"), bead(subsup, {}, { sub: chars("i"), sup: null })],
       { structsContext: { indexed: ["x"] } },
-    );
-    expect(slants(element)).toEqual(["x italic", "i italic"]);
-  });
-
-  test("sets a derivative's d's upright and its variable italic", () => {
-    const { element } = mount([
-      bead(fraction, {}, { numerator: chars("d"), denominator: chars("dx") }),
-    ]);
-    expect(slants(element)).toEqual(["d normal", "d normal", "x italic"]);
-  });
-
-  test("sets the d's of dy/dx upright, and leaves y and x italic", () => {
-    const { element } = mount([
-      bead(fraction, {}, { numerator: chars("dy"), denominator: chars("dx") }),
-    ]);
-    expect(slants(element)).toEqual([
-      "d normal",
-      "y italic",
-      "d normal",
-      "x italic",
-    ]);
-  });
-
-  test("leaves a fraction that isn't a derivative italic", () => {
-    const { element } = mount([
-      bead(fraction, {}, { numerator: chars("d"), denominator: chars("x") }),
-    ]);
-    expect(slants(element)).toEqual(["d italic", "x italic"]);
-  });
-
-  test("leaves a symbol written with several letters italic", () => {
-    const { element } = mount(chars("cost"), {
-      grammar: [defaultGrammar({ names: { symbols: ["cost"] } })],
-    });
-    expect(slants(element).every((slant) => slant.endsWith("italic"))).toBe(
-      true,
-    );
-  });
-
-  test("turned off through defaults(), leaves every letter italic", () => {
-    const { element } = mount(chars("sinπ"), {
-      plugins: [defaults({ uprightNames: false })],
-    });
-    expect(slants(element)).toEqual([
-      "s italic",
-      "i italic",
-      "n italic",
-      "π italic",
-    ]);
+      ["x italic", "i italic"],
+    ],
+    [
+      "sets a derivative's d's upright and its variable italic",
+      [bead(fraction, {}, { numerator: chars("d"), denominator: chars("dx") })],
+      {},
+      ["d normal", "d normal", "x italic"],
+    ],
+    [
+      "sets the d's of dy/dx upright, and leaves y and x italic",
+      [
+        bead(
+          fraction,
+          {},
+          { numerator: chars("dy"), denominator: chars("dx") },
+        ),
+      ],
+      {},
+      ["d normal", "y italic", "d normal", "x italic"],
+    ],
+    [
+      "leaves a fraction that isn't a derivative italic",
+      [bead(fraction, {}, { numerator: chars("d"), denominator: chars("x") })],
+      {},
+      ["d italic", "x italic"],
+    ],
+    [
+      "leaves a symbol written with several letters italic",
+      chars("cost"),
+      costGrammar,
+      ["c italic", "o italic", "s italic", "t italic"],
+    ],
+    [
+      "turned off through defaults(), leaves every letter italic",
+      chars("sinπ"),
+      { plugins: [defaults({ uprightNames: false })] },
+      ["s italic", "i italic", "n italic", "π italic"],
+    ],
+  ])("%s", (_name, value, options, expected) => {
+    const { element } = mount(value, options);
+    expect(slants(element)).toEqual(expected);
   });
 
   test("changes a letter's slant only when typing makes a name, without moving any bead", () => {

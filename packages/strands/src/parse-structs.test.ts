@@ -307,6 +307,15 @@ describe("every node with where it is", () => {
   test("nothing is listed when nothing parses", () => {
     expect(parsed("").nodes()).toEqual([]);
   });
+
+  test("a node is found by its path, in the complete result or a fragment's", () => {
+    const whole = parsed("2×(x+1)");
+    expect(whole.locatedAt(["args", 1])).toBe(whole.nodes()[2]);
+    expect(whole.locatedAt(["args", 5])).toBeUndefined();
+    const { fragments, locatedAt, nodes } = parsed("2+3@x−1");
+    expect(locatedAt(["args", 0], fragments[1]!.result)).toBe(nodes()[4]);
+    expect(locatedAt([])).toBeUndefined();
+  });
 });
 
 describe("what binds a symbol", () => {

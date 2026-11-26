@@ -1,7 +1,7 @@
 import { isKnownFunction, symbolKey } from "@math-libraries/structs";
 import type { LocatedNode } from "@math-libraries/strands";
 import type { SemanticStyle } from "../../semantic-style.js";
-import type { RangeAnchor } from "../../view.js";
+import { rangeAnchorOf } from "../../view.js";
 import { definePlugin } from "../../plugin.js";
 
 // The `names` plugin (ADR 0035): a styler that tags every name, as a hook for
@@ -20,7 +20,9 @@ export const names = definePlugin("names", () => ({
     (parsed?.nodes() ?? []).flatMap((n): SemanticStyle[] => {
       const name = nameOf(n);
       if (name === undefined || inSubscript(n)) return [];
-      return [{ at: inside(n), attributes: { name } }];
+      // Brackets around the name aren't part of it.
+      const at = rangeAnchorOf(n.range.inner ?? n.range);
+      return [{ at, attributes: { name } }];
     }),
 }));
 
@@ -37,10 +39,4 @@ function inSubscript(n: LocatedNode): boolean {
     if (up.node.kind === "symbol") return true;
   }
   return false;
-}
-
-/** A node's beads inside any brackets around it. */
-function inside({ range }: LocatedNode): RangeAnchor {
-  const { start, end } = range.inner ?? range;
-  return { path: start.path, start: start.gap, end: end.gap };
 }

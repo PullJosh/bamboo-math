@@ -6,6 +6,7 @@ import {
   apply,
   approximate,
   binderOf,
+  bindingAt,
   builtinOperators,
   call,
   chain,
@@ -471,6 +472,65 @@ describe("traversal", () => {
   test("sees no binder in a derivative or an operator", () => {
     expect(binderOf(derivative(power("x", 2), "x"))).toBeUndefined();
     expect(binderOf(add("x", 1))).toBeUndefined();
+  });
+
+  test.each<[string, Node, PathStep[], ReturnType<typeof bindingAt>]>([
+    [
+      "a lambda's parameter where it's used",
+      lambda(["x"], add("x", "a")),
+      ["body", "args", 0],
+      { binder: [], index: 0 },
+    ],
+    [
+      "a lambda's parameter where it's bound",
+      lambda(["x", "y"], add("x", "y")),
+      ["params", 1],
+      { binder: [], index: 1 },
+    ],
+    [
+      "a free symbol",
+      lambda(["x"], add("x", "a")),
+      ["body", "args", 1],
+      undefined,
+    ],
+    [
+      "a node that isn't a symbol",
+      lambda(["x"], add("x", "a")),
+      ["body"],
+      undefined,
+    ],
+    [
+      "a symbol two lambdas bind, by the inner one",
+      lambda(["x"], lambda(["x"], "x")),
+      ["body", "body"],
+      { binder: ["body"], index: 0 },
+    ],
+    [
+      "a function definition's parameter on its right side",
+      eq(call("f", "x", "y"), add("x", "y")),
+      ["operands", 1, "args", 1],
+      { binder: [], index: 1 },
+    ],
+    [
+      "a function definition's name, which stays free",
+      eq(call("f", "x"), "x"),
+      ["operands", 0, "function"],
+      undefined,
+    ],
+    [
+      "a limit's variable in its point, which is outside it",
+      limit(multiply("x", "a"), "x", "x"),
+      ["point"],
+      undefined,
+    ],
+    [
+      "a symbol in a bound symbol's subscript, by a binder around it",
+      lambda(["i"], lambda([symbol("x", "i")], symbol("x", "i"))),
+      ["body", "params", 0, "subscript"],
+      { binder: [], index: 0 },
+    ],
+  ])("finds the binder of %s", (_case, start, path, expected) => {
+    expect(bindingAt(start, path)).toEqual(expected);
   });
 
   test("builds derivatives and limits", () => {

@@ -39,28 +39,29 @@ const names = (element: Element) =>
   );
 
 describe("names", () => {
-  test("tags every symbol and every function name with its name", () => {
-    const { element } = mount(chars("f(x)+siny"));
-    expect(names(element)).toEqual([
-      "f",
-      null,
-      "x",
-      null,
-      null,
-      "sin",
-      "sin",
-      "sin",
-      "y",
-    ]);
+  test.each<[string, Bead[], (string | null)[]]>([
+    [
+      "tags every symbol and every function name with its name",
+      chars("f(x)+siny"),
+      ["f", null, "x", null, null, "sin", "sin", "sin", "y"],
+    ],
+    [
+      "tags a symbol with a subscript with its full name",
+      [...chars("v"), bead(subsup, {}, { sub: chars("max") })],
+      ["v_max", "v_max"],
+    ],
+    ["doesn't tag brackets around a name", chars("(x)"), [null, "x", null]],
+  ])("%s", (_name, value, expected) => {
+    const { element } = mount(value);
+    expect(names(element)).toEqual(expected);
   });
 
-  test("tags a symbol with a subscript with its full name", () => {
+  test("doesn't tag a subscript with names of its own", () => {
     const { element } = mount([
       ...chars("v"),
       bead(subsup, {}, { sub: chars("max") }),
     ]);
-    expect(names(element)).toEqual(["v_max", "v_max"]);
-    // The subscript is part of the name, not names of its own.
+    // Only the root's two beads: `v`, and the script bead.
     expect(element.querySelectorAll("[data-math-name]")).toHaveLength(2);
   });
 

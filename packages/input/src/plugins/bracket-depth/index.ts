@@ -1,6 +1,7 @@
 import type { LocatedNode } from "@math-libraries/strands";
 import type { SemanticStyle } from "../../semantic-style.js";
 import { definePlugin } from "../../plugin.js";
+import { bracketPairs } from "../../view.js";
 
 // The `bracketDepth` plugin (ADR 0035): a styler that tags brackets with how
 // deeply they're nested, for rainbow brackets. Its stylesheet,
@@ -17,23 +18,11 @@ import { definePlugin } from "../../plugin.js";
 export const bracketDepth = definePlugin("bracketDepth", () => ({
   semanticStyles: ({ parsed }) =>
     (parsed?.nodes() ?? []).flatMap((n): SemanticStyle[] => {
-      const [open, close] = n.brackets.runs;
-      if (open === undefined || close === undefined) return [];
       const around = pairsAround(n);
-      const pairs = open.end.gap - open.start.gap;
-      return Array.from({ length: pairs }, (_, pair): SemanticStyle[] => {
-        const attributes = { depth: around + pair + 1 };
-        return [
-          {
-            at: { path: open.start.path, index: open.start.gap + pair },
-            attributes,
-          },
-          {
-            at: { path: close.end.path, index: close.end.gap - pair - 1 },
-            attributes,
-          },
-        ];
-      }).flat();
+      return bracketPairs(n).flatMap((pair, i) => {
+        const attributes = { depth: around + i + 1 };
+        return pair.map((at) => ({ at, attributes }));
+      });
     }),
 }));
 
@@ -41,8 +30,7 @@ export const bracketDepth = definePlugin("bracketDepth", () => ({
 function pairsAround(n: LocatedNode): number {
   let pairs = 0;
   for (let up = n.parent; up; up = up.parent) {
-    const [open] = up.brackets.runs;
-    if (open !== undefined) pairs += open.end.gap - open.start.gap;
+    pairs += bracketPairs(up).length;
   }
   return pairs;
 }

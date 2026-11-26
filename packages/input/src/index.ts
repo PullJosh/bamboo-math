@@ -43,7 +43,14 @@ export {
   type PointerClick,
   type PointerModifiers,
 } from "./overlay.js";
-export type { BeadAnchor, BeadRun, PluginView, RangeAnchor } from "./view.js";
+export {
+  bracketPairs,
+  rangeAnchorOf,
+  type BeadAnchor,
+  type BeadRun,
+  type PluginView,
+  type RangeAnchor,
+} from "./view.js";
 export type {
   SemanticAttributes,
   SemanticStyle,

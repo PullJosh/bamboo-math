@@ -42,6 +42,7 @@ export { equals, identical } from "./equality.js";
 export { contextKey, keyOf, symbolKey } from "./key.js";
 export {
   binderOf,
+  bindingAt,
   children,
   freeSymbols,
   mapNodes,
@@ -50,6 +51,7 @@ export {
   replaceAt,
   visit,
   type Binder,
+  type Binding,
   type PathStep,
 } from "./traverse.js";
 export { toDebugString } from "./print.js";

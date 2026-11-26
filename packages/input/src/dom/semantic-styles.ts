@@ -1,6 +1,11 @@
 import type { InputConfig } from "../config.js";
 import { attributeValue } from "../semantic-style.js";
-import { rangeOfRun, type PluginView, type RangeAnchor } from "../view.js";
+import {
+  rangeAnchorOf,
+  rangeOfRun,
+  type PluginView,
+  type RangeAnchor,
+} from "../view.js";
 import { drawnStrandAt, type DrawnStrand } from "./draw.js";
 
 // Sets the plugins' semantic styles (ADR 0035) on the drawn beads' elements
@@ -37,13 +42,7 @@ export class SemanticStyles {
       }
       for (const { at, attributes } of styles) {
         const runs =
-          "runs" in at
-            ? at.runs.map(({ start, end }) => ({
-                path: start.path,
-                start: start.gap,
-                end: end.gap,
-              }))
-            : [rangeOfRun(at)];
+          "runs" in at ? at.runs.map(rangeAnchorOf) : [rangeOfRun(at)];
         const elements = runs.flatMap((run) => elementsOf(root, run));
         for (const [name, given] of Object.entries(attributes)) {
           const value = attributeValue(given);
