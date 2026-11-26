@@ -71,6 +71,10 @@ export {
   numberReader,
 } from "./plugins/screen-reader/run-readers.js";
 export { greek, greekShorthands } from "./plugins/greek/index.js";
+export {
+  uprightNames,
+  type UprightNamesOptions,
+} from "./plugins/upright-names/index.js";
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
 export {
   fractionBead,

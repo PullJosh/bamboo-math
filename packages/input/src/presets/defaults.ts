@@ -13,6 +13,7 @@ import { sumShorthands, sums } from "../plugins/sums/index.js";
 import { symbols } from "../plugins/symbols/index.js";
 import { systems } from "../plugins/systems/index.js";
 import { typing } from "../plugins/typing/index.js";
+import { uprightNames } from "../plugins/upright-names/index.js";
 import type { Shorthand } from "../shorthand.js";
 
 // The `defaults` preset: every built-in plugin (`plugins/`), made with the
@@ -45,6 +46,7 @@ export const defaults = definePreset("defaults", [
   piecewiseFunctions,
   greek,
   symbols,
+  uprightNames,
 ]);
 
 /**

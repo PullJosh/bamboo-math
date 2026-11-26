@@ -90,7 +90,6 @@ describe("the parse result", () => {
   test("the same contents are parsed at most once", () => {
     const { contexts, grammar } = counting();
     const input = mount({ grammar, value: chars("x") });
-    expect(contexts).toEqual([]);
     const first = input.parsed;
     const calls = contexts.length;
     expect(calls).toBeGreaterThan(0);

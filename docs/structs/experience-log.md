@@ -1056,3 +1056,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Strands has no derivative parselet yet, so the test for `dy/dx` builds one: it parses the fraction's slots as implicit products `d·y` and `d·x` and takes the second factors. That the core still finds ranges for `y` and `x` inside products that aren't in the result was handy but surprising.
   - `a+b−c` is `add(a, b, negate(c))`, so the `−` is the negation's own bead, not the sum's. A styler that tags a sum's signs as "operators" misses subtraction unless it also tags negations.
   - Own beads must look into the slots of a bead that holds a child, since the `d` of `dy/dx` sits beside `y` in the numerator. The bead with slots (the fraction itself) isn't counted, so a division's own group is empty: there's no bead for the fraction bar alone.
+
+### 2026-11-25 — Upright names from the parse (#210)
+
+- **Structs**: `Constant`, `SymbolNode.subscript`, `Call`, `Apply` (`divide`, `multiply`, `power`); structs' `Context` (`functions`, `indexed`); strands' `LocatedNode`
+- **Task**: the input's built-in `uprightNames` styler sets function names, constants other than `e` and `i`, subscripts of symbols the context doesn't index, and a derivative's `d`s upright.
+- **Affordances**:
+  - Known functions are constants, so `sin`, `log` and `π` are one case: every constant but `e` and `i`. The name parselet already gave a function's constant its own range in `sin x`.
+  - A subscript is a child of its symbol at `["subscript"]`, and `Context.indexed` lists the symbols whose subscripts are indices, so "descriptive or index?" is one lookup on the symbol's name.
+- **Friction**:
+  - Strands has no derivative parselet, so `d/dx` parses as a division of `d` by the implicit product `d·x`. The styler recognises that shape (a numerator that is or starts with `d`, over a product starting with `d`) and tags those `d` symbols, and tags `own` of a `derivative` node for when a grammar gives one. Telling `d/dx` from "d over d times x" by shape is a guess a `derivative` struct would make unnecessary.
+  - A function called with required parentheses (`lcm(a, b)` with `lcm` declared) had no range for its name, unlike `sin x`, so its symbol wasn't located. The name parselet now gives it one.
+  - `e` and `i` are constants or symbols depending on the context, and `x_i`'s subscript is the constant `i` unless `i` is declared. With `uprightLetterConstants` on, an index `i` inside an indexed symbol's subscript is set upright as the imaginary unit, since the parse can't tell them apart.
+  - `sin` with no argument yet doesn't parse and leaves no fragment, so it stays italic until its argument is typed. That's the error recovery #205 is about.

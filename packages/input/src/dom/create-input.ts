@@ -519,6 +519,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       get parsed() {
         return parseContents(drawn.root, config, structsContext);
       },
+      structsContext,
       config,
       preferences: context().preferences as Preferences,
       focused: document.activeElement === textarea,
