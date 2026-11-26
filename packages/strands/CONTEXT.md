@@ -55,3 +55,15 @@ _Avoid_: Grammar plugin, rule set, module
 **Function name**:
 Letters that name a function, such as `sin` in `sinx` or `f` in `f(x)`, found anywhere in a run of letters, the longest first. Every function name is declared once, in the structs `Context`'s `functions` (by default the `knownFunctions`), where the name parselet, the input's run readers and its chunk keys all read it, so a name is read aloud and moved past only as the function it's parsed as. A function whose parentheses are optional takes its argument with or without them (`sin x`); one whose parentheses are required is called only with them (`f(x)`), and is a symbol otherwise. One of the `knownFunctions`, such as `sin` or `sinh`, parses to its constant; any other, such as `lcm`, to a call on a symbol of that name. A multi-letter symbol declared in the name parselet's `symbols`, such as `cost`, wins over a function name in both, unless that function's parentheses are required and it's followed by them.
 _Avoid_: Keyword, operator name
+
+**Located node**:
+A node from a parse, with where it's from: the root it's in (the complete result, or a fragment's), its structs path there, the beads it was parsed from (its range, and the range inside any brackets around it), and the located node it's in. Only a node with beads of its own is located, so a square root's implied 2 isn't. `parsed.nodes()` lists them, and `parsed.locatedAt(path, root)` finds one by its path.
+_Avoid_: Node with range, source node, positioned node
+
+**Bead group**:
+Some of a located node's beads, which can have gaps between them: runs of beads, each in one strand, in reading order. `own` is the beads inside the node's brackets that none of the nodes in it are from, such as the `+` in `a+b` or the `d`s of `dy/dx`, never its brackets. `brackets` is the beads between its range and the range inside its brackets, such as both parens of `(a+b)`.
+_Avoid_: Bead set, bead list, own beads
+
+**`boundBy`**:
+What binds a located symbol: the binder, located, and the symbol's index among the symbols it binds, both where the symbol is bound and where it's used, or nothing for a free symbol. The binder is as structs' `binderOf` sees it (a lambda, a limit, a set-builder or a function definition), and the innermost binder of a symbol's name wins, as structs' `bindingAt` works out.
+_Avoid_: Scope, owner, declaration

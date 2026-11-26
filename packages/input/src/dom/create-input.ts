@@ -482,12 +482,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    * as drawn.
    */
   const drawPluginViews = () => {
-    applySemanticStyles();
+    if (config.semanticStyles?.length || semanticStyles.any) {
+      semanticStyles.apply(config, pluginView(), root);
+    }
     drawOverlays();
-  };
-  const applySemanticStyles = () => {
-    if (!config.semanticStyles?.length && !semanticStyles.any) return;
-    semanticStyles.apply(config, pluginView(), root);
   };
   /**
    * Works out the plugins' overlays again, for the state as drawn, and draws
@@ -863,11 +861,6 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     polling = undefined;
     announcer.empty();
   };
-  /**
-   * Works out the semantic styles and overlays again when focus comes or
-   * goes, which they see.
-   */
-  const onFocusChange = () => drawPluginViews();
   const onSelectionChange = () => {
     if (document.activeElement !== textarea) return;
     const now = performance.now();
@@ -1281,8 +1274,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   element.addEventListener("pointermove", onPointerOver);
   element.addEventListener("pointerleave", onPointerLeave);
   document.addEventListener("pointerlockchange", onPointerLockChange);
-  textarea.addEventListener("focus", onFocusChange);
-  textarea.addEventListener("blur", onFocusChange);
+  // The semantic styles and overlays see focus, so they're worked out again
+  // when it comes or goes.
+  textarea.addEventListener("focus", drawPluginViews);
+  textarea.addEventListener("blur", drawPluginViews);
   element.addEventListener("scroll", placeTextarea);
   element.addEventListener("scroll", placeOverlays);
   document.addEventListener("scroll", placeFloats, {
@@ -1469,8 +1464,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       element.removeEventListener("pointermove", onPointerOver);
       element.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
-      textarea.removeEventListener("focus", onFocusChange);
-      textarea.removeEventListener("blur", onFocusChange);
+      textarea.removeEventListener("focus", drawPluginViews);
+      textarea.removeEventListener("blur", drawPluginViews);
       element.removeEventListener("scroll", placeOverlays);
       document.removeEventListener("scroll", placeFloats, { capture: true });
       window.removeEventListener("resize", placeFloats);
