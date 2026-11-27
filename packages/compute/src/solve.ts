@@ -163,7 +163,7 @@ function exactRoot(p: Polynomial): Monomial | undefined {
  * with `−b` (structs ADR 0001). `a ± b` is the sum `a + (±b)`, so its values
  * are `a + b` and `a − b`. A node with no `±` has just itself.
  */
-export function branchesOf(node: Node): Node[] {
+function branchesOf(node: Node): Node[] {
   const [first, second] = [true, false].map((plus) => {
     let found = false;
     const walk = (n: Node): Node => {

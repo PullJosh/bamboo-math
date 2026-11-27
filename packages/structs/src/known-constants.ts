@@ -82,7 +82,7 @@ export function functionArity(name: KnownFunction): Arity {
 }
 
 /** Whether `name` is the name of a known constant. */
-export function isConstantName(name: string): name is ConstantName {
+function isConstantName(name: string): name is ConstantName {
   return Object.hasOwn(knownConstants, name);
 }
 

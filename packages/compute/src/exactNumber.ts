@@ -30,7 +30,7 @@ export interface ExactTerm {
 export type ExactNumber = readonly ExactTerm[];
 
 /** The most terms a value may have before working it out is given up. */
-export const maxTerms = 64;
+const maxTerms = 64;
 
 /** The largest radicand whose square factors are looked for. */
 const maxRadicand = 10n ** 10n;

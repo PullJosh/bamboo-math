@@ -5,7 +5,6 @@ import {
   and,
   apply,
   approximate,
-  binderOf,
   bindingAt,
   builtinOperators,
   call,
@@ -72,6 +71,7 @@ import {
   type PathStep,
   type Rational,
 } from "./index.js";
+import { binderOf } from "./traverse.js";
 
 describe("known constants", () => {
   test("the table says which constants are functions", () => {

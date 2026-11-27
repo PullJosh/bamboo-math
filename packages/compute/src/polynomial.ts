@@ -169,7 +169,7 @@ export function isPolynomialOperation(node: Node): node is Apply {
  * `node` read as a monomial, without multiplying out sums: `2(x + 1)` is 2
  * times the atom `x + 1`.
  */
-export function monomialOf(node: Node): Monomial {
+function monomialOf(node: Node): Monomial {
   if (isRational(node)) return monomial(Q.qOf(node));
   if (node.kind === "symbol") {
     return monomial(Q.ONE, [factorOf(node, true)]);

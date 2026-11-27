@@ -29,3 +29,7 @@ semanticStyles: ({ parsed }) =>
 
 - Stylers read meaning through strands' located nodes (`parsed.nodes()`, `own`, `brackets`, `boundBy()`), and bound variables through structs' `binderOf`. A new kind of binding, such as a function definition, is taught to structs, not to a styler.
 - A styler can't change how a bead is laid out, so a semantic style must not change spacing. Multi-letter symbols stay italic, set snug as one word, since setting `cost` upright would make it look like a function name.
+
+## Amendment (2026-11-27): `binderOf` is internal to structs
+
+`binderOf`, `outsideOf` and the `Binder` type are no longer exported from structs. Nothing outside structs called them: stylers and strands read bound variables through `bindingAt` and `freeSymbols`, which use `binderOf` inside. Teaching structs a new kind of binding still happens in `binderOf`, and every reader of bindings picks it up from there.

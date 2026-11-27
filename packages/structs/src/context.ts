@@ -80,7 +80,7 @@ export function functionsOf(
 export type LetterConstant = "e" | "i";
 
 /** The letters that are constants when a context doesn't say. */
-export const defaultLetterConstants: readonly LetterConstant[] = ["e", "i"];
+const defaultLetterConstants: readonly LetterConstant[] = ["e", "i"];
 
 /**
  * Whether `letter`, written on its own, is a constant in `context` rather

@@ -49,9 +49,7 @@ export function powerNode(base: Node, exponent: number): Node {
 }
 
 /** The multiplication style of `node`, if it is a product written some way. */
-export function multiplicationOf(
-  node: Node | undefined,
-): Multiplication | undefined {
+function multiplicationOf(node: Node | undefined): Multiplication | undefined {
   return node?.kind === "apply" && node.operator === "multiply"
     ? node.style?.sign
     : undefined;

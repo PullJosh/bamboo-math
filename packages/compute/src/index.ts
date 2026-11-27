@@ -39,7 +39,6 @@ export {
   type CurveOptions,
   type CurvePoint,
   type CurveSample,
-  type Limit,
   type SpecialPoint,
 } from "./curve.js";
 export {

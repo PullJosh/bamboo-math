@@ -3,8 +3,6 @@ export { isCondition, isKind } from "./node.js";
 export * from "./build.js";
 export {
   constantNames,
-  functionArity,
-  isConstantName,
   isKnownFunction,
   knownConstants,
   knownFunctions,
@@ -15,7 +13,6 @@ export {
 } from "./known-constants.js";
 export {
   defaultFunctions,
-  defaultLetterConstants,
   functionsOf,
   isLetterConstant,
   operatorDefinition,
@@ -41,16 +38,13 @@ export {
 export { equals, identical } from "./equality.js";
 export { contextKey, keyOf, symbolKey } from "./key.js";
 export {
-  binderOf,
   bindingAt,
   children,
   freeSymbols,
   mapNodes,
   nodeAt,
-  outsideOf,
   replaceAt,
   visit,
-  type Binder,
   type Binding,
   type PathStep,
 } from "./traverse.js";
