@@ -12,7 +12,6 @@ import {
 } from "./index.js";
 import {
   editingScenarios,
-  fixtureConfig,
   type ExpectedAnnouncement,
   expectedOn,
   keyPressOn,
@@ -20,6 +19,7 @@ import {
   type EditingScenario,
   type Scenario,
 } from "./fixtures/index.js";
+import { fixtureConfig } from "./fixtures/plugin.js";
 
 // Runs every scenario in the fixtures, movement and editing, through
 // `handleKeyPress` with the plugins of `defaults()` and the fixtures' bead

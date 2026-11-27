@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vitest";
 import {
-  beadsMimeType,
-  latexMimeType,
   bead,
   colArray,
   createState,
@@ -22,16 +20,10 @@ import {
   type KeyPress,
   type Selection,
 } from "../../index.js";
-import {
-  at,
-  caret,
-  chars,
-  defaultsWith,
-  testSerializers,
-  inCell,
-  inSlot,
-  select,
-} from "../../fixtures/index.js";
+import { beadsMimeType, latexMimeType } from "../../clipboard.js";
+import { chars, testSerializers } from "../../fixtures/index.js";
+import { at, caret, inCell, inSlot, select } from "../../fixtures/scenarios.js";
+import { defaultsWith } from "../../fixtures/plugin.js";
 
 // Copy, cut and paste take key presses that come with the clipboard, as the
 // DOM makes them from copy, cut and paste events.

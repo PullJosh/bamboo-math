@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { createState, handleKeyPress, type InputState } from "../../index.js";
-import { caret, chars, fixtureConfig } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { caret } from "../../fixtures/scenarios.js";
+import { fixtureConfig } from "../../fixtures/plugin.js";
 
 describe.each(["move", "delete"] as const)("In %s mode", (mode) => {
   const config = fixtureConfig;

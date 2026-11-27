@@ -2,16 +2,6 @@ import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import {
   bead,
   char,
-  charBead,
-  fractionBead,
-  integralBead,
-  limitBead,
-  matrixBead,
-  piecewiseBead,
-  radicalBead,
-  subsupBead,
-  sumBead,
-  systemBead,
   defaults,
   resolvePlugins,
   fraction,
@@ -31,6 +21,16 @@ import {
   type MarkShape,
   type Strand,
 } from "../index.js";
+import { charBead } from "../plugins/typing/index.js";
+import { fractionBead } from "../plugins/fractions/index.js";
+import { integralBead } from "../plugins/integrals/index.js";
+import { limitBead } from "../plugins/limits/index.js";
+import { matrixBead } from "../plugins/matrices/index.js";
+import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
+import { radicalBead } from "../plugins/radicals/index.js";
+import { subsupBead } from "../plugins/scripts/index.js";
+import { sumBead } from "../plugins/sums/index.js";
+import { systemBead } from "../plugins/systems/index.js";
 import { createInput } from "./index.js";
 
 // The package's CSS files, as an input author would link them.

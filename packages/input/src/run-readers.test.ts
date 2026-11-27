@@ -1,13 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  charBead,
   chunkBoundary,
   defaultGrammar,
   defaults,
   definePlugin,
   fraction,
-  fractionBead,
   mixedNumberReader,
   numberReader,
   readAloud,
@@ -20,6 +18,8 @@ import {
   type Strand,
   type Verbosity,
 } from "./index.js";
+import { charBead } from "./plugins/typing/index.js";
+import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";
 
 // Run readers inside whole-expression reading: priority, partial runs and

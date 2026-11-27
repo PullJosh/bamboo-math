@@ -26,11 +26,6 @@ import {
 /** Options for `matrixResizing`. */
 export interface MatrixResizingOptions {
   /**
-   * How far, in CSS pixels, the handle moves to add or take away one row or
-   * column. By default, the size of a row or column where the drag began.
-   */
-  step?: number;
-  /**
    * Draws the handle. By default, `defaultMatrixResizeHandle`: an L-shaped
    * corner just outside the matrix. `matrixResizeCircle`,
    * `matrixResizeTriangle` and `matrixResizeGrip` draw others.
@@ -100,10 +95,10 @@ export const matrixResizing = definePlugin(
               drag: {
                 threshold: 0,
                 move(tx, { dx, dy, box }) {
-                  const rowStep =
-                    options.step ?? (box.bottom - box.top) / found.rows;
-                  const colStep =
-                    options.step ?? (box.right - box.left) / found.cols;
+                  // Moving the handle by a row's or column's size, as it was
+                  // when the drag began, adds or takes away one.
+                  const rowStep = (box.bottom - box.top) / found.rows;
+                  const colStep = (box.right - box.left) / found.cols;
                   const size = {
                     rows: found.rows + Math.round(dy / rowStep),
                     cols: found.cols + Math.round(dx / colStep),

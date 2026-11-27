@@ -28,3 +28,7 @@ A bead renderer lines its bead up with the text around it by choosing a baseline
 - If a stack's baseline part is an optional slot that's absent, drawing throws. The renderer branches on `bead.slots` instead.
 - The math axis is always half an x-height above the baseline, and isn't a setting.
 - The built-in renderers are tested by measuring where they draw, in every engine, rather than by their markup.
+
+## Amendment (2026-11-27): the built-in shapes are no longer exported
+
+Since ADR 0034, marks are named by their character (`mark("(")`), and the built-in shapes are only the input's own drawings for those characters. `parenShape`, `bracketShape`, `braceShape`, `angleShape`, `verticalBarShape`, `doubleVerticalBarShape` and `radicalShape` are no longer exported. A built-in shape is still reachable as `mark(char).mark.shape`. `barShape` stays exported, since a fraction's bar has no character. `mark(shape)` still takes an author's own shape.

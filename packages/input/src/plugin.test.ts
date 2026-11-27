@@ -2,21 +2,21 @@ import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   bead,
-  charBead,
   createState,
   defineBead,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
-  fractionBead,
   h,
   handleKeyPress,
-  matrixBead,
   readAloud,
   resolvePlugins,
   type MathPlugin,
   type RunReader,
 } from "./index.js";
+import { charBead } from "./plugins/typing/index.js";
+import { fractionBead } from "./plugins/fractions/index.js";
+import { matrixBead } from "./plugins/matrices/index.js";
 import { chars } from "./fixtures/index.js";
 
 // Plugins (ADR 0029) and how a plugin list combines into one config (ADR

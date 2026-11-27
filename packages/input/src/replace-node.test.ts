@@ -6,7 +6,9 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
-import { caret, chars, fixtureConfig } from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
+import { caret } from "./fixtures/scenarios.js";
+import { fixtureConfig } from "./fixtures/plugin.js";
 import { parseContents } from "./parsing.js";
 import { replaceNode } from "./replace-node.js";
 import { createState } from "./state.js";

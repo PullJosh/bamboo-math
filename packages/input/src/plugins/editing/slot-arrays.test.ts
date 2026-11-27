@@ -28,7 +28,8 @@ import {
   type AnyBeadDefinition,
   type InputState,
 } from "../../index.js";
-import { caret, chars, inCell, inItem, inSlot } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";
 
 const config = resolvePlugins([defaults()]);
 

@@ -53,3 +53,7 @@ The `letters` plugin is renamed `names`, and `LettersOptions` is `NamesOptions`.
 The `names` plugin takes `functions` (each typed name with how it's said), `symbols` and `constants`, with no `Names` suffix inside a plugin already called `names`. It gives the same names to the name parselet and its run reader, and that reader is no longer exported: `defineFunctionNames` and `defaultFunctionNameReader` are gone, an exception to keeping the built-in pieces exported, because a function-name reader made apart from the parselet let an input read `sinh` as "hyperbolic sine" while parsing it as sin(h·x). `defaultFunctionNames` is `defaultFunctions`.
 
 `∞` is parsed by the name parselet, beside `π`, and `infinityParselet` is gone. The `symbols` plugin brings only shorthands: whether a character parses doesn't depend on the plugin that gives a shortcut for typing it, as `π` already didn't depend on `greek`.
+
+## Amendment (2026-11-27): the built-in bead definitions are no longer exported
+
+The built-in bead definitions (`charBead`, `fractionBead`, `subsupBead`, `radicalBead`, `matrixBead`, `sumBead`, `integralBead`, `limitBead`, `systemBead` and `piecewiseBead`) are no longer exported. No code outside the input used them, and building contents takes the plain bead types from strands, re-exported by the input: `bead(fraction, …)` makes the same bead as `bead(fractionBead, …)`. The plugins that bring them (`fractions`, `scripts`, …) stay exported, and the built-in plugins are still made with the package's public exports only.

@@ -7,15 +7,9 @@ import {
   type Position,
   type SlotArrayItem,
 } from "@math-libraries/strands";
-import {
-  at,
-  caret,
-  chars,
-  fixtureConfig,
-  inCell,
-  inSlot,
-  select,
-} from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
+import { at, caret, inCell, inSlot, select } from "./fixtures/scenarios.js";
+import { fixtureConfig } from "./fixtures/plugin.js";
 import { replaceRange } from "./edit.js";
 import { resizeGrid } from "./slot-arrays.js";
 import type { Selection } from "./selection.js";

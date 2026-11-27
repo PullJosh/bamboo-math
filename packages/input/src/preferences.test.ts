@@ -13,14 +13,9 @@ import {
   type KeyHandler,
   type Transaction,
 } from "./index.js";
-import {
-  at,
-  caret,
-  chars,
-  defaultsWith,
-  inSlot,
-  select,
-} from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
+import { at, caret, inSlot, select } from "./fixtures/scenarios.js";
+import { defaultsWith } from "./fixtures/plugin.js";
 
 // User preferences live in preference stores, outside the input (ADR 0018).
 // Each input uses the stored value if it allows it, and otherwise its own

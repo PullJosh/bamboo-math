@@ -7,7 +7,8 @@ import {
   type Bead,
   type Selection,
 } from "../index.js";
-import { at, caret, chars, inSlot } from "../fixtures/index.js";
+import { chars } from "../fixtures/index.js";
+import { at, caret, inSlot } from "../fixtures/scenarios.js";
 import { createInput } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
 import "./defaults.css";

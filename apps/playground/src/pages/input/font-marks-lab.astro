@@ -11,13 +11,16 @@
 // `window.fontMarksLab` holds what each mark measured and chose.
 import Layout from "../../layouts/Layout.astro";
 import "../../lab/font-marks.css";
-import {
-  braceShape,
-  bracketShape,
-  parenShape,
-  radicalShape,
-  type MarkShape,
-} from "@math-libraries/input";
+import { mark, type MarkShape } from "@math-libraries/input";
+
+/** The input's built-in shape for a mark's character. */
+function builtInShape(char: string): MarkShape {
+  return mark(char).mark.shape!;
+}
+const parenShape = builtInShape("(");
+const bracketShape = builtInShape("[");
+const braceShape = builtInShape("{");
+const radicalShape = builtInShape("√");
 
 /** The input's drawn mark, as `drawMark` in packages/input builds it. */
 function drawn(shape: MarkShape, side: "start" | "end", lying = false) {

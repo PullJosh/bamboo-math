@@ -15,16 +15,9 @@ import {
 } from "@math-libraries/strands";
 import { rangeOf, sameCoverage } from "./range.js";
 import { moveSelection, type Selection } from "./selection.js";
-import {
-  at,
-  caret,
-  chars,
-  fixtureConfig,
-  examples,
-  inCell,
-  inSlot,
-  select,
-} from "./fixtures/index.js";
+import { chars, examples } from "./fixtures/index.js";
+import { at, caret, inCell, inSlot, select } from "./fixtures/scenarios.js";
+import { fixtureConfig } from "./fixtures/plugin.js";
 
 const beadTypes = fixtureConfig.beadTypes;
 

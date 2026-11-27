@@ -5,11 +5,11 @@ import {
   bead,
   defaultGrammar,
   defaults,
-  limitBead,
-  subsupBead,
   type Bead,
   type PluginList,
 } from "../index.js";
+import { limitBead } from "../plugins/limits/index.js";
+import { subsupBead } from "../plugins/scripts/index.js";
 import { chars } from "../fixtures/index.js";
 import { createInput, type CreateInputOptions } from "./index.js";
 import "./defaults.css";

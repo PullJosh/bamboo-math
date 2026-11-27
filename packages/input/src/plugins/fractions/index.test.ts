@@ -14,7 +14,8 @@ import {
   type Strand,
   type Verbosity,
 } from "../../index.js";
-import { chars, caret } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { caret } from "../../fixtures/scenarios.js";
 
 // The `fractions` plugin's bead reading, read through `readAloud` with the
 // bead types of `defaults()` and no run readers. Expected strings are written

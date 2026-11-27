@@ -8,7 +8,8 @@ import {
   resolvePlugins,
   type NumeratorRule,
 } from "../../index.js";
-import { caret, chars, inSlot } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { caret, inSlot } from "../../fixtures/scenarios.js";
 
 // Input authors' own numerator rules for `/`, which editing scenarios can't
 // show because they run with the built-in key handlers.

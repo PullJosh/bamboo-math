@@ -2,7 +2,6 @@ import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
   bead,
-  beadsMimeType,
   createState,
   defaults,
   defineKeyHandler,
@@ -11,7 +10,9 @@ import {
   type Bead,
   type Selection,
 } from "../index.js";
-import { at, caret, chars, inSlot, select } from "../fixtures/index.js";
+import { beadsMimeType } from "../clipboard.js";
+import { chars } from "../fixtures/index.js";
+import { at, caret, inSlot, select } from "../fixtures/scenarios.js";
 import { createInput } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
 

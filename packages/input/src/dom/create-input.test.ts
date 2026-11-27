@@ -6,7 +6,6 @@ import {
   backspace,
   bead,
   char,
-  charBead,
   createState,
   caretAt,
   defaults,
@@ -16,10 +15,8 @@ import {
   definePreset,
   editing,
   fraction,
-  fractionBead,
   h,
   matrix,
-  matrixBead,
   optional,
   readSlot,
   renderSlot as slot,
@@ -33,6 +30,9 @@ import {
   type RunReader,
   type UntypedOverrides,
 } from "../index.js";
+import { charBead } from "../plugins/typing/index.js";
+import { fractionBead } from "../plugins/fractions/index.js";
+import { matrixBead } from "../plugins/matrices/index.js";
 import { createInput, type CreateInputOptions } from "./index.js";
 import { chars } from "../fixtures/index.js";
 import { recordEvents } from "./events.test-helper.js";

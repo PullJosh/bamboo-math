@@ -14,12 +14,12 @@ import {
 } from "../index.js";
 import {
   editingScenarios,
-  fixtureBeads,
   keyPressOn,
   scenarios,
   expectedOn,
   type ExpectedAnnouncement,
 } from "../fixtures/index.js";
+import { fixtureBeads } from "../fixtures/plugin.js";
 import { createInput } from "./index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./defaults.css";

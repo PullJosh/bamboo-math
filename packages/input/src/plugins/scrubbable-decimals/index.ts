@@ -21,15 +21,12 @@ import { definePlugin } from "../../plugin.js";
 // so it needs the input to have a grammar. From the keyboard, a number is
 // changed by typing it.
 
-/** Options for `scrubbableDecimals`. */
-export interface ScrubbableDecimalsOptions {
-  /**
-   * How far, in CSS pixels, the pointer moves to change a number by one step:
-   * one in its last written place, so 3.14 steps by 0.01. By default, 4.
-   * Holding Shift takes steps ten times smaller, writing one more place.
-   */
-  pixelsPerStep?: number;
-}
+/**
+ * How far, in CSS pixels, the pointer moves to change a number by one step:
+ * one in its last written place, so 3.14 steps by 0.01. Holding Shift takes
+ * steps ten times smaller, writing one more place.
+ */
+const pixelsPerStep = 4;
 
 /** A number written in digits, found in the parsed contents. */
 interface WrittenNumber {
@@ -49,42 +46,38 @@ interface WrittenNumber {
  * hidden. A click without moving places the caret as usual, so the number
  * can still be typed in. Escape cancels a drag.
  */
-export const scrubbableDecimals = definePlugin(
-  "scrubbableDecimals",
-  (options: ScrubbableDecimalsOptions = {}) => {
-    const pixelsPerStep = options.pixelsPerStep ?? 4;
-    return {
-      overlays: ({ state, parsed }) =>
-        (parsed?.nodes("rational") ?? []).flatMap((n): Overlay[] => {
-          const number = writtenNumber(state.root, n);
-          if (!number) return [];
-          const { at, key, text, located } = number;
-          return [
-            {
-              at,
-              key,
-              class: "math-scrubbable-decimal",
-              drag: {
-                lockPointer: true,
-                move(tx, { dx, shift }) {
-                  const steps = Math.round(dx / pixelsPerStep);
-                  const value = stepped(text, steps, shift);
-                  // Written where the number was parsed from, in brackets if
-                  // it needs them, as `(−3)^x`, and with its sign folded into
-                  // the operator before it, as `2−3` becomes `2+1`.
-                  const written = tx.replaceNode(located.path, charsOf(value), {
-                    root: located.root,
-                    flipOperator: true,
-                  });
-                  if (written) tx.announce(value.replace("-", "minus "));
-                },
+export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
+  return {
+    overlays: ({ state, parsed }) =>
+      (parsed?.nodes("rational") ?? []).flatMap((n): Overlay[] => {
+        const number = writtenNumber(state.root, n);
+        if (!number) return [];
+        const { at, key, text, located } = number;
+        return [
+          {
+            at,
+            key,
+            class: "math-scrubbable-decimal",
+            drag: {
+              lockPointer: true,
+              move(tx, { dx, shift }) {
+                const steps = Math.round(dx / pixelsPerStep);
+                const value = stepped(text, steps, shift);
+                // Written where the number was parsed from, in brackets if
+                // it needs them, as `(−3)^x`, and with its sign folded into
+                // the operator before it, as `2−3` becomes `2+1`.
+                const written = tx.replaceNode(located.path, charsOf(value), {
+                  root: located.root,
+                  flipOperator: true,
+                });
+                if (written) tx.announce(value.replace("-", "minus "));
               },
             },
-          ];
-        }),
-    };
-  },
-);
+          },
+        ];
+      }),
+  };
+});
 
 /**
  * The number a rational was written as, if it was written only in digits,

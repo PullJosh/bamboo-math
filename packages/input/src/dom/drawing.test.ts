@@ -3,22 +3,21 @@ import {
   barShape,
   bead,
   beside,
-  bracketShape,
   cells,
   char,
   h,
   mark,
-  parenShape,
   renderSlot as slot,
   stack,
   subsup,
-  subsupBead,
   type ElementDescription,
   type MarkCharacter,
   type MarkShape,
   type Part,
   type Strand,
 } from "../index.js";
+import { bracketShape, parenShape } from "../drawing.js";
+import { subsupBead } from "../plugins/scripts/index.js";
 import { createInput } from "./index.js";
 
 // The structure the drawing helpers emit (ADR 0025). Where things end up on

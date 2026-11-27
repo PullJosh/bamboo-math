@@ -13,7 +13,6 @@ import {
   handleKeyPress,
   mark,
   optional,
-  parenShape,
   readSlot,
   row,
   renderSlot,
@@ -22,7 +21,9 @@ import {
   stack,
   type InputState,
 } from "./index.js";
-import { caret, chars, defaultsWith } from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
+import { caret } from "./fixtures/scenarios.js";
+import { defaultsWith } from "./fixtures/plugin.js";
 
 // Bead types defined with `defineBead`, which carry how they're drawn and
 // read aloud, through the core entry point.
@@ -242,7 +243,7 @@ describe("the bead renderer helpers are in the core entry point", () => {
     "beside",
     "cells",
     "mark",
-    "parenShape",
+    "barShape",
   ])("%s, and not in /dom", (name) => {
     expect(core).toHaveProperty(name);
     expect(dom).not.toHaveProperty(name);
@@ -254,7 +255,7 @@ describe("the bead renderer helpers are in the core entry point", () => {
 
   test("they return plain data", () => {
     expect(
-      stack([h("span", "a"), mark(parenShape)], { baseline: "centered" }),
+      stack([h("span", "a"), mark("(")], { baseline: "centered" }),
     ).toMatchObject({ kind: "element" });
   });
 });

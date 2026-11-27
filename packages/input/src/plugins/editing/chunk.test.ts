@@ -24,12 +24,9 @@ import {
   type RunReader,
   type Selection,
 } from "../../index.js";
-import {
-  caret,
-  chars,
-  inSlot,
-  withDefaultGrammar,
-} from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { caret, inSlot } from "../../fixtures/scenarios.js";
+import { withDefaultGrammar } from "../../fixtures/plugin.js";
 
 const config = withDefaultGrammar(resolvePlugins([defaults()]));
 

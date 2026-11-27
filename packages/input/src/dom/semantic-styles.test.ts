@@ -10,7 +10,8 @@ import {
   type PluginView,
   type SemanticStyle,
 } from "../index.js";
-import { caret, chars } from "../fixtures/index.js";
+import { chars } from "../fixtures/index.js";
+import { caret } from "../fixtures/scenarios.js";
 import { createInput, type CreateInputOptions } from "./index.js";
 import "./defaults.css";
 

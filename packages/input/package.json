@@ -23,10 +23,6 @@
       "types": "./dist/fixtures/index.d.ts",
       "default": "./dist/fixtures/index.js"
     },
-    "./fonts/generate": {
-      "types": "./dist/fonts/generate.d.ts",
-      "default": "./dist/fonts/generate.js"
-    },
     "./fonts/stix-two.css": "./fonts/stix-two/stix-two.css"
   },
   "files": [

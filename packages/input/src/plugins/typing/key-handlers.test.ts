@@ -9,7 +9,9 @@ import {
   typing,
   type KeyPress,
 } from "../../index.js";
-import { caret, chars, defaultsWith } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { caret } from "../../fixtures/scenarios.js";
+import { defaultsWith } from "../../fixtures/plugin.js";
 
 // Typing behaviour that editing scenarios can't show, because a scenario's
 // every press is handled, plus input authors' own typing key handlers.

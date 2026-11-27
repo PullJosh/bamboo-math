@@ -57,10 +57,7 @@ export type {
   SemanticStyleSource,
 } from "./semantic-style.js";
 export {
-  charBead,
   defaultKeyMap,
-  speakCharacter,
-  symbolNames,
   typing,
   type TypingOptions,
 } from "./plugins/typing/index.js";
@@ -85,22 +82,10 @@ export {
 export { symbols, symbolShorthands } from "./plugins/symbols/index.js";
 export { names } from "./plugins/names/index.js";
 export { bracketDepth } from "./plugins/bracket-depth/index.js";
-export {
-  fractionBead,
-  fractions,
-  type FractionsOptions,
-} from "./plugins/fractions/index.js";
-export { scripts, subsupBead } from "./plugins/scripts/index.js";
-export {
-  radicalBead,
-  radicals,
-  radicalShorthands,
-} from "./plugins/radicals/index.js";
-export {
-  matrices,
-  matrixBead,
-  matrixShorthands,
-} from "./plugins/matrices/index.js";
+export { fractions, type FractionsOptions } from "./plugins/fractions/index.js";
+export { scripts } from "./plugins/scripts/index.js";
+export { radicals, radicalShorthands } from "./plugins/radicals/index.js";
+export { matrices, matrixShorthands } from "./plugins/matrices/index.js";
 export {
   matrixResizing,
   type MatrixResizeSizeLabel,
@@ -117,28 +102,14 @@ export {
   type MatrixResizeHandleView,
 } from "./plugins/matrix-resizing/handles.js";
 export { parameters } from "./plugins/parameters/index.js";
-export {
-  scrubbableDecimals,
-  type ScrubbableDecimalsOptions,
-} from "./plugins/scrubbable-decimals/index.js";
-export { systemBead, systems } from "./plugins/systems/index.js";
-export {
-  piecewiseBead,
-  piecewiseFunctions,
-} from "./plugins/piecewise-functions/index.js";
-export { sumBead, sums, sumShorthands } from "./plugins/sums/index.js";
-export {
-  integralBead,
-  integrals,
-  integralShorthands,
-} from "./plugins/integrals/index.js";
-export { limitBead, limits, limitShorthands } from "./plugins/limits/index.js";
+export { scrubbableDecimals } from "./plugins/scrubbable-decimals/index.js";
+export { systems } from "./plugins/systems/index.js";
+export { piecewiseFunctions } from "./plugins/piecewise-functions/index.js";
+export { sums, sumShorthands } from "./plugins/sums/index.js";
+export { integrals, integralShorthands } from "./plugins/integrals/index.js";
+export { limits, limitShorthands } from "./plugins/limits/index.js";
 export { caretMatches } from "./plugins/caret-matches/index.js";
-export {
-  defaults,
-  structureShorthands,
-  type DefaultPlugins,
-} from "./presets/defaults.js";
+export { defaults, type DefaultPlugins } from "./presets/defaults.js";
 export { bigOperator, limitSlots, underOver } from "./big-operator.js";
 export {
   h,
@@ -155,19 +126,12 @@ export {
   type SlotSize,
 } from "./renderer.js";
 export {
-  angleShape,
   barShape,
   beside,
-  braceShape,
-  bracketShape,
   cells,
-  doubleVerticalBarShape,
   mark,
   markCharacters,
-  parenShape,
-  radicalShape,
   stack,
-  verticalBarShape,
   type Align,
   type BesideOptions,
   type CellPart,
@@ -206,14 +170,7 @@ export {
   type TransactionPreferences,
   type TransactionResult,
 } from "./transaction.js";
-export {
-  beadsMimeType,
-  clipboardOf,
-  latexMimeType,
-  pasteClipboard,
-  type Block,
-  type ClipboardContent,
-} from "./clipboard.js";
+export { clipboardOf, type Block, type ClipboardContent } from "./clipboard.js";
 export {
   clipboardKeyHandlers,
   copy,
@@ -351,7 +308,6 @@ export {
   type PresentSlot,
 } from "./structure-edits.js";
 export {
-  genericSpeech,
   nestingDepth,
   ordinal,
   readAloud,

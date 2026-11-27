@@ -8,7 +8,6 @@ import {
   definePlugin,
   defineShorthand,
   fraction,
-  fractionBead,
   handleKeyPress,
   moveRight,
   resolvePlugins,
@@ -20,7 +19,9 @@ import {
   type PluginContents,
   type Shorthand,
 } from "./index.js";
-import { caret, chars } from "./fixtures/index.js";
+import { fractionBead } from "./plugins/fractions/index.js";
+import { chars } from "./fixtures/index.js";
+import { caret } from "./fixtures/scenarios.js";
 
 const builtIns = resolvePlugins([defaults()]);
 

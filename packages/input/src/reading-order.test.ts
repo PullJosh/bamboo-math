@@ -19,7 +19,8 @@ import {
   type GridNode,
   type SlotAddress,
 } from "./index.js";
-import { chars, fixtureConfig } from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
+import { fixtureConfig } from "./fixtures/plugin.js";
 
 // Reading order is the order the math is written out on one line, set by
 // where each group of a layout starts reading (ADR 0014). It's seen here

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   act,
-  charBead,
   createState,
   cycleVerbosity,
   defaults,
@@ -19,6 +18,7 @@ import {
   type InputContext,
   type KeyPress,
 } from "../../index.js";
+import { charBead } from "../typing/index.js";
 import { chars } from "../../fixtures/index.js";
 
 const reading = true;

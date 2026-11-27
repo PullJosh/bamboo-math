@@ -2,13 +2,13 @@ import { describe, expect, test } from "vitest";
 import { bead, fraction } from "../src/index.js";
 import {
   accent,
-  caret,
   chars,
   editingScenarios,
   scenarios,
   type EditingScenario,
   type Scenario,
 } from "../src/fixtures/index.js";
+import { caret } from "../src/fixtures/scenarios.js";
 import { screenReaderRuns } from "./runs.js";
 
 function movement(overrides: Partial<Scenario> = {}): Scenario {

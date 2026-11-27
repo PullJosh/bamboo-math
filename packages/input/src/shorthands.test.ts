@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   char,
-  charBead,
   createState,
   defaults,
   defineKeyHandler,
@@ -22,7 +21,9 @@ import {
   type Shorthand,
   typeCharacter,
 } from "./index.js";
-import { caret, chars, inSlot } from "./fixtures/index.js";
+import { charBead } from "./plugins/typing/index.js";
+import { chars } from "./fixtures/index.js";
+import { caret, inSlot } from "./fixtures/scenarios.js";
 
 // Input authors' own shorthands, through `handleKeyPress`. The built-in
 // shorthands are in the editing scenarios.

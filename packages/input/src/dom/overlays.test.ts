@@ -19,7 +19,8 @@ import {
   type PluginList,
   type SlotArrayItem,
 } from "../index.js";
-import { caret, chars } from "../fixtures/index.js";
+import { chars } from "../fixtures/index.js";
+import { caret } from "../fixtures/scenarios.js";
 import { charOf } from "@math-libraries/strands";
 import {
   createInput,

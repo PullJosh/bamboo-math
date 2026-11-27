@@ -11,21 +11,18 @@ import {
   radical,
   subsup,
 } from "@math-libraries/strands";
+import { chars, longDivision, prescript, tuple } from "./fixtures/index.js";
 import {
   at,
   caret,
-  chars,
-  fixtureConfig,
   inCell,
   inItem,
-  longDivision,
-  prescript,
-  tuple,
   inSlot,
   range,
   select,
   slotRange,
-} from "./fixtures/index.js";
+} from "./fixtures/scenarios.js";
+import { fixtureConfig } from "./fixtures/plugin.js";
 import { rangeOf } from "./range.js";
 
 const config = fixtureConfig;

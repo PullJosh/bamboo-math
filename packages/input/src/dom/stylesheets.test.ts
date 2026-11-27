@@ -1,28 +1,28 @@
 import { afterEach, describe, expect, test } from "vitest";
 import {
   bead,
-  fractionBead,
   fractions,
-  integralBead,
   integrals,
-  limitBead,
   limits,
   matrices,
-  matrixBead,
-  piecewiseBead,
   piecewiseFunctions,
-  radicalBead,
   radicals,
   scripts,
-  subsupBead,
-  sumBead,
   sums,
-  systemBead,
   systems,
   typing,
   type Bead,
   type MathPlugin,
 } from "../index.js";
+import { fractionBead } from "../plugins/fractions/index.js";
+import { integralBead } from "../plugins/integrals/index.js";
+import { limitBead } from "../plugins/limits/index.js";
+import { matrixBead } from "../plugins/matrices/index.js";
+import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
+import { radicalBead } from "../plugins/radicals/index.js";
+import { subsupBead } from "../plugins/scripts/index.js";
+import { sumBead } from "../plugins/sums/index.js";
+import { systemBead } from "../plugins/systems/index.js";
 import { chars } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 

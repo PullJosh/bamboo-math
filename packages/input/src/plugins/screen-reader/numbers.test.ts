@@ -1,11 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  charBead,
   defaults,
   definePlugin,
   fraction,
-  fractionBead,
   negativeReader,
   numberReader,
   readAloud,
@@ -15,6 +13,8 @@ import {
   type Strand,
   type Verbosity,
 } from "../../index.js";
+import { charBead } from "../typing/index.js";
+import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";
 
 // The screen reader's number run readers (#108), read inside whole-expression

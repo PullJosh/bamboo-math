@@ -3,14 +3,12 @@ import {
   act,
   bead,
   char,
-  charBead,
   createState,
   defaults,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
   fraction,
-  fractionBead,
   handleKeyPress,
   resolvePlugins,
   system,
@@ -21,7 +19,10 @@ import {
   type KeyPress,
   type Transaction,
 } from "./index.js";
-import { caret, chars, inItem, select, at } from "./fixtures/index.js";
+import { charBead } from "./plugins/typing/index.js";
+import { fractionBead } from "./plugins/fractions/index.js";
+import { chars } from "./fixtures/index.js";
+import { caret, inItem, select, at } from "./fixtures/scenarios.js";
 
 // Key handlers take actions in a transaction (ADR 0019). What a press does
 // to the undo history, shorthands and the clipboard follows from the actions

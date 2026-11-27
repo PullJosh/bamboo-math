@@ -13,30 +13,23 @@ import {
   defaultGrammar,
   defaultNameReader,
   bead,
-  charBead,
   checkKnownBeadTypes,
   chunkKeyHandlers,
   clipboardKeyHandlers,
   createState,
   defaults,
   deleteKeyHandlers,
-  fractionBead,
   greekShorthands,
   handleKeyPress,
   integral,
-  integralBead,
   limit,
-  limitBead,
   listShorthands,
-  matrixBead,
   mixedNumberReader,
   moveKeyHandlers,
   negativeReader,
   numberReader,
   parseStructs,
   piecewise,
-  piecewiseBead,
-  radicalBead,
   resolveGrammar,
   resolvePlugins,
   reviewKeyHandlers,
@@ -44,12 +37,8 @@ import {
   selectAll,
   slashFraction,
   slotArrayKeyHandlers,
-  structureShorthands,
-  subsupBead,
   sum,
-  sumBead,
   symbolShorthands,
-  systemBead,
   typing,
   undoKeyHandlers,
   type BeadType,
@@ -57,6 +46,17 @@ import {
   type SlotNames,
   type Strand,
 } from "../index.js";
+import { charBead } from "../plugins/typing/index.js";
+import { fractionBead } from "../plugins/fractions/index.js";
+import { integralBead } from "../plugins/integrals/index.js";
+import { limitBead } from "../plugins/limits/index.js";
+import { matrixBead } from "../plugins/matrices/index.js";
+import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
+import { radicalBead } from "../plugins/radicals/index.js";
+import { structureShorthands } from "./defaults.js";
+import { subsupBead } from "../plugins/scripts/index.js";
+import { sumBead } from "../plugins/sums/index.js";
+import { systemBead } from "../plugins/systems/index.js";
 import { chars } from "../fixtures/index.js";
 
 // The `defaults` preset (ADR 0029): every built-in feature as a plugin, which

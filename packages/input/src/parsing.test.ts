@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { add, call, integer, symbol } from "@math-libraries/structs";
 import {
-  charBead,
   createState,
   defaults,
   defaultGrammar,
@@ -14,7 +13,9 @@ import {
   type InputContext,
   type StructsParseResult,
 } from "./index.js";
-import { caret, chars } from "./fixtures/index.js";
+import { charBead } from "./plugins/typing/index.js";
+import { chars } from "./fixtures/index.js";
+import { caret } from "./fixtures/scenarios.js";
 
 // Parse results in the input (#154): an input whose config has a grammar
 // parses its contents when something asks, and bead readers get the result

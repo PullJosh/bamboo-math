@@ -11,14 +11,12 @@ import {
   type FunctionDeclaration,
 } from "@math-libraries/structs";
 import {
-  charBead,
   defaultGrammar,
   defaultNameReader,
   defaults,
   defaultSpokenFunctions,
   defineNameReader,
   definePlugin,
-  fractionBead,
   parseStructs,
   readAloud,
   replace,
@@ -31,6 +29,8 @@ import {
   type RunReader,
   type Strand,
 } from "../../index.js";
+import { charBead } from "../typing/index.js";
+import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";
 
 // Names read aloud as the grammar parses them (ADR 0031): the name reader
