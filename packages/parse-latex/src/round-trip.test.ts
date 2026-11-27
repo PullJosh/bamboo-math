@@ -151,6 +151,35 @@ describe("LaTeX written from beads reads back as them", () => {
     expect(result).toEqual(beads);
   });
 
+  // The writer and the reader each keep a table of commands, so a character
+  // the writer gives a command the reader lacks would not paste back. This
+  // writes each character in ASCII, Greek and the math blocks and reads back
+  // every one written as a command.
+  test("every character written as a command reads back as itself", () => {
+    const blocks = [
+      [0x21, 0x7e],
+      [0x370, 0x3ff],
+      [0x2000, 0x22ff],
+    ] as const;
+    const unread: string[] = [];
+    for (const [first, last] of blocks) {
+      for (let code = first; code <= last; code++) {
+        const beads = chars(String.fromCodePoint(code));
+        const latex = serializeLatex(beads, beadTypes);
+        if (!latex.startsWith("\\")) continue;
+        const { result } = parse(
+          tokenizeLatex(latex),
+          defaultLatexParselets,
+          undefined,
+        );
+        if (JSON.stringify(result) !== JSON.stringify(beads)) {
+          unread.push(latex);
+        }
+      }
+    }
+    expect(unread).toEqual([]);
+  });
+
   test("function names, written as commands, read back as their letters", () => {
     const beads = strand("sinx+lcm(a,b)");
     const latex = serializeLatex(beads, beadTypes, {

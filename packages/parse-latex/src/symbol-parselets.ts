@@ -48,7 +48,14 @@ export const defaultSymbols: Readonly<Record<string, string>> = {
   "\\cup": "∪",
   "\\cap": "∩",
   "\\prime": "′",
+  "\\sim": "~",
+  // LaTeX syntax, escaped
   "\\%": "%",
+  "\\#": "#",
+  "\\$": "$",
+  "\\&": "&",
+  "\\_": "_",
+  "\\backslash": "\\",
   // Brackets and bars
   "\\{": "{",
   "\\}": "}",
