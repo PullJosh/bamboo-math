@@ -4,12 +4,7 @@
   // what it gives.
   import { onMount, untrack } from "svelte";
   import BoxView from "./BoxView.svelte";
-  import {
-    runCode,
-    strandsLanguage,
-    structsLanguage,
-    type CodeResult,
-  } from "./code";
+  import type { CodeResult } from "../shared/code";
   import {
     evaluate,
     loadGraph,
@@ -47,37 +42,6 @@
 
   let viewport: HTMLDivElement;
 
-  // Code boxes run a moment after their code stops changing.
-
-  const ranCode = new Map<string, string>();
-  const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  $effect(() => {
-    for (const box of boxes) {
-      const language =
-        box.kind === "structCode"
-          ? structsLanguage
-          : box.kind === "strandCode"
-            ? strandsLanguage
-            : undefined;
-      const code = box.data.code ?? "";
-      if (!language || ranCode.get(box.id) === code) continue;
-      const first = !ranCode.has(box.id);
-      ranCode.set(box.id, code);
-      clearTimeout(timers.get(box.id));
-      timers.set(
-        box.id,
-        setTimeout(
-          async () => {
-            const result = await runCode(language, code);
-            if (ranCode.get(box.id) !== code) return;
-            codeResults = { ...codeResults, [box.id]: result };
-          },
-          first ? 0 : 200,
-        ),
-      );
-    }
-  });
-
   // Kept between visits.
   $effect(() => {
     const graph = { boxes, wires, positions, view };
@@ -107,7 +71,6 @@
     codeResults = Object.fromEntries(
       Object.entries(codeResults).filter(([key]) => key !== id),
     );
-    ranCode.delete(id);
     if (selection && "box" in selection && selection.box === id) {
       selection = undefined;
     }
@@ -136,7 +99,6 @@
   function reset() {
     if (!confirm("Replace the canvas with the starting example?")) return;
     const graph = starterGraph();
-    ranCode.clear();
     codeResults = {};
     boxes = graph.boxes;
     wires = graph.wires;
@@ -281,7 +243,7 @@
           attached = existing.from;
           dir = "out";
           index = 0;
-          type = kinds[boxes.find((b) => b.id === existing.from)!.kind].output;
+          type = kinds[boxes.find((b) => b.id === existing.from)!.kind].output!;
         }
       }
       gesture = {
@@ -590,6 +552,8 @@
         onchange={(data) => setData(box.id, data)}
         onremove={() => removeBox(box.id)}
         onsize={(size) => setSize(box.id, size)}
+        onresult={(result) =>
+          (codeResults = { ...codeResults, [box.id]: result })}
       />
     {/each}
   </div>
@@ -600,7 +564,7 @@
       {#each group.kinds as name (name)}
         {@const kind = kinds[name]}
         <button onclick={() => addFromPalette(name)}>
-          <span class="dot {kind.output}"></span>
+          <span class="dot {kind.output ?? kind.inputs[0]}"></span>
           <span class="label">{kind.title}</span>
           <span class="package">{kind.package}</span>
         </button>
@@ -647,7 +611,7 @@
           {#each fitting as name (name)}
             {@const kind = kinds[name]}
             <button role="menuitem" onclick={() => addFromMenu(name)}>
-              <span class="dot {kind.output}"></span>
+              <span class="dot {kind.output ?? kind.inputs[0]}"></span>
               <span class="label">{kind.title}</span>
               <span class="package">{kind.package}</span>
             </button>

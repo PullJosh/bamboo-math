@@ -4,12 +4,22 @@
   // their data attributes.
   import { MathInput } from "@math-libraries/input-svelte";
   import { toDebugString, type Node } from "@math-libraries/structs";
-  import { strandsLanguage, structsLanguage } from "./code";
-  import CodeEditor from "./CodeEditor.svelte";
+  import type { Strand } from "@math-libraries/strands";
+  import {
+    strandsJsonLanguage,
+    strandsLanguage,
+    structsJsonLanguage,
+    structsLanguage,
+    type CodeResult,
+  } from "../shared/code";
+  import CodeEditor from "../shared/CodeEditor.svelte";
+  import { printStrand, printStruct } from "../shared/print-code";
+  import ValueEditor from "../shared/ValueEditor.svelte";
   import type { Box, Point } from "./graph";
   import { kinds, type BoxData, type Output } from "./kinds";
-  import StrandView from "./StrandView.svelte";
-  import StructView from "./StructView.svelte";
+  import LatexPreview from "../shared/LatexPreview.svelte";
+  import StrandView from "../shared/StrandView.svelte";
+  import StructView from "../shared/StructView.svelte";
 
   interface Props {
     box: Box;
@@ -21,6 +31,8 @@
     onchange: (data: BoxData) => void;
     onremove: () => void;
     onsize: (size: { width: number; height: number }) => void;
+    /** What a code box's code gives each time it runs. */
+    onresult: (result: CodeResult) => void;
   }
 
   let {
@@ -32,10 +44,11 @@
     onchange,
     onremove,
     onsize,
+    onresult,
   }: Props = $props();
 
   const kind = $derived(kinds[box.kind]);
-  let tab = $state<"structure" | "json">("structure");
+  let tab = $state<"structure" | "typescript" | "json">("structure");
   let width = $state(0);
   let height = $state(0);
 
@@ -43,13 +56,29 @@
     if (width > 0) onsize({ width, height });
   });
 
-  const hasPreview = $derived(
-    box.kind !== "latexText" && output?.value !== undefined,
-  );
-  const json = $derived(
-    tab === "json" && output?.value !== undefined
-      ? JSON.stringify(output.value, null, 2)
-      : "",
+  /** A preview's value as code, for its TypeScript and JSON tabs. */
+  const code = $derived.by(() => {
+    const value = output?.value;
+    if (tab === "structure" || value === undefined) return "";
+    if (tab === "typescript") {
+      try {
+        return box.kind === "strandPreview"
+          ? printStrand(value as Strand)
+          : printStruct(value as Node);
+      } catch {
+        // Written as JSON, which is TypeScript too.
+      }
+    }
+    return JSON.stringify(value, null, 2);
+  });
+  const codeLanguage = $derived(
+    box.kind === "strandPreview"
+      ? tab === "json"
+        ? strandsJsonLanguage
+        : strandsLanguage
+      : tab === "json"
+        ? structsJsonLanguage
+        : structsLanguage,
   );
 </script>
 
@@ -57,6 +86,7 @@
   class="box"
   class:selected
   class:code={kind.name === "structCode" || kind.name === "strandCode"}
+  class:conversion={kind.role === "conversion"}
   data-box={box.id}
   style:transform="translate({position.x}px, {position.y}px)"
   bind:offsetWidth={width}
@@ -85,14 +115,16 @@
       data-type={type}
     ></span>
   {/each}
-  <span
-    class="port out {kind.output}"
-    title="{kind.output} out"
-    data-port={box.id}
-    data-dir="out"
-    data-index="0"
-    data-type={kind.output}
-  ></span>
+  {#if kind.output}
+    <span
+      class="port out {kind.output}"
+      title="{kind.output} out"
+      data-port={box.id}
+      data-dir="out"
+      data-index="0"
+      data-type={kind.output}
+    ></span>
+  {/if}
 
   {#if kind.call}
     <code class="call">{kind.call}</code>
@@ -100,11 +132,12 @@
 
   {#if box.kind === "structCode" || box.kind === "strandCode"}
     <div class="source">
-      <CodeEditor
-        file="/box-{box.id}.ts"
-        language={box.kind === "structCode" ? structsLanguage : strandsLanguage}
-        code={box.data.code ?? ""}
-        onchange={(code) => onchange({ ...box.data, code })}
+      <ValueEditor
+        kind={box.kind === "structCode" ? "struct" : "strand"}
+        file="/box-{box.id}"
+        data={{ ...box.data, code: box.data.code ?? "" }}
+        onchange={(patch) => onchange({ ...box.data, ...patch })}
+        {onresult}
       />
     </div>
   {:else if box.kind === "mathInput"}
@@ -131,55 +164,79 @@
     </div>
   {/if}
 
-  {#if output}
-    <div class="output">
-      {#if output.error}
-        <p class="error">{output.error}</p>
-      {:else if output.waiting}
-        <p class="waiting">{output.waiting}</p>
-      {/if}
-      {#if output.notes && output.notes.length > 0}
-        <ul class="notes">
-          {#each output.notes as note, i (i)}
-            <li>
-              <span class="note-label">{note.label}</span>
-              {#if note.detail}<span>{note.detail}</span>{/if}
-              {#if note.struct}
-                <code>{toDebugString(note.struct as Node)}</code>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      {#if hasPreview}
-        {#if kind.output === "text"}
-          <pre class="text-output scrolls">{output.value as string}</pre>
-        {:else}
-          <div class="tabs" role="tablist">
-            <button
-              role="tab"
-              aria-selected={tab === "structure"}
-              onclick={() => (tab = "structure")}>Structure</button
-            >
-            <button
-              role="tab"
-              aria-selected={tab === "json"}
-              onclick={() => (tab = "json")}>JSON</button
-            >
-          </div>
-          <div class="preview scrolls">
-            {#if tab === "json"}
-              <pre class="json">{json}</pre>
-            {:else if kind.output === "strand" && Array.isArray(output.value)}
-              <StrandView strand={output.value} />
-            {:else if kind.output === "strand"}
-              <p class="error">Not a strand: a strand is an array of beads.</p>
-            {:else}
-              <StructView node={output.value} />
+  {#snippet status()}
+    {#if output?.error}
+      <p class="error">{output.error}</p>
+    {:else if output?.waiting}
+      <p class="waiting">{output.waiting}</p>
+    {/if}
+    {#if output?.notes && output.notes.length > 0}
+      <ul class="notes">
+        {#each output.notes as note, i (i)}
+          <li>
+            <span class="note-label">{note.label}</span>
+            {#if note.detail}<span>{note.detail}</span>{/if}
+            {#if note.struct}
+              <code>{toDebugString(note.struct as Node)}</code>
             {/if}
-          </div>
-        {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {/snippet}
+
+  {#if kind.role === "preview"}
+    <div class="output">
+      {#if output?.value === undefined}
+        {@render status()}
+      {:else if box.kind === "textPreview"}
+        <pre class="text-output scrolls">{String(output.value)}</pre>
+      {:else if box.kind === "latexPreview"}
+        <LatexPreview latex={String(output.value)} />
+        <pre class="latex-source">{String(output.value)}</pre>
+      {:else}
+        <div class="tabs" role="tablist">
+          <button
+            role="tab"
+            aria-selected={tab === "structure"}
+            onclick={() => (tab = "structure")}>Structure</button
+          >
+          <button
+            role="tab"
+            aria-selected={tab === "typescript"}
+            onclick={() => (tab = "typescript")}>TypeScript</button
+          >
+          <button
+            role="tab"
+            aria-selected={tab === "json"}
+            onclick={() => (tab = "json")}>JSON</button
+          >
+        </div>
+        <div class="preview scrolls">
+          {#if tab !== "structure"}
+            <div class="code-preview">
+              {#key tab}
+                <CodeEditor
+                  file="/preview-{box.id}.{tab === 'json' ? 'json.' : ''}ts"
+                  language={codeLanguage}
+                  {code}
+                  readonly
+                />
+              {/key}
+            </div>
+          {:else if box.kind === "strandPreview" && Array.isArray(output.value)}
+            <StrandView strand={output.value} />
+          {:else if box.kind === "strandPreview"}
+            <p class="error">Not a strand: a strand is an array of beads.</p>
+          {:else}
+            <StructView node={output.value} />
+          {/if}
+        </div>
       {/if}
+    </div>
+  {:else if output && (output.error || output.waiting || output.notes?.length)}
+    <div class="output status">
+      {@render status()}
     </div>
   {/if}
 </div>
@@ -256,7 +313,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
     color: #7a828b;
-    white-space: nowrap;
+    white-space: pre;
   }
   .source {
     border-top: 1px solid #eef0f2;
@@ -269,19 +326,41 @@
     min-height: 1.6em;
     font-size: 1.4rem;
   }
+  /* A conversion is its call and its ports: nothing to show but trouble. */
+  .box.conversion {
+    min-width: 0;
+  }
+  .box.conversion .call {
+    margin-bottom: 10px;
+  }
+  .latex-source {
+    margin: 8px 0 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: #888;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
   .latex {
     display: block;
     box-sizing: border-box;
     width: 100%;
-    min-width: 280px;
+    margin: 0;
     padding: 8px 12px;
     border: none;
     background: none;
+    color: #222;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
     field-sizing: content;
     resize: none;
     outline: none;
+  }
+  .output.status {
+    padding: 6px 14px 8px;
   }
   .output {
     padding: 8px 14px 12px;
@@ -327,8 +406,7 @@
   .notes code {
     font-size: 11px;
   }
-  .text-output,
-  .json {
+  .text-output {
     margin: 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
@@ -336,9 +414,8 @@
     word-break: break-word;
     color: #222;
   }
-  .json {
-    font-size: 11px;
-    color: #444;
+  .code-preview {
+    margin: 0 -14px;
   }
   .text-output {
     max-height: 320px;

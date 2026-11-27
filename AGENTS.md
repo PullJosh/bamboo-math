@@ -30,7 +30,7 @@ Adding or updating a font shipped in `@math-libraries/input` follows the licensi
 
 ### Example apps
 
-The apps in `apps/examples` are UI only: the math comes from the packages, and a missing math capability is reported back instead of written in the app. Read `apps/examples/AGENTS.md` before working there.
+The apps in `apps/examples` are UI only: the math comes from the packages, and a missing math capability is reported back instead of written in the app. The playgrounds (canvas, pipeline) must be faithful to the packages' real APIs: no invented helpers, names or reshaped values. Read `apps/examples/AGENTS.md` before working there.
 
 ## Documentation content
 

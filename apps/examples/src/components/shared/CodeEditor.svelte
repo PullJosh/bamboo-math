@@ -1,5 +1,6 @@
 <script lang="ts">
-  // A code box's editor: TypeScript, with the box's package in scope.
+  // An editor for TypeScript (or JSON, which is TypeScript too), checked
+  // against the language's scope. Read-only, it still shows types on hover.
   import { EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { onMount } from "svelte";
@@ -12,10 +13,11 @@
     file: string;
     language: CodeLanguage;
     code: string;
-    onchange: (code: string) => void;
+    onchange?: (code: string) => void;
+    readonly?: boolean;
   }
 
-  let { file, language, code, onchange }: Props = $props();
+  let { file, language, code, onchange, readonly = false }: Props = $props();
 
   let parent: HTMLDivElement;
   let view: EditorView | undefined;
@@ -25,7 +27,12 @@
       parent,
       state: EditorState.create({
         doc: code,
-        extensions: codeExtensions(file, language, (next) => onchange(next)),
+        extensions: [
+          codeExtensions(file, language, (next) => onchange?.(next)),
+          readonly
+            ? [EditorState.readOnly.of(true), EditorView.editable.of(false)]
+            : [],
+        ],
       }),
     });
     void typescript.update(file, language.scope, code);

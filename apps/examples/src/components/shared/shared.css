@@ -1,4 +1,4 @@
-/* Styles shared by the canvas's strand and struct views, and the editor's
+/* Styles shared by the example apps' strand and struct views, and the editor's
    tooltips, which CodeMirror puts in the body. */
 
 .tree-node {
@@ -105,4 +105,40 @@
 }
 .cm-diagnostic {
   font-size: 12px;
+}
+
+/* The TypeScript and JSON tabs of a strand or struct editor. */
+.code-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px 0;
+  font-size: 11px;
+}
+.code-tabs button {
+  padding: 1px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: inherit;
+  color: #8a929b;
+  cursor: pointer;
+}
+.code-tabs button:hover {
+  color: #333;
+}
+.code-tabs button[aria-selected="true"] {
+  background: #eceef1;
+  color: #222;
+}
+.code-tabs-note {
+  overflow: hidden;
+  margin-left: auto;
+  padding-left: 8px;
+  color: #999;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-tabs-note.problem {
+  color: #c0392b;
 }

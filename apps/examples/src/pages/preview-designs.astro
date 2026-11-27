@@ -1,0 +1,39 @@
+---
+import Designs from "../components/preview-designs/Designs.svelte";
+import "../components/shared/shared.css";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Preview Designs</title>
+  </head>
+  <body>
+    <header>
+      <a href="/">Back to Examples</a>
+      <h1>Preview Designs</h1>
+    </header>
+    <Designs client:only="svelte" />
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #f7f7f8;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid #ccc;
+    background: #fff;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+</style>

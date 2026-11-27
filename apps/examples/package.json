@@ -33,6 +33,7 @@
     "@math-libraries/strands": "workspace:*",
     "@math-libraries/structs": "workspace:*",
     "astro": "^7.4.4",
+    "katex": "^0.19.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "svelte": "^5.57.1"

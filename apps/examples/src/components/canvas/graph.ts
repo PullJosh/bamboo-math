@@ -1,7 +1,7 @@
 // The canvas's boxes and wires, and the outputs they give. Boxes and wires
 // are plain data, replaced rather than changed, so an output is worked out
 // again only when its box or one of its inputs changes.
-import type { CodeResult } from "./code";
+import type { CodeResult } from "../shared/code";
 import {
   kinds,
   valueTypeNames,
@@ -138,9 +138,11 @@ function compute(
   }
 }
 
-/** The graph a new canvas starts with: each conversion, wired up. */
+/**
+ * The graph a new canvas starts with: LaTeX, read into a strand and parsed,
+ * with a preview of each.
+ */
 export function starterGraph(): Graph {
-  const strand = "strand";
   const box = (id: string, kind: KindName, data?: BoxData): Box => ({
     id,
     kind,
@@ -148,44 +150,24 @@ export function starterGraph(): Graph {
   });
   return {
     boxes: [
-      box(strand, "strandCode", {
-        code: [
-          "[",
-          "  bead(fraction, {}, {",
-          '    numerator: chars("x+1"),',
-          '    denominator: chars("2"),',
-          "  }),",
-          '  ...chars("=y"),',
-          "]",
-        ].join("\n"),
-      }),
-      box("parse", "parseStructs"),
-      box("debug", "debugString"),
-      box("plain", "plainText"),
-      box("latex", "latex"),
+      box("latex", "latexText", { text: "x^2" }),
       box("readLatex", "readLatex"),
-      box("struct", "structCode", {
-        code: 'eq(power("x", 2), add(multiply(3, "x"), -2))',
-      }),
-      box("structDebug", "debugString"),
+      box("parse", "parseStructs"),
+      box("strandPreview", "strandPreview"),
+      box("structPreview", "structPreview"),
     ],
     wires: [
-      { from: strand, to: "parse", input: 0 },
-      { from: "parse", to: "debug", input: 0 },
-      { from: strand, to: "plain", input: 0 },
-      { from: strand, to: "latex", input: 0 },
       { from: "latex", to: "readLatex", input: 0 },
-      { from: "struct", to: "structDebug", input: 0 },
+      { from: "readLatex", to: "parse", input: 0 },
+      { from: "readLatex", to: "strandPreview", input: 0 },
+      { from: "parse", to: "structPreview", input: 0 },
     ],
     positions: {
-      [strand]: { x: 240, y: 48 },
-      parse: { x: 712, y: 48 },
-      debug: { x: 1112, y: 48 },
-      plain: { x: 712, y: 400 },
-      latex: { x: 712, y: 540 },
-      readLatex: { x: 1112, y: 540 },
-      struct: { x: 240, y: 760 },
-      structDebug: { x: 712, y: 760 },
+      latex: { x: 240, y: 48 },
+      readLatex: { x: 520, y: 48 },
+      parse: { x: 920, y: 48 },
+      strandPreview: { x: 920, y: 200 },
+      structPreview: { x: 1272, y: 48 },
     },
   };
 }

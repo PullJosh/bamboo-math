@@ -16,22 +16,19 @@ const isIdentifier = (name: string) => /^[A-Za-z_$][\w$]*$/.test(name);
 function languageOf(
   module: string,
   exports: Record<string, unknown>,
-  /** Type imports and declarations, and the type the value should have. */
-  types: { imports: string[]; declarations?: string; valueType: string },
-  /** Values declared in `types.declarations`, not imported. */
-  extras: Record<string, unknown> = {},
+  /** Type imports, and the type the value should have. */
+  types: { imports: string[]; valueType: string },
 ): CodeLanguage {
   const names = Object.keys(exports).filter(isIdentifier);
   const prefix = [
     `import { ${names.join(", ")} } from "${module}";`,
     `import type { ${types.imports.join(", ")} } from "${module}";`,
-    types.declarations ?? "",
     `export const value: ${types.valueType} = (`,
     "",
   ].join("\n");
   return {
     scope: { prefix, suffix: "\n);\n" },
-    values: { ...exports, ...extras },
+    values: exports,
   };
 }
 
@@ -41,23 +38,34 @@ export const structsLanguage = languageOf(
   { imports: ["Node"], valueType: "Node" },
 );
 
-/**
- * A char bead for each character of `text`. Not a package export: the
- * graphing calculator writes the same helper, so strands may want one.
- */
-const chars = (text: string): strands.Strand =>
-  [...text].map((value) => strands.bead(strands.char, { value }));
-
 export const strandsLanguage = languageOf(
   "@math-libraries/strands",
   { ...strands },
-  {
-    imports: ["Bead", "Strand"],
-    declarations:
-      "/** A char bead for each character of `text` (a canvas helper, not a strands export). */\ndeclare function chars(text: string): Strand;",
-    valueType: "Strand",
-  },
-  { chars },
+  { imports: ["Bead", "Strand"], valueType: "Strand" },
+);
+
+/**
+ * JSON typed as the value it should be, with no helpers in scope: JSON is a
+ * TypeScript expression, so the worker checks it against `Node` or `Strand`
+ * and completes its keys and `kind`s.
+ */
+function jsonLanguageOf(module: string, valueType: string): CodeLanguage {
+  return {
+    scope: {
+      prefix: `import type { ${valueType} } from "${module}";\nexport const value: ${valueType} = (\n`,
+      suffix: "\n);\n",
+    },
+    values: {},
+  };
+}
+
+export const structsJsonLanguage = jsonLanguageOf(
+  "@math-libraries/structs",
+  "Node",
+);
+export const strandsJsonLanguage = jsonLanguageOf(
+  "@math-libraries/strands",
+  "Strand",
 );
 
 /** What running a code box gives. */
@@ -65,6 +73,34 @@ export type CodeResult =
   | { readonly value: unknown }
   | { readonly error: string }
   | { readonly empty: true };
+
+/** Why a value isn't a strand or a struct, or nothing if it is one. */
+export const valueProblem = {
+  strand: (value: unknown) =>
+    Array.isArray(value)
+      ? undefined
+      : "Not a strand: a strand is an array of beads.",
+  struct: (value: unknown) =>
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    typeof (value as { kind?: unknown }).kind === "string"
+      ? undefined
+      : "Not a struct: a struct is an object with a kind.",
+};
+
+/**
+ * What a strand or struct editor holds: its TypeScript, the JSON of the
+ * value it last built, and which of the two is shown.
+ */
+export interface CodeData {
+  readonly code: string;
+  /** The value's JSON, as typed or as written from the TypeScript. */
+  readonly json?: string;
+  /** The TypeScript the JSON is in step with. */
+  readonly jsonFor?: string;
+  readonly tab?: "typescript" | "json";
+}
 
 /** Runs a code box's code in its language's scope. */
 export async function runCode(
