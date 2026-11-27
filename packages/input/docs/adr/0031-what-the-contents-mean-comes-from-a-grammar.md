@@ -37,3 +37,7 @@ Before this, plugins brought parselets, and the input combined them into its par
 ## Amendment (2026-11-16): letter constants are the context's
 
 The `names` piece no longer takes `constants`. Whether `e` and `i` are constants is what a single letter means, not how letters group into names, so it moved to the structs `Context` as `constants` (by default `["e", "i"]`), beside `variables` and `functions`; a letter the context declares as a variable or function is never a constant (`isLetterConstant`). It changes from question to question with the rest of the context, without rebuilding the grammar. How letters group into names, the `names` piece's `functions` and `symbols`, stays in the grammar, since run readers and the chunk keys need it.
+
+## Amendment (2026-11-27): `didYouMean` is no longer re-exported
+
+`didYouMean` comes from `@math-libraries/parse` only; strands, and so the input, no longer re-export it. Nobody imported it through them. `replace`, `rename`, `PresetOptions` and `WithFallback` are still re-exported. strands' `defineUnsupportedBeadParselet`, left over from before the catch-all above, is removed: `defineUnclaimedBeadParselet` is the only parselet that makes a bead `unsupported`.

@@ -16,8 +16,8 @@ import { defaultSymbols, defineSymbolParselet } from "./symbol-parselets.js";
 /** How LaTeX is written as beads. */
 export interface LatexParseletOptions {
   /**
-   * What tokens write as char beads, beyond `defaultSymbols` or in place of
-   * them: each token as written, such as `"\\degree"` or `"*"`, with the
+   * What tokens write as char beads, beside the default symbols, each one
+   * replacing a default for the same token: each token as written, such as `"\\degree"` or `"*"`, with the
    * characters it writes, such as `"°"` or `"⋅"`. A function command written
    * as its name, such as `{ "\\sgn": "sgn" }`, writes its letters.
    */

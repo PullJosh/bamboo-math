@@ -31,11 +31,8 @@ import {
   type Strand,
   type StructsParselet,
 } from "./index.js";
-import {
-  bindersGrammar,
-  chars,
-  defaultGrammarParselets,
-} from "./fixtures/index.js";
+import { bindersGrammar, chars } from "./fixtures/index.js";
+import { defaultGrammarParselets } from "./fixtures/default-grammar-parselets.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
 // written by hand from #150's mappings.

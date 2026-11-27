@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  defineUnsupportedBeadParselet,
   integral,
   limit,
   parseStructs,
@@ -9,7 +8,7 @@ import {
   sum,
   type Strand,
 } from "../../index.js";
-import { defaultGrammarParselets } from "../../fixtures/index.js";
+import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Bead types structs has no kind for yet, through `parseStructs`.
 
@@ -35,15 +34,5 @@ describe("unsupported beads", () => {
       { kind: "unsupported", range: range(0, 1), beadType: unsupported.type },
     ]);
     expect(fragments).toEqual([]);
-  });
-
-  test("an unsupported-bead parselet makes only its own bead types unsupported", () => {
-    const parselets = [defineUnsupportedBeadParselet(sum)];
-    expect(parseStructs([bead(sum)], parselets, {}).issues).toEqual([
-      { kind: "unsupported", range: range(0, 1), beadType: "sum" },
-    ]);
-    expect(parseStructs([bead(integral)], parselets, {}).issues).toEqual([
-      { kind: "unexpected", range: range(0, 1) },
-    ]);
   });
 });

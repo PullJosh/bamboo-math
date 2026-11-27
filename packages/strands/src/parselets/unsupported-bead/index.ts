@@ -1,21 +1,5 @@
 import { defineLeafParselet } from "@math-libraries/parse";
-import type { BeadType } from "../../bead-type.js";
-import { consumeBead, type StructsParselet } from "../shared.js";
-
-/**
- * Makes a parselet that declines a bead of any of `types` as `unsupported`,
- * for bead types structs has no kind for yet.
- */
-export function defineUnsupportedBeadParselet(
-  ...types: readonly BeadType[]
-): StructsParselet {
-  return defineLeafParselet({
-    parse(reader) {
-      if (!types.some((type) => consumeBead(reader, type))) return undefined;
-      return reader.decline("unsupported");
-    },
-  });
-}
+import { type StructsParselet } from "../shared.js";
 
 /**
  * Makes a parselet that declines any bead as `unsupported` but a char or a

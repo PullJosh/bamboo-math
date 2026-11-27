@@ -5,7 +5,8 @@ import {
   parseStructs,
   type PathStep,
 } from "../../index.js";
-import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Closing brackets at the start of a strand (#158), through `parseStructs`.
 

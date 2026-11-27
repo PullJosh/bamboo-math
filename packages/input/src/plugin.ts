@@ -1,9 +1,6 @@
+import { type PresetOptions, type WithFallback } from "@math-libraries/strands";
 import {
   didYouMean,
-  type PresetOptions,
-  type WithFallback,
-} from "@math-libraries/strands";
-import {
   flattenParts,
   inPriorityOrder,
   nameFactory,

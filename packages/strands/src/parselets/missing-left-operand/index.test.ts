@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { integer, type Node } from "@math-libraries/structs";
 import { parseStructs } from "../../index.js";
-import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Operators with nothing on their left (#155), through `parseStructs`.
 

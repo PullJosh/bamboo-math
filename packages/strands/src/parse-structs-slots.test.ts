@@ -10,7 +10,8 @@ import {
   type Position,
   type Strand,
 } from "./index.js";
-import { chars, defaultGrammarParselets } from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
+import { defaultGrammarParselets } from "./fixtures/default-grammar-parselets.js";
 
 /** A path step into slot `slot` of the bead at `index`. */
 const into = (index: number, slot: string) => ({ bead: index, slot });

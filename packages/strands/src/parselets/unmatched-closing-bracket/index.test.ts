@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { parseStructs, type PathStep } from "../../index.js";
-import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Closing brackets after an operand with no partner (#158), through `parseStructs`.
 

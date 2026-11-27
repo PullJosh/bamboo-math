@@ -65,5 +65,5 @@ Some of a located node's beads, which can have gaps between them: runs of beads,
 _Avoid_: Bead set, bead list, own beads
 
 **`boundBy`**:
-What binds a located symbol: the binder, located, and the symbol's index among the symbols it binds, both where the symbol is bound and where it's used, or nothing for a free symbol. The binder is as structs' `binderOf` sees it (a lambda, a limit, a set-builder or a function definition), and the innermost binder of a symbol's name wins, as structs' `bindingAt` works out.
+What binds a located symbol: the binder, located, and the symbol's index among the symbols it binds, both where the symbol is bound and where it's used, or nothing for a free symbol. The binder is as structs sees binders (a lambda, a limit, a set-builder or a function definition), and the innermost binder of a symbol's name wins, as structs' `bindingAt` works out.
 _Avoid_: Scope, owner, declaration

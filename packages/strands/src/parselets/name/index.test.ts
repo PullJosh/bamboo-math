@@ -29,7 +29,8 @@ import {
   type Strand,
   type StructsParselet,
 } from "../../index.js";
-import { chars, defaultGrammarParselets } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
+import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Letters, constants and functions (#160), through `parseStructs`. Expected
 // structs are written by hand from #150's defaults. Beads hold no spaces, so

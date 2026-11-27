@@ -20,11 +20,7 @@ export {
   system,
 } from "./bead-types.js";
 export { longestNameAt } from "./function-names.js";
-export {
-  isKnownFunction,
-  knownFunctions,
-  type KnownFunction,
-} from "@math-libraries/structs";
+export { type KnownFunction } from "@math-libraries/structs";
 export {
   bracketsGrammar,
   defaultGrammar,
@@ -48,7 +44,6 @@ export {
   type GrammarPieceFactory,
 } from "./grammar.js";
 export {
-  didYouMean,
   rename,
   replace,
   type PresetOptions,
@@ -133,10 +128,7 @@ export { systemParselet } from "./parselets/system/index.js";
 export { unaryMinusParselet } from "./parselets/unary-minus/index.js";
 export { unaryPlusMinusParselet } from "./parselets/unary-plus-minus/index.js";
 export { unmatchedClosingBracketParselet } from "./parselets/unmatched-closing-bracket/index.js";
-export {
-  defineUnclaimedBeadParselet,
-  defineUnsupportedBeadParselet,
-} from "./parselets/unsupported-bead/index.js";
+export { defineUnclaimedBeadParselet } from "./parselets/unsupported-bead/index.js";
 export {
   checkPosition,
   locateSlot,

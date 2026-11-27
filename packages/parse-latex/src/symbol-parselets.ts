@@ -150,6 +150,3 @@ export function defineSymbolParselet(
     },
   });
 }
-
-/** Symbols with the default symbols. */
-export const defaultSymbolParselet = defineSymbolParselet(defaultSymbols);
