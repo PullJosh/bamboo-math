@@ -12,7 +12,6 @@ import {
   handleKeyPress,
   moveByChunk,
   moveKeyHandlers,
-  replace,
   resolvePlugins,
   selectAll,
   slotArrayKeyHandlers,
@@ -24,6 +23,7 @@ import {
   type RunReader,
   type Selection,
 } from "../../index.js";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 import { withDefaultGrammar } from "../../fixtures/plugin.js";

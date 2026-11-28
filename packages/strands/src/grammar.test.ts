@@ -20,8 +20,6 @@ import {
   namesGrammar,
   numbersGrammar,
   parseStructs,
-  rename,
-  replace,
   resolveGrammar,
   type GrammarPiece,
   type Strand,
@@ -118,28 +116,17 @@ describe("resolveGrammar", () => {
     );
   });
 
-  test("replace puts a piece in another's place", () => {
+  test("a piece left out of a preset can be swapped for your own", () => {
     const pieces = [
-      defaultGrammar(),
-      replace(namesGrammar({ symbols: ["cost"] })),
+      defaultGrammar({ names: false }),
+      namesGrammar({ symbols: ["cost"] }),
     ];
     expect(parse(pieces, chars("cost")).result).toEqual(symbol("cost"));
   });
 
   test("throws when two pieces share a name", () => {
     expect(() => resolveGrammar([defaultGrammar(), namesGrammar()])).toThrow(
-      /Two grammar pieces are named "names"\..*replace.*rename/,
-    );
-    expect(() =>
-      resolveGrammar([defaultGrammar(), rename(namesGrammar(), "more")]),
-    ).not.toThrow();
-  });
-
-  test("throws when a replacement has nothing to replace", () => {
-    expect(() =>
-      resolveGrammar([defaultGrammar(), replace(namesGrammar(), "nams")]),
-    ).toThrow(
-      /replace\(…\) found no earlier grammar piece named "nams".* Did you mean "names"\?/,
+      /Two grammar pieces are named "names"\..*`false`/,
     );
   });
 
