@@ -14,3 +14,6 @@ static/
 # Font stylesheets the generator writes: `pnpm generate-fonts` in
 # packages/input. A test checks they match its output byte for byte.
 packages/input/fonts/*/*.css
+# The API reference, which apps/docs/scripts/reference generates.
+apps/docs/src/pages/reference/
+apps/docs/src/reference-sidebar.gen.json

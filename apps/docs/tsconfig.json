@@ -6,7 +6,13 @@
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "resolveJsonModule": true,
+    // scripts/reference runs on Node without a build step, so it imports
+    // files by their .ts names and uses only syntax Node can strip.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
   },
-  "include": ["src", "vocs.config.ts"]
+  "include": ["src", "scripts", "vocs.config.ts"]
 }

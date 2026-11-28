@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "reference": {
+      "description": "Generates the API reference pages from the packages' source and doc comments.",
+      // The packages' source reaches this task's hash through `^build`, so
+      // editing any of it, doc comments included, regenerates the reference.
+      "dependsOn": ["^build"],
+      "inputs": ["scripts/reference/**", "tsconfig.json"],
+      "outputs": ["src/pages/reference/**", "src/reference-sidebar.gen.json"]
+    },
+    "reference:watch": {
+      "description": "Regenerates the API reference whenever a package's source changes.",
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "build": {
+      "dependsOn": ["$TURBO_EXTENDS$", "reference"]
+    },
+    "typecheck": {
+      "dependsOn": ["$TURBO_EXTENDS$", "reference"]
+    },
+    "dev": {
+      "dependsOn": ["$TURBO_EXTENDS$", "reference"],
+      "with": ["reference:watch"]
+    }
+  }
+}

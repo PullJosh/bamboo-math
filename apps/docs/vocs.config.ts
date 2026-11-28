@@ -3,6 +3,10 @@ import remarkMath from "remark-math";
 import { defineConfig } from "vocs/config";
 
 import remarkDisplayMath from "./remark-display-math";
+// The API reference's sidebar, which scripts/reference writes along with its
+// pages. Run `pnpm reference` (or the `dev` or `build` task, which run it
+// first) if it's missing.
+import referenceSidebar from "./src/reference-sidebar.gen.json" with { type: "json" };
 
 export default defineConfig({
   title: "math-libraries",
@@ -35,76 +39,87 @@ export default defineConfig({
       react: "vscode-icons:file-type-reactjs-official",
     },
   },
-  sidebar: [
-    { text: "Welcome", link: "/" },
+  topNav: [
     {
-      text: "Typing",
-      link: "/input",
-      items: [
-        {
-          text: "Getting Started",
-          link: "/input/getting-started",
-        },
-        {
-          text: "Defaults",
-          link: "/input/defaults",
-          items: [
-            {
-              text: "Editing",
-              link: "/input/defaults/editing",
-            },
-            {
-              text: "Bead Types",
-              link: "/input/defaults/bead-types",
-            },
-            {
-              text: "Shorthands",
-              link: "/input/defaults/shorthands",
-            },
-          ],
-        },
-        {
-          text: "Custom Plugins",
-          link: "/input/custom-plugins",
-        },
-      ],
+      text: "Guide",
+      link: "/",
+      match: (path) => !path?.startsWith("/reference"),
     },
-    {
-      text: "Graphing",
-      link: "/graphing",
-      items: [
-        { text: "Graph", link: "/graphing/graph" },
-        { text: "Graph Data", link: "/graphing/graph-data" },
-      ],
-    },
-    {
-      text: "Computation",
-      link: "/computation",
-      items: [
-        { text: "Compute", link: "/computation/compute" },
-        { text: "Answer Checking", link: "/computation/answer-checking" },
-      ],
-    },
-    {
-      text: "Representations",
-      link: "/representations",
-      items: [
-        { text: "Structs", link: "/representations/structs" },
-        { text: "Strands", link: "/representations/strands" },
-        { text: "Plain Text", link: "/representations/plain-text" },
-        { text: "LaTeX", link: "/representations/latex" },
-      ],
-    },
-    {
-      text: "Example Apps",
-      link: "/example-apps",
-      items: [
-        {
-          text: "Graphing Calculator",
-          link: "/example-apps/graphing-calculator",
-        },
-        { text: "Graph API", link: "/example-apps/graph-api" },
-      ],
-    },
+    { text: "Reference", link: "/reference", match: "/reference" },
   ],
+  sidebar: {
+    "/reference": referenceSidebar,
+    "/": [
+      { text: "Welcome", link: "/" },
+      {
+        text: "Typing",
+        link: "/input",
+        items: [
+          {
+            text: "Getting Started",
+            link: "/input/getting-started",
+          },
+          {
+            text: "Defaults",
+            link: "/input/defaults",
+            items: [
+              {
+                text: "Editing",
+                link: "/input/defaults/editing",
+              },
+              {
+                text: "Bead Types",
+                link: "/input/defaults/bead-types",
+              },
+              {
+                text: "Shorthands",
+                link: "/input/defaults/shorthands",
+              },
+            ],
+          },
+          {
+            text: "Custom Plugins",
+            link: "/input/custom-plugins",
+          },
+        ],
+      },
+      {
+        text: "Graphing",
+        link: "/graphing",
+        items: [
+          { text: "Graph", link: "/graphing/graph" },
+          { text: "Graph Data", link: "/graphing/graph-data" },
+        ],
+      },
+      {
+        text: "Computation",
+        link: "/computation",
+        items: [
+          { text: "Compute", link: "/computation/compute" },
+          { text: "Answer Checking", link: "/computation/answer-checking" },
+        ],
+      },
+      {
+        text: "Representations",
+        link: "/representations",
+        items: [
+          { text: "Structs", link: "/representations/structs" },
+          { text: "Strands", link: "/representations/strands" },
+          { text: "Plain Text", link: "/representations/plain-text" },
+          { text: "LaTeX", link: "/representations/latex" },
+        ],
+      },
+      {
+        text: "Example Apps",
+        link: "/example-apps",
+        items: [
+          {
+            text: "Graphing Calculator",
+            link: "/example-apps/graphing-calculator",
+          },
+          { text: "Graph API", link: "/example-apps/graph-api" },
+        ],
+      },
+    ],
+  },
 });

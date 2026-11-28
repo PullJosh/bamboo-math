@@ -1,0 +1,633 @@
+// Renders the reference's pages as MDX.
+
+import path from "node:path";
+import {
+  type Comment,
+  type DeclarationReflection,
+  type ParameterReflection,
+  ReflectionKind,
+  type SignatureReflection,
+  type SomeType,
+} from "typedoc";
+
+import type { ExportPage, Site, SiteEntryPoint, SitePackage } from "./model.ts";
+
+import {
+  declarationSource,
+  formatDeclaration,
+  parameterName,
+  renderSignature,
+} from "./declarations.ts";
+import { svelteComponentProps } from "./extract.ts";
+import { groupByKind, kindName } from "./kinds.ts";
+import {
+  escapeText,
+  inlineCode,
+  isAiWritten,
+  renderBrief,
+  renderSummary,
+  renderTag,
+  renderType,
+} from "./markdown.ts";
+import { referenceRoot } from "./model.ts";
+import { repoRoot } from "./packages.ts";
+
+const repositoryUrl = "https://github.com/PullJosh/math-libraries";
+
+const aiNotice = callout(
+  "note",
+  "**AI-generated description.** An AI wrote this description, and a person hasn't rewritten it yet.",
+);
+const aiSomeNotice = callout(
+  "note",
+  "Some descriptions on this page were written by an AI, and a person hasn't rewritten them yet. They're marked <Badge variant=\"warning\">AI-generated</Badge>.",
+);
+const aiBadge = '<Badge variant="warning">AI-generated</Badge>';
+
+/** A Vocs callout. Its content is Markdown. */
+function callout(variant: "note" | "warning", content: string): string {
+  return `<Callout variant="${variant}">\n\n${content}\n\n</Callout>`;
+}
+
+export interface RenderedPage {
+  /** The page's path below the pages directory, with its extension. */
+  file: string;
+  content: string;
+}
+
+export async function renderSite(site: Site): Promise<RenderedPage[]> {
+  const pages: RenderedPage[] = [
+    { content: renderIndex(site), file: `${referenceRoot.slice(1)}/index.mdx` },
+  ];
+  for (const sitePackage of site.packages) {
+    for (const siteEntryPoint of sitePackage.entryPoints) {
+      pages.push({
+        content: renderEntryPoint(site, sitePackage, siteEntryPoint),
+        file: `${siteEntryPoint.url.slice(1)}/index.mdx`,
+      });
+      for (const page of siteEntryPoint.pages) {
+        pages.push({
+          content: await renderExport(site, page),
+          file: `${page.route}.mdx`,
+        });
+      }
+    }
+  }
+  return pages;
+}
+
+function renderIndex(site: Site): string {
+  const rows = site.packages.map(({ entryPoints, pkg }) => {
+    const links = entryPoints
+      .map(
+        ({ entryPoint, url }) =>
+          `[${inlineCode(entryPoint.importPath)}](${url})`,
+      )
+      .join("<br />");
+    return `| ${links} | ${escapeText(pkg.description ?? "")} |`;
+  });
+  return [
+    "# API reference",
+    "",
+    "| Package | Description |",
+    "| --- | --- |",
+    ...rows,
+    "",
+  ].join("\n");
+}
+
+function renderEntryPoint(
+  site: Site,
+  sitePackage: SitePackage,
+  siteEntryPoint: SiteEntryPoint,
+): string {
+  const { entryPoint } = siteEntryPoint;
+  const lines = [`# ${entryPoint.importPath}`, ""];
+  if (entryPoint.subpath === "." && sitePackage.pkg.description) {
+    lines.push(escapeText(sitePackage.pkg.description), "");
+  }
+  const links = sitePackage.entryPoints.map(
+    (thisEntryPoint) =>
+      `- [${inlineCode(thisEntryPoint.entryPoint.importPath)}](${thisEntryPoint.url})`,
+  );
+  lines.push(`Entry points:\n${links.join("\n")}`, "");
+
+  for (const { items, kind } of groupByKind(
+    siteEntryPoint.pages,
+    (page) => page.reflection,
+  )) {
+    lines.push(
+      `## ${kind.plural}`,
+      "",
+      `| ${kind.singular} | Description |`,
+      "| --- | --- |",
+    );
+    for (const page of items) {
+      lines.push(
+        `| [${inlineCode(page.name)}](${page.url}) | ${renderBrief(site, commentOf(page.reflection))} |`,
+      );
+    }
+    lines.push("");
+  }
+
+  if (siteEntryPoint.reexports.length > 0) {
+    lines.push(
+      "## Re-exports",
+      "",
+      `The following are items belonging to other packages that are re-exported by ${inlineCode(entryPoint.importPath)}.`,
+      "",
+    );
+    const byPackage = new Map<string, typeof siteEntryPoint.reexports>();
+    for (const reexport of siteEntryPoint.reexports) {
+      const from = reexport.page.entryPoint.importPath;
+      byPackage.set(from, [...(byPackage.get(from) ?? []), reexport]);
+    }
+    for (const [from, reexports] of [...byPackage].sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
+      lines.push(
+        `### From ${inlineCode(from)}`,
+        "",
+        "| Export | Description |",
+        "| --- | --- |",
+      );
+      for (const { name, page } of reexports.sort((a, b) =>
+        a.name.localeCompare(b.name),
+      )) {
+        const renamed = name === page.name ? "" : ` (${inlineCode(page.name)})`;
+        lines.push(
+          `| [${inlineCode(name)}](${page.url})${renamed} | ${renderBrief(site, commentOf(page.reflection))} |`,
+        );
+      }
+      lines.push("");
+    }
+  }
+  return lines.join("\n");
+}
+
+async function renderExport(site: Site, page: ExportPage): Promise<string> {
+  const { reflection } = page;
+  const kind = kindName(reflection);
+  const comment = commentOf(reflection);
+  const sections: string[] = [];
+
+  const description = plainBrief(site, comment);
+  if (description) {
+    sections.push(`---\ndescription: ${JSON.stringify(description)}\n---`);
+  }
+  sections.push('import { Badge, Callout, Link } from "vocs";');
+  sections.push(`# ${escapeText(page.name)}`);
+
+  const badges = [
+    `<Badge variant="note">${kind.singular}</Badge>`,
+    ...modifierBadges(comment),
+  ];
+  sections.push(badges.join(" "));
+
+  if (isAiWritten(comment)) sections.push(aiNotice);
+  else if (hasAiWrittenParts(reflection)) sections.push(aiSomeNotice);
+
+  const deprecated = comment?.getTag("@deprecated");
+  if (deprecated) {
+    const reason = renderTag(site, deprecated);
+    sections.push(
+      callout("warning", `**Deprecated.**${reason ? ` ${reason}` : ""}`),
+    );
+  }
+
+  const summary = renderSummary(site, comment);
+  if (summary) sections.push(summary);
+
+  const typeOnly =
+    reflection.kindOf(ReflectionKind.Interface) ||
+    reflection.kindOf(ReflectionKind.TypeAlias);
+  sections.push(
+    [
+      "```ts",
+      `import ${typeOnly ? "type " : ""}{ ${page.name} } from "${page.entryPoint.importPath}";`,
+      "```",
+    ].join("\n"),
+  );
+
+  const props = svelteComponentProps.get(reflection);
+  // An overloaded function shows each overload in its own section instead,
+  // and a Svelte component's declaration is svelte-package's internals.
+  if ((reflection.signatures?.length ?? 0) <= 1 && !props) {
+    sections.push(
+      [
+        "```ts",
+        await formatDeclaration(declarationSource(reflection, page.name)),
+        "```",
+      ].join("\n"),
+    );
+  }
+
+  if (reflection.kindOf(ReflectionKind.Function)) {
+    const signatures = reflection.signatures ?? [];
+    if (signatures.length === 1) {
+      sections.push(renderSignatureDetails(site, signatures[0]!, 2));
+    } else {
+      for (const [i, signature] of signatures.entries()) {
+        sections.push(`## Overload ${i + 1}`);
+        sections.push(await signatureBlock(page.name, signature));
+        // Overloads often share one comment, which the page already shows.
+        const signatureSummary = renderSummary(site, signature.comment);
+        if (signatureSummary && signatureSummary !== summary) {
+          sections.push(signatureSummary);
+        }
+        sections.push(renderSignatureDetails(site, signature, 3));
+      }
+    }
+  }
+
+  if (reflection.typeParameters?.length) {
+    sections.push(renderTypeParameters(site, reflection, 2));
+  }
+
+  if (props) sections.push(renderProps(site, props));
+
+  const members = props ? [] : membersOf(reflection);
+  if (reflection.kindOf(ReflectionKind.Enum)) {
+    sections.push(renderEnumMembers(site, members));
+  } else if (members.length > 0) {
+    sections.push(await renderMembers(site, reflection, members));
+  }
+
+  sections.push(...renderBlockTags(site, comment, 2));
+
+  const footer = renderFooter(page);
+  if (footer) sections.push(footer);
+
+  return `${sections.filter(Boolean).join("\n\n")}\n`;
+}
+
+/** A Svelte component's props, from each part of its props type. */
+function renderProps(site: Site, props: SomeType): string {
+  const parts = props.type === "intersection" ? props.types : [props];
+  const sections = ["## Props"];
+  const others: string[] = [];
+  for (const part of parts) {
+    if (part.type === "reflection") {
+      for (const child of part.declaration.children ?? []) {
+        sections.push(renderProperty(site, child, 3));
+      }
+    } else {
+      others.push(renderType(site, part));
+    }
+  }
+  if (others.length > 0) {
+    sections.push(`It also takes the props of ${others.join(" and ")}.`);
+  }
+  return sections.join("\n\n");
+}
+
+/** The parameters, type parameters and return value of one signature. */
+function renderSignatureDetails(
+  site: Site,
+  signature: SignatureReflection,
+  level: number,
+): string {
+  const heading = "#".repeat(level);
+  const parts: string[] = [];
+  const parameters = signature.parameters ?? [];
+  if (parameters.length > 0) {
+    parts.push(`${heading} Parameters`);
+    for (const parameter of parameters) {
+      parts.push(renderParameter(site, parameter, level + 1));
+    }
+  }
+  if (signature.typeParameters?.length) {
+    parts.push(renderTypeParameters(site, signature, level));
+  }
+  if (signature.type) {
+    parts.push(`${heading} Returns`);
+    parts.push(renderType(site, signature.type));
+    const returns = signature.comment?.getTag("@returns");
+    if (returns) parts.push(renderTag(site, returns));
+  }
+  return parts.join("\n\n");
+}
+
+function renderParameter(
+  site: Site,
+  parameter: ParameterReflection,
+  level: number,
+): string {
+  const name = `${parameter.flags.isRest ? "..." : ""}${parameterName(parameter)}`;
+  const facts = [renderType(site, parameter.type)];
+  if (parameter.flags.isOptional) facts.push("Optional");
+  if (parameter.defaultValue && parameter.defaultValue !== "...") {
+    facts.push(`Default: ${inlineCode(parameter.defaultValue)}`);
+  }
+  if (isAiWritten(parameter.comment)) facts.push(aiBadge);
+  const parts = [`${"#".repeat(level)} ${inlineCode(name)}`, facts.join(" · ")];
+  const summary = renderSummary(site, parameter.comment);
+  if (summary) parts.push(summary);
+  // The properties of a destructured options object, documented where it's
+  // passed.
+  const declaration =
+    parameter.type?.type === "reflection"
+      ? parameter.type.declaration
+      : undefined;
+  if (declaration?.children?.length) {
+    for (const child of declaration.children) {
+      parts.push(renderProperty(site, child, level + 1, `${name}.`));
+    }
+  }
+  return parts.join("\n\n");
+}
+
+function renderTypeParameters(
+  site: Site,
+  owner: DeclarationReflection | SignatureReflection,
+  level: number,
+): string {
+  const heading = "#".repeat(level);
+  const parts = [`${heading} Type parameters`];
+  for (const parameter of owner.typeParameters ?? []) {
+    const facts: string[] = [];
+    if (parameter.type)
+      facts.push(`Extends ${renderType(site, parameter.type)}`);
+    if (parameter.default)
+      facts.push(`Default: ${renderType(site, parameter.default)}`);
+    if (isAiWritten(parameter.comment)) facts.push(aiBadge);
+    parts.push(`${heading}# ${inlineCode(parameter.name)}`);
+    if (facts.length > 0) parts.push(facts.join(" · "));
+    const summary = renderSummary(site, parameter.comment);
+    if (summary) parts.push(summary);
+  }
+  return parts.join("\n\n");
+}
+
+async function renderMembers(
+  site: Site,
+  owner: DeclarationReflection,
+  members: DeclarationReflection[],
+): Promise<string> {
+  const groups: [string, DeclarationReflection[]][] = [
+    [
+      "Constructor",
+      members.filter((member) => member.kindOf(ReflectionKind.Constructor)),
+    ],
+    [
+      "Properties",
+      members.filter(
+        (member) =>
+          member.kindOf(ReflectionKind.Property) ||
+          member.kindOf(ReflectionKind.Accessor),
+      ),
+    ],
+    [
+      "Methods",
+      members.filter((member) => member.kindOf(ReflectionKind.Method)),
+    ],
+  ];
+  const parts: string[] = [];
+  for (const [title, group] of groups) {
+    if (group.length === 0) continue;
+    parts.push(`## ${title}`);
+    for (const member of group) {
+      parts.push(
+        member.kindOf(ReflectionKind.Property) ||
+          member.kindOf(ReflectionKind.Accessor)
+          ? renderProperty(site, member, 3)
+          : await renderMethod(site, owner, member),
+      );
+    }
+  }
+  return parts.join("\n\n");
+}
+
+function renderProperty(
+  site: Site,
+  member: DeclarationReflection,
+  level: number,
+  prefix = "",
+): string {
+  const comment = member.comment ?? member.getSignature?.comment;
+  const type = member.type ?? member.getSignature?.type;
+  const facts = [renderType(site, type)];
+  if (member.flags.isOptional) facts.push("Optional");
+  if (member.flags.isReadonly || (member.getSignature && !member.setSignature))
+    facts.push("Read-only");
+  if (member.flags.isStatic) facts.push("Static");
+  if (member.flags.isProtected) facts.push("Protected");
+  const defaultTag =
+    comment?.getTag("@defaultValue") ?? comment?.getTag("@default");
+  if (defaultTag)
+    facts.push(`Default: ${renderTag(site, defaultTag).replace(/\n/g, " ")}`);
+  facts.push(...inheritance(site, member), ...modifierBadges(comment));
+  if (isAiWritten(comment)) facts.push(aiBadge);
+
+  const parts = [
+    `${"#".repeat(level)} ${inlineCode(prefix + member.name)}`,
+    facts.join(" · "),
+  ];
+  const summary = renderSummary(site, comment);
+  if (summary) parts.push(summary);
+  parts.push(
+    ...renderBlockTags(site, comment, level + 1, ["@defaultValue", "@default"]),
+  );
+  // A function-valued property: document its parameters too.
+  const signature =
+    type?.type === "reflection" ? type.declaration.signatures?.[0] : undefined;
+  if (signature?.parameters?.some((parameter) => parameter.comment)) {
+    parts.push(renderSignatureDetails(site, signature, level + 1));
+  }
+  return parts.join("\n\n");
+}
+
+async function renderMethod(
+  site: Site,
+  owner: DeclarationReflection,
+  member: DeclarationReflection,
+): Promise<string> {
+  const parts: string[] = [];
+  const name = member.kindOf(ReflectionKind.Constructor)
+    ? `new ${owner.name}()`
+    : `${member.name}()`;
+  parts.push(`### ${inlineCode(name)}`);
+  for (const signature of member.signatures ?? []) {
+    const facts = [
+      ...inheritance(site, member),
+      ...modifierBadges(signature.comment),
+    ];
+    if (member.flags.isStatic) facts.unshift("Static");
+    if (member.flags.isOptional) facts.unshift("Optional");
+    if (isAiWritten(signature.comment)) facts.push(aiBadge);
+    parts.push(await signatureBlock(member.name, signature));
+    if (facts.length > 0) parts.push(facts.join(" · "));
+    const summary = renderSummary(site, signature.comment);
+    if (summary) parts.push(summary);
+    parts.push(renderSignatureDetails(site, signature, 4));
+    parts.push(...renderBlockTags(site, signature.comment, 4));
+  }
+  return parts.join("\n\n");
+}
+
+function renderEnumMembers(
+  site: Site,
+  members: DeclarationReflection[],
+): string {
+  const rows = members.map(
+    (member) =>
+      `| ${inlineCode(member.name)} | ${member.type ? inlineCode(member.type.toString()) : ""} | ${renderBrief(site, member.comment)}${isAiWritten(member.comment) ? ` ${aiBadge}` : ""} |`,
+  );
+  return [
+    "## Members",
+    "",
+    "| Member | Value | Description |",
+    "| --- | --- | --- |",
+    ...rows,
+  ].join("\n");
+}
+
+/** `@remarks`, `@example`, `@throws` and `@see`, in that order. */
+function renderBlockTags(
+  site: Site,
+  comment: Comment | undefined,
+  level: number,
+  skip: string[] = [],
+): string[] {
+  if (!comment) return [];
+  const heading = "#".repeat(level);
+  const parts: string[] = [];
+  const section = (
+    tag: string,
+    title: string,
+    options?: { example?: boolean },
+  ) => {
+    if (skip.includes(tag)) return;
+    const tags = comment.getTags(tag as `@${string}`);
+    if (tags.length === 0) return;
+    parts.push(
+      `${heading} ${tags.length > 1 && title === "Example" ? "Examples" : title}`,
+    );
+    for (const found of tags) {
+      if (found.name && title === "Example") {
+        parts.push(`**${escapeText(found.name)}**`);
+      }
+      parts.push(renderTag(site, found, options));
+    }
+  };
+  section("@remarks", "Remarks");
+  section("@example", "Example", { example: true });
+  section("@throws", "Throws");
+  section("@see", "See also");
+  return parts;
+}
+
+function renderFooter(page: ExportPage): string {
+  const lines: string[] = [];
+  if (page.aliases.length > 0) {
+    const aliases = page.aliases.map(({ entryPoint, name }) =>
+      name === page.name
+        ? inlineCode(entryPoint.importPath)
+        : `${inlineCode(entryPoint.importPath)} (as ${inlineCode(name)})`,
+    );
+    lines.push(`Also exported from ${aliases.join(", ")}.`);
+  }
+  const source = sourceUrl(page.reflection);
+  if (source) lines.push(`[View source](${source})`);
+  return lines.length > 0 ? `---\n\n${lines.join("\n\n")}` : "";
+}
+
+function sourceUrl(reflection: DeclarationReflection): string | undefined {
+  const source = reflection.sources?.[0];
+  if (!source) return undefined;
+  const file = path.relative(repoRoot, source.fullFileName);
+  // Built files aren't in the repository.
+  if (file.startsWith("..") || file.split(path.sep).includes("dist"))
+    return undefined;
+  return `${repositoryUrl}/blob/main/${file.split(path.sep).join("/")}#L${source.line}`;
+}
+
+function inheritance(site: Site, member: DeclarationReflection): string[] {
+  const from = member.inheritedFrom;
+  if (!from) return [];
+  const owner = from.name.split(".")[0]!;
+  const url = from.reflection
+    ? site.urlFor(from.reflection.parent ?? from.reflection)
+    : undefined;
+  return [
+    `Inherited from ${url ? `[${inlineCode(owner)}](${url})` : inlineCode(owner)}`,
+  ];
+}
+
+/** Badges for `@alpha`, `@beta`, `@experimental` and the like. */
+function modifierBadges(comment: Comment | undefined): string[] {
+  const badges: string[] = [];
+  for (const tag of comment?.modifierTags ?? []) {
+    if (["@alpha", "@beta", "@experimental"].includes(tag)) {
+      badges.push(`<Badge variant="warning">${tag.slice(1)}</Badge>`);
+    }
+  }
+  if (comment?.getTag("@deprecated"))
+    badges.push('<Badge variant="danger">deprecated</Badge>');
+  return badges;
+}
+
+/** The comment that describes an export as a whole. */
+export function commentOf(
+  reflection: DeclarationReflection,
+): Comment | undefined {
+  return (
+    reflection.comment ??
+    reflection.signatures?.[0]?.comment ??
+    reflection.getSignature?.comment
+  );
+}
+
+/** The members a page documents: an interface's, a class's, or an object's. */
+function membersOf(reflection: DeclarationReflection): DeclarationReflection[] {
+  if (reflection.children?.length) return reflection.children;
+  const type: SomeType | undefined = reflection.type;
+  if (
+    type?.type === "reflection" &&
+    !reflection.kindOf(ReflectionKind.Function) &&
+    type.declaration.children?.length
+  ) {
+    return type.declaration.children;
+  }
+  return [];
+}
+
+function hasAiWrittenParts(reflection: DeclarationReflection): boolean {
+  let found = false;
+  reflection.traverse(function visit(child) {
+    if (found) return false;
+    if (isAiWritten(child.comment)) {
+      found = true;
+      return false;
+    }
+    child.traverse(visit);
+    return true;
+  });
+  return found;
+}
+
+/** A signature as TypeScript, formatted, named `name`. */
+async function signatureBlock(
+  name: string,
+  signature: SignatureReflection,
+): Promise<string> {
+  const source = await formatDeclaration(
+    `declare function ${name}${renderSignature(signature, ":")};`,
+  );
+  return [
+    "```ts",
+    source.replace(/^function /gm, "").replace(/;$/, ""),
+    "```",
+  ].join("\n");
+}
+
+/** The first paragraph of a comment as plain text, for the page's metadata. */
+function plainBrief(site: Site, comment: Comment | undefined): string {
+  const text = renderBrief(site, comment)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>|\{"|"\}/g, "")
+    .replace(/[`*_\\]/g, "")
+    .trim();
+  // Search engines show about one sentence.
+  return /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+}

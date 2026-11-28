@@ -35,3 +35,5 @@ The apps in `apps/examples` are UI only: the math comes from the packages, and a
 ## Documentation content
 
 Agents must not edit the documentation content in `apps/docs`. It must be written by a human. If a change you make means the docs should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.
+
+The reference pages under `/reference` are generated from the packages' doc comments by `apps/docs/scripts/reference`, and agents may work on that generator. Agents may write and edit doc comments, but any doc comment an agent writes or edits must start with `AI-GENERATED DESCRIPTION:`, for example `/** AI-GENERATED DESCRIPTION: Parses … */`. Keep the prefix on a comment that already has it. Only a human removes it, after rewriting the comment. See `apps/docs/docs/adr/0002-generated-reference-and-marked-ai-doc-comments.md`.

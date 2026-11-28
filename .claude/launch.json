@@ -4,7 +4,16 @@
     {
       "name": "docs",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "docs", "dev"],
+      "runtimeArgs": [
+        "exec",
+        "turbo",
+        "run",
+        "dev",
+        "--filter",
+        "docs",
+        "--ui",
+        "stream"
+      ],
       "port": 5173
     },
     {
