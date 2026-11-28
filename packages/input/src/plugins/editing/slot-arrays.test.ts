@@ -1,16 +1,16 @@
 import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
 import {
-  addSlotArrayItem,
   defaults,
   defineBead,
   definePlugin,
   h,
   handleKeyPress,
   resolvePlugins,
-  type AnyBeadDefinition,
   type InputState,
 } from "../../index.js";
+import { addSlotArrayItem } from "../../slot-arrays.js";
+import { type AnyBeadDefinition } from "../../plugin.js";
 import {
   bead,
   row,

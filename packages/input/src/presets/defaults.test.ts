@@ -17,8 +17,8 @@ import {
   resolvePlugins,
   typing,
   type InputConfig,
-  type SlotNames,
 } from "../index.js";
+import { type SlotNames } from "../reading.js";
 import {
   defaultGrammar,
   bead,

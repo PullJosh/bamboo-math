@@ -7,11 +7,11 @@ import {
   readAloud,
   readSlot,
   resolvePlugins,
-  type AnyBeadDefinition,
   type InputConfig,
   type RunReader,
   type Verbosity,
 } from "./index.js";
+import { type AnyBeadDefinition } from "./plugin.js";
 import {
   bead,
   col,

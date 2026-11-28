@@ -9,12 +9,12 @@ import {
   handleKeyPress,
   resolvePlugins,
   type InputConfig,
-  type PluginContents,
   type InputState,
   type KeyHandler,
   type KeyPress,
   type Transaction,
 } from "./index.js";
+import { type PluginContents } from "./plugin.js";
 import { bead, char, fraction, system } from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
@@ -99,6 +99,22 @@ describe("actions", () => {
       }),
     });
     expect(seen).toEqual([1, 2]);
+  });
+
+  test("select places a caret at a bare position", () => {
+    const toStart = on("#", (tx) => tx.select({ path: [], gap: 0 }));
+    const typed = { ...createState(chars("ab")), selection: caret(2) };
+    const after = pressAll(typed, ["#"], configWith([toStart]));
+    expect(after.selection).toEqual(caret(0));
+  });
+
+  test("select checks a bare position too", () => {
+    const strays = on("#", (tx) => tx.select({ path: [], gap: 5 }));
+    expect(() =>
+      handleKeyPress(createState([]), { key: "#" }, configWith([strays]), {
+        platform: "other",
+      }),
+    ).toThrow(/gap 5 isn't in its strand/);
   });
 
   test("replace sets the contents and selection, for edits no action covers", () => {

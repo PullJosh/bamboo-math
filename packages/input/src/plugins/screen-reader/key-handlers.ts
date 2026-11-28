@@ -7,7 +7,6 @@ import {
   type ReviewOptions,
 } from "../../review.js";
 import { preferenceValues } from "../../preferences.js";
-import { preferencesSection, reviewSection } from "../../shortcuts.js";
 import type { ReadingConfig } from "../../config.js";
 import type { InputState } from "../../state.js";
 
@@ -32,7 +31,7 @@ function reviewCommand(
   ) => string,
 ): KeyHandler {
   return defineKeyHandler({
-    help: { name, section: reviewSection },
+    help: { name, section: "Review" },
     keys: `Alt+Shift+Key${letter}`,
     handle: (_press, tx) => {
       if (!tx.reading) return;
@@ -98,7 +97,7 @@ export const readSelectionCommand = reviewCommand(
  * ignores the key press. The help screen lists it as "Cycle verbosity".
  */
 export const cycleVerbosity = defineKeyHandler({
-  help: { name: "Cycle verbosity", section: preferencesSection },
+  help: { name: "Cycle verbosity", section: "Preferences" },
   keys: "Alt+Shift+KeyV",
   handle: (_press, tx) => {
     const allowed = tx.preferences.allowed("verbosity");
@@ -122,7 +121,7 @@ export const cycleVerbosity = defineKeyHandler({
  * and these keys go on to the page.
  */
 export const showHelpKeyHandler = defineKeyHandler({
-  help: { name: "Help", section: reviewSection },
+  help: { name: "Help", section: "Review" },
   keys: ["Alt+Shift+KeyH", "Ctrl+/"],
   handle: (_press, tx) => tx.showHelp(),
 });

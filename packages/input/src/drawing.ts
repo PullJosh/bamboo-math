@@ -364,8 +364,8 @@ const builtInMarks: ReadonlyMap<string, { shape: MarkShape; side: Side }> =
  * across. It's drawn by the first of these that can: the math font, if a
  * font stylesheet for the input draws the character; the input's built-in
  * shape for the character; `options.shape`; or the character as text, not
- * stretched. See {@link markCharacters} for the characters with a built-in
- * shape.
+ * stretched. The characters with a built-in shape are `(` `)` `[` `]` `{`
+ * `}` `⟨` `⟩` `|` `‖` and `√`.
  *
  * @example
  * ```ts
@@ -380,9 +380,23 @@ export function mark(
 ): MarkDescription;
 /**
  * AI-GENERATED DESCRIPTION: Draws a mark from a {@link MarkShape}, such as
- * {@link barShape}, stretched to fill the space it's given. If the shape has
- * a `char`, a font stylesheet for the input can draw the math font's version
+ * a fraction bar, stretched to fill the space it's given. If the shape has a
+ * `char`, a font stylesheet for the input can draw the math font's version
  * instead.
+ *
+ * @example
+ * ```ts
+ * import { mark, type MarkShape } from "@math-libraries/input";
+ *
+ * const bar: MarkShape = {
+ *   name: "bar",
+ *   viewBox: "0 0 10 10",
+ *   path: "M5 0 L5 10",
+ *   size: "var(--math-input-mark-thickness)",
+ *   crisp: true,
+ * };
+ * mark(bar);
+ * ```
  */
 export function mark(shape: MarkShape, options?: MarkOptions): MarkDescription;
 export function mark(
@@ -432,15 +446,15 @@ function charOf(shape: MarkShape, side: Side): string | undefined {
  *
  * @example
  * ```ts
- * import { barShape, mark, renderSlot, stack } from "@math-libraries/input";
+ * import { mark, renderSlot, stack } from "@math-libraries/input";
  *
  * stack(
  *   [
- *     renderSlot("numerator", { size: "fraction" }),
- *     mark(barShape),
- *     renderSlot("denominator", { size: "fraction" }),
+ *     renderSlot("upper"),
+ *     mark("⏟"),
+ *     renderSlot("lower", { size: "script" }),
  *   ],
- *   { baseline: "centered" },
+ *   { baseline: { index: 0, at: "baseline" } },
  * );
  * ```
  */

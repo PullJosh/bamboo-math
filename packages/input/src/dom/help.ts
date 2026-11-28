@@ -16,7 +16,6 @@ import {
   keysSpoken,
   listShortcuts,
   listShorthands,
-  preferencesSection,
 } from "../shortcuts.js";
 import type { Input } from "./create-input.js";
 import { storeFor } from "./preference-stores.js";
@@ -216,7 +215,7 @@ export function defineShowHelp(
       if (controls.length > 0) {
         preferenceSection = make("section", "math-input-help-preferences");
         preferenceSection.append(
-          make("h3", "math-input-help-heading", preferencesSection),
+          make("h3", "math-input-help-heading", "Preferences"),
           ...controls,
         );
         dialog.append(preferenceSection);
@@ -226,7 +225,7 @@ export function defineShowHelp(
       const section = helpSection(heading, items);
       // Shortcuts that change preferences, such as cycling verbosity, are
       // listed under the controls.
-      if (heading === preferencesSection && preferenceSection) {
+      if (heading === "Preferences" && preferenceSection) {
         preferenceSection.append(section.querySelector("dl")!);
       } else {
         dialog.append(section);

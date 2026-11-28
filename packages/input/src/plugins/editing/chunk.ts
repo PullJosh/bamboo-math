@@ -1,6 +1,4 @@
-import { caretAt } from "../../edit.js";
 import { defineKeyHandler } from "../../key-handler.js";
-import { editingSection, movingSection } from "../../shortcuts.js";
 import { samePath, samePosition, strandAt } from "@math-libraries/strands";
 import { chunkBoundary } from "../../run-readers.js";
 import { backspace, forwardDelete } from "./delete.js";
@@ -25,7 +23,7 @@ const right = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
  * chunk".
  */
 export const moveByChunk = defineKeyHandler({
-  help: { name: "Move by chunk", section: movingSection },
+  help: { name: "Move by chunk", section: "Moving" },
   keys: [left, right],
   handle: (press, tx) => {
     const key = press.key === "ArrowLeft" ? "ArrowLeft" : "ArrowRight";
@@ -43,7 +41,7 @@ export const moveByChunk = defineKeyHandler({
       tx.move(key);
       return;
     }
-    tx.select(caretAt({ path: head.path, gap: boundary }));
+    tx.select({ path: head.path, gap: boundary });
   },
 });
 
@@ -60,7 +58,7 @@ export const moveByChunk = defineKeyHandler({
  * chunk".
  */
 export const selectByChunk = defineKeyHandler({
-  help: { name: "Select by chunk", section: movingSection },
+  help: { name: "Select by chunk", section: "Moving" },
   keys: [
     { key: `Shift+${left.key}`, mac: `Shift+${left.mac}` },
     { key: `Shift+${right.key}`, mac: `Shift+${right.mac}` },
@@ -97,7 +95,7 @@ export const selectByChunk = defineKeyHandler({
  * {@link forwardDelete} does. The help screen lists it as "Delete chunk".
  */
 export const deleteChunk = defineKeyHandler({
-  help: { name: "Delete chunk", section: editingSection },
+  help: { name: "Delete chunk", section: "Editing" },
   keys: [
     { key: "Ctrl+Backspace", mac: "Alt+Backspace" },
     { key: "Ctrl+Delete", mac: "Alt+Delete" },

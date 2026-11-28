@@ -2,14 +2,13 @@ import { bead, limit } from "@math-libraries/strands";
 import { bigOperator, limitSlots, underOver } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { definePlugin } from "../../plugin.js";
-import { structuresSection } from "../../shortcuts.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 
 // The `limits` plugin (ADR 0029), made with the same public exports plugin
 // authors use. Its bead is styled by `limits.css`, beside it.
 
 /** How a structure shorthand describes itself for the help screen. */
-const structure = (name: string) => ({ name, section: structuresSection });
+const structure = (name: string) => ({ name, section: "Structures" });
 
 /** A caret at the start of a slot of the first bead of the replacement. */
 const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });

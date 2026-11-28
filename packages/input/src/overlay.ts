@@ -96,7 +96,7 @@ export interface Overlay extends OverlayPart {
   /**
    * AI-GENERATED DESCRIPTION: A name for the overlay. It lets the input keep
    * the overlay's elements from one draw to the next, and tells the plugin
-   * which overlay a drag is on through {@link OverlayDrag.key}.
+   * which overlay a drag is on, as the drag's `key`.
    */
   key?: string;
 }

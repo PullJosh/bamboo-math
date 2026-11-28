@@ -4,7 +4,6 @@ import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";
 import {
   createState,
-  caretAt,
   defaults,
   defineBead,
   defineKeyHandler,
@@ -20,6 +19,7 @@ import {
   type RunReader,
   type UntypedOverrides,
 } from "../index.js";
+import { caretAt } from "../edit.js";
 import {
   bead,
   char,

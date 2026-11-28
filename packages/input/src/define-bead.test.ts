@@ -232,18 +232,13 @@ describe("defineBead inside a plugin's beads types as it does on its own", () =>
 describe("the bead renderer helpers are in the core entry point", () => {
   // The core entry point's `slot` is the layout's, from beads, so the
   // renderer's is `renderSlot` there, beside `readSlot`.
-  test.each([
-    "h",
-    "renderSlot",
-    "stack",
-    "beside",
-    "cells",
-    "mark",
-    "barShape",
-  ])("%s, and not in /dom", (name) => {
-    expect(core).toHaveProperty(name);
-    expect(dom).not.toHaveProperty(name);
-  });
+  test.each(["h", "renderSlot", "stack", "beside", "cells", "mark"])(
+    "%s, and not in /dom",
+    (name) => {
+      expect(core).toHaveProperty(name);
+      expect(dom).not.toHaveProperty(name);
+    },
+  );
 
   test("/dom has no slot of its own", () => {
     expect(dom).not.toHaveProperty("slot");
