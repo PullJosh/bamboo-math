@@ -2,8 +2,9 @@ import { definePostfixParselet } from "@math-libraries/parse";
 import { power, symbol } from "@math-libraries/structs";
 import { subsup } from "../../bead-types.js";
 import {
-  consumeBead,
-  scriptBindingPower,
+  bindingPowers,
+  isBead,
+  parseSlot,
   type StructsParselet,
 } from "../shared.js";
 
@@ -15,11 +16,11 @@ import {
  * `unsupported`.
  */
 export const scriptParselet: StructsParselet = definePostfixParselet({
-  bindingPower: scriptBindingPower,
+  bindingPower: bindingPowers.script,
   parse(reader, left) {
-    const consumed = consumeBead(reader, subsup);
-    if (consumed === undefined) return undefined;
-    const { sub, sup } = consumed.bead.slots;
+    const taken = reader.consume(isBead(subsup));
+    if (taken === undefined) return undefined;
+    const { sub, sup } = taken.slots;
     let base = left;
     if (sub !== null) {
       if (
@@ -29,13 +30,13 @@ export const scriptParselet: StructsParselet = definePostfixParselet({
       ) {
         return reader.decline("unsupported");
       }
-      const subscript = consumed.parseSlot({ slot: "sub" });
+      const subscript = parseSlot(reader, taken, { slot: "sub" });
       if (subscript === undefined) return undefined;
       base = symbol(left.name, subscript);
       reader.giveRange(base);
     }
     if (sup === null) return sub === null ? undefined : base;
-    const exponent = consumed.parseSlot({ slot: "sup" });
+    const exponent = parseSlot(reader, taken, { slot: "sup" });
     return exponent && power(base, exponent);
   },
 });

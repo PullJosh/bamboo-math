@@ -69,9 +69,10 @@ export type SolveProblem =
 
 /**
  * AI-GENERATED DESCRIPTION: What {@link solveFor} returns. Either `solved`
- * and `solutions` are set, or `problem` is. Check `problem` first.
+ * and `solutions` are set, or `problem` is. Check `problem` first. `where`
+ * is always set.
  */
-export type Solving =
+export type Solving = (
   | {
       /**
        * AI-GENERATED DESCRIPTION: The solved equation, `variable = …`. Two
@@ -91,13 +92,8 @@ export type Solving =
       readonly solutions: readonly [];
       /** AI-GENERATED DESCRIPTION: Why the equation couldn't be solved. */
       readonly problem: SolveProblem;
-    };
-
-/**
- * AI-GENERATED DESCRIPTION: What {@link solveForWhere} returns: the same
- * result as {@link solveFor}, with the conditions under which it holds.
- */
-export type SolvingWhere = Solving & {
+    }
+) & {
   /**
    * AI-GENERATED DESCRIPTION: The conditions under which `solutions` are the
    * equation's solutions: each coefficient that was divided by isn't 0, and
@@ -295,9 +291,9 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
  * split into its two values.
  *
  * Solutions aren't checked to be real numbers, so `x² + 1 = 0` gives
- * `x = ±√(−1)`. They also aren't checked against the equation's domain:
- * `xy = 1` gives `y = 1/x` without saying `x ≠ 0`. Call
- * {@link solveForWhere} to get those conditions.
+ * `x = ±√(−1)`. The conditions under which they're right come back in
+ * `where`: `xy = 1` gives `y = 1/x` where `x ≠ 0`, and `y² = x` gives
+ * `y = ±√x` where `x ≥ 0`.
  *
  * @param variable - The variable to solve for, as a symbol or its name.
  *
@@ -314,24 +310,8 @@ export function solveFor(
   equation: Node,
   variable: SymbolNode | string,
 ): Solving {
-  const { where: _, ...solving } = solveForWhere(equation, variable);
-  return solving;
-}
-
-/**
- * AI-GENERATED DESCRIPTION: Solves an equation like {@link solveFor}, and
- * also returns the conditions under which the solutions are right. For
- * example `xy = 1` gives `y = 1/x` where `x ≠ 0`, and `y² = x` gives
- * `y = ±√x` where `x ≥ 0`.
- *
- * @param variable - The variable to solve for, as a symbol or its name.
- */
-export function solveForWhere(
-  equation: Node,
-  variable: SymbolNode | string,
-): SolvingWhere {
   const v = typeof variable === "string" ? symbol(variable) : variable;
-  const failed = (problem: SolveProblem): SolvingWhere => ({
+  const failed = (problem: SolveProblem): Solving => ({
     solutions: [],
     problem,
     where: [],

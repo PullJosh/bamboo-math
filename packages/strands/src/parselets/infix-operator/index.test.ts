@@ -189,3 +189,25 @@ describe("an operator with nothing on its right", () => {
     },
   );
 });
+
+// Moved from the deleted missing-left-operand parselet's tests (#155): parse's
+// core now reports these, from the operators' `operator` tests.
+describe("an operator with nothing on its left", () => {
+  test.each<[string, ReturnType<typeof range>, Node, ReturnType<typeof range>]>(
+    [
+      ["×3", range(0, 1), integer(3), range(1, 2)],
+      ["*3", range(0, 1), integer(3), range(1, 2)],
+      ["+3", range(0, 1), integer(3), range(1, 2)],
+      ["·3", range(0, 1), integer(3), range(1, 2)],
+      ["÷3", range(0, 1), integer(3), range(1, 2)],
+    ],
+  )(
+    "in %s, the operator is missing its left operand",
+    (text, issueRange, fragment, fragmentRange) => {
+      const { result, issues, fragments } = parsed(text);
+      expect(result).toBeUndefined();
+      expect(issues).toEqual([{ kind: "missingOperand", range: issueRange }]);
+      expect(fragments).toEqual([{ result: fragment, range: fragmentRange }]);
+    },
+  );
+});

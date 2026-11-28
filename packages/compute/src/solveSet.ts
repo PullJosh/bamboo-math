@@ -30,7 +30,7 @@ import { tidied } from "./likeTerms.js";
 import { restrictions } from "./restrictions.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
-import { solveForWhere, type SolveProblem } from "./solve.js";
+import { solveFor, type SolveProblem } from "./solve.js";
 import { isApply } from "./polynomial.js";
 
 // Solving an equation for every value of a variable, as a set: a finite set
@@ -41,9 +41,9 @@ import { isApply } from "./polynomial.js";
 /**
  * AI-GENERATED DESCRIPTION: What {@link solveSet} returns: either the
  * `set` of solutions, or the `problem` that kept the equation from being
- * solved. Check `problem` first.
+ * solved, and always the conditions in `where`. Check `problem` first.
  */
-export type SetSolving =
+export type SetSolving = (
   | {
       /**
        * AI-GENERATED DESCRIPTION: Every solution, as a set node: a finite
@@ -57,7 +57,16 @@ export type SetSolving =
       readonly set?: undefined;
       /** AI-GENERATED DESCRIPTION: Why the equation couldn't be solved. */
       readonly problem: SolveProblem;
-    };
+    }
+) & {
+  /**
+   * AI-GENERATED DESCRIPTION: The conditions on symbols other than the
+   * variable under which `set` is the equation's solutions. For example
+   * `ax = 1` gives `{1/a}` where `a ≠ 0`. Conditions on a set-builder's
+   * integer are in the set-builder itself, not here.
+   */
+  readonly where: readonly Condition[];
+};
 
 /** The integer `node` is exactly, if it's one. */
 function integerOf(node: Node): bigint | undefined {
@@ -107,6 +116,9 @@ function unionOf(sets: readonly Node[]): Node {
  * the equation already uses `k`. To list the solutions in a range, pass the
  * set to {@link elementsBetween}.
  *
+ * The conditions on the other symbols under which the set is right come
+ * back in `where`, as in `ax = 1` giving `{1/a}` where `a ≠ 0`.
+ *
  * Like {@link solveFor}, it doesn't check that solutions are real, so
  * `x² + 1 = 0` gives `{√(−1), −√(−1)}`. {@link elementsBetween} leaves such
  * solutions out.
@@ -128,35 +140,6 @@ export function solveSet(
   equation: Node,
   variable: SymbolNode | string,
 ): SetSolving {
-  const { where: _, ...solving } = solveSetWhere(equation, variable);
-  return solving;
-}
-
-/**
- * AI-GENERATED DESCRIPTION: What {@link solveSetWhere} returns: the same
- * result as {@link solveSet}, with the conditions under which it holds.
- */
-export type SetSolvingWhere = SetSolving & {
-  /**
-   * AI-GENERATED DESCRIPTION: The conditions on symbols other than the
-   * variable under which `set` is the equation's solutions. For example
-   * `ax = 1` gives `{1/a}` where `a ≠ 0`. Conditions on a set-builder's
-   * integer are in the set-builder itself, not here.
-   */
-  readonly where: readonly Condition[];
-};
-
-/**
- * AI-GENERATED DESCRIPTION: Solves an equation like {@link solveSet}, and
- * also returns the conditions on the other symbols under which the set is
- * right, as in `ax = 1` giving `{1/a}` where `a ≠ 0`.
- *
- * @param variable - The variable to solve for, as a symbol or its name.
- */
-export function solveSetWhere(
-  equation: Node,
-  variable: SymbolNode | string,
-): SetSolvingWhere {
   const v = typeof variable === "string" ? symbol(variable) : variable;
   const solving = solveAll(equation, v);
   if (!solving.set) return solving;
@@ -190,16 +173,16 @@ function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
   return filtered(set);
 }
 
-/** `solveSetWhere` before solutions outside the domain are left out. */
-function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
-  const solving = solveForWhere(equation, v);
+/** `solveSet` before solutions outside the domain are left out. */
+function solveAll(equation: Node, v: SymbolNode): SetSolving {
+  const solving = solveFor(equation, v);
   if (!solving.problem) {
     return {
       set: finiteSet(...solving.solutions.map(exactly)),
       where: solving.where,
     };
   }
-  const unsolved: SetSolvingWhere = { problem: solving.problem, where: [] };
+  const unsolved: SetSolving = { problem: solving.problem, where: [] };
   if (equation.kind !== "relation" || equation.operators.join() !== "eq") {
     return unsolved;
   }
@@ -217,7 +200,7 @@ function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
     freeSymbols(c).some((s) => symbolKey(s) === kKey);
 
   /** The union of `parts`' sets with all their conditions, or the first problem. */
-  const together = (parts: readonly SetSolvingWhere[]): SetSolvingWhere => {
+  const together = (parts: readonly SetSolving[]): SetSolving => {
     const sets: Node[] = [];
     const where: Condition[] = [];
     for (const part of parts) {
@@ -231,8 +214,8 @@ function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
    * Solves `u = value`, with `value` holding `k`, over the integers. What
    * solving needs of `k` goes in each set-builder's conditions.
    */
-  const family = (u: Node, value: Node): SetSolvingWhere => {
-    const inner = solveForWhere(eq(u, value), v);
+  const family = (u: Node, value: Node): SetSolving => {
+    const inner = solveFor(eq(u, value), v);
     if (inner.problem) return { problem: inner.problem, where: [] };
     const sets = inner.solutions.map((s) =>
       setBuilder(s, [[k, constants.integers]], inner.where.filter(hasK)),
@@ -242,7 +225,7 @@ function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
       where: inner.where.filter((c) => !hasK(c)),
     };
   };
-  const families = (u: Node, values: readonly Node[]): SetSolvingWhere =>
+  const families = (u: Node, values: readonly Node[]): SetSolving =>
     together(values.map((value) => family(u, value)));
   const pi = constants.pi;
   const kPi = multiply(k, pi);

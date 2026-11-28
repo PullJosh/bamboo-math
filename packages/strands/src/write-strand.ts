@@ -8,7 +8,8 @@ import {
   type Rational,
 } from "@math-libraries/structs";
 import { bead } from "./bead-type.js";
-import { char, fraction, radical, subsup } from "./bead-types.js";
+import { fraction, radical, subsup } from "./bead-types.js";
+import { chars } from "./chars.js";
 import type { Bead, Strand } from "./strand.js";
 
 // Structs → beads: the strand someone would type to write a struct, so an
@@ -30,10 +31,6 @@ const enum Binding {
   Power = 4,
   Atom = 5,
 }
-
-/** Chars for each character of `text`. */
-const chars = (text: string): Bead[] =>
-  [...text].map((value) => bead(char, { value }));
 
 /**
  * The characters each bracket opens and closes with. Braces around anything

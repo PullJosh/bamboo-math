@@ -31,6 +31,9 @@ import {
   combineLikeTerms,
   expand,
   factor,
+  simplifyArithmetic,
+} from "./index.js";
+import {
   factorByGrouping,
   factorDifferenceOfCubes,
   factorDifferenceOfSquares,
@@ -38,10 +41,10 @@ import {
   factorPerfectSquare,
   factorSumOfCubes,
   factorTrinomial,
-  simplifyArithmetic,
-  type FactoringMethod,
-  type OperationOptions,
-} from "./index.js";
+} from "./factor/methods.js";
+import { factorUsing } from "./factor/index.js";
+import type { FactoringMethod } from "./factor/shared.js";
+import type { OperationOptions } from "./walk.js";
 import { expectSameValue } from "./testing.js";
 
 // Properties every operation should have, checked on many generated inputs.
@@ -173,7 +176,7 @@ type Operation = (node: Node, options?: OperationOptions) => Node;
 const factorWith =
   (method: FactoringMethod): Operation =>
   (n, o) =>
-    factor(n, { ...o, methods: [method] });
+    factorUsing([method], n, o);
 
 const methods: [string, FactoringMethod][] = [
   ["factorGcf", factorGcf],

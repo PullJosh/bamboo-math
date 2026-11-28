@@ -2,8 +2,8 @@ import type { Parselet, Reader } from "@math-libraries/parse";
 import type { Bracket, Context, Node } from "@math-libraries/structs";
 import type { BeadOf, BeadType } from "../bead-type.js";
 import type { SlotAddressOf } from "../layout.js";
-import { slotStrand, type PathStep } from "../position.js";
-import type { Bead } from "../strand.js";
+import { slotStrand, type PathStep, type SlotAddress } from "../position.js";
+import type { Bead, Strand } from "../strand.js";
 
 /**
  * AI-GENERATED DESCRIPTION: A parselet that reads beads and builds structs.
@@ -17,51 +17,105 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
 // between them so a parselet author can place a level in between.
 
 /**
- * AI-GENERATED DESCRIPTION: The binding power of commas, which join a list
- * into a tuple, as in `1, 2`. The loosest of the built-in levels. The
- * built-in levels leave room between them for a parselet of your own.
+ * AI-GENERATED DESCRIPTION: The binding powers of the built-in levels, in
+ * scale order from loosest to tightest. A higher binding power binds
+ * tighter. The levels leave room between them, so a parselet of your own
+ * can sit between two, as `(bindingPowers.sum + bindingPowers.product) / 2`
+ * does.
+ *
+ * - `comma`: commas, which join a list into a tuple, as in `1, 2`.
+ * - `relation`: `=`, `≠`, `<`, `≤`, `>` and `≥`.
+ * - `sum`: `+`, `−` and `±` between two operands.
+ * - `product`: `×`, `·` and `÷`.
+ * - `implicitProduct`: operands written side by side, as in `2x`. It's
+ *   tighter than `product`, so `6÷2x` is 6÷(2x).
+ * - `unaryMinus`: a leading `−` or `±`, so `-2²` is −(2²) and `-2x` is
+ *   (−2)·x.
+ * - `mixedNumber`: digits followed by a fraction bead, as in 3⅝, so `-3⅝`
+ *   is −(3⅝).
+ * - `script`: a superscript or subscript on what comes before it, and `!`.
+ *
+ * @example
+ * ```ts
+ * import { defineInfixParselet } from "@math-libraries/parse";
+ * import { apply } from "@math-libraries/structs";
+ * import {
+ *   bindingPowers,
+ *   isChar,
+ *   type StructsParselet,
+ * } from "@math-libraries/strands";
+ *
+ * // `%` as an operator between sums and products.
+ * const modParselet: StructsParselet = defineInfixParselet({
+ *   bindingPower: (bindingPowers.sum + bindingPowers.product) / 2,
+ *   associativity: "left",
+ *   operator: isChar("%"),
+ *   parse(reader, left) {
+ *     const right = reader.parseRight();
+ *     return right && apply("mod", [left, right]);
+ *   },
+ * });
+ * ```
  */
-export const commaBindingPower = 10;
+export const bindingPowers = Object.freeze({
+  comma: 10,
+  relation: 20,
+  sum: 30,
+  product: 40,
+  implicitProduct: 45,
+  unaryMinus: 50,
+  mixedNumber: 55,
+  script: 60,
+} as const);
+
+/**
+ * AI-GENERATED DESCRIPTION: The binding power of commas, which join a list
+ * into a tuple, as in `1, 2`. The same as `bindingPowers.comma`.
+ */
+export const commaBindingPower = bindingPowers.comma;
 
 /**
  * AI-GENERATED DESCRIPTION: The binding power of relations: `=`, `≠`, `<`,
- * `≤`, `>` and `≥`.
+ * `≤`, `>` and `≥`. The same as `bindingPowers.relation`.
  */
-export const relationBindingPower = 20;
+export const relationBindingPower = bindingPowers.relation;
 
-/** AI-GENERATED DESCRIPTION: The binding power of `+`, `−` and `±` between two operands. */
-export const sumBindingPower = 30;
+/**
+ * AI-GENERATED DESCRIPTION: The binding power of `+`, `−` and `±` between
+ * two operands. The same as `bindingPowers.sum`.
+ */
+export const sumBindingPower = bindingPowers.sum;
 
-/** AI-GENERATED DESCRIPTION: The binding power of `×`, `·` and `÷`. */
-export const productBindingPower = 40;
+/**
+ * AI-GENERATED DESCRIPTION: The binding power of `×`, `·` and `÷`. The same
+ * as `bindingPowers.product`.
+ */
+export const productBindingPower = bindingPowers.product;
 
 /**
  * AI-GENERATED DESCRIPTION: The binding power of operands written side by
- * side, as in `2x`. It's tighter than {@link productBindingPower}, so `6÷2x`
- * is 6÷(2x) and `2×3x` is 2×(3x).
+ * side, as in `2x`. The same as `bindingPowers.implicitProduct`.
  */
-export const implicitProductBindingPower = 45;
+export const implicitProductBindingPower = bindingPowers.implicitProduct;
 
 /**
  * AI-GENERATED DESCRIPTION: The binding power of a leading `−` or `±`, as
- * in `-x` and `±x`. It's tighter than an implicit product and looser than a
- * script, so `-2²` is −(2²) and `-2x` is (−2)·x.
+ * in `-x` and `±x`. The same as `bindingPowers.unaryMinus`.
  */
-export const unaryMinusBindingPower = 50;
+export const unaryMinusBindingPower = bindingPowers.unaryMinus;
 
 /**
  * AI-GENERATED DESCRIPTION: The binding power of a mixed number, digits
- * followed by a fraction bead as in 3⅝. It's tighter than
- * {@link unaryMinusBindingPower}, so `-3⅝` is −(3⅝), and looser than
- * {@link scriptBindingPower}.
+ * followed by a fraction bead as in 3⅝. The same as
+ * `bindingPowers.mixedNumber`.
  */
-export const mixedNumberBindingPower = 55;
+export const mixedNumberBindingPower = bindingPowers.mixedNumber;
 
 /**
  * AI-GENERATED DESCRIPTION: The binding power of a superscript or subscript
- * on what comes before it, and of `!`. The tightest of the built-in levels.
+ * on what comes before it, and of `!`. The same as `bindingPowers.script`.
  */
-export const scriptBindingPower = 60;
+export const scriptBindingPower = bindingPowers.script;
 
 /**
  * AI-GENERATED DESCRIPTION: The character a char bead holds, or `undefined`
@@ -90,6 +144,109 @@ export function charOf(bead: Bead | undefined): string | undefined {
  */
 export function isChar(...values: string[]): (bead: Bead) => boolean {
   return (bead) => values.includes(charOf(bead) as string);
+}
+
+/**
+ * AI-GENERATED DESCRIPTION: Makes a test that passes a bead of `type`, for a
+ * reader's `consume` or `peek`. It's a type guard, so
+ * `reader.consume(isBead(radical))` returns the bead typed with its slots,
+ * ready for {@link parseSlot}.
+ *
+ * @example
+ * ```ts
+ * import { defineLeafParselet } from "@math-libraries/parse";
+ * import { sqrt } from "@math-libraries/structs";
+ * import {
+ *   isBead,
+ *   parseSlot,
+ *   radical,
+ *   type StructsParselet,
+ * } from "@math-libraries/strands";
+ *
+ * const squareRootParselet: StructsParselet = defineLeafParselet({
+ *   parse(reader) {
+ *     const taken = reader.consume(isBead(radical));
+ *     if (taken === undefined) return undefined;
+ *     const radicand = parseSlot(reader, taken, { slot: "radicand" });
+ *     return radicand && sqrt(radicand);
+ *   },
+ * });
+ * ```
+ */
+export function isBead<T extends BeadType>(
+  type: T,
+): (bead: Bead) => bead is Bead & BeadOf<T> {
+  return (bead): bead is Bead & BeadOf<T> => bead.type === type.name;
+}
+
+/** The names in `Slots` other than an index signature's. */
+type KnownNames<Slots> = keyof {
+  [Name in keyof Slots as string extends Name ? never : Name]: true;
+} &
+  string;
+
+/**
+ * The address of any slot in a bead whose `slots` are `Slots`, or any
+ * address when its slots aren't known.
+ */
+type SlotAddressIn<Slots> = [KnownNames<Slots>] extends [never]
+  ? SlotAddress
+  : {
+      [Name in KnownNames<Slots>]: Slots[Name] extends Strand | null
+        ? { slot: Name }
+        : Slots[Name] extends (infer Item)[][]
+          ? { array: Name; row: number; col: number; slot: keyof Item & string }
+          : Slots[Name] extends (infer Item)[]
+            ? { array: Name; item: number; slot: keyof Item & string }
+            : never;
+    }[KnownNames<Slots>];
+
+/**
+ * AI-GENERATED DESCRIPTION: Parses the whole strand in one of `bead`'s
+ * slots, with the same parselets and context, and returns it. `bead` must be
+ * the bead `reader` consumed last, as {@link isBead} takes it. Returns
+ * `undefined` when the slot is absent or its strand doesn't parse; the
+ * issues are reported in the parse result. Source ranges inside the result
+ * point into the slot's strand. A misspelled slot name is a type error.
+ *
+ * @throws {Error} If `bead` isn't the bead `reader` consumed last.
+ *
+ * @example
+ * ```ts
+ * import { defineLeafParselet } from "@math-libraries/parse";
+ * import { divide } from "@math-libraries/structs";
+ * import {
+ *   fraction,
+ *   isBead,
+ *   parseSlot,
+ *   type StructsParselet,
+ * } from "@math-libraries/strands";
+ *
+ * const divisionParselet: StructsParselet = defineLeafParselet({
+ *   parse(reader) {
+ *     const taken = reader.consume(isBead(fraction));
+ *     if (taken === undefined) return undefined;
+ *     const top = parseSlot(reader, taken, { slot: "numerator" });
+ *     const bottom = parseSlot(reader, taken, { slot: "denominator" });
+ *     return top && bottom && divide(top, bottom);
+ *   },
+ * });
+ * ```
+ */
+export function parseSlot<B extends Bead>(
+  reader: Reader<Bead, Node, Context>,
+  bead: B,
+  address: NoInfer<SlotAddressIn<B["slots"]>>,
+): Node | undefined {
+  if (reader.peek(-1) !== bead) {
+    throw new Error(
+      `parseSlot: the ${bead.type} bead isn't the bead the reader consumed last`,
+    );
+  }
+  const strand = slotStrand(bead, address as SlotAddress);
+  if (!strand) return undefined;
+  const step: PathStep = { bead: reader.gap - 1, ...(address as SlotAddress) };
+  return reader.parseChild(strand, step);
 }
 
 /**

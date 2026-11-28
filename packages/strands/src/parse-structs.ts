@@ -237,11 +237,11 @@ export interface StructsParseResult {
    * @example
    * ```ts
    * import {
+   *   chars,
    *   defaultGrammar,
    *   parseStructs,
    *   resolveGrammar,
    * } from "@math-libraries/strands";
-   * import { chars } from "@math-libraries/strands/fixtures";
    *
    * const { parselets } = resolveGrammar([defaultGrammar()]);
    * const parsed = parseStructs(chars("x+y"), parselets, {});
@@ -262,11 +262,11 @@ export interface StructsParseResult {
  * @example
  * ```ts
  * import {
+ *   chars,
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
  * } from "@math-libraries/strands";
- * import { chars } from "@math-libraries/strands/fixtures";
  *
  * const { parselets } = resolveGrammar([defaultGrammar()]);
  *
