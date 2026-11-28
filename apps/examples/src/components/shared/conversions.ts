@@ -1,12 +1,7 @@
 // The packages' conversions between LaTeX, strands and structs, as the
 // example apps call them: each with its options, and the code that call is.
 // With no options, each is what the packages ship.
-import { parse } from "@math-libraries/parse";
-import {
-  defaultLatexParselets,
-  defineLatexParselets,
-  tokenizeLatex,
-} from "@math-libraries/parse-latex";
+import { parseLatex } from "@math-libraries/parse-latex";
 import {
   char,
   defaultGrammar,
@@ -89,19 +84,14 @@ export function readLatex(
   settings: LatexSettings = defaultLatexSettings,
 ): Parsed<Strand> {
   const symbols = symbolsOf(settings);
-  const parselets =
-    Object.keys(symbols).length > 0
-      ? defineLatexParselets({ symbols })
-      : defaultLatexParselets;
-  const { result, issues, fragments } = parse(
-    tokenizeLatex(latex),
-    parselets,
-    undefined,
+  const { result, issues, fragments } = parseLatex(
+    latex,
+    Object.keys(symbols).length > 0 ? { symbols } : undefined,
   );
   const notes: Note[] = issues.map((issue) => ({
     label: issue.kind,
-    // The source is the tokens, so the range counts tokens.
-    detail: `tokens ${issue.range.start}–${issue.range.end}`,
+    // parseLatex counts the range in characters of the LaTeX.
+    detail: `characters ${issue.range.start}–${issue.range.end}`,
   }));
   if (!result && fragments.length > 0) {
     notes.push({
@@ -115,17 +105,8 @@ export function readLatex(
 
 export function latexCallCode(settings: LatexSettings): string {
   const symbols = symbolsOf(settings);
-  const options =
-    Object.keys(symbols).length > 0
-      ? `{ symbols: ${JSON.stringify(symbols)} }`
-      : "";
-  if (!options) {
-    return "parse(tokenizeLatex(latex), defaultLatexParselets, undefined);";
-  }
-  return [
-    `const parselets = defineLatexParselets(${options});`,
-    "parse(tokenizeLatex(latex), parselets, undefined);",
-  ].join("\n");
+  if (Object.keys(symbols).length === 0) return "parseLatex(latex);";
+  return `parseLatex(latex, { symbols: ${JSON.stringify(symbols)} });`;
 }
 
 // Strand → struct

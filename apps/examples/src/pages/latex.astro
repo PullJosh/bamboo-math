@@ -14,11 +14,7 @@
     parseStructs,
     resolveGrammar,
   } from "@math-libraries/strands";
-  import { parse } from "@math-libraries/parse";
-  import {
-    defineLatexParselets,
-    tokenizeLatex,
-  } from "@math-libraries/parse-latex";
+  import { parseLatex } from "@math-libraries/parse-latex";
 
   const { parselets } = resolveGrammar([defaultGrammar()]);
   const latexInput = document.getElementById("latex-input");
@@ -26,10 +22,13 @@
   latexInput!.addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement;
     console.log(input.value);
-    const tokens = tokenizeLatex(input.value);
-    const { result: strand } = parse(tokens, defineLatexParselets(), undefined);
-    const { result } = parseStructs(strand!, parselets, {});
+    const { result: strand, issues } = parseLatex(input.value);
+    if (!strand) {
+      console.log(issues);
+      return;
+    }
+    const { result } = parseStructs(strand, parselets, {});
 
-    console.log(tokens, strand, result);
+    console.log(strand, result);
   });
 </script>

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { parse } from "@math-libraries/parse";
 import {
   bead,
   char,
@@ -17,7 +16,7 @@ import {
   type Strand,
 } from "@math-libraries/strands";
 import { chars } from "@math-libraries/strands/fixtures";
-import { defaultLatexParselets, tokenizeLatex } from "./index.js";
+import { parseLatex } from "./index.js";
 
 // Beads written as LaTeX by the bead types' serializers read back into the
 // same beads (root ADR 0003), so copying from one input and pasting into
@@ -143,11 +142,7 @@ describe("LaTeX written from beads reads back as them", () => {
     ],
   ])("%s", (_, beads) => {
     const latex = serializeLatex(beads, beadTypes);
-    const { result } = parse(
-      tokenizeLatex(latex),
-      defaultLatexParselets,
-      undefined,
-    );
+    const { result } = parseLatex(latex);
     expect(result).toEqual(beads);
   });
 
@@ -167,11 +162,7 @@ describe("LaTeX written from beads reads back as them", () => {
         const beads = chars(String.fromCodePoint(code));
         const latex = serializeLatex(beads, beadTypes);
         if (!latex.startsWith("\\")) continue;
-        const { result } = parse(
-          tokenizeLatex(latex),
-          defaultLatexParselets,
-          undefined,
-        );
+        const { result } = parseLatex(latex);
         if (JSON.stringify(result) !== JSON.stringify(beads)) {
           unread.push(latex);
         }
@@ -186,11 +177,7 @@ describe("LaTeX written from beads reads back as them", () => {
       names: { functions: ["sin", "lcm"] },
     });
     expect(latex).toBe("\\sin x+\\operatorname{lcm}(a,b)");
-    const { result } = parse(
-      tokenizeLatex(latex),
-      defaultLatexParselets,
-      undefined,
-    );
+    const { result } = parseLatex(latex);
     expect(result).toEqual(beads);
   });
 });

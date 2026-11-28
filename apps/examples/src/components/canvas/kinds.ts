@@ -143,7 +143,7 @@ export const kinds: Record<KindName, Kind> = {
     role: "conversion",
     title: "LaTeX → strand",
     package: "parse-latex",
-    call: "parse(tokenizeLatex(latex), defaultLatexParselets, undefined)",
+    call: "parseLatex(latex)",
     inputs: ["text"],
     output: "strand",
     initialData: () => ({}),

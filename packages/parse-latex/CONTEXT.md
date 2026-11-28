@@ -1,11 +1,13 @@
 # Parse LaTeX
 
-Parselets that read LaTeX math into beads, run by the `parse` core. `defineLatexParselets(options)` returns the parselets to pass to `parse`, along with tokens from `tokenizeLatex`. The result is a strand: the beads the input would hold had someone typed the same math. `parseStructs` from `strands` then reads that strand into structs, so what the math means is decided once, by the strands parselets (see `docs/adr/0001-one-parser-core-and-a-package-per-way-of-writing.md`).
+Reads LaTeX math into beads. Its one export, `parseLatex(text, { symbols })`, tokenizes the text and runs its own LaTeX parselets with the `parse` core. The result is parse's `ParseResult<Strand>`: the beads the input would hold had someone typed the same math. Every range in it (issues, fragments, the source map) counts characters of `text`, with `path` always `[]`, so `text.slice(range.start, range.end)` is the text to highlight. `parseStructs` from `strands` then reads that strand into structs, so what the math means is decided once, by the strands parselets (see `docs/adr/0001-one-parser-core-and-a-package-per-way-of-writing.md`).
+
+The tokenizer and the LaTeX parselets are private: there's no LaTeX extension point. The only way to change how LaTeX reads is the `symbols` option.
 
 ## Language
 
 **Token**:
-One item of LaTeX source: a command such as `\frac` or `\{`, or one other character. Whitespace, comments, spacing commands such as `\,`, style commands such as `\displaystyle`, and sizing commands such as `\left` are dropped by `tokenizeLatex`. Each token keeps its character offsets, so a source range maps back to the text with `textRangeOf`.
+One item of LaTeX source: a command such as `\frac` or `\{`, or one other character. Whitespace, comments, spacing commands such as `\,`, style commands such as `\displaystyle`, and sizing commands such as `\left` are dropped by the tokenizer. Each token keeps its character offsets, which is how `parseLatex` turns the parse's ranges into ranges of the text.
 _Avoid_: Lexeme, char (a char bead is a bead)
 
 **Command**:

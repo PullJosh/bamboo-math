@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { parse } from "@math-libraries/parse";
 import {
   bead,
   defaultGrammar,
@@ -38,15 +37,9 @@ import {
   symbol,
   type Node,
 } from "@math-libraries/structs";
-import {
-  defaultLatexParselets,
-  defineLatexParselets,
-  textRangeOf,
-  tokenizeLatex,
-} from "./index.js";
+import { parseLatex } from "./index.js";
 
-const parsed = (latex: string) =>
-  parse(tokenizeLatex(latex), defaultLatexParselets, undefined);
+const parsed = (latex: string) => parseLatex(latex);
 
 /** The beads a piece of LaTeX writes, or nothing if it has issues. */
 const beadsOf = (latex: string) => parsed(latex).result;
@@ -75,10 +68,9 @@ describe("symbols", () => {
   });
 
   test("symbols can be added", () => {
-    const parselets = defineLatexParselets({
+    const { result } = parseLatex("90\\degree*2", {
       symbols: { "\\degree": "°", "*": "⋅" },
     });
-    const { result } = parse(tokenizeLatex("90\\degree*2"), parselets, {});
     expect(result).toEqual(chars("90°⋅2"));
   });
 });
@@ -273,9 +265,8 @@ describe("issues", () => {
 
   test("an issue's range maps back to the text", () => {
     const latex = "x+\\text{hi}";
-    const tokens = tokenizeLatex(latex);
-    const { issues } = parse(tokens, defaultLatexParselets, undefined);
-    expect(textRangeOf(tokens, issues[0]!.range)).toEqual({ start: 2, end: 7 });
+    const { issues } = parseLatex(latex);
+    expect(issues[0]!.range).toEqual({ path: [], start: 2, end: 7 });
   });
 });
 
