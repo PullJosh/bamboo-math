@@ -39,6 +39,7 @@ export interface ShownType {
  */
 export function shownType(site: Site, type: SomeType | undefined): ShownType {
   const target = unexportedDeclaration(site, type);
+  if (target && keyedByTypeArguments(target)) return { type, alias: target };
   if (
     !target?.type ||
     target.typeParameters?.length ||
@@ -162,6 +163,8 @@ function referenceFields(
   // Already being listed further up: a recursive type.
   if (!target || seen.has(target)) return undefined;
   const inside = new Set(seen).add(target);
+  // Its comment, shown by `shownType`, says what its keys are.
+  if (keyedByTypeArguments(target)) return undefined;
   if (target.typeParameters?.length) {
     return unlistable(target, checked, "it's generic");
   }
@@ -172,6 +175,18 @@ function referenceFields(
   return listable(target.type)
     ? undefined
     : unlistable(target, checked, `it's a ${target.type.type} type`);
+}
+
+/**
+ * Whether an unexported type is a generic mapped type, such as a preset's
+ * options with one key per part of the preset. Its keys come from the type
+ * arguments at each call, so it has no fixed fields to list; its own comment
+ * is shown instead, and has to say what the keys are.
+ */
+function keyedByTypeArguments(target: DeclarationReflection): boolean {
+  return (
+    Boolean(target.typeParameters?.length) && target.type?.type === "mapped"
+  );
 }
 
 /**

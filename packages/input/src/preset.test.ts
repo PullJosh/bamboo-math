@@ -9,14 +9,13 @@ import {
   definePreset,
   defineShorthand,
   h,
-  rename,
   renderSlot,
-  replace,
   resolvePlugins,
   row,
   slot,
   type PluginBeads,
 } from "./index.js";
+import { rename, replace } from "./compose.js";
 
 // Presets, replace and rename (ADR 0029), through the core entry point. Each
 // test plugin brings one key handler whose key is its label, so the help
