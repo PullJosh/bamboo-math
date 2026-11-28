@@ -25,12 +25,12 @@ import {
 import {
   defaultGrammar,
   parseStructs,
-  replace,
   resolveGrammar,
   type Grammar,
   type GrammarPiece,
   type Strand,
 } from "@math-libraries/strands";
+import { replace } from "../../compose.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";

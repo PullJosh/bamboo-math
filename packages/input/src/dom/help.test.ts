@@ -11,7 +11,7 @@ import {
   type KeyHandler,
   type Verbosity,
 } from "../index.js";
-import { replace } from "@math-libraries/strands";
+import { replace } from "../compose.js";
 import {
   createInput,
   defaultShowHelp,

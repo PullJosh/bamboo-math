@@ -1,11 +1,12 @@
-import { type PresetOptions, type WithFallback } from "@math-libraries/strands";
 import {
-  didYouMean,
   flattenParts,
   inPriorityOrder,
   nameFactory,
   presetParts,
-} from "@math-libraries/parse";
+  type PresetOptions,
+  type WithFallback,
+} from "./compose.js";
+import { didYouMean } from "./did-you-mean.js";
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
 import type { KeyHandler } from "./key-handler.js";
@@ -17,8 +18,8 @@ import type { PluginView } from "./view.js";
 
 // Plugins: everything one feature of an input's editing needs, written,
 // installed and removed as one unit (ADR 0029, ADR 0031), and how a plugin
-// list combines into one config (ADR 0030), with the composition grammars
-// share (`@math-libraries/parse`).
+// list combines into one config (ADR 0030). Strands keeps its own copy of the
+// composition code for grammars (root ADR 0004).
 
 /**
  * AI-GENERATED DESCRIPTION: A {@link BeadDefinition} of any bead type, for

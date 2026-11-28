@@ -27,11 +27,11 @@ import {
   fraction,
   matrix,
   optional,
-  replace,
   row,
   rowArray,
   slot as layoutSlot,
 } from "@math-libraries/strands";
+import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";

@@ -21,7 +21,8 @@ import {
   type RunReader,
   type Selection,
 } from "../../index.js";
-import { bead, fraction, replace } from "@math-libraries/strands";
+import { bead, fraction } from "@math-libraries/strands";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 import { withDefaultGrammar } from "../../fixtures/plugin.js";

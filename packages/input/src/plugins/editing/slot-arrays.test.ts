@@ -25,11 +25,11 @@ import {
   fraction,
   grid,
   matrix,
-  replace,
   slot,
   piecewise,
   system,
 } from "@math-libraries/strands";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";
 

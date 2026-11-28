@@ -1,11 +1,10 @@
 import { didYouMean } from "./did-you-mean.js";
 
-// Composing named parts: what an input's plugins and a grammar's pieces have
-// in common. Each part has a name unique in its list, is made by a factory
+// Composing plugins: each has a name unique in its list, is made by a factory
 // called with at most one options object, and may be a preset made of other
-// parts. A later part replaces an earlier one by name, and a list of parts
-// combines into one priority-ordered list of items (ADR 0030 of the input
-// package).
+// plugins. A later plugin replaces an earlier one by name, and a list of
+// plugins combines into one priority-ordered list of items (ADR 0030).
+// Strands keeps its own copy for grammar pieces (root ADR 0004).
 
 /**
  * AI-GENERATED DESCRIPTION: A named part of a list that combines into one,
@@ -121,9 +120,6 @@ export function presetParts<Made>(
  *
  * @example
  * ```ts
- * import { defaults, fractions } from "@math-libraries/input";
- * import { replace } from "@math-libraries/strands";
- *
  * // Reconfigure the `fractions` plugin inside `defaults()`.
  * const plugins = [defaults(), replace(fractions({ slashKey: false }))];
  * ```

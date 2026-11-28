@@ -8,7 +8,7 @@ import {
   typing,
   type KeyPress,
 } from "../../index.js";
-import { replace } from "@math-libraries/strands";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
 import { defaultsWith } from "../../fixtures/plugin.js";

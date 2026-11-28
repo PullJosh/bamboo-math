@@ -12,7 +12,8 @@ import {
   resolvePlugins,
   type PluginBeads,
 } from "./index.js";
-import { bead, rename, replace, row, slot } from "@math-libraries/strands";
+import { bead, row, slot } from "@math-libraries/strands";
+import { rename, replace } from "./compose.js";
 
 // Presets, replace and rename (ADR 0029), through the core entry point. Each
 // test plugin brings one key handler whose key is its label, so the help
