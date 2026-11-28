@@ -3,6 +3,7 @@ import remarkMath from "remark-math";
 import { defineConfig } from "vocs/config";
 
 import remarkDisplayMath from "./remark-display-math";
+import { packageTypesCache } from "./twoslash-cache";
 // The API reference's sidebar, which scripts/reference writes along with its
 // pages. Run `pnpm reference` (or the `dev` or `build` task, which run it
 // first) if it's missing.
@@ -20,6 +21,9 @@ export default defineConfig({
   // Typechecks code blocks marked `twoslash` and adds type hovers to them.
   // Vocs leaves it off unless this key is set, despite its docs.
   twoslash: {
+    // Keyed on the packages' built declarations too, so a changed doc comment
+    // or type reaches samples whose text didn't change.
+    typesCache: packageTypesCache(),
     twoslashOptions: {
       compilerOptions: {
         // Samples import the input's stylesheets (`import "….css"`), which
