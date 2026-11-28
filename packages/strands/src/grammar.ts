@@ -6,14 +6,14 @@ import {
   type ComposableFactory,
   type PresetOptions,
   type WithFallback,
-} from "@math-libraries/parse";
+} from "./compose.js";
 import type { StructsParselet } from "./parselets/shared.js";
 import { defineUnclaimedBeadParselet } from "./parselets/unsupported-bead/index.js";
 
 // Grammars: what beads mean, apart from the plugins that say what can be
 // typed (ADR 0031 of the input package). A grammar is made of grammar pieces, as an input is made
-// of plugins, and combines with the same rules: unique names, presets,
-// `replace` and `rename`, and later pieces win.
+// of plugins, and combines with the same rules: unique names, presets, and
+// later pieces win.
 
 // Function names are declared once, in the structs context: root ADR 0002.
 /**
@@ -70,18 +70,12 @@ export interface GrammarPiece<
   readonly name: Name;
   /** AI-GENERATED DESCRIPTION: A preset's pieces, in order. Only presets have them. */
   readonly pieces?: readonly GrammarPiece[];
-  /**
-   * AI-GENERATED DESCRIPTION: Set by `replace`. The piece takes the place
-   * of the earlier piece with the same name instead of being added beside
-   * it.
-   */
-  readonly replaces?: true;
 }
 
 /**
  * AI-GENERATED DESCRIPTION: A function that makes a grammar piece, taking at
- * most one options object. It carries the piece's `name`, so `replace` and
- * `rename` can refer to the piece before it is made.
+ * most one options object. It carries the piece's `name`, so a preset can
+ * find the piece's options before the piece is made.
  */
 export type GrammarPieceFactory<
   Name extends string = string,
@@ -188,8 +182,9 @@ export interface Grammar {
 
 /**
  * AI-GENERATED DESCRIPTION: Combines grammar pieces into a grammar. Presets
- * are expanded into their pieces, and a piece made with `replace` takes the
- * place of the earlier piece it names.
+ * are expanded into their pieces. To use your own piece in place of a
+ * preset's, leave the preset's out with `false` in its options and add
+ * yours: `resolveGrammar([defaultGrammar({ names: false }), myNames()])`.
  *
  * The parselets are put in the order they are tried. A later piece's
  * parselets are tried before an earlier piece's, and within a piece they
@@ -197,8 +192,7 @@ export interface Grammar {
  * others, in the same order among themselves. Last comes a parselet from
  * {@link defineUnclaimedBeadParselet} for the bead types no piece claims.
  *
- * @throws {Error} If two pieces, presets included, have the same name, or if
- * a `replace` names a piece that doesn't come before it.
+ * @throws {Error} If two pieces, presets included, have the same name.
  *
  * @example
  * ```ts

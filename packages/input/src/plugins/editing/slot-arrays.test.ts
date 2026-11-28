@@ -18,7 +18,6 @@ import {
   handleKeyPress,
   matrix,
   moveKeyHandlers,
-  replace,
   resolvePlugins,
   selectAll,
   slot,
@@ -28,6 +27,7 @@ import {
   type AnyBeadDefinition,
   type InputState,
 } from "../../index.js";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";
 
