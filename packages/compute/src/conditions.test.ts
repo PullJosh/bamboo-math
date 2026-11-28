@@ -18,9 +18,7 @@ import {
   cancelWhere,
   conditionOf,
   solveFor,
-  solveForWhere,
   solveSet,
-  solveSetWhere,
 } from "./index.js";
 
 const x = symbol("x");
@@ -65,7 +63,7 @@ describe("cancelWhere", () => {
   });
 });
 
-describe("solveForWhere", () => {
+describe("solveFor's where", () => {
   test.each<[string, Node, string, string, string[]]>([
     ["xy = 1", eq(multiply(x, y), 1), "y", "y = 1 / x", ["x ≠ 0"]],
     [
@@ -86,19 +84,13 @@ describe("solveForWhere", () => {
     ["a number coefficient", eq(multiply(2, y), x), "y", "y = 1/2 · x", []],
     ["already solved", eq(y, divide(1, x)), "y", "y = 1 / x", []],
   ])("%s", (_, equation, variable, solved, where) => {
-    const result = solveForWhere(equation, variable);
+    const result = solveFor(equation, variable);
     expect(toDebugString(result.solved!)).toBe(solved);
     expect(show(result.where)).toEqual(where);
   });
-
-  test("solveFor gives the same, without conditions", () => {
-    const equation = eq(multiply(x, y), 1);
-    const { where: _, ...plain } = solveForWhere(equation, "y");
-    expect(solveFor(equation, "y")).toEqual(plain);
-  });
 });
 
-describe("solveSetWhere", () => {
+describe("solveSet's where", () => {
   test("a solution outside the domain is left out", () => {
     expect(
       toDebugString(solveSet(eq(divide(power(x, 2), x), 0), "x").set!),
@@ -119,7 +111,7 @@ describe("solveSetWhere", () => {
   });
 
   test("conditions on other symbols", () => {
-    const result = solveSetWhere(eq(multiply(a, x), 1), "x");
+    const result = solveSet(eq(multiply(a, x), 1), "x");
     expect(toDebugString(result.set!)).toBe("{1 / a}");
     expect(show(result.where)).toEqual(["a ≠ 0"]);
   });

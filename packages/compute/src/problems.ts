@@ -43,8 +43,8 @@ export type EvaluationProblem =
   | { readonly kind: "notANumber"; readonly node: Node }
   /**
    * AI-GENERATED DESCRIPTION: `node` is the first part of the expression with
-   * no exact value. Reported only with
-   * {@link EvaluationProblemsOptions.exact}.
+   * no exact value. Reported only with the `exact` option of
+   * {@link evaluationProblems}.
    *
    * The `kind` says why: `inexact` when its value is known only
    * approximately, as for `∛2`, `e` or `sin 1`; `noValue` when it has no

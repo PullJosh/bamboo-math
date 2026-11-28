@@ -443,7 +443,7 @@ const sameOr = (before: Node, after: Node) =>
  *
  * It uses the sum, product, quotient, power and chain rules and the
  * derivative of each known function. Every other symbol is a constant
- * unless {@link DifferentiateOptions.dependent} lists it. An equation is
+ * unless the `dependent` option lists it. An equation is
  * differentiated on both sides, as implicit differentiation needs, and a
  * vector or tuple entry by entry. Derivatives already written in the
  * expression are carried out first.
