@@ -6,12 +6,12 @@ import {
   definePlugin,
   defineShorthand,
   memoryPreferenceStore,
-  replace,
   screenReader,
   type KeyHandler,
   type Verbosity,
 } from "../index.js";
 import { showHelpKeyHandler } from "../plugins/screen-reader/key-handlers.js";
+import { replace } from "../compose.js";
 import {
   createInput,
   defaultShowHelp,

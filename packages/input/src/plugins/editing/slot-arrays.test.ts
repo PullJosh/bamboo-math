@@ -14,7 +14,6 @@ import {
   h,
   handleKeyPress,
   matrix,
-  replace,
   resolvePlugins,
   slot,
   piecewise,
@@ -28,6 +27,7 @@ import { deleteKeyHandlers } from "./delete.js";
 import { moveKeyHandlers } from "./move.js";
 import { selectAll } from "./select-all.js";
 import { undoKeyHandlers } from "./undo.js";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";
 

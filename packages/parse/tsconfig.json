@@ -14,7 +14,10 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": []
+    "types": [],
+    // The outside-in test imports the package by its own name (root ADR
+    // 0004), read from the source so it needs no build first.
+    "paths": { "@math-libraries/parse": ["./src/index.ts"] }
   },
   "include": ["src"]
 }

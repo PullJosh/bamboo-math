@@ -7,7 +7,6 @@ import {
   definePlugin,
   fraction,
   handleKeyPress,
-  replace,
   resolvePlugins,
   type InputContext,
   type InputState,
@@ -23,6 +22,7 @@ import { moveKeyHandlers } from "./move.js";
 import { selectAll } from "./select-all.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
 import { undoKeyHandlers } from "./undo.js";
+import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 import { withDefaultGrammar } from "../../fixtures/plugin.js";
