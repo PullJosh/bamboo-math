@@ -287,38 +287,38 @@ return elementsBetween(set, {}, -4, 4);`,
     id: "gcf",
     title: "Greatest common factor",
     intro:
-      "factorGcf factors out the greatest common factor, numeric and variable. A negative leading coefficient gives a negative GCF, and rational coefficients a rational one, unless turned off.",
+      "factor takes out the greatest common factor first, numeric and variable. A negative leading coefficient gives a negative GCF, and rational coefficients a rational one, unless turned off with negativeGcf or rationalGcf.",
     examples: [
       value(
         "Numeric and variable",
         `add(multiply.implicit(6, power("x", 3)), multiply.implicit(9, power("x", 2)))`,
-        `factorGcf(input)`,
+        `factor(input)`,
       ),
       value(
         "Several variables",
         `add(multiply.implicit(6, "x", "y"), multiply.implicit(9, "y"))`,
-        `factorGcf(input)`,
+        `factor(input)`,
       ),
       value(
         "Negative leading coefficient",
         `add(negate(multiply.implicit(2, power("x", 2))), multiply.implicit(4, "x"))`,
-        `factorGcf(input)`,
+        `factor(input)`,
       ),
       value(
         "Negative GCF turned off",
         `add(negate(multiply.implicit(2, power("x", 2))), multiply.implicit(4, "x"))`,
-        `factorGcf(input, { negativeGcf: false })`,
+        `factor(input, { negativeGcf: false })`,
       ),
       value(
         "Rational coefficients",
         `add(multiply.implicit(fraction(1, 2), "x"), fraction(1, 3))`,
-        `factorGcf(input)`,
+        `factor(input)`,
         "The GCF is the gcd of the numerators over the lcm of the denominators.",
       ),
       value(
         "Rational GCF turned off",
         `add(multiply.implicit(fraction(1, 2), "x"), fraction(1, 3))`,
-        `factorGcf(input, { rationalGcf: false })`,
+        `factor(input, { rationalGcf: false })`,
       ),
     ],
   },
@@ -326,37 +326,37 @@ return elementsBetween(set, {}, -4, 4);`,
     id: "squares",
     title: "Squares",
     intro:
-      "Difference of squares and perfect-square trinomials. A factoring method factors the polynomial it is given, or returns undefined when it doesn't apply.",
+      "factor recognizes differences of squares and perfect-square trinomials. A polynomial that fits no pattern comes back as the same node.",
     examples: [
       value(
         "Difference of squares",
         `subtract(power("x", 2), 9)`,
-        `factorDifferenceOfSquares(input)`,
+        `factor(input)`,
       ),
       value(
         "With a leading coefficient",
         `subtract(multiply.implicit(4, power("x", 2)), 25)`,
-        `factorDifferenceOfSquares(input)`,
+        `factor(input)`,
       ),
       value(
         "Two variables",
         `subtract(power("x", 2), power("y", 2))`,
-        `factorDifferenceOfSquares(input)`,
+        `factor(input)`,
       ),
       value(
         "Perfect square",
         `add(power("x", 2), multiply.implicit(6, "x"), 9)`,
-        `factorPerfectSquare(input)`,
+        `factor(input)`,
       ),
       value(
         "Perfect square with a minus",
         `add(subtract(multiply.implicit(4, power("x", 2)), multiply.implicit(12, "x", "y")), multiply.implicit(9, power("y", 2)))`,
-        `factorPerfectSquare(input)`,
+        `factor(input)`,
       ),
       value(
         "A sum of squares doesn't factor",
         `add(power("x", 2), 9)`,
-        `factorDifferenceOfSquares(input)`,
+        `factor(input)`,
       ),
     ],
   },
@@ -364,32 +364,32 @@ return elementsBetween(set, {}, -4, 4);`,
     id: "trinomials",
     title: "Trinomials",
     intro:
-      "factorTrinomial factors ax² + bx + c over the integers, for any leading coefficient a: two numbers that multiply to ac and add to b give both factors.",
+      "factor factors a trinomial ax² + bx + c over the integers, for any leading coefficient a: two numbers that multiply to ac and add to b give both factors.",
     examples: [
       value(
         "x² + bx + c",
         `add(power("x", 2), multiply.implicit(5, "x"), 6)`,
-        `factorTrinomial(input)`,
+        `factor(input)`,
       ),
       value(
         "Negative b and c",
         `subtract(subtract(power("x", 2), "x"), 6)`,
-        `factorTrinomial(input)`,
+        `factor(input)`,
       ),
       value(
         "Two variables",
         `add(power("x", 2), multiply.implicit(5, "x", "y"), multiply.implicit(6, power("y", 2)))`,
-        `factorTrinomial(input)`,
+        `factor(input)`,
       ),
       value(
         "A leading coefficient other than 1",
         `add(subtract(multiply.implicit(2, power("x", 2)), multiply.implicit(7, "x")), 3)`,
-        `factorTrinomial(input)`,
+        `factor(input)`,
       ),
       value(
         "Doesn't factor over the integers",
         `add(power("x", 2), "x", 1)`,
-        `factorTrinomial(input)`,
+        `factor(input)`,
       ),
     ],
   },
@@ -397,27 +397,27 @@ return elementsBetween(set, {}, -4, 4);`,
     id: "cubes-grouping",
     title: "Cubes and grouping",
     intro:
-      "Sums and differences of cubes, and four-term polynomials factored by grouping the first two terms and the last two.",
+      "factor recognizes sums and differences of cubes, and factors four-term polynomials by grouping the first two terms and the last two.",
     examples: [
       value(
         "Difference of cubes",
         `subtract(power("x", 3), 8)`,
-        `factorDifferenceOfCubes(input)`,
+        `factor(input)`,
       ),
       value(
         "Sum of cubes",
         `add(multiply.implicit(8, power("x", 3)), power("y", 3))`,
-        `factorSumOfCubes(input)`,
+        `factor(input)`,
       ),
       value(
         "Grouping",
         `add(power("x", 3), multiply.implicit(2, power("x", 2)), multiply.implicit(3, "x"), 6)`,
-        `factorByGrouping(input)`,
+        `factor(input)`,
       ),
       value(
         "A grouping that fails",
         `add(power("x", 3), multiply.implicit(2, power("x", 2)), multiply.implicit(3, "x"), 5)`,
-        `factorByGrouping(input)`,
+        `factor(input)`,
       ),
     ],
   },
@@ -425,7 +425,7 @@ return elementsBetween(set, {}, -4, 4);`,
     id: "factor",
     title: "Factoring completely",
     intro:
-      "factor applies the methods in textbook order (GCF, then special patterns and trinomials, then grouping) to every polynomial in a node, and repeats on each new factor. A method is a plain function, so apps can pass their own.",
+      "factor applies its methods in textbook order (GCF, then special patterns and trinomials, then grouping) to every polynomial in a node, and repeats on each new factor.",
     examples: [
       value(
         "GCF, then a difference of squares",
@@ -461,25 +461,6 @@ return elementsBetween(set, {}, -4, 4);`,
         "One side, with at",
         `eq(subtract(power("x", 2), 9), add(power("x", 2), multiply.implicit(5, "x"), 6))`,
         `factor(input, { at: ["operands", 1] })`,
-      ),
-      value(
-        "Only some methods",
-        `subtract(multiply.implicit(2, power("x", 2)), 18)`,
-        `factor(input, { methods: [factorGcf] })`,
-        "methods chooses which methods factor may use; factoringMethods lists the built-in ones in textbook order.",
-      ),
-      value(
-        "A custom factoring method",
-        `subtract(multiply.implicit(3, power("x", 2)), 6)`,
-        `const realSquares = (polynomial) =>
-  equals(polynomial, subtract(power("x", 2), 2))
-    ? multiply.implicit(
-        grouped(subtract("x", sqrt(2))),
-        grouped(add("x", sqrt(2))),
-      )
-    : undefined;
-return factor(input, { methods: [...factoringMethods, realSquares] });`,
-        "factor accepts custom methods alongside the built-in ones, and repeats them on each new factor: the GCF comes out first, then x² − 2 factors over the reals.",
       ),
       value(
         "Prime",

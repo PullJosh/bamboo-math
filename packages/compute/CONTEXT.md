@@ -9,11 +9,11 @@ A compute function that rewrites a node, such as `expand` or `factor`. It acts o
 _Avoid_: Command, transform, rule
 
 **Factoring method**:
-One way to factor a polynomial, such as the greatest common factor or factoring a trinomial: a function that returns the polynomial's factored form, or undefined when the method doesn't apply. `factor` tries methods in order on each polynomial and again on each new factor. Apps can pass their own alongside the built-in ones.
+One way to factor a polynomial, such as the greatest common factor or factoring a trinomial: a function that returns the polynomial's factored form, or undefined when the method doesn't apply. `factor` tries its built-in methods in textbook order on each polynomial and again on each new factor. They're private: apps can't pass their own.
 _Avoid_: Technique, strategy, rule
 
 **Extension point**:
-A place where an operation calls code an app supplies, such as a factoring method. The built-in methods use the same extension point as an app's own.
+A place where a package calls code an app supplies, such as an input plugin or a strands grammar piece. A package's built-ins use the same extension point as an app's own. Compute has none: its operations are calls apps make.
 _Avoid_: Hook, plugin
 
 **Extension API**:
@@ -93,5 +93,5 @@ A value compute knows exactly: a rational, or a sum of terms q · πᵏ · √r 
 _Avoid_: Surd (only the roots), symbolic value
 
 **Conditional result**:
-What an operation that can lose a condition gives with the condition kept: `{ node, where }`, from `cancelWhere`, `solveForWhere` and `solveSetWhere`. `where` lists **Condition**s (relations, systems, and `and`, `or` and `not` of them) under which `node` equals what was given, wherever that had a value: `x²/x` cancels to `x` where `x ≠ 0`, and `xy = 1` solves to `y = 1/x` where `x ≠ 0`. A condition linear in one symbol is solved for it (`x ≠ −1`, not `x + 1 ≠ 0`). The plain forms give `node` alone. `conditionOf` writes one as a single condition, `y = x ∧ x ≠ 0`.
+What an operation that can lose a condition gives with the condition kept: `{ node, where }`, from `cancelWhere`. `solveFor` and `solveSet` always carry the same `where` beside their results, empty for most inputs. `where` lists **Condition**s (relations, systems, and `and`, `or` and `not` of them) under which `node` equals what was given, wherever that had a value: `x²/x` cancels to `x` where `x ≠ 0`, and `xy = 1` solves to `y = 1/x` where `x ≠ 0`. A condition linear in one symbol is solved for it (`x ≠ −1`, not `x + 1 ≠ 0`). `cancel` gives `node` alone. `conditionOf` writes one as a single condition, `y = x ∧ x ≠ 0`.
 _Avoid_: Guarded result, side condition

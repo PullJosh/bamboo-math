@@ -26,9 +26,10 @@ import {
   combineLikeTerms,
   expand,
   factor,
-  factorTrinomial,
   simplifyArithmetic,
 } from "./index.js";
+import { factorUsing } from "./factor/index.js";
+import { factorTrinomial } from "./factor/methods.js";
 import { expectSameValue } from "./testing.js";
 
 // Inputs outside the obvious cases, each with the outcome we decided on. An
@@ -203,7 +204,7 @@ const cases: [string, Node, (node: Node) => Node, string, string][] = [
   [
     "a trinomial with a negative leading coefficient",
     add(negate(multiply.implicit(2, x2)), multiply.implicit(7, "x"), -3),
-    (node) => factor(node, { methods: [factorTrinomial] }),
+    (node) => factorUsing([factorTrinomial], node),
     "(2x - 1)(-x + 3)",
     "factored",
   ],

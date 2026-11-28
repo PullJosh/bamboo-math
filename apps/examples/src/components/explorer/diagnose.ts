@@ -22,9 +22,7 @@ import {
   restrictions,
   simplifyArithmetic,
   solveFor,
-  solveForWhere,
   solveSet,
-  solveSetWhere,
   specialPoints,
   type Conditional,
   type CurveSample,
@@ -671,9 +669,9 @@ const solveSection =
   () => {
     const rows: Row[] = [];
     for (const v of variables) {
-      const solving = solveForWhere(node, v);
+      const solving = solveFor(node, v);
       if (solving.problem) {
-        const set = solveSetWhere(node, v);
+        const set = solveSet(node, v);
         rows.push(
           set.set
             ? {

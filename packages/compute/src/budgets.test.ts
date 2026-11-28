@@ -12,9 +12,9 @@ import {
   combineLikeTerms,
   expand,
   factor,
-  factorTrinomial,
   simplifyArithmetic,
 } from "./index.js";
+import { factorTrinomial } from "./factor/methods.js";
 
 // Speed budgets. Budgets are several times what was measured when they were
 // set, so slower machines pass but anything that grows exponentially fails.

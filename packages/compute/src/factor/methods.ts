@@ -280,19 +280,10 @@ export function factorByGrouping(
 
 /**
  * AI-GENERATED DESCRIPTION: The built-in factoring methods, in the order
- * {@link factor} tries them by default: {@link factorGcf},
+ * {@link factor} tries them: {@link factorGcf},
  * {@link factorDifferenceOfSquares}, {@link factorSumOfCubes},
  * {@link factorDifferenceOfCubes}, {@link factorPerfectSquare},
  * {@link factorTrinomial} and {@link factorByGrouping}.
- *
- * @example
- * ```ts
- * import { factor, factoringMethods, type FactoringMethod } from "@math-libraries/compute";
- * import { add, power } from "@math-libraries/structs";
- *
- * const myMethod: FactoringMethod = () => undefined;
- * factor(add(power("x", 2), 1), { methods: [...factoringMethods, myMethod] });
- * ```
  */
 export const factoringMethods: readonly FactoringMethod[] = [
   factorGcf,
