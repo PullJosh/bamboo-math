@@ -220,10 +220,10 @@ function plainTextOf(strand: Strand, lookup: Lookup): PlainText {
  * import {
  *   bead,
  *   char,
+ *   chars,
  *   fraction,
  *   serializePlainText,
  * } from "@math-libraries/strands";
- * import { chars } from "@math-libraries/strands/fixtures";
  *
  * const strand = [
  *   bead(fraction, {}, { numerator: chars("x+1"), denominator: chars("2") }),
@@ -324,8 +324,7 @@ function latexOf(
  *
  * @example
  * ```ts
- * import { char, serializeLatex } from "@math-libraries/strands";
- * import { chars } from "@math-libraries/strands/fixtures";
+ * import { char, chars, serializeLatex } from "@math-libraries/strands";
  *
  * serializeLatex(chars("sinx"), [char]); // → "sinx"
  * serializeLatex(chars("sinx"), [char], {

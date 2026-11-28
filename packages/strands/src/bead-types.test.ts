@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   char,
+  chars,
   fraction,
   integral,
   limit,
@@ -94,5 +95,20 @@ describe("built-in bead types", () => {
       properties: { value: "a" },
       slots: {},
     });
+  });
+});
+
+describe("chars", () => {
+  test("builds a strand of char beads, one per character, as if typed", () => {
+    expect(chars("2x+½")).toEqual([
+      { type: "char", properties: { value: "2" }, slots: {} },
+      { type: "char", properties: { value: "x" }, slots: {} },
+      { type: "char", properties: { value: "+" }, slots: {} },
+      { type: "char", properties: { value: "½" }, slots: {} },
+    ]);
+  });
+
+  test("builds an empty strand from empty text", () => {
+    expect(chars("")).toEqual([]);
   });
 });

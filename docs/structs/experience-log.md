@@ -1166,3 +1166,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - `KeyPoint` holds its kinds as a list, so the kind type reads off it as `KeyPoint["kinds"][number]`, not `KeyPoint["kind"]` as the decision wrote.
   - The property tests factor with one method at a time. With the `methods` option gone, they reach a private `factorUsing(methods, node, options)` that `factor` itself calls.
+
+### 2026-11-28: Strands' parselet-authoring API
+
+- **Structs**: none changed; strands' built-in parselets that build `Node`s (fraction, radical, matrix, system, script, name, the infix operators)
+- **Task**: move strands' built-in parselets onto `bindingPowers`, `isBead`/`parseSlot` and parse's infix `operator` test, and delete the missing-left-operand parselet (#231).
+- **Affordances**:
+  - Parselets return plain `Node | undefined`, so swapping `consumeBead(...).parseSlot(...)` for `parseSlot(reader, bead, ...)` changed no struct code at all; every builder call (`sqrt`, `root`, `matrix`, `system`, `power`) stayed as it was.
+  - `add(left, built)` taking a sum on its left as one more term meant the sum parselets only had to change where they read the sign's gap, not how they build.
+- **Friction**:
+  - A typed bead's slots are read off `BeadOf<T>`, which has no layout, so `parseSlot`'s address type is rebuilt from the shape of `slots` (strand, array of items, grid of items). It works for every built-in, but a structs-side or layout-side "address of a bead" type would say it once.
+  - `matrix(rows as Node[][])` still needs a cast after checking that no entry is `undefined`; a builder that took `(Node | undefined)[][]` and returned `undefined` would read better at the call site, though it would be a strange builder.

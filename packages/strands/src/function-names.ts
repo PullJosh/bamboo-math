@@ -9,8 +9,7 @@ import type { Bead } from "./strand.js";
  *
  * @example
  * ```ts
- * import { longestNameAt } from "@math-libraries/strands";
- * import { chars } from "@math-libraries/strands/fixtures";
+ * import { chars, longestNameAt } from "@math-libraries/strands";
  *
  * longestNameAt(chars("xsinhy"), 1, ["sin", "sinh"]); // → "sinh"
  * longestNameAt(chars("xsinhy"), 0, ["sin", "sinh"]); // → undefined

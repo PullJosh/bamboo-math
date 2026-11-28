@@ -1,7 +1,7 @@
 import { defineLeafParselet } from "@math-libraries/parse";
 import { root, sqrt, withStyle, type Node } from "@math-libraries/structs";
 import { radical } from "../../bead-types.js";
-import { consumeBead, type StructsParselet } from "../shared.js";
+import { isBead, parseSlot, type StructsParselet } from "../shared.js";
 
 /** Whether `node` is the number 2, however it's written. */
 const isTwo = (node: Node) =>
@@ -17,12 +17,12 @@ const isTwo = (node: Node) =>
  */
 export const radicalParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    const consumed = consumeBead(reader, radical);
-    if (consumed === undefined) return undefined;
-    const radicand = consumed.parseSlot({ slot: "radicand" });
+    const taken = reader.consume(isBead(radical));
+    if (taken === undefined) return undefined;
+    const radicand = parseSlot(reader, taken, { slot: "radicand" });
     if (radicand === undefined) return undefined;
-    if (consumed.bead.slots.index === null) return sqrt(radicand);
-    const index = consumed.parseSlot({ slot: "index" });
+    if (taken.slots.index === null) return sqrt(radicand);
+    const index = parseSlot(reader, taken, { slot: "index" });
     if (index === undefined) return undefined;
     const built = root(radicand, index);
     return isTwo(index) ? withStyle(built, { showIndex: true }) : built;

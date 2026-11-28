@@ -1,10 +1,7 @@
 import { joinOperation } from "../infix-operator/index.js";
 import { defineJuxtapositionParselet } from "@math-libraries/parse";
 import { multiply } from "@math-libraries/structs";
-import {
-  implicitProductBindingPower,
-  type StructsParselet,
-} from "../shared.js";
+import { bindingPowers, type StructsParselet } from "../shared.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Reads operands written side by side as a
@@ -17,7 +14,7 @@ import {
  */
 export const implicitProductParselet: StructsParselet =
   defineJuxtapositionParselet({
-    bindingPower: implicitProductBindingPower,
+    bindingPower: bindingPowers.implicitProduct,
     combine: (left, right, context) =>
       joinOperation(left, right, multiply.implicit, context),
   });

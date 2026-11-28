@@ -1,9 +1,7 @@
-import { char } from "../bead-types.js";
-import { bead } from "../bead-type.js";
 import type { BeadSerializers } from "../bead-type.js";
-import type { Bead } from "../strand.js";
 
 export { bindersGrammar } from "./binders.js";
+export { chars } from "../chars.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Bead serializers for bead types made in tests,
@@ -15,18 +13,3 @@ export const testSerializers = {
   plainText: ({ type }: { type: string }) => ({ text: type, closed: true }),
   latex: ({ type }: { type: string }) => `\\text{${type}}`,
 } satisfies BeadSerializers;
-
-/**
- * AI-GENERATED DESCRIPTION: A strand of char beads, one for each character
- * of `text`, as if it were typed.
- *
- * @example
- * ```ts
- * import { chars } from "@math-libraries/strands/fixtures";
- *
- * const strand = chars("2x+1"); // four char beads
- * ```
- */
-export function chars(text: string): Bead[] {
-  return [...text].map((value) => bead(char, { value }));
-}

@@ -18,13 +18,14 @@ import { longestNameAt } from "../../function-names.js";
 import type { Bead } from "../../strand.js";
 import { joinOperation } from "../infix-operator/index.js";
 import {
+  bindingPowers,
   charOf,
-  consumeBead,
   declineUnclosed,
   isBareTuple,
+  isBead,
   isChar,
   isLetter,
-  implicitProductBindingPower,
+  parseSlot,
   type StructsParselet,
 } from "../shared.js";
 
@@ -77,12 +78,12 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
  * @example
  * ```ts
  * import {
+ *   chars,
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
  * } from "@math-libraries/strands";
  * import { defaultFunctions } from "@math-libraries/structs";
- * import { chars } from "@math-libraries/strands/fixtures";
  *
  * // The default grammar's names piece passes `symbols` on to this.
  * const { parselets } = resolveGrammar([
@@ -228,16 +229,16 @@ function functionCall(
   reader.giveRange(fn);
   let base: Node | undefined;
   let exponent: Node | undefined;
-  const script = consumeBead(reader, subsup);
+  const script = reader.consume(isBead(subsup));
   if (script !== undefined) {
-    const { sub, sup } = script.bead.slots;
+    const { sub, sup } = script.slots;
     if (sub !== null) {
       if (name !== "log") return reader.decline("unsupported");
-      base = script.parseSlot({ slot: "sub" });
+      base = parseSlot(reader, script, { slot: "sub" });
       if (base === undefined) return undefined;
     }
     if (sup !== null) {
-      exponent = script.parseSlot({ slot: "sup" });
+      exponent = parseSlot(reader, script, { slot: "sup" });
       if (exponent === undefined) return undefined;
     }
   }
@@ -268,11 +269,11 @@ function bareArgument(
   startsFunction: (reader: Reader<Bead, Node, Context>) => boolean,
 ): Node | undefined {
   let argument = reader.parseRight({
-    bindingPower: implicitProductBindingPower,
+    bindingPower: bindingPowers.implicitProduct,
   });
   while (argument !== undefined && !startsFunction(reader)) {
     const factor = reader.parseRight({
-      bindingPower: implicitProductBindingPower,
+      bindingPower: bindingPowers.implicitProduct,
       juxtaposed: true,
     });
     if (factor === undefined) break;

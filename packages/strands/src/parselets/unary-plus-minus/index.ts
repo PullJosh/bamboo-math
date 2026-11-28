@@ -1,10 +1,6 @@
 import { definePrefixParselet } from "@math-libraries/parse";
 import { plusMinus } from "@math-libraries/structs";
-import {
-  isChar,
-  unaryMinusBindingPower,
-  type StructsParselet,
-} from "../shared.js";
+import { bindingPowers, isChar, type StructsParselet } from "../shared.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Reads `±` at the start of an operand as plus or
@@ -14,7 +10,7 @@ import {
  * {@link plusMinusParselet}, as in `2±3`.
  */
 export const unaryPlusMinusParselet: StructsParselet = definePrefixParselet({
-  bindingPower: unaryMinusBindingPower,
+  bindingPower: bindingPowers.unaryMinus,
   parse(reader) {
     if (reader.juxtaposed) return undefined;
     if (reader.consume(isChar("±")) === undefined) return undefined;

@@ -1,7 +1,7 @@
 import { defineLeafParselet } from "@math-libraries/parse";
 import { matrix, type Node } from "@math-libraries/structs";
 import { matrix as matrixBead } from "../../bead-types.js";
-import { consumeBead, type StructsParselet } from "../shared.js";
+import { isBead, parseSlot, type StructsParselet } from "../shared.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Reads a {@link matrix} bead as a matrix of its
@@ -10,11 +10,11 @@ import { consumeBead, type StructsParselet } from "../shared.js";
  */
 export const matrixParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    const consumed = consumeBead(reader, matrixBead);
-    if (consumed === undefined) return undefined;
-    const rows = consumed.bead.slots.cells.map((cells, row) =>
+    const taken = reader.consume(isBead(matrixBead));
+    if (taken === undefined) return undefined;
+    const rows = taken.slots.cells.map((cells, row) =>
       cells.map((_, col) =>
-        consumed.parseSlot({ array: "cells", row, col, slot: "entry" }),
+        parseSlot(reader, taken, { array: "cells", row, col, slot: "entry" }),
       ),
     );
     const entries = rows.flat();

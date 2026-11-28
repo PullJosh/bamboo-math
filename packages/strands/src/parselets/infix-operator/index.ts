@@ -17,14 +17,11 @@ import {
 } from "@math-libraries/structs";
 import type { Bead } from "../../strand.js";
 import {
+  bindingPowers,
   charOf,
-  commaBindingPower,
   isBareTuple,
   isChar,
   minusChars,
-  productBindingPower,
-  relationBindingPower,
-  sumBindingPower,
 } from "../shared.js";
 
 /** The relation each relation character is written for. */
@@ -39,17 +36,11 @@ const relationOperators: Record<string, RelationOperator> = {
 
 /**
  * AI-GENERATED DESCRIPTION: An infix parselet for an operator written as
- * one char, as {@link defineInfixOperatorParselet} makes. It lists its chars
- * so that {@link defineMissingLeftOperandParselet} can look for them.
+ * one char, as {@link defineInfixOperatorParselet} makes. Its `operator`
+ * test takes its chars, so the parser consumes the operator for it and
+ * reports one with nothing on its left, as in `×3`, as a `missingOperand`.
  */
-export interface InfixOperatorParselet extends InfixParselet<
-  Bead,
-  Node,
-  Context
-> {
-  /** AI-GENERATED DESCRIPTION: The chars the operator can be written with. */
-  readonly chars: readonly string[];
-}
+export type InfixOperatorParselet = InfixParselet<Bead, Node, Context>;
 
 /** AI-GENERATED DESCRIPTION: Options for {@link defineInfixOperatorParselet}. */
 export interface InfixOperatorOptions {
@@ -61,7 +52,7 @@ export interface InfixOperatorOptions {
   /**
    * AI-GENERATED DESCRIPTION: How tightly the operator holds its operands;
    * higher binds tighter. Use one of the built-in levels, such as
-   * {@link sumBindingPower}, or a number between two of them.
+   * `bindingPowers.sum`, or a number between two of them.
    */
   bindingPower: number;
   /**
@@ -77,20 +68,20 @@ export interface InfixOperatorOptions {
  * as one char, such as `×`, that groups to the left. When the operation is
  * associative in the structs `Context`, a chain of them is one operation, so
  * `2×3×4` is one product of three factors (see {@link joinOperation}). An
- * operator with nothing on its right, as in `2×`, is reported as a
+ * operator with nothing on either side, as in `2×` or `×3`, is reported as a
  * `missingOperand`.
  *
  * @example
  * ```ts
  * import { apply } from "@math-libraries/structs";
  * import {
+ *   bindingPowers,
  *   defineInfixOperatorParselet,
- *   productBindingPower,
  * } from "@math-libraries/strands";
  *
  * const crossProductParselet = defineInfixOperatorParselet({
  *   chars: ["⨯"],
- *   bindingPower: productBindingPower,
+ *   bindingPower: bindingPowers.product,
  *   build: (left, right) => apply("cross", [left, right]),
  * });
  * ```
@@ -99,12 +90,11 @@ export function defineInfixOperatorParselet(
   options: InfixOperatorOptions,
 ): InfixOperatorParselet {
   const { chars, build } = options;
-  const parselet = defineInfixParselet<Bead, Node, Context>({
+  return defineInfixParselet<Bead, Node, Context>({
     bindingPower: options.bindingPower,
     associativity: "left",
-    parse(reader, left) {
-      const written = reader.consume(isChar(...chars));
-      if (written === undefined) return undefined;
+    operator: isChar(...chars),
+    parse(reader, left, written) {
       const right = reader.parseRight();
       if (right === undefined) return reader.decline("missingOperand");
       return joinOperation(
@@ -115,7 +105,6 @@ export function defineInfixOperatorParselet(
       );
     },
   });
-  return { ...parselet, chars };
 }
 
 /**
@@ -162,13 +151,13 @@ function defineSumParselet(
   signInTerm: boolean,
   term: (right: Node) => Node,
 ): InfixOperatorParselet {
-  const parselet = defineInfixParselet<Bead, Node, Context>({
-    bindingPower: sumBindingPower,
+  return defineInfixParselet<Bead, Node, Context>({
+    bindingPower: bindingPowers.sum,
     associativity: "left",
+    operator: isChar(...chars),
     parse(reader, left) {
-      const sign = reader.gap;
-      if (reader.consume(isChar(...chars)) === undefined) return undefined;
-      const start = signInTerm ? sign : reader.gap;
+      // The parser consumed the sign, one bead, just before the gap.
+      const start = signInTerm ? reader.gap - 1 : reader.gap;
       const right = reader.parseRight();
       if (right === undefined) return reader.decline("missingOperand");
       const built = term(right);
@@ -176,7 +165,6 @@ function defineSumParselet(
       return add(left, built);
     },
   });
-  return { ...parselet, chars };
 }
 
 /**
@@ -217,21 +205,21 @@ export const minusParselet = defineSumParselet(minusChars, true, (right) =>
 /** AI-GENERATED DESCRIPTION: Reads `×` or `*` as multiplication, written with a times sign. */
 export const timesParselet = defineInfixOperatorParselet({
   chars: ["×", "*"],
-  bindingPower: productBindingPower,
+  bindingPower: bindingPowers.product,
   build: (left, right) => multiply.times(left, right),
 });
 
 /** AI-GENERATED DESCRIPTION: Reads `·` or `⋅` as multiplication, written with a dot. */
 export const dotParselet = defineInfixOperatorParselet({
   chars: ["·", "⋅"],
-  bindingPower: productBindingPower,
+  bindingPower: bindingPowers.product,
   build: (left, right) => multiply.dot(left, right),
 });
 
 /** AI-GENERATED DESCRIPTION: Reads `÷` as division, written with an obelus. */
 export const obelusParselet = defineInfixOperatorParselet({
   chars: ["÷"],
-  bindingPower: productBindingPower,
+  bindingPower: bindingPowers.product,
   build: (left, right) => divide.obelus(left, right),
 });
 
@@ -244,7 +232,7 @@ export const obelusParselet = defineInfixOperatorParselet({
  */
 export const commaParselet = defineInfixOperatorParselet({
   chars: [","],
-  bindingPower: commaBindingPower,
+  bindingPower: bindingPowers.comma,
   build: (left, right) =>
     isBareTuple(left)
       ? tuple.bare(...left.elements, right)
@@ -260,7 +248,7 @@ export const commaParselet = defineInfixOperatorParselet({
  */
 export const relationParselet = defineInfixOperatorParselet({
   chars: Object.keys(relationOperators),
-  bindingPower: relationBindingPower,
+  bindingPower: bindingPowers.relation,
   build(left, right, written) {
     const operator = relationOperators[written]!;
     if (left.kind !== "relation" || left.style !== undefined) {
