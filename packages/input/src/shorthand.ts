@@ -76,19 +76,25 @@ export interface ShorthandHelp {
   name: string;
   /**
    * AI-GENERATED DESCRIPTION: The help screen section to list it in, such as
-   * {@link structuresSection}.
+   * the built-in `"Structures"`, or a name of your own.
    */
-  section?: string;
+  section?:
+    | "Editing"
+    | "Moving"
+    | "Structures"
+    | "Preferences"
+    | "Review"
+    | (string & {});
 }
 
 /**
  * AI-GENERATED DESCRIPTION: Defines a shorthand, to add to a plugin's
  * `shorthands`.
  *
- * `match` is described under {@link ShorthandMatch}. `replace` is a string,
- * which becomes one char bead per character, a list of beads, or a function
- * that takes the match's details and returns beads. A list of beads is
- * copied each time it's used. `caret` is described under
+ * `match` is described under the `definition.match` parameter. `replace`
+ * is a string, which becomes one char bead per character, a list of beads,
+ * or a function that takes the match's details and returns beads. A list of
+ * beads is copied each time it's used. `caret` is described under
  * {@link Shorthand.caret}.
  *
  * @example

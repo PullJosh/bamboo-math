@@ -1,6 +1,6 @@
 import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
-import { presentSlots } from "./index.js";
+import { presentSlots } from "./structure-edits.js";
 import {
   bead,
   col,

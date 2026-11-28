@@ -206,7 +206,8 @@ export interface RunBeadMarker {
 
 /**
  * AI-GENERATED DESCRIPTION: Marks where the bead at `offset` from a run's
- * start is read with its own bead reader, inside a {@link RunReading}.
+ * start is read with its own bead reader, inside what a {@link RunReader}
+ * returns.
  *
  * A mixed number reader uses it to read "3 and five eighths": it says the
  * whole part and "and" itself, then lets the fraction bead read itself.

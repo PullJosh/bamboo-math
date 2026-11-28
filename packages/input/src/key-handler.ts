@@ -44,9 +44,15 @@ export interface KeyHandlerHelp {
   name: string;
   /**
    * AI-GENERATED DESCRIPTION: The help screen section to list it in, such as
-   * the built-in {@link editingSection}.
+   * the built-in `"Editing"`, or a name of your own.
    */
-  section?: string;
+  section?:
+    | "Editing"
+    | "Moving"
+    | "Structures"
+    | "Preferences"
+    | "Review"
+    | (string & {});
 }
 
 function isEntryList(

@@ -1,5 +1,4 @@
 import { defineKeyHandler } from "../../key-handler.js";
-import { editingSection } from "../../shortcuts.js";
 
 /**
  * AI-GENERATED DESCRIPTION: The key handler for Enter and `;`, which adds a
@@ -12,7 +11,7 @@ import { editingSection } from "../../shortcuts.js";
  * "New row".
  */
 export const addRow = defineKeyHandler({
-  help: { name: "New row", section: editingSection },
+  help: { name: "New row", section: "Editing" },
   keys: ["Enter", ";"],
   handle: (_press, tx) => {
     const { path } = tx.state.selection.head;
@@ -29,7 +28,7 @@ export const addRow = defineKeyHandler({
  * The help screen lists it as "New column".
  */
 export const addColumn = defineKeyHandler({
-  help: { name: "New column", section: editingSection },
+  help: { name: "New column", section: "Editing" },
   keys: ",",
   handle: (_press, tx) => {
     tx.addSlotArrayItem(tx.state.selection.head.path, "col");

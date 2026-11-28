@@ -14,9 +14,25 @@ declare global {
 // The built-in plugins, the presets and the key handlers they're assembled
 // from reach the core only through the package's public exports, as a plugin
 // author's own would (root ADR 0004): there are no private hooks. They may
-// import each other's private pieces, which are plain code an author could
-// copy. The plain built-in bead types are checked the same way in the beads
-// package.
+// import each other's private pieces, and the core's private building blocks
+// below, which are plain code an author could copy (#221). The plain built-in
+// bead types are checked the same way in the beads package.
+
+/** The core's private helpers that pass the copy test: made only of public exports. */
+const copyable = new Set([
+  "bigOperator",
+  "underOver",
+  "limitSlots",
+  "rangeAnchorOf",
+  "bracketPairs",
+  "nestingDepth",
+  "ordinal",
+  "chunkBoundary",
+  "presentSlots",
+  "inSameItem",
+  "barShape",
+  "markCharacters",
+]);
 
 const sources = import.meta.glob(
   ["./plugins/**/*.ts", "./presets/*.ts", "!./**/*.test.ts"],
@@ -75,7 +91,7 @@ describe("built-ins reach the core only through the package's exports", () => {
 
   test.each(Object.entries(sources))("%s", (file, source) => {
     const missing = importedCoreValues(file, source).filter(
-      (name) => !(name in api),
+      (name) => !(name in api) && !copyable.has(name),
     );
     expect(missing).toEqual([]);
   });
@@ -96,5 +112,10 @@ describe("the entry point", () => {
   // ADR 0004: no re-exports. An app that uses strands imports from strands.
   test("exports nothing from strands", () => {
     expect(Object.keys(api).filter((name) => name in strands)).toEqual([]);
+  });
+
+  // #221: the copyable building blocks are private, so an author copies them.
+  test.each([...copyable])("keeps %s private", (name) => {
+    expect(api).not.toHaveProperty(name);
   });
 });
