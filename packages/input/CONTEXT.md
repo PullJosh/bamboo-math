@@ -52,6 +52,14 @@ _Avoid_: Highlighter, syntax highlighter, theme
 A replacement for how one bead type is drawn or read aloud, given by a later plugin or the input author, that leaves the rest of the bead type as it is.
 _Avoid_: Patch, customization
 
+**Extension point**:
+A place where the input calls code an author supplies: a plugin, and within it a bead renderer, bead reader, run reader, key handler, shorthand or styler. The built-in features use the same extension points as anyone else's.
+_Avoid_: Hook, plugin point
+
+**Extension API**:
+Everything an extension point hands to an author's code or lets it call, including the types its signature names. A built-in reaches the input only through it; anything a built-in uses beyond it is a private helper an author could write for themselves.
+_Avoid_: Plugin API, internals, public API (the public API is wider: it also holds what apps call)
+
 ### People
 
 **Plugin author**:

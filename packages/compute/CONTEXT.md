@@ -12,6 +12,14 @@ _Avoid_: Command, transform, rule
 One way to factor a polynomial, such as the greatest common factor or factoring a trinomial: a function that returns the polynomial's factored form, or undefined when the method doesn't apply. `factor` tries methods in order on each polynomial and again on each new factor. Apps can pass their own alongside the built-in ones.
 _Avoid_: Technique, strategy, rule
 
+**Extension point**:
+A place where an operation calls code an app supplies, such as a factoring method. The built-in methods use the same extension point as an app's own.
+_Avoid_: Hook, plugin
+
+**Extension API**:
+Everything an extension point hands to an app's code or lets it call, including the types its signature names. A built-in reaches the operation only through it; anything else it uses is a private helper an app could write for itself.
+_Avoid_: Internals, public API (the public API is wider: it also holds the operations themselves)
+
 **Factor completely**:
 Apply factoring methods in textbook order (greatest common factor first, then special patterns and trinomials, then grouping) until no factor can be factored further, giving one flat product.
 _Avoid_: Fully factor, simplify

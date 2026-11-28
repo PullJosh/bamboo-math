@@ -53,3 +53,11 @@ _Avoid_: Error, diagnostic, problem
 **Fragment**:
 A piece of a source that did parse even though the whole didn't, with its source range.
 _Avoid_: Partial result, partial tree
+
+**Extension point**:
+A place where the parser calls code an author supplies. Here that is the parselet, of each kind; the built-in parselets in other packages use the same extension point as anyone else's.
+_Avoid_: Hook
+
+**Extension API**:
+Everything an extension point hands to an author's code or lets it call, including the types its signature names and the values it needs to work beside other parselets, such as binding powers. A built-in parselet reaches the parser only through it; anything else it uses is a private helper an author could write for themselves.
+_Avoid_: Plugin API, internals, composition machinery

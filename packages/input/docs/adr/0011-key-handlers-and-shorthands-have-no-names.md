@@ -1,6 +1,6 @@
 # Key handlers and shorthands have no names or bead type declarations
 
-- **Status:** Accepted; amended by ADR 0029, in which plugins have names and built-ins are removed by turning their plugin off
+- **Status:** Accepted; amended by ADR 0029, in which plugins have names and built-ins are removed by turning their plugin off, and by root ADR 0004, in which built-ins are public only as plugins
 - **Date:** 2026-10-09
 - **Amended:** 2026-10-19, key handlers and shorthands can describe themselves for the help screen (ADR 0022)
 
@@ -24,3 +24,7 @@ A bead type the input doesn't have is caught where it appears instead: after eve
 ## Amendment (2026-10-19): describing themselves for the help screen
 
 Key handlers and shorthands can carry an optional `help: { name, section? }`, which the help screen lists (ADR 0022). It describes them to the user, not to code: it needn't be unique, nothing filters or checks by it, and built-ins are still removed by reference or by `match`. Unlike the names dropped here, it is optional, and leaving it out only keeps a key handler or shorthand off the help screen.
+
+## Amendment (2026-11-28): built-ins aren't removed by reference
+
+Root ADR 0004 makes a built-in public only as its unit, here a plugin, never as its pieces. Built-in key handlers and shorthands are no longer exported one by one, so they can't be filtered out by reference or by `match`; an input author removes one through its plugin's options (`fractions({ slashKey: false })`), or turns the plugin off. The consequence above, exporting customizable built-ins as both an instance and a `define…` function, no longer holds: each plugin is one factory configured by its options. Key handlers and shorthands still have no names.

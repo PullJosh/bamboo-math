@@ -4,8 +4,9 @@ Judgement calls for review. Mechanical rules (formatting, shadowed names, export
 
 ## APIs
 
-- **Built-ins use the public API.** A built-in (a compute rule, a parselet, a key handler, a reader) is built from the same exports an app would use, with no private back door. When a built-in needs something the public API can't do, extend the public API. Flag a built-in that reaches past it.
-- **Default + define.** A built-in that authors may want to change in part ships as a ready-made default plus a factory for configured ones: `defaultBracketParselet` and `defineBracketParselet({ roundPair })`, `defaultShowHelp` and `defineShowHelp(options)`. Prefer this to a bag of one-off options on the thing that uses it.
+- **No back doors into the core.** A built-in (a plugin, a grammar piece, a parselet, a key handler, a reader, a factoring method) reaches the core only through the extension API a third-party author gets, and may use private helpers an author could write for themselves (root ADR 0004). Check it with the copy test: copied into an app with its private imports replaced by your own code, does it still work? If not, extend the extension API rather than exporting the helper. Flag a built-in that reaches past it, and a helper exported only because a built-in uses it.
+- **Built-ins are public as units.** Export a built-in as its named unit (a plugin, a grammar piece, a set of factoring methods), never its pieces; the pieces are reached through the unit's options. Every public built-in is a factory with optional options, called bare for the default: `fractions()`, `fractions({ slashKey: false })`. No `defaultX` / `defineX` pairs. `define…` only makes a new kind of thing (`definePlugin`), and `default…` only names the whole default set (`defaults`, `defaultGrammar`).
+- **Export what authors name.** A package entry exports a type only if an author would write its name; no fixtures, no internal subpaths, and no subpath made just to move exports out of the main entry.
 
 ## Input behaviour
 
