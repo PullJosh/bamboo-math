@@ -1,7 +1,7 @@
 // The default help screen (ADR 0022): a modal dialog inside the input that
 // lists its shortcuts and shorthands and has a control for each user
-// preference. Built only from public functions, so an input author who
-// outgrows `defineShowHelp` can copy it.
+// preference. `helpScreen()` makes it; an input author who outgrows its
+// options builds their own screen from `helpSections`.
 
 import { handleKeyPress } from "../handle-key-press.js";
 import type { KeyPress } from "../key-press.js";
@@ -52,7 +52,7 @@ export interface HelpItem {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The options {@link defineShowHelp} takes, all of
+ * AI-GENERATED DESCRIPTION: The options {@link helpScreen} takes, all of
  * them optional.
  */
 export interface ShowHelpOptions {
@@ -78,9 +78,9 @@ export interface ShowHelpOptions {
    *
    * @example
    * ```ts
-   * import { defineShowHelp } from "@math-libraries/input/dom";
+   * import { helpScreen } from "@math-libraries/input/dom";
    *
-   * const showHelp = defineShowHelp({
+   * const showHelp = helpScreen({
    *   sections: (sections) => sections.filter((s) => s.heading !== "Review"),
    * });
    * ```
@@ -156,8 +156,10 @@ let ids = 0;
 
 // ADR 0018 (preference stores) and ADR 0022 (the help screen).
 /**
- * AI-GENERATED DESCRIPTION: Makes a help screen to pass as
- * {@link CreateInputOptions.showHelp}, with its own wording and sections.
+ * AI-GENERATED DESCRIPTION: Makes a help screen to pass as `createInput`'s
+ * `showHelp` option. Called with no options, it's the help screen inputs use
+ * unless given another; with options, it has its own wording and sections.
+ * To build a screen of your own instead, start from {@link helpSections}.
  *
  * The help screen is a modal `<dialog>` added inside the input's element. It
  * lists the sections, and has a `<select>` for each user preference with
@@ -171,14 +173,14 @@ let ids = 0;
  *
  * @example
  * ```ts
- * import { createInput, defineShowHelp } from "@math-libraries/input/dom";
+ * import { createInput, helpScreen } from "@math-libraries/input/dom";
  *
  * createInput("#answer", {
- *   showHelp: defineShowHelp({ title: "Keyboard help", preferences: false }),
+ *   showHelp: helpScreen({ title: "Keyboard help", preferences: false }),
  * });
  * ```
  */
-export function defineShowHelp(
+export function helpScreen(
   options: ShowHelpOptions = {},
 ): (input: Input) => void {
   const {
@@ -256,12 +258,6 @@ export function defineShowHelp(
     close.focus();
   };
 }
-
-/**
- * AI-GENERATED DESCRIPTION: The help screen inputs use unless given another:
- * {@link defineShowHelp} with every option left at its default.
- */
-export const defaultShowHelp = defineShowHelp();
 
 /** Whether a key press, run through the input's key handlers, opens help. */
 function opensHelp(input: Input, event: KeyboardEvent): boolean {

@@ -1,4 +1,3 @@
-import { testSerializers } from "@math-libraries/input/fixtures";
 import {
   defineBead,
   type MathPlugin,
@@ -9,9 +8,8 @@ import {
   typing,
   type InputState,
 } from "@math-libraries/input";
-import { type Strand } from "@math-libraries/strands";
-import { defineShowHelp, type Input } from "@math-libraries/input/dom";
-import { chars } from "@math-libraries/input/fixtures";
+import { chars, type Strand } from "@math-libraries/strands";
+import { helpScreen, type Input } from "@math-libraries/input/dom";
 import { act, createRef, StrictMode, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -332,12 +330,12 @@ describe("help", () => {
     expect(element.querySelector("dialog")).toBeNull();
   });
 
-  test("defineShowHelp makes a customized dialog", () => {
+  test("helpScreen makes a customized dialog", () => {
     const ref = createRef<Input>();
     const { element } = render(
       <MathInput
         ref={ref}
-        showHelp={defineShowHelp({ title: "Keys", preferences: false })}
+        showHelp={helpScreen({ title: "Keys", preferences: false })}
         {...props}
       />,
     );
@@ -539,7 +537,10 @@ describe("plugins and overrides", () => {
     const star = definePlugin("star", () => ({
       beads: [
         defineBead({
-          serialize: testSerializers,
+          serialize: {
+            plainText: () => ({ text: "*", closed: true }),
+            latex: () => "*",
+          },
           name: "star",
           render: () => h("span", {}, "*"),
           read: { name: "star" },

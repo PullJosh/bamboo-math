@@ -19,10 +19,6 @@
       "default": "./dist/dom/index.js"
     },
     "./dom/*.css": "./dist/dom/*.css",
-    "./fixtures": {
-      "types": "./dist/fixtures/index.d.ts",
-      "default": "./dist/fixtures/index.js"
-    },
     "./fonts/stix-two.css": "./fonts/stix-two/stix-two.css"
   },
   "files": [

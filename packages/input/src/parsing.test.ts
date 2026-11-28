@@ -7,8 +7,8 @@ import {
   handleKeyPress,
   resolvePlugins,
   type InputConfig,
-  type InputContext,
 } from "./index.js";
+import { type InputContext } from "./config.js";
 import {
   defaultGrammar,
   resolveGrammar,

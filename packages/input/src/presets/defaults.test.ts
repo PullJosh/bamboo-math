@@ -13,11 +13,11 @@ import {
   createState,
   defaults,
   handleKeyPress,
-  listShorthands,
   resolvePlugins,
   typing,
   type InputConfig,
 } from "../index.js";
+import { listShorthands } from "../shortcuts.js";
 import { type SlotNames } from "../reading.js";
 import {
   defaultGrammar,

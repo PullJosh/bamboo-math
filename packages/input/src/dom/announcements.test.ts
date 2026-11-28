@@ -3,7 +3,8 @@ import { userEvent } from "vitest/browser";
 import { memoryPreferenceStore } from "../index.js";
 import { bead, fraction } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import {
   liveRegionOf,
   recordAnnouncements,

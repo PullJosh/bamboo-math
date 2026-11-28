@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
-import {
-  beside,
-  cells,
-  h,
-  mark,
-  renderSlot as slot,
-  stack,
-  type MarkShape,
-} from "../index.js";
+import { beside, cells, h, mark, renderSlot as slot, stack } from "../index.js";
+import { type MarkShape } from "../drawing.js";
 import { barShape, type MarkCharacter, type Part } from "../drawing.js";
 import { type ElementDescription } from "../renderer.js";
 import { bead, char, subsup, type Strand } from "@math-libraries/strands";

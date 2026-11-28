@@ -4,13 +4,13 @@ import {
   defineBead,
   definePlugin,
   h,
-  readAloud,
   readSlot,
   resolvePlugins,
   type InputConfig,
   type RunReader,
   type Verbosity,
 } from "./index.js";
+import { readAloud } from "./reading.js";
 import { type AnyBeadDefinition } from "./plugin.js";
 import {
   bead,

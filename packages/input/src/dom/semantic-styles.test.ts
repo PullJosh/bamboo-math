@@ -11,7 +11,8 @@ import {
 import { type Bead, type LocatedNode } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
 // Semantic styles (ADR 0035): attributes a plugin's styler sets on beads'

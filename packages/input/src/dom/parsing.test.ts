@@ -8,7 +8,8 @@ import {
   type StructsParselet,
 } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 
 // Parse results on a mounted input (#154): it parses its contents when
 // something asks, at most once for the same contents.

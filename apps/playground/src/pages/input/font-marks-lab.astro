@@ -11,7 +11,8 @@
 // `window.fontMarksLab` holds what each mark measured and chose.
 import Layout from "../../layouts/Layout.astro";
 import "../../lab/font-marks.css";
-import { mark, type MarkShape } from "@math-libraries/input";
+import { mark } from "@math-libraries/input";
+import type { MarkShape } from "../../input-source.js";
 
 /** The input's built-in shape for a mark's character. */
 function builtInShape(char: string): MarkShape {

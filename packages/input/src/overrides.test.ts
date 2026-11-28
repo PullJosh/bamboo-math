@@ -9,8 +9,8 @@ import {
   resolvePlugins,
   type MathPlugin,
   type Overrides,
-  type UntypedOverrides,
 } from "./index.js";
+import { type UntypedOverrides } from "./plugin.js";
 import { type AnyBeadDefinition } from "./plugin.js";
 import { row, slot } from "@math-libraries/strands";
 

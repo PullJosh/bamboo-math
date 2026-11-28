@@ -2,6 +2,7 @@
 
 - **Status:** Accepted (provisional until tested with blind users)
 - **Date:** 2026-10-19
+- **Amended:** 2026-11-28, by root ADR 0004 and issue #222: one factory, `helpScreen(options?)`, replaces `defaultShowHelp` and `defineShowHelp`, and is the default. `listShortcuts`, `listShorthands`, `keysLabel`, `keysSpoken`, `effectivePreference` and `detectPlatform` are private; a custom help screen starts from `helpSections(input)`, which gives each item's keys as shown and as spoken.
 
 The help review command used to speak a short list of commands. Now Alt/Option+Shift+H and Ctrl+/ open a help screen: by default a modal dialog that lists the input's shortcuts and lets the user change their user preferences. Sighted keyboard users get help too, and every input gives the user a way to change verbosity, arrow movement and the rest without the input author building one.
 

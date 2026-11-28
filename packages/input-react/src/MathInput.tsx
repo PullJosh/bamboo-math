@@ -3,11 +3,9 @@
 // core does all the editing.
 import {
   defaults,
-  type DefaultPlugins,
   type MathPlugin,
   type PluginList,
   type Overrides,
-  type UntypedOverrides,
   type InputState,
   type Platform,
   type PreferenceName,
@@ -22,7 +20,7 @@ import {
 } from "@math-libraries/strands";
 import {
   createInput,
-  defaultShowHelp,
+  helpScreen,
   type EditInfo,
   type Input,
 } from "@math-libraries/input/dom";
@@ -37,8 +35,17 @@ import {
 } from "react";
 import { inProduction } from "./environment.js";
 
+/** The plugin list an input has when it's given none, `[defaults()]`. */
+type DefaultPlugins = readonly [ReturnType<typeof defaults>];
+
+/** Overrides for any bead type, as the core input holds them. */
+type UntypedOverrides = NonNullable<Input["overrides"]>;
+
 /** Made once, so an input given no plugins keeps the same list. */
 const defaultPlugins: DefaultPlugins = [defaults()];
+
+/** Made once, the help screen of an input given none. */
+const defaultHelpScreen = helpScreen();
 
 /** Made once, so an input given no grammar keeps the same pieces. */
 const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
@@ -155,8 +162,8 @@ export interface MathInputProps<
   /**
    * AI-GENERATED DESCRIPTION: Opens the help screen, when the user presses
    * the help key or code calls `input.act((tx) => tx.showHelp())`. Defaults
-   * to `defaultShowHelp` from `@math-libraries/input/dom`, and
-   * `defineShowHelp` makes a configured one.
+   * to `helpScreen()` from `@math-libraries/input/dom`, and
+   * `helpScreen(options)` makes a configured one.
    */
   showHelp?: (input: Input) => void;
   /**
@@ -368,7 +375,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   }, [options]);
 
   useLayoutEffect(() => {
-    core.current!.showHelp = showHelp ?? defaultShowHelp;
+    core.current!.showHelp = showHelp ?? defaultHelpScreen;
   }, [showHelp]);
 
   useLayoutEffect(() => {

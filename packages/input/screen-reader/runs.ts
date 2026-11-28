@@ -4,11 +4,11 @@
 import {
   defaults,
   resolvePlugins,
-  type KeyPress,
   type Platform,
   type Preferences,
   type Selection,
 } from "../src/index.js";
+import { type KeyPress } from "../src/key-press.js";
 import { checkKnownBeadTypes, type Strand } from "@math-libraries/strands";
 import {
   expectedOn,

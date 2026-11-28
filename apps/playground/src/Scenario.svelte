@@ -1,10 +1,6 @@
 <script lang="ts">
   import "@math-libraries/input/dom/defaults.css";
-  import {
-    defaultPreferences,
-    rangeOf,
-    sameRange,
-  } from "@math-libraries/input";
+  import { defaultPreferences, rangeOf, sameRange } from "./input-source.js";
   import { MathInput } from "@math-libraries/input-svelte";
   import EditingOptions from "./EditingOptions.svelte";
   import { keyGlyph, platform } from "./keys.js";
@@ -27,7 +23,7 @@
   import { config, plugins } from "./plugins.js";
   import { scenarios } from "./scenarios.js";
   import { keyName, saved } from "./store.svelte.js";
-  import type { ExpectedEditAnnouncement } from "@math-libraries/input/fixtures";
+  import type { ExpectedEditAnnouncement } from "./input-source.js";
 
   const scenario = $derived(currentScenario());
   const done = $derived(run.step >= scenario.steps.length);

@@ -1,5 +1,6 @@
-import { resolvePlugins, type BeadDefinition } from "@math-libraries/input";
-import { fixtureOverrides } from "@math-libraries/input/fixtures";
+import { resolvePlugins } from "@math-libraries/input";
+import type { BeadDefinition } from "./input-source.js";
+import { fixtureOverrides } from "./input-source.js";
 import { describe, expect, test } from "vitest";
 import { plugins } from "./plugins.js";
 

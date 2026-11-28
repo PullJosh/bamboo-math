@@ -4,15 +4,17 @@ import {
   resolvePlugins,
   defineKeyHandler,
   defineShorthand,
+  type KeyHandler,
+  type Platform,
+  type Shorthand,
+} from "./index.js";
+import {
   keysLabel,
   keysSpoken,
   listShortcuts,
   listShorthands,
-  type KeyHandler,
-  type Platform,
   type Shortcut,
-  type Shorthand,
-} from "./index.js";
+} from "./shortcuts.js";
 import { moveByChunk } from "./plugins/editing/chunk.js";
 import {
   readAllCommand,

@@ -2,12 +2,12 @@ import { describe, expect, test } from "vitest";
 import {
   defaults,
   definePlugin,
-  readAloud,
   resolvePlugins,
   type InputConfig,
   type RunReader,
   type Verbosity,
 } from "./index.js";
+import { readAloud } from "./reading.js";
 import { chunkBoundary } from "./run-readers.js";
 import { type EditDirection } from "./structure-edits.js";
 import {

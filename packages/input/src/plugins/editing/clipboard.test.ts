@@ -6,11 +6,11 @@ import {
   h,
   handleKeyPress,
   resolvePlugins,
-  type ClipboardContent,
   type InputState,
-  type KeyPress,
   type Selection,
 } from "../../index.js";
+import { type ClipboardContent } from "../../clipboard.js";
+import { type KeyPress } from "../../key-press.js";
 import {
   bead,
   colArray,

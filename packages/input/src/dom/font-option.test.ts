@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 
 // The `font` option (ADR 0033): it only marks the input with
 // `data-math-font`, and warns when no font stylesheet for that font is
