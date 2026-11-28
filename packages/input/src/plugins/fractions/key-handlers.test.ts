@@ -6,8 +6,8 @@ import {
   fraction,
   handleKeyPress,
   resolvePlugins,
-  type NumeratorRule,
 } from "../../index.js";
+import { type NumeratorRule } from "./key-handlers.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 

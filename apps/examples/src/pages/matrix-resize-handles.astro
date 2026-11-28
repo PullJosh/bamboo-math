@@ -7,12 +7,14 @@ import "@math-libraries/input/dom/matrix-resizing.css";
 <h1>Plugins: Matrix Resize Handles</h1>
 
 <p>
-  The <code>matrixResizing</code> plugin draws its handle with a render
-  function, passed as its <code>handle</code> option. Pick one of the built-in
-  handles, its size and color, and where its <code>sizeLabel</code> option shows
-  the matrix's size while dragging, then click into a matrix or point at it to
-  see the handle. The input is short on purpose: the handle and the size shown
-  while dragging shouldn't be clipped by its edges.
+  The <code>matrixResizing</code> plugin draws the handle its
+  <code>handle</code> option names. Pick one of the built-in handles, its size
+  and color, set in CSS with <code>--math-matrix-resize-size</code> and
+  <code>--math-matrix-resize-color</code>, and where its
+  <code>sizeLabel</code> option shows the matrix's size while dragging, then
+  click into a matrix or point at it to see the handle. The input is short on
+  purpose: the handle and the size shown while dragging shouldn't be clipped by
+  its edges.
 </p>
 
 <p>
@@ -54,14 +56,8 @@ import "@math-libraries/input/dom/matrix-resizing.css";
     char,
     defaults,
     matrix,
-    matrixResizeCircle,
-    matrixResizeCorner,
-    matrixResizeGrip,
-    matrixResizeTriangle,
     matrixResizing,
     type Bead,
-    type MatrixResizeHandleStyle,
-    type MatrixResizeSizeLabel,
   } from "@math-libraries/input";
   import { createInput } from "@math-libraries/input/dom";
 
@@ -69,31 +65,35 @@ import "@math-libraries/input/dom/matrix-resizing.css";
     [...text].map((value) => bead(char, { value }));
   const cell = (text: string) => ({ entry: chars(text) });
 
-  const handles = {
-    corner: matrixResizeCorner,
-    circle: matrixResizeCircle,
-    triangle: matrixResizeTriangle,
-    grip: matrixResizeGrip,
-  };
-
   const picker = document.querySelector<HTMLSelectElement>("#handle")!;
   const sizeLabel = document.querySelector<HTMLSelectElement>("#size-label")!;
   const size = document.querySelector<HTMLInputElement>("#size")!;
   const color = document.querySelector<HTMLInputElement>("#color")!;
 
   const plugins = () => {
-    const style: MatrixResizeHandleStyle = {
-      size: size.value.trim() || undefined,
-      color: color.value.trim() || undefined,
-    };
-    const handle = handles[picker.value as keyof typeof handles](style);
-    const label = (
-      sizeLabel.value === "none" ? false : sizeLabel.value
-    ) as MatrixResizeSizeLabel;
+    const handle = picker.value as "corner" | "circle" | "triangle" | "grip";
+    const label =
+      sizeLabel.value === "none"
+        ? false
+        : (sizeLabel.value as "below" | "above" | "left" | "right");
     return [defaults(), matrixResizing({ handle, sizeLabel: label })];
   };
 
-  const input = createInput("#math-input", {
+  const math = document.querySelector<HTMLElement>("#math-input")!;
+
+  /** Sets the handle's size and color, or leaves them to their defaults. */
+  const restyle = () => {
+    for (const [property, control] of [
+      ["--math-matrix-resize-size", size],
+      ["--math-matrix-resize-color", color],
+    ] as const) {
+      const value = control.value.trim();
+      if (value) math.style.setProperty(property, value);
+      else math.style.removeProperty(property);
+    }
+  };
+
+  const input = createInput(math, {
     plugins: plugins(),
     value: [
       ...chars("A="),
@@ -110,9 +110,12 @@ import "@math-libraries/input/dom/matrix-resizing.css";
     ],
   });
 
-  for (const control of [picker, sizeLabel, size, color]) {
+  for (const control of [picker, sizeLabel]) {
     control.addEventListener("input", () => {
       input.plugins = plugins();
     });
+  }
+  for (const control of [size, color]) {
+    control.addEventListener("input", restyle);
   }
 </script>

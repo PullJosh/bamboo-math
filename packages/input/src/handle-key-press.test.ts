@@ -9,9 +9,7 @@ import {
   defineShorthand,
   fraction,
   handleKeyPress,
-  moveRight,
   resolvePlugins,
-  undo,
   type InputConfig,
   type InputContext,
   type KeyEntry,
@@ -19,6 +17,8 @@ import {
   type PluginContents,
   type Shorthand,
 } from "./index.js";
+import { moveRight } from "./plugins/editing/move.js";
+import { undo } from "./plugins/editing/undo.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";

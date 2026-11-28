@@ -45,7 +45,7 @@ export const limitShorthands: readonly Shorthand[] = [
 
 /**
  * AI-GENERATED DESCRIPTION: The plugin that brings the limit bead type and
- * {@link limitShorthands}.
+ * the `lim` shorthand that makes one.
  *
  * A limit is drawn as "lim" with its approach below it, and read as
  * MathSpeak does: "limit Underscript x right arrow 0 Endscripts". The default

@@ -122,23 +122,8 @@ export const negativeReader: RunReader = {
 
 /**
  * AI-GENERATED DESCRIPTION: How each known function's name is read aloud,
- * such as "sine" for `sin` and "natural log" for `ln`.
- *
- * To add or change one, spread this into the `spokenFunctions` option of
- * {@link screenReader}.
- *
- * @example
- * ```ts
- * import { defaultSpokenFunctions, defaults } from "@math-libraries/input";
- *
- * const plugins = [
- *   defaults({
- *     screenReader: {
- *       spokenFunctions: { ...defaultSpokenFunctions, ln: "L N" },
- *     },
- *   }),
- * ];
- * ```
+ * such as "sine" for `sin` and "natural log" for `ln`. The `spokenFunctions`
+ * option of {@link screenReader} adds to these.
  */
 export const defaultSpokenFunctions: Readonly<Record<KnownFunction, string>> = {
   sin: "sine",

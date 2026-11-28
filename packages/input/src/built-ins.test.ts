@@ -11,28 +11,43 @@ declare global {
 }
 
 // The built-in plugins, the presets and the key handlers they're assembled
-// from are made with the package's public exports only, as a plugin author's
-// own would be: there are no private hooks. The plain built-in bead types are
-// checked the same way in the beads package.
+// from reach the core only through the package's public exports, as a plugin
+// author's own would (root ADR 0004): there are no private hooks. They may
+// import each other's private pieces, which are plain code an author could
+// copy. The plain built-in bead types are checked the same way in the beads
+// package.
 
 const sources = import.meta.glob(
   ["./plugins/**/*.ts", "./presets/*.ts", "!./**/*.test.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 
-/** The values a module imports from the package's own modules, by name. */
-function importedValues(source: string): string[] {
+/** Whether a module, by its path from here, is a built-in plugin or preset. */
+const isBuiltIn = (path: string) => /^\.\/(plugins|presets)\//.test(path);
+
+/**
+ * The values a module, at `file`, imports from the package's own modules
+ * other than the built-ins, by name.
+ */
+function importedCoreValues(file: string, source: string): string[] {
   const imports = source.matchAll(
-    /^import (type )?\{([^}]*)\} from "\.{1,2}\/[^"]*";/gm,
+    /^import (type )?\{([^}]*)\} from "(\.{1,2}\/[^"]*)";/gm,
   );
   return [...imports]
     .filter(([, typeOnly]) => !typeOnly)
+    .filter(([, , , from]) => !isBuiltIn(fromHere(file, from!)))
     .flatMap(([, , names]) => names!.split(","))
     .map((name) => name.trim())
     .filter((name) => name && !name.startsWith("type "));
 }
 
-describe("built-ins use only the package's exports", () => {
+/** The path from here of the module `from` imported by the one at `file`. */
+function fromHere(file: string, from: string): string {
+  const base = new URL(file, "file:///src/");
+  return "." + new URL(from, base).pathname.slice("/src".length);
+}
+
+describe("built-ins reach the core only through the package's exports", () => {
   test.each([
     "./plugins/fractions/index.ts",
     "./presets/defaults.ts",
@@ -41,8 +56,26 @@ describe("built-ins use only the package's exports", () => {
     expect(Object.keys(sources)).toContain(file);
   });
 
-  test.each(Object.entries(sources))("%s", (_file, source) => {
-    const missing = importedValues(source).filter((name) => !(name in api));
+  test.each([
+    [
+      "./plugins/typing/index.ts",
+      "./key-handlers.js",
+      "./plugins/typing/key-handlers.js",
+    ],
+    [
+      "./plugins/matrices/index.ts",
+      "../editing/slot-arrays.js",
+      "./plugins/editing/slot-arrays.js",
+    ],
+    ["./presets/defaults.ts", "../plugin.js", "./plugin.js"],
+  ])("%s imports %s from %s", (file, from, path) => {
+    expect(fromHere(file, from)).toBe(path);
+  });
+
+  test.each(Object.entries(sources))("%s", (file, source) => {
+    const missing = importedCoreValues(file, source).filter(
+      (name) => !(name in api),
+    );
     expect(missing).toEqual([]);
   });
 });

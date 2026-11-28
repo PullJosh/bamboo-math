@@ -19,8 +19,8 @@ import {
   type KeyPress,
   type Preferences,
   type Shorthand,
-  typeCharacter,
 } from "./index.js";
+import { typeCharacter } from "./plugins/typing/key-handlers.js";
 import { charBead } from "./plugins/typing/index.js";
 import { chars } from "./fixtures/index.js";
 import { caret, inSlot } from "./fixtures/scenarios.js";

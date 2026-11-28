@@ -6,8 +6,6 @@ import {
   defaults,
   definePlugin,
   fraction,
-  mixedNumberReader,
-  numberReader,
   readAloud,
   resolveGrammar,
   resolvePlugins,
@@ -18,6 +16,10 @@ import {
   type Strand,
   type Verbosity,
 } from "./index.js";
+import {
+  mixedNumberReader,
+  numberReader,
+} from "./plugins/screen-reader/run-readers.js";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";

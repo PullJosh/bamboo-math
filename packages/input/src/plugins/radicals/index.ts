@@ -113,7 +113,7 @@ export const radicalShorthands: readonly Shorthand[] = [
 
 /**
  * AI-GENERATED DESCRIPTION: The plugin that brings the radical bead type and
- * {@link radicalShorthands}.
+ * the `sqrt`, `cbrt` and `root` shorthands that make one.
  *
  * A root is read as MathSpeak does, "StartRoot x EndRoot", and with an index
  * "RootIndex 3 StartRoot x EndRoot", never "cube root". The index of a root

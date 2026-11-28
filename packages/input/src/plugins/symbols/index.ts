@@ -35,8 +35,8 @@ export const symbolShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings
- * {@link symbolShorthands}: `inf` for ∞, `<=` for ≤, and so on.
+ * AI-GENERATED DESCRIPTION: The plugin that brings the symbol shorthands:
+ * `inf` for ∞, `<=` for ≤, and so on.
  *
  * It only changes what's typed. What ∞ or ≤ means comes from the grammar. It
  * needs the `typing` plugin.

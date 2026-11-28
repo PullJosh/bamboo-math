@@ -119,7 +119,7 @@ export const matrixShorthands: readonly Shorthand[] = [
 
 /**
  * AI-GENERATED DESCRIPTION: The plugin that brings the matrix bead type and
- * {@link matrixShorthands}.
+ * the `matrix` and `[]` shorthands that make one.
  *
  * A matrix is drawn as a grid between square brackets, and read as MathSpeak
  * does, naming every row and column: "Start 2 By 2 Matrix 1st Row 1st Column

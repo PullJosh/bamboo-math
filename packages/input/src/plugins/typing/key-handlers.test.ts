@@ -5,10 +5,10 @@ import {
   handleKeyPress,
   replace,
   resolvePlugins,
-  typeKey,
   typing,
   type KeyPress,
 } from "../../index.js";
+import { typeKey } from "./key-handlers.js";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
 import { defaultsWith } from "../../fixtures/plugin.js";
@@ -46,42 +46,36 @@ describe("typing", () => {
     });
   });
 
-  test("typing with an empty keyMap types * as itself", () => {
-    const config = resolvePlugins([
-      defaults(),
-      replace(typing({ keyMap: {} })),
-    ]);
-    expect(
-      handleKeyPress(ab, { key: "*", shift: true }, config, {
-        platform: "other",
-      })?.state.root,
-    ).toEqual(chars("a*b"));
-  });
-
-  test("with an empty keyMap, a hyphen still starts the -> shorthand", () => {
-    const config = resolvePlugins([
-      defaults(),
-      replace(typing({ keyMap: {} })),
-    ]);
+  /** The text that typing `keys` makes, with `typing` given `keyMap`. */
+  const typed = (
+    keyMap: Readonly<Record<string, string | null>>,
+    keys: string[],
+  ) => {
+    const config = resolvePlugins([defaults(), replace(typing({ keyMap }))]);
     let state = createState([]);
-    for (const key of ["x", "-", ">"]) {
+    for (const key of keys) {
       state = handleKeyPress(state, { key }, config, {
         platform: "other",
       })!.state;
     }
-    expect(state.root).toEqual(chars("x→"));
+    return state.root;
+  };
+
+  test.each<[string, Record<string, string | null>, string[], string]>([
+    ["keeps the defaults", {}, ["2", "*", "x", "-", "1"], "2⋅x−1"],
+    ["adds a key", { "#": "≠" }, ["x", "#", "2", "*", "y"], "x≠2⋅y"],
+    ["replaces a default", { "*": "×" }, ["2", "*", "x", "-", "1"], "2×x−1"],
+    [
+      "removes a default with null",
+      { "*": null },
+      ["2", "*", "x", "-", "1"],
+      "2*x−1",
+    ],
+  ])("keyMap %s", (_name, keyMap, keys, text) => {
+    expect(typed(keyMap, keys)).toEqual(chars(text));
   });
 
-  test("typing's keyMap replaces the default remap", () => {
-    const config = resolvePlugins([
-      defaults(),
-      replace(typing({ keyMap: { "*": "×", "-": "−" } })),
-    ]);
-    const press = (state: typeof ab, key: string) =>
-      handleKeyPress(state, { key }, config, { platform: "other" })!.state;
-    expect(press(press(ab, "*"), "-")).toMatchObject({
-      root: chars("a×−b"),
-      selection: caret(3),
-    });
+  test("with - removed from keyMap, a hyphen still starts the -> shorthand", () => {
+    expect(typed({ "-": null }, ["x", "-", ">"])).toEqual(chars("x→"));
   });
 });

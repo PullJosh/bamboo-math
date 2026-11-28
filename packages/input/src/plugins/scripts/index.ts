@@ -99,8 +99,7 @@ export const subsupBead = defineBead({
 
 /**
  * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for
- * superscripts and subscripts, and {@link scriptKeyHandlers}, the `^` and `_`
- * keys that make them.
+ * superscripts and subscripts, and the `^` and `_` keys that make them.
  *
  * One bead holds both scripts, so `x_1^2` is a single bead after `x`. Scripts
  * are read with their script level, subscript first: "cap T Subscript n

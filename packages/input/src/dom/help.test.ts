@@ -8,10 +8,10 @@ import {
   memoryPreferenceStore,
   replace,
   screenReader,
-  showHelpKeyHandler,
   type KeyHandler,
   type Verbosity,
 } from "../index.js";
+import { showHelpKeyHandler } from "../plugins/screen-reader/key-handlers.js";
 import {
   createInput,
   defaultShowHelp,

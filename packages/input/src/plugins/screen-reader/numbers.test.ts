@@ -4,8 +4,6 @@ import {
   defaults,
   definePlugin,
   fraction,
-  negativeReader,
-  numberReader,
   readAloud,
   resolvePlugins,
   type Bead,
@@ -13,6 +11,7 @@ import {
   type Strand,
   type Verbosity,
 } from "../../index.js";
+import { negativeReader, numberReader } from "./run-readers.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";

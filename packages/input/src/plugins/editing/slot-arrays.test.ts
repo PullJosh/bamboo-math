@@ -4,30 +4,30 @@ import {
   addSlotArrayItem,
   bead,
   row,
-  chunkKeyHandlers,
-  clipboardKeyHandlers,
   colArray,
   defaults,
   defineBead,
   defineBeadType,
   definePlugin,
-  deleteKeyHandlers,
   fraction,
   grid,
   h,
   handleKeyPress,
   matrix,
-  moveKeyHandlers,
   replace,
   resolvePlugins,
-  selectAll,
   slot,
-  undoKeyHandlers,
   piecewise,
   system,
   type AnyBeadDefinition,
   type InputState,
 } from "../../index.js";
+import { chunkKeyHandlers } from "./chunk.js";
+import { clipboardKeyHandlers } from "./clipboard.js";
+import { deleteKeyHandlers } from "./delete.js";
+import { moveKeyHandlers } from "./move.js";
+import { selectAll } from "./select-all.js";
+import { undoKeyHandlers } from "./undo.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";
 

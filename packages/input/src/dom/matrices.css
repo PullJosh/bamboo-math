@@ -6,7 +6,7 @@
 /* Matrix: a grid of entries between square brackets. */
 /*
  * The vertical margin keeps the brackets off the input's edge, and leaves
- * room below for `matrixResizeCorner`.
+ * room below for the `corner` resize handle.
  */
 [data-math-input] .math-matrix {
   margin: 0.15em 0.1em;
