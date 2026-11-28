@@ -1,23 +1,25 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   chunkBoundary,
-  defaultGrammar,
   defaults,
   definePlugin,
-  fraction,
   mixedNumberReader,
   numberReader,
   readAloud,
-  resolveGrammar,
   resolvePlugins,
-  type Bead,
   type EditDirection,
   type InputConfig,
   type RunReader,
-  type Strand,
   type Verbosity,
 } from "./index.js";
+import {
+  bead,
+  defaultGrammar,
+  fraction,
+  resolveGrammar,
+  type Bead,
+  type Strand,
+} from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";

@@ -1,14 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   defaults,
   definePlugin,
   readAloud,
   resolvePlugins,
-  system,
-  type Strand,
   type Verbosity,
 } from "../../index.js";
+import { bead, system, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 
 // The `systems` plugin's bead reading, read through `readAloud` with the

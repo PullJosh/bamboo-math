@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { bead, defaults, fraction, resolvePlugins } from "./index.js";
+import { defaults, resolvePlugins } from "./index.js";
+import { bead, fraction } from "@math-libraries/strands";
 import { growTo, selectChunk, selectTo } from "./pointer.js";
 import { chars } from "./fixtures/index.js";
 import { at, inSlot, select } from "./fixtures/scenarios.js";

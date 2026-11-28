@@ -1,14 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   defaults,
   definePlugin,
-  integral,
   readAloud,
   resolvePlugins,
-  type Strand,
   type Verbosity,
 } from "../../index.js";
+import { bead, integral, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 
 // The `integrals` plugin's bead reading, read through `readAloud` with the

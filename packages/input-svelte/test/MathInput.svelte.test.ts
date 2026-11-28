@@ -10,8 +10,8 @@ import {
   type UntypedOverrides,
   type InputState,
   type Preferences,
-  type Strand,
 } from "@math-libraries/input";
+import { type Strand } from "@math-libraries/strands";
 import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { flushSync, mount, unmount } from "svelte";

@@ -1,18 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { defaultFunctions } from "@math-libraries/structs";
 import {
-  bead,
   chunkKeyHandlers,
   clipboardKeyHandlers,
   createState,
   defaults,
   definePlugin,
   deleteKeyHandlers,
-  fraction,
   handleKeyPress,
   moveByChunk,
   moveKeyHandlers,
-  replace,
   resolvePlugins,
   selectAll,
   slotArrayKeyHandlers,
@@ -24,6 +21,7 @@ import {
   type RunReader,
   type Selection,
 } from "../../index.js";
+import { bead, fraction, replace } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 import { withDefaultGrammar } from "../../fixtures/plugin.js";

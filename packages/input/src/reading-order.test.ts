@@ -1,5 +1,6 @@
 import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
+import { presentSlots } from "./index.js";
 import {
   bead,
   col,
@@ -8,7 +9,6 @@ import {
   grid,
   integral,
   limit,
-  presentSlots,
   row,
   rowArray,
   slot,
@@ -18,7 +18,7 @@ import {
   type BeadType,
   type GridNode,
   type SlotAddress,
-} from "./index.js";
+} from "@math-libraries/strands";
 import { chars } from "./fixtures/index.js";
 import { fixtureConfig } from "./fixtures/plugin.js";
 

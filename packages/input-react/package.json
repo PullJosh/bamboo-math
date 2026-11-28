@@ -24,10 +24,12 @@
   },
   "peerDependencies": {
     "@math-libraries/input": "workspace:^",
+    "@math-libraries/strands": "workspace:^",
     "react": "^19.0.0"
   },
   "devDependencies": {
     "@math-libraries/input": "workspace:*",
+    "@math-libraries/strands": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "5.0.3",

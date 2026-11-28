@@ -1,21 +1,18 @@
 import { afterEach, describe, expect, expectTypeOf, test } from "vitest";
 import {
   barShape,
-  bead,
   beside,
   cells,
-  char,
   h,
   mark,
   renderSlot as slot,
   stack,
-  subsup,
   type ElementDescription,
   type MarkCharacter,
   type MarkShape,
   type Part,
-  type Strand,
 } from "../index.js";
+import { bead, char, subsup, type Strand } from "@math-libraries/strands";
 import { bracketShape, parenShape } from "../drawing.js";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { createInput } from "./index.js";

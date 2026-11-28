@@ -87,14 +87,8 @@ export interface BeadDefinition<
  *
  * @example
  * ```ts
- * import {
- *   defineBead,
- *   h,
- *   readSlot,
- *   renderSlot,
- *   row,
- *   slot,
- * } from "@math-libraries/input";
+ * import { defineBead, h, readSlot, renderSlot } from "@math-libraries/input";
+ * import { row, slot } from "@math-libraries/strands";
  *
  * const overline = defineBead({
  *   name: "overline",

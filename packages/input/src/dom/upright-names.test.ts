@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { defaultFunctions } from "@math-libraries/structs";
+import { defaults, type PluginList } from "../index.js";
 import {
   bead,
   defaultGrammar,
-  defaults,
   fraction,
   subsup,
   type Bead,
-  type PluginList,
-} from "../index.js";
+} from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { createInput, type CreateInputOptions } from "./index.js";
 import "./defaults.css";

@@ -4,22 +4,24 @@ import { commands, page, server } from "vitest/browser";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import {
-  bead,
   beside,
   defaults,
   defineBead,
-  fraction,
-  integral,
-  char,
   definePlugin,
   h,
   mark,
-  radical,
-  sum,
   renderSlot,
   stack,
-  type Strand,
 } from "../index.js";
+import {
+  bead,
+  fraction,
+  integral,
+  char,
+  radical,
+  sum,
+  type Strand,
+} from "@math-libraries/strands";
 import { examples } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 

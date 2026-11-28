@@ -3,12 +3,12 @@ import {
   createState,
   defaults,
   handleKeyPress,
-  replace,
   resolvePlugins,
   typeKey,
   typing,
   type KeyPress,
 } from "../../index.js";
+import { replace } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
 import { defaultsWith } from "../../fixtures/plugin.js";

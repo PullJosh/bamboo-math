@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
 import {
-  bead,
   fractions,
   integrals,
   limits,
@@ -11,9 +10,9 @@ import {
   sums,
   systems,
   typing,
-  type Bead,
   type MathPlugin,
 } from "../index.js";
+import { bead, type Bead } from "@math-libraries/strands";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { integralBead } from "../plugins/integrals/index.js";
 import { limitBead } from "../plugins/limits/index.js";

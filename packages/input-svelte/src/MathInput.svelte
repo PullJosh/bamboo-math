@@ -3,9 +3,7 @@
   // This only connects props, bindings and attributes to the core input; the
   // core does all the editing.
   import {
-    defaultGrammar,
     defaults,
-    type GrammarPiece,
     type DefaultPlugins,
     type InputState,
     type MathPlugin,
@@ -16,9 +14,13 @@
     type PreferenceOptions,
     type Preferences,
     type PreferenceStore,
-    type Strand,
     type UntypedOverrides,
   } from "@math-libraries/input";
+  import {
+    defaultGrammar,
+    type GrammarPiece,
+    type Strand,
+  } from "@math-libraries/strands";
   import {
     createInput,
     defaultShowHelp,
@@ -357,7 +359,7 @@ the input's methods, use `bind:input`.
 ```svelte
 <script lang="ts">
   import { MathInput } from "@math-libraries/input-svelte";
-  import type { Strand } from "@math-libraries/input";
+  import type { Strand } from "@math-libraries/strands";
 
   let value: Strand = $state([]);
 </script>

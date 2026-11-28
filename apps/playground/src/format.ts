@@ -1,12 +1,11 @@
+import type { Range, Selection } from "@math-libraries/input";
 import type {
   Bead,
   PathStep,
   Position,
-  Range,
-  Selection,
   SlotArrayItem,
   Strand,
-} from "@math-libraries/input";
+} from "@math-libraries/strands";
 
 // Contents, selections and ranges written out as text, the way the fixtures
 // write them, for describing scenarios and their steps.

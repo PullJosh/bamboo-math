@@ -121,7 +121,8 @@ export function presetParts<Made>(
  *
  * @example
  * ```ts
- * import { defaults, fractions, replace } from "@math-libraries/input";
+ * import { defaults, fractions } from "@math-libraries/input";
+ * import { replace } from "@math-libraries/strands";
  *
  * // Reconfigure the `fractions` plugin inside `defaults()`.
  * const plugins = [defaults(), replace(fractions({ slashKey: false }))];

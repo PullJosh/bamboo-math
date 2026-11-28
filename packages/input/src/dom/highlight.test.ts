@@ -10,7 +10,7 @@ import {
   type PathStep,
   type Position,
   type Strand,
-} from "../index.js";
+} from "@math-libraries/strands";
 import { createInput, type Input } from "./index.js";
 
 // The highlight: as few rectangles as a range's shape allows, measured from

@@ -1,9 +1,17 @@
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import {
-  bead,
-  char,
   defaults,
   resolvePlugins,
+  beside,
+  cells,
+  mark,
+  renderSlot,
+  type MarkDescription,
+  type MarkShape,
+} from "../index.js";
+import {
+  bead,
+  char,
   fraction,
   integral,
   limit,
@@ -13,14 +21,8 @@ import {
   subsup,
   sum,
   system,
-  beside,
-  cells,
-  mark,
-  renderSlot,
-  type MarkDescription,
-  type MarkShape,
   type Strand,
-} from "../index.js";
+} from "@math-libraries/strands";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { integralBead } from "../plugins/integrals/index.js";

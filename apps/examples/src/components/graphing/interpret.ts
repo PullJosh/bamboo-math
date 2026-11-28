@@ -30,7 +30,7 @@ import {
   type Relation,
   type SymbolNode,
 } from "@math-libraries/structs";
-import type { StructsParseResult } from "@math-libraries/input";
+import type { StructsParseResult } from "@math-libraries/strands";
 
 /**
  * What symbols mean in every row: `f`, `g` and `h` name functions, called

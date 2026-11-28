@@ -1,13 +1,8 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { defaultFunctions } from "@math-libraries/structs";
 import { bindersGrammar } from "@math-libraries/strands/fixtures";
-import {
-  bead,
-  defaultGrammar,
-  defaults,
-  type Bead,
-  type PluginList,
-} from "../index.js";
+import { defaults, type PluginList } from "../index.js";
+import { bead, defaultGrammar, type Bead } from "@math-libraries/strands";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";

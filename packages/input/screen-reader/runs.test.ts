@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bead, fraction } from "../src/index.js";
+import { bead, fraction } from "@math-libraries/strands";
 import {
   accent,
   chars,

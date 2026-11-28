@@ -61,7 +61,8 @@ function isEntryList(
  *
  * @example
  * ```ts
- * import { bead, char, defineKeyHandler } from "@math-libraries/input";
+ * import { defineKeyHandler } from "@math-libraries/input";
+ * import { bead, char } from "@math-libraries/strands";
  *
  * const insertPi = defineKeyHandler({
  *   keys: "Alt+p",

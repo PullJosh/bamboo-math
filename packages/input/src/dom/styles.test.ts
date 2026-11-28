@@ -1,5 +1,11 @@
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
-import { bead, char, fraction, matrix, type Strand } from "../index.js";
+import {
+  bead,
+  char,
+  fraction,
+  matrix,
+  type Strand,
+} from "@math-libraries/strands";
 import { createInput, type Input } from "./index.js";
 import { commands } from "vitest/browser";
 

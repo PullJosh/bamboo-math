@@ -2,21 +2,17 @@ import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { symbol } from "@math-libraries/structs";
 import {
-  bead,
   defineBead,
   defineKeyHandler,
   definePlugin,
   definePreset,
   defineShorthand,
   h,
-  rename,
   renderSlot,
-  replace,
   resolvePlugins,
-  row,
-  slot,
   type PluginBeads,
 } from "./index.js";
+import { bead, rename, replace, row, slot } from "@math-libraries/strands";
 
 // Presets, replace and rename (ADR 0029), through the core entry point. Each
 // test plugin brings one key handler whose key is its label, so the help

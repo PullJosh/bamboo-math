@@ -6,12 +6,12 @@ import {
   definePlugin,
   defineShorthand,
   memoryPreferenceStore,
-  replace,
   screenReader,
   showHelpKeyHandler,
   type KeyHandler,
   type Verbosity,
 } from "../index.js";
+import { replace } from "@math-libraries/strands";
 import {
   createInput,
   defaultShowHelp,

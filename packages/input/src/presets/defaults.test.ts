@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import * as api from "../index.js";
+import * as strands from "@math-libraries/strands";
 import {
   add,
   constant,
@@ -10,10 +10,7 @@ import {
   symbol,
 } from "@math-libraries/structs";
 import {
-  defaultGrammar,
   defaultNameReader,
-  bead,
-  checkKnownBeadTypes,
   chunkKeyHandlers,
   clipboardKeyHandlers,
   createState,
@@ -21,31 +18,36 @@ import {
   deleteKeyHandlers,
   greekShorthands,
   handleKeyPress,
-  integral,
-  limit,
   listShorthands,
   mixedNumberReader,
   moveKeyHandlers,
   negativeReader,
   numberReader,
-  parseStructs,
-  piecewise,
-  resolveGrammar,
   resolvePlugins,
   reviewKeyHandlers,
   scriptKeyHandlers,
   selectAll,
   slashFraction,
   slotArrayKeyHandlers,
-  sum,
   symbolShorthands,
   typing,
   undoKeyHandlers,
-  type BeadType,
   type InputConfig,
   type SlotNames,
-  type Strand,
 } from "../index.js";
+import {
+  defaultGrammar,
+  bead,
+  checkKnownBeadTypes,
+  integral,
+  limit,
+  parseStructs,
+  piecewise,
+  resolveGrammar,
+  sum,
+  type BeadType,
+  type Strand,
+} from "@math-libraries/strands";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { integralBead } from "../plugins/integrals/index.js";
@@ -218,16 +220,16 @@ type Definition = BeadType & {
 
 /** The plain built-in bead types, from `strands`. */
 const plainBeadTypes: readonly BeadType[] = [
-  api.char,
-  api.fraction,
-  api.subsup,
-  api.radical,
-  api.matrix,
-  api.sum,
-  api.integral,
-  api.limit,
-  api.piecewise,
-  api.system,
+  strands.char,
+  strands.fraction,
+  strands.subsup,
+  strands.radical,
+  strands.matrix,
+  strands.sum,
+  strands.integral,
+  strands.limit,
+  strands.piecewise,
+  strands.system,
 ];
 
 const definitions: [string, Definition][] = [
@@ -274,7 +276,7 @@ describe("built-in bead definitions", () => {
     expect(
       bead(fractionBead, {}, { numerator: chars("1"), denominator: [] }),
     ).toEqual(
-      bead(api.fraction, {}, { numerator: chars("1"), denominator: [] }),
+      bead(strands.fraction, {}, { numerator: chars("1"), denominator: [] }),
     );
   });
 });
