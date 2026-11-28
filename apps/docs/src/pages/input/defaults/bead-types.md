@@ -36,13 +36,16 @@ The numerator rule can be customized by passing a `numeratorRule` option to the 
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { defaults } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [
     defaults({
       fractions: {
         numeratorRule: (strand, gap) => {
-          return gap - 1; // Always move the one previous bead into the numerator
+          return Math.max(0, gap - 1); // Always move the one previous bead into the numerator
         },
       },
     }),
@@ -50,13 +53,17 @@ createInput("#math-input", {
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { defaults } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput
   plugins={[
     defaults({
       fractions: {
         numeratorRule: (strand, gap) => {
-          return gap - 1; // Always move the one previous bead into the numerator
+          return Math.max(0, gap - 1); // Always move the one previous bead into the numerator
         },
       },
     }),
@@ -70,7 +77,7 @@ createInput("#math-input", {
     defaults({
       fractions: {
         numeratorRule: (strand, gap) => {
-          return gap - 1; // Always move the one previous bead into the numerator
+          return Math.max(0, gap - 1); // Always move the one previous bead into the numerator
         },
       },
     }),
@@ -84,14 +91,17 @@ createInput("#math-input", {
 
 The `fractions` plugin is included in the `defaults` preset. It can also be used independently:
 
-```ts
+```ts twoslash
 import { fractions } from "@math-libraries/input";
 import "@math-libraries/input/dom/fractions.css";
 ```
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { fractions } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [
     fractions({
@@ -102,7 +112,11 @@ createInput("#math-input", {
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { fractions } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput
   plugins={[
     fractions({
@@ -130,35 +144,41 @@ createInput("#math-input", {
 
 :::code-group
 
-```ts [1/2]
-import { bead, charBead, fractionBead } from "@math-libraries/input";
+```ts twoslash [1/2]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, fraction } from "@math-libraries/input";
 
 input.value = [
   bead(
-    fractionBead,
+    fraction,
     {},
     {
-      numerator: [bead(charBead, { value: "1" })],
-      denominator: [bead(charBead, { value: "2" })],
+      numerator: [bead(char, { value: "1" })],
+      denominator: [bead(char, { value: "2" })],
     },
   ),
 ];
 ```
 
-```ts [(x+1)/2]
-import { bead, charBead, fractionBead } from "@math-libraries/input";
+```ts twoslash [(x+1)/2]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, fraction } from "@math-libraries/input";
 
 input.value = [
   bead(
-    fractionBead,
+    fraction,
     {},
     {
       numerator: [
-        bead(charBead, { value: "x" }),
-        bead(charBead, { value: "+" }),
-        bead(charBead, { value: "1" }),
+        bead(char, { value: "x" }),
+        bead(char, { value: "+" }),
+        bead(char, { value: "1" }),
       ],
-      denominator: [bead(charBead, { value: "2" })],
+      denominator: [bead(char, { value: "2" })],
     },
   ),
 ];
@@ -178,20 +198,27 @@ When read by a screen reader, superscripts of 2 or 3 are read as "squared" or "c
 
 The `scripts` plugin is included in the `defaults` preset. It can also be used independently:
 
-```ts
+```ts twoslash
 import { scripts } from "@math-libraries/input";
 import "@math-libraries/input/dom/scripts.css";
 ```
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { scripts } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [scripts()],
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { scripts } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput plugins={[scripts()]} />
 ```
 
@@ -205,35 +232,44 @@ createInput("#math-input", {
 
 :::code-group
 
-```ts [x²]
-import { bead, charBead, subsupBead } from "@math-libraries/input";
+```ts twoslash [x²]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, subsup } from "@math-libraries/input";
 
 input.value = [
-  bead(charBead, { value: "x" }),
-  bead(subsupBead, {}, { sup: [bead(charBead, { value: "2" })] }),
+  bead(char, { value: "x" }),
+  bead(subsup, {}, { sup: [bead(char, { value: "2" })] }),
 ];
 ```
 
-```ts [xᵢ]
-import { bead, charBead, subsupBead } from "@math-libraries/input";
+```ts twoslash [xᵢ]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, subsup } from "@math-libraries/input";
 
 input.value = [
-  bead(charBead, { value: "x" }),
-  bead(subsupBead, {}, { sub: [bead(charBead, { value: "i" })] }),
+  bead(char, { value: "x" }),
+  bead(subsup, {}, { sub: [bead(char, { value: "i" })] }),
 ];
 ```
 
-```ts [xᵢ²]
-import { bead, charBead, subsupBead } from "@math-libraries/input";
+```ts twoslash [xᵢ²]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, subsup } from "@math-libraries/input";
 
 input.value = [
-  bead(charBead, { value: "x" }),
+  bead(char, { value: "x" }),
   bead(
-    subsupBead,
+    subsup,
     {},
     {
-      sub: [bead(charBead, { value: "i" })],
-      sup: [bead(charBead, { value: "2" })],
+      sub: [bead(char, { value: "i" })],
+      sup: [bead(char, { value: "2" })],
     },
   ),
 ];
@@ -262,20 +298,27 @@ The plugin also registers the following shorthands:
 
 The `radicals` plugin is included in the `defaults` preset. It can also be used independently:
 
-```ts
+```ts twoslash
 import { radicals } from "@math-libraries/input";
 import "@math-libraries/input/dom/radicals.css";
 ```
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { radicals } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [radicals()],
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { radicals } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput plugins={[radicals()]} />
 ```
 
@@ -289,24 +332,28 @@ createInput("#math-input", {
 
 :::code-group
 
-```ts [√x]
-import { bead, charBead, radicalBead } from "@math-libraries/input";
+```ts twoslash [√x]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, radical } from "@math-libraries/input";
 
-input.value = [
-  bead(radicalBead, {}, { radicand: [bead(charBead, { value: "x" })] }),
-];
+input.value = [bead(radical, {}, { radicand: [bead(char, { value: "x" })] })];
 ```
 
-```ts [∛x]
-import { bead, charBead, radicalBead } from "@math-libraries/input";
+```ts twoslash [∛x]
+import { createInput } from "@math-libraries/input/dom";
+const input = createInput("#math-input");
+// ---cut---
+import { bead, char, radical } from "@math-libraries/input";
 
 input.value = [
   bead(
-    radicalBead,
+    radical,
     {},
     {
-      index: [bead(charBead, { value: "3" })],
-      radicand: [bead(charBead, { value: "x" })],
+      index: [bead(char, { value: "3" })],
+      radicand: [bead(char, { value: "x" })],
     },
   ),
 ];

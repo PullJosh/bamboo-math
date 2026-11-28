@@ -41,6 +41,15 @@ importers:
 
   apps/docs:
     devDependencies:
+      '@math-libraries/input':
+        specifier: workspace:*
+        version: link:../../packages/input
+      '@math-libraries/input-react':
+        specifier: workspace:*
+        version: link:../../packages/input-react
+      '@math-libraries/input-svelte':
+        specifier: workspace:*
+        version: link:../../packages/input-svelte
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0

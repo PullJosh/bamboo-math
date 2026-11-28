@@ -37,7 +37,7 @@ bun add @math-libraries/input
 </script>
 ```
 
-```tsx [React]
+```tsx twoslash [React]
 import { MathInput } from "@math-libraries/input-react";
 import "@math-libraries/input/dom/defaults.css";
 

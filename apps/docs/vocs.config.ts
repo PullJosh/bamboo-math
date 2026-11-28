@@ -13,6 +13,20 @@ export default defineConfig({
     remarkPlugins: [remarkMath, remarkDisplayMath],
     rehypePlugins: [rehypeKatex],
   },
+  // Typechecks code blocks marked `twoslash` and adds type hovers to them.
+  // Vocs leaves it off unless this key is set, despite its docs.
+  twoslash: {
+    twoslashOptions: {
+      compilerOptions: {
+        // Samples import the input's stylesheets (`import "….css"`), which
+        // TypeScript can't resolve as modules.
+        noUncheckedSideEffectImports: false,
+        // React samples use the automatic runtime, as tsconfig.json does, so
+        // they needn't import React. 4 is `ts.JsxEmit.ReactJSX`.
+        jsx: 4,
+      },
+    },
+  },
   groupIcons: {
     // Icons for the framework tabs in code groups. Vocs's built-in `react`
     // icon is a "JSX" badge, and it has none for "Vanilla".

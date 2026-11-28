@@ -11,6 +11,9 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@math-libraries/input": "workspace:*",
+    "@math-libraries/input-react": "workspace:*",
+    "@math-libraries/input-svelte": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "katex": "^0.16.47",

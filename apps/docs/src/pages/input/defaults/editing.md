@@ -29,7 +29,9 @@ The plugin accepts a `keyMap` option that allows you to customize the character 
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+// ---cut---
 import { defaultKeyMap, typing } from "@math-libraries/input";
 
 createInput("#math-input", {
@@ -44,9 +46,14 @@ createInput("#math-input", {
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+// ---cut---
 import { defaultKeyMap, typing } from "@math-libraries/input";
 
+// ---cut-start---
+// prettier-ignore
+// ---cut-end---
 <MathInput
   plugins={[
     typing({
@@ -56,7 +63,7 @@ import { defaultKeyMap, typing } from "@math-libraries/input";
       },
     }),
   ]}
-/>;
+/>
 ```
 
 ```svelte [Svelte]
@@ -82,19 +89,26 @@ import { defaultKeyMap, typing } from "@math-libraries/input";
 
 The `typing` plugin is included in the `defaults` preset. It can also be used independently:
 
-```ts
+```ts twoslash
 import { defaultKeyMap, typing } from "@math-libraries/input";
 ```
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { typing } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [typing()],
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { typing } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput plugins={[typing()]} />
 ```
 
@@ -122,19 +136,26 @@ Defines key handlers for editing operations.
 
 The `editing` plugin is included in the `defaults` preset. It can also be used independently:
 
-```ts
+```ts twoslash
 import { editing } from "@math-libraries/input";
 ```
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { editing } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [editing()],
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { editing } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput plugins={[editing()]} />
 ```
 
@@ -161,19 +182,26 @@ Defines key handlers for screen reader operations.
 
 The `screenReader` plugin is included in the `defaults` preset. It can also be used independently:
 
-```ts
+```ts twoslash
 import { screenReader } from "@math-libraries/input";
 ```
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import { screenReader } from "@math-libraries/input";
+// ---cut---
 createInput("#math-input", {
   plugins: [screenReader()],
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import { screenReader } from "@math-libraries/input";
+// prettier-ignore
+// ---cut---
 <MathInput plugins={[screenReader()]} />
 ```
 

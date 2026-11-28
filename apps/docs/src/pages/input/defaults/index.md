@@ -4,7 +4,7 @@ All of the built-in plugins are bundled together in a single preset called `defa
 
 ## Defaults are automatically applied
 
-```ts
+```ts twoslash
 import { createInput } from "@math-libraries/input/dom";
 import "@math-libraries/input/dom/defaults.css";
 
@@ -18,7 +18,12 @@ You can disable or customize any of the built-in plugins by passing an options o
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+// @filename: my-custom-plugin.ts
+import { definePlugin } from "@math-libraries/input";
+export const myCustomPlugin = definePlugin("my-custom-plugin", () => ({}));
+// @filename: index.ts
+// ---cut---
 import { createInput } from "@math-libraries/input/dom";
 import { defaultKeyMap, defaults } from "@math-libraries/input";
 import { myCustomPlugin } from "./my-custom-plugin";
@@ -38,12 +43,20 @@ createInput("#math-input", {
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+// @filename: my-custom-plugin.ts
+import { definePlugin } from "@math-libraries/input";
+export const myCustomPlugin = definePlugin("my-custom-plugin", () => ({}));
+// @filename: index.tsx
+// ---cut---
 import { MathInput } from "@math-libraries/input-react";
 import { defaultKeyMap, defaults } from "@math-libraries/input";
 import { myCustomPlugin } from "./my-custom-plugin";
 import "@math-libraries/input/dom/defaults.css";
 
+// ---cut-start---
+// prettier-ignore
+// ---cut-end---
 <MathInput
   plugins={[
     defaults({
@@ -55,7 +68,7 @@ import "@math-libraries/input/dom/defaults.css";
     }),
     myCustomPlugin(), // Extend with additional plugins
   ]}
-/>;
+/>
 ```
 
 ```svelte [Svelte]
@@ -88,7 +101,25 @@ Using `defaults` is equivalent to manually adding all of the built-in plugins as
 
 :::code-group{syncKey="framework"}
 
-```ts [Vanilla]
+```ts twoslash [Vanilla]
+import { createInput } from "@math-libraries/input/dom";
+import {
+  typing,
+  editing,
+  screenReader,
+  fractions,
+  scripts,
+  radicals,
+  sums,
+  integrals,
+  limits,
+  matrices,
+  systems,
+  piecewiseFunctions,
+  greek,
+  symbols,
+} from "@math-libraries/input";
+// ---cut---
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/fractions.css";
 import "@math-libraries/input/dom/scripts.css";
@@ -120,7 +151,25 @@ createInput("#math-input", {
 });
 ```
 
-```tsx [React]
+```tsx twoslash [React]
+import { MathInput } from "@math-libraries/input-react";
+import {
+  typing,
+  editing,
+  screenReader,
+  fractions,
+  scripts,
+  radicals,
+  sums,
+  integrals,
+  limits,
+  matrices,
+  systems,
+  piecewiseFunctions,
+  greek,
+  symbols,
+} from "@math-libraries/input";
+// ---cut---
 import "@math-libraries/input/dom/base.css";
 import "@math-libraries/input/dom/fractions.css";
 import "@math-libraries/input/dom/scripts.css";
@@ -132,6 +181,9 @@ import "@math-libraries/input/dom/matrices.css";
 import "@math-libraries/input/dom/systems.css";
 import "@math-libraries/input/dom/piecewise-functions.css";
 
+// ---cut-start---
+// prettier-ignore
+// ---cut-end---
 <MathInput
   plugins={[
     typing(),
@@ -149,7 +201,7 @@ import "@math-libraries/input/dom/piecewise-functions.css";
     greek(),
     symbols(),
   ]}
-/>;
+/>
 ```
 
 ```svelte [Svelte]
