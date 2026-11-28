@@ -32,17 +32,13 @@ describe("fractions", () => {
   test.each<[string, Strand, Node]>([
     ["½", [over("1", "2")], fractionOf(1, 2)],
     ["2/4 stays as written", [over("2", "4")], fractionOf(2, 4)],
-    ["x/2", [over("x", "2")], divide.fraction(x, integer(2))],
+    ["x/2", [over("x", "2")], divide(x, integer(2))],
     [
       "1/0 is a division, not a rational",
       [over("1", "0")],
-      divide.fraction(integer(1), integer(0)),
+      divide(integer(1), integer(0)),
     ],
-    [
-      "x+1 over 2",
-      [over("x+1", "2")],
-      divide.fraction(add(x, integer(1)), integer(2)),
-    ],
+    ["x+1 over 2", [over("x+1", "2")], divide(add(x, integer(1)), integer(2))],
     [
       "a fraction in a fraction",
       [
@@ -52,7 +48,7 @@ describe("fractions", () => {
           { numerator: [over("1", "2")], denominator: chars("3") },
         ),
       ],
-      divide.fraction(fractionOf(1, 2), integer(3)),
+      divide(fractionOf(1, 2), integer(3)),
     ],
     [
       "1 + ½ × 4",

@@ -6,7 +6,6 @@ import {
   call,
   constants,
   divide,
-  identical,
   multiply,
   negate,
   power,
@@ -30,7 +29,7 @@ describe("each operator's style", () => {
   test("a quotient records its notation, and a fraction bar is the default", () => {
     expect(divide.obelus(6, 3).style).toEqual({ notation: "obelus" });
     expect(divide.slash(6, 3).style).toEqual({ notation: "slash" });
-    expect(identical(divide.fraction("x", 2), divide("x", 2))).toBe(true);
+    expect(divide("x", 2).style).toBeUndefined();
   });
 
   test("a power on a function's name records onFunction", () => {

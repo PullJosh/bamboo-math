@@ -297,7 +297,7 @@ export const sections: Section[] = [
     id: "constants",
     title: "Known constants",
     intro:
-      "Names with a fixed meaning that no context can rebind: numbers, number sets, and built-in functions. Each is available as constants.<name> or constant(name).",
+      "Names with a fixed meaning that no context can rebind: numbers, number sets, and built-in functions. Each is available as constants.<name>.",
     examples: [
       ...constantCards.map(([name, latex, title]): Example => ({
         kind: "node",
@@ -305,13 +305,6 @@ export const sections: Section[] = [
         latex,
         code: `constants.${name}`,
       })),
-      {
-        kind: "node",
-        title: "Built with constant()",
-        latex: String.raw`\pi`,
-        code: `constant("pi")`,
-        note: "The same node as constants.pi.",
-      },
     ],
   },
   {
@@ -427,13 +420,6 @@ export const sections: Section[] = [
         latex: String.raw`\frac{x}{2}`,
         code: `divide("x", 2)`,
         note: "With no style, a quotient is written with a fraction bar. divide.slash and .obelus set its notation.",
-      },
-      {
-        kind: "compare",
-        title: "divide.fraction is the default",
-        a: { latex: String.raw`\frac{x}{2}`, code: `divide.fraction("x", 2)` },
-        b: { latex: String.raw`\frac{x}{2}`, code: `divide("x", 2)` },
-        note: "A fraction bar is the default spelling, so it has no name in the style: divide.fraction builds the same node as divide.",
       },
       {
         kind: "node",
@@ -557,7 +543,7 @@ export const sections: Section[] = [
         kind: "node",
         title: "Quadratic formula",
         latex: String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
-        code: `divide.fraction(
+        code: `divide(
   plusMinus(
     negate("b"),
     sqrt(subtract(power("b", 2), multiply.implicit(4, "a", "c"))),
@@ -575,9 +561,11 @@ export const sections: Section[] = [
     examples: [
       {
         kind: "registry",
-        title: "Built-in operators",
-        code: `builtinOperators`,
-        note: "Every context knows these. A context can add more, or override one by reusing its id.",
+        title: "Some built-in operators",
+        code: `Object.fromEntries(
+  ["add", "multiply", "divide", "power"].map((id) => [id, operatorDefinition(id)]),
+)`,
+        note: "Every context knows the built-in operators. A context can add more, or override one by reusing its id.",
       },
       {
         kind: "value",
@@ -894,7 +882,7 @@ export const sections: Section[] = [
         kind: "node",
         title: "Inverse trig function written with −1",
         latex: String.raw`\sin^{-1}(x)`,
-        code: `call(constant("arcsin", { notation: "inverse" }), "x")`,
+        code: `call(withStyle(constants.arcsin, { notation: "inverse" }), "x")`,
         note: "Still the constant arcsin; the style records the sin⁻¹ notation. Only arcsin, arccos, and arctan accept this style.",
       },
       {
@@ -1276,19 +1264,14 @@ return {
         kind: "value",
         title: "rationalParts",
         code: `rationalParts(fraction(6, 4))`,
-        note: "A rational's value as bigints, ready for arithmetic. Rationals store strings so any size survives JSON; code doing math (like compute) reads them out with this and builds the result with rationalFromBigInts.",
+        note: "A rational's value as bigints, ready for arithmetic. Rationals store strings so any size survives JSON; code doing math (like compute) reads them out with this and builds the result with rational.",
       },
       {
         kind: "node",
-        title: "rationalFromBigInts",
+        title: "rational from bigints",
         latex: String.raw`-\frac{1}{3}`,
-        code: `rationalFromBigInts(2n, -6n)`,
-        note: "The way back from bigint arithmetic to a node (the reverse of rationalParts). Reduces, and moves the sign to the numerator.",
-      },
-      {
-        kind: "value",
-        title: "isKind",
-        code: `[isKind(integer(1), "rational"), isKind(symbol("x"), "rational")]`,
+        code: `rational(2n, -6n)`,
+        note: "The way back from bigint arithmetic to a node (the reverse of rationalParts). Reduces, and moves the sign to the numerator. Add a style with withStyle.",
       },
     ],
   },

@@ -100,7 +100,7 @@ export const constantNames = Object.keys(
 
 /**
  * AI-GENERATED DESCRIPTION: The names of the known constants that are
- * functions, in the order of {@link knownConstants}.
+ * functions, such as `"sin"` and `"log"`.
  */
 export const knownFunctions: readonly KnownFunction[] = constantNames.filter(
   (name): name is KnownFunction => knownConstants[name].category === "function",

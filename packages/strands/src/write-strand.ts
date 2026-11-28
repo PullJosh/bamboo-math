@@ -1,6 +1,5 @@
 import {
   isKnownFunction,
-  isNegative,
   logBase,
   spellRational,
   spellSumTerm,
@@ -59,7 +58,7 @@ const bracketed = (strand: Strand, bracket: Bracket = "round"): Strand => {
  */
 const isWrittenNegative = (node: Node) =>
   node.kind === "rational" &&
-  isNegative(node) &&
+  node.numerator.startsWith("-") &&
   !(node.style?.notation === "fraction" && node.style.sign === "numerator");
 
 /**

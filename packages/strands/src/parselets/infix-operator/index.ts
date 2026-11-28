@@ -10,7 +10,7 @@ import {
   plusMinus,
   tuple,
   withStyle,
-  type ApplyStyle,
+  type Apply,
   type Context,
   type Node,
   type RelationOperator,
@@ -145,7 +145,7 @@ export function joinOperation(
   return built;
 }
 
-function sameStyle(a: ApplyStyle | undefined, b: ApplyStyle | undefined) {
+function sameStyle(a: Apply["style"], b: Apply["style"]) {
   return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 }
 

@@ -77,11 +77,8 @@ describe("mixed numbers", () => {
   });
 
   test.each<[string, Node]>([
-    [
-      "3[4/0]",
-      multiply.implicit(integer(3), divide.fraction(integer(4), integer(0))),
-    ],
-    ["3[x/2]", multiply.implicit(integer(3), divide.fraction(x, integer(2)))],
+    ["3[4/0]", multiply.implicit(integer(3), divide(integer(4), integer(0)))],
+    ["3[x/2]", multiply.implicit(integer(3), divide(x, integer(2)))],
     ["3[-5/8]", multiply.implicit(integer(3), fractionOf(-5, 8))],
     ["1.5[1/2]", multiply.implicit(decimal("1.5"), fractionOf(1, 2))],
     [

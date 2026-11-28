@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   add,
   call,
-  constant,
+  constants,
   defaultFunctions,
   integer,
   multiply,
@@ -208,7 +208,7 @@ describe("the grammar and the screen reader together", () => {
 
   test("∞ parses as infinity", () => {
     expect(parse(configOf(grammarOf()), chars("∞"))).toEqual(
-      constant("infinity"),
+      constants.infinity,
     );
   });
 });

@@ -22,6 +22,6 @@ export const fractionParselet: StructsParselet = defineLeafParselet({
     if (isPlainInteger(numerator) && isPlainInteger(denominator)) {
       return fraction(numerator.numerator, denominator.numerator);
     }
-    return divide.fraction(numerator, denominator);
+    return divide(numerator, denominator);
   },
 });
