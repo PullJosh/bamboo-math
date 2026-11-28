@@ -17,6 +17,7 @@ We keep the goal and change the rule from **what a built-in may import** to **wh
 - **Names:** `define…` makes a new kind of thing (`definePlugin`, `definePreset`, `defineGrammarPiece`, `defineBead`) and is extension API. `default…` names only the whole default set (`defaults`, `defaultGrammar`, `defaultFactoringMethods`).
 - **A package entry exports a type only if an author would write its name.** Plumbing types that only appear inside inferred signatures stay exported from their own file and out of the entry.
 - **No internal subpaths.** A built-in in one package that needs something from another uses that package's extension API, or keeps its own copy. There is no sibling-only `/internal` entry.
+- **No re-exports.** Each export lives in exactly one package. A package doesn't re-export another's API (input no longer re-exports strands); an app that uses strands imports from strands and depends on it.
 - **A subpath is public surface.** One exists for a different environment or audience (`./dom`, a stylesheet), never to tuck exports away; moving exports to a subpath doesn't shrink the surface.
 - **Test data is never exported.** There are no `fixtures` entry points. What apps took from them becomes a real feature or stays in the tests.
 - **Each extension point has an outside-in test**: a non-trivial extension built by importing only from the package's entry point, never a sibling module. If it can't be written, the extension API is missing something.
@@ -25,6 +26,7 @@ We keep the goal and change the rule from **what a built-in may import** to **wh
 
 - **Keep the export rule**: rejected; it bought strong extension points with an unreadable surface, and it made helpers public that no extension needs.
 - **A `/compose` or `/advanced` subpath for composition machinery**: rejected; it tidies the main entry without making anything less public, and gives authors a second place to look.
+- **Re-exporting a dependency's API, wholly or curated**: rejected; it gives one thing two import paths and lists it twice in the reference, for the convenience of skipping one dependency.
 - **Sibling-only `/internal` entries**: rejected; a back door the packages share is still a back door third-party authors can see and can't rely on.
 - **Every built-in piece public (status quo)**: rejected; it serves removing one key handler by reference at the cost of ~40 exports. The unit's options serve removal, and the copy test serves reuse of a part.
 - **Only the whole default set public**: rejected; building your own preset from built-in features should take imports, not copying.
