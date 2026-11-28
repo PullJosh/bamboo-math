@@ -2,15 +2,14 @@
 // expects to hear in each (the automated testing strategy, #79).
 
 import {
-  checkKnownBeadTypes,
   defaults,
   resolvePlugins,
   type KeyPress,
   type Platform,
   type Preferences,
   type Selection,
-  type Strand,
 } from "../src/index.js";
+import { checkKnownBeadTypes, type Strand } from "@math-libraries/strands";
 import {
   expectedOn,
   keyPressOn,

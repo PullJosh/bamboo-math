@@ -6,7 +6,7 @@ import {
   radical,
   type Bead,
   type Strand,
-} from "@math-libraries/input";
+} from "@math-libraries/strands";
 import { chars, sup } from "../graphing/strands";
 
 const frac = (numerator: Bead[], denominator: Bead[]): Bead =>

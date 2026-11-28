@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import {
-  bead,
-  char,
-  fraction,
-  memoryPreferenceStore,
-  type PreferenceOptions,
-  type Strand,
-} from "../index.js";
+import { memoryPreferenceStore, type PreferenceOptions } from "../index.js";
+import { bead, char, fraction, type Strand } from "@math-libraries/strands";
 import {
   createInput,
   localStoragePreferenceStore,

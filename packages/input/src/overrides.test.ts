@@ -7,13 +7,12 @@ import {
   h,
   renderSlot,
   resolvePlugins,
-  row,
-  slot,
   type AnyBeadDefinition,
   type MathPlugin,
   type Overrides,
   type UntypedOverrides,
 } from "./index.js";
+import { row, slot } from "@math-libraries/strands";
 
 // Overrides of a bead type's render, read and serializers (ADR 0029), through the core
 // entry point.

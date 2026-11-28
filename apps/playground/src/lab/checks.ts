@@ -9,9 +9,9 @@ import {
   type Preferences,
   type Selection,
   type ShortcutKeys,
-  type Strand,
   type Verbosity,
 } from "@math-libraries/input";
+import { type Strand } from "@math-libraries/strands";
 import {
   editingScenarios,
   expectedOn,

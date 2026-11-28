@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
-import {
-  bead,
-  defaults,
-  fraction,
-  type Bead,
-  type PluginList,
-} from "../index.js";
+import { defaults, type PluginList } from "../index.js";
+import { bead, fraction, type Bead } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { createInput, type CreateInputOptions } from "./index.js";
 import "./defaults.css";

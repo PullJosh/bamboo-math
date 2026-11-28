@@ -2,7 +2,6 @@ import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { symbol } from "@math-libraries/structs";
 import {
-  bead,
   defineBead,
   defineKeyHandler,
   definePlugin,
@@ -11,10 +10,9 @@ import {
   h,
   renderSlot,
   resolvePlugins,
-  row,
-  slot,
   type PluginBeads,
 } from "./index.js";
+import { bead, row, slot } from "@math-libraries/strands";
 import { rename, replace } from "./compose.js";
 
 // Presets, replace and rename (ADR 0029), through the core entry point. Each

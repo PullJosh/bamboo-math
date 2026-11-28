@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   createState,
   defaults,
-  fraction,
   handleKeyPress,
   resolvePlugins,
   type NumeratorRule,
 } from "../../index.js";
+import { bead, fraction } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 

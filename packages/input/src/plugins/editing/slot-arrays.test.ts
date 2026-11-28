@@ -2,31 +2,33 @@ import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
 import {
   addSlotArrayItem,
-  bead,
-  row,
   chunkKeyHandlers,
   clipboardKeyHandlers,
-  colArray,
   defaults,
   defineBead,
-  defineBeadType,
   definePlugin,
   deleteKeyHandlers,
-  fraction,
-  grid,
   h,
   handleKeyPress,
-  matrix,
   moveKeyHandlers,
   resolvePlugins,
   selectAll,
-  slot,
   undoKeyHandlers,
-  piecewise,
-  system,
   type AnyBeadDefinition,
   type InputState,
 } from "../../index.js";
+import {
+  bead,
+  row,
+  colArray,
+  defineBeadType,
+  fraction,
+  grid,
+  matrix,
+  slot,
+  piecewise,
+  system,
+} from "@math-libraries/strands";
 import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";

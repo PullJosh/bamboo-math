@@ -1,7 +1,7 @@
 <script lang="ts">
   // A math explorer: one input, and everything the packages can say about
   // what's typed in it, worked out in a worker as you type.
-  import type { Strand, StructsParseResult } from "@math-libraries/input";
+  import type { Strand, StructsParseResult } from "@math-libraries/strands";
   import { MathInput } from "@math-libraries/input-svelte";
   import type { Input } from "@math-libraries/input/dom";
   import type { Node } from "@math-libraries/structs";

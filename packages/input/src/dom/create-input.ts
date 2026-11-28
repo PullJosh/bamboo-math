@@ -251,7 +251,7 @@ export interface EditInfo {
  *
  * @example
  * ```ts
- * import { bead, char } from "@math-libraries/input";
+ * import { bead, char } from "@math-libraries/strands";
  * import { createInput, type HeldTransaction } from "@math-libraries/input/dom";
  *
  * const input = createInput("#answer");
@@ -435,7 +435,7 @@ export interface Input {
    *
    * @example
    * ```ts
-   * import { bead, fraction } from "@math-libraries/input";
+   * import { bead, fraction } from "@math-libraries/strands";
    * import { createInput } from "@math-libraries/input/dom";
    *
    * const input = createInput("#answer");

@@ -1,25 +1,27 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
-  colArray,
   createState,
   defaults,
   defineBead,
-  fraction,
-  grid,
   h,
   handleKeyPress,
-  matrix,
-  piecewise,
   resolvePlugins,
-  slot,
-  subsup,
-  type Bead,
   type ClipboardContent,
   type InputState,
   type KeyPress,
   type Selection,
 } from "../../index.js";
+import {
+  bead,
+  colArray,
+  fraction,
+  grid,
+  matrix,
+  piecewise,
+  slot,
+  subsup,
+  type Bead,
+} from "@math-libraries/strands";
 import { beadsMimeType, latexMimeType } from "../../clipboard.js";
 import { chars, testSerializers } from "../../fixtures/index.js";
 import { at, caret, inCell, inSlot, select } from "../../fixtures/scenarios.js";

@@ -29,7 +29,7 @@ import {
   type PathStep,
   type StructsFragment,
   type StructsIssue,
-} from "./index.js";
+} from "@math-libraries/strands";
 import { examples } from "./fixtures/index.js";
 
 // Every example strand parses (#161): the realistic strands in the example

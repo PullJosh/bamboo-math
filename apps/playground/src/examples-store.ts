@@ -1,4 +1,4 @@
-import type { Strand } from "@math-libraries/input";
+import type { Strand } from "@math-libraries/strands";
 import { examples } from "@math-libraries/input/fixtures";
 import { persistentAtom } from "@nanostores/persistent";
 import type { Choices, SwitchedOption } from "./store.svelte.js";

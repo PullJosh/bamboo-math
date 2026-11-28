@@ -1,11 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   act,
-  bead,
   createState,
   defineKeyHandler,
   effectivePreference,
-  fraction,
   handleKeyPress,
   memoryPreferenceStore,
   resolvePreference,
@@ -13,6 +11,7 @@ import {
   type KeyHandler,
   type Transaction,
 } from "./index.js";
+import { bead, fraction } from "@math-libraries/strands";
 import { chars } from "./fixtures/index.js";
 import { at, caret, inSlot, select } from "./fixtures/scenarios.js";
 import { defaultsWith } from "./fixtures/plugin.js";

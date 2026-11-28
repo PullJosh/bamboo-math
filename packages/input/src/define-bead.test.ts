@@ -4,7 +4,6 @@ import * as z from "zod";
 import * as core from "./index.js";
 import * as dom from "./dom/index.js";
 import {
-  bead,
   createState,
   defineBead,
   definePlugin,
@@ -12,15 +11,12 @@ import {
   h,
   handleKeyPress,
   mark,
-  optional,
   readSlot,
-  row,
   renderSlot,
-  rowArray,
-  slot,
   stack,
   type InputState,
 } from "./index.js";
+import { bead, optional, row, rowArray, slot } from "@math-libraries/strands";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";
 import { defaultsWith } from "./fixtures/plugin.js";

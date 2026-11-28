@@ -8,7 +8,7 @@
   // text to screen readers in its place, since inert content is hidden from
   // them too.
   import { MathInput } from "@math-libraries/input-svelte";
-  import { writeStrand, type Strand } from "@math-libraries/input";
+  import { writeStrand, type Strand } from "@math-libraries/strands";
   import type { Node } from "@math-libraries/structs";
   import { chars } from "./strands";
 

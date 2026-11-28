@@ -2,10 +2,8 @@
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
 import {
-  defaultGrammar,
   defaults,
   type DefaultPlugins,
-  type GrammarPiece,
   type MathPlugin,
   type PluginList,
   type Overrides,
@@ -16,8 +14,12 @@ import {
   type PreferenceOptions,
   type Preferences,
   type PreferenceStore,
-  type Strand,
 } from "@math-libraries/input";
+import {
+  defaultGrammar,
+  type GrammarPiece,
+  type Strand,
+} from "@math-libraries/strands";
 import {
   createInput,
   defaultShowHelp,
@@ -196,7 +198,7 @@ export interface MathInputProps<
  * @example
  * ```tsx
  * import { MathInput } from "@math-libraries/input-react";
- * import type { Strand } from "@math-libraries/input";
+ * import type { Strand } from "@math-libraries/strands";
  * import { useState } from "react";
  *
  * function Answer() {

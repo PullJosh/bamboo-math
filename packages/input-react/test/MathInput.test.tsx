@@ -8,8 +8,8 @@ import {
   screenReader,
   typing,
   type InputState,
-  type Strand,
 } from "@math-libraries/input";
+import { type Strand } from "@math-libraries/strands";
 import { defineShowHelp, type Input } from "@math-libraries/input/dom";
 import { chars } from "@math-libraries/input/fixtures";
 import { act, createRef, StrictMode, useState, type ReactNode } from "react";

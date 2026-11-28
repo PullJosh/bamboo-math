@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
-  bead,
   createState,
   defaults,
   defineKeyHandler,
   definePlugin,
-  fraction,
-  type Bead,
   type Selection,
 } from "../index.js";
+import { bead, fraction, type Bead } from "@math-libraries/strands";
 import { beadsMimeType } from "../clipboard.js";
 import { chars } from "../fixtures/index.js";
 import { at, caret, inSlot, select } from "../fixtures/scenarios.js";

@@ -1,13 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   createState,
   defaults,
   defineBead,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
-  fraction,
   handleKeyPress,
   moveRight,
   resolvePlugins,
@@ -19,6 +17,7 @@ import {
   type PluginContents,
   type Shorthand,
 } from "./index.js";
+import { bead, fraction } from "@math-libraries/strands";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";

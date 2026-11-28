@@ -29,14 +29,11 @@ import "@math-libraries/input/dom/scrubbable-decimals.css";
 
 <script>
   import {
-    bead,
-    char,
     defaults,
-    matrix,
     matrixResizing,
     scrubbableDecimals,
-    type Bead,
   } from "@math-libraries/input";
+  import { bead, char, matrix, type Bead } from "@math-libraries/strands";
   import { createInput } from "@math-libraries/input/dom";
 
   const chars = (text: string): Bead[] =>

@@ -4,8 +4,8 @@ import type {
   Preferences,
   Range,
   Selection,
-  Strand,
 } from "@math-libraries/input";
+import type { Strand } from "@math-libraries/strands";
 import {
   editingScenarios,
   scenarios as movementScenarios,

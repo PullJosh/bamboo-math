@@ -11,23 +11,25 @@ import {
   type FunctionDeclaration,
 } from "@math-libraries/structs";
 import {
-  defaultGrammar,
   defaultNameReader,
   defaults,
   defaultSpokenFunctions,
   defineNameReader,
   definePlugin,
-  parseStructs,
   readAloud,
-  resolveGrammar,
   resolvePlugins,
   screenReader,
-  type Grammar,
-  type GrammarPiece,
   type InputConfig,
   type RunReader,
-  type Strand,
 } from "../../index.js";
+import {
+  defaultGrammar,
+  parseStructs,
+  resolveGrammar,
+  type Grammar,
+  type GrammarPiece,
+  type Strand,
+} from "@math-libraries/strands";
 import { replace } from "../../compose.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";

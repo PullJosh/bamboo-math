@@ -2,14 +2,13 @@ import { afterEach, describe, expect, test } from "vitest";
 import {
   defaults,
   definePlugin,
-  type Bead,
-  type LocatedNode,
   type MathPlugin,
   type Overlay,
   type PluginList,
   type PluginView,
   type SemanticStyle,
 } from "../index.js";
+import { type Bead, type LocatedNode } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
 import { createInput, type CreateInputOptions } from "./index.js";

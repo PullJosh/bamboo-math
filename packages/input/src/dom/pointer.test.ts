@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { bead, fraction, matrix, subsup, type Bead } from "../index.js";
+import {
+  bead,
+  fraction,
+  matrix,
+  subsup,
+  type Bead,
+} from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { at, caret, inSlot, select } from "../fixtures/scenarios.js";
 import { createInput, type CreateInputOptions } from "./index.js";

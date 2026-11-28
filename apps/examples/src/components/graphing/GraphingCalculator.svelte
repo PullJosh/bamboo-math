@@ -4,9 +4,11 @@
     defaults,
     matrixResizing,
     scrubbableDecimals,
+  } from "@math-libraries/input";
+  import {
     type Strand,
     type StructsParseResult,
-  } from "@math-libraries/input";
+  } from "@math-libraries/strands";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";

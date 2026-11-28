@@ -270,12 +270,8 @@ export interface PluginFactory<
  *
  * @example
  * ```ts
- * import {
- *   bead,
- *   char,
- *   defineKeyHandler,
- *   definePlugin,
- * } from "@math-libraries/input";
+ * import { defineKeyHandler, definePlugin } from "@math-libraries/input";
+ * import { bead, char } from "@math-libraries/strands";
  *
  * export const star = definePlugin("acme/star", () => ({
  *   keyHandlers: [

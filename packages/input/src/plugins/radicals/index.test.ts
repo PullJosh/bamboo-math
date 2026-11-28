@@ -1,16 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   defaults,
   definePlugin,
-  radical,
   radicals,
   readAloud,
   resolvePlugins,
-  subsup,
-  type Strand,
   type Verbosity,
 } from "../../index.js";
+import { bead, radical, subsup, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 
 // The `radicals` plugin's bead reading, read through `readAloud` with the

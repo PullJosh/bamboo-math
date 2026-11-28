@@ -3,16 +3,18 @@ import { add, call, integer, symbol } from "@math-libraries/structs";
 import {
   createState,
   defaults,
-  defaultGrammar,
   definePlugin,
   handleKeyPress,
-  resolveGrammar,
   resolvePlugins,
-  type Bead,
   type InputConfig,
   type InputContext,
-  type StructsParseResult,
 } from "./index.js";
+import {
+  defaultGrammar,
+  resolveGrammar,
+  type Bead,
+  type StructsParseResult,
+} from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";

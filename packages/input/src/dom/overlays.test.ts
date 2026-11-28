@@ -1,24 +1,26 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
-  bead,
   defaults,
   definePlugin,
   matrices,
-  matrix,
   matrixResizeCircle,
   matrixResizeCorner,
   matrixResizeGrip,
   matrixResizeTriangle,
   matrixResizing,
   scrubbableDecimals,
-  subsup,
-  type Bead,
   type InputState,
   type Overlay,
   type PluginView,
   type PluginList,
-  type SlotArrayItem,
 } from "../index.js";
+import {
+  bead,
+  matrix,
+  subsup,
+  type Bead,
+  type SlotArrayItem,
+} from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
 import { charOf } from "@math-libraries/strands";

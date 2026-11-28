@@ -1,19 +1,17 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   createState,
   defaults,
   definePlugin,
-  fraction,
   fractions,
   handleKeyPress,
   readAloud,
   resolvePlugins,
   typing,
   type InputConfig,
-  type Strand,
   type Verbosity,
 } from "../../index.js";
+import { bead, fraction, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import * as strands from "@math-libraries/strands";
 import * as api from "./index.js";
 
 declare global {
@@ -55,5 +56,12 @@ describe("the core entry point, which a server imports, never imports /dom", () 
 
   test.each(Object.entries(core))("%s", (_file, source) => {
     expect(source).not.toMatch(/from "(\.\.?\/)+dom\//);
+  });
+});
+
+describe("the entry point", () => {
+  // ADR 0004: no re-exports. An app that uses strands imports from strands.
+  test("exports nothing from strands", () => {
+    expect(Object.keys(api).filter((name) => name in strands)).toEqual([]);
   });
 });

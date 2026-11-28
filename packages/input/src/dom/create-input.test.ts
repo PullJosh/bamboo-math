@@ -4,8 +4,6 @@ import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";
 import {
   backspace,
-  bead,
-  char,
   createState,
   caretAt,
   defaults,
@@ -14,21 +12,25 @@ import {
   definePlugin,
   definePreset,
   editing,
-  fraction,
   h,
-  matrix,
-  optional,
   readSlot,
   renderSlot as slot,
-  row,
-  rowArray,
-  slot as layoutSlot,
   typing,
   type Overrides,
   type InputState,
   type RunReader,
   type UntypedOverrides,
 } from "../index.js";
+import {
+  bead,
+  char,
+  fraction,
+  matrix,
+  optional,
+  row,
+  rowArray,
+  slot as layoutSlot,
+} from "@math-libraries/strands";
 import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";

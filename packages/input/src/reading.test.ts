@@ -1,27 +1,29 @@
 import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
 import {
-  bead,
-  col,
-  colArray,
   defineBead,
   definePlugin,
-  fraction,
-  grid,
   h,
-  optional,
   readAloud,
   readSlot,
   resolvePlugins,
-  row,
-  slot,
   type AnyBeadDefinition,
-  type Bead,
   type InputConfig,
   type RunReader,
-  type Strand,
   type Verbosity,
 } from "./index.js";
+import {
+  bead,
+  col,
+  colArray,
+  fraction,
+  grid,
+  optional,
+  row,
+  slot,
+  type Bead,
+  type Strand,
+} from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";

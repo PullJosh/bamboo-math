@@ -93,7 +93,8 @@ export interface ShorthandHelp {
  *
  * @example
  * ```ts
- * import { bead, defineShorthand, radical } from "@math-libraries/input";
+ * import { defineShorthand } from "@math-libraries/input";
+ * import { bead, radical } from "@math-libraries/strands";
  *
  * const sqrt = defineShorthand({
  *   match: "sqrt",

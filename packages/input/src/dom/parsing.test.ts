@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { add, integer, symbol, type Context } from "@math-libraries/structs";
+import { typing } from "../index.js";
 import {
   defaultGrammar,
   defineGrammarPiece,
   defaultNameParselet,
-  typing,
   type StructsParselet,
-} from "../index.js";
+} from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { createInput, type CreateInputOptions } from "./index.js";
 

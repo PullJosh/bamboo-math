@@ -1,18 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
-  char,
   createState,
   defaults,
   defineKeyHandler,
   definePlugin,
   defineShorthand,
-  fraction,
   handleKeyPress,
-  radical,
   resolvePlugins,
-  subsup,
-  type Bead,
   type InputConfig,
   type InputState,
   type KeyHandler,
@@ -21,6 +15,14 @@ import {
   type Shorthand,
   typeCharacter,
 } from "./index.js";
+import {
+  bead,
+  char,
+  fraction,
+  radical,
+  subsup,
+  type Bead,
+} from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { chars } from "./fixtures/index.js";
 import { caret, inSlot } from "./fixtures/scenarios.js";

@@ -1,18 +1,20 @@
 import { describe, expect, test } from "vitest";
 import {
-  bead,
   defaults,
   definePlugin,
-  fraction,
   negativeReader,
   numberReader,
   readAloud,
   resolvePlugins,
-  type Bead,
   type RunReader,
-  type Strand,
   type Verbosity,
 } from "../../index.js";
+import {
+  bead,
+  fraction,
+  type Bead,
+  type Strand,
+} from "@math-libraries/strands";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";

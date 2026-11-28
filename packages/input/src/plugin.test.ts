@@ -1,7 +1,6 @@
 import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
-  bead,
   createState,
   defineBead,
   defineKeyHandler,
@@ -14,6 +13,7 @@ import {
   type MathPlugin,
   type RunReader,
 } from "./index.js";
+import { bead } from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { matrixBead } from "./plugins/matrices/index.js";

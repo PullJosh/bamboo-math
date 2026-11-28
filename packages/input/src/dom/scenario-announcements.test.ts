@@ -10,8 +10,8 @@ import {
   type PreferenceOptions,
   type Preferences,
   type Selection,
-  type Strand,
 } from "../index.js";
+import { type Strand } from "@math-libraries/strands";
 import {
   editingScenarios,
   keyPressOn,
