@@ -19,7 +19,6 @@ import {
   definePlugin,
   parseStructs,
   readAloud,
-  replace,
   resolveGrammar,
   resolvePlugins,
   screenReader,
@@ -29,6 +28,7 @@ import {
   type RunReader,
   type Strand,
 } from "../../index.js";
+import { replace } from "../../compose.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";

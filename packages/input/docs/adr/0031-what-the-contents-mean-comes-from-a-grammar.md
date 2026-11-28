@@ -41,3 +41,7 @@ The `names` piece no longer takes `constants`. Whether `e` and `i` are constants
 ## Amendment (2026-11-27): `didYouMean` is no longer re-exported
 
 `didYouMean` comes from `@math-libraries/parse` only; strands, and so the input, no longer re-export it. Nobody imported it through them. `replace`, `rename`, `PresetOptions` and `WithFallback` are still re-exported. strands' `defineUnsupportedBeadParselet`, left over from before the catch-all above, is removed: `defineUnclaimedBeadParselet` is the only parselet that makes a bead `unsupported`.
+
+## Amendment (2026-11-28): no shared composition code, and no `replace` for grammar pieces
+
+Under root ADR 0004, `@math-libraries/parse` no longer exports the composition code or `didYouMean`: parse's only extension point is the parselet. Strands and the input each keep a private copy. Grammar pieces lose `replace` and `rename`, and `GrammarPiece` loses `replaces`; to use your own piece in place of a built-in one, leave the built-in out of its preset with `false` and add yours (`defaultGrammar({ names: false }), myNames()`). Strands no longer exports `replace`, `rename`, `PresetOptions` or `WithFallback`. Pieces still combine by the other rules above: unique names, presets, and later pieces win.

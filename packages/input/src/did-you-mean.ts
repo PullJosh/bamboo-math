@@ -12,8 +12,6 @@
  *
  * @example
  * ```ts
- * import { didYouMean } from "@math-libraries/parse";
- *
  * didYouMean("fractoins", ["fractions", "radicals"]);
  * // → ' Did you mean "fractions"?'
  * didYouMean("xyz", ["fractions", "radicals"]); // → ""

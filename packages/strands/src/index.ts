@@ -43,12 +43,6 @@ export {
   type GrammarPieceContents,
   type GrammarPieceFactory,
 } from "./grammar.js";
-export {
-  rename,
-  replace,
-  type PresetOptions,
-  type WithFallback,
-} from "@math-libraries/parse";
 export { checkKnownBeadTypes, unknownBeadType } from "./known-bead-types.js";
 export { writeStrand } from "./write-strand.js";
 export {

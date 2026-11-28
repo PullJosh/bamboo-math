@@ -20,7 +20,6 @@ import {
   optional,
   readSlot,
   renderSlot as slot,
-  replace,
   row,
   rowArray,
   slot as layoutSlot,
@@ -30,6 +29,7 @@ import {
   type RunReader,
   type UntypedOverrides,
 } from "../index.js";
+import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
