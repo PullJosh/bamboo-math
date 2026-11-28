@@ -138,14 +138,12 @@ describe("absolute value bars in slots", () => {
     [
       "|2|x|/3|",
       [...bar, over("2|x|", "3"), ...bar],
-      abs(divide.fraction(multiply.implicit(integer(2), abs(x)), integer(3))),
+      abs(divide(multiply.implicit(integer(2), abs(x)), integer(3))),
     ],
     [
       "||2|x||/3|",
       [...bar, over("|2|x||", "3"), ...bar],
-      abs(
-        divide.fraction(abs(multiply.implicit(integer(2), abs(x))), integer(3)),
-      ),
+      abs(divide(abs(multiply.implicit(integer(2), abs(x))), integer(3))),
     ],
     [
       "|√x|x||",

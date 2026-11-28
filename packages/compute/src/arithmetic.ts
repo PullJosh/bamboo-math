@@ -1,5 +1,4 @@
 import {
-  isNegative,
   integer,
   type Apply,
   type Node,
@@ -8,6 +7,7 @@ import {
 import { negated, product, styledRational, sumOf } from "./output.js";
 import {
   isApply,
+  isNegative,
   isRational,
   isSum,
   isValue,

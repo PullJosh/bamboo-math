@@ -325,10 +325,6 @@ function helperCandidates(
         isIdentifier(node.name)
           ? `constants.${node.name}`
           : `constants[${literal(node.name)}]`,
-        call("constant", literal(node.name)),
-        style
-          ? call("constant", literal(node.name), valueDoc(style, formsOf))
-          : undefined,
       ];
     case "apply": {
       const args = node.args.map(like);

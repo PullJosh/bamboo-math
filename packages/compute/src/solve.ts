@@ -173,13 +173,13 @@ function coefficientsOf(
 function quotient(top: Polynomial, bottom: Polynomial): Node {
   const c = constantOf(bottom);
   if (c && !Q.isZero(c)) return nodeOf(scaled(top, Q.div(Q.ONE, c)));
-  return divide.fraction(nodeOf(top), nodeOf(bottom));
+  return divide(nodeOf(top), nodeOf(bottom));
 }
 
 /** `top / bottom` with a node on top, left as is when `bottom` is 1. */
 function over(top: Node, bottom: Polynomial): Node {
   const c = constantOf(bottom);
-  return c && Q.isOne(c) ? top : divide.fraction(top, nodeOf(bottom));
+  return c && Q.isOne(c) ? top : divide(top, nodeOf(bottom));
 }
 
 /** A polynomial's exact square root, if it is one monomial with one. */

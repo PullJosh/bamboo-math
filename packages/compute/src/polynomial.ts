@@ -1,6 +1,4 @@
 import {
-  isNegative,
-  oppositeOf,
   toDebugString,
   type Apply,
   type Node,
@@ -26,6 +24,23 @@ export const isSum = (node: Node): node is Apply<"add"> => isApply(node, "add");
 
 export const isRational = (node: Node): node is Rational =>
   node.kind === "rational";
+
+/** Whether a rational is below zero. A node's numerator carries the sign. */
+export const isNegative = (rational: Rational): boolean =>
+  rational.numerator.startsWith("-");
+
+/** The rational with the opposite value and the same style. */
+export const oppositeOf = (rational: Rational): Rational => {
+  const { numerator } = rational;
+  return {
+    ...rational,
+    numerator: isNegative(rational)
+      ? numerator.slice(1)
+      : numerator === "0"
+        ? numerator
+        : `-${numerator}`,
+  };
+};
 
 /** Whether `node` is the integer `value`, however it's written. */
 export const isValue = (node: Node, value: bigint): boolean =>

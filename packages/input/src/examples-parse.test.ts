@@ -3,7 +3,7 @@ import {
   abs,
   add,
   call,
-  constant,
+  constants,
   divide,
   eq,
   fraction,
@@ -82,7 +82,7 @@ const expectations: Record<string, Expected> = {
   "Quadratic formula": {
     result: eq(
       x,
-      divide.fraction(
+      divide(
         plusMinus(
           negate(b),
           sqrt(subtract(power(b, two), multiply.implicit(integer(4), a, c))),
@@ -100,7 +100,7 @@ const expectations: Record<string, Expected> = {
       fragment(
         eq(
           power(i, two),
-          divide.fraction(
+          divide(
             multiply.implicit(
               n,
               grouped(add(n, integer(1))),
@@ -127,11 +127,7 @@ const expectations: Record<string, Expected> = {
   Limit: {
     issues: [unsupported("limit", 0, 1)],
     fragments: [
-      fragment(
-        eq(divide.fraction(call.bare(constant("sin"), x), x), integer(1)),
-        1,
-        4,
-      ),
+      fragment(eq(divide(call.bare(constants.sin, x), x), integer(1)), 1, 4),
     ],
   },
   Matrix: {
@@ -210,11 +206,11 @@ const expectations: Record<string, Expected> = {
   },
   Nested: {
     result: power(
-      constant("e"),
+      constants.e,
       negate(
-        divide.fraction(
+        divide(
           power(x, two),
-          root(multiply.implicit(two, constant("pi")), integer(3)),
+          root(multiply.implicit(two, constants.pi), integer(3)),
         ),
       ),
     ),

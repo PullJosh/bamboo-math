@@ -3,7 +3,6 @@ import {
   abs,
   add,
   call,
-  constant,
   constants,
   divide,
   integer,
@@ -78,9 +77,9 @@ const x = symbol("x");
 
 const y = symbol("y");
 
-const sin = constant("sin");
+const sin = constants.sin;
 
-const cos = constant("cos");
+const cos = constants.cos;
 
 describe("letters", () => {
   test.each<[string, Node]>([
@@ -130,10 +129,10 @@ describe("function names", () => {
     ["sin(x+1)", call(sin, add(x, integer(1)))],
     ["sin(x)+1", add(call(sin, x), integer(1))],
     ["sinθ", call.bare(sin, symbol("θ"))],
-    ["arcsinx", call.bare(constant("arcsin"), x)],
+    ["arcsinx", call.bare(constants.arcsin, x)],
     ["cost", call.bare(cos, symbol("t"))],
-    ["lnx", call.bare(constant("ln"), x)],
-    ["Sinx", multiply.implicit(symbol("S"), constant("i"), symbol("n"), x)],
+    ["lnx", call.bare(constants.ln, x)],
+    ["Sinx", multiply.implicit(symbol("S"), constants.i, symbol("n"), x)],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
@@ -227,7 +226,7 @@ describe("declared multi-letter symbol names", () => {
     ["speedt", multiply.implicit(speed, symbol("t"))],
     [
       "spee",
-      multiply.implicit(symbol("s"), symbol("p"), constant("e"), constant("e")),
+      multiply.implicit(symbol("s"), symbol("p"), constants.e, constants.e),
     ],
     ["speed²", power(speed, integer(2))],
     ["sinspeed", call.bare(sin, speed)],
@@ -247,24 +246,24 @@ describe("declared multi-letter symbol names", () => {
 
 describe("constants", () => {
   test.each<[string, Node]>([
-    ["π", constant("pi")],
-    ["∞", constant("infinity")],
-    ["e", constant("e")],
-    ["i", constant("i")],
-    ["2πr", multiply.implicit(integer(2), constant("pi"), symbol("r"))],
-    ["e²", power(constant("e"), integer(2))],
-    ["-∞", negate(constant("infinity"))],
-    ["2∞", multiply.implicit(integer(2), constant("infinity"))],
-    ["sin∞", call.bare(sin, constant("infinity"))],
-    ["π∞", multiply.implicit(constant("pi"), constant("infinity"))],
+    ["π", constants.pi],
+    ["∞", constants.infinity],
+    ["e", constants.e],
+    ["i", constants.i],
+    ["2πr", multiply.implicit(integer(2), constants.pi, symbol("r"))],
+    ["e²", power(constants.e, integer(2))],
+    ["-∞", negate(constants.infinity)],
+    ["2∞", multiply.implicit(integer(2), constants.infinity)],
+    ["sin∞", call.bare(sin, constants.infinity)],
+    ["π∞", multiply.implicit(constants.pi, constants.infinity)],
   ])("%s", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });
 
   test.each<[string, Node]>([
     ["e", symbol("e")],
-    ["i", constant("i")],
-    ["π", constant("pi")],
+    ["i", constants.i],
+    ["π", constants.pi],
   ])("with a context's constants of only i, %s", (text, expected) => {
     const context: Context = { constants: ["i"] };
     expect(
@@ -278,8 +277,8 @@ describe("constants", () => {
     ["e", { variables: [{ symbol: e }] }, e],
     ["i", { constants: ["e", "i"], variables: [{ symbol: i }] }, i],
     ["e(x)", { functions: [required("e")] }, call(e, x)],
-    ["e", { variables: [{ symbol: symbol("e", integer(1)) }] }, constant("e")],
-    ["i", { constants: ["e", "i"] }, constant("i")],
+    ["e", { variables: [{ symbol: symbol("e", integer(1)) }] }, constants.e],
+    ["i", { constants: ["e", "i"] }, constants.i],
   ])("%s in the context %j", (text, context, expected) => {
     expect(
       parseStructs(beads(text), defaultGrammarParselets, context).result,
@@ -315,7 +314,7 @@ describe("symbols that name functions", () => {
 });
 
 describe("a script on a function name", () => {
-  const log = constant("log");
+  const log = constants.log;
   test.each<[string, Node]>([
     ["sin²x", power.onFunction(call.bare(sin, x), integer(2))],
     ["sin²(x)", power.onFunction(call(sin, x), integer(2))],
@@ -340,9 +339,9 @@ describe("a script on a function name", () => {
 
 describe("function names", () => {
   test.each<[string, Node]>([
-    ["sinhx", call.bare(constant("sinh"), x)],
-    ["cosh(x)", call(constant("cosh"), x)],
-    ["tanh²x", power.onFunction(call.bare(constant("tanh"), x), integer(2))],
+    ["sinhx", call.bare(constants.sinh, x)],
+    ["cosh(x)", call(constants.cosh, x)],
+    ["tanh²x", power.onFunction(call.bare(constants.tanh, x), integer(2))],
   ])("%s calls a known hyperbolic function", (text, expected) => {
     expect(parsed(text).result).toEqual(expected);
   });

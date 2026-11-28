@@ -4,8 +4,8 @@ import {
   integer,
   negate,
   power,
-  rationalFromBigInts,
-  type MultiplyStyle,
+  withStyle,
+  type Apply,
   type Node,
   type Rational,
 } from "@math-libraries/structs";
@@ -20,7 +20,9 @@ import * as Q from "./q.js";
 // themselves. Style from the nodes being rewritten is carried over where it
 // applies.
 
-type Multiplication = NonNullable<MultiplyStyle["sign"]>;
+type Multiplication = NonNullable<
+  NonNullable<Apply<"multiply">["style"]>["sign"]
+>;
 
 /**
  * A rational with value `value`, written like `like` where that still makes
@@ -40,7 +42,8 @@ export function styledRational(
       : notations.has("decimal") && Q.terminates(value)
         ? "decimal"
         : undefined;
-  return rationalFromBigInts(value.n, value.d, notation && { notation });
+  const plain = Q.toRational(value);
+  return notation ? withStyle(plain, { notation }) : plain;
 }
 
 /** `base` to the power `exponent`, or `base` itself for 1. */

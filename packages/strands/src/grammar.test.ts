@@ -2,7 +2,7 @@ import { testSerializers } from "./fixtures/index.js";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   call,
-  constant,
+  constants,
   integer,
   interval,
   symbol,
@@ -43,7 +43,7 @@ const star = defineBeadType({ serialize: testSerializers, name: "acme/star" });
 describe("resolveGrammar", () => {
   test("parses with every piece of the default grammar", () => {
     expect(parse([defaultGrammar()], chars("sinx")).result).toEqual(
-      call.bare(constant("sin"), symbol("x")),
+      call.bare(constants.sin, symbol("x")),
     );
   });
 

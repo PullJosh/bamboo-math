@@ -1,12 +1,12 @@
 import {
-  rationalFromBigInts,
+  rational,
   rationalParts,
   type Rational,
 } from "@math-libraries/structs";
 
 // Exact rational arithmetic on bigint pairs. Nodes store rationals as strings,
 // so values are read with `rationalParts` and written back with
-// `rationalFromBigInts` only at the edges.
+// `rational` only at the edges.
 
 /** A rational in lowest terms with a positive denominator. */
 export interface Q {
@@ -41,8 +41,11 @@ export const qOf = (r: Rational): Q => {
   return q(numerator, denominator);
 };
 
-/** The value as an unstyled rational node. */
-export const toRational = (a: Q): Rational => rationalFromBigInts(a.n, a.d);
+/**
+ * The value as an unstyled rational node. A Q's denominator is never zero, so
+ * `rational` gives a rational, not the division it gives over zero.
+ */
+export const toRational = (a: Q): Rational => rational(a.n, a.d) as Rational;
 
 export const add = (a: Q, b: Q): Q => q(a.n * b.d + b.n * a.d, a.d * b.d);
 export const sub = (a: Q, b: Q): Q => q(a.n * b.d - b.n * a.d, a.d * b.d);

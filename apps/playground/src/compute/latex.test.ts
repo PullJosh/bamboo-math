@@ -3,7 +3,6 @@ import {
   add,
   call,
   chain,
-  constant,
   constants,
   decimal,
   derivative,
@@ -68,7 +67,6 @@ describe("follows style", () => {
 
   describe("division", () =>
     cases([
-      [divide.fraction("x", 2), String.raw`\frac{x}{2}`],
       [divide.slash("x", 2), "x / 2"],
       [divide.obelus(6, 3), String.raw`6 \div 3`],
       [divide("x", 2), String.raw`\frac{x}{2}`],
@@ -109,7 +107,7 @@ describe("follows style", () => {
         String.raw`\sin \left(2x\right)`,
       ],
       [
-        call(constant("arcsin", { notation: "inverse" }), "x"),
+        call(withStyle(constants.arcsin, { notation: "inverse" }), "x"),
         String.raw`\sin^{-1}\left(x\right)`,
       ],
       [call("f", "x", "y"), String.raw`f\left(x, y\right)`],

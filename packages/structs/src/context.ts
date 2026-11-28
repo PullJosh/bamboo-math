@@ -44,9 +44,8 @@ export interface Context {
    */
   readonly constants?: readonly LetterConstant[];
   /**
-   * AI-GENERATED DESCRIPTION: Operators beyond the
-   * {@link builtinOperators}, by id. One with the same id as a built-in
-   * replaces it.
+   * AI-GENERATED DESCRIPTION: Operators beyond the built-in ones, by id. One
+   * with the same id as a built-in replaces it.
    */
   readonly operators?: OperatorRegistry;
 }

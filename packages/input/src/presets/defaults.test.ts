@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import * as api from "../index.js";
 import {
   add,
-  constant,
+  constants,
   fraction as fractionStruct,
   integer,
   le,
@@ -155,16 +155,12 @@ describe("defaults()'s priorities", () => {
     ["beta", "β", symbol("β")],
     ["zeta", "ζ", symbol("ζ")],
     ["eta", "η", symbol("η")],
-    ["pi", "π", constant("pi")],
+    ["pi", "π", constants.pi],
     // "pi" is typed before "inf" can be.
-    [
-      "pinf",
-      "πnf",
-      multiply.implicit(constant("pi"), symbol("n"), symbol("f")),
-    ],
-    ["inf", "∞", constant("infinity")],
-    ["2inf", "2∞", multiply.implicit(integer(2), constant("infinity"))],
-    ["1+inf", "1+∞", add(integer(1), constant("infinity"))],
+    ["pinf", "πnf", multiply.implicit(constants.pi, symbol("n"), symbol("f"))],
+    ["inf", "∞", constants.infinity],
+    ["2inf", "2∞", multiply.implicit(integer(2), constants.infinity)],
+    ["1+inf", "1+∞", add(integer(1), constants.infinity)],
     ["x<=y", "x≤y", le(symbol("x"), symbol("y"))],
     ["<<=", "<≤", undefined],
     ["!==", "≠=", undefined],

@@ -1,5 +1,4 @@
 import type {
-  ApplyStyle,
   Apply,
   DivideStyle,
   MultiplyStyle,
@@ -10,8 +9,6 @@ import type {
   ConstantName,
   Derivative,
   FunctionDerivative,
-  InverseTrigName,
-  InverseTrigStyle,
   FiniteSet,
   Bracket,
   Interval,
@@ -24,7 +21,6 @@ import type {
   Relation,
   RelationOperator,
   SetBuilder,
-  StyleOf,
   SymbolNode,
   System,
   Tuple,
@@ -96,7 +92,7 @@ export function toNode(value: NodeLike): Node {
  */
 export function withStyle<N extends Node & { style?: unknown }>(
   node: N,
-  style: StyleOf<N>,
+  style: NonNullable<N["style"]>,
 ): N {
   return { ...node, style };
 }
@@ -335,28 +331,15 @@ export function symbol(name: string, subscript?: NodeLike): SymbolNode {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The known {@link Constant} named `name`, such as
- * `constant("pi")`. An inverse trig function also takes its style:
- * `constant("arcsin", { notation: "inverse" })` is written `sin⁻¹`. For a
- * constant with no style, {@link constants} is shorter.
- */
-export function constant<N extends ConstantName>(
-  name: N,
-  ...style: N extends InverseTrigName ? [style?: InverseTrigStyle] : []
-): ConstantOf<N> {
-  return (
-    style[0]
-      ? { kind: "constant", name, style: style[0] }
-      : { kind: "constant", name }
-  ) as ConstantOf<N>;
-}
-
-/**
  * AI-GENERATED DESCRIPTION: Every known {@link Constant} with no style, by
- * name: `constants.pi`, `constants.reals`, `constants.sin`.
+ * name: `constants.pi`, `constants.reals`, `constants.sin`. Give one a style
+ * with {@link withStyle}: `withStyle(constants.arcsin, { notation: "inverse" })`
+ * is written `sin⁻¹`.
  */
 export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
-  Object.fromEntries(constantNames.map((name) => [name, constant(name)])) as {
+  Object.fromEntries(
+    constantNames.map((name) => [name, { kind: "constant", name }]),
+  ) as {
     readonly [N in ConstantName]: ConstantOf<N>;
   };
 
@@ -378,7 +361,7 @@ export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
 export function apply<O extends string>(
   operator: O,
   args: readonly NodeLike[],
-  style?: ApplyStyle<O>,
+  style?: Apply<O>["style"],
 ): Apply<O> {
   return {
     kind: "apply",
@@ -509,18 +492,12 @@ const quotient = (a: NodeLike, b: NodeLike): Apply<"divide"> =>
 /**
  * AI-GENERATED DESCRIPTION: The quotient `a / b`, written with a fraction
  * bar. Its methods build one written another way: `divide.slash(6, 3)` is
- * `6/3` and `divide.obelus(6, 3)` is `6 ÷ 3`. `divide.fraction` is the same
- * as `divide`.
+ * `6/3` and `divide.obelus(6, 3)` is `6 ÷ 3`.
  *
  * A quotient isn't evaluated, even of two integers: `divide(2, 4)` stays a
  * division. Use {@link fraction} or {@link rational} for the number ½.
  */
 export const divide = Object.assign(quotient, {
-  /**
-   * AI-GENERATED DESCRIPTION: A quotient written with a fraction bar, the
-   * same as `divide` itself.
-   */
-  fraction: quotient,
   /** AI-GENERATED DESCRIPTION: A quotient written with a slash, as `6/3`. */
   slash: divideWritten("slash"),
   /** AI-GENERATED DESCRIPTION: A quotient written with `÷`, as `6 ÷ 3`. */

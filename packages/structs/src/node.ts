@@ -46,12 +46,6 @@ export type NodeKind = Node["kind"];
 export type NodeOf<K extends NodeKind> = Extract<Node, { kind: K }>;
 
 /**
- * AI-GENERATED DESCRIPTION: The type of the `style` field on a node type:
- * `StyleOf<Interval>` is {@link IntervalStyle}.
- */
-export type StyleOf<N extends Node> = N extends { style?: infer S } ? S : never;
-
-/**
  * AI-GENERATED DESCRIPTION: The style field that every kind of node accepts:
  * the brackets it was written inside.
  */
@@ -253,9 +247,9 @@ export interface SymbolNode {
 
 /**
  * AI-GENERATED DESCRIPTION: A known constant: a name with a fixed meaning
- * that no context can change, such as `π`, `ℝ` or `sin`. The names are the
- * keys of {@link knownConstants}. Build one with {@link constant} or take it
- * from {@link constants}.
+ * that no context can change, such as `π`, `ℝ` or `sin`. Its name is a
+ * {@link ConstantName}. Take one from {@link constants}, and give it a style
+ * with {@link withStyle}.
  */
 export type Constant = ConstantOf<ConstantName>;
 
@@ -301,7 +295,8 @@ export type { ConstantName } from "./known-constants.js";
  * {@link BuiltinOperator}s or one a {@link Context} adds.
  *
  * Give the type an operator id to get the node for that operator, with that
- * operator's style: `Apply<"divide">` has a {@link DivideStyle}. Narrowing
+ * operator's style: `Apply<"divide">["style"]` is the style of a quotient,
+ * and `Apply<"multiply">["style"]` that of a product. Narrowing
  * an `Apply` on `operator` narrows its style the same way. An operator a
  * context adds can only be grouped.
  *
@@ -313,16 +308,6 @@ export type Apply<O extends string = string> = string extends O
   : O extends BuiltinOperator
     ? ApplyOf<O, ApplyStyles[O]>
     : ContextApply;
-
-/**
- * AI-GENERATED DESCRIPTION: The style an {@link Apply} of the given operator
- * accepts: `ApplyStyle<"multiply">` is {@link MultiplyStyle}.
- */
-export type ApplyStyle<O extends string = string> = string extends O
-  ? ApplyStyles[BuiltinOperator] | ContextApplyStyle
-  : O extends BuiltinOperator
-    ? ApplyStyles[O]
-    : ContextApplyStyle;
 
 interface ApplyOf<O extends string, S> {
   /** AI-GENERATED DESCRIPTION: Identifies the node as an {@link Apply}. */
@@ -361,7 +346,7 @@ type BuiltinStyleField = Exclude<
 
 /**
  * AI-GENERATED DESCRIPTION: The id of an operator that every context knows,
- * such as `"add"` or `"union"`. {@link builtinOperators} holds their
+ * such as `"add"` or `"union"`. {@link operatorDefinition} gives their
  * definitions.
  */
 export type BuiltinOperator = keyof ApplyStyles;
@@ -904,23 +889,4 @@ export function isCondition(node: Node): node is Condition {
     node.operator === "or" ||
     node.operator === "not";
   return logic && node.args.every(isCondition);
-}
-
-/**
- * AI-GENERATED DESCRIPTION: Whether `node` has the given `kind`, narrowing
- * its type to {@link NodeOf} that kind.
- *
- * @example
- * ```ts
- * import { isKind, type Node } from "@math-libraries/structs";
- *
- * declare const nodes: Node[];
- * const symbols = nodes.filter((node) => isKind(node, "symbol"));
- * ```
- */
-export function isKind<K extends NodeKind>(
-  node: Node,
-  kind: K,
-): node is NodeOf<K> {
-  return node.kind === kind;
 }

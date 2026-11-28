@@ -1142,3 +1142,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Builder variants attached as methods (`multiply.implicit`, `call.bare`) show in the reference as properties of a constant, not as functions with their own signatures. Builders attach style three different ways in all.
   - The 18 node types' `kind` fields each needed a near-identical comment ("Identifies the node as …"). A generator could document discriminants on its own.
   - Two `Binding` types clash: the set-builder's isn't exported, so `SetBuilder`'s page can't link it.
+
+### 2026-11-28: Shrinking structs' entry to 121 exports
+
+- **Structs**: the style types, `withStyle`, `apply`, `rational`, `constants`, `divide`; compute's `q.ts` and `output.ts`, strands' fraction, mixed-number and infix parselets
+- **Task**: take structs' entry from 162 exports to 121 (#223, #230): the style types, duplicate builders, unused catalogs and one-line rational helpers go private, and every consumer switches to the kept path.
+- **Affordances**:
+  - Reading a style off its node, `Apply<"multiply">["style"]`, replaced every named style type with no loss: compute's `MultiplyStyle` and strands' `ApplyStyle` uses read the same either way.
+  - `withStyle` covered every removed styled builder (`rationalFromBigInts(n, d, style)`, `constant(name, style)`), and the examples' code printer already fell back to `withStyle(constants.arcsin, …)` once `constant(…)` was gone, with no new case.
+  - `isNegative` and `oppositeOf` are one line each on the public `Rational` shape, so the private copies in compute and strands needed nothing from structs.
+- **Friction**:
+  - `withStyle` and `apply` named their style parameters with the generic `StyleOf<N>` and `ApplyStyle<O>`, which the reference generator can't expand once they're private. Their parameters became `NonNullable<N["style"]>` and `Apply<O>["style"]`, the same types read off the node.
+  - `rational(n, d)` is typed `Rational | Apply<"divide">` because a zero denominator gives a division (ADR 0003), so compute's bigint arithmetic, whose denominators are never zero, now casts where `rationalFromBigInts` returned a `Rational`. A typed overload for a known-nonzero denominator isn't possible, so the cast stays.
+  - `RationalStyle` is `Grouped &` a union of notations, so the reference shows it by name on `Rational`'s page without listing its fields; the generator lists nothing for a union of shapes.

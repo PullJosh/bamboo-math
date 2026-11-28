@@ -6,21 +6,17 @@ import {
   apply,
   approximate,
   bindingAt,
-  builtinOperators,
   call,
   chain,
-  constant,
   constants,
   decimal,
   derivative,
   defaultFunctions,
   functionsOf,
-  isNegative,
   spellSumTerm,
   isCondition,
   isLetterConstant,
   isKnownFunction,
-  knownConstants,
   knownFunctions,
   divide,
   emptySet,
@@ -71,6 +67,9 @@ import {
   type PathStep,
   type Rational,
 } from "./index.js";
+import { knownConstants } from "./known-constants.js";
+import { builtinOperators } from "./operators.js";
+import { isNegative } from "./rational.js";
 import { binderOf } from "./traverse.js";
 
 describe("known constants", () => {
@@ -261,7 +260,6 @@ describe("equality", () => {
   });
 
   test("divide's variants differ only in style", () => {
-    expect(divide.fraction("x", 2)).toEqual(divide("x", 2));
     for (const written of [divide.slash, divide.obelus]) {
       expect(equals(written("a", "b"), divide("a", "b"))).toBe(true);
       expect(identical(written("a", "b"), divide("a", "b"))).toBe(false);
@@ -285,20 +283,6 @@ describe("equality", () => {
     );
     expect(equals(sqrt.showIndex("x"), sqrt("x"))).toBe(true);
     expect(identical(sqrt.showIndex("x"), sqrt("x"))).toBe(false);
-  });
-
-  test("arcsin and sin⁻¹ differ only in style", () => {
-    const inverse = constant("arcsin", { notation: "inverse" });
-    expect(inverse).toEqual({
-      kind: "constant",
-      name: "arcsin",
-      style: { notation: "inverse" },
-    });
-    expect(equals(inverse, constants.arcsin)).toBe(true);
-    expect(identical(inverse, constants.arcsin)).toBe(false);
-    expect(withStyle(constants.arcsin, { notation: "inverse" })).toEqual(
-      inverse,
-    );
   });
 
   test("tuples differing only in their brackets are equal", () => {
@@ -595,7 +579,7 @@ describe("toDebugString", () => {
     [multiply.dot("a", "b", "c"), "a · b · c"],
     [divide(fraction(2, 4), decimal("0.50")), "2/4 / 0.50"],
     [divide.obelus(6, 3), "6 ÷ 3"],
-    [divide.fraction(add("x", 1), 2), "(x + 1) / 2"],
+    [divide(add("x", 1), 2), "(x + 1) / 2"],
     [sqrt(symbol("x", 1)), "root(x_1, 2)"],
     [call(constants.sin, multiply(2, constants.pi)), "sin(2π)"],
     [call(constants.arcsin, "x"), "arcsin(x)"],
@@ -622,7 +606,10 @@ describe("toDebugString", () => {
     [eq("x", plusMinus(sqrt(2))), "x = ±root(2, 2)"],
     [plusMinus("x", 1), "x ± 1"],
     [call(constants.arccos, "x"), "arccos(x)"],
-    [call(constant("arctan", { notation: "inverse" }), 1), "tan^-1(1)"],
+    [
+      call(withStyle(constants.arctan, { notation: "inverse" }), 1),
+      "tan^-1(1)",
+    ],
     [chain(1, "lt", "x", "le", 3), "1 < x ≤ 3"],
     [
       union(
@@ -840,7 +827,7 @@ describe("grouped", () => {
     [multiply.implicit(2, grouped(integer(-3))), "2(-3)"],
     [grouped(fraction(1, 2), "curly"), "{1/2}"],
     [grouped(constants.pi), "(π)"],
-    [grouped(constant("arcsin", { notation: "inverse" })), "(sin^-1)"],
+    [grouped(withStyle(constants.arcsin, { notation: "inverse" })), "(sin^-1)"],
     [power(grouped(call.bare(constants.sin, "x")), 2), "(sin x)^2"],
     [grouped(power.onFunction(call.bare(constants.sin, "x"), 2)), "(sin^2 x)"],
     [tuple(1, 2), "(1, 2)"],
