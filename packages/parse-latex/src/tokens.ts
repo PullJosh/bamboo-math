@@ -92,14 +92,6 @@ const sizingCommands = new Set([
  * as `\displaystyle` and `\limits`, and sizing commands such as `\left` and
  * `\big`, along with the `.` of an empty `\left.` or `\right.` delimiter.
  * The function never throws.
- *
- * @example
- * ```ts
- * import { tokenizeLatex } from "@math-libraries/parse-latex";
- *
- * tokenizeLatex("\\left( x \\right)").map((token) => token.kind);
- * // → ["char", "char", "char"]
- * ```
  */
 export function tokenizeLatex(text: string): LatexToken[] {
   const tokens: LatexToken[] = [];
@@ -148,21 +140,25 @@ export function tokenizeLatex(text: string): LatexToken[] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The offsets in the LaTeX text covered by a
- * source range from parsing `tokens`, such as an issue's range, so it can be
- * highlighted in the text.
+ * AI-GENERATED DESCRIPTION: The range of the LaTeX text covered by a source
+ * range from parsing `tokens`, such as an issue's range, as character
+ * offsets, so it can be highlighted in the text.
  *
  * An empty range sits at the start of the token after it, or at the end of
- * the last token if there's none after it. The range's `path` is ignored: the
+ * the last token if there's none after it. The range's `path` is dropped: the
  * LaTeX parselets never parse nested sources, so it's always empty.
  */
 export function textRangeOf(
   tokens: readonly LatexToken[],
   range: SourceRange,
-): { start: number; end: number } {
+): SourceRange {
   if (range.start === range.end) {
     const at = tokens[range.start]?.start ?? tokens.at(-1)?.end ?? 0;
-    return { start: at, end: at };
+    return { path: [], start: at, end: at };
   }
-  return { start: tokens[range.start]!.start, end: tokens[range.end - 1]!.end };
+  return {
+    path: [],
+    start: tokens[range.start]!.start,
+    end: tokens[range.end - 1]!.end,
+  };
 }

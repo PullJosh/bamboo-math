@@ -1,8 +1,4 @@
-import { parse as parseSource } from "@math-libraries/parse";
-import {
-  defaultLatexParselets,
-  tokenizeLatex,
-} from "@math-libraries/parse-latex";
+import { parseLatex } from "@math-libraries/parse-latex";
 import {
   bead,
   char,
@@ -256,11 +252,7 @@ function latexBeads(
   config: NavigationConfig,
 ): Bead[] | undefined {
   if (latex === undefined) return undefined;
-  const { result } = parseSource(
-    tokenizeLatex(latex),
-    defaultLatexParselets,
-    undefined,
-  );
+  const { result } = parseLatex(latex);
   if (!result || result.length === 0) return undefined;
   if (unknownBeadType(result, config.beadTypes) !== undefined) {
     return undefined;
