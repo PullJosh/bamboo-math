@@ -1,10 +1,17 @@
 import type { ConstantName } from "./known-constants.js";
 
+// Builders build every node in its canonical shape (structs ADR 0001), with
+// how it was written in `style` (ADR 0002).
+
 /**
- * Every struct is a node: plain, readonly, JSON-serializable data. The
- * builders build each in its canonical shape (structs ADR 0001), with how it
- * was written in `style` (ADR 0002): a rational keeps its value in lowest
- * terms, and a sum spreads in any sum among its terms that isn't grouped.
+ * AI-GENERATED DESCRIPTION: Any piece of math that structs can represent.
+ * Every node is plain, readonly data that survives a round trip through JSON.
+ * Switch on `kind` to narrow it to one of the node types.
+ *
+ * Build nodes with the builders, such as {@link add} and {@link fraction},
+ * rather than writing object literals. The builders put each node in the one
+ * shape every package expects, so `x - 2` is always a sum with a negated term
+ * and `-2` is always the rational −2.
  */
 export type Node =
   | Rational
@@ -26,122 +33,236 @@ export type Node =
   | Matrix
   | Tuple;
 
+/**
+ * AI-GENERATED DESCRIPTION: The `kind` of a node, such as `"rational"`,
+ * `"apply"` or `"setBuilder"`.
+ */
 export type NodeKind = Node["kind"];
 
-/** The node of a given kind. */
+/**
+ * AI-GENERATED DESCRIPTION: The node type with the given `kind`:
+ * `NodeOf<"call">` is {@link Call}.
+ */
 export type NodeOf<K extends NodeKind> = Extract<Node, { kind: K }>;
 
-/** The style a node of a given kind can carry. */
+/**
+ * AI-GENERATED DESCRIPTION: The type of the `style` field on a node type:
+ * `StyleOf<Interval>` is {@link IntervalStyle}.
+ */
 export type StyleOf<N extends Node> = N extends { style?: infer S } ? S : never;
 
-/** Style every kind of node can carry. */
+/**
+ * AI-GENERATED DESCRIPTION: The style field that every kind of node accepts:
+ * the brackets it was written inside.
+ */
 export interface Grouped {
   /**
-   * The brackets the node is written inside, outermost first: `(…)`, `[…]`,
-   * or `{…}`, as in `2{3[4(x + 1)]}`, `(x)`, or `(-3)`, and `((x))` is
-   * `["round", "round"]`. A grouped node is still the same value; only how it
-   * was written differs.
+   * AI-GENERATED DESCRIPTION: The brackets around the node, outermost first.
+   * `((x))` has `["round", "round"]` and `[(x)]` has `["square", "round"]`.
+   * Brackets never change a node's value, so {@link equals} ignores them.
+   * Leave the field out when there are none, rather than giving an empty
+   * array.
    */
   readonly grouped?: readonly Bracket[];
 }
 
-/** Parentheses, square brackets, or curly braces. */
+/**
+ * AI-GENERATED DESCRIPTION: A kind of bracket: `"round"` for `( )`,
+ * `"square"` for `[ ]` and `"curly"` for `{ }`.
+ */
 export type Bracket = "round" | "square" | "curly";
 
 // Numbers
 
 /**
- * An exact rational number in lowest terms. The sign is on the numerator and
- * the denominator is always positive. Both are base-10 integer strings, so any
- * size of integer survives JSON.
+ * AI-GENERATED DESCRIPTION: An exact rational number. Integers, decimals,
+ * fractions, mixed numbers, percentages and scientific notation are all
+ * rationals; they differ only in `style`.
+ *
+ * The value is always stored in lowest terms with a positive denominator,
+ * so `0.50`, `2/4` and `1/2` hold the same numerator and denominator. Both
+ * are base-10 integer strings, which keeps integers of any size exact
+ * through JSON.
+ *
+ * @example
+ * ```ts
+ * import { decimal } from "@math-libraries/structs";
+ *
+ * decimal("-0.50");
+ * // → { kind: "rational", numerator: "-1", denominator: "2",
+ * //     style: { notation: "decimal", places: 2 } }
+ * ```
  */
 export interface Rational {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Rational}. */
   readonly kind: "rational";
+  /**
+   * AI-GENERATED DESCRIPTION: The numerator in lowest terms, as an integer
+   * string. It carries the number's sign: `"-1"` for −½.
+   */
   readonly numerator: string;
+  /**
+   * AI-GENERATED DESCRIPTION: The denominator in lowest terms, as an integer
+   * string. Always positive, and `"1"` for an integer.
+   */
   readonly denominator: string;
+  /** AI-GENERATED DESCRIPTION: How the number was written. */
   readonly style?: RationalStyle;
 }
 
+// Style records formatting choices only, never the value again (structs ADR
+// 0002).
+
 /**
- * How a rational was written: formatting choices only, never the value again
- * (structs ADR 0002). Every field is optional, and leaving one out means the
- * default spelling. With no `notation`, a rational is written as an integer if
- * its denominator is 1 and as a fraction otherwise.
+ * AI-GENERATED DESCRIPTION: How a {@link Rational} was written. With no
+ * `notation`, it's written as an integer when its denominator is 1 and as a
+ * fraction otherwise, with any minus sign in front of the bar.
+ *
+ * The style never repeats the value. A fraction written `2/4` stores ½ with
+ * `scale: "2"`, not the 2 and the 4.
  */
 export type RationalStyle = Grouped &
   (RationalNotation | { readonly notation?: undefined });
 
-/** The ways of writing a rational other than the default. */
+/**
+ * AI-GENERATED DESCRIPTION: The notations a {@link Rational} can be written
+ * in, other than the default integer or fraction, each with the options that
+ * apply to it.
+ */
 export type RationalNotation =
   | {
       readonly notation: "decimal";
-      /** 0.50 has 2. At least as many as the value needs. */
+      /**
+       * AI-GENERATED DESCRIPTION: Digits after the decimal point, when more
+       * were written than the value needs: `0.50` has 2. Never fewer than the
+       * value needs.
+       */
       readonly places?: number;
-      /** `.5` */
+      /**
+       * AI-GENERATED DESCRIPTION: `false` when a number below 1 was written
+       * without its leading zero, as in `.5`.
+       */
       readonly leadingZero?: false;
-      /** `30.` */
+      /**
+       * AI-GENERATED DESCRIPTION: `true` when an integer was written with a
+       * decimal point after it, as in `30.`.
+       */
       readonly trailingPoint?: true;
     }
   | {
       readonly notation: "fraction";
-      /** 2/4 is ½ with scale "2": both written parts are the value's times it. */
+      /**
+       * AI-GENERATED DESCRIPTION: The factor both written parts were
+       * multiplied by, as a positive integer string. `2/4` is ½ with scale
+       * `"2"`. Leave it out for a fraction in lowest terms.
+       */
       readonly scale?: string;
-      /** (−1)/2. By default −½ has the minus outside the bar. */
+      /**
+       * AI-GENERATED DESCRIPTION: `"numerator"` when a negative fraction's
+       * minus sign was written on the numerator, as in `(−1)/2`, rather than
+       * in front of the bar.
+       */
       readonly sign?: "numerator";
     }
-  /** 1 2/4 is 1½ with scale "2". */
-  | { readonly notation: "mixed"; readonly scale?: string }
-  /** 12.50% has 2 places. At least as many as the value needs. */
-  | { readonly notation: "percent"; readonly places?: number }
-  /**
-   * 1.20 × 10³ is 1200 with exponent 3 and 2 places. The mantissa is worked
-   * out from the value.
-   */
+  | {
+      readonly notation: "mixed";
+      /**
+       * AI-GENERATED DESCRIPTION: The factor the fraction part was multiplied
+       * by: `1 2/4` is 1½ with scale `"2"`.
+       */
+      readonly scale?: string;
+    }
+  | {
+      readonly notation: "percent";
+      /**
+       * AI-GENERATED DESCRIPTION: Digits after the decimal point, when more
+       * were written than the value needs: `12.50%` has 2.
+       */
+      readonly places?: number;
+    }
   | {
       readonly notation: "scientific";
+      /**
+       * AI-GENERATED DESCRIPTION: The power of ten: 3 in `1.2 × 10³`. The
+       * mantissa isn't stored, since it follows from the value and the
+       * exponent.
+       */
       readonly exponent: number;
+      /**
+       * AI-GENERATED DESCRIPTION: Digits after the mantissa's decimal point,
+       * when more were written than it needs: `1.20 × 10³` has 2.
+       */
       readonly places?: number;
     };
 
 /**
- * An approximate real number, such as the result of evaluating π numerically.
- * Never mixed silently with exact rationals.
+ * AI-GENERATED DESCRIPTION: A number known only to some number of
+ * significant digits, such as the result of evaluating π numerically. Use
+ * {@link Rational} for exact numbers. Packages never treat an approximate
+ * number as exact.
  */
 export interface Approximate {
+  /**
+   * AI-GENERATED DESCRIPTION: Identifies the node as an
+   * {@link Approximate}.
+   */
   readonly kind: "approximate";
-  /** A base-10 decimal string, e.g. "3.14159". */
+  /**
+   * AI-GENERATED DESCRIPTION: The value as plain base-10 digits, such as
+   * `"3.14159"` or `"0.0000001"`. Never in exponent form.
+   */
   readonly value: string;
-  /** How many digits of `value` are significant. */
+  /** AI-GENERATED DESCRIPTION: How many digits of `value` are significant. */
   readonly significantDigits: number;
+  /** AI-GENERATED DESCRIPTION: How the number was written. */
   readonly style?: ApproximateStyle;
 }
 
+/** AI-GENERATED DESCRIPTION: How an {@link Approximate} number was written. */
 export interface ApproximateStyle extends Grouped {
-  /** A mantissa times a power of ten. Default: a plain decimal. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"scientific"` for a mantissa times a power of
+   * ten. Left out, the number is written as a plain decimal.
+   */
   readonly notation?: "scientific";
 }
 
 // Names
 
 /**
- * A name with no fixed meaning. Whether a subscript is part of the name or an
- * index into the symbol is decided by context, not here.
+ * AI-GENERATED DESCRIPTION: A name with no fixed meaning, such as `x`, `θ`
+ * or `x₁`. Build one with {@link symbol}.
+ *
+ * A symbol isn't a variable on its own. A {@link Context} says which symbols
+ * are variables, and whether a subscript is part of the name (`x₁` as its
+ * own variable) or an index into it (`x₁` as the first entry of `x`).
  */
 export interface SymbolNode {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link SymbolNode}. */
   readonly kind: "symbol";
-  /** Any Unicode string: "x", "θ", "speed", "🍎". */
+  /**
+   * AI-GENERATED DESCRIPTION: The name, which may be any Unicode string:
+   * `"x"`, `"θ"`, `"speed"` or `"🍎"`.
+   */
   readonly name: string;
+  /** AI-GENERATED DESCRIPTION: The subscript, if the symbol has one. */
   readonly subscript?: Node;
+  /** AI-GENERATED DESCRIPTION: The brackets the symbol was written inside. */
   readonly style?: Grouped;
 }
 
-/** A name with a fixed meaning that no context can rebind. */
+/**
+ * AI-GENERATED DESCRIPTION: A known constant: a name with a fixed meaning
+ * that no context can change, such as `π`, `ℝ` or `sin`. The names are the
+ * keys of {@link knownConstants}. Build one with {@link constant} or take it
+ * from {@link constants}.
+ */
 export type Constant = ConstantOf<ConstantName>;
 
 /**
- * The constant with a given name. Any constant can be grouped, and inverse
- * trig functions also record whether they were written `arcsin` or `sin⁻¹`,
- * since they're the only constants spelled more than one way.
+ * AI-GENERATED DESCRIPTION: The {@link Constant} with the given name. An
+ * inverse trig function's style can also say whether it was written `arcsin`
+ * or `sin⁻¹`; any other constant's style holds only its brackets.
  */
 export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
   ? {
@@ -155,11 +276,18 @@ export type ConstantOf<N extends ConstantName> = N extends InverseTrigName
       readonly style?: Grouped;
     };
 
+/**
+ * AI-GENERATED DESCRIPTION: The known constants that can be written two
+ * ways, such as `arcsin` or `sin⁻¹`.
+ */
 export type InverseTrigName = "arcsin" | "arccos" | "arctan";
 
-/** How an inverse trig function was written. Default: `arcsin`. */
+/**
+ * AI-GENERATED DESCRIPTION: How an inverse trig function was written. Left
+ * out, it's written by name, as `arcsin`.
+ */
 export interface InverseTrigStyle extends Grouped {
-  /** `sin⁻¹` */
+  /** AI-GENERATED DESCRIPTION: `"inverse"` when written as `sin⁻¹`. */
   readonly notation?: "inverse";
 }
 
@@ -168,14 +296,17 @@ export type { ConstantName } from "./known-constants.js";
 // Operations
 
 /**
- * An operator applied to arguments. The operator is looked up by id in an
- * operator registry (see `operators.ts`), so new operators need no new kind.
+ * AI-GENERATED DESCRIPTION: An operator applied to arguments, such as a sum,
+ * a product or a union. The operator is an id, either one of the
+ * {@link BuiltinOperator}s or one a {@link Context} adds.
  *
- * `Apply` is a union keyed by operator id: each built-in operator carries its
- * own style type (see `ApplyStyles`), so narrowing on `operator` narrows the
- * style, and a style that means nothing on its node doesn't typecheck. One
- * more case, `ContextApply`, is for operators a context adds. `Apply<"divide">`
- * is the node of one operator.
+ * Give the type an operator id to get the node for that operator, with that
+ * operator's style: `Apply<"divide">` has a {@link DivideStyle}. Narrowing
+ * an `Apply` on `operator` narrows its style the same way. An operator a
+ * context adds can only be grouped.
+ *
+ * Functions such as `sin` and `f` are applied with a {@link Call}, not an
+ * `Apply`.
  */
 export type Apply<O extends string = string> = string extends O
   ? BuiltinApply | ContextApply
@@ -183,7 +314,10 @@ export type Apply<O extends string = string> = string extends O
     ? ApplyOf<O, ApplyStyles[O]>
     : ContextApply;
 
-/** The style an `apply` of operator `O` can carry. */
+/**
+ * AI-GENERATED DESCRIPTION: The style an {@link Apply} of the given operator
+ * accepts: `ApplyStyle<"multiply">` is {@link MultiplyStyle}.
+ */
 export type ApplyStyle<O extends string = string> = string extends O
   ? ApplyStyles[BuiltinOperator] | ContextApplyStyle
   : O extends BuiltinOperator
@@ -191,9 +325,13 @@ export type ApplyStyle<O extends string = string> = string extends O
     : ContextApplyStyle;
 
 interface ApplyOf<O extends string, S> {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as an {@link Apply}. */
   readonly kind: "apply";
+  /** AI-GENERATED DESCRIPTION: The id of the operator applied. */
   readonly operator: O;
+  /** AI-GENERATED DESCRIPTION: The operator's arguments, in order. */
   readonly args: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: How the operation was written. */
   readonly style?: S;
 }
 
@@ -201,12 +339,16 @@ type BuiltinApply = {
   [O in BuiltinOperator]: ApplyOf<O, ApplyStyles[O]>;
 }[BuiltinOperator];
 
-/** An operator a context adds. It can only be grouped. */
+/**
+ * AI-GENERATED DESCRIPTION: An {@link Apply} of an operator that a
+ * {@link Context} adds. Its style can only hold brackets.
+ */
 export type ContextApply = ApplyOf<string, ContextApplyStyle>;
 
 /**
- * Grouped, and none of the built-in operators' fields, so that narrowing on a
- * built-in operator id still reads that operator's style.
+ * AI-GENERATED DESCRIPTION: The style of an operator that a context adds:
+ * only {@link Grouped}. None of the built-in operators' style fields are
+ * allowed, which keeps narrowing on a built-in operator id working.
  */
 export type ContextApplyStyle = Grouped & {
   readonly [F in BuiltinStyleField]?: never;
@@ -217,292 +359,542 @@ type BuiltinStyleField = Exclude<
   keyof Grouped
 >;
 
-/** The ids of the operators every context knows. */
+/**
+ * AI-GENERATED DESCRIPTION: The id of an operator that every context knows,
+ * such as `"add"` or `"union"`. {@link builtinOperators} holds their
+ * definitions.
+ */
 export type BuiltinOperator = keyof ApplyStyles;
 
-/** Each built-in operator's style, by operator id. */
+/**
+ * AI-GENERATED DESCRIPTION: The style type of each built-in operator, by
+ * operator id. Its keys are the {@link BuiltinOperator}s.
+ */
 export interface ApplyStyles {
+  /** AI-GENERATED DESCRIPTION: A sum, `a + b + c`. Subtraction is a sum too. */
   readonly add: Grouped;
+  /** AI-GENERATED DESCRIPTION: `±a`, which takes one argument. */
   readonly plusMinus: Grouped;
+  /** AI-GENERATED DESCRIPTION: A product, `a · b · c`. */
   readonly multiply: MultiplyStyle;
+  /** AI-GENERATED DESCRIPTION: A quotient, `a / b`. */
   readonly divide: DivideStyle;
+  /** AI-GENERATED DESCRIPTION: The opposite, `−a`. */
   readonly negate: NegateStyle;
+  /** AI-GENERATED DESCRIPTION: A power, `aᵇ`. */
   readonly power: PowerStyle;
+  /** AI-GENERATED DESCRIPTION: A root, with the radicand then the index. */
   readonly root: RootStyle;
+  /** AI-GENERATED DESCRIPTION: An absolute value, `|a|`. */
   readonly abs: AbsStyle;
+  /** AI-GENERATED DESCRIPTION: The sign function, `sgn a`. */
   readonly sign: Grouped;
+  /** AI-GENERATED DESCRIPTION: A factorial, `a!`. */
   readonly factorial: Grouped;
+  /** AI-GENERATED DESCRIPTION: Logical and, `a ∧ b`. */
   readonly and: LogicStyle;
+  /** AI-GENERATED DESCRIPTION: Logical or, `a ∨ b`. */
   readonly or: LogicStyle;
+  /** AI-GENERATED DESCRIPTION: Logical not, `¬a`. */
   readonly not: LogicStyle;
+  /** AI-GENERATED DESCRIPTION: A union of sets, `A ∪ B`. */
   readonly union: Grouped;
+  /** AI-GENERATED DESCRIPTION: An intersection of sets, `A ∩ B`. */
   readonly intersection: Grouped;
+  /** AI-GENERATED DESCRIPTION: A set difference, `A ∖ B`. */
   readonly setDifference: Grouped;
 }
 
+/** AI-GENERATED DESCRIPTION: How a product was written. */
 export interface MultiplyStyle extends Grouped {
-  /** The sign written between factors: `2x`, `3 × 4`, or `3 · 4`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The sign between factors: nothing for
+   * `"implicit"` (`2x`), `×` for `"times"` or `·` for `"dot"`. Left out, the
+   * product doesn't say, and a printer chooses.
+   */
   readonly sign?: "implicit" | "times" | "dot";
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a quotient was written. Left out, it's
+ * written as a fraction with a bar.
+ */
 export interface DivideStyle extends Grouped {
-  /** `a/b` or `a ÷ b`. By default, a fraction bar. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"slash"` for `a/b` or `"obelus"` for
+   * `a ÷ b`.
+   */
   readonly notation?: "slash" | "obelus";
 }
 
+/** AI-GENERATED DESCRIPTION: How a power was written. */
 export interface PowerStyle extends Grouped {
   /**
-   * The exponent written on the function's name, as in `sin²x` for
-   * `(sin x)²`. Only valid when the base is a call.
+   * AI-GENERATED DESCRIPTION: `true` when the exponent was written on a
+   * function's name, as `sin²x` for `(sin x)²`. Only valid when the base is
+   * a {@link Call}.
    */
   readonly onFunction?: true;
 }
 
+/** AI-GENERATED DESCRIPTION: How a root was written. */
 export interface RootStyle extends Grouped {
-  /** `²√x`. By default an index of 2 is unwritten. */
+  /**
+   * AI-GENERATED DESCRIPTION: `true` when an index of 2 was written, as in
+   * `²√x`. Any other index is always written.
+   */
   readonly showIndex?: true;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How an absolute value was written. Left out,
+ * it's written with bars, `|x|`.
+ */
 export interface AbsStyle extends Grouped {
-  /** `abs(x)`. By default, bars. */
+  /** AI-GENERATED DESCRIPTION: `"function"` when written `abs(x)`. */
   readonly notation?: "function";
 }
 
+// `afterPlus` is the one style that describes how a node sits in its parent
+// (structs ADR 0002).
+
+/** AI-GENERATED DESCRIPTION: How a negation was written. */
 export interface NegateStyle extends Grouped {
   /**
-   * Written after a plus, as in `3 + −2`. Only valid on a term of a sum. The
-   * one style that describes how a node sits in its parent (structs ADR 0002).
+   * AI-GENERATED DESCRIPTION: `true` when the negation follows a plus sign,
+   * as `−2` does in `3 + −2`. Left out, a negated term of a sum is written as
+   * subtraction, `3 − 2`. Only valid on a term after the first in a sum.
    */
   readonly afterPlus?: true;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How `and`, `or` or `not` was written. Left out,
+ * they're written as `∧`, `∨` and `¬`.
+ */
 export interface LogicStyle extends Grouped {
-  /** `and`, `or`, `not`. By default, `∧`, `∨`, `¬`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"words"` when written as `and`, `or` or
+   * `not`.
+   */
   readonly notation?: "words";
 }
 
 // Relations
 
+/**
+ * AI-GENERATED DESCRIPTION: A relation sign: `"eq"` (=), `"ne"` (≠), `"lt"`
+ * (<), `"le"` (≤), `"gt"` (>) or `"ge"` (≥).
+ */
 export type RelationOperator = "eq" | "ne" | "lt" | "le" | "gt" | "ge";
 
 /**
- * A chain of relations, such as `1 < x ≤ 3`. There is one more operand than
- * operator. A plain equation is a chain of length one.
+ * AI-GENERATED DESCRIPTION: An equation, inequality, or chain of them such
+ * as `1 < x ≤ 3`. Build one with {@link eq}, {@link lt} and the like, or
+ * {@link chain} for more than one sign.
+ *
+ * `operands` has one more entry than `operators`, and operator `i` sits
+ * between operands `i` and `i + 1`. An equation `a = b` is a chain of
+ * length one.
  */
 export interface Relation {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Relation}. */
   readonly kind: "relation";
+  /** AI-GENERATED DESCRIPTION: The relation signs, left to right. */
   readonly operators: readonly RelationOperator[];
+  /** AI-GENERATED DESCRIPTION: The expressions being related, left to right. */
   readonly operands: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: The brackets the relation was written inside. */
   readonly style?: Grouped;
 }
 
 /**
- * Something that holds or doesn't once its symbols have values: a relation,
- * a system, or `and`, `or` and `not` of conditions, as in `x < −1 ∨ x > 1`.
- * Restrictions and the `where` of a curve are conditions, so they can say
- * "any of these" as well as "all of these".
+ * AI-GENERATED DESCRIPTION: A node that is true or false once its symbols
+ * have values: a {@link Relation}, a {@link System}, or `and`, `or` or `not`
+ * of conditions, such as `x < −1 ∨ x > 1`. Check a node with
+ * {@link isCondition}.
  */
 export type Condition =
   Relation | System | Apply<"and"> | Apply<"or"> | Apply<"not">;
 
-/** Relations that all hold at once. */
+/**
+ * AI-GENERATED DESCRIPTION: A system of equations or inequalities, which
+ * holds when every one of its relations holds. Build one with
+ * {@link system}.
+ */
 export interface System {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link System}. */
   readonly kind: "system";
+  /** AI-GENERATED DESCRIPTION: The relations, in the order written. */
   readonly relations: readonly Relation[];
+  /** AI-GENERATED DESCRIPTION: The brackets the system was written inside. */
   readonly style?: Grouped;
 }
 
 // Sets
 
-/** A set listing its elements. With no elements it is the empty set. */
+/**
+ * AI-GENERATED DESCRIPTION: A set given by listing its elements, such as
+ * `{1, 2, 3}`. With no elements it's the empty set. Build one with
+ * {@link finiteSet}, or {@link emptySet} for `∅`.
+ */
 export interface FiniteSet {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link FiniteSet}. */
   readonly kind: "finiteSet";
+  /**
+   * AI-GENERATED DESCRIPTION: The elements, in the order written. Repeats
+   * are kept as written.
+   */
   readonly elements: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: How the set was written. */
   readonly style?: FiniteSetStyle;
 }
 
+/** AI-GENERATED DESCRIPTION: How a {@link FiniteSet} was written. */
 export interface FiniteSetStyle extends Grouped {
-  /** The empty set written `∅`. Only valid when empty. Default: `{}`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `true` when the empty set was written `∅`
+   * rather than `{}`. Only valid on a set with no elements.
+   */
   readonly emptySymbol?: true;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: An interval of the real line, such as `[0, 1)`.
+ * Each end is open or closed. Build one with {@link interval}.
+ */
 export interface Interval {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as an {@link Interval}. */
   readonly kind: "interval";
+  /**
+   * AI-GENERATED DESCRIPTION: The lower end. May be `−∞`. An interval whose
+   * lower end is above its upper end is a problem {@link validate} reports.
+   */
   readonly lower: Node;
+  /** AI-GENERATED DESCRIPTION: The upper end. May be `∞`. */
   readonly upper: Node;
+  /** AI-GENERATED DESCRIPTION: Whether the interval includes its lower end. */
   readonly lowerClosed: boolean;
+  /** AI-GENERATED DESCRIPTION: Whether the interval includes its upper end. */
   readonly upperClosed: boolean;
+  /** AI-GENERATED DESCRIPTION: How the interval was written. */
   readonly style?: IntervalStyle;
 }
 
+/** AI-GENERATED DESCRIPTION: How an {@link Interval} was written. */
 export interface IntervalStyle extends Grouped {
-  /** An open end written as a square bracket facing out, `]a, b[`. Default: `(a, b)`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"outwardSquare"` when an open end was written
+   * as a square bracket facing out, as in `]a, b[`. Left out, open ends are
+   * parentheses, `(a, b)`.
+   */
   readonly openEnd?: "outwardSquare";
 }
 
 /**
- * `{ element | bindings, conditions }`, e.g. `{ 2k | k ∈ ℤ }` or
- * `{ x | x > 0 }`. Binds the variables in `bindings`.
+ * AI-GENERATED DESCRIPTION: A set given by a rule, such as `{2k | k ∈ ℤ}`
+ * or `{x | x > 0}`. Build one with {@link setBuilder}.
+ *
+ * The variables in `bindings` are bound in `element` and `conditions`, so
+ * they aren't free symbols of the set and {@link substitute} leaves them
+ * alone. Their domains are outside that scope.
  */
 export interface SetBuilder {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link SetBuilder}. */
   readonly kind: "setBuilder";
+  /**
+   * AI-GENERATED DESCRIPTION: The expression before the bar, describing
+   * each element: `2k` in `{2k | k ∈ ℤ}`.
+   */
   readonly element: Node;
+  /**
+   * AI-GENERATED DESCRIPTION: The variables the set ranges over, each with
+   * the set it's drawn from if one was given.
+   */
   readonly bindings: readonly Binding[];
+  /**
+   * AI-GENERATED DESCRIPTION: The conditions after the bar, which must all
+   * hold: `x > 0` in `{x | x > 0}`.
+   */
   readonly conditions: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: How the set was written. */
   readonly style?: SetBuilderStyle;
 }
 
+/** AI-GENERATED DESCRIPTION: How a {@link SetBuilder} was written. */
 export interface SetBuilderStyle extends Grouped {
-  /** `{ x : x > 0 }`. Default: a bar, `{ x | x > 0 }`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"colon"` when the separator was a colon, as
+   * in `{x : x > 0}`. Left out, it's a bar.
+   */
   readonly separator?: "colon";
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: A variable that a {@link SetBuilder} ranges
+ * over, with the set it's drawn from: `k ∈ ℤ`.
+ */
 export interface Binding {
+  /** AI-GENERATED DESCRIPTION: The bound variable. */
   readonly variable: SymbolNode;
-  /** The set the variable ranges over, if given. */
+  /** AI-GENERATED DESCRIPTION: The set it's drawn from, if one was given. */
   readonly domain?: Node;
 }
 
 // Functions
 
 /**
- * A function applied to arguments, e.g. `f(x, y)` or `sin(x)`. A logarithm's
- * base is its optional second argument: `log₂ x` is a call of `log` on `x`
- * and `2`, and `log x` with no base is base 10.
+ * AI-GENERATED DESCRIPTION: A function applied to arguments, such as
+ * `f(x, y)`, `sin x` or `log₂ x`. Build one with {@link call}.
+ *
+ * A logarithm's base is its second argument: `log₂ x` is `log` called on
+ * `x` and `2`, and `log x` with one argument has base 10. Read it with
+ * {@link logBase}.
  */
 export interface Call {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Call}. */
   readonly kind: "call";
+  /**
+   * AI-GENERATED DESCRIPTION: The function called: usually a known
+   * {@link Constant} such as `sin` or a {@link SymbolNode} such as `f`, but
+   * any node that stands for a function, such as a {@link Lambda} or
+   * {@link FunctionDerivative}.
+   */
   readonly function: Node;
+  /** AI-GENERATED DESCRIPTION: The arguments, in order. */
   readonly args: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: How the call was written. */
   readonly style?: CallStyle;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a {@link Call} was written. Left out, its
+ * arguments are in parentheses.
+ */
 export interface CallStyle extends Grouped {
-  /** Written without parentheses, as in `sin x`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `false` when the argument was written without
+   * parentheses, as in `sin x`.
+   */
   readonly parentheses?: false;
 }
 
-/** An anonymous function `(x, y) ↦ body`. Binds its parameters. */
+/**
+ * AI-GENERATED DESCRIPTION: An anonymous function, `(x, y) ↦ body`. Build
+ * one with {@link lambda}. Its parameters are bound in its body.
+ */
 export interface Lambda {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Lambda}. */
   readonly kind: "lambda";
+  /** AI-GENERATED DESCRIPTION: The parameters, in order. */
   readonly params: readonly SymbolNode[];
+  /** AI-GENERATED DESCRIPTION: The value the function gives. */
   readonly body: Node;
+  /** AI-GENERATED DESCRIPTION: The brackets the function was written inside. */
   readonly style?: Grouped;
 }
 
 // Calculus
 
 /**
- * The derivative of an expression, as written: `d/dx (x²)`, `dy/dx`, `y′`
- * or `∂f/∂x`. It is differentiated with respect to each of `variables` in
- * order, so `d²y/dx²` has `[x, x]` and `∂²f/∂x∂y` has `[x, y]`; the order
- * is the list's length.
+ * AI-GENERATED DESCRIPTION: The derivative of an expression, such as
+ * `d/dx (x²)`, `dy/dx`, `y′` or `∂²f/∂x∂y`. Build one with
+ * {@link derivative}.
  *
- * Not a binder: the value depends on its variables, so they stay free. But
- * a value can't be put in for one of them before differentiating, since
- * `d/dx x²` at 3 is 6, not `d/dx 9`. `substitute` refuses to.
+ * `variables` lists one variable per differentiation, in order, so its
+ * length is the order: `d²y/dx²` has `[x, x]` and `∂²f/∂x∂y` has `[x, y]`.
+ *
+ * The variables are free, since the derivative's value depends on them, but
+ * a value can't be put in for one before differentiating: `d/dx x²` at 3
+ * is 6, not `d/dx 9`. {@link substitute} throws if asked to.
+ *
+ * For the derivative of a function, such as `f′`, use
+ * {@link FunctionDerivative}.
  */
 export interface Derivative {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Derivative}. */
   readonly kind: "derivative";
+  /** AI-GENERATED DESCRIPTION: The expression differentiated. */
   readonly body: Node;
+  /**
+   * AI-GENERATED DESCRIPTION: The variables differentiated with respect to,
+   * one per differentiation, in order. Never empty.
+   */
   readonly variables: readonly SymbolNode[];
+  /** AI-GENERATED DESCRIPTION: How the derivative was written. */
   readonly style?: DerivativeStyle;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a {@link Derivative} was written. Left out,
+ * it's written as an operator, `d/dx (x²)`.
+ */
 export interface DerivativeStyle extends Grouped {
   /**
-   * How it was written: as a fraction, `dy/dx`; with primes, `y′`; or with
-   * dots, `ẏ`. Default: as an operator, `d/dx (x²)`. Primes and dots don't
-   * name the variable, so a parser fills it in.
+   * AI-GENERATED DESCRIPTION: `"fraction"` for `dy/dx`, `"prime"` for `y′`,
+   * or `"dot"` for `ẏ`. Primes and dots don't name the variable, so whoever
+   * builds the node, such as a parser, has to supply it.
    */
   readonly notation?: "fraction" | "prime" | "dot";
-  /** Written with `∂`, as a partial derivative. */
+  /** AI-GENERATED DESCRIPTION: `true` when written with `∂`. */
   readonly partial?: true;
 }
 
 /**
- * The derivative of a function, a function itself: `f′`, `f″`, or `f⁽⁴⁾`.
- * `f′(x)` is a call of it. It isn't a derivative of the call `f(x)`, since
- * `f′(2x)` is not `d/dx f(2x)`.
+ * AI-GENERATED DESCRIPTION: The derivative of a function, which is itself a
+ * function: `f′`, `f″` or `f⁽⁴⁾`. Build one with
+ * {@link functionDerivative}.
+ *
+ * `f′(x)` is a {@link Call} of a function derivative. It isn't the same as
+ * differentiating the call `f(x)`: `f′(2x)` and `d/dx f(2x)` differ by a
+ * factor of 2.
  */
 export interface FunctionDerivative {
+  /**
+   * AI-GENERATED DESCRIPTION: Identifies the node as a
+   * {@link FunctionDerivative}.
+   */
   readonly kind: "functionDerivative";
-  /** A function: a symbol naming one, a lambda, or a known constant. */
+  /**
+   * AI-GENERATED DESCRIPTION: The function differentiated: a symbol naming
+   * one, a lambda, or a known function.
+   */
   readonly function: Node;
-  /** How many times it's differentiated: a positive integer. */
+  /**
+   * AI-GENERATED DESCRIPTION: How many times it's differentiated, a
+   * positive integer: 2 for `f″`.
+   */
   readonly order: number;
+  /** AI-GENERATED DESCRIPTION: How the derivative was written. */
   readonly style?: FunctionDerivativeStyle;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a {@link FunctionDerivative} was written.
+ * Left out, it's written with primes, `f″`.
+ */
 export interface FunctionDerivativeStyle extends Grouped {
-  /** Its order in parentheses, `f⁽⁴⁾`, or dots. Default: primes, `f″`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"parenthesizedOrder"` for `f⁽⁴⁾` or `"dot"`
+   * for `ḟ`.
+   */
   readonly notation?: "parenthesizedOrder" | "dot";
 }
 
 /**
- * The limit of `body` as `variable` approaches `point`, from both sides or
- * from one: `lim_{x→2} x²`, or `lim_{x→0⁺} ln x`. `point` may be `∞` or
- * `−∞`. Binds `variable` in `body`, but not in `point`.
+ * AI-GENERATED DESCRIPTION: A limit, such as `lim_{x→2} x²` or
+ * `lim_{x→0⁺} ln x`. Build one with {@link limit}.
+ *
+ * `variable` is bound in `body` but not in `point`.
  */
 export interface Limit {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Limit}. */
   readonly kind: "limit";
+  /** AI-GENERATED DESCRIPTION: The expression whose limit is taken. */
   readonly body: Node;
+  /** AI-GENERATED DESCRIPTION: The variable that approaches `point`. */
   readonly variable: SymbolNode;
+  /**
+   * AI-GENERATED DESCRIPTION: The value the variable approaches. May be the
+   * constant `∞` or its negation.
+   */
   readonly point: Node;
-  /** From below (`left`, x → a⁻) or above (`right`, x → a⁺) only. */
+  /**
+   * AI-GENERATED DESCRIPTION: For a one-sided limit, the side the variable
+   * approaches from: `"left"` for `x → a⁻` or `"right"` for `x → a⁺`. Left
+   * out, the limit is two-sided. This is part of the limit's value, not of
+   * how it was written.
+   */
   readonly side?: "left" | "right";
+  /** AI-GENERATED DESCRIPTION: The brackets the limit was written inside. */
   readonly style?: Grouped;
 }
 
 // Collections
 
 /**
- * A vector's entries. A row and a column vector multiply differently, so its
- * orientation is part of its meaning.
+ * AI-GENERATED DESCRIPTION: A vector, such as `[1, 2]`. Build one with
+ * {@link vector}. Whether it's a row or a column is part of its value,
+ * since the two multiply differently.
  */
 export interface Vector {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Vector}. */
   readonly kind: "vector";
+  /** AI-GENERATED DESCRIPTION: The entries, in order. */
   readonly entries: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: Whether it's a row or a column vector. */
   readonly orientation: "row" | "column";
+  /** AI-GENERATED DESCRIPTION: How the vector was written. */
   readonly style?: VectorStyle;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a {@link Vector} was written. Left out, its
+ * brackets are square, `[1, 2]`.
+ */
 export interface VectorStyle extends Grouped {
-  /** `(1, 2)` or `⟨1, 2⟩`. Default: square brackets, `[1, 2]`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `"round"` for `(1, 2)` or `"angle"` for
+   * `⟨1, 2⟩`.
+   */
   readonly brackets?: "round" | "angle";
 }
 
-/** Rows of entries. Every row has the same length. */
+/**
+ * AI-GENERATED DESCRIPTION: A matrix, as a list of rows. Build one with
+ * {@link matrix}. Every row should have the same length; a matrix whose rows
+ * differ is a problem {@link validate} reports.
+ */
 export interface Matrix {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Matrix}. */
   readonly kind: "matrix";
+  /** AI-GENERATED DESCRIPTION: The rows, top to bottom, each left to right. */
   readonly rows: readonly (readonly Node[])[];
+  /** AI-GENERATED DESCRIPTION: How the matrix was written. */
   readonly style?: MatrixStyle;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a {@link Matrix} was written. Left out, its
+ * brackets are square.
+ */
 export interface MatrixStyle extends Grouped {
-  /** Default: square brackets. */
+  /** AI-GENERATED DESCRIPTION: `"round"` for parentheses. */
   readonly brackets?: "round";
 }
 
 /**
- * An ordered list of values, such as the point `(1, 2)` or the bare list
- * `1, 2`. Which brackets it's written in, if any, is its own style, not its
- * grouping, so `((1, 2))` is a point in one more pair of brackets.
+ * AI-GENERATED DESCRIPTION: An ordered list of values, such as the point
+ * `(1, 2)` or the bare list `1, 2`. Build one with {@link tuple}.
+ *
+ * A tuple's own brackets are part of its style's `brackets`, not
+ * `grouped`, so `((1, 2))` is a point inside one pair of grouping brackets.
  */
 export interface Tuple {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as a {@link Tuple}. */
   readonly kind: "tuple";
+  /** AI-GENERATED DESCRIPTION: The elements, in order. */
   readonly elements: readonly Node[];
+  /** AI-GENERATED DESCRIPTION: How the tuple was written. */
   readonly style?: TupleStyle;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How a {@link Tuple} was written. Left out, its
+ * brackets are parentheses, as for a point.
+ */
 export interface TupleStyle extends Grouped {
-  /** The tuple's own brackets, or `"none"` for a bare list. Default: round, so a point. */
+  /**
+   * AI-GENERATED DESCRIPTION: The tuple's own brackets, or `"none"` for a
+   * bare list such as `1, 2`.
+   */
   readonly brackets?: Bracket | "none";
 }
 
 /**
- * Whether a node is a condition: a relation or system, or `and`, `or` or
- * `not` whose arguments are all conditions.
+ * AI-GENERATED DESCRIPTION: Whether `node` is a {@link Condition}: a
+ * relation, a system, or `and`, `or` or `not` whose arguments are all
+ * conditions. `and(1, 2)` isn't one.
  */
 export function isCondition(node: Node): node is Condition {
   if (node.kind === "relation" || node.kind === "system") return true;
@@ -514,7 +906,18 @@ export function isCondition(node: Node): node is Condition {
   return logic && node.args.every(isCondition);
 }
 
-/** Whether a node is of the given kind. */
+/**
+ * AI-GENERATED DESCRIPTION: Whether `node` has the given `kind`, narrowing
+ * its type to {@link NodeOf} that kind.
+ *
+ * @example
+ * ```ts
+ * import { isKind, type Node } from "@math-libraries/structs";
+ *
+ * declare const nodes: Node[];
+ * const symbols = nodes.filter((node) => isKind(node, "symbol"));
+ * ```
+ */
 export function isKind<K extends NodeKind>(
   node: Node,
   kind: K,

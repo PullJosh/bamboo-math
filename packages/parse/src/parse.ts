@@ -10,70 +10,117 @@ import type { IssueKind, Reader } from "./reader.js";
 import type { Scope } from "./scope.js";
 
 /**
- * The part of a source that a result was parsed from: the path of steps into
- * nested sources (empty for the source `parse` was given), and the gaps it
- * starts and ends at, from 0 (before the first item) to the source's length
- * (after the last).
+ * AI-GENERATED DESCRIPTION: The part of a source that a result was parsed
+ * from, given as the gaps between items it starts and ends at.
+ *
+ * Gaps count from 0, before the first item, to the source's length, after the
+ * last, so `{ start: 1, end: 3 }` covers the second and third items. A range
+ * in a nested source, such as a slot of a bead, has a `path` that leads to it.
  */
 export interface SourceRange {
+  /**
+   * AI-GENERATED DESCRIPTION: The steps from the source given to
+   * {@link parse} into the nested source this range is in, outermost first.
+   * Empty for a range in the source given to `parse`. Each step is whatever
+   * the parselet that parsed the nested source passed to
+   * {@link Reader.parseChild}.
+   */
   readonly path: readonly unknown[];
+  /** AI-GENERATED DESCRIPTION: The gap the range starts at. */
   readonly start: number;
+  /**
+   * AI-GENERATED DESCRIPTION: The gap the range ends at. Equal to `start`
+   * for an empty range, such as the one an `empty` issue has.
+   */
   readonly end: number;
 }
 
 /**
- * Something in a source that keeps it from parsing: its kind (see
- * `IssueKind`) and the part of the source it's about.
+ * AI-GENERATED DESCRIPTION: Something in a source that keeps it from parsing,
+ * such as an empty slot or an unmatched bracket.
  */
 export interface Issue {
+  /**
+   * AI-GENERATED DESCRIPTION: What's wrong: one of the built-in kinds listed
+   * under {@link IssueKind}, or a kind a parselet declined with.
+   */
   readonly kind: IssueKind;
-  readonly range: SourceRange;
-}
-
-/** A piece of a source that parsed even though the whole didn't. */
-export interface Fragment<Result> {
-  readonly result: Result;
+  /** AI-GENERATED DESCRIPTION: The part of the source the issue is about. */
   readonly range: SourceRange;
 }
 
 /**
- * One range in a parse's source map: a result the parse produced, or a node a
- * parselet built inside its result and gave a range to (see
- * `Reader.giveRange`), with the entries recorded while it was parsed.
+ * AI-GENERATED DESCRIPTION: A piece of a source that parsed even though the
+ * whole source didn't. An app can use fragments to show or check the parts of
+ * an unfinished expression that already make sense.
+ */
+export interface Fragment<Result> {
+  /** AI-GENERATED DESCRIPTION: What the piece parsed to. */
+  readonly result: Result;
+  /**
+   * AI-GENERATED DESCRIPTION: Where the piece is. Always in the source given
+   * to {@link parse}, never in a nested one, so its `path` is empty.
+   */
+  readonly range: SourceRange;
+}
+
+/**
+ * AI-GENERATED DESCRIPTION: One entry in a parse's source map: a result and
+ * the range of the source it came from, with an entry for each result parsed
+ * inside it.
  *
- * The map is a tree of entries, not a lookup by identity, so a result that
- * appears in two places, such as a shared constant, gets an entry for each.
- * The core knows nothing about what a result holds: whoever reads the map
- * matches each part of a result to an entry among its parts.
+ * Entries form a tree rather than a lookup keyed by result, so a result that
+ * appears in two places, such as a shared constant, has an entry at each. The
+ * parser core doesn't know what a result holds. To find the range of a node
+ * inside a result, match the node's place in the result against the entries
+ * in `parts`.
+ *
+ * Besides one entry per parselet result, there's an entry for each node a
+ * parselet gave a range to with {@link Reader.giveRange}.
  */
 export interface SourceMapEntry<Result> {
+  /** AI-GENERATED DESCRIPTION: The result this entry is for. */
   readonly result: Result;
+  /** AI-GENERATED DESCRIPTION: Where the result came from. */
   readonly range: SourceRange;
   /**
-   * The range inside the brackets the result is written in, when its
-   * parselet gave one: inside the innermost brackets, when brackets are
-   * around brackets, as in `((x))`.
+   * AI-GENERATED DESCRIPTION: The range inside the brackets the result is
+   * written in, if its parselet gave one. With brackets around brackets, as in
+   * `((x))`, it's the range inside the innermost pair.
    */
   readonly inner?: SourceRange;
   /**
-   * The entries recorded while the result was parsed, in the order they were
-   * recorded. For a parselet that takes a result on its left, the left
-   * result's entry comes first.
+   * AI-GENERATED DESCRIPTION: The entries recorded while the result was
+   * parsed, in the order they were recorded. For an infix, postfix or
+   * juxtaposition parselet, the entry for the result on its left comes first.
    */
   readonly parts: readonly SourceMapEntry<Result>[];
 }
 
-/** What `parse` returns. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link parse} returns. Either `result` is set
+ * and `issues` and `fragments` are empty, or `result` is `undefined` and
+ * there's at least one issue.
+ */
 export interface ParseResult<Result> {
-  /** The result, only when the whole source parsed, with no issues. */
+  /**
+   * AI-GENERATED DESCRIPTION: What the whole source parsed to, or `undefined`
+   * if there are any issues.
+   */
   readonly result: Result | undefined;
-  /** What kept the source from parsing: none when there's a result. */
+  /**
+   * AI-GENERATED DESCRIPTION: Everything that kept the source from parsing,
+   * in source order. Empty when there's a result.
+   */
   readonly issues: readonly Issue[];
-  /** The pieces that parsed when the whole didn't: none when it did. */
+  /**
+   * AI-GENERATED DESCRIPTION: The pieces of the source that parsed when the
+   * whole didn't, in source order. Empty when there's a result.
+   */
   readonly fragments: readonly Fragment<Result>[];
   /**
-   * Where every result came from: an entry for each piece the parse
-   * produced, the result or each fragment's, in order.
+   * AI-GENERATED DESCRIPTION: Where every result came from. One top-level
+   * entry for `result`, or one for each fragment, in the same order.
    */
   readonly sourceMap: readonly SourceMapEntry<Result>[];
 }
@@ -87,17 +134,28 @@ interface Entry<Result> {
 }
 
 /**
- * Parses a source, a list of items, with the given parselets, passing
- * `context` to every one of them. The list's order is the order parselets are
- * tried in. Never throws for anything in the source; a parselet that throws
- * has a bug.
+ * AI-GENERATED DESCRIPTION: Parses a source, a list of items such as beads or
+ * characters, using the given parselets.
  *
- * Where the parse gets stuck, it records an issue, skips the item it's stuck
- * on, and any more items a parselet that started there took itself before
- * declining (such as the rest of a name), and parses a new fragment after it. The issue is the one the deepest
- * parselet that tried to get past that point declined with, or `unexpected`
- * for the item if none did, unless an issue already reported covers it. An
- * empty source is an `empty` issue.
+ * Parselets are tried in the order given, and the first one that doesn't
+ * decline wins. `context` is passed through untouched to every parselet as
+ * {@link Reader.context}.
+ *
+ * `parse` doesn't throw because of what's in the source. When it gets stuck,
+ * it records an issue, skips ahead and starts a new fragment, so one mistake
+ * doesn't hide the rest of the source. It skips the item it's stuck on along
+ * with any items a parselet starting there consumed before declining, such as
+ * the rest of a name. The issue recorded is the one from the most deeply
+ * nested parselet that declined there, or `unexpected` if no parselet gave
+ * one. An issue whose range is inside one already recorded is dropped. An
+ * empty source gives a single `empty` issue.
+ *
+ * @param source The items to parse.
+ * @param parselets Every parselet the parse may use, in the order to try them.
+ * @param context A value every parselet can read, such as the symbols in
+ *   scope.
+ * @throws Whatever a parselet throws. A parselet should decline instead of
+ *   throwing, so this means the parselet has a bug.
  */
 export function parse<Item, Result, Context>(
   source: readonly Item[],

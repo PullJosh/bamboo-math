@@ -8,12 +8,15 @@ import { definePlugin } from "../../plugin.js";
 // an app's own CSS. It draws nothing by itself, so it has no stylesheet.
 
 /**
- * Name tags: `data-math-name="<name>"` on the beads of every symbol and every
- * function name, so an app's stylesheet can write
- * `[data-math-name="g"] { color: green }`. A symbol with a subscript is
- * tagged with its full name, as structs looks it up (`v_max`), and the
- * subscript isn't tagged with names of its own. A known function is tagged
- * with its constant's name (`sin`). Brackets around a name aren't tagged.
+ * AI-GENERATED DESCRIPTION: The plugin that tags the beads of every variable
+ * and function name with the name, as a hook for an app's own CSS.
+ *
+ * Each name's beads get `data-math-name="<name>"`, so a stylesheet can write
+ * `[data-math-name="g"] { color: green }`. A variable with a subscript is
+ * tagged with its full name as structs keys it, such as `v_max`, and its
+ * subscript gets no tag of its own. A known function is tagged with its
+ * constant's name, such as `sin`. Brackets around a name aren't tagged. It
+ * comes with no stylesheet, since it draws nothing by itself.
  */
 export const names = definePlugin("names", () => ({
   semanticStyles: ({ parsed }) =>

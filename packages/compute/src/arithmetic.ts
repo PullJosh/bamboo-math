@@ -214,7 +214,30 @@ function simplifyAt(node: Node): Node {
   throw new Error("Simplifying did not finish");
 }
 
-/** Evaluates numbers and drops trivial parts: `2·3 → 6`, `x·1 → x`, `x + 0 → x`, `-(-a) → a`. */
+/**
+ * AI-GENERATED DESCRIPTION: Does the arithmetic on the numbers in an
+ * expression and drops the parts that change nothing, such as `2·3 → 6`,
+ * `x·1 → x`, `x + 0 → x`, `x¹ → x` and `−(−a) → a`.
+ *
+ * Numbers are combined only where they sit side by side in one sum or
+ * product, so `2x + 3x` is left alone; {@link combineLikeTerms} does that.
+ * Division and whole powers are worked out when both sides are numbers. A
+ * division by zero, `0⁰` and zero to a negative power are left as written. A
+ * result keeps the notation of the numbers it came from where it can:
+ * `0.5 + 0.25` gives the decimal `0.75`, and a fraction among them gives a
+ * fraction.
+ *
+ * `x·0` becomes `0` and `x⁰` becomes `1` whatever `x` is, even where `x` has
+ * no value.
+ *
+ * @example
+ * ```ts
+ * import { simplifyArithmetic } from "@math-libraries/compute";
+ * import { add, multiply } from "@math-libraries/structs";
+ *
+ * simplifyArithmetic(add(multiply(2, 3), "x", 0)); // → 6 + x
+ * ```
+ */
 export function simplifyArithmetic(
   node: Node,
   options: OperationOptions = {},

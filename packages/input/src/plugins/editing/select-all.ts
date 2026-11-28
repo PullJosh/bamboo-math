@@ -1,8 +1,11 @@
 import { defineKeyHandler } from "../../key-handler.js";
 
 /**
- * Mod+A selects the whole root strand. It's a move: not an undo step of its
- * own, though it ends a run of typing.
+ * AI-GENERATED DESCRIPTION: The key handler for Mod+A, which selects the
+ * whole root strand.
+ *
+ * Like any change to the selection alone, it isn't an undo step, though it
+ * ends a run of typing.
  */
 export const selectAll = defineKeyHandler({
   keys: "Mod+a",

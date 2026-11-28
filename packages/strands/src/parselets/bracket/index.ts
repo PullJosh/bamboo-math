@@ -11,30 +11,32 @@ import {
   type StructsParselet,
 } from "../shared.js";
 
+/** AI-GENERATED DESCRIPTION: Options for {@link defineBracketParselet}. */
 export interface BracketParseletOptions {
   /**
-   * What a pair in parentheses, as in `(a, b)`, is: a `"tuple"` in round
-   * brackets, such as a point (the default), or an open `"interval"`.
+   * AI-GENERATED DESCRIPTION: What two values in parentheses, as in
+   * `(a, b)`, mean: a point, which is a `"tuple"` in round brackets, or an
+   * open `"interval"`. Defaults to `"tuple"`.
    */
   roundPair?: "tuple" | "interval";
 }
 
 /**
- * Makes a parselet for brackets and what's between them. Brackets around
- * something keep it as written, as its grouping: `(x)` is x with round
- * grouping and `{x}` x with curly grouping. Around a comma list:
+ * AI-GENERATED DESCRIPTION: Makes a parselet for `()`, `[]` and `{}` and
+ * what's between them. Brackets around a single value are kept as the
+ * value's grouping, so `(x)` is x grouped in round brackets, and `((x))`
+ * keeps both pairs. Around two values separated by a comma:
  *
- * - `[a, b]`, `(a, b]` and `[a, b)` are intervals, and so is `(a, b)` with
- *   `roundPair: "interval"`.
- * - Any other comma list is a tuple in those brackets, as its own
- *   `brackets` and not its grouping: `(a, b)` is a point, and `{a, b}` a
- *   tuple in curly brackets. A tuple already in brackets is grouped, so
- *   `((a, b))` is a point in one more pair.
+ * - `[a, b]`, `(a, b]` and `[a, b)` are intervals, and so is `(a, b)` when
+ *   `roundPair` is `"interval"`.
+ * - Otherwise the brackets belong to a tuple: `(a, b)` is a point and
+ *   `{a, b}` is a tuple in curly brackets. Longer lists, such as
+ *   `(a, b, c)`, are always tuples.
  *
- * In the default parselets, braces are finite sets instead, because
- * `finiteSetParselet` is tried first; with it removed, braces are curly
- * grouping as above. `()`, `[]` and `{}` are `empty`, and a bracket without
- * its partner, as in `(1` or `(1]`, is an `unmatchedBracket`.
+ * Empty brackets, such as `()`, are reported as `empty`. A bracket without
+ * its partner, as in `(1` or `(1]`, is reported as an `unmatchedBracket`.
+ * In the default grammar {@link finiteSetParselet} reads braces first, so
+ * braces are sets there.
  */
 export function defineBracketParselet(
   options: BracketParseletOptions = {},
@@ -87,7 +89,7 @@ export function defineBracketParselet(
 }
 
 /**
- * Brackets with the default options: `(a, b)` is a point, a tuple in round
- * brackets.
+ * AI-GENERATED DESCRIPTION: The bracket parselet with default options, in
+ * which `(a, b)` is a point. Made with {@link defineBracketParselet}.
  */
 export const defaultBracketParselet = defineBracketParselet();

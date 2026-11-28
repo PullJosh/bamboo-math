@@ -41,10 +41,21 @@ interface WrittenNumber {
 }
 
 /**
- * Numbers that drag: each number written in digits, such as `3`, `0.25` or
- * `−1.5`, takes a drag left or right that changes its value, with the pointer
- * hidden. A click without moving places the caret as usual, so the number
- * can still be typed in. Escape cancels a drag.
+ * AI-GENERATED DESCRIPTION: The plugin that lets the user drag any number
+ * written in digits, such as `3`, `0.25` or `−1.5`, left or right to change
+ * its value.
+ *
+ * Every 4 pixels of movement changes the number by one in its last written
+ * place, so 3.14 steps by 0.01; with Shift held, steps are ten times smaller
+ * and the number gains a decimal place. The pointer is hidden while dragging,
+ * the new value is announced, and Escape cancels the drag. A click without
+ * moving places the caret as usual, so the number can still be typed over. A
+ * number that changes sign keeps the expression around it valid, so dragging
+ * the 3 in `2−3` below zero gives `2+1`.
+ *
+ * Numbers are found in the parsed contents, so nothing is draggable without a
+ * grammar. It isn't in {@link defaults}. Its styles are in
+ * `@math-libraries/input/dom/scrubbable-decimals.css`.
  */
 export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
   return {

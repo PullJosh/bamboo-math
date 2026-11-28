@@ -59,8 +59,10 @@ const writtenAsFunction = (definition: OperatorDefinition | undefined) =>
   !definition?.debugNotation || definition.debugNotation === "function";
 
 /**
- * A plain-text rendering of a tree for debugging and test output, following
- * each node's style. Not meant for users; formatting may change at any time.
+ * AI-GENERATED DESCRIPTION: `node` as plain text, for debugging and test
+ * output: `x + 1`, `{2k | k ∈ ℤ}`. It follows most of each node's style.
+ * Don't show it to users or parse it: the format may change at any time.
+ * Operators a `context` adds print with their definition's debug fields.
  */
 export function toDebugString(node: Node, context: Context = {}): string {
   return print(node, context);

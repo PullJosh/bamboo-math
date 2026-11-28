@@ -1,31 +1,51 @@
 /**
- * The definition of an operator that `Apply` nodes refer to by id. It says
- * what the operator means. How it's written (binding power and spelling)
- * belongs to each way of writing math, so the only spelling here is optional,
- * for `toDebugString`.
+ * AI-GENERATED DESCRIPTION: What an operator means: how many arguments it
+ * takes and whether it's commutative and associative. {@link Apply} nodes
+ * name an operator by its `id`.
+ *
+ * A definition doesn't say how the operator is written, since that depends
+ * on the notation being parsed. The `debug` fields are only for
+ * {@link toDebugString}.
  */
 export interface OperatorDefinition {
+  /** AI-GENERATED DESCRIPTION: The id that {@link Apply} nodes use. */
   readonly id: string;
-  /** How many arguments it takes. `max` is omitted for any number. */
+  /**
+   * AI-GENERATED DESCRIPTION: The fewest and most arguments it takes. Leave
+   * out `max` for an operator that takes any number, such as `add`.
+   */
   readonly arity: { readonly min: number; readonly max?: number };
+  /** AI-GENERATED DESCRIPTION: Whether its arguments can be reordered. */
   readonly commutative: boolean;
+  /**
+   * AI-GENERATED DESCRIPTION: Whether nested applications can be regrouped,
+   * as `(a + b) + c` can be `a + (b + c)`.
+   */
   readonly associative: boolean;
   /**
-   * For `toDebugString` only: written between, before, or after its
-   * arguments, or as `name(…)`. Without it, the operator prints as `id(args)`.
+   * AI-GENERATED DESCRIPTION: Where {@link toDebugString} writes the
+   * operator: between, before or after its arguments, or as `name(args)`.
+   * Left out, it prints as `id(args)`.
    */
   readonly debugNotation?: "infix" | "prefix" | "postfix" | "function";
-  /** For `toDebugString` only: the symbol it prints with, instead of its id. */
+  /**
+   * AI-GENERATED DESCRIPTION: The symbol {@link toDebugString} prints for
+   * the operator. Left out, it prints the id.
+   */
   readonly debugSymbol?: string;
   /**
-   * For `toDebugString` only: higher binds tighter. Without it, an infix,
-   * prefix, or postfix operator parenthesizes its arguments and is
-   * parenthesized wherever it's an argument.
+   * AI-GENERATED DESCRIPTION: How tightly the operator binds in
+   * {@link toDebugString}'s output; higher binds tighter. Left out, an
+   * infix, prefix or postfix operator puts parentheses around its arguments
+   * and gets them wherever it's an argument.
    */
   readonly debugPrecedence?: number;
 }
 
-/** Operator definitions by id. */
+/**
+ * AI-GENERATED DESCRIPTION: {@link OperatorDefinition}s by operator id, as
+ * in a context's `operators`.
+ */
 export type OperatorRegistry = Readonly<Record<string, OperatorDefinition>>;
 
 function op(
@@ -52,7 +72,12 @@ const binary = { min: 2, max: 2 };
 const unary = { min: 1, max: 1 };
 const ac = { commutative: true, associative: true };
 
-/** The operators every context knows. */
+/**
+ * AI-GENERATED DESCRIPTION: The definitions of the operators every context
+ * knows, by id: arithmetic (`add`, `multiply`, `divide`, `negate`,
+ * `plusMinus`, `power`, `root`), `abs`, `sign`, `factorial`, logic (`and`,
+ * `or`, `not`) and sets (`union`, `intersection`, `setDifference`).
+ */
 export const builtinOperators: OperatorRegistry = Object.fromEntries(
   [
     op("or", "∨", "infix", 10, nary, ac),

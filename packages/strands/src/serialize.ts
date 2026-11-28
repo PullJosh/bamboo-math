@@ -7,19 +7,35 @@ import type { Bead, Strand } from "./strand.js";
 // ADR 0003). Each bead type serializes its own beads; these join them up.
 
 /**
- * A bead or strand written as plain text, and whether it's closed: whether
- * nothing written beside it can split it, as `12.5`, `x`, `pi`, `(x+1)` and
- * `sqrt(x+1)` can't but `2x`, `1/2` and `x+1` can.
+ * AI-GENERATED DESCRIPTION: A bead or strand written as plain text, with
+ * whether it's closed. What a {@link BeadSerializers}' `plainText` returns,
+ * and what its `write` returns for a slot.
  */
 export interface PlainText {
+  /** AI-GENERATED DESCRIPTION: The plain text, in AsciiMath's spellings. */
   readonly text: string;
+  /**
+   * AI-GENERATED DESCRIPTION: Whether nothing written beside the text can
+   * split it. `12.5`, `x`, `pi`, `(x+1)` and `sqrt(x+1)` are closed; `2x`,
+   * `1/2` and `x+1` are not.
+   */
   readonly closed: boolean;
 }
 
 /**
- * The plain text of a slot or strand, in parentheses unless it's closed, as
- * a fraction's numerator and a script are written: `(x+1)` but `x`. An empty
- * one is `()`.
+ * AI-GENERATED DESCRIPTION: The text of a written slot or strand, wrapped in
+ * parentheses unless it's closed. Use it in a plain text serializer for a
+ * slot that must read as one unit, such as a fraction's numerator. Empty
+ * text becomes `()`.
+ *
+ * @example
+ * ```ts
+ * import { grouped } from "@math-libraries/strands";
+ *
+ * grouped({ text: "x+1", closed: false }); // → "(x+1)"
+ * grouped({ text: "x", closed: true }); // → "x"
+ * grouped({ text: "", closed: true }); // → "()"
+ * ```
  */
 export function grouped(written: PlainText): string {
   return written.closed && written.text !== ""
@@ -27,14 +43,19 @@ export function grouped(written: PlainText): string {
     : `(${written.text})`;
 }
 
-/** Options for `serializeLatex`. */
+/** AI-GENERATED DESCRIPTION: Options for {@link serializeLatex}. */
 export interface SerializeLatexOptions {
   /**
-   * The names to find in runs of letters, longest first, as the grammar's
-   * name parselet finds them: `functions`, such as the structs context's
-   * (`functionsOf`), are written as `\sin` or `\operatorname{lcm}`, and
-   * `symbols`, such as the grammar's `names.symbols`, as `\mathrm{cost}`.
-   * Without them, letters are written as letters.
+   * AI-GENERATED DESCRIPTION: The multi-letter names to find in runs of
+   * letters, so they are written as names instead of products of letters.
+   * Names are found the way the name parselet finds them, longest first,
+   * with a symbol winning over a function of the same length. Without this
+   * option every letter is written on its own.
+   *
+   * Pass the function names from the structs `Context` (`functionsOf`) as
+   * `functions`. They are written as `\sin` when LaTeX has a command for
+   * them and as `\operatorname{lcm}` when it doesn't. Pass the grammar's
+   * `names.symbols` as `symbols`; they are written as `\mathrm{cost}`.
    */
   names?: {
     readonly functions?: readonly string[];
@@ -185,9 +206,30 @@ function plainTextOf(strand: Strand, lookup: Lookup): PlainText {
 }
 
 /**
- * The beads written as plain text, with the bead types' serializers: ASCII,
- * in AsciiMath's spellings, as `(x+1)/2` or `sqrt(x)`. Throws if a bead's
- * bead type isn't among `beadTypes`.
+ * AI-GENERATED DESCRIPTION: Writes a strand as ASCII plain text in
+ * AsciiMath's spellings, such as `(x+1)/2` or `sqrt(x)`, using each bead
+ * type's serializer. The strand is written as typed, whether or not it
+ * parses. Parentheses are added where a bead that isn't closed would
+ * otherwise run into its neighbors, and a space is added where two names
+ * would run together, as in `pi x`.
+ *
+ * @throws {Error} If a bead's type isn't among `beadTypes`.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   bead,
+ *   char,
+ *   fraction,
+ *   serializePlainText,
+ * } from "@math-libraries/strands";
+ * import { chars } from "@math-libraries/strands/fixtures";
+ *
+ * const strand = [
+ *   bead(fraction, {}, { numerator: chars("x+1"), denominator: chars("2") }),
+ * ];
+ * serializePlainText(strand, [char, fraction]); // → "(x+1)/2"
+ * ```
  */
 export function serializePlainText(
   strand: Strand,
@@ -273,9 +315,23 @@ function latexOf(
 }
 
 /**
- * The beads written as LaTeX, with the bead types' serializers, bare, with
- * no `$` around it: `\frac{x+1}{2}`. Throws if a bead's bead type isn't
- * among `beadTypes`.
+ * AI-GENERATED DESCRIPTION: Writes a strand as LaTeX, such as
+ * `\frac{x+1}{2}`, using each bead type's serializer. The result has no `$`
+ * delimiters around it. The strand is written as typed, whether or not it
+ * parses.
+ *
+ * @throws {Error} If a bead's type isn't among `beadTypes`.
+ *
+ * @example
+ * ```ts
+ * import { char, serializeLatex } from "@math-libraries/strands";
+ * import { chars } from "@math-libraries/strands/fixtures";
+ *
+ * serializeLatex(chars("sinx"), [char]); // → "sinx"
+ * serializeLatex(chars("sinx"), [char], {
+ *   names: { functions: ["sin"] },
+ * }); // → "\sin x"
+ * ```
  */
 export function serializeLatex(
   strand: Strand,

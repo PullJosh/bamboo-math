@@ -8,10 +8,11 @@ import {
 } from "../shared.js";
 
 /**
- * A script bead after a symbol: a subscript becomes the symbol's subscript and
- * a superscript a power, and both together a power of the subscripted symbol.
- * A superscript after anything else is a power too, and a subscript after
- * anything else is `unsupported`.
+ * AI-GENERATED DESCRIPTION: Reads a {@link subsup} bead after an operand.
+ * A superscript makes a power. A subscript on a symbol becomes part of the
+ * symbol, so `x₁²` is the power of the symbol x₁. A subscript on anything
+ * else, including a symbol that already has one, is reported as
+ * `unsupported`.
  */
 export const scriptParselet: StructsParselet = definePostfixParselet({
   bindingPower: scriptBindingPower,

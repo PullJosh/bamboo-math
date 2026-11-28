@@ -12,54 +12,93 @@ import { realFunctions } from "./float.js";
 import type { Scope } from "./scope.js";
 
 /**
- * Why `compileFloat`, `evaluateFloat` or `evaluateExact` can't give an
- * expression a value from its scope.
+ * AI-GENERATED DESCRIPTION: One reason an expression can't be given a value,
+ * from {@link evaluationProblems}, told apart by `kind`.
  */
 export type EvaluationProblem =
-  /** A symbol, or a function called by name, that the scope doesn't give. */
+  /**
+   * AI-GENERATED DESCRIPTION: `symbol` has no value in the scope. It is
+   * either a symbol or the name of a function that is called.
+   */
   | { readonly kind: "unknown"; readonly symbol: SymbolNode }
-  /** A definition in the scope that refers back to itself. */
+  /**
+   * AI-GENERATED DESCRIPTION: The definition of `symbol` in the scope refers
+   * back to itself, directly or through other definitions.
+   */
   | { readonly kind: "circular"; readonly symbol: SymbolNode }
-  /** A function called with the wrong number of arguments. */
+  /**
+   * AI-GENERATED DESCRIPTION: The function `symbol` is called with `given`
+   * arguments, but its definition in the scope takes `expected`.
+   */
   | {
       readonly kind: "arity";
       readonly symbol: SymbolNode;
       readonly expected: number;
       readonly given: number;
     }
-  /** A node that isn't a real number, such as an equation, a set or `i`. */
+  /**
+   * AI-GENERATED DESCRIPTION: `node` can't be a real number, as an equation,
+   * a set or `i` can't.
+   */
   | { readonly kind: "notANumber"; readonly node: Node }
   /**
-   * Only with `exact`: the first node with no exact value, because it's
-   * known only approximately, as ∛2, e or sin 1 are (`inexact`), has no real value (`noValue`), or is too large
-   * to work out (`tooLarge`). `evaluateExact` gives an approximate value for
-   * the first and last, and nothing for `noValue`.
+   * AI-GENERATED DESCRIPTION: `node` is the first part of the expression with
+   * no exact value. Reported only with
+   * {@link EvaluationProblemsOptions.exact}.
+   *
+   * The `kind` says why: `inexact` when its value is known only
+   * approximately, as for `∛2`, `e` or `sin 1`; `noValue` when it has no
+   * real value, as for `1/0`; and `tooLarge` when it's too large to work out
+   * exactly. {@link evaluateExact} still gives an approximate value for
+   * `inexact` and `tooLarge`.
    */
   | {
       readonly kind: "inexact" | "noValue" | "tooLarge";
       readonly node: Node;
     };
 
+/** AI-GENERATED DESCRIPTION: Options for {@link evaluationProblems}. */
 export interface EvaluationProblemsOptions {
   /**
-   * Symbols a compiled function will be given values for, such as `["x"]`
-   * for `compileFloat(node, scope, "x")`. They hide any value in the scope.
+   * AI-GENERATED DESCRIPTION: The names of the variables a compiled function
+   * will take, such as `["x"]` for `compileFloat(node, scope, "x")`. They
+   * aren't reported as unknown, and any value the scope gives them is
+   * ignored.
    */
   readonly variables?: readonly string[];
   /**
-   * Check for an exact value, as `evaluateExact` would find it, after the
-   * other problems: one more problem says where and why there is none.
-   * Can't be used with `variables`.
+   * AI-GENERATED DESCRIPTION: Whether to also look for a reason
+   * {@link evaluateExact} can't give an exact value, once no other problem is
+   * found. At most one more problem is added. It can't be combined with
+   * `variables`.
+   *
+   * @defaultValue `false`
    */
   readonly exact?: boolean;
 }
 
 /**
- * What keeps `node` from having a value in `scope`, following the
- * definitions it uses, in order of first appearance: empty when every
- * symbol has a value. Check an expression once with this, then evaluate it
- * at as many points as needed; a NaN from `compileFloat`'s function with no
- * problems here means the expression has no real value at that point.
+ * AI-GENERATED DESCRIPTION: Lists what keeps an expression from having a
+ * value in `scope`: symbols the scope doesn't give, definitions that refer
+ * back to themselves, functions called with the wrong number of arguments,
+ * and parts that can't be numbers. Definitions in the scope are checked too.
+ * Each problem is listed once, in the order it's first met.
+ *
+ * An empty list means every symbol has a value. Check an expression once
+ * with this before evaluating it at many points: when the list is empty, a
+ * `NaN` from {@link compileFloat} or {@link evaluateFloat} means the
+ * expression has no real value at that point, as `1/x` has none at `0`.
+ *
+ * @throws {TypeError} When `exact` and `variables` are both given.
+ *
+ * @example
+ * ```ts
+ * import { evaluationProblems } from "@math-libraries/compute";
+ * import { add } from "@math-libraries/structs";
+ *
+ * evaluationProblems(add("x", "y"), { x: 1 });
+ * // → [{ kind: "unknown", symbol: y }]
+ * ```
  */
 export function evaluationProblems(
   node: Node,

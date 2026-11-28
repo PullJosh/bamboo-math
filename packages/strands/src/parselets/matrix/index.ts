@@ -3,7 +3,11 @@ import { matrix, type Node } from "@math-libraries/structs";
 import { matrix as matrixBead } from "../../bead-types.js";
 import { consumeBead, type StructsParselet } from "../shared.js";
 
-/** A matrix bead is a matrix of what's in its entries. */
+/**
+ * AI-GENERATED DESCRIPTION: Reads a {@link matrix} bead as a matrix of its
+ * entries. When any entry doesn't parse, neither does the matrix, and the
+ * entry's issues are reported.
+ */
 export const matrixParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
     const consumed = consumeBead(reader, matrixBead);

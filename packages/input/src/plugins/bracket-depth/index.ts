@@ -9,11 +9,19 @@ import { bracketPairs } from "../../view.js";
 // `defaults({ bracketDepth: true })` turns it on.
 
 /**
- * Bracket depth: `data-math-depth="<n>"` on each bracket, counting from 1 at
- * the outermost pair, through every pair around it in the contents as a
- * whole, slots included: in `((a)+(b))`, the outer parens are at depth 1 and
- * both inner pairs at depth 2. A node written in brackets around brackets,
- * as in `((x))`, counts each pair.
+ * AI-GENERATED DESCRIPTION: The plugin that tags each bracket with how deeply
+ * it's nested, so a stylesheet can color brackets by depth.
+ *
+ * Each bracket bead gets `data-math-depth="<n>"`, where the outermost pair is
+ * 1 and the count runs through the whole contents, slots included. In
+ * `((a)+(b))` the outer pair is at depth 1 and both inner pairs at depth 2;
+ * `((x))` has pairs at depths 1 and 2. Only brackets the grammar pairs up are
+ * tagged, so an unmatched bracket gets nothing.
+ *
+ * `defaults()` includes it turned off; turn it on with
+ * `defaults({ bracketDepth: true })`. The colors come from
+ * `@math-libraries/input/dom/bracket-depth.css`, which `defaults.css`
+ * includes.
  */
 export const bracketDepth = definePlugin("bracketDepth", () => ({
   semanticStyles: ({ parsed }) =>

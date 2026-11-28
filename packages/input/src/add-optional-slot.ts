@@ -10,11 +10,13 @@ import { beadType } from "./nav-tree.js";
 import type { Snapshot } from "./state.js";
 
 /**
- * Adds an optional slot to a bead, empty, and puts the caret in it. The slot
- * is the one `slotPath` leads to: the path to the bead's strand, then a step
- * naming the bead and the slot. If the slot is already present, the caret goes
- * to the end of it instead. Returns `undefined` if the bead's layout has no
- * optional slot there.
+ * AI-GENERATED DESCRIPTION: Adds an empty optional slot to a bead and puts the
+ * caret in it.
+ *
+ * `slotPath` is the path to the bead's strand followed by one step that names
+ * the bead and the slot. If the slot is already there, its contents stay and
+ * the caret moves to its end. Returns `undefined` when the bead's layout has
+ * no optional slot at that address.
  */
 export function addOptionalSlot<S extends Snapshot>(
   state: S,

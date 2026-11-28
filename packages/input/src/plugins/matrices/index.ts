@@ -73,7 +73,13 @@ export const matrixBead = defineBead({
   },
 });
 
-/** Shorthands for matrices: `matrix` and `[]`. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthands for matrices: `matrix` makes an
+ * empty 2 by 2 matrix and `[]` an empty 1 by 1 matrix, each with the caret
+ * in the top-left entry.
+ *
+ * A matrix grows with the keys in {@link slotArrayKeyHandlers}.
+ */
 export const matrixShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "matrix",
@@ -111,7 +117,16 @@ export const matrixShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Matrices: `matrix` and `[]`. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the matrix bead type and
+ * {@link matrixShorthands}.
+ *
+ * A matrix is drawn as a grid between square brackets, and read as MathSpeak
+ * does, naming every row and column: "Start 2 By 2 Matrix 1st Row 1st Column
+ * a 2nd Column b …". Its styles are in
+ * `@math-libraries/input/dom/matrices.css`. To resize a matrix by dragging,
+ * add {@link matrixResizing} too.
+ */
 export const matrices = definePlugin("matrices", () => ({
   beads: [matrixBead],
   shorthands: matrixShorthands,

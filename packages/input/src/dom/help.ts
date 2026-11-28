@@ -21,44 +21,81 @@ import {
 import type { Input } from "./create-input.js";
 import { storeFor } from "./preference-stores.js";
 
-/** A section of a help screen: a heading and what it lists. */
+/**
+ * AI-GENERATED DESCRIPTION: One section of a help screen: a heading and the
+ * items listed under it. {@link helpSections} makes the default ones.
+ */
 export interface HelpSection {
+  /**
+   * AI-GENERATED DESCRIPTION: The section's heading, such as "Moving" or
+   * "Editing".
+   */
   heading: string;
+  /** AI-GENERATED DESCRIPTION: The items listed in the section, in order. */
   items: readonly HelpItem[];
 }
 
-/** One thing a help section lists: what it does, and how to do it. */
+/**
+ * AI-GENERATED DESCRIPTION: One line of a help section: something the user
+ * can do, and the keys that do it.
+ */
 export interface HelpItem {
-  /** What it does: "Read all". */
+  /** AI-GENERATED DESCRIPTION: What the item does, such as "Read all". */
   name: string;
   /**
-   * Each way to do it: keys shown as `label` ("⌥⇧R") and said as `spoken`
-   * ("Option Shift R"), or a shorthand's letters.
+   * AI-GENERATED DESCRIPTION: Each way to do it, as `label`, the keys as
+   * shown ("⌥⇧R"), and `spoken`, the keys as a screen reader says them
+   * ("Option Shift R"). For a shorthand, both are the letters to type. Empty
+   * when there's nothing to press, such as for a shorthand with no typed
+   * form.
    */
   keys: readonly { label: string; spoken: string }[];
 }
 
-/** What `defineShowHelp` takes. Every option has a default. */
+/**
+ * AI-GENERATED DESCRIPTION: The options {@link defineShowHelp} takes, all of
+ * them optional.
+ */
 export interface ShowHelpOptions {
-  /** The dialog's title. "Math input help" by default. */
+  /**
+   * AI-GENERATED DESCRIPTION: The dialog's title.
+   *
+   * @defaultValue `"Math input help"`
+   */
   title?: string;
-  /** A paragraph under the title. */
+  /** AI-GENERATED DESCRIPTION: A paragraph shown under the title. */
   intro?: string;
-  /** Whether to show the user preference controls. `true` by default. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether to show a control for each user
+   * preference the user can change.
+   *
+   * @defaultValue `true`
+   */
   preferences?: boolean;
   /**
-   * The sections to list, given the default ones (`helpSections`) and the
-   * input: add to them, filter them or replace them.
+   * AI-GENERATED DESCRIPTION: Chooses the sections to list. It's given the
+   * default sections from {@link helpSections} and the input, and can add to
+   * them, filter them or replace them.
+   *
+   * @example
+   * ```ts
+   * import { defineShowHelp } from "@math-libraries/input/dom";
+   *
+   * const showHelp = defineShowHelp({
+   *   sections: (sections) => sections.filter((s) => s.heading !== "Review"),
+   * });
+   * ```
    */
   sections?: (sections: HelpSection[], input: Input) => HelpSection[];
 }
 
 /**
- * The default sections of a help screen: the input's shortcuts (key
- * handlers with `help`, see `listShortcuts`) by section, in the config's
- * help order (`InputConfig.helpOrder`),
- * then its shorthands (`listShorthands`), with keys for its platform. Items
- * without a section are listed under "Other".
+ * AI-GENERATED DESCRIPTION: The sections the default help screen lists for an
+ * input, with keys written for its platform.
+ *
+ * Shortcuts come first, grouped by their section in the config's help order
+ * (see `InputConfig.helpOrder`), followed by shorthands. A shortcut or
+ * shorthand with no section is listed under "Other".
  */
 export function helpSections(input: Input): HelpSection[] {
   const sections = new Map<string, HelpItem[]>();
@@ -118,14 +155,29 @@ const open = new WeakMap<Input, HTMLDialogElement>();
 
 let ids = 0;
 
+// ADR 0018 (preference stores) and ADR 0022 (the help screen).
 /**
- * Makes a `showHelp` for `createInput`: a modal `<dialog>` created inside
- * the input's element and opened with `showModal()`, listing the sections,
- * with a `<select>` for each user preference that has more than one allowed
- * value, written to its preference store at once (ADR 0018). Close has
- * focus when it opens; Close, Escape and the help key close it, removing it
- * and putting focus back on the input. Style it with the classes
- * `math-input-help…` and the `--math-input-help-*` custom properties.
+ * AI-GENERATED DESCRIPTION: Makes a help screen to pass as
+ * {@link CreateInputOptions.showHelp}, with its own wording and sections.
+ *
+ * The help screen is a modal `<dialog>` added inside the input's element. It
+ * lists the sections, and has a `<select>` for each user preference with
+ * more than one allowed value, which writes to the preference store as soon
+ * as it changes. The Close button has focus when the dialog opens. Close,
+ * Escape and the help key each remove the dialog and put focus back on the
+ * input. Opening help while it's already open moves focus to Close.
+ *
+ * Style it with the `math-input-help…` classes and the
+ * `--math-input-help-*` custom properties.
+ *
+ * @example
+ * ```ts
+ * import { createInput, defineShowHelp } from "@math-libraries/input/dom";
+ *
+ * createInput("#answer", {
+ *   showHelp: defineShowHelp({ title: "Keyboard help", preferences: false }),
+ * });
+ * ```
  */
 export function defineShowHelp(
   options: ShowHelpOptions = {},
@@ -206,7 +258,10 @@ export function defineShowHelp(
   };
 }
 
-/** The default help screen: `defineShowHelp()` with every default. */
+/**
+ * AI-GENERATED DESCRIPTION: The help screen inputs use unless given another:
+ * {@link defineShowHelp} with every option left at its default.
+ */
 export const defaultShowHelp = defineShowHelp();
 
 /** Whether a key press, run through the input's key handlers, opens help. */

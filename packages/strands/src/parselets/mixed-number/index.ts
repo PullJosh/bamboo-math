@@ -7,11 +7,11 @@ import {
 } from "../shared.js";
 
 /**
- * Digits followed by a fraction bead whose numerator is a whole number and
- * whose denominator is a natural number, both written only in digits, are a
- * mixed number: 3⅝, or 3 with 0 over 5. Anything else, such as 3 with 4 over
- * 0 or with x over 2, is left to `implicitProductParselet`, and so is a mixed
- * number when this parselet is removed.
+ * AI-GENERATED DESCRIPTION: Reads digits followed by a fraction bead of
+ * digits as a mixed number, such as 3⅝. The numerator may be 0 but the
+ * denominator may not. Anything else, such as 3 followed by x over 2, is
+ * left to {@link implicitProductParselet}, which also reads 3⅝ as a product
+ * when this parselet is left out.
  */
 export const mixedNumberParselet: StructsParselet = defineJuxtapositionParselet(
   {

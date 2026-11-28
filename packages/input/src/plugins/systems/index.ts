@@ -69,7 +69,16 @@ export const systemBead = defineBead({
   },
 });
 
-/** Systems of equations. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for a system
+ * of equations, drawn as a brace before a column of equations.
+ *
+ * A system is read as MathSpeak reads a one-column layout: "StartLayout
+ * Enlarged left brace 1st Row x plus y equals 7 2nd Row … EndLayout". It
+ * brings no shorthand or key to make one, so a system only gets into the
+ * contents from code or a paste; once there, Enter adds an equation. Its
+ * styles are in `@math-libraries/input/dom/systems.css`.
+ */
 export const systems = definePlugin("systems", () => ({
   beads: [systemBead],
 }));

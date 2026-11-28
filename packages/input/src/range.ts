@@ -22,52 +22,87 @@ import {
 import type { Selection } from "./selection.js";
 
 /**
- * What a selection covers: a strand range or a slot range. Plain data, worked
- * out from a selection by `rangeOf` and never stored.
+ * AI-GENERATED DESCRIPTION: What a selection covers: a {@link StrandRange} or
+ * a {@link SlotRange}. Work it out from a selection with {@link rangeOf}; it
+ * isn't stored on the state.
  */
 export type Range = StrandRange | SlotRange;
 
 /**
- * A run of gaps and beads in one strand: the smallest such run that contains
- * both the anchor and the head.
+ * AI-GENERATED DESCRIPTION: A range that is a run of beads in one strand: the
+ * smallest run that contains both the anchor and the head.
+ *
+ * When the anchor or head is inside a bead, that whole bead is covered.
  */
 export interface StrandRange {
+  /** AI-GENERATED DESCRIPTION: Always `"strand"`. */
   kind: "strand";
-  /** The path from the root strand to the range's strand. */
+  /** AI-GENERATED DESCRIPTION: The path from the root strand to the range's strand. */
   path: PathStep[];
-  /** The gap where the range starts. */
+  /** AI-GENERATED DESCRIPTION: The gap where the range starts. */
   start: number;
-  /** The gap where the range ends, never before `start`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The gap where the range ends, never before
+   * `start`. Equal to `start` for a selection that's just a caret.
+   */
   end: number;
-  /** From the anchor to the head, in reading order. */
+  /**
+   * AI-GENERATED DESCRIPTION: The direction from the anchor to the head in
+   * reading order.
+   */
   direction: "ltr" | "rtl";
 }
 
+// ADR 0007.
 /**
- * A block of slots within one bead, when the anchor and head are in different
- * slots of that bead and the block doesn't cover all of it (see ADR 0007).
+ * AI-GENERATED DESCRIPTION: A range that is a block of slots within one bead,
+ * when the anchor and head are in different slots of that bead.
+ *
+ * The block is the run of children from the anchor's slot to the head's in
+ * the deepest row, column, grid or slot array of the bead's layout that holds
+ * both. In a grid it's a rectangle of cells. A slot range can cover every
+ * slot of the bead, which is still different from covering the bead itself.
  */
 export interface SlotRange {
+  /** AI-GENERATED DESCRIPTION: Always `"slots"`. */
   kind: "slots";
-  /** The path from the root strand to the strand holding the bead. */
+  /**
+   * AI-GENERATED DESCRIPTION: The path from the root strand to the strand
+   * holding the bead.
+   */
   path: PathStep[];
-  /** The bead's index in that strand. */
+  /** AI-GENERATED DESCRIPTION: The bead's index in that strand. */
   bead: number;
-  /** The present slots covered, in reading order. */
+  /**
+   * AI-GENERATED DESCRIPTION: The covered slots that are present, in reading
+   * order.
+   */
   slots: SlotAddress[];
   /**
-   * From the anchor's slot to the head's, along each axis of the row, column
-   * or grid that holds them. Forward where they're level on an axis.
+   * AI-GENERATED DESCRIPTION: The direction from the anchor's slot to the
+   * head's, on each axis of the row, column or grid that holds them.
    */
   direction: SlotRangeDirection;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: The direction of a {@link SlotRange} on each axis
+ * it has: a row has only `horizontal`, a column only `vertical`, and a grid
+ * both. When the anchor and head are level on an axis, the direction is
+ * forward (`"ltr"` or `"ttb"`).
+ */
 export interface SlotRangeDirection {
+  /** AI-GENERATED DESCRIPTION: Left to right or right to left. */
   horizontal?: "ltr" | "rtl";
+  /** AI-GENERATED DESCRIPTION: Top to bottom or bottom to top. */
   vertical?: "ttb" | "btt";
 }
 
-/** The range of a selection. Throws if the anchor or head doesn't point into the contents. */
+/**
+ * AI-GENERATED DESCRIPTION: Works out what a selection covers.
+ *
+ * @throws If the anchor or head isn't a position in `root`.
+ */
 export function rangeOf(
   root: Strand,
   selection: Selection,
@@ -187,7 +222,10 @@ function leaves(node: NavNode): NavSlot[] {
   return node.kind === "slot" ? [node] : node.children.flatMap(leaves);
 }
 
-/** Whether two ranges cover the same things in the same direction. */
+/**
+ * AI-GENERATED DESCRIPTION: Whether two ranges cover the same beads or slots
+ * in the same direction.
+ */
 export function sameRange(a: Range, b: Range): boolean {
   if (!sameCoverage(a, b)) return false;
   if (a.kind === "strand" || b.kind === "strand") {

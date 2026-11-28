@@ -7,11 +7,19 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // `dom/`, is a separate import that colors parameters by their index.
 
 /**
- * Bound parameters: `data-math-param="<index>"` on every symbol bound by a
- * binder (a function definition, a lambda, a limit or a set-builder), both
- * where it's bound and where it's used, so in `f(x, y) = x² + y²` every `x`
- * is 0 and every `y` is 1. A free symbol, even one with a bound symbol's
- * name, isn't tagged.
+ * AI-GENERATED DESCRIPTION: The plugin that tags every bound variable with
+ * its position among its binder's parameters, so a stylesheet can color
+ * parameters.
+ *
+ * A binder is a function definition, a lambda, a limit or a set-builder. Each
+ * symbol it binds gets `data-math-param="<index>"`, counting from 0, both
+ * where it's bound and where it's used: in `f(x, y) = x² + y²` every `x` is
+ * tagged 0 and every `y` 1. A free variable isn't tagged, even if a bound one
+ * elsewhere has the same name.
+ *
+ * `defaults.css` doesn't draw the tag. Import
+ * `@math-libraries/input/dom/parameter-colors.css` to color parameters by
+ * index.
  */
 export const parameters = definePlugin("parameters", () => ({
   semanticStyles: ({ parsed }) =>

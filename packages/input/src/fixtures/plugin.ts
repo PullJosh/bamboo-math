@@ -155,9 +155,11 @@ export const fixtureConfig: InputConfig = withDefaultGrammar(
 );
 
 /**
- * Overrides that read the fixtures' custom bead types as the Scenarios'
- * expected announcements do, for an input whose plugins bring those bead
- * types with other readings.
+ * AI-GENERATED DESCRIPTION: Overrides that read the fixtures' custom bead
+ * types, such as {@link accent} and {@link tuple}, the way the expected
+ * announcements in {@link scenarios} and {@link editingScenarios} are
+ * written. Give them to an input whose plugins bring those bead types with
+ * their own readings, so that its announcements match the scenarios.
  */
 export const fixtureOverrides: UntypedOverrides = Object.fromEntries(
   customBeads.map(({ name, read }) => [name, { read }]),

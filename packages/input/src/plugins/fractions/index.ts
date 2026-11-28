@@ -177,18 +177,43 @@ export const fractionBead = defineBead({
   },
 });
 
-/** What the `fractions` plugin takes. */
+/** AI-GENERATED DESCRIPTION: Options for the {@link fractions} plugin. */
 export interface FractionsOptions {
-  /** Whether `/` makes a fraction. `true` by default. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether `/` makes a fraction. With `false`, `/`
+   * is typed as a character, and fractions can still be pasted or made by
+   * other key handlers.
+   *
+   * @defaultValue `true`
+   */
   slashKey?: boolean;
   /**
-   * What `/` puts in the numerator when nothing is selected. By default,
-   * `defaultNumerator`.
+   * AI-GENERATED DESCRIPTION: What `/` takes into the numerator when only a
+   * caret is selected.
+   *
+   * @defaultValue {@link defaultNumerator}
    */
   numeratorRule?: NumeratorRule;
 }
 
-/** Fractions, made with `/`. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the fraction bead type and
+ * the `/` key that makes one.
+ *
+ * Fractions are read aloud as MathSpeak reads them, such as "StartFraction 1
+ * Over x EndFraction". A small fraction of digits, a numerator from 1 to 9
+ * over a denominator from 2 to 99, is read with an ordinal instead, such as
+ * "three fifths". Its styles are in
+ * `@math-libraries/input/dom/fractions.css`.
+ *
+ * @example
+ * ```ts
+ * import { defaults } from "@math-libraries/input";
+ *
+ * // Keep fractions, but let `/` type a slash.
+ * const plugins = [defaults({ fractions: { slashKey: false } })];
+ * ```
+ */
 export const fractions = definePlugin(
   "fractions",
   ({ slashKey = true, numeratorRule }: FractionsOptions = {}) => ({

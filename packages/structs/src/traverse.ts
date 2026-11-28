@@ -2,10 +2,19 @@ import { equals } from "./equality.js";
 import { keyOf } from "./key.js";
 import type { Node, Relation, SymbolNode } from "./node.js";
 
-/** One step from a node to a child: a property name or an array index. */
+/**
+ * AI-GENERATED DESCRIPTION: One step of a path through a tree: a property
+ * name such as `"args"`, or an index into an array. The path `["args", 1]`
+ * leads from an {@link Apply} to its second argument.
+ */
 export type PathStep = string | number;
 
-/** A node's direct children, each with the path from the node to it. */
+/**
+ * AI-GENERATED DESCRIPTION: The direct children of `node`, in order, each
+ * with the path from `node` to it. A path is more than one step when a
+ * child is in an array: `add(1, 2)` has children at `["args", 0]` and
+ * `["args", 1]`.
+ */
 export function children(node: Node): [Node, PathStep[]][] {
   const list = (key: string, nodes: readonly Node[]): [Node, PathStep[]][] =>
     nodes.map((child, i) => [child, [key, i]]);
@@ -67,8 +76,9 @@ export function children(node: Node): [Node, PathStep[]][] {
 }
 
 /**
- * Calls `visitor` on every node in the tree, parents before children, with the
- * path from the root. Return `false` to skip a node's children.
+ * AI-GENERATED DESCRIPTION: Calls `visitor` on every node in the tree,
+ * parents before children, with each node's path from `root`. Return
+ * `false` from `visitor` to skip a node's children.
  */
 export function visit(
   root: Node,
@@ -82,7 +92,10 @@ export function visit(
   walk(root, []);
 }
 
-/** The node at `path` from `root`, or undefined if there is none. */
+/**
+ * AI-GENERATED DESCRIPTION: The node at `path` from `root`, or `undefined`
+ * if the path doesn't lead to a node.
+ */
 export function nodeAt(
   root: Node,
   path: readonly PathStep[],
@@ -98,9 +111,17 @@ export function nodeAt(
 }
 
 /**
- * Rebuilds `root` bottom-up: each node's children are transformed first, then
- * `transform` is called on the node holding them. Nodes `transform` returns
- * unchanged keep their identity.
+ * AI-GENERATED DESCRIPTION: Rebuilds `root` from the bottom up, calling
+ * `transform` on every node after its children have been transformed. Each
+ * node `transform` returns takes the place of the one it was given.
+ *
+ * Return the node unchanged to leave it alone. A node none of whose
+ * children changed is passed to `transform` as the same object, so parts of
+ * the tree nothing touches stay identical.
+ *
+ * The rebuilt nodes aren't put back in canonical shape, so pass any
+ * {@link Apply} you rebuild through {@link canonicalShape}. To replace
+ * symbols, use {@link substitute}, which respects binders.
  */
 export function mapNodes(
   root: Node,
@@ -169,7 +190,11 @@ export function replaceEach(node: Node, changes: readonly Change[]): Node {
   return root as unknown as Node;
 }
 
-/** A copy of `root` with the node at `path` replaced. */
+/**
+ * AI-GENERATED DESCRIPTION: A copy of `root` with the node at `path`
+ * replaced by `replacement`. Only the nodes along the path are copied; the
+ * rest are shared with `root`. The path must lead to an existing node.
+ */
 export function replaceAt(
   root: Node,
   path: readonly PathStep[],
@@ -298,11 +323,19 @@ export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
 }
 
 /**
- * The symbols that occur free in `root`, in order of first appearance. A
- * symbol is bound in a binder's body (see `binderOf`): inside a lambda that
- * has it as a parameter, a set-builder that binds it, or a limit's body as
- * its variable. A derivative's variables stay free, since its value depends
- * on them.
+ * AI-GENERATED DESCRIPTION: The symbols that occur free in `root`, each
+ * once, in order of first appearance. A symbol isn't free where a binder
+ * binds it: in a lambda's body for its parameters, in a set-builder for its
+ * variables, in a limit's body for its variable, and in a function
+ * definition `f(x) = …` for its parameters. A derivative's variables are
+ * free.
+ *
+ * @example
+ * ```ts
+ * import { add, freeSymbols, lambda } from "@math-libraries/structs";
+ *
+ * freeSymbols(lambda(["x"], add("x", "y"))); // → [y]
+ * ```
  */
 export function freeSymbols(root: Node): SymbolNode[] {
   const found: SymbolNode[] = [];
@@ -332,22 +365,38 @@ export function freeSymbols(root: Node): SymbolNode[] {
   return found;
 }
 
-/** What binds a symbol: see `bindingAt`. */
+/**
+ * AI-GENERATED DESCRIPTION: Where a symbol is bound, as {@link bindingAt}
+ * finds it.
+ */
 export interface Binding {
-  /** The binder's path from the root. */
+  /**
+   * AI-GENERATED DESCRIPTION: The path from the root to the binder: the
+   * lambda, set-builder, limit or function definition that binds the
+   * symbol.
+   */
   binder: PathStep[];
-  /** The symbol's index among the symbols the binder binds. */
+  /**
+   * AI-GENERATED DESCRIPTION: Which of the binder's symbols it is: the
+   * index of a lambda's parameter or a set-builder's binding. Always 0 for a
+   * limit.
+   */
   index: number;
 }
 
 /**
- * What binds the symbol at `path` in `root`: the binder's path, and the
- * symbol's index among the symbols it binds (see `binderOf`), or nothing if
- * it's free or not a symbol. Each binder the path goes through binds the
- * symbol if the path goes on to one of its bound symbols, or into its body
- * to a symbol equal to one of them, and the innermost such binder wins. A
- * symbol in a bound symbol's subscript is bound only by the binders around
- * that one.
+ * AI-GENERATED DESCRIPTION: The binder of the symbol at `path` in `root`,
+ * or `undefined` if that symbol is free or there's no symbol there. When
+ * more than one binder binds the same name, the innermost wins. A binder's
+ * own parameter, such as the `x` in `x ↦ x²`, counts as bound by it.
+ *
+ * @example
+ * ```ts
+ * import { add, bindingAt, lambda } from "@math-libraries/structs";
+ *
+ * bindingAt(lambda(["x"], add("x", 1)), ["body", "args", 0]);
+ * // → { binder: [], index: 0 }
+ * ```
  */
 export function bindingAt(
   root: Node,

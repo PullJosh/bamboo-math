@@ -28,24 +28,42 @@ import type { Scope } from "./scope.js";
 // finds where a graph can start, stop, or break.
 
 /**
- * The conditions `node` puts on `variable` to have a real value, inner ones
- * first, following definitions and functions in `scope`:
+ * AI-GENERATED DESCRIPTION: Lists the conditions an expression puts on
+ * `variable` to have a real value, such as `x ≠ 0` from `1/x` or `x ≥ 0`
+ * from `√x`. Each is a relation, in the order the parts are met, inner parts
+ * first. Definitions and functions given in `scope` are followed.
  *
- * - a denominator, or the base of a negative power, isn't 0;
- * - an even root's radicand, or the base of a power such as ½, isn't
- *   negative (and isn't 0 either for a power such as −½, a negative index,
- *   or a power or index with `variable` in it);
- * - a root's index with `variable` in it isn't 0;
- * - a logarithm's argument is positive, and its base positive and not 1;
- * - the cosine is not 0 under `tan` and `sec`, nor the sine under `cot` and
- *   `csc`;
- * - `arcsin` and `arccos` take values from −1 to 1;
- * - a derivative needs what's differentiated, and its result, to have
+ * The conditions come from:
+ *
+ * - a denominator, or the base of a negative power, which can't be `0`;
+ * - an even root's radicand, or the base of a power such as `½`, which can't
+ *   be negative, nor `0` when the power or index is negative or contains
+ *   `variable`;
+ * - a root's index that contains `variable`, which can't be `0`;
+ * - a logarithm, whose argument must be positive and whose base must be
+ *   positive and not `1`;
+ * - `tan` and `sec`, under which the cosine can't be `0`, and `cot` and
+ *   `csc`, under which the sine can't;
+ * - `arcsin` and `arccos`, whose argument must be from `−1` to `1`;
+ * - a derivative, where both what's differentiated and the result need
  *   values.
  *
- * Conditions without `variable` in them are left out. `restrictions(1/x²)`
- * is `[x² ≠ 0]`, and solving each one's boundary as an equation finds where
- * a graph of `node` may break.
+ * The domain is read from the expression as written, so `x²/x` has the
+ * restriction `x ≠ 0` even though it simplifies to `x`. Conditions that
+ * don't contain `variable` are left out, and nothing is simplified: `1/x²`
+ * gives `x² ≠ 0`. The conditions match where {@link compileFloat} gives
+ * `NaN`, so solving each one as an equation finds where a graph of the
+ * expression may break.
+ *
+ * @param variable - The name of the variable. Defaults to `"x"`.
+ *
+ * @example
+ * ```ts
+ * import { restrictions } from "@math-libraries/compute";
+ * import { add, divide, sqrt } from "@math-libraries/structs";
+ *
+ * restrictions(add(sqrt("x"), divide(1, "x"))); // → [x ≥ 0, x ≠ 0]
+ * ```
  */
 export function restrictions(
   node: Node,

@@ -4,8 +4,9 @@ import { system as systemBead } from "../../bead-types.js";
 import { consumeBead, type StructsParselet } from "../shared.js";
 
 /**
- * A system bead is a system of the relations in its lines. A line that isn't
- * a relation, such as `2`, is a `notARelation` issue, for the whole bead.
+ * AI-GENERATED DESCRIPTION: Reads a {@link system} bead as a system of the
+ * relations on its lines. When a line parses but isn't a relation, such as
+ * `2`, the whole bead is reported as a `notARelation` issue.
  */
 export const systemParselet: StructsParselet = defineLeafParselet({
   parse(reader) {

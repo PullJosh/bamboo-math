@@ -3,21 +3,23 @@ import type { Node, SymbolNode } from "./node.js";
 import { toDebugString } from "./print.js";
 
 /**
- * A string that is the same for two trees exactly when they are `equals`:
- * style is left out, key order doesn't matter, and an undefined field is the
- * same as a missing one. Use it to compare or memoize trees by structure.
+ * AI-GENERATED DESCRIPTION: A string that two trees share exactly when they
+ * are {@link equals}. Use it as a `Map` key to memoize or deduplicate trees.
+ * Style is left out, and the order of an object's fields doesn't matter.
+ *
+ * The string's format isn't part of the API; only compare keys with each
+ * other.
  */
 export function keyOf(node: Node): string {
   return canonical(node, true);
 }
 
 /**
- * A string that is the same for two contexts exactly when they say the same
- * things, built as `keyOf` builds a tree's: the nodes in it are keyed with
- * `keyOf`, so their style is left out, key order doesn't matter, and an
- * undefined field is the same as a missing one. Use it to memoize by
- * context, as the input's parse cache does, so equal contexts built
- * separately share results.
+ * AI-GENERATED DESCRIPTION: A string that two contexts share exactly when
+ * they say the same things, for memoizing work that depends on a
+ * {@link Context}. Nodes in the context are keyed as {@link keyOf} keys them,
+ * so their style is left out, and the order of fields doesn't matter. The
+ * order of lists does.
  */
 export function contextKey(context: Context): string {
   const variables = context.variables?.map(({ symbol, domain }) => ({
@@ -51,8 +53,9 @@ function canonical(value: unknown, dropStyle: boolean): string {
 }
 
 /**
- * The name a symbol goes by in a lookup such as a scope: its name, with a
- * subscript after an underscore as its debug string, so `x₁` is `"x_1"`.
+ * AI-GENERATED DESCRIPTION: A string naming `symbol`, for looking it up in a
+ * table such as a parser's scope: its name, followed by an underscore and
+ * its subscript if it has one. `x₁` is `"x_1"`.
  */
 export function symbolKey(symbol: SymbolNode): string {
   return symbol.subscript

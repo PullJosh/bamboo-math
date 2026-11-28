@@ -1,13 +1,19 @@
 import type { Reader } from "./reader.js";
 
+// Every kind's `parse` takes the reader first, so a define helper whose
+// result is assigned to a `Parselet` infers its types from it.
 /**
- * A definition that recognizes one pattern in a source and builds a result
- * from it, or declines by returning nothing, in which case the core rewinds
- * whatever it consumed. Parselets are plain objects with no names; a parser
- * tries them in the order it's given them.
+ * AI-GENERATED DESCRIPTION: Recognizes one pattern in a source, such as a
+ * fraction bead or `a + b`, and builds a result from it.
  *
- * Every kind's `parse` takes the reader first, so a define helper whose
- * result is assigned to a `Parselet` infers its types from it.
+ * A parselet declines by returning `undefined`, and the parser then puts back
+ * every item it consumed and tries the next parselet. Parselets are plain
+ * objects with no names, and {@link parse} tries them in the order they're
+ * listed. Make one with the define function for its kind, such as
+ * {@link defineLeafParselet} or {@link defineInfixParselet}.
+ *
+ * `Item` is what the source is a list of, `Result` is what parselets build,
+ * and `Context` is the type of the value passed to {@link parse}.
  */
 export type Parselet<Item, Result, Context> =
   | LeafParselet<Item, Result, Context>
@@ -16,49 +22,72 @@ export type Parselet<Item, Result, Context> =
   | PostfixParselet<Item, Result, Context>
   | JuxtapositionParselet<Item, Result, Context>;
 
-/** A parselet for something that stands on its own, such as a number. */
+/**
+ * AI-GENERATED DESCRIPTION: A parselet for something that stands on its own,
+ * such as a number, a letter, a bead with slots, or a pair of brackets and
+ * what's between them. It's tried wherever an operand can start.
+ */
 export interface LeafParselet<Item, Result, Context> {
+  /** AI-GENERATED DESCRIPTION: Marks this as a leaf parselet. */
   readonly kind: "leaf";
-  /** Builds a result from what the reader consumes, or returns nothing. */
+  /**
+   * AI-GENERATED DESCRIPTION: Consumes items through `reader` and builds a
+   * result from them, or returns `undefined` to decline.
+   */
   parse(reader: Reader<Item, Result, Context>): Result | undefined;
 }
 
 /**
- * A parselet for something written before what it applies to, such as a
- * negative sign. It's tried where an operand starts, along with leaf
- * parselets, in the order given.
+ * AI-GENERATED DESCRIPTION: A parselet for something written before what it
+ * applies to, such as a negative sign. It's tried wherever an operand can
+ * start, in the same list as leaf parselets.
  */
 export interface PrefixParselet<Item, Result, Context> {
+  /** AI-GENERATED DESCRIPTION: Marks this as a prefix parselet. */
   readonly kind: "prefix";
   /**
-   * How tightly it holds its operand: higher binds tighter. By default,
-   * `parseRight` parses its operand at this binding power.
+   * AI-GENERATED DESCRIPTION: How tightly it holds its operand. Higher
+   * numbers bind tighter. {@link Reader.parseRight} parses the operand at
+   * this binding power unless it's given another.
    */
   readonly bindingPower: number;
-  /** Builds a result from what the reader consumes, or returns nothing. */
+  /**
+   * AI-GENERATED DESCRIPTION: Consumes the prefix through `reader`, usually
+   * calls {@link Reader.parseRight} for the operand, and builds a result, or
+   * returns `undefined` to decline.
+   */
   parse(reader: Reader<Item, Result, Context>): Result | undefined;
 }
 
 /**
- * Which way repeated infix operators at the same binding power group: `a - b
- * - c` is `(a - b) - c` (left) and `a ^ b ^ c` is `a ^ (b ^ c)` (right).
+ * AI-GENERATED DESCRIPTION: Which way a chain of infix operators at the same
+ * binding power groups. With `"left"`, `a - b - c` is `(a - b) - c`. With
+ * `"right"`, `a ^ b ^ c` is `a ^ (b ^ c)`.
  */
 export type Associativity = "left" | "right";
 
 /**
- * A parselet for something written between two operands, such as `+`. It's
- * tried once there's a result on its left, and only where its binding power
- * lets it take that result.
+ * AI-GENERATED DESCRIPTION: A parselet for something written between two
+ * operands, such as `+` or `=`. It's tried once there's a result on its left,
+ * and only if its binding power is high enough to take that result.
  */
 export interface InfixParselet<Item, Result, Context> {
+  /** AI-GENERATED DESCRIPTION: Marks this as an infix parselet. */
   readonly kind: "infix";
-  /** How tightly it holds its operands: higher binds tighter. */
+  /**
+   * AI-GENERATED DESCRIPTION: How tightly it holds its operands. Higher
+   * numbers bind tighter.
+   */
   readonly bindingPower: number;
-  /** How ties with infix parselets at the same binding power are settled. */
+  /**
+   * AI-GENERATED DESCRIPTION: How a chain of this operator, or of others at
+   * the same binding power, groups.
+   */
   readonly associativity: Associativity;
   /**
-   * Builds a result from the result on the left and what the reader consumes
-   * after it, or returns nothing.
+   * AI-GENERATED DESCRIPTION: Consumes the operator through `reader`,
+   * usually calls {@link Reader.parseRight} for the right operand, and builds
+   * a result with `left`, or returns `undefined` to decline.
    */
   parse(
     reader: Reader<Item, Result, Context>,
@@ -67,17 +96,22 @@ export interface InfixParselet<Item, Result, Context> {
 }
 
 /**
- * A parselet for something written after what it applies to, such as `!`. It's
- * tried once there's a result on its left, and only where its binding power
- * lets it take that result.
+ * AI-GENERATED DESCRIPTION: A parselet for something written after what it
+ * applies to, such as `!` or a superscript after its base. It's tried once
+ * there's a result on its left, and only if its binding power is high enough
+ * to take that result.
  */
 export interface PostfixParselet<Item, Result, Context> {
+  /** AI-GENERATED DESCRIPTION: Marks this as a postfix parselet. */
   readonly kind: "postfix";
-  /** How tightly it holds its operand: higher binds tighter. */
+  /**
+   * AI-GENERATED DESCRIPTION: How tightly it holds its operand. Higher
+   * numbers bind tighter.
+   */
   readonly bindingPower: number;
   /**
-   * Builds a result from the result on the left and what the reader consumes
-   * after it, or returns nothing.
+   * AI-GENERATED DESCRIPTION: Consumes the postfix through `reader` and
+   * builds a result with `left`, or returns `undefined` to decline.
    */
   parse(
     reader: Reader<Item, Result, Context>,
@@ -86,30 +120,56 @@ export interface PostfixParselet<Item, Result, Context> {
 }
 
 /**
- * A parselet for two things written side by side with nothing between them,
- * such as `2x`. Once there's a result on the left, the core parses the
- * operand after it at this parselet's binding power, taking only what binds
- * tighter, and offers the two to `combine`. Juxtaposition parselets at one
- * binding power share that parse: each is offered the same operand, in the
- * order given, and the first to combine them wins.
+ * AI-GENERATED DESCRIPTION: A parselet for two things written side by side
+ * with nothing between them, such as `2x` or `f(x)`.
+ *
+ * It doesn't read the source itself. Once there's a result on the left, the
+ * parser parses the next operand at this parselet's binding power, taking only
+ * what binds tighter, and passes both to `combine`. When several
+ * juxtaposition parselets share a binding power, the right operand is parsed
+ * once and offered to each in the order given until one combines them.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Item keeps every parselet kind's parameters the same, for the Parselet union
 export interface JuxtapositionParselet<Item, Result, Context> {
+  /** AI-GENERATED DESCRIPTION: Marks this as a juxtaposition parselet. */
   readonly kind: "juxtaposition";
-  /** How tightly it holds its operands: higher binds tighter. */
+  /**
+   * AI-GENERATED DESCRIPTION: How tightly it holds its operands. Higher
+   * numbers bind tighter.
+   */
   readonly bindingPower: number;
-  /** Builds a result from the two operands, or returns nothing. */
+  /**
+   * AI-GENERATED DESCRIPTION: Builds a result from the operand on the left
+   * and the one written right after it, or returns `undefined` to decline.
+   * `context` is the value passed to {@link parse}.
+   */
   combine(left: Result, right: Result, context: Context): Result | undefined;
 }
 
-/** Makes a leaf parselet. */
+/**
+ * AI-GENERATED DESCRIPTION: Makes a {@link LeafParselet}.
+ *
+ * @example
+ * ```ts
+ * import { defineLeafParselet, parse } from "@math-libraries/parse";
+ *
+ * const digit = defineLeafParselet<string, number, null>({
+ *   parse: (reader) => {
+ *     const char = reader.consume((item) => /[0-9]/.test(item));
+ *     return char === undefined ? undefined : Number(char);
+ *   },
+ * });
+ *
+ * parse(["7"], [digit], null).result; // → 7
+ * ```
+ */
 export function defineLeafParselet<Item, Result, Context>(
   definition: Omit<LeafParselet<Item, Result, Context>, "kind">,
 ): LeafParselet<Item, Result, Context> {
   return { kind: "leaf", parse: definition.parse };
 }
 
-/** Makes a prefix parselet. */
+/** AI-GENERATED DESCRIPTION: Makes a {@link PrefixParselet}. */
 export function definePrefixParselet<Item, Result, Context>(
   definition: Omit<PrefixParselet<Item, Result, Context>, "kind">,
 ): PrefixParselet<Item, Result, Context> {
@@ -120,7 +180,36 @@ export function definePrefixParselet<Item, Result, Context>(
   };
 }
 
-/** Makes an infix parselet. */
+/**
+ * AI-GENERATED DESCRIPTION: Makes an {@link InfixParselet}.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineInfixParselet,
+ *   defineLeafParselet,
+ *   parse,
+ * } from "@math-libraries/parse";
+ *
+ * const digit = defineLeafParselet<string, number, null>({
+ *   parse: (reader) => {
+ *     const char = reader.consume((item) => /[0-9]/.test(item));
+ *     return char === undefined ? undefined : Number(char);
+ *   },
+ * });
+ * const minus = defineInfixParselet<string, number, null>({
+ *   bindingPower: 10,
+ *   associativity: "left",
+ *   parse: (reader, left) => {
+ *     if (reader.consume((item) => item === "-") === undefined) return;
+ *     const right = reader.parseRight();
+ *     return right === undefined ? undefined : left - right;
+ *   },
+ * });
+ *
+ * parse([..."9-4-2"], [digit, minus], null).result; // → 3
+ * ```
+ */
 export function defineInfixParselet<Item, Result, Context>(
   definition: Omit<InfixParselet<Item, Result, Context>, "kind">,
 ): InfixParselet<Item, Result, Context> {
@@ -132,7 +221,7 @@ export function defineInfixParselet<Item, Result, Context>(
   };
 }
 
-/** Makes a postfix parselet. */
+/** AI-GENERATED DESCRIPTION: Makes a {@link PostfixParselet}. */
 export function definePostfixParselet<Item, Result, Context>(
   definition: Omit<PostfixParselet<Item, Result, Context>, "kind">,
 ): PostfixParselet<Item, Result, Context> {
@@ -143,7 +232,7 @@ export function definePostfixParselet<Item, Result, Context>(
   };
 }
 
-/** Makes a juxtaposition parselet. */
+/** AI-GENERATED DESCRIPTION: Makes a {@link JuxtapositionParselet}. */
 export function defineJuxtapositionParselet<Item, Result, Context>(
   definition: Omit<JuxtapositionParselet<Item, Result, Context>, "kind">,
 ): JuxtapositionParselet<Item, Result, Context> {

@@ -40,25 +40,48 @@ import { mapChildren } from "./walk.js";
 // coefficients are polynomials in everything else, so `xy + y = 1` is linear
 // in y with coefficient `x + 1`.
 
-/** Why an equation can't be solved for a variable. */
+/**
+ * AI-GENERATED DESCRIPTION: Why {@link solveFor} couldn't solve an equation
+ * for a variable, told apart by `kind`.
+ */
 export type SolveProblem =
-  /** It isn't one equation, `a = b`. */
+  /**
+   * AI-GENERATED DESCRIPTION: What was given isn't a single equation
+   * `a = b`. An inequality, a chain such as `a = b = c`, or a system gives
+   * this.
+   */
   | { readonly kind: "notEquation" }
-  /** The variable isn't in it, once its terms are gathered on one side. */
+  /**
+   * AI-GENERATED DESCRIPTION: The variable cancels out once every term is
+   * moved to one side, as in `x + 1 = x + 2`, or was never there.
+   */
   | { readonly kind: "noVariable" }
-  /** The variable's highest power is more than 2. */
+  /**
+   * AI-GENERATED DESCRIPTION: The variable's highest power, `degree`, is
+   * more than 2.
+   */
   | { readonly kind: "degree"; readonly degree: number }
-  /** The variable is inside something it can't be taken out of, such as `sin y`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The variable is inside `node`, which can't be
+   * undone algebraically, such as `sin y` or `2^y`.
+   */
   | { readonly kind: "inside"; readonly node: Node };
 
-/** What `solveFor` returns: the solved equation and each value, or why there are none. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link solveFor} returns. Either `solved`
+ * and `solutions` are set, or `problem` is. Check `problem` first.
+ */
 export type Solving =
   | {
-      /** The equation solved, `variable = …`, with `±` where there are two values. */
+      /**
+       * AI-GENERATED DESCRIPTION: The solved equation, `variable = …`. Two
+       * values are written as one with `±`, as in `x = ±2`.
+       */
       readonly solved: Relation;
       /**
-       * Each value of the variable, with no `±`: one for a linear equation,
-       * up to two for a quadratic one.
+       * AI-GENERATED DESCRIPTION: Each value of the variable, written
+       * without `±`: one for a linear equation, and one or two for a
+       * quadratic. A repeated root is listed once.
        */
       readonly solutions: readonly Node[];
       readonly problem?: undefined;
@@ -66,17 +89,23 @@ export type Solving =
   | {
       readonly solved?: undefined;
       readonly solutions: readonly [];
-      /** Why the equation couldn't be solved. */
+      /** AI-GENERATED DESCRIPTION: Why the equation couldn't be solved. */
       readonly problem: SolveProblem;
     };
 
-/** What `solveForWhere` returns: `solveFor`'s result, with its conditions. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link solveForWhere} returns: the same
+ * result as {@link solveFor}, with the conditions under which it holds.
+ */
 export type SolvingWhere = Solving & {
   /**
-   * Where the solutions are the equation's: each coefficient divided by
-   * isn't 0, and each square root's radicand isn't negative, solved for
-   * its variable when it's linear in one. Empty when they hold wherever the
-   * equation has a value, and for a problem.
+   * AI-GENERATED DESCRIPTION: The conditions under which `solutions` are the
+   * equation's solutions: each coefficient that was divided by isn't 0, and
+   * each square root's radicand isn't negative. A condition that is linear in
+   * one symbol is solved for it, as in `x ≠ −1` rather than `x + 1 ≠ 0`.
+   *
+   * Empty when nothing was divided by or square-rooted that could be zero or
+   * negative, and when there's a `problem`.
    */
   readonly where: readonly Condition[];
 };
@@ -256,11 +285,30 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
 }
 
 /**
- * Solves an equation for `variable` when it is linear or quadratic in it,
- * treating every other symbol as a number: `xy + y = 1 → y = 1/(x + 1)` and
- * `x² + y² = 4 → y = ±√(4 - x²)`. An equation with the variable alone on one
- * side, such as `y = 2x + 1`, gives the other side as it is written, or each
- * of its two values for a `±`, as in `y = ±√(4 - x²)`.
+ * AI-GENERATED DESCRIPTION: Solves an equation for `variable` when it is
+ * linear or quadratic in that variable, treating every other symbol as a
+ * number. For example `xy + y = 1` gives `y = 1/(x + 1)` and `x² + y² = 4`
+ * gives `y = ±√(−x² + 4)`.
+ *
+ * An equation that already has the variable alone on one side, such as
+ * `y = 2x + 1`, gives back its other side as written. A `±` on that side is
+ * split into its two values.
+ *
+ * Solutions aren't checked to be real numbers, so `x² + 1 = 0` gives
+ * `x = ±√(−1)`. They also aren't checked against the equation's domain:
+ * `xy = 1` gives `y = 1/x` without saying `x ≠ 0`. Call
+ * {@link solveForWhere} to get those conditions.
+ *
+ * @param variable - The variable to solve for, as a symbol or its name.
+ *
+ * @example
+ * ```ts
+ * import { solveFor } from "@math-libraries/compute";
+ * import { eq, multiply } from "@math-libraries/structs";
+ *
+ * const result = solveFor(eq(multiply(2, "x"), 3), "x");
+ * if (!result.problem) result.solutions; // → [3/2]
+ * ```
  */
 export function solveFor(
   equation: Node,
@@ -271,8 +319,12 @@ export function solveFor(
 }
 
 /**
- * `solveFor`, with where its solutions are the equation's: `xy = 1` is
- * `y = 1/x` where `x ≠ 0`, and `y² = x` is `y = ±√x` where `x ≥ 0`.
+ * AI-GENERATED DESCRIPTION: Solves an equation like {@link solveFor}, and
+ * also returns the conditions under which the solutions are right. For
+ * example `xy = 1` gives `y = 1/x` where `x ≠ 0`, and `y² = x` gives
+ * `y = ±√x` where `x ≥ 0`.
+ *
+ * @param variable - The variable to solve for, as a symbol or its name.
  */
 export function solveForWhere(
   equation: Node,

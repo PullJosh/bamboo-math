@@ -50,8 +50,26 @@ function scriptKey(key: string, script: "sup" | "sub") {
   });
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: The key handler for `^`, which puts the caret in
+ * a superscript.
+ *
+ * With scripts just before the caret, or failing that just after it, it moves
+ * into their superscript, adding it if they only had a subscript. With a
+ * range selected, the range stays as the base and new scripts go after it.
+ * Otherwise it makes new scripts at the caret, nested if the caret is already
+ * in a script. The help screen lists it as "Superscript".
+ */
 export const superscript = scriptKey("^", "sup");
+/**
+ * AI-GENERATED DESCRIPTION: The key handler for `_`, which puts the caret in
+ * a subscript. It works as {@link superscript} does, with the subscript in
+ * place of the superscript.
+ */
 export const subscript = scriptKey("_", "sub");
 
-/** `^` for a superscript and `_` for a subscript. */
+/**
+ * AI-GENERATED DESCRIPTION: {@link superscript} and {@link subscript}, in that
+ * order.
+ */
 export const scriptKeyHandlers = [superscript, subscript];

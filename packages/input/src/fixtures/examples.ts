@@ -20,14 +20,29 @@ import {
   tuple,
 } from "./bead-types.js";
 
-/** An example input's contents, for trying out caret editing. */
+/**
+ * AI-GENERATED DESCRIPTION: A named set of contents for trying out an input,
+ * as listed in {@link examples}.
+ */
 export interface Example {
+  /**
+   * AI-GENERATED DESCRIPTION: What the contents are, such as "Quadratic
+   * formula".
+   */
   name: string;
+  /** AI-GENERATED DESCRIPTION: The contents, as a root strand. */
   root: Strand;
 }
 
 const sq = () => bead(subsup, {}, { sup: chars("2") });
 
+/**
+ * AI-GENERATED DESCRIPTION: Sample contents for demos and the playground,
+ * such as the quadratic formula, a matrix and a system of equations, ending
+ * with an empty input. Some use the fixtures' custom bead types, such as
+ * {@link accent} and {@link tuple}, so an input that shows them needs a
+ * plugin with those bead types.
+ */
 export const examples: Example[] = [
   {
     name: "Quadratic formula",

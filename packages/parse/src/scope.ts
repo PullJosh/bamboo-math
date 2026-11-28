@@ -1,29 +1,48 @@
 /**
- * A value a parselet sets for everything parsed inside it, which nothing
- * outside it sees, such as how many absolute value bars are open. A scope is
- * known by its identity: make one with `defineScope` and share the object
- * between the parselets that set and read it.
+ * AI-GENERATED DESCRIPTION: A value a parselet sets for everything parsed
+ * inside it, such as how many absolute value bars are open. Nothing parsed
+ * outside that parselet sees the value.
+ *
+ * A scope is identified by the object itself, so make it once with
+ * {@link defineScope} and share it between the parselets that set it with
+ * {@link Reader.withScope} and read it with {@link Reader.scope}.
  */
 export interface Scope<Value> {
-  /** The value wherever no parselet has set the scope. */
+  /**
+   * AI-GENERATED DESCRIPTION: The value wherever no parselet has set the
+   * scope.
+   */
   readonly initial: Value;
-  /** Whether the value reaches a nested source, parsed with `parseChild`. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether a value set outside a nested source,
+   * one parsed with {@link Reader.parseChild}, is seen inside it.
+   */
   readonly reachesNestedSources: boolean;
 }
 
+/** AI-GENERATED DESCRIPTION: Options for {@link defineScope}. */
 export interface ScopeOptions {
   /**
-   * Whether the value a parselet sets reaches a nested source it parses, such
-   * as a slot of a bead (the default), or each nested source starts over with
-   * the starting value. How many bars are open doesn't reach one, because a
-   * bar pairs only with bars in its own source.
+   * AI-GENERATED DESCRIPTION: Whether a value set outside a nested source,
+   * such as a slot of a bead, is seen inside it. When `false`, each nested
+   * source starts with the scope's initial value. Defaults to `true`.
+   *
+   * A count of open absolute value bars sets this to `false`, because a bar
+   * pairs only with bars in its own source.
    */
   reachesNestedSources?: boolean;
 }
 
 /**
- * Makes a scope with the value it has wherever no parselet has set it, and
- * in every nested source if `reachesNestedSources` is false.
+ * AI-GENERATED DESCRIPTION: Makes a {@link Scope} whose value is `initial`
+ * wherever no parselet has set it.
+ *
+ * @example
+ * ```ts
+ * import { defineScope } from "@math-libraries/parse";
+ *
+ * const openBars = defineScope(0, { reachesNestedSources: false });
+ * ```
  */
 export function defineScope<Value>(
   initial: Value,

@@ -8,27 +8,29 @@ import {
 } from "./transaction.js";
 
 /**
- * A key press a key handler took: the state after it, with its edit recorded
- * in the undo history, what to announce, the user preferences it changed, and
- * any content for the clipboard.
- * Plain data, for whatever owns the DOM to apply.
+ * AI-GENERATED DESCRIPTION: What {@link handleKeyPress} returns for a key
+ * press a key handler took. It's the same {@link TransactionResult} as any
+ * other transaction's.
  */
 export type HandledKeyPress = TransactionResult;
 
+// ADR 0019.
 /**
- * Handles a key press: calls the config's key handlers in order, each with a
- * transaction (ADR 0019), and returns what the first that takes an action
- * did. `context` gives the platform, which decides what `Mod` means, and
- * the current user preferences, which built-in keys such as the arrows and
- * Backspace follow. Returns `undefined` if every key handler ignores the press, so that
- * DOM code knows whether to call `preventDefault`. When an insert asked for
- * shorthands, the shorthand completed at the caret, if any, is replaced once
- * the transaction ends, as an undo step of its own.
+ * AI-GENERATED DESCRIPTION: Runs a key press through the config's key
+ * handlers and returns the result of the first one that takes an action.
  *
- * Throws, and nothing is applied, if a key handler, an action or a shorthand
- * throws, as when an edit leaves a bead whose bead type isn't in the config.
- * Also throws if the config is invalid (`resolvePlugins` checks a config as
- * it's built).
+ * Each key handler whose keys match is tried in priority order, with its own
+ * {@link Transaction}. Returns `undefined` when every key handler ignores the
+ * press, which tells DOM code to let the browser handle the key. If an
+ * `insert` asked for shorthands and one was completed at the caret, it's
+ * replaced after the transaction ends, as a separate undo step.
+ *
+ * Nothing changes the state itself: the caller applies the result.
+ *
+ * @throws If a key handler, action or shorthand throws, for example when an
+ *   edit leaves a bead whose bead type isn't in the config. Nothing is
+ *   applied. Also throws if the config is invalid, though a config from
+ *   {@link resolvePlugins} has already been checked.
  */
 export function handleKeyPress(
   state: InputState,
@@ -51,11 +53,16 @@ export function handleKeyPress(
 }
 
 /**
- * Takes actions on a state as the user would, in a transaction without a key
- * press: what `input.act` runs. Its edits are undo steps and shorthands
- * apply, as for a key press, but it can't put content on the clipboard.
- * Returns what to apply, or `undefined` if `body` took no action. Throws, and
- * nothing is applied, if `body`, an action or a shorthand throws.
+ * AI-GENERATED DESCRIPTION: Runs `body` in a transaction on `state`, as if the
+ * user had made the edits, without a key press. This is what `input.act`
+ * calls.
+ *
+ * The edits become undo steps and shorthands apply, as they would for a key
+ * press. Returns `undefined` if `body` takes no action.
+ *
+ * @throws If `body`, an action or a shorthand throws, including the
+ *   clipboard action, which only works during a copy or cut. Nothing is
+ *   applied.
  */
 export function act(
   state: InputState,

@@ -17,25 +17,33 @@ import { rangeOf } from "./range.js";
 import { readPart, slotCount, slotLabel } from "./spoken-parts.js";
 import type { InputState } from "./state.js";
 
-// What the review commands read (#76), as plain functions of the state, so
-// that code on the page can read the same things, as a "speak" button would.
-
-/** How the review readings read: at which verbosity, with what parse. */
+/**
+ * AI-GENERATED DESCRIPTION: Options for the review readings:
+ * {@link readAll}, {@link whereAmI}, {@link readCurrentSlot} and
+ * {@link readSelection}. They're the same as {@link ReadAloudOptions}.
+ */
 export interface ReviewOptions {
+  /** AI-GENERATED DESCRIPTION: How much the reading says. */
   verbosity: Verbosity;
   /**
-   * Gives the parse result of the contents, for bead readers and run
-   * readers (see `ReadAloudOptions.parsed`). None by default.
+   * AI-GENERATED DESCRIPTION: Returns the parse result of the contents, for
+   * readers that need it. It's called only if one asks. Defaults to no parse
+   * result.
    */
   parsed?: () => StructsParseResult | undefined;
   /**
-   * The structs context the contents are parsed with (see
-   * `ReadAloudOptions.structsContext`). None by default.
+   * AI-GENERATED DESCRIPTION: The structs context the contents are parsed
+   * with, which decides which names are read as functions. Defaults to none.
    */
   structsContext?: Context;
 }
 
-/** The whole contents read aloud, as the read all command says them. */
+// The review readings are plain functions of the state (#76), so code on the
+// page can read the same things the review commands do.
+/**
+ * AI-GENERATED DESCRIPTION: Reads the whole contents aloud, as the read all
+ * command does.
+ */
 export function readAll(
   state: Pick<InputState, "root">,
   config: ReadingConfig,
@@ -45,14 +53,17 @@ export function readAll(
 }
 
 /**
- * Where the head of the selection is, as the where am I command says it:
- * the slots it's in from the outside in, then its neighbors. Verbose names
- * the outermost bead too (#76). For 1/(2^x|), verbose "fraction,
- * denominator; superscript; after x", brief
- * "denominator; superscript; after x", superbrief "den; sup; after x". At
- * the start of a slot, "start of superscript"; in an empty one,
- * "superscript, blank"; in the root strand, "between 2 and x", "start",
- * "end" or "blank".
+ * AI-GENERATED DESCRIPTION: Says where the head of the selection is, as the
+ * where am I command does: the slots it's in from the outside in, then the
+ * beads beside it.
+ *
+ * In the fraction 1/2^x, with the caret just after the x, it says
+ * "fraction, denominator; superscript; after x" when verbose, "denominator;
+ * superscript; after x" when brief, and "den; sup; after x" when
+ * superbrief. Only the verbose reading names the outermost bead. At the start
+ * of a slot it says "start of superscript", and in an empty slot
+ * "superscript, blank". In the root strand it says "between 2 and x",
+ * "start", "end" or "blank".
  */
 export function whereAmI(
   state: Pick<InputState, "root" | "selection">,
@@ -92,10 +103,13 @@ export function whereAmI(
 }
 
 /**
- * The slot the selection is in, as the read slot command says it: its name,
- * then its contents ("denominator, 2 Superscript x", superbrief "den, …";
- * "row 1, column 2, b" in a grid). In the root strand, everything, as read
- * all says it. With a slot range, the bead whose slots are selected.
+ * AI-GENERATED DESCRIPTION: Reads the slot the selection is in, as the read
+ * slot command does: the slot's name, then its contents.
+ *
+ * For example "denominator, 2 Superscript x", or "row 1, column 2, b" in a
+ * grid. In the root strand it reads everything, as {@link readAll} does. When
+ * the selection is a slot range, it reads the whole bead whose slots are
+ * selected.
  */
 export function readCurrentSlot(
   state: Pick<InputState, "root" | "selection">,
@@ -114,11 +128,13 @@ export function readCurrentSlot(
 }
 
 /**
- * What the selection covers, as the read selection command says it:
- * "nothing selected" for a caret; a strand range's contents; a slot range
- * slot by slot, each named before its contents ("numerator, x; denominator,
- * 2"); a block of a grid row by row ("2 by 2 block, row 1: a, b; row 2: c,
- * d" in brief).
+ * AI-GENERATED DESCRIPTION: Reads what the selection covers, as the read
+ * selection command does.
+ *
+ * A caret reads "nothing selected" and a strand range reads its contents. A
+ * slot range reads slot by slot, naming each first: "numerator, x;
+ * denominator, 2". A block of grid cells reads row by row, such as "2 by 2
+ * block, row 1: a, b; row 2: c, d" when brief.
  */
 export function readSelection(
   state: Pick<InputState, "root" | "selection">,

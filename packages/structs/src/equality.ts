@@ -1,15 +1,24 @@
 import type { Node } from "./node.js";
 
 /**
- * Whether two trees are the same, ignoring style: `decimal("0.5")` equals
- * `fraction(1, 2)`. This is structural, not mathematical: `x + 1` does not
- * equal `1 + x`.
+ * AI-GENERATED DESCRIPTION: Whether `a` and `b` are the same tree, ignoring
+ * how they were written. Style is ignored at every level, so
+ * `decimal("0.5")` equals `fraction(1, 2)` and `(x)` equals `x`.
+ *
+ * The comparison is structural. Trees that are equal as math but differ in
+ * shape aren't equal: `x + 1` doesn't equal `1 + x`. Use {@link identical}
+ * to compare style too, or {@link keyOf} for a string with the same notion
+ * of equality.
  */
 export function equals(a: Node, b: Node): boolean {
   return same(a, b, true);
 }
 
-/** Whether two trees are the same, including how they were written. */
+/**
+ * AI-GENERATED DESCRIPTION: Whether `a` and `b` are the same tree written
+ * the same way, style included. `decimal("0.5")` and `fraction(1, 2)` aren't
+ * identical, though they're {@link equals}.
+ */
 export function identical(a: Node, b: Node): boolean {
   return same(a, b, false);
 }

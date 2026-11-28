@@ -26,10 +26,13 @@ import { beadType } from "./nav-tree.js";
 import { rangeOf, type SlotRange } from "./range.js";
 import type { Snapshot } from "./state.js";
 
+// Root ADR 0003.
 /**
- * What the clipboard holds, or what to put on it: strings by MIME type, as in
- * `DataTransfer`. The input reads and writes `beadsMimeType`, `latexMimeType`
- * and `text/plain` (root ADR 0003).
+ * AI-GENERATED DESCRIPTION: The contents of the clipboard, as strings keyed by
+ * MIME type, the same shape `DataTransfer` uses.
+ *
+ * The input writes and reads three types: its own bead format, LaTeX and
+ * `text/plain`. Other types pass through untouched.
  */
 export type ClipboardContent = Readonly<Record<string, string>>;
 
@@ -43,18 +46,21 @@ export const beadsMimeType = "application/x-math-beads+json";
 export const latexMimeType = "application/x-latex";
 
 /**
- * The slots a slot range covers, with their contents and their arrangement,
- * as copied out of a bead. Plain data.
+ * AI-GENERATED DESCRIPTION: The slots a slot range covers, copied out of a
+ * bead with their contents and arrangement, as plain data.
  */
 export interface Block {
-  /** The bead type of the bead the block was copied from. */
+  /** AI-GENERATED DESCRIPTION: The name of the copied bead's bead type. */
   type: string;
-  /** That bead's properties, for a new bead made from the block. */
+  /**
+   * AI-GENERATED DESCRIPTION: The copied bead's properties, used when pasting
+   * the block makes a new bead.
+   */
   properties: Record<string, unknown>;
   /**
-   * The covered slots, in reading order. In a slot array, items, rows and
-   * columns are counted from the block's first, so the block can be pasted
-   * starting anywhere.
+   * AI-GENERATED DESCRIPTION: The covered slots in reading order. Addresses in
+   * a slot array count items, rows and columns from the block's first one, so
+   * the block can be pasted at any position in another array.
    */
   slots: { address: SlotAddress; strand: Strand }[];
 }
@@ -62,14 +68,22 @@ export interface Block {
 /** What the input puts on the clipboard under `beadsMimeType`. */
 type Copied = { beads: Bead[] } | { block: Block };
 
+// Root ADR 0003.
 /**
- * What copying the selection puts on the clipboard (root ADR 0003): what its
- * range covers as beads or a block under `beadsMimeType`, which paste back
- * losslessly, and written out as LaTeX under `latexMimeType` and as plain
- * text under `text/plain`, with the bead types' serializers. A block is
- * written as a bead of its bead type that holds only the copied slots. The
- * LaTeX writes function names, from `structsContext`, and the grammar's
- * declared symbols as names. `undefined` when the selection is just a caret.
+ * AI-GENERATED DESCRIPTION: Works out what copying the selection puts on the
+ * clipboard.
+ *
+ * The result has three entries. `application/x-math-beads+json` holds the
+ * covered beads, or a {@link Block} for a slot range, and pastes back without
+ * loss. `application/x-latex` holds bare LaTeX with no `$` delimiters, and
+ * `text/plain` holds plain text, both written with the bead types'
+ * serializers. A block is written as a bead of its bead type that holds only
+ * the copied slots.
+ *
+ * Returns `undefined` when the selection is just a caret.
+ *
+ * @param structsContext - Decides which names the LaTeX writes as function
+ *   names, along with the symbols the grammar declares.
  */
 export function clipboardOf(
   state: Snapshot,

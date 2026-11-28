@@ -16,7 +16,10 @@ import type { Snapshot } from "./state.js";
 // Edit helpers: pure functions that key handlers build edits from. Each takes
 // a state and returns a new one, sharing whatever didn't change.
 
-/** A selection that's just a caret at `position`. */
+/**
+ * AI-GENERATED DESCRIPTION: Makes a selection that's just a caret at
+ * `position`, with the anchor and head both there. The position is copied.
+ */
 export function caretAt(position: Position): Selection {
   return {
     anchor: { path: [...position.path], gap: position.gap },
@@ -25,8 +28,12 @@ export function caretAt(position: Position): Selection {
 }
 
 /**
- * The contents with the strand at `path` replaced by `update(strand)`.
- * Throws if the path doesn't lead into the contents.
+ * AI-GENERATED DESCRIPTION: Returns new contents in which the strand at
+ * `path` is replaced by `update(strand)`. Everything off that path is shared
+ * with `root`, not copied.
+ *
+ * @throws If `path` passes through a bead that isn't there or a slot that's
+ *   absent.
  */
 export function updateStrand(
   root: Strand,
@@ -89,10 +96,11 @@ export function setSlot(
   return { ...bead, slots: { ...bead.slots, [address.array]: array } };
 }
 /**
- * Deletes what a range covers: the beads of a strand range, or the contents
- * of every slot in a slot range, leaving the slots empty. The selection
- * becomes a caret where the range started: at its start gap, or at the start
- * of its first slot.
+ * AI-GENERATED DESCRIPTION: Deletes what a range covers and leaves a caret
+ * where the range started.
+ *
+ * A strand range's beads are removed. A slot range's slots stay in place
+ * but are emptied, and the caret goes to the start of the first one.
  */
 export function deleteRange<S extends Snapshot>(state: S, range: Range): S {
   if (range.kind === "strand") {
@@ -120,8 +128,11 @@ export function deleteRange<S extends Snapshot>(state: S, range: Range): S {
 }
 
 /**
- * Inserts beads at the selection, replacing what its range covers (see
- * `deleteRange`), and leaves a caret just after them.
+ * AI-GENERATED DESCRIPTION: Inserts beads at the selection, replacing what it
+ * covers as {@link deleteRange} does, and leaves a caret just after them.
+ *
+ * Inside a key handler, prefer the transaction's `insert` action, which can
+ * also trigger shorthands.
  */
 export function insert<S extends Snapshot>(
   state: S,
@@ -146,15 +157,21 @@ export function insert<S extends Snapshot>(
   };
 }
 
+// ADR 0032.
 /**
- * Replaces the beads a strand range covers with `beads`, keeping the
- * selection where it was in the contents around them: a position before the
- * range stays, one after it in the range's strand, or in a bead after it,
- * shifts by the change in length, and one inside the range, or in a bead it
- * covered, goes to the end of the replacement (ADR 0032). Unlike `insert`,
- * it never moves the selection to the replacement, so code on the page and
- * drags on the contents can change a number while the user's caret stays
- * put.
+ * AI-GENERATED DESCRIPTION: Replaces the beads from gap `range.start` to gap
+ * `range.end` in the strand at `range.path`, leaving the selection where it
+ * was in the surrounding contents.
+ *
+ * Unlike {@link insert}, the selection doesn't move to the new beads. This is
+ * for edits the user isn't typing, such as a drag on a number or a slider
+ * elsewhere on the page, which change the contents while the caret stays
+ * put. A selection end before the range stays where it is. One after the
+ * range, in the same strand or inside a later bead, shifts by the change in
+ * length. One inside the range moves to the end of the new beads.
+ *
+ * @throws If `range.end` is before `range.start` or past the end of the
+ *   strand.
  */
 export function replaceRange<S extends Snapshot>(
   state: S,

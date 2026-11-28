@@ -161,7 +161,20 @@ const latexChars: Readonly<Record<string, string>> = {
   ),
 };
 
-/** One character, such as a letter, digit or operator. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead holding one character, such as a letter,
+ * digit, operator or bracket, as its `value` property. Most of what a user
+ * types is chars. In plain text a char is written in AsciiMath's spelling
+ * (`×` as `*`, `π` as `pi`), and in LaTeX as the command that parse-latex
+ * reads back as the same char (`×` as `\times`).
+ *
+ * @example
+ * ```ts
+ * import { bead, char } from "@math-libraries/strands";
+ *
+ * const x = bead(char, { value: "x" });
+ * ```
+ */
 export const char = defineBeadType({
   name: "char",
   properties: objectSchema<{ value: string }>({ value: isString }),
@@ -174,7 +187,12 @@ export const char = defineBeadType({
   },
 });
 
-/** A numerator over a denominator. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a fraction, with `numerator` and
+ * `denominator` slots stacked in a column. It is written as `(a)/(b)` in
+ * plain text, with parentheses left off a slot that's closed, and as
+ * `\frac{a}{b}` in LaTeX.
+ */
 export const fraction = defineBeadType({
   name: "fraction",
   layout: col(slot("numerator"), slot("denominator")),
@@ -188,7 +206,12 @@ export const fraction = defineBeadType({
   },
 });
 
-/** A superscript, a subscript, or both, applied to what comes before. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a superscript, a subscript or both,
+ * with optional `sup` and `sub` slots. It attaches to the bead before it, as
+ * the `2` in `x²` attaches to the `x`. It is read from the bottom, subscript
+ * first.
+ */
 export const subsup = defineBeadType({
   name: "subsup",
   layout: col({ readFrom: "bottom" }, optional("sup"), optional("sub")),
@@ -206,7 +229,12 @@ export const subsup = defineBeadType({
   },
 });
 
-/** A root, with an optional index as in a cube root. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a root, with a `radicand` slot and an
+ * optional `index` slot. Without an index it's a square root, written
+ * `sqrt(x)` and `\sqrt{x}`; with one it's written `root(3)(x)` and
+ * `\sqrt[3]{x}`.
+ */
 export const radical = defineBeadType({
   name: "radical",
   layout: row(optional("index"), slot("radicand")),
@@ -224,7 +252,12 @@ export const radical = defineBeadType({
   },
 });
 
-/** A grid of entries. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a matrix, a grid slot array named
+ * `cells` whose items each hold one `entry` slot. A new matrix bead is
+ * 1 × 1. It is written as `[[a,b],[c,d]]` in plain text and with a
+ * `bmatrix` environment in LaTeX.
+ */
 export const matrix = defineBeadType({
   name: "matrix",
   layout: grid("cells", slot("entry")),
@@ -278,21 +311,34 @@ function bigOperatorSerializers(word: string, command: string) {
   };
 }
 
-/** A summation sign with optional upper and lower limits. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a summation sign, with optional
+ * `upper` and `lower` slots for its limits. The bead holds only the sign
+ * and its limits; the summand is the beads that follow it in the strand.
+ */
 export const sum = defineBeadType({
   name: "sum",
   layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
   serialize: bigOperatorSerializers("sum", "\\sum"),
 });
 
-/** An integral sign with optional upper and lower limits. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for an integral sign, with optional
+ * `upper` and `lower` slots for its bounds. The integrand and the `dx` are
+ * the beads that follow it in the strand.
+ */
 export const integral = defineBeadType({
   name: "integral",
   layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
   serialize: bigOperatorSerializers("int", "\\int"),
 });
 
-/** A limit, as in "lim" with what the variable approaches below it. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for "lim", with what the variable
+ * approaches in its `lower` slot, as in `x → 0`. The expression whose limit
+ * is taken is the beads that follow it in the strand. It has the same
+ * optional `upper` and `lower` slots as {@link sum} and {@link integral}.
+ */
 export const limit = defineBeadType({
   name: "limit",
   layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
@@ -301,7 +347,12 @@ export const limit = defineBeadType({
 
 const piecewiseSeparators = [",", ";", "space", "if"] as const;
 
-/** A piecewise function: a column of cases, each a value and a condition. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a piecewise function: a column slot
+ * array named `cases`, each case a `value` slot and a `condition` slot. Its
+ * `separator` property is how each case's value is separated from its
+ * condition when it is written: `","`, `";"`, `"space"` or `"if"`.
+ */
 export const piecewise = defineBeadType({
   name: "piecewise",
   properties: objectSchema<{
@@ -338,7 +389,10 @@ export const piecewise = defineBeadType({
   },
 });
 
-/** A system of equations, one per line. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead for a system of equations, a column slot
+ * array named `equations` with one `equation` slot per line.
+ */
 export const system = defineBeadType({
   name: "system",
   layout: colArray("equations", slot("equation")),

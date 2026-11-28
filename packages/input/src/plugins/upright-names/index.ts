@@ -13,23 +13,34 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // sets `upright` on what should be upright because of what it means, and
 // base.css draws it, as it draws any other styler's `upright`.
 
-/** Options for `uprightNames`. */
+/** AI-GENERATED DESCRIPTION: Options for the {@link uprightNames} plugin. */
 export interface UprightNamesOptions {
   /**
-   * Whether `e` and `i` are upright too, as ISO 80000-2 writes them. By
-   * default they're italic, as US textbooks write them.
+   * AI-GENERATED DESCRIPTION: Whether the constants `e` and `i` are upright,
+   * as ISO 80000-2 writes them. With `false` they stay italic, as US
+   * textbooks write them.
+   *
+   * @defaultValue `false`
    */
   uprightLetterConstants?: boolean;
 }
 
 /**
- * Upright names: sets `upright` on function names (`sin`, `log`, and any
- * function in the structs context named with more than one letter, such as
- * `lcm`), on constants such as `π` (but `e` and `i` only with
- * `uprightLetterConstants`), on a symbol's subscript when the structs
- * context doesn't index the symbol (`v_max`, not `x_i`), and on a
- * derivative's `d`s. Letters it doesn't tag stay italic, including a symbol
- * written with several letters, such as `cost`.
+ * AI-GENERATED DESCRIPTION: The plugin that sets letters upright where their
+ * meaning calls for it, by tagging their beads with `data-math-upright`.
+ *
+ * It tags known functions such as `sin` and `log`, functions the structs
+ * context declares with names longer than one letter, such as `lcm`,
+ * constants such as `π`, and the `d`s of a derivative such as `dy/dx`. It
+ * tags a variable's subscript, as in `v_max`, unless the structs context
+ * declares the variable as indexed, as `x_i` might be. `e` and `i` stay
+ * italic unless `uprightLetterConstants` is on. Any other letter stays
+ * italic, including a variable written with several letters, such as
+ * `cost`.
+ *
+ * Since it reads the parsed contents, a letter's style can change as the user
+ * types and the parse changes. The upright style itself is drawn by the base
+ * stylesheet.
  */
 export const uprightNames = definePlugin(
   "uprightNames",

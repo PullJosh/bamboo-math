@@ -20,22 +20,49 @@ import {
 } from "../polynomial.js";
 import * as Q from "../q.js";
 
-/** Settings the built-in factoring methods read. Custom methods may ignore them. */
+/**
+ * AI-GENERATED DESCRIPTION: Choices about how a greatest common factor is
+ * taken out, passed to every {@link FactoringMethod}. The built-in methods
+ * that take out a common factor read them, and a custom method may ignore
+ * them.
+ */
 export interface FactoringSettings {
-  /** Factor a negative leading coefficient out as a negative GCF. Defaults to true. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether a polynomial whose first term is
+   * negative has the minus taken out with the common factor, so
+   * `−2x − 4 → −2(x + 2)` rather than `2(−x − 2)`. "First" is the first term
+   * as written.
+   *
+   * @defaultValue `true`
+   */
   readonly negativeGcf?: boolean;
   /**
-   * Factor out a rational GCF (gcd of numerators over lcm of denominators)
-   * from rational coefficients. Defaults to true.
+   * AI-GENERATED DESCRIPTION: Whether a common factor can be a fraction when
+   * the coefficients are. It is the greatest common divisor of the
+   * numerators over the least common multiple of the denominators, so
+   * `½x + ¼ → ¼(2x + 1)`. When false, coefficients that aren't all whole
+   * numbers have no common numeric factor.
+   *
+   * @defaultValue `true`
    */
   readonly rationalGcf?: boolean;
 }
 
 /**
- * One way to factor a polynomial, such as the greatest common factor or a
- * trinomial: the factored form of `polynomial`, or undefined if the method
- * doesn't apply to it. `factor` calls methods on each sum, then again on each
- * sum in the result.
+ * AI-GENERATED DESCRIPTION: One way to factor a polynomial, such as taking
+ * out the greatest common factor or factoring a trinomial. It returns the
+ * factored form of `polynomial`, or `undefined` when it doesn't apply.
+ *
+ * {@link factor} tries its methods in order on each sum and stops at the
+ * first that applies, then factors each sum in that result the same way. A
+ * method only needs to take one step: it doesn't need to factor its own
+ * factors. Pass custom methods to {@link factor} in
+ * {@link FactorOptions.methods}, alongside {@link factoringMethods} or in
+ * place of them.
+ *
+ * @param polynomial - A sum. A method may be called with any sum, including
+ *   ones that aren't polynomials, and returns `undefined` for what it doesn't
+ *   recognize.
  */
 export type FactoringMethod = (
   polynomial: Node,

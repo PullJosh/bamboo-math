@@ -1,6 +1,10 @@
 import type { Rational, RationalNotation, RationalStyle } from "./node.js";
 
-/** Something that can stand for an integer. Numbers must be safe integers. */
+/**
+ * AI-GENERATED DESCRIPTION: An integer given as a bigint, a number or a
+ * string of digits such as `"-12"`. A number must be a safe integer; use a
+ * bigint or a string for anything larger.
+ */
 export type IntegerLike = bigint | number | string;
 
 const integerPattern = /^[+-]?\d+$/;
@@ -31,8 +35,12 @@ export function gcd(a: bigint, b: bigint): bigint {
 }
 
 /**
- * The rational numerator/denominator in lowest terms, with a positive
- * denominator.
+ * AI-GENERATED DESCRIPTION: The {@link Rational} `numerator / denominator`,
+ * reduced to lowest terms with a positive denominator, and with `style` if
+ * given. The style isn't checked against the value.
+ *
+ * @throws {RangeError} If `denominator` is zero. The builder
+ * {@link rational} returns a division instead.
  */
 export function rationalFromBigInts(
   numerator: bigint,
@@ -53,12 +61,18 @@ export function rationalFromBigInts(
   };
 }
 
-/** Whether a rational's value is below zero, however it's written. */
+/**
+ * AI-GENERATED DESCRIPTION: Whether `rational` is below zero. Zero isn't
+ * negative.
+ */
 export function isNegative(rational: Rational): boolean {
   return rational.numerator.startsWith("-");
 }
 
-/** The rational with the opposite value and the same style. */
+/**
+ * AI-GENERATED DESCRIPTION: The rational with the opposite value and the
+ * same style: −½ for ½. Zero comes back as zero.
+ */
 export function oppositeOf(rational: Rational): Rational {
   const { numerator } = rational;
   return {
@@ -71,7 +85,10 @@ export function oppositeOf(rational: Rational): Rational {
   };
 }
 
-/** A rational's numerator and denominator as bigints. */
+/**
+ * AI-GENERATED DESCRIPTION: The numerator and denominator of `rational` as
+ * bigints, for arithmetic. The numerator carries the sign.
+ */
 export function rationalParts(rational: Rational): {
   numerator: bigint;
   denominator: bigint;
@@ -208,37 +225,90 @@ function unsignedDecimal(
 }
 
 /**
- * The parts a rational is written with, following its style. Digits are
- * unsigned, and `negative` says whether a minus goes in front (or, for a
- * fraction with `signOnNumerator`, on the numerator). A style that asks for
- * something impossible, such as a decimal for ⅓, falls back to the default.
+ * AI-GENERATED DESCRIPTION: The parts a printer writes a rational with, as
+ * {@link spellRational} works them out. Every string of digits is unsigned,
+ * and `negative` says whether the number has a minus sign.
  */
 export type RationalSpelling =
-  | { notation: "integer"; negative: boolean; digits: string }
-  | { notation: "decimal"; negative: boolean; digits: string }
+  | {
+      notation: "integer";
+      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      negative: boolean;
+      /** AI-GENERATED DESCRIPTION: The integer's digits, such as `"12"`. */
+      digits: string;
+    }
+  | {
+      notation: "decimal";
+      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      negative: boolean;
+      /**
+       * AI-GENERATED DESCRIPTION: The digits with their decimal point, such
+       * as `"0.50"`, `".5"` or `"30."`.
+       */
+      digits: string;
+    }
   | {
       notation: "fraction";
+      /** AI-GENERATED DESCRIPTION: Whether the fraction has a minus sign. */
       negative: boolean;
+      /**
+       * AI-GENERATED DESCRIPTION: Whether the minus sign goes on the
+       * numerator, as in `(−1)/2`, rather than in front of the bar.
+       */
       signOnNumerator: boolean;
+      /** AI-GENERATED DESCRIPTION: The numerator's digits, as written. */
       numerator: string;
+      /** AI-GENERATED DESCRIPTION: The denominator's digits, as written. */
       denominator: string;
     }
   | {
       notation: "mixed";
+      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
       negative: boolean;
+      /** AI-GENERATED DESCRIPTION: The whole part's digits. */
       whole: string;
+      /** AI-GENERATED DESCRIPTION: The fraction part's numerator. */
       numerator: string;
+      /** AI-GENERATED DESCRIPTION: The fraction part's denominator. */
       denominator: string;
     }
-  | { notation: "percent"; negative: boolean; digits: string }
+  | {
+      notation: "percent";
+      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      negative: boolean;
+      /**
+       * AI-GENERATED DESCRIPTION: The digits before the percent sign, such
+       * as `"12.5"`.
+       */
+      digits: string;
+    }
   | {
       notation: "scientific";
+      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
       negative: boolean;
+      /** AI-GENERATED DESCRIPTION: The mantissa's digits, such as `"1.20"`. */
       mantissa: string;
+      /** AI-GENERATED DESCRIPTION: The power of ten. */
       exponent: number;
     };
 
-/** How `rational` is written: its notation and digits, from value and style. */
+/**
+ * AI-GENERATED DESCRIPTION: The notation and digits to write `rational`
+ * with, from its value and style. Printers share it so that every output
+ * format writes a rational's digits the same way.
+ *
+ * When the style asks for a notation the value can't be written in, such
+ * as a decimal for ⅓, it falls back to an integer or fraction, as for no
+ * style.
+ *
+ * @example
+ * ```ts
+ * import { decimal, spellRational } from "@math-libraries/structs";
+ *
+ * spellRational(decimal("-0.50"));
+ * // → { notation: "decimal", negative: true, digits: "0.50" }
+ * ```
+ */
 export function spellRational(rational: Rational): RationalSpelling {
   const { numerator: n, denominator: d } = rationalParts(rational);
   const negative = n < 0n;

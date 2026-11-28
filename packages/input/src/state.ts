@@ -2,42 +2,65 @@ import { caretAt } from "./edit.js";
 import type { Selection } from "./selection.js";
 import type { Strand } from "@math-libraries/strands";
 
-/** An input's contents and selection at one moment. Plain data. */
+/**
+ * AI-GENERATED DESCRIPTION: An input's contents and selection at one moment,
+ * as plain data.
+ *
+ * The edit helpers take any state that has these two, and return a state of
+ * the same type.
+ */
 export interface Snapshot {
+  /** AI-GENERATED DESCRIPTION: The contents: the input's root strand. */
   root: Strand;
+  /** AI-GENERATED DESCRIPTION: The selection. */
   selection: Selection;
 }
 
 /**
- * What one undo takes back: the contents and selection from before it. When
- * the undo step is a run of typing that hasn't ended, `typed` holds the
- * contents and selection the typing left, so that typing on from exactly
- * there merges into it. Any other handled key press ends the run, removing
- * `typed`. `pasted` marks a step whose edit was a paste, so that undo and
- * redo can say so.
+ * AI-GENERATED DESCRIPTION: What one undo takes back: the contents and
+ * selection from before the step.
  */
 export interface UndoStep extends Snapshot {
+  /**
+   * AI-GENERATED DESCRIPTION: Present while the step is a run of typing that
+   * hasn't ended: the contents and selection the typing has left so far.
+   * Typing on from exactly there joins this step. Any other handled key
+   * press ends the run and removes it.
+   */
   typed?: Snapshot;
+  /**
+   * AI-GENERATED DESCRIPTION: `true` when the step's edit was a paste, so
+   * undo and redo can announce it as one.
+   */
   pasted?: true;
 }
 
 /**
- * An input's undo history: undo steps to undo, latest last, and steps to
- * redo, latest undone last. Plain data, and unbounded.
+ * AI-GENERATED DESCRIPTION: An input's undo history, as plain data. There's
+ * no limit on its length.
  */
 export interface History {
+  /** AI-GENERATED DESCRIPTION: The steps undo can take back, latest last. */
   undo: readonly UndoStep[];
+  /**
+   * AI-GENERATED DESCRIPTION: The steps redo can bring back, the most recently
+   * undone last.
+   */
   redo: readonly UndoStep[];
 }
 
-/** An input's contents, its selection, and its undo history. Plain data. */
+/**
+ * AI-GENERATED DESCRIPTION: Everything about an input that edits change: its
+ * contents, selection and undo history, as plain data.
+ */
 export interface InputState extends Snapshot {
+  /** AI-GENERATED DESCRIPTION: The undo history. */
   history: History;
 }
 
 /**
- * A state holding `root`, with the caret at the start of the root strand and
- * empty history.
+ * AI-GENERATED DESCRIPTION: Makes a state with `root` as its contents, the
+ * caret at the start, and an empty undo history.
  */
 export function createState(root: Strand): InputState {
   return {

@@ -154,26 +154,40 @@ function cancelFraction(fraction: Apply, lost: Node[] = []): Node {
 }
 
 /**
- * Cancels the common factors of each fraction: each side is factored
- * completely, as `factor` does, and factors on both sides are divided out,
- * as are common numbers. `(x² − 1)/(x − 1)` is `x + 1`, and `(1 − x)/(x − 1)`
- * is `−1`, since a factor cancels with its opposite too. What remains is
- * left factored. A fraction with nothing in common comes back as the same
+ * AI-GENERATED DESCRIPTION: Divides out the factors that the numerator and
+ * denominator of each fraction have in common, as in
+ * `(x² − 1)/(x − 1) → x + 1`.
+ *
+ * Both sides are first factored completely, as {@link factor} does, and
+ * common numbers are divided out too. A factor also cancels with its
+ * opposite, leaving `−1`, so `(1 − x)/(x − 1)` gives `−1`. What remains is
+ * left factored. A fraction with nothing in common is returned as the same
  * node.
  *
- * Cancelling can widen the domain: `x²/x` has no value at 0, but `x` does.
- * `cancelWhere` says what it lost.
+ * Cancelling can widen the domain: `x²/x` has no value at `0`, but `x` does.
+ * Call {@link cancelWhere} to get the conditions that are lost.
+ *
+ * @example
+ * ```ts
+ * import { cancel } from "@math-libraries/compute";
+ * import { divide, power, subtract } from "@math-libraries/structs";
+ *
+ * cancel(divide(subtract(power("x", 2), 1), subtract("x", 1))); // → x + 1
+ * ```
  */
 export function cancel(node: Node, options: OperationOptions = {}): Node {
   return cancelWhere(node, options).node;
 }
 
 /**
- * `cancel`, with where its result equals what it was given: each factor
- * divided out of a denominator isn't 0, solved for its variable when it's
- * linear in one. `x²/x` cancels to `x` where `x ≠ 0`, and
- * `(x² − 1)/(x − 1)` to `x + 1` where `x ≠ 1`. A factor still left in a
- * denominator says so itself, so `x/x²` is `1/x` with no conditions.
+ * AI-GENERATED DESCRIPTION: Cancels like {@link cancel}, and also returns
+ * the conditions under which the result equals the input. For example
+ * `x²/x` gives `x` where `x ≠ 0`, and `(x² − 1)/(x − 1)` gives `x + 1` where
+ * `x ≠ 1`.
+ *
+ * There is one condition for each factor divided out of a denominator,
+ * saying it isn't `0`. A factor that is still in a denominator afterwards
+ * keeps its own restriction, so `x/x²` gives `1/x` with no conditions.
  */
 export function cancelWhere(
   node: Node,

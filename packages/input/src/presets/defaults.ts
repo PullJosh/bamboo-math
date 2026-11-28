@@ -29,12 +29,24 @@ import type { Shorthand } from "../shorthand.js";
 // (`dom/fractions.css`), and `dom/defaults.css` has them all.
 
 /**
- * Every built-in plugin: what `createInput` uses when it's given no plugins.
- * Each can be turned off or configured through its options, as in
- * `defaults({ greek: false, fractions: { slashKey: false } })`. Bracket
- * depth is off unless it's turned on: `defaults({ bracketDepth: true })`. The help
- * screen lists shortcuts in this order: structures, then Greek letters, then
- * symbols.
+ * AI-GENERATED DESCRIPTION: The preset of every built-in plugin, which an
+ * input uses when it's given no plugins.
+ *
+ * Its options take each plugin by name: `false` leaves it out, `true` keeps
+ * it as it is, and an object configures it. Every plugin is on except
+ * `bracketDepth`. `greek`, `radicals` and `symbols` need `typing`, so
+ * leaving out `typing` is an error unless those are left out too.
+ *
+ * The help screen lists the plugins' shortcuts in this order: structures,
+ * then Greek letters, then symbols. Its stylesheet is
+ * `@math-libraries/input/dom/defaults.css`.
+ *
+ * @example
+ * ```ts
+ * import { defaults } from "@math-libraries/input";
+ *
+ * const plugins = [defaults({ greek: false, bracketDepth: true })];
+ * ```
  */
 export const defaults = definePreset(
   "defaults",
@@ -64,8 +76,9 @@ export const defaults = definePreset(
 );
 
 /**
- * The plugins of an input given none, `[defaults()]`, as a type: what the
- * keys of its `overrides` are inferred from.
+ * AI-GENERATED DESCRIPTION: The type of the plugin list an input has when
+ * it's given none, `[defaults()]`, from which the bead type names its
+ * `overrides` accept are inferred.
  */
 export type DefaultPlugins = readonly [ReturnType<typeof defaults>];
 

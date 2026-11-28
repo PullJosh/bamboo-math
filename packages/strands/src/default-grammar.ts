@@ -42,19 +42,28 @@ import { unmatchedClosingBracketParselet } from "./parselets/unmatched-closing-b
 // writing it gives a meaning to; within a piece, the parselet listed first
 // wins, and only catch-alls are marked `fallback`.
 
-/** Numbers: decimals, integers and mixed numbers. */
+/**
+ * AI-GENERATED DESCRIPTION: The grammar piece for numbers written in
+ * digits: integers, decimals and mixed numbers.
+ */
 export const numbersGrammar = defineGrammarPiece("numbers", () => ({
   parselets: [decimalParselet, integerParselet, mixedNumberParselet],
 }));
 
 /**
- * Names: what letters and the characters `π` and `∞` name (see
- * `defineNameParselet`). The structs `Context`'s `functions`, by default the
- * `knownFunctions`, are functions; `π`, `∞`, and `e` and `i` as the context
- * says, are constants; and each of the `symbols` is one symbol, so its
- * letters group into one name. Any other letter is a symbol of its own, and
- * letters side by side multiply. The grammar's `names` are the symbols, so
- * readers find the names it parses, with the context's function names.
+ * AI-GENERATED DESCRIPTION: The grammar piece for letters, `π` and `∞`:
+ * symbols, constants and function calls, as {@link defineNameParselet}
+ * describes. Its options are a {@link NameParseletOptions}. The `symbols`
+ * option is also added to the grammar's `names`, so that other readers of
+ * runs of letters find the same symbols.
+ *
+ * @example
+ * ```ts
+ * import { namesGrammar, resolveGrammar } from "@math-libraries/strands";
+ *
+ * const grammar = resolveGrammar([namesGrammar({ symbols: ["cost"] })]);
+ * grammar.names.symbols; // → ["cost"]
+ * ```
  */
 export const namesGrammar = defineGrammarPiece(
   "names",
@@ -65,8 +74,11 @@ export const namesGrammar = defineGrammarPiece(
 );
 
 /**
- * Operators: prefix, infix and postfix, and operands side by side as an
- * implicit product (a catch-all, tried after every other parselet).
+ * AI-GENERATED DESCRIPTION: The grammar piece for operators: a leading `−`
+ * or `±`; `+`, `−`, `±`, `×`, `·`, `÷`, relations and commas between
+ * operands; `!` after an operand; and operands side by side as an implicit
+ * product. The implicit product is a fallback, tried after every other
+ * parselet in the grammar.
  */
 export const operatorsGrammar = defineGrammarPiece("operators", () => ({
   parselets: [
@@ -87,8 +99,18 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
 }));
 
 /**
- * Brackets: groupings, tuples, intervals, finite sets and absolute values,
- * and brackets without their partner.
+ * AI-GENERATED DESCRIPTION: The grammar piece for brackets and bars:
+ * grouping, tuples, intervals, finite sets and absolute values, plus the
+ * issues for brackets without a partner. Its options are a
+ * {@link BracketParseletOptions}.
+ *
+ * @example
+ * ```ts
+ * import { defaultGrammar } from "@math-libraries/strands";
+ *
+ * // Read `(a, b)` as an open interval rather than a point.
+ * defaultGrammar({ brackets: { roundPair: "interval" } });
+ * ```
  */
 export const bracketsGrammar = defineGrammarPiece(
   "brackets",
@@ -104,42 +126,68 @@ export const bracketsGrammar = defineGrammarPiece(
   }),
 );
 
-/** Fraction beads, as division. */
+/**
+ * AI-GENERATED DESCRIPTION: The grammar piece for {@link fraction} beads,
+ * read as rationals or divisions. It claims the `fraction` bead type.
+ */
 export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
   beadTypes: ["fraction"],
   parselets: [fractionParselet],
 }));
 
-/** Script beads: powers, and subscripts as part of a symbol's name. */
+/**
+ * AI-GENERATED DESCRIPTION: The grammar piece for {@link subsup} beads:
+ * superscripts as powers, and subscripts as part of a symbol. It claims the
+ * `subsup` bead type.
+ */
 export const scriptsGrammar = defineGrammarPiece("scripts", () => ({
   beadTypes: ["subsup"],
   parselets: [scriptParselet],
 }));
 
-/** Radical beads: square roots and nth roots. */
+/**
+ * AI-GENERATED DESCRIPTION: The grammar piece for {@link radical} beads,
+ * read as square roots and nth roots. It claims the `radical` bead type.
+ */
 export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
   beadTypes: ["radical"],
   parselets: [radicalParselet],
 }));
 
-/** Matrix beads. */
+/**
+ * AI-GENERATED DESCRIPTION: The grammar piece for {@link matrix} beads. It
+ * claims the `matrix` bead type.
+ */
 export const matricesGrammar = defineGrammarPiece("matrices", () => ({
   beadTypes: ["matrix"],
   parselets: [matrixParselet],
 }));
 
-/** System beads: systems of equations. */
+/**
+ * AI-GENERATED DESCRIPTION: The grammar piece for {@link system} beads,
+ * read as systems of equations. It claims the `system` bead type.
+ */
 export const systemsGrammar = defineGrammarPiece("systems", () => ({
   beadTypes: ["system"],
   parselets: [systemParselet],
 }));
 
 /**
- * Every built-in grammar piece: what an input parses with when it's given no
- * grammar. A sum, integral, limit or piecewise bead is `unsupported`, as
- * every bead type no piece claims is, until structs has kinds for them. Each
- * can be turned off or configured through its options, as in
- * `defaultGrammar({ names: { symbols: ["cost"] } })`.
+ * AI-GENERATED DESCRIPTION: The grammar preset with every built-in grammar
+ * piece, which an input parses with when it isn't given a grammar. Pass
+ * `false` for a piece to leave it out, or an object to configure it.
+ *
+ * Sum, integral, limit and piecewise beads aren't read by any built-in
+ * piece yet, so they are reported as `unsupported`.
+ *
+ * @example
+ * ```ts
+ * import { defaultGrammar, resolveGrammar } from "@math-libraries/strands";
+ *
+ * const grammar = resolveGrammar([
+ *   defaultGrammar({ matrices: false, names: { symbols: ["cost"] } }),
+ * ]);
+ * ```
  */
 export const defaultGrammar = defineGrammarPreset("defaultGrammar", [
   numbersGrammar,

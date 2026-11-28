@@ -23,23 +23,28 @@ import {
 // `handles.ts`, and styled by `matrix-resizing.css`, beside it. From the keyboard, Enter and `,` add a row or column and Backspace in an
 // empty one takes it away.
 
-/** Options for `matrixResizing`. */
+/** AI-GENERATED DESCRIPTION: Options for the {@link matrixResizing} plugin. */
 export interface MatrixResizingOptions {
   /**
-   * Draws the handle. By default, `defaultMatrixResizeHandle`: an L-shaped
-   * corner just outside the matrix. `matrixResizeCircle`,
-   * `matrixResizeTriangle` and `matrixResizeGrip` draw others.
+   * AI-GENERATED DESCRIPTION: Draws the handle on each matrix. Pass one of
+   * the built-in handles, such as `matrixResizeGrip()`, or your own.
+   *
+   * @defaultValue {@link defaultMatrixResizeHandle}
    */
   handle?: MatrixResizeHandle;
   /**
-   * Where the matrix's size is shown while it's dragged, beside the handle:
-   * `"below"` it, `"above"`, `"left"` or `"right"`; or `false` to not show
-   * it. By default, `"below"`.
+   * AI-GENERATED DESCRIPTION: Where the matrix's new size, such as "3×2", is
+   * shown beside the handle while it's dragged, or `false` to not show it.
+   *
+   * @defaultValue `"below"`
    */
   sizeLabel?: MatrixResizeSizeLabel;
 }
 
-/** Where `matrixResizing` shows a matrix's size while it's dragged. */
+/**
+ * AI-GENERATED DESCRIPTION: Which side of the handle {@link matrixResizing}
+ * shows a matrix's size on while it's dragged, or `false` for nowhere.
+ */
 export type MatrixResizeSizeLabel =
   "below" | "above" | "left" | "right" | false;
 
@@ -52,10 +57,27 @@ interface FoundMatrix {
 }
 
 /**
- * Matrices: a handle in each matrix's bottom right corner that drags it to
- * more or fewer rows and columns. Dragging back brings back what the rows and
- * columns it took away held, and Escape cancels the drag. Requires
- * `matrices`.
+ * AI-GENERATED DESCRIPTION: The plugin that puts a handle on each matrix's
+ * bottom right corner, which the user drags to add or remove rows and
+ * columns.
+ *
+ * Moving the handle by one row's height or one column's width changes the
+ * size by one, and the screen reader announces the new size. The whole drag
+ * is one undo step, and Escape cancels it. Dragging back within the same drag
+ * restores what the removed rows and columns held. From the keyboard, the
+ * same edits are made with {@link slotArrayKeyHandlers}, and Backspace in an
+ * empty row or column removes it.
+ *
+ * It isn't in {@link defaults}, and it needs the `matrices` plugin. Its styles
+ * are in `@math-libraries/input/dom/matrix-resizing.css`, which
+ * `defaults.css` doesn't include.
+ *
+ * @example
+ * ```ts
+ * import { defaults, matrixResizing } from "@math-libraries/input";
+ *
+ * const plugins = [defaults(), matrixResizing({ sizeLabel: "right" })];
+ * ```
  */
 export const matrixResizing = definePlugin(
   "matrixResizing",

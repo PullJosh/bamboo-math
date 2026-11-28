@@ -18,37 +18,49 @@ import {
 import { replaceRange } from "./edit.js";
 import type { Snapshot } from "./state.js";
 
-/** Options for `replaceNode`. */
+/** AI-GENERATED DESCRIPTION: Options for {@link replaceNode}. */
 export interface ReplaceNodeOptions {
   /**
-   * The parse result's root the path is in: the complete result, by default,
-   * or a fragment's result when the contents didn't parse as a whole, as
-   * `rangeAt` takes it.
+   * AI-GENERATED DESCRIPTION: The struct that `path` starts from. Defaults to
+   * the root of the complete parse result. Pass a fragment's root when the
+   * contents didn't parse as a whole.
    */
   root?: Node;
   /**
-   * Whether a minus at the start of the replacement may turn the `+` before
-   * the node into a `−`, and a replacement without one turn a `−` before or
-   * at the start of the node into a `+`, as `2−3` becomes `2+1` rather than
-   * `21`, and `2+3` becomes `2−1` rather than `2+−1`. Tried before writing the
-   * replacement as it is.
+   * AI-GENERATED DESCRIPTION: Whether the sign before the node may change to
+   * absorb the replacement's sign. With it, replacing the 3 in `2+3` with
+   * −1 gives `2−1` rather than `2+−1`, and replacing the 3 in `2−3` with −1
+   * gives `2+1`. When the sign can't change, the replacement is written as
+   * it is. Defaults to `false`.
    */
   flipOperator?: boolean;
 }
 
+// Input ADR 0032.
 /**
- * Replaces the beads a parsed node was written with by `beads`, so that the
- * contents parse as they did with the node replaced by what `beads` parse to
- * on their own (input ADR 0032). It tries, in order: with `flipOperator`,
- * folding a sign into the operator before the node; the beads as they are;
- * and the beads in round brackets, as `2^x` with −3 for its 2 is `(−3)^x`,
- * not `−3^x`. The first whose parse is the intended struct, ignoring how
- * things were written, is kept. A node already in brackets has what's inside
- * them replaced. The selection keeps its place, as with `replaceRange`.
+ * AI-GENERATED DESCRIPTION: Replaces the beads one parsed node was written
+ * with, so the contents mean what they did with that node swapped for what
+ * `beads` mean on their own.
  *
- * `parse` parses a root strand as the input does. Returns `undefined` when
- * there's no such node, its beads aren't in one strand, `beads` don't parse
- * on their own, or no way of writing them gives the intended struct.
+ * It's for edits made by meaning rather than by typing, such as a drag that
+ * changes a number. It tries these in order and keeps the first that parses
+ * to the intended struct, ignoring how things were written:
+ *
+ * 1. With `options.flipOperator`, folding the replacement's sign into the
+ *    operator before the node.
+ * 2. The beads as they are.
+ * 3. The beads in round brackets, so putting −3 in place of the 2 in `2^x`
+ *    gives `(−3)^x`, not `−3^x`.
+ *
+ * When the node is already in brackets, only what's inside them is replaced.
+ * The selection keeps its place, as with {@link replaceRange}.
+ *
+ * Returns `undefined` when there's no node at `path`, the node's beads aren't
+ * all in one strand, `beads` don't parse on their own, or none of the ways of
+ * writing them parses as intended.
+ *
+ * @param path - The path to the node in the parse result's struct.
+ * @param parse - Parses a root strand the way the input does.
  */
 export function replaceNode<S extends Snapshot>(
   state: S,

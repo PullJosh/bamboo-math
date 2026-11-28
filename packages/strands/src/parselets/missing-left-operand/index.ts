@@ -6,11 +6,11 @@ import { defineLeafParselet } from "@math-libraries/parse";
 import { isChar, type StructsParselet } from "../shared.js";
 
 /**
- * Makes a parselet for the `operators` written with nothing on their left,
- * as in `×3`: a `missingOperand`. Right after an operand an operator isn't
- * missing anything on its left, so it declines there. An operator that's
- * also a prefix, as minus and `±` are, is missing nothing when its prefix
- * parselet takes it: `-3` is a negative number and `±3` is plus or minus 3.
+ * AI-GENERATED DESCRIPTION: Makes a parselet that reports an infix operator
+ * with nothing on its left, as in `×3`, as a `missingOperand`. Pass the
+ * infix operator parselets whose chars it should look for. Right after an
+ * operand it reads nothing. A char that a prefix parselet also reads, such
+ * as the `-` of `-3`, is reported only when no parselet can read it.
  */
 export function defineMissingLeftOperandParselet(
   operators: readonly InfixOperatorParselet[],
@@ -25,7 +25,11 @@ export function defineMissingLeftOperandParselet(
   });
 }
 
-/** The built-in infix operators, written with nothing on their left. */
+/**
+ * AI-GENERATED DESCRIPTION: Reports any built-in infix operator with
+ * nothing on its left, as in `×3`, as a `missingOperand`. Made with
+ * {@link defineMissingLeftOperandParselet}.
+ */
 export const missingLeftOperandParselet = defineMissingLeftOperandParselet(
   infixOperatorParselets,
 );

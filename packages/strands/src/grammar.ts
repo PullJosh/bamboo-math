@@ -15,61 +15,100 @@ import { defineUnclaimedBeadParselet } from "./parselets/unsupported-bead/index.
 // of plugins, and combines with the same rules: unique names, presets,
 // `replace` and `rename`, and later pieces win.
 
+// Function names are declared once, in the structs context: root ADR 0002.
 /**
- * The names a grammar's parselets find in a run of letters beside the
- * structs `Context`'s function names, the longest first (see
- * `longestNameAt`): its declared symbols, each of which wins over a function
- * of the same name. Readers that find names in runs of letters, such as an
- * input's run readers, find them from these and the context's functions
- * (root ADR 0002), so they find what the parselets do.
+ * AI-GENERATED DESCRIPTION: The multi-letter names a grammar's parselets
+ * find in runs of letters, besides the function names in the structs
+ * `Context`. Anything else that splits letters into names, such as an
+ * input's screen reader, should read the same names so that it agrees with
+ * the parse.
  */
 export interface GrammarNames {
+  /**
+   * AI-GENERATED DESCRIPTION: Multi-letter symbols, such as `"cost"`, that
+   * are read as one symbol instead of a product of letters. A symbol wins
+   * over a function of the same name.
+   */
   readonly symbols: readonly string[];
 }
 
-/** What a grammar piece brings to a grammar. */
+/**
+ * AI-GENERATED DESCRIPTION: What a grammar piece adds to a grammar. Every
+ * field is optional, and {@link resolveGrammar} combines each field across
+ * all the pieces.
+ */
 export interface GrammarPieceContents {
   /**
-   * Its parselets. The one listed first wins over the piece's others, and
-   * one marked `fallback` is tried after every parselet that isn't.
+   * AI-GENERATED DESCRIPTION: The piece's parselets. Within a piece, one
+   * listed earlier is tried before one listed later. A parselet marked
+   * `fallback` is tried only after every parselet in the grammar that isn't.
    */
   parselets?: readonly WithFallback<StructsParselet>[];
-  /** The names its parselets find in a run of letters. */
+  /** AI-GENERATED DESCRIPTION: Names the piece's parselets find in runs of letters. */
   names?: Partial<GrammarNames>;
   /**
-   * The bead types its parselets give a meaning to, such as `"fraction"`. A
-   * bead of a type no piece claims, other than a char, is `unsupported`.
+   * AI-GENERATED DESCRIPTION: The names of the bead types the piece's
+   * parselets read, such as `"fraction"`. When no piece in the grammar
+   * claims a bead's type, the parse reports the bead as `unsupported`. Char
+   * beads don't need claiming.
    */
   beadTypes?: readonly string[];
 }
 
 /**
- * A grammar piece: a name, unique in the grammar, and what it brings. A
- * grammar preset brings nothing of its own, only its pieces.
+ * AI-GENERATED DESCRIPTION: A named bundle of parselets for one way of
+ * writing something, such as numbers or brackets, ready to be combined into
+ * a grammar by {@link resolveGrammar}. Make one by calling a factory from
+ * {@link defineGrammarPiece} or {@link defineGrammarPreset}, such as
+ * `fractionsGrammar()`. A preset's own contents are empty; it brings only
+ * its `pieces`.
  */
 export interface GrammarPiece<
   Name extends string = string,
 > extends GrammarPieceContents {
+  /** AI-GENERATED DESCRIPTION: The piece's name, which must be unique in a grammar. */
   readonly name: Name;
-  /** A preset's pieces, in order. Only presets have them. */
+  /** AI-GENERATED DESCRIPTION: A preset's pieces, in order. Only presets have them. */
   readonly pieces?: readonly GrammarPiece[];
   /**
-   * Set by `replace`: this piece takes the place of the earlier piece with
-   * its name.
+   * AI-GENERATED DESCRIPTION: Set by `replace`. The piece takes the place
+   * of the earlier piece with the same name instead of being added beside
+   * it.
    */
   readonly replaces?: true;
 }
 
-/** Makes a grammar piece, configured by at most one options object. */
+/**
+ * AI-GENERATED DESCRIPTION: A function that makes a grammar piece, taking at
+ * most one options object. It carries the piece's `name`, so `replace` and
+ * `rename` can refer to the piece before it is made.
+ */
 export type GrammarPieceFactory<
   Name extends string = string,
   Options extends object | undefined = object | undefined,
 > = ComposableFactory<Name, Options, GrammarPiece<Name>>;
 
 /**
- * Defines a grammar piece, made by calling the factory this returns, even
- * with no options: `fractionsGrammar()`. `makeFn` takes the options the
- * factory is called with, if any, and returns what the piece brings.
+ * AI-GENERATED DESCRIPTION: Defines a grammar piece and returns its factory.
+ * Call the factory to make the piece, even when it takes no options, as in
+ * `fractionsGrammar()`. `makeFn` receives the options the factory was called
+ * with, or `undefined`, and returns what the piece adds to a grammar.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defineGrammarPiece,
+ *   defaultGrammar,
+ *   factorialParselet,
+ *   resolveGrammar,
+ * } from "@math-libraries/strands";
+ *
+ * const factorials = defineGrammarPiece("factorials", () => ({
+ *   parselets: [factorialParselet],
+ * }));
+ *
+ * const grammar = resolveGrammar([defaultGrammar(), factorials()]);
+ * ```
  */
 export function defineGrammarPiece<
   const Name extends string,
@@ -85,12 +124,29 @@ export function defineGrammarPiece<
 }
 
 /**
- * Defines a grammar preset: a grammar piece made of the pieces `factories`
- * make, in that order, which brings nothing of its own. Its options are
- * generated from its pieces': `defaultGrammar({ brackets: false, names: {
- * symbols: ["cost"] } })` turns `brackets` off and passes `{ symbols:
- * ["cost"] }` to `names`. `defaults` are the preset's own options, used for
- * each piece its options don't name, as in `definePreset`.
+ * AI-GENERATED DESCRIPTION: Defines a grammar preset, a grammar piece made
+ * of other pieces in the order `factories` lists them. The preset's options
+ * object has one key per piece: `false` leaves that piece out, and an object
+ * is passed to the piece's factory. `defaults` are used for each piece the
+ * options don't mention.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   bracketsGrammar,
+ *   defineGrammarPreset,
+ *   namesGrammar,
+ *   numbersGrammar,
+ * } from "@math-libraries/strands";
+ *
+ * const basicGrammar = defineGrammarPreset("basic", [
+ *   numbersGrammar,
+ *   namesGrammar,
+ *   bracketsGrammar,
+ * ]);
+ *
+ * basicGrammar({ brackets: false, names: { symbols: ["cost"] } });
+ * ```
  */
 export function defineGrammarPreset<
   const Name extends string,
@@ -111,28 +167,51 @@ export function defineGrammarPreset<
 }
 
 /**
- * A grammar, combined from its pieces: the parselets beads are parsed with,
- * in the order they're tried, and the names they find in runs of letters.
- * Make one with `resolveGrammar`, and parse with its parselets:
- * `parseStructs(strand, grammar.parselets, context)`.
+ * AI-GENERATED DESCRIPTION: What beads mean, as one value: the parselets
+ * beads are parsed with, the names found in runs of letters, and the bead
+ * types the parselets read. Make one with {@link resolveGrammar} and parse
+ * with {@link parseStructs}. A server can parse with the same grammar as an
+ * input, without the input.
  */
 export interface Grammar {
+  /**
+   * AI-GENERATED DESCRIPTION: Every piece's parselets in the order they are
+   * tried, ending with one that reports beads of unclaimed types as
+   * `unsupported`.
+   */
   readonly parselets: readonly StructsParselet[];
+  /** AI-GENERATED DESCRIPTION: The names of every piece, combined. */
   readonly names: GrammarNames;
-  /** The bead types its pieces claim. */
+  /** AI-GENERATED DESCRIPTION: The bead types every piece claims, combined. */
   readonly beadTypes: readonly string[];
 }
 
 /**
- * Combines grammar pieces into one grammar. Presets are flattened into their
- * pieces, in order, and each `replace(…)` takes its target's place. The
- * parselets are in priority order: a later piece's win, and within a piece
- * the one listed first; those marked `fallback` come after all others, by
- * the same rule, and last of all a catch-all that makes any bead of a type no
- * piece claims `unsupported` (see `defineUnclaimedBeadParselet`). The names
- * and bead types are every piece's. Throws if two pieces share a
- * name, presets included, or if a replacement has no earlier piece to
- * replace.
+ * AI-GENERATED DESCRIPTION: Combines grammar pieces into a grammar. Presets
+ * are expanded into their pieces, and a piece made with `replace` takes the
+ * place of the earlier piece it names.
+ *
+ * The parselets are put in the order they are tried. A later piece's
+ * parselets are tried before an earlier piece's, and within a piece they
+ * keep their listed order. Parselets marked `fallback` follow all the
+ * others, in the same order among themselves. Last comes a parselet from
+ * {@link defineUnclaimedBeadParselet} for the bead types no piece claims.
+ *
+ * @throws {Error} If two pieces, presets included, have the same name, or if
+ * a `replace` names a piece that doesn't come before it.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defaultGrammar,
+ *   parseStructs,
+ *   resolveGrammar,
+ * } from "@math-libraries/strands";
+ * import { chars } from "@math-libraries/strands/fixtures";
+ *
+ * const grammar = resolveGrammar([defaultGrammar()]);
+ * const result = parseStructs(chars("2x+1"), grammar.parselets, {});
+ * ```
  */
 export function resolveGrammar(pieces: readonly GrammarPiece[]): Grammar {
   const { leaves } = flattenParts(pieces, {

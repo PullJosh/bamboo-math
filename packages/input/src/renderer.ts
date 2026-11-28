@@ -15,42 +15,66 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 // slot markers where the bead's slots go. The input turns it into DOM.
 
 /**
- * An attribute's value. `true` writes the attribute with no value, and
- * `false`, `null` and `undefined` leave it out.
+ * AI-GENERATED DESCRIPTION: The value of one attribute in an
+ * {@link ElementDescription}. `true` writes the attribute with no value;
+ * `false`, `null` and `undefined` leave it off. Numbers are written as text.
  */
 export type AttributeValue = string | number | boolean | null | undefined;
 
-/** An element's attributes, `class` among them. */
+/**
+ * AI-GENERATED DESCRIPTION: An element's attributes by name, including
+ * `class`.
+ */
 export type Attributes = Record<string, AttributeValue>;
 
 /**
- * Marks where one of a bead's slots goes. The input puts an element of its
- * own there and fills it with the slot's strand. `attributes` go on that
- * element.
+ * AI-GENERATED DESCRIPTION: Marks where one of a bead's slots goes in its
+ * drawing. Make one with {@link renderSlot}.
+ *
+ * The input puts its own element at the marker and fills it with the slot's
+ * strand.
  */
 export interface SlotMarker<A extends SlotAddress = SlotAddress> {
+  /** AI-GENERATED DESCRIPTION: Always `"slot"`. */
   kind: "slot";
+  /** AI-GENERATED DESCRIPTION: The slot that goes here. */
   address: A;
+  /** AI-GENERATED DESCRIPTION: Attributes for the slot's element. */
   attributes: Attributes;
 }
 
-/** A plain-data element: its tag, attributes and children. */
+// Bead renderers return plain data (ADR 0012).
+/**
+ * AI-GENERATED DESCRIPTION: An HTML element described as plain data, which
+ * the input turns into DOM. Bead renderers return one. Make it with
+ * {@link h}.
+ */
 export interface ElementDescription<A extends SlotAddress = SlotAddress> {
+  /** AI-GENERATED DESCRIPTION: Always `"element"`. */
   kind: "element";
+  /** AI-GENERATED DESCRIPTION: The tag name, such as `"span"`. */
   tag: string;
+  /** AI-GENERATED DESCRIPTION: The element's attributes. */
   attributes: Attributes;
+  /** AI-GENERATED DESCRIPTION: The element's children, in order. */
   children: Child<A>[];
 }
 
-/** A child of an element: text, another element, or a slot marker. */
+/**
+ * AI-GENERATED DESCRIPTION: One child of an {@link ElementDescription}: text,
+ * another element, or a {@link SlotMarker}.
+ */
 export type Child<A extends SlotAddress = SlotAddress> =
   string | ElementDescription<A> | SlotMarker<A>;
 
 /**
- * Whether each of a bead's slots is there, by the shape of its layout: `true`
- * for a required slot, whether it's present for an optional one, the number
- * of items for a slot array, and the rows and columns for a grid. Within a
- * slot array's item, its slots are always present.
+ * AI-GENERATED DESCRIPTION: Which of a bead's slots are present, by name, for
+ * a layout `L`.
+ *
+ * A required slot is always `true` and an optional slot is `true` when
+ * present. A row or column slot array gives its number of items, and a grid
+ * gives `{ rows, cols }`. Slots inside a slot array's items are always
+ * present, so they're `true`.
  */
 export type SlotShapeOf<L> = {
   [E in ShapeEntries<L> as E["name"]]: E["value"];
@@ -69,27 +93,48 @@ type ShapeEntries<L> =
           ? { name: Name; value: { rows: number; cols: number } }
           : never;
 
-/** The shape of one slot or slot array (see `SlotShapeOf`). */
+/**
+ * AI-GENERATED DESCRIPTION: Whether one slot is present, or the size of one
+ * slot array. See {@link SlotShapeOf}.
+ */
 export type SlotShape = boolean | number | { rows: number; cols: number };
 
 /**
- * What a bead renderer is given: the bead's bead type name, its properties,
- * and the shape of its slots, but never what the slots hold, the selection
- * or focus.
+ * AI-GENERATED DESCRIPTION: The bead a {@link BeadRender} draws.
+ *
+ * It holds the bead type's name, the properties and which slots are present,
+ * but not what the slots hold. A renderer can't see the selection or focus
+ * either, so it draws a bead the same way wherever the bead is.
  */
 export interface RenderedBead<T extends BeadType = BeadType> {
+  /** AI-GENERATED DESCRIPTION: The name of the bead's bead type. */
   type: T["name"];
+  /** AI-GENERATED DESCRIPTION: The bead's properties. */
   properties: T["properties"] extends PropertiesSchema
     ? StandardSchemaV1.InferOutput<T["properties"]>
     : Record<string, never>;
+  /**
+   * AI-GENERATED DESCRIPTION: Which slots are present and the size of each
+   * slot array. See {@link SlotShapeOf}.
+   */
   slots: BeadType extends T
     ? Record<string, SlotShape>
     : SlotShapeOf<T["layout"]>;
 }
 
 /**
- * Builds an element description: its tag, then optionally its attributes,
- * then its children. A child is text, an element, or a slot marker.
+ * AI-GENERATED DESCRIPTION: Describes an element for a bead renderer to
+ * return: a tag, optional attributes, then children.
+ *
+ * The attributes can be left out, so `h("span", "x")` is a span holding the
+ * text "x".
+ *
+ * @example
+ * ```ts
+ * import { h, renderSlot } from "@math-libraries/input";
+ *
+ * h("span", { class: "math-overline" }, renderSlot("body"));
+ * ```
  */
 export function h<const C extends readonly Child[]>(
   tag: string,
@@ -138,20 +183,27 @@ function isDescription(
   );
 }
 
-/** A size a slot can be drawn at, set by `--math-input-*` variables. */
+/**
+ * AI-GENERATED DESCRIPTION: A smaller size to draw a slot at. The actual sizes
+ * come from the input's `--math-input-*` CSS custom properties.
+ */
 export type SlotSize = "script" | "fraction";
 
 /**
- * What `renderSlot` takes beside the address: the slot's `size`, if it's drawn
- * smaller than the text around it, and attributes for the slot's element.
+ * AI-GENERATED DESCRIPTION: Options for {@link renderSlot}: an optional `size`
+ * for a slot drawn smaller than the text around it. Every other entry is an
+ * attribute of the slot's element.
  */
 export type SlotOptions = { size?: SlotSize } & Attributes;
 
 /**
- * Marks where a slot goes: by its name, or by its slot address for a slot in
- * a slot array. `size` draws it at a script's or a fraction's size, through
- * a `data-size` attribute that base.css styles; everything else in
- * `options` is an attribute of the slot's element.
+ * AI-GENERATED DESCRIPTION: Marks where a slot goes in a bead's drawing.
+ *
+ * Pass the slot's name, or its full slot address for a slot inside a slot
+ * array. The input puts the slot's contents in an element of its own at the
+ * marker. `options.size` sets a `data-size` attribute on that element, which
+ * the input's stylesheet uses to shrink it. Any other options become
+ * attributes of the element.
  */
 export function renderSlot<const A extends SlotAddress | string>(
   address: A,

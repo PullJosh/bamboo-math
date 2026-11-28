@@ -8,70 +8,100 @@ import type { KeyHandler } from "./key-handler.js";
 import { entryKeys, parse, type KeyEntry, type Modifier } from "./key-press.js";
 import type { Shorthand } from "./shorthand.js";
 
-/** The help section the review commands are listed in. */
+/**
+ * AI-GENERATED DESCRIPTION: The help screen section for the review commands,
+ * such as read all and where am I.
+ */
 export const reviewSection = "Review";
 
-/** The help section of the built-in keys that move and select. */
+/**
+ * AI-GENERATED DESCRIPTION: The help screen section for the built-in keys
+ * that move and select.
+ */
 export const movingSection = "Moving";
 
-/** The help section of the built-in keys that build and delete math. */
+/**
+ * AI-GENERATED DESCRIPTION: The help screen section for the built-in keys
+ * that build and delete math.
+ */
 export const editingSection = "Editing";
 
 /**
- * The help section of the user preferences, and of the built-in keys that
- * change them. The default help screen puts its preference controls here.
+ * AI-GENERATED DESCRIPTION: The help screen section for the built-in keys
+ * that change user preferences. The default help screen puts its preference
+ * controls in this section too.
  */
 export const preferencesSection = "Preferences";
 
-/** The help section of the built-in shorthands that build structures. */
+/**
+ * AI-GENERATED DESCRIPTION: The help screen section for the built-in
+ * shorthands that build structures, such as "sqrt" for a square root.
+ */
 export const structuresSection = "Structures";
 
 /**
- * One way to press a shortcut, resolved for a platform: `Mod` is Meta
- * (Command) on a Mac and Ctrl elsewhere, a `{ key, mac }` entry gives the
- * platform's keys, and a key matched by `code` is the key it prints, so
- * `"Alt+Shift+KeyR"` has the key `"R"`. Format it with `keysLabel` or
- * `keysSpoken`.
+ * AI-GENERATED DESCRIPTION: One way to press a shortcut on a given platform,
+ * ready to show with {@link keysLabel} or speak with {@link keysSpoken}.
+ *
+ * `Mod` has been resolved to Meta or Ctrl, and a `{ key, mac }` entry to the
+ * platform's keys. A physical key is given as the key it prints, so
+ * `"Alt+Shift+KeyR"` has the key `"R"`.
  */
 export interface ShortcutKeys {
   /**
-   * The key, named as in `KeyboardEvent.key`, such as `"R"`, `"/"` or
-   * `"ArrowLeft"`, with a letter in upper case.
+   * AI-GENERATED DESCRIPTION: The key, named as `KeyboardEvent.key` names it,
+   * such as `"/"` or `"ArrowLeft"`. Letters are upper case.
    */
   key: string;
-  /** The modifiers held, in the order Ctrl, Alt, Shift, Meta. */
+  /**
+   * AI-GENERATED DESCRIPTION: The modifiers to hold, always in the order
+   * Ctrl, Alt, Shift, Meta.
+   */
   modifiers: readonly Modifier[];
-  /** The platform the keys are resolved for. */
+  /** AI-GENERATED DESCRIPTION: The platform the keys were resolved for. */
   platform: Platform;
 }
 
-/** A key handler that describes itself, as `listShortcuts` lists it. */
+/**
+ * AI-GENERATED DESCRIPTION: A key handler as a help screen lists it, from
+ * {@link listShortcuts}.
+ */
 export interface Shortcut {
-  /** What it does: "Read all". */
+  /** AI-GENERATED DESCRIPTION: What it does, such as "Read all". */
   name: string;
-  /** The help section it's listed in. */
+  /** AI-GENERATED DESCRIPTION: The help screen section it's listed in. */
   section?: string;
-  /** Each way to press it, in the order its keys are written. */
+  /**
+   * AI-GENERATED DESCRIPTION: Each way to press it, in the order its key
+   * handler lists its keys.
+   */
   keys: readonly ShortcutKeys[];
 }
 
-/** A shorthand that describes itself, as `listShorthands` lists it. */
+/**
+ * AI-GENERATED DESCRIPTION: A shorthand as a help screen lists it, from
+ * {@link listShorthands}.
+ */
 export interface ListedShorthand {
-  /** What typing it gives: "Square root". */
+  /** AI-GENERATED DESCRIPTION: What it makes, such as "Square root". */
   name: string;
-  /** The help section it's listed in. */
+  /** AI-GENERATED DESCRIPTION: The help screen section it's listed in. */
   section?: string;
   /**
-   * What the user types, for a shorthand that matches a string. A
-   * shorthand that matches beads or with a function has none.
+   * AI-GENERATED DESCRIPTION: What the user types, such as `"sqrt"`. Only
+   * shorthands that match a string have it.
    */
   typed?: string;
 }
 
 /**
- * Every key handler with `help`, in config order, with its keys resolved
- * for the platform (ADR 0022). Key handlers without `help`, such as the
- * arrows, typing and undo, aren't listed.
+ * AI-GENERATED DESCRIPTION: Lists the key handlers that describe themselves
+ * for the help screen, in the order given, with their keys resolved for
+ * `platform`.
+ *
+ * Key handlers without `help`, such as the arrows, typing and undo, are left
+ * out. Pass the config's `helpOrder.keyHandlers` to list them the way the
+ * built-in help screen does.
  */
 export function listShortcuts(
   keyHandlers: readonly KeyHandler[],
@@ -92,7 +122,11 @@ export function listShortcuts(
   });
 }
 
-/** Every shorthand with `help`, in order, with what the user types. */
+/**
+ * AI-GENERATED DESCRIPTION: Lists the shorthands that describe themselves for
+ * the help screen, in the order given. Shorthands without `help` are left
+ * out.
+ */
 export function listShorthands(
   shorthands: readonly Shorthand[],
 ): ListedShorthand[] {
@@ -142,8 +176,9 @@ const labels: Record<Modifier, string> = {
 };
 
 /**
- * Keys for display: with the Mac's symbols on a Mac, as in "⌥⇧R", and
- * names joined with "+" elsewhere, as in "Alt+Shift+R".
+ * AI-GENERATED DESCRIPTION: Writes keys for display: with the modifier
+ * symbols on a Mac, such as "⌥⇧R", and as names joined with "+" elsewhere,
+ * such as "Alt+Shift+R". Meta is "Win" on Windows.
  */
 export function keysLabel(keys: ShortcutKeys): string {
   const { key, modifiers, platform } = keys;
@@ -169,8 +204,9 @@ const spokenModifiers: Record<Modifier, string> = {
 };
 
 /**
- * Keys for speech, the names separated by spaces: "Option Shift R" on a Mac,
- * "Alt Shift R" elsewhere, "Control Slash".
+ * AI-GENERATED DESCRIPTION: Writes keys for a screen reader to speak, as
+ * names separated by spaces, such as "Option Shift R" on a Mac, "Alt Shift
+ * R" elsewhere, or "Control Slash".
  */
 export function keysSpoken(keys: ShortcutKeys): string {
   const { key, modifiers, platform } = keys;

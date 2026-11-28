@@ -34,72 +34,109 @@ import type { Scope } from "./scope.js";
 // else, so its solutions are dense in the plane without filling any of it.
 
 /**
- * One curve a graph is dense on: the expression it follows, and which
- * points of the graph are on it, those where the exponent is a fraction in
- * lowest terms with an odd denominator and a numerator of this parity.
+ * AI-GENERATED DESCRIPTION: One of the curves a graph is dense with points
+ * on, from {@link denseBranches}. For `(−2)^x` the branches are `2^x` and
+ * `−2^x`.
  */
 export interface DenseBranch {
-  readonly node: Node;
-  readonly numerator: "even" | "odd";
   /**
-   * The share of the exponent's rational values that are on this branch:
-   * ⅓. Of the fractions in lowest terms with denominators up to n, ⅔ have
-   * an odd denominator as n grows (the totients of odd numbers sum to ⅔ of
-   * all of them), and their numerators are even and odd equally often, as
-   * p and p + q differ in parity for odd q. The last ⅓ has no value, and
-   * every irrational value has none either.
+   * AI-GENERATED DESCRIPTION: The expression the branch follows, which has
+   * no negative base under a varying exponent and can be drawn like any
+   * curve, such as `−2^x`. For a relation, it's a relation, such as
+   * `y < −1`.
+   */
+  readonly node: Node;
+  /**
+   * AI-GENERATED DESCRIPTION: Which points of the graph lie on this branch:
+   * those where the shared exponent is a fraction in lowest terms with an
+   * odd denominator and a numerator of this parity.
+   */
+  readonly numerator: "even" | "odd";
+  // Of the fractions in lowest terms with denominators up to n, ⅔ have an
+  // odd denominator as n grows (the totients of odd numbers sum to ⅔ of all
+  // of them), and their numerators are even and odd equally often, as p and
+  // p + q differ in parity for odd q.
+  /**
+   * AI-GENERATED DESCRIPTION: The share of the exponent's rational values
+   * that put a point on this branch, which is always `⅓`. The remaining
+   * third of rational values, and every irrational value, give no point.
    */
   readonly share: number;
 }
 
-/** The dense curves of an expression, from `denseBranches`. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link denseBranches} returns for an
+ * expression that has dense branches: either the branches, or a `problem`
+ * saying why they can't be found.
+ */
 export type DenseBranches =
   | {
       /**
-       * One for each sign the powers can take, each dense with points of
-       * the graph where `where` holds: the even numerator's first.
+       * AI-GENERATED DESCRIPTION: One branch for each sign the powers can
+       * take, the even numerator's first. Each is dense with points of the
+       * graph wherever `where` holds.
        */
       readonly branches: readonly DenseBranch[];
       /**
-       * Where the branches are dense, as conditions that must all hold;
-       * empty for everywhere. With several bases with the variable in them,
-       * an `or`: `xˣ + (x + 1)ˣ` is dense where `x < 0 ∨ x + 1 < 0`.
+       * AI-GENERATED DESCRIPTION: Where the branches are dense, as conditions
+       * that must all hold. Empty when they're dense everywhere. With several
+       * bases that contain the variable, it's an `or`, so `xˣ + (x + 1)ˣ` is
+       * dense where `x < 0 ∨ x + 1 < 0`. Pass it as
+       * {@link CurveOptions.where} to draw each branch.
        */
       readonly where: readonly Condition[];
       /**
-       * The exponent the powers share, whose value at a point decides
-       * whether there's a point of the graph there and on which branch:
-       * `1/x` for `ˣ√x`.
+       * AI-GENERATED DESCRIPTION: The exponent the powers share. Its value at
+       * a point decides whether the graph has a point there, and on which
+       * branch. For `ˣ√x` it's `1/x`.
        */
       readonly exponent: Node;
     }
   | {
       /**
-       * Why the dense curves can't be found: powers with different
-       * exponents, whose signs needn't be independent ((−1)^x · (−1)^(x+1)
-       * is −1 at every point), or a power with one inside it.
+       * AI-GENERATED DESCRIPTION: Why the branches can't be found:
+       * `differentExponents` when powers have different exponents, whose
+       * signs can be tied together, as `(−1)^x · (−1)^(x+1)` is `−1`
+       * everywhere; `nested` when such a power is inside another.
        */
       readonly problem: "differentExponents" | "nested";
     };
 
 /**
- * The curves `node` is dense with points on, in `variable`, where a power
- * with `variable` in its exponent has a negative base, or nothing when it
- * has no such power. `(−2)^x` gives the branches `2^x` and `−2^x`,
- * everywhere; `x^x` gives `|x|^x` and `−|x|^x`, where `x < 0`.
- * Powers with the same exponent share a sign, as their exponent's numerator
- * is the same, so `(−2)^x + (−3)^x` has two branches, not four. A root with
- * `variable` in its index counts as the power it is: `ˣ√x` is `x^(1/x)`.
+ * AI-GENERATED DESCRIPTION: Finds the curves a graph is dense with points on
+ * without containing any stretch of them. These come from a power with a
+ * negative base and the variable in its exponent, such as `(−2)^x`.
  *
- * The branches are dense wherever their exponent isn't constant, since an
- * exponent that varies passes through rationals with odd denominators, and
- * odd and even numerators, arbitrarily close to every point. Where the
- * bases are positive the branches meet, on the curve `compileCurve` draws.
+ * `(−2)^x` has a real value only where `x` is a fraction with an odd
+ * denominator. It's `2^x` where the numerator is even and `−2^x` where it's
+ * odd, so its graph is made of points arbitrarily close to both curves.
+ * Sampling it in floating point finds almost none of them, since a float
+ * that isn't a whole number has an even denominator. This function gives the
+ * two curves as ordinary expressions, `2^x` and `−2^x`, which
+ * {@link compileCurve} can draw, dotted for instance.
+ * Likewise `x^x` gives `|x|^x` and `−|x|^x`, where `x < 0`.
  *
- * Given a relation, the branches are relations: `y < (−1)^x` gives `y < 1`
- * and `y < −1`. Given several variables, such as `["x", "y"]`, a power with
- * any of them in its exponent counts, so `x < ʸ√y` has the branches
- * `x < |y|^(1/y)` and `x < −|y|^(1/y)`, where `y < 0`.
+ * Powers with the same exponent share a sign, so `(−2)^x + (−3)^x` has two
+ * branches, not four. A root with the variable in its index counts as the
+ * power it is, so `ˣ√x` is `x^(1/x)`. Given a relation, the branches are
+ * relations: `y < (−1)^x` gives `y < 1` and `y < −1`. Given several
+ * variables, such as `["x", "y"]`, a power with any of them in its exponent
+ * counts.
+ *
+ * Returns `undefined` when there's no such power.
+ *
+ * @param variables - The variable's name, or several names. Defaults to
+ *   `"x"`.
+ *
+ * @example
+ * ```ts
+ * import { denseBranches } from "@math-libraries/compute";
+ * import { power } from "@math-libraries/structs";
+ *
+ * const found = denseBranches(power(-2, "x"));
+ * if (found && !("problem" in found)) found.branches.map((b) => b.node);
+ * // → [2^x, −2^x]
+ * ```
  */
 export function denseBranches(
   node: Node,
@@ -189,13 +226,28 @@ function contains(outer: Node, inner: Node): boolean {
 }
 
 /**
- * Compiles the share of solutions near a point of a relation with dense
- * branches, as a function of `variables` taken in order: the shares of the
- * branches that hold there, where they're dense, so ⅔ below y = −1 for
- * `y < (−1)^x`, ⅓ between −1 and 1, and 0 above. Never 1, as a third of the
- * exponent's rational values and all its irrational ones have no value.
- * Outside where the branches are dense, and for a relation with none, it's
- * 0: there the relation is solved like any other, with `compileHolds`.
+ * AI-GENERATED DESCRIPTION: Turns a relation with dense branches into a
+ * function that gives, at a point, the share of nearby values that solve it.
+ * A graph can shade the relation's region with this, lighter where fewer
+ * values solve it. The function takes the values of `variables` in order.
+ *
+ * The share is the sum of the {@link DenseBranch.share} of each branch that
+ * holds at the point. For `y < (−1)^x` it's `⅔` below `y = −1`, `⅓` between
+ * `−1` and `1`, and `0` above. It's never `1`, since some of the exponent's
+ * values give no point at all.
+ *
+ * It's `0` everywhere outside where the branches are dense, and everywhere
+ * for a relation with no dense branches. Test those places with
+ * {@link compileHolds} as usual.
+ *
+ * @example
+ * ```ts
+ * import { compileDenseShare } from "@math-libraries/compute";
+ * import { lt, power } from "@math-libraries/structs";
+ *
+ * const share = compileDenseShare(lt("y", power(-1, "x")), {}, ["x", "y"]);
+ * share(0.5, -2); // → 0.6666666666666666
+ * ```
  */
 export function compileDenseShare(
   relation: Node,

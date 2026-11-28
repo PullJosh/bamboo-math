@@ -6,71 +6,133 @@ import { slotStrand, type PathStep } from "../position.js";
 import type { Bead } from "../strand.js";
 
 /**
- * A parselet that reads beads and builds structs, given the structs `Context`
- * that says what symbols mean.
+ * AI-GENERATED DESCRIPTION: A parselet that reads beads and builds structs.
+ * Every parselet in a {@link Grammar} has this type. The parse core passes
+ * each one the structs `Context`, which says what symbols mean, such as
+ * which names are functions.
  */
 export type StructsParselet = Parselet<Bead, Node, Context>;
 
 // Binding powers of the built-in levels, from loosest to tightest. Leave room
 // between them so a parselet author can place a level in between.
 
-/** Comma lists: `1, 2` is a tuple. The loosest built-in level. */
+/**
+ * AI-GENERATED DESCRIPTION: The binding power of commas, which join a list
+ * into a tuple, as in `1, 2`. The loosest of the built-in levels. The
+ * built-in levels leave room between them for a parselet of your own.
+ */
 export const commaBindingPower = 10;
 
-/** Relations: `=`, `≠`, `<`, `≤`, `>` and `≥`. */
+/**
+ * AI-GENERATED DESCRIPTION: The binding power of relations: `=`, `≠`, `<`,
+ * `≤`, `>` and `≥`.
+ */
 export const relationBindingPower = 20;
 
-/** Sums: `+`, `−` and `±`. */
+/** AI-GENERATED DESCRIPTION: The binding power of `+`, `−` and `±` between two operands. */
 export const sumBindingPower = 30;
 
-/** Written products: `×`, `·` and `÷`. */
+/** AI-GENERATED DESCRIPTION: The binding power of `×`, `·` and `÷`. */
 export const productBindingPower = 40;
 
 /**
- * Implicit products: operands side by side, as in `2x`. Tighter than written
- * products, so `6÷2x` is 6÷(2x) and `2×3x` is 2×(3x).
+ * AI-GENERATED DESCRIPTION: The binding power of operands written side by
+ * side, as in `2x`. It's tighter than {@link productBindingPower}, so `6÷2x`
+ * is 6÷(2x) and `2×3x` is 2×(3x).
  */
 export const implicitProductBindingPower = 45;
 
 /**
- * Unary minus and unary `±`: `-x` and `±x`, which take scripts but not
- * products, as in `-2²` and `-2x`.
+ * AI-GENERATED DESCRIPTION: The binding power of a leading `−` or `±`, as
+ * in `-x` and `±x`. It's tighter than an implicit product and looser than a
+ * script, so `-2²` is −(2²) and `-2x` is (−2)·x.
  */
 export const unaryMinusBindingPower = 50;
 
 /**
- * Mixed numbers: digits followed by a fraction bead, as in 3⅝. Tighter than
- * unary minus, so `-3⅝` is −(3⅝), and looser than scripts.
+ * AI-GENERATED DESCRIPTION: The binding power of a mixed number, digits
+ * followed by a fraction bead as in 3⅝. It's tighter than
+ * {@link unaryMinusBindingPower}, so `-3⅝` is −(3⅝), and looser than
+ * {@link scriptBindingPower}.
  */
 export const mixedNumberBindingPower = 55;
 
-/** Scripts: a superscript or subscript on what comes before it. */
+/**
+ * AI-GENERATED DESCRIPTION: The binding power of a superscript or subscript
+ * on what comes before it, and of `!`. The tightest of the built-in levels.
+ */
 export const scriptBindingPower = 60;
 
-/** The character a char bead holds, or nothing for any other bead or none. */
+/**
+ * AI-GENERATED DESCRIPTION: The character a char bead holds, or `undefined`
+ * for a bead of any other type or no bead at all.
+ */
 export function charOf(bead: Bead | undefined): string | undefined {
   return bead?.type === "char" ? (bead.properties.value as string) : undefined;
 }
 
-/** A test for `consume` that passes char beads holding one of `values`. */
+/**
+ * AI-GENERATED DESCRIPTION: Makes a test that passes a char bead holding any
+ * of `values`, for a reader's `consume` or `peek`.
+ *
+ * @example
+ * ```ts
+ * import { defineLeafParselet } from "@math-libraries/parse";
+ * import { symbol } from "@math-libraries/structs";
+ * import { isChar, type StructsParselet } from "@math-libraries/strands";
+ *
+ * // `?` is a symbol named "unknown".
+ * const unknownParselet: StructsParselet = defineLeafParselet({
+ *   parse: (reader) =>
+ *     reader.consume(isChar("?")) ? symbol("unknown") : undefined,
+ * });
+ * ```
+ */
 export function isChar(...values: string[]): (bead: Bead) => boolean {
   return (bead) => values.includes(charOf(bead) as string);
 }
 
-/** A bead taken by `consumeBead`, with a way to parse its slots. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead taken by {@link consumeBead}, with a way
+ * to parse what's in its slots.
+ */
 export interface ConsumedBead<T extends BeadType> {
+  /** AI-GENERATED DESCRIPTION: The bead that was taken. */
   bead: BeadOf<T>;
   /**
-   * Parses the strand in one of the bead's slots as a whole, and returns the
-   * result, or nothing if the slot is absent or doesn't parse. Source ranges
-   * in it point into the slot's strand.
+   * AI-GENERATED DESCRIPTION: Parses the whole strand in one of the bead's
+   * slots, with the same parselets and context. Returns `undefined` when the
+   * slot is absent or its strand doesn't parse; the issues are reported in
+   * the parse result. Source ranges inside the result point into the slot's
+   * strand.
    */
   parseSlot(address: SlotAddressOf<T["layout"]>): Node | undefined;
 }
 
 /**
- * Takes the next bead if it's of `type`, and returns it with a way to parse
- * its slots. Returns nothing, and takes nothing, otherwise.
+ * AI-GENERATED DESCRIPTION: Takes the next bead if it's of `type` and
+ * returns it with a way to parse its slots. When the next bead is of
+ * another type, or there is none, nothing is taken and it returns
+ * `undefined`. Use it in a parselet for your own bead type.
+ *
+ * @example
+ * ```ts
+ * import { defineLeafParselet } from "@math-libraries/parse";
+ * import { sqrt } from "@math-libraries/structs";
+ * import {
+ *   consumeBead,
+ *   radical,
+ *   type StructsParselet,
+ * } from "@math-libraries/strands";
+ *
+ * const squareRootParselet: StructsParselet = defineLeafParselet({
+ *   parse(reader) {
+ *     const consumed = consumeBead(reader, radical);
+ *     const radicand = consumed?.parseSlot({ slot: "radicand" });
+ *     return radicand && sqrt(radicand);
+ *   },
+ * });
+ * ```
  */
 export function consumeBead<T extends BeadType>(
   reader: Reader<Bead, Node, Context>,

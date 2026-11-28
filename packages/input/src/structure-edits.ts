@@ -21,13 +21,21 @@ import type { Snapshot } from "./state.js";
 // an optional slot or a slot-array item. Like the other edit helpers, each
 // takes a state and returns a new one.
 
-/** A present slot of a bead: where it is in the bead, and its strand. */
+/**
+ * AI-GENERATED DESCRIPTION: One present slot of a bead, as listed by
+ * {@link presentSlots}.
+ */
 export interface PresentSlot {
+  /** AI-GENERATED DESCRIPTION: The slot's address in the bead. */
   address: SlotAddress;
+  /** AI-GENERATED DESCRIPTION: What the slot holds. */
   strand: Strand;
 }
 
-/** A bead's present slots, in reading order. */
+/**
+ * AI-GENERATED DESCRIPTION: Lists a bead's present slots in reading order,
+ * leaving out absent optional slots.
+ */
 export function presentSlots(
   bead: Bead,
   config: NavigationConfig,
@@ -38,7 +46,10 @@ export function presentSlots(
   );
 }
 
-/** Which way an edit leans: back toward the start, or forward toward the end. */
+/**
+ * AI-GENERATED DESCRIPTION: The direction an edit works in, as Backspace
+ * (`"backward"`) and Delete (`"forward"`) do.
+ */
 export type EditDirection = "backward" | "forward";
 
 /**
@@ -71,9 +82,12 @@ export function caretAfterRemoving(
 }
 
 /**
- * Removes the optional slot that `slotPath` leads to, contents and all, and
- * puts the caret at the near end of the nearest slot left in the given
- * direction, or else beside the bead. Returns `undefined` if the slot isn't
+ * AI-GENERATED DESCRIPTION: Removes the optional slot at `slotPath`, along
+ * with its contents.
+ *
+ * The caret goes to the nearest remaining slot in `direction`, in reading
+ * order, at the end nearest the removed slot, or beside the bead if there's
+ * none. Returns `undefined` if there's no slot at `slotPath` or it isn't
  * optional.
  */
 export function removeOptionalSlot<S extends Snapshot>(
@@ -101,10 +115,14 @@ export function removeOptionalSlot<S extends Snapshot>(
 }
 
 /**
- * Unwraps the bead at `index` in the strand at `path`: replaces it with the
- * contents of its present slots, one after another in reading order. The
- * selection keeps its place in the contents, so a caret at the start of a
- * slot ends up just before what that slot held.
+ * AI-GENERATED DESCRIPTION: Replaces the bead at `index` in the strand at
+ * `path` with the contents of its present slots, one after another in
+ * reading order.
+ *
+ * The selection keeps its place in the contents, so a caret at the start of
+ * a slot ends up just before what that slot held.
+ *
+ * @throws If there's no bead at `index`.
  */
 export function unwrap<S extends Snapshot>(
   state: S,

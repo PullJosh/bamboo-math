@@ -80,7 +80,10 @@ export const integralBead = defineBead({
   },
 });
 
-/** The shorthand for an integral: `int`. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthand that turns `int` into an integral
+ * sign with no limits, listed on the help screen as "Integral".
+ */
 export const integralShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "int",
@@ -89,7 +92,15 @@ export const integralShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Integrals, with `int`. The default grammar gives them no meaning yet. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the integral bead type and
+ * {@link integralShorthands}.
+ *
+ * An integral is drawn with its limits beside the sign, and read with them as
+ * scripts: "integral Subscript 0 Superscript 1 Baseline x". The default
+ * grammar doesn't parse integrals yet, so they have no meaning in the parsed
+ * contents. Its styles are in `@math-libraries/input/dom/integrals.css`.
+ */
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],
   shorthands: integralShorthands,

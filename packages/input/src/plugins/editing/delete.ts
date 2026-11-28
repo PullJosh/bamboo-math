@@ -104,8 +104,29 @@ function deleteKey(key: "Backspace" | "Delete") {
   });
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: The key handler for Backspace, which deletes the
+ * selected range, or what's before the caret.
+ *
+ * Beside a bead or at the edge of a slot, what it does is the user's
+ * `backspaceAndDelete` preference. With `"move"`, the default, it moves the
+ * caret into the bead's last slot, to the slot before, or out of the bead.
+ * With `"delete"`, it deletes the bead before the caret, and from the start
+ * of a slot it unwraps the bead, keeping its slots' contents. Either way, it
+ * deletes a bead whose slots are all empty, and removes an empty optional
+ * slot or slot array item. At the start of the input it deletes nothing, and
+ * the announcement says so.
+ */
 export const backspace = deleteKey("Backspace");
+/**
+ * AI-GENERATED DESCRIPTION: The key handler for Delete, the mirror of
+ * {@link backspace}: it acts on what's after the caret, and enters a bead at
+ * its first slot.
+ */
 export const forwardDelete = deleteKey("Delete");
 
-/** Backspace and Delete. */
+/**
+ * AI-GENERATED DESCRIPTION: {@link backspace} and {@link forwardDelete}, in
+ * that order.
+ */
 export const deleteKeyHandlers = [backspace, forwardDelete];

@@ -37,26 +37,68 @@ import { rewriteBottomUp } from "./walk.js";
 // (and 0·∞, 0⁰, ∞⁰ and 1^∞, rewritten into them). What the rules can't
 // decide is estimated numerically, and comes back approximate.
 
-/** Why `findLimit` has no value to give. */
+/**
+ * AI-GENERATED DESCRIPTION: Why {@link findLimit} found no limit, told apart
+ * by `kind`.
+ */
 export type LimitProblem =
-  /** No value next to the point: on one side, or on both. */
+  /**
+   * AI-GENERATED DESCRIPTION: The expression has no values next to the point
+   * on `side`, as `√x` has none left of `0`. A two-sided limit needs values
+   * on both sides, so `√x` has no two-sided limit at `0`. A symbol the scope
+   * doesn't give leaves no values on either side.
+   */
   | { readonly kind: "noValue"; readonly side: "left" | "right" | "both" }
-  /** Each side has a limit, but they differ, as for 1/x at 0. */
+  /**
+   * AI-GENERATED DESCRIPTION: Each side has a limit, but they differ, as
+   * `1/x` goes to `−∞` from the left of `0` and `∞` from the right. `left`
+   * and `right` are the two one-sided limits.
+   */
   | { readonly kind: "sidesDiffer"; readonly left: Node; readonly right: Node }
-  /** It stays bounded without approaching any value, as sin(1/x) at 0. */
+  /**
+   * AI-GENERATED DESCRIPTION: The expression stays bounded without
+   * approaching any value, as `sin(1/x)` does near `0`.
+   */
   | { readonly kind: "oscillates" }
-  /** Neither the rules nor numbers could tell. */
+  /**
+   * AI-GENERATED DESCRIPTION: Neither the rules nor estimating from nearby
+   * values could settle it. Also given when `point` has no value.
+   */
   | { readonly kind: "unknown" };
 
-/** What `findLimit` returns: the limit's value, or why there isn't one. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link findLimit} returns: either the
+ * limit's `value`, or the `problem` that kept it from being found. Check
+ * `problem` first.
+ */
 export type LimitResult =
-  | { readonly value: Node; readonly problem?: undefined }
-  | { readonly value?: undefined; readonly problem: LimitProblem };
+  | {
+      /**
+       * AI-GENERATED DESCRIPTION: The limit. It's exact where the rules
+       * settle it, such as `π/2` or `e`, `∞` or `−∞` for an infinite limit,
+       * and an approximate number where it had to be estimated.
+       */
+      readonly value: Node;
+      readonly problem?: undefined;
+    }
+  | {
+      readonly value?: undefined;
+      /** AI-GENERATED DESCRIPTION: Why there's no limit. */
+      readonly problem: LimitProblem;
+    };
 
+/** AI-GENERATED DESCRIPTION: Options for {@link findLimit}. */
 export interface FindLimitOptions {
-  /** From below (`left`) or above (`right`) only. */
+  /**
+   * AI-GENERATED DESCRIPTION: Approach the point only from below (`left`) or
+   * only from above (`right`). By default the limit is two-sided. A limit at
+   * `∞` or `−∞` is always one-sided, and ignores this.
+   */
   readonly side?: "left" | "right";
-  /** Values and definitions for the other symbols. */
+  /**
+   * AI-GENERATED DESCRIPTION: Values and definitions for the expression's
+   * other symbols and functions.
+   */
   readonly scope?: Scope;
 }
 
@@ -586,23 +628,35 @@ function resultOf(l: Lim, side: "left" | "right"): LimitResult {
 }
 
 /**
- * The limit of `node` as `variable` approaches `point`, from both sides
- * unless `side` says: `findLimit(sin x / x, "x", 0)` is 1. `point` may be
- * ∞ or −∞ (`constants.infinity` or its negation).
+ * AI-GENERATED DESCRIPTION: Finds the value an expression approaches as
+ * `variable` approaches `point`, as in `sin x / x → 1` as `x → 0`. The
+ * limit is two-sided unless {@link FindLimitOptions.side} says otherwise.
+ * `point` can be `∞` or `−∞`, written as `constants.infinity` or its
+ * negation.
  *
- * It works by the algebra of limits: each part's limit, combined. Where
- * that meets 0/0 or ∞/∞ it cancels common factors, then uses L'Hôpital's
- * rule; 0·∞, 0⁰, ∞⁰ and 1^∞ are rewritten into those first. A function
- * like sin that keeps every value from −1 to 1 has no limit at ∞, but
- * times something going to 0 its limit is 0. Values are exact where they
- * can be: `π/2` for arctan x at ∞, `e` for (1 + 1/x)ˣ.
+ * It works by the algebra of limits, finding each part's limit and combining
+ * them. Where that meets `0/0` or `∞/∞`, it cancels common factors and then
+ * uses L'Hôpital's rule. `0·∞`, `0⁰`, `∞⁰` and `1^∞` are rewritten into
+ * those forms first. A part like `sin x` at `∞`, which has no limit but
+ * stays between `−1` and `1`, still gives a limit of `0` when multiplied by
+ * something that goes to `0`. Values are exact where they can be: `π/2` for
+ * `arctan x` at `∞`, and `e` for `(1 + 1/x)ˣ`.
  *
- * What the rules can't decide (∞ − ∞, say) is estimated from values near
- * the point, and comes back as an approximate number. Otherwise there's no
- * value, and a problem says why: no value next to the point on a side,
- * sides that differ (with each side's limit), oscillation, or unknown.
+ * A limit the rules can't settle, such as some cases of `∞ − ∞`, is
+ * estimated from values near the point and comes back as an approximate
+ * number. When there's no limit, the result's `problem` says why.
  *
- * Given a written limit, such as `lim_{x→0} sin x / x`, it finds that.
+ * @param point - The value `variable` approaches.
+ *
+ * @example
+ * ```ts
+ * import { findLimit } from "@math-libraries/compute";
+ * import { call, constants, divide } from "@math-libraries/structs";
+ *
+ * findLimit(divide(call(constants.sin, "x"), "x"), "x", 0); // → { value: 1 }
+ * findLimit(divide(1, "x"), "x", 0);
+ * // → { problem: { kind: "sidesDiffer", left: −∞, right: ∞ } }
+ * ```
  */
 export function findLimit(
   node: Node,
@@ -610,6 +664,11 @@ export function findLimit(
   point: NodeLike,
   options?: FindLimitOptions,
 ): LimitResult;
+/**
+ * AI-GENERATED DESCRIPTION: Finds the value of a limit written as a node,
+ * such as `lim_{x→0} sin x / x`, using its variable, point and side. A side
+ * written in the limit takes the place of {@link FindLimitOptions.side}.
+ */
 export function findLimit(
   written: Limit,
   options?: FindLimitOptions,

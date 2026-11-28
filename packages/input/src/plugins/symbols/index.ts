@@ -16,7 +16,13 @@ function symbol(text: string, value: string, section: string): Shorthand {
   });
 }
 
-/** Shorthands for symbols: ∞, ≤, ≥, ≠ and →. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthands that turn `inf`, `<=`, `>=`, `!=`
+ * and `->` into ∞, ≤, ≥, ≠ and →.
+ *
+ * Each is listed on the help screen under "Symbols". `−>`, with the minus
+ * sign that `-` types by default, makes → too.
+ */
 export const symbolShorthands: readonly Shorthand[] = [
   symbol("inf", "∞", "Symbols"),
   symbol("<=", "≤", "Symbols"),
@@ -29,8 +35,11 @@ export const symbolShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * Symbols: `inf` for ∞, `<=` for ≤ and so on. Parsing ∞ is the `names`
- * plugin's, as parsing π is.
+ * AI-GENERATED DESCRIPTION: The plugin that brings
+ * {@link symbolShorthands}: `inf` for ∞, `<=` for ≤, and so on.
+ *
+ * It only changes what's typed. What ∞ or ≤ means comes from the grammar. It
+ * needs the `typing` plugin.
  */
 export const symbols = definePlugin("symbols", () => ({
   shorthands: symbolShorthands,

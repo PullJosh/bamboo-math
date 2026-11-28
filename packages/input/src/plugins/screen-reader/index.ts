@@ -11,22 +11,33 @@ import {
 // The `screenReader` plugin (ADR 0029), made with the same public exports plugin
 // authors use.
 
-/** What the `screenReader` plugin takes. */
+/** AI-GENERATED DESCRIPTION: Options for the {@link screenReader} plugin. */
 export interface ScreenReaderOptions {
   /**
-   * How function names are said, as in `{ ...defaultSpokenFunctions, lcm:
-   * "L C M" }`. Which names are functions is the grammar's to say: one it
-   * doesn't parse as a function is read as letters, and a function with no
-   * spoken form is read as it's typed. By default, `defaultSpokenFunctions`.
+   * AI-GENERATED DESCRIPTION: How function names are read aloud, keyed by the
+   * name as it's typed, such as `{ ...defaultSpokenFunctions, lcm: "L C M" }`.
+   *
+   * This only says how a name is spoken. Whether a run of letters is a
+   * function name is decided by the grammar and the structs context, so a
+   * name they don't treat as a function is read letter by letter. A function
+   * name missing from this map is read as it's typed.
+   *
+   * @defaultValue {@link defaultSpokenFunctions}
    */
   spokenFunctions?: Readonly<Record<string, string>>;
 }
 
 /**
- * The screen reader's review commands, verbosity and the help screen, and
- * the run readers that read a run of beads as one, which the chunk keys move
- * past as one too: numbers ("312", "3.14"), mixed numbers, negative signs,
- * and the names the input's grammar finds, such as "sin".
+ * AI-GENERATED DESCRIPTION: The plugin that brings the keys for screen reader
+ * users and the run readers that read numbers and names as whole words.
+ *
+ * Its keys are the review commands (read all, where am I, read slot, read
+ * selection), {@link cycleVerbosity}, and {@link showHelpKeyHandler}, which
+ * opens the help screen. Its run readers read "312" as one number, "3 5/8"
+ * as a mixed number, a minus sign after an operator as "negative", and
+ * function names such as "sin" as words. The chunk keys move past whatever a
+ * run reader reads as one, so leaving this plugin out also changes what they
+ * move past.
  */
 export const screenReader = definePlugin(
   "screenReader",

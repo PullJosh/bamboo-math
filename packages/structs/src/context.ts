@@ -7,65 +7,81 @@ import {
 } from "./operators.js";
 
 /**
- * What surrounding information says about the symbols in a tree. Passed
- * alongside nodes, never stored in them, so the same tree means the same thing
- * wherever it came from.
+ * AI-GENERATED DESCRIPTION: What the symbols in a tree mean: which are
+ * variables, which names are functions, which letters are constants, and
+ * which operators exist beyond the built-ins. A context is passed alongside
+ * nodes and never stored in them. Every field is optional, and `{}` is the
+ * default context.
+ *
+ * Compare or memoize contexts with {@link contextKey}.
  */
 export interface Context {
-  /** Free variables and what they range over. */
+  /**
+   * AI-GENERATED DESCRIPTION: The variables, each with the set it ranges
+   * over if known.
+   */
   readonly variables?: readonly VariableDeclaration[];
   /**
-   * Names whose subscripts are indices into the symbol (`x_1` is `x[1]`). For
-   * any other name, a subscript is part of the name (`x_1` is its own variable).
+   * AI-GENERATED DESCRIPTION: The names whose subscripts are indices, so
+   * `x₁` is the first entry of `x`. For any other name, a subscript is part
+   * of the name and `x₁` is a variable of its own.
    */
   readonly indexed?: readonly string[];
+  // Every function name is declared here and nowhere else (root ADR 0002).
   /**
-   * The names that are functions, so `f(x)` is a call rather than `f·x`, and
-   * `sin x` calls `sin`. By default, the `knownFunctions`, called with or
-   * without parentheses (`defaultFunctions`). Giving `functions` replaces
-   * them, so a context that adds `f` spreads them in:
+   * AI-GENERATED DESCRIPTION: The names that are functions, so that `f(x)` is
+   * read as a call rather than `f · x`. Left out, the functions are
+   * {@link defaultFunctions}. Giving a list replaces the defaults, so spread
+   * them in to add one:
    * `[...defaultFunctions, { name: "f", parenthesesRequired: true }]`.
-   *
-   * Every function name is declared here and nowhere else (root ADR 0002):
-   * parsing reads them, and so do the input's run readers and chunk keys,
-   * which find them in runs of letters as one name.
    */
   readonly functions?: readonly FunctionDeclaration[];
   /**
-   * The letters that name a constant rather than a symbol: `e` for Euler's
-   * number and `i` for the imaginary unit. By default both. A letter declared
-   * in `variables` or `functions` is never a constant: declaring it says what
-   * it is, as `i` as an index or `e` as an eccentricity. See
-   * `isLetterConstant`.
+   * AI-GENERATED DESCRIPTION: Which of the letters `e` and `i` stand for the
+   * constants (Euler's number and the imaginary unit) rather than symbols.
+   * Left out, both do. A letter declared in `variables` or `functions` is
+   * never a constant, whatever this says. See {@link isLetterConstant}.
    */
   readonly constants?: readonly LetterConstant[];
-  /** Operators beyond the built-ins. These override built-ins with the same id. */
+  /**
+   * AI-GENERATED DESCRIPTION: Operators beyond the
+   * {@link builtinOperators}, by id. One with the same id as a built-in
+   * replaces it.
+   */
   readonly operators?: OperatorRegistry;
 }
 
-/** A name that's a function in a context. */
+/**
+ * AI-GENERATED DESCRIPTION: A name that's a function in a {@link Context},
+ * and whether it needs parentheses around its argument.
+ */
 export interface FunctionDeclaration {
   /**
-   * The function's name, such as `f` or `sin`. A known function's name calls
-   * its known constant; any other calls the symbol of that name.
+   * AI-GENERATED DESCRIPTION: The function's name, such as `"f"` or
+   * `"sin"`. The name of a known function, such as `sin`, stands for that
+   * known constant. Any other name stands for the symbol with that name.
    */
   readonly name: string;
   /**
-   * Whether it's called only with parentheses, as `f(x)`, so `f x` is a
-   * product. When it isn't, it also takes an argument without them, as
-   * `sin x`.
+   * AI-GENERATED DESCRIPTION: `true` if the function is only called with
+   * parentheses, so `f x` is a product. `false` if it can also be called
+   * without them, as in `sin x`.
    */
   readonly parenthesesRequired: boolean;
 }
 
 /**
- * The functions when a context doesn't say: the `knownFunctions`, called
- * with or without parentheses.
+ * AI-GENERATED DESCRIPTION: The functions of a context that doesn't list
+ * any: every one of the {@link knownFunctions}, none of which require
+ * parentheses.
  */
 export const defaultFunctions: readonly FunctionDeclaration[] =
   knownFunctions.map((name) => ({ name, parenthesesRequired: false }));
 
-/** The functions in `context`: its `functions`, or `defaultFunctions`. */
+/**
+ * AI-GENERATED DESCRIPTION: The functions declared in `context`: its
+ * `functions`, or {@link defaultFunctions} if it doesn't list any.
+ */
 export function functionsOf(
   context: Context = {},
 ): readonly FunctionDeclaration[] {
@@ -73,9 +89,9 @@ export function functionsOf(
 }
 
 /**
- * The constants written as a single letter, which could just as well be a
- * symbol: Euler's number and the imaginary unit. Every other constant is
- * written unambiguously, such as `π`, `∞` or `sin`.
+ * AI-GENERATED DESCRIPTION: A constant written as a single letter that
+ * could also be a symbol: `"e"` for Euler's number or `"i"` for the
+ * imaginary unit. A {@link Context} says which of them are constants.
  */
 export type LetterConstant = "e" | "i";
 
@@ -83,9 +99,18 @@ export type LetterConstant = "e" | "i";
 const defaultLetterConstants: readonly LetterConstant[] = ["e", "i"];
 
 /**
- * Whether `letter`, written on its own, is a constant in `context` rather
- * than a symbol: it's one of the context's `constants` (by default `e` and `i`),
- * and no variable or function in the context is named by it.
+ * AI-GENERATED DESCRIPTION: Whether `letter`, written on its own, stands for
+ * a constant in `context` rather than a symbol. It does when it's one of the
+ * context's `constants` (by default `e` and `i`) and no variable or function
+ * in the context has that name.
+ *
+ * @example
+ * ```ts
+ * import { isLetterConstant, symbol } from "@math-libraries/structs";
+ *
+ * isLetterConstant("e"); // → true
+ * isLetterConstant("e", { variables: [{ symbol: symbol("e") }] }); // → false
+ * ```
  */
 export function isLetterConstant(
   letter: string,
@@ -101,13 +126,25 @@ export function isLetterConstant(
   return !variable && !fn;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: A variable in a {@link Context}, and the set it
+ * ranges over if known.
+ */
 export interface VariableDeclaration {
+  /** AI-GENERATED DESCRIPTION: The variable, with its subscript if any. */
   readonly symbol: SymbolNode;
-  /** The set it ranges over, e.g. the constant `reals`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The set it ranges over, such as
+   * `constants.reals` or an interval.
+   */
   readonly domain?: Node;
 }
 
-/** The definition of an operator id, from the context or the built-ins. */
+/**
+ * AI-GENERATED DESCRIPTION: The definition of the operator `id`: the
+ * context's own if it has one, otherwise the built-in. Returns `undefined`
+ * for an id neither defines.
+ */
 export function operatorDefinition(
   id: string,
   context: Context = {},

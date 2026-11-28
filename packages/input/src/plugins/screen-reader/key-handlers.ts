@@ -50,25 +50,37 @@ function reviewCommand(
   });
 }
 
-/** Alt+Shift+R (Option+Shift+R on a Mac) reads the whole expression. */
+/**
+ * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+R (Option+Shift+R
+ * on a Mac), which reads the input's whole contents at the user's verbosity
+ * without changing anything.
+ *
+ * Like the other review commands, it matches the physical R key, and it
+ * takes no action in an input that reads nothing aloud. The help screen
+ * lists it as "Read all".
+ */
 export const readAllCommand = reviewCommand("Read all", "R", readAll);
 
 /**
- * Alt+Shift+W (Option+Shift+W on a Mac) says where the caret is: the slots
- * it's in, then its neighbors.
+ * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+W (Option+Shift+W
+ * on a Mac), which says where the caret is: the slots it's nested in, then
+ * what's on either side of it. The help screen lists it as "Where am I".
  */
 export const whereAmICommand = reviewCommand("Where am I", "W", whereAmI);
 
 /**
- * Alt+Shift+C (Option+Shift+C on a Mac) reads the slot the caret is in: its
- * name, then its contents. With a slot range, it reads the bead whose slots
- * are selected.
+ * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+C (Option+Shift+C
+ * on a Mac), which reads the name and contents of the slot the caret is in.
+ *
+ * With a slot range selected, it reads the whole bead whose slots are
+ * selected. The help screen lists it as "Read slot".
  */
 export const readSlotCommand = reviewCommand("Read slot", "C", readCurrentSlot);
 
 /**
- * Alt+Shift+E (Option+Shift+E on a Mac) reads what the selection covers, or
- * says "nothing selected".
+ * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+E (Option+Shift+E
+ * on a Mac), which reads what the selection covers, or says "nothing
+ * selected". The help screen lists it as "Read selection".
  */
 export const readSelectionCommand = reviewCommand(
   "Read selection",
@@ -77,11 +89,13 @@ export const readSelectionCommand = reviewCommand(
 );
 
 /**
- * Alt+Shift+V (Option+Shift+V on a Mac) changes the verbosity user
- * preference to the next value the input allows, from verbose to brief to
- * superbrief and round again, and announces the new value. With only one
- * value allowed, it takes no action, so the key press goes on to the next
- * key handler.
+ * AI-GENERATED DESCRIPTION: The key handler for Alt+Shift+V (Option+Shift+V on
+ * a Mac), which changes the user's verbosity preference to the next value
+ * the input allows and announces it.
+ *
+ * It goes from verbose to brief to superbrief and back to verbose, skipping
+ * values the input author doesn't allow. With only one value allowed, it
+ * ignores the key press. The help screen lists it as "Cycle verbosity".
  */
 export const cycleVerbosity = defineKeyHandler({
   help: { name: "Cycle verbosity", section: preferencesSection },
@@ -100,9 +114,12 @@ export const cycleVerbosity = defineKeyHandler({
 });
 
 /**
- * Alt+Shift+H (Option+Shift+H on a Mac) and Ctrl+/ open the help screen
- * (ADR 0022). To leave help out, filter this key handler out: the input then
- * drops its hint naming the help key, and the keys reach the page.
+ * AI-GENERATED DESCRIPTION: The key handler for Alt+Shift+H (Option+Shift+H on
+ * a Mac) and Ctrl+/, which opens the help screen.
+ *
+ * To leave the help screen out, filter this key handler out of the plugin's
+ * key handlers. The input then also drops the hint that names the help key,
+ * and these keys go on to the page.
  */
 export const showHelpKeyHandler = defineKeyHandler({
   help: { name: "Help", section: reviewSection },
@@ -110,7 +127,12 @@ export const showHelpKeyHandler = defineKeyHandler({
   handle: (_press, tx) => tx.showHelp(),
 });
 
-/** The review commands, cycling verbosity and help, in order. */
+/**
+ * AI-GENERATED DESCRIPTION: The key handlers {@link screenReader} brings:
+ * {@link readAllCommand}, {@link whereAmICommand}, {@link readSlotCommand},
+ * {@link readSelectionCommand}, {@link cycleVerbosity} and
+ * {@link showHelpKeyHandler}, in that order.
+ */
 export const reviewKeyHandlers: readonly KeyHandler[] = [
   readAllCommand,
   whereAmICommand,

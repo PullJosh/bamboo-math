@@ -19,35 +19,43 @@ import { elementsBetween, solveSet } from "./solveSet.js";
 // where it crosses an axis, and where it turns.
 
 /**
- * What makes a key point key:
+ * AI-GENERATED DESCRIPTION: Why a {@link KeyPoint} is worth marking:
  *
- * - `zero`: the curve's value is 0 there. For y as a function of x, an
- *   x-intercept.
- * - `start`: the variable is 0 there. For y as a function of x, the
- *   y-intercept.
- * - `max`, `min`: a local maximum or minimum.
+ * - `zero`: the curve's value is `0` there. For `y` as a function of `x`,
+ *   this is an x-intercept.
+ * - `start`: the variable is `0` there. For `y` as a function of `x`, this
+ *   is the y-intercept.
+ * - `max` and `min`: a local maximum or minimum.
  */
 export type KeyPointKind = "zero" | "start" | "max" | "min";
 
-/** A key point of a curve, from `compileKeyPoints`. */
+/**
+ * AI-GENERATED DESCRIPTION: A point on a curve that a graph marks, such as
+ * a zero or a turning point, from {@link compileKeyPoints}.
+ */
 export interface KeyPoint {
-  /** Everything that makes it key: the origin on x³ − x is both. */
+  /**
+   * AI-GENERATED DESCRIPTION: Every reason the point is key. A point can
+   * have more than one: the origin on `x³ − x` is both a `zero` and the
+   * `start`.
+   */
   readonly kinds: readonly KeyPointKind[];
-  /** The variable's value there. */
+  /** AI-GENERATED DESCRIPTION: The value of the curve's variable, as a float. */
   readonly t: number;
-  /** The curve's value there. */
+  /** AI-GENERATED DESCRIPTION: The curve's value at `t`, as a float. */
   readonly v: number;
   /**
-   * The variable's value exactly, as a number, when it's known: when it
-   * was found by solving, and 0 at the start. It's written in the one
-   * spelling of an exact number, as `−π/2`, and a solution in terms of the
-   * scope's symbols, as `1/a`, is given only when its value is exact.
+   * AI-GENERATED DESCRIPTION: The variable's exact value, written as
+   * {@link evaluateExact} writes one, such as `−π/2`. Set only when the point
+   * was found by solving and the solution has an exact value, and always set
+   * to `0` at the start. A solution that contains a symbol from the scope,
+   * such as `1/a`, is left out.
    */
   readonly exactT?: Node;
   /**
-   * The curve's value exactly, when it's known: 0 at a zero, and its exact
-   * value at an exact `exactT`, as x² − 3 is −3 at 0 and x³ − x − 1 is
-   * `−1 − 2√3/9` at `√3/3`.
+   * AI-GENERATED DESCRIPTION: The curve's exact value at the point, when it
+   * has one. It's `0` at a zero, and otherwise set only when `exactT` is: at
+   * `x = √3/3`, `x³ − x − 1` is `−1 − 2√3/9`.
    */
   readonly exactV?: Node;
 }
@@ -56,25 +64,36 @@ export interface KeyPoint {
 const iterations = 100;
 
 /**
- * Compiles the key points of a curve of `node` in `variable`, as a graph
- * marks them: `compileKeyPoints(node, scope, "x")(from, to, step)` gives
- * those between `from` and `to`, in order, for a curve sampled every
- * `step`. They are its zeros, where it crosses the variable's 0 (its
- * start), and its local maxima and minima.
+ * AI-GENERATED DESCRIPTION: Prepares the key points of the curve
+ * `y = node` in `variable`, and returns a function that lists them over a
+ * range. Calling that function with `(from, to, step)` gives the points
+ * between `from` and `to`, in order, for a curve sampled every `step`.
  *
- * Zeros, and maxima and minima (as zeros of the derivative, or where it
- * has no value, as at a corner), are solved for exactly with `solveSet`
- * where they can be, once, when compiling. `solveSet` leaves out what's
- * outside the curve's domain, so x²/x has no zero at 0, which is a hole;
- * each turn is checked against the curve, since x³ turns nowhere, though
- * its derivative is 0 at 0. Where
- * they can't be solved, as for x³ − x − 1, the curve is sampled every
- * `step` instead: a zero is found by bisection between samples of
- * opposite sign, and a maximum or minimum by golden-section search around
- * a sample above (or below) both its neighbours. Sampling finds a zero
- * only where the curve crosses 0, so one it only touches, as (x − 1)²(x+2)
- * does at 1, is found as a minimum. Neither way finds a pole, an end, or a
- * point of a stretch where the curve is constant.
+ * The key points are the curve's zeros, its start (where the variable is
+ * `0`), and its local maxima and minima. Zeros and turning points are solved
+ * for exactly with {@link solveSet} where they can be, once, here. Turning
+ * points are the zeros of the derivative and the places it has no value, as
+ * at a corner, and each is checked against the curve, so `x³` has none at
+ * `0`. Solutions outside the curve's domain are left out, so `x²/x` has no
+ * zero at its hole.
+ *
+ * When the equations can't be solved, as for `x³ − x − 1`, the curve is
+ * sampled every `step` instead. A zero is found by bisection between samples
+ * of opposite sign, and a maximum or minimum by searching around a sample
+ * above or below both its neighbours. Sampling only finds zeros where the
+ * curve crosses `0`, so one it only touches, as `(x − 1)²(x + 2)` does at
+ * `1`, is reported as a minimum alone. Neither way finds a pole, an end of
+ * the curve, or a point on a stretch where the curve is constant.
+ *
+ * @example
+ * ```ts
+ * import { compileKeyPoints } from "@math-libraries/compute";
+ * import { power, subtract } from "@math-libraries/structs";
+ *
+ * const keyPoints = compileKeyPoints(subtract(power("x", 2), 4), {}, "x");
+ * keyPoints(-5, 5, 0.1).map((p) => [p.kinds, p.t]);
+ * // → [[["zero"], -2], [["start", "min"], 0], [["zero"], 2]]
+ * ```
  */
 export function compileKeyPoints(
   node: Node,

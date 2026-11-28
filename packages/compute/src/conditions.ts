@@ -27,19 +27,39 @@ import { monomial, polynomialOf, type Monomial } from "./polynomial.js";
 // sit beside the node, not in it, since structs record what was written.
 
 /**
- * A result of an operation that can lose a condition, with what it lost:
- * `node` is what it gave, and equals what it was given wherever `where`
- * holds and that had a value. `where` is empty when it holds wherever the
- * input had a value.
+ * AI-GENERATED DESCRIPTION: The result of an operation that can widen the
+ * domain, such as {@link cancelWhere}, together with the conditions it would
+ * otherwise lose. For example cancelling `x²/x` gives `x` where `x ≠ 0`.
  */
 export interface Conditional {
+  /** AI-GENERATED DESCRIPTION: What the operation gave. */
   readonly node: Node;
+  /**
+   * AI-GENERATED DESCRIPTION: The conditions under which `node` equals the
+   * input, wherever the input has a value. Every condition must hold. A
+   * condition linear in one symbol is solved for it, as in `x ≠ −1`.
+   *
+   * Empty when `node` equals the input wherever the input has a value.
+   */
   readonly where: readonly Condition[];
 }
 
 /**
- * A result as one condition on `variable`: `variable = node`, and each of
- * its conditions. `cancelWhere(x²/x)` for y is `y = x ∧ x ≠ 0`.
+ * AI-GENERATED DESCRIPTION: Writes a {@link Conditional} as one condition,
+ * `variable = node` joined with `and` to each of its conditions. For example
+ * the result of `cancelWhere(x²/x)` with `y` gives `y = x ∧ x ≠ 0`, and a
+ * result with no conditions gives just the equation.
+ *
+ * @param variable - The left side of the equation, as a symbol or its name.
+ *
+ * @example
+ * ```ts
+ * import { cancelWhere, conditionOf } from "@math-libraries/compute";
+ * import { divide, power } from "@math-libraries/structs";
+ *
+ * conditionOf("y", cancelWhere(divide(power("x", 2), "x")));
+ * // → y = x ∧ x ≠ 0
+ * ```
  */
 export function conditionOf(
   variable: SymbolNode | string,

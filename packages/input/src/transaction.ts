@@ -50,104 +50,136 @@ import {
 } from "./structure-edits.js";
 import { wrap } from "./wrap.js";
 
-/** Options for `tx.insert`. Both are off by default. */
+/**
+ * AI-GENERATED DESCRIPTION: Options for {@link Transaction.insert}. Both
+ * default to `false`; a key handler for typing sets both.
+ */
 export interface InsertOptions {
   /**
-   * Whether the insert is typing: as the transaction's only edit, at a
-   * caret, it merges into a run of typing for undo.
+   * AI-GENERATED DESCRIPTION: Whether to treat the insert as typing, so it
+   * joins the current run of typing as one undo step. It only joins when the
+   * insert is the transaction's only edit and the selection is a caret.
    */
   mergeTyping?: boolean;
   /**
-   * Whether shorthands are checked at the caret once the transaction ends.
-   * Replacing one is an undo step of its own, after the transaction's.
+   * AI-GENERATED DESCRIPTION: Whether to check for a completed shorthand at
+   * the caret after the transaction ends. Replacing one is a separate undo
+   * step after the transaction's own.
    */
   applyShorthands?: boolean;
 }
 
+// ADR 0018.
 /**
- * The user preferences as a transaction sees them (ADR 0018): the current
- * values, as the transaction's actions have left them, and the values the
- * input allows.
+ * AI-GENERATED DESCRIPTION: The user preferences as a transaction sees them,
+ * including changes made earlier in the same transaction.
  */
 export interface TransactionPreferences {
-  /** The value the input uses for a preference. */
+  /** AI-GENERATED DESCRIPTION: The value the input uses for a preference. */
   get<K extends PreferenceName>(name: K): Preferences[K];
   /**
-   * Changes a preference. It isn't an edit and is never undone. Whatever
-   * owns the DOM writes it to the preference store once the transaction
-   * ends. Throws if the input doesn't allow the value.
+   * AI-GENERATED DESCRIPTION: Changes a preference. The change isn't an edit
+   * and is never undone. It's written to the preference store after the
+   * transaction ends.
+   *
+   * @throws If the input doesn't allow `value`.
    */
   set<K extends PreferenceName>(name: K, value: Preferences[K]): void;
-  /** The values the input allows for a preference. */
+  /**
+   * AI-GENERATED DESCRIPTION: The values the input allows for a preference.
+   */
   allowed<K extends PreferenceName>(name: K): readonly Preferences[K][];
 }
 
+// ADR 0019.
 /**
- * Everything one key press, or one call to `act`, does to an input (ADR
- * 0019). Each action runs one of the exported pure helpers on a draft, and
- * `state` always shows the draft as it stands, so a later action builds on
- * an earlier one. Nothing is applied until the transaction ends, and nothing
- * at all if anything in it throws.
+ * AI-GENERATED DESCRIPTION: Everything one key press, pointer gesture or call
+ * to `act` does to an input, built up from actions. A key handler receives
+ * one as `tx`.
  *
- * A transaction that changes the contents is one undo step. One that changes
- * only the selection records nothing, but ends a run of typing. One that
- * takes no action ignores the key press.
+ * Each action changes a draft, and `state` always shows the draft, so a
+ * later action builds on the earlier ones. Nothing is applied until the
+ * transaction ends, and nothing at all if anything in it throws.
+ *
+ * A transaction that changes the contents is one undo step. One that only
+ * moves the selection isn't an undo step, but ends a run of typing. One that
+ * takes no action at all lets the key press pass to the next key handler.
+ *
+ * The edit actions run the exported edit helpers of the same names on the
+ * draft, such as {@link insert} and {@link wrap}. Those that return a
+ * `boolean` return `false`, and take no action, when the edit isn't
+ * possible there.
  */
 export interface Transaction {
-  /** The draft: the state as the actions so far have left it. */
+  /**
+   * AI-GENERATED DESCRIPTION: The draft: the state as the actions so far have
+   * left it.
+   */
   readonly state: InputState;
-  /** The input's config. */
+  /** AI-GENERATED DESCRIPTION: The input's config. */
   readonly config: InputConfig;
-  /** The user preferences: read them, and change them as an action. */
+  /** AI-GENERATED DESCRIPTION: The user preferences, to read or change. */
   readonly preferences: TransactionPreferences;
   /**
-   * Whether the input reads aloud, for key handlers that read part of it,
-   * such as the review commands: when it doesn't, they read nothing. What
-   * it reads with, the bead types' readings and the run readers, is in
-   * `config`.
+   * AI-GENERATED DESCRIPTION: Whether the input speaks to a screen reader. A
+   * key handler that only reads aloud, such as a review command, should do
+   * nothing when it's `false`.
    */
   readonly reading: boolean;
   /**
-   * The draft's contents parsed with the config's grammar, and the structs
-   * context the input was given, or `undefined` when the config has none.
-   * Parsed when first read, at most once for the same contents.
+   * AI-GENERATED DESCRIPTION: The draft's contents parsed with the config's
+   * grammar, or `undefined` when the config has no grammar. Parsed the first
+   * time it's read, and again only if the contents change.
    */
   readonly parsed: StructsParseResult | undefined;
+  // Root ADR 0002.
   /**
-   * The structs context the input was given, for key handlers that find
-   * names in runs of letters, such as the chunk keys: its `functions` are
-   * the function names (root ADR 0002).
+   * AI-GENERATED DESCRIPTION: The structs context the input was given, if
+   * any, which says which names are functions.
    */
   readonly structsContext: Context | undefined;
   /**
-   * Inserts beads at the selection, replacing what its range covers, and
-   * leaves a caret just after them (see `insert`).
+   * AI-GENERATED DESCRIPTION: Inserts beads at the selection, replacing what
+   * it covers, and leaves a caret just after them. See {@link insert}.
    */
   insert(beads: readonly Bead[], options?: InsertOptions): void;
   /**
-   * Deletes what a range covers, by default the selection's (see
-   * `deleteRange`).
+   * AI-GENERATED DESCRIPTION: Deletes what `range` covers, or what the
+   * selection covers if it's left out. See {@link deleteRange}.
    */
   delete(range?: Range): void;
-  /** Sets the selection. Throws if it doesn't point into the contents. */
+  /**
+   * AI-GENERATED DESCRIPTION: Sets the selection.
+   *
+   * @throws If the anchor or head isn't a position in the contents.
+   */
   select(selection: Selection): void;
-  /** Moves the selection as a move key would (see `moveSelection`). */
+  /**
+   * AI-GENERATED DESCRIPTION: Moves the selection as the key would, following
+   * the user's preferences. See {@link moveSelection}.
+   */
   move(key: MoveKey, options?: { shift?: boolean }): void;
-  /** Wraps the beads a strand range covers in a new bead (see `wrap`). */
+  /**
+   * AI-GENERATED DESCRIPTION: Wraps the beads a strand range covers in a new
+   * bead. See {@link wrap}.
+   */
   wrap(range: StrandRange, wrapper: Bead, slot: string, caretIn?: string): void;
-  /** Unwraps the bead at `index` in the strand at `path` (see `unwrap`). */
+  /**
+   * AI-GENERATED DESCRIPTION: Replaces the bead at `index` in the strand at
+   * `path` with the contents of its slots. See {@link unwrap}.
+   */
   unwrap(path: readonly PathStep[], index: number): void;
   /**
-   * Adds an item to a slot array (see `addSlotArrayItem`). Returns `false`,
-   * taking no action, when the slot array can't grow that way.
+   * AI-GENERATED DESCRIPTION: Adds an item, row or column to a slot array.
+   * See {@link addSlotArrayItem}.
    */
   addSlotArrayItem(
     slotPath: readonly PathStep[],
     growth: SlotArrayGrowth,
   ): boolean;
   /**
-   * Removes an item of a slot array (see `removeSlotArrayItem`). Returns
-   * `false`, taking no action, when there's no such item to remove.
+   * AI-GENERATED DESCRIPTION: Removes an item, row or column of a slot array.
+   * See {@link removeSlotArrayItem}.
    */
   removeSlotArrayItem(
     slotPath: readonly PathStep[],
@@ -155,21 +187,18 @@ export interface Transaction {
     direction: EditDirection,
   ): boolean;
   /**
-   * Replaces the beads a strand range covers, keeping the selection where it
-   * was in the contents around them (see `replaceRange`), as a drag or a
-   * slider changing a number does.
+   * AI-GENERATED DESCRIPTION: Replaces some beads without moving the
+   * selection to them, as a drag or slider changing a number does. See
+   * {@link replaceRange}.
    */
   replaceRange(
     range: { path: readonly PathStep[]; start: number; end: number },
     beads: readonly Bead[],
   ): void;
   /**
-   * Replaces the beads a parsed node was written with, so that the contents
-   * parse as the node replaced by what `beads` parse to, in brackets if they
-   * need them, or folding their sign into the operator before the node with
-   * `flipOperator` (see `replaceNode`). Returns `false`, taking no action,
-   * when there's no such node or no way of writing the beads there gives
-   * that.
+   * AI-GENERATED DESCRIPTION: Replaces the beads a parsed node was written
+   * with, so the contents mean the same with that node swapped for what
+   * `beads` mean. See {@link replaceNode}.
    */
   replaceNode(
     path: readonly StructsPathStep[],
@@ -177,80 +206,91 @@ export interface Transaction {
     options?: ReplaceNodeOptions,
   ): boolean;
   /**
-   * Resizes a grid, such as a matrix's cells (see `resizeGrid`). Returns
-   * `false`, taking no action, when there's no such grid or it's already
-   * that size within its limits.
+   * AI-GENERATED DESCRIPTION: Resizes a grid, such as a matrix's cells. See
+   * {@link resizeGrid}.
    */
   resizeGrid(grid: GridLocation, size: GridSize): boolean;
   /**
-   * Adds an optional slot (see `addOptionalSlot`). Returns `false`, taking no
-   * action, when there's no optional slot there.
+   * AI-GENERATED DESCRIPTION: Adds an empty optional slot and puts the caret
+   * in it. See {@link addOptionalSlot}.
    */
   addOptionalSlot(slotPath: readonly PathStep[]): boolean;
   /**
-   * Removes an optional slot (see `removeOptionalSlot`). Returns `false`,
-   * taking no action, when the slot isn't optional.
+   * AI-GENERATED DESCRIPTION: Removes an optional slot and its contents. See
+   * {@link removeOptionalSlot}.
    */
   removeOptionalSlot(
     slotPath: readonly PathStep[],
     direction: EditDirection,
   ): boolean;
   /**
-   * Pastes clipboard content at the selection (see `pasteClipboard`).
-   * Returns `false`, taking no action, when there's nothing to paste here.
+   * AI-GENERATED DESCRIPTION: Pastes clipboard content at the selection,
+   * preferring the input's own bead format, then LaTeX, then plain text.
+   * Returns `false`, taking no action, when there's nothing it can paste
+   * there.
    */
   paste(clipboard: ClipboardContent): boolean;
   /**
-   * Replaces the contents and selection, for edits no other action covers,
-   * such as a custom bead type's.
+   * AI-GENERATED DESCRIPTION: Replaces the contents and selection outright,
+   * for an edit no other action covers, such as one specific to a custom
+   * bead type.
    */
   replace(snapshot: Snapshot): void;
   /**
-   * Brings back the contents and selection from before the latest undo step.
-   * Takes the press even when there is nothing to undo.
+   * AI-GENERATED DESCRIPTION: Takes back the latest undo step. Counts as an
+   * action even when there's nothing to undo, so the key press isn't passed
+   * on.
    */
   undo(): void;
   /**
-   * Brings back what the latest undo took back. Takes the press even when
-   * there is nothing to redo.
+   * AI-GENERATED DESCRIPTION: Brings back what the latest undo took back.
+   * Counts as an action even when there's nothing to redo.
    */
   redo(): void;
+  // ADR 0009.
   /**
-   * Puts content on the clipboard. Only works when the key press came with
-   * the clipboard, from a copy or cut event (ADR 0009); throws anywhere else,
-   * including in `act`.
+   * AI-GENERATED DESCRIPTION: Puts content on the clipboard.
+   *
+   * @throws Unless the key press is a copy or cut that came with the
+   *   clipboard. It always throws inside `act`.
    */
   setClipboard(content: ClipboardContent): void;
   /**
-   * Has the screen reader say `text`, in place of the default announcement.
-   * Several are said in order.
+   * AI-GENERATED DESCRIPTION: Has the screen reader say `text` instead of the
+   * default announcement. Several announcements are said in order.
    */
   announce(text: string): void;
+  // ADR 0022.
   /**
-   * Opens the help screen (ADR 0022): whatever owns the DOM calls the
-   * input's `showHelp`. It isn't an edit, and has no default announcement.
+   * AI-GENERATED DESCRIPTION: Opens the help screen after the transaction
+   * ends. It isn't an edit and has no default announcement.
    */
   showHelp(): void;
 }
 
 /**
- * What a transaction that took an action leaves, as plain data for whatever
- * owns the DOM to apply: the new state, with the edit recorded in its undo
- * history, what to announce, the user preferences it changed, and any content
- * for the clipboard.
+ * AI-GENERATED DESCRIPTION: What a transaction that took an action produced,
+ * as plain data for the DOM layer to apply.
  */
 export interface TransactionResult {
+  /**
+   * AI-GENERATED DESCRIPTION: The new state, with the transaction recorded in
+   * its undo history.
+   */
   state: InputState;
-  /** What the transaction announced, its announcements in order. */
+  /**
+   * AI-GENERATED DESCRIPTION: What to have the screen reader say, or
+   * `undefined` for nothing.
+   */
   announcement?: string;
   /**
-   * The user preferences the transaction changed, for whatever owns the DOM
+   * AI-GENERATED DESCRIPTION: The user preferences the transaction changed,
    * to write to their preference stores.
    */
   preferences?: Partial<Preferences>;
-  /** Content for whatever owns the DOM to put on the clipboard. */
+  /** AI-GENERATED DESCRIPTION: Content to put on the clipboard. */
   clipboard?: ClipboardContent;
-  /** Whether to open the help screen, for whatever owns the DOM. */
+  /** AI-GENERATED DESCRIPTION: `true` when the help screen should open. */
   showHelp?: true;
 }
 

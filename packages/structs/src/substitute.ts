@@ -17,7 +17,10 @@ import {
 // should use instead of replacing symbols with `mapNodes`, which would also
 // replace bound ones and can't see derivatives.
 
-/** A symbol and the node to put in for it. */
+/**
+ * AI-GENERATED DESCRIPTION: A symbol and the node to put in for it, as
+ * {@link substituteAll} takes them.
+ */
 export type Replacement = readonly [SymbolNode, Node];
 
 const among = (s: SymbolNode, symbols: readonly SymbolNode[]) =>
@@ -32,21 +35,31 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
 }
 
 /**
- * `root` with each symbol in `replacements` replaced, all at once, where it
- * occurs free: `x + y` with x ↦ y and y ↦ x is `y + x`.
+ * AI-GENERATED DESCRIPTION: `root` with every free occurrence of each
+ * symbol in `replacements` replaced, all at once. Since the replacements
+ * happen together, swapping works: `x + y` with `x ↦ y` and `y ↦ x` gives
+ * `y + x`. Use {@link substitute} for a single symbol.
  *
  * Bound symbols are left alone: a lambda's parameters, a set-builder's
- * variables, a limit's variable in its body, and a function definition's
- * parameters on both its sides. Where a replacement would
- * be captured by one of them, the bound symbol is renamed first, to the
- * same name with a numbered subscript: `a` ↦ `x` in `x ↦ x + a` gives
- * `x₁ ↦ x₁ + x`.
+ * variables, a limit's variable in its body, and the parameters of a
+ * function definition such as `f(x) = x²`. When a replacement would be
+ * captured by a binder, the bound symbol is renamed first, to the same name
+ * with a numbered subscript.
  *
- * A derivative's variables are free, but can't be replaced before
- * differentiating: `d/dx x²` at x = 3 is 6, not `d/dx 9`. It throws when a
- * replacement would put a value in for one, or put one into the body.
+ * Parts of the tree with nothing replaced in them come back unchanged, as
+ * the same objects.
  *
- * Nodes with nothing replaced in them come back by identity.
+ * @example
+ * ```ts
+ * import { add, lambda, substituteAll, symbol } from "@math-libraries/structs";
+ *
+ * substituteAll(lambda(["x"], add("x", "a")), [[symbol("a"), symbol("x")]]);
+ * // x₁ ↦ x₁ + x
+ * ```
+ *
+ * @throws {TypeError} If a replacement would put a value in for a
+ * derivative's variable inside that derivative, such as `x = 3` inside
+ * `d/dx x²`, or bring that variable into it. Differentiate first.
  */
 export function substituteAll(
   root: Node,
@@ -129,9 +142,23 @@ export function substituteAll(
 }
 
 /**
- * `root` with `value` put in for the free symbol `target`, respecting
- * binders and refusing to reach inside a derivative's variable: see
- * `substituteAll`. A string names a symbol with no subscript.
+ * AI-GENERATED DESCRIPTION: `root` with `value` put in for every free
+ * occurrence of `target`. A string `target` names a symbol with no
+ * subscript. Bound symbols are left alone and renamed where needed, as
+ * described for {@link substituteAll}.
+ *
+ * Use this rather than {@link mapNodes} to replace symbols, since
+ * `mapNodes` would also replace bound ones.
+ *
+ * @example
+ * ```ts
+ * import { add, power, substitute } from "@math-libraries/structs";
+ *
+ * substitute(add(power("x", 2), "x"), "x", 3); // 3² + 3
+ * ```
+ *
+ * @throws {TypeError} If `value` would go in for a derivative's variable
+ * inside that derivative. Differentiate first.
  */
 export function substitute(
   root: Node,

@@ -59,7 +59,15 @@ const capitalGreek = {
   Omega: "Ω",
 };
 
-/** Shorthands for Greek letters, by name: lowercase, and distinct capitals. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthands that turn the name of a Greek
+ * letter into the letter, such as `alpha` into α and `Delta` into Δ.
+ *
+ * Names are matched with their case, so `delta` gives δ and `Delta` gives Δ.
+ * Every lowercase letter has one, but only the capitals that look different
+ * from Latin letters do: there's no `Alpha`, since Α looks like A. They're
+ * listed on the help screen under "Greek letters".
+ */
 export const greekShorthands: readonly Shorthand[] = Object.entries({
   ...lowercaseGreek,
   ...capitalGreek,
@@ -77,7 +85,12 @@ export const symbolShorthands: readonly Shorthand[] = [
   defineShorthand({ match: "−>", replace: "→" }),
 ];
 
-/** Greek letters, typed by name, such as `alpha` for α. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings {@link greekShorthands},
+ * so a user can type a Greek letter by its name, such as `theta` for θ.
+ *
+ * It needs the `typing` plugin.
+ */
 export const greek = definePlugin("greek", () => ({
   shorthands: greekShorthands,
   requires: ["typing"],

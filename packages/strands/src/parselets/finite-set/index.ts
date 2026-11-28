@@ -3,11 +3,13 @@ import { finiteSet } from "@math-libraries/structs";
 import { isBareTuple, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * Braces are a finite set: `{}` is the empty set, `{x}` a set of one element
- * and `{1, 2}` a set of two. Its elements are a comma list, so a tuple as an
- * element takes brackets of its own, as in `{(1, 2)}`. It's tried before the
- * bracket parselet, which takes anything else, such as a brace without its
- * partner. Remove it and braces are curly grouping.
+ * AI-GENERATED DESCRIPTION: Reads braces as a finite set: `{}` is the empty
+ * set, `{x}` has one element and `{1, 2}` has two. The elements are a comma
+ * list, so a tuple element needs its own brackets, as in `{(1, 2)}`.
+ *
+ * When the braces don't make a set, such as a `{` without its `}`, the
+ * bracket parselet reads them instead. Without this parselet, braces group
+ * like parentheses.
  */
 export const finiteSetParselet: StructsParselet = defineLeafParselet({
   parse(reader) {

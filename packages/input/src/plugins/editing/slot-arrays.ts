@@ -2,9 +2,14 @@ import { defineKeyHandler } from "../../key-handler.js";
 import { editingSection } from "../../shortcuts.js";
 
 /**
- * Enter or `;` in a slot of a column slot array adds an item after the
- * current one, such as a case of a piecewise function or an equation of a
- * system, and in a grid adds a row, such as a matrix row.
+ * AI-GENERATED DESCRIPTION: The key handler for Enter and `;`, which adds a
+ * row after the one the caret is in.
+ *
+ * In a column slot array, such as the cases of a piecewise function or the
+ * equations of a system, the new row is a new item. In a grid, such as a
+ * matrix, it's a whole new row of cells. Outside a slot array the key press
+ * is ignored, so a later key handler can take it. The help screen lists it as
+ * "New row".
  */
 export const addRow = defineKeyHandler({
   help: { name: "New row", section: editingSection },
@@ -16,7 +21,13 @@ export const addRow = defineKeyHandler({
   },
 });
 
-/** `,` in a cell of a grid, such as a matrix, adds a column after it. */
+/**
+ * AI-GENERATED DESCRIPTION: The key handler for `,` in a cell of a grid, such
+ * as a matrix, which adds a column after the cell's column.
+ *
+ * Outside a grid the key press is ignored, so `,` is typed as a character.
+ * The help screen lists it as "New column".
+ */
 export const addColumn = defineKeyHandler({
   help: { name: "New column", section: editingSection },
   keys: ",",
@@ -25,5 +36,8 @@ export const addColumn = defineKeyHandler({
   },
 });
 
-/** The key handlers that grow slot arrays. */
+/**
+ * AI-GENERATED DESCRIPTION: {@link addRow} and {@link addColumn}, the key
+ * handlers that grow slot arrays.
+ */
 export const slotArrayKeyHandlers = [addRow, addColumn];

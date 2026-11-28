@@ -28,11 +28,15 @@ import {
   type StructsParselet,
 } from "../shared.js";
 
+/** AI-GENERATED DESCRIPTION: Options for {@link defineNameParselet}. */
 export interface NameParseletOptions {
   /**
-   * Names longer than one letter that are one symbol, such as `speed`. They're
-   * found as functions are, the longest first, and one that's also a function
-   * is a symbol. By default every symbol is one letter.
+   * AI-GENERATED DESCRIPTION: Multi-letter names that are one symbol, such
+   * as `"speed"`, instead of a product of letters. They're found anywhere in
+   * a run of letters, longest first, as function names are. A symbol with
+   * the same name as a function wins, unless the function requires
+   * parentheses and is followed by them. By default every symbol is one
+   * letter.
    */
   symbols?: readonly string[];
 }
@@ -44,25 +48,52 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
 };
 
 /**
- * Makes a parselet for names: letters, and the characters `π` and `∞`. Each
- * letter is its own symbol, and letters side by side multiply. `π` is always
- * pi, `∞` infinity, and `e` and `i` are constants as the structs `Context`
- * says (see `isLetterConstant`): by default both are.
+ * AI-GENERATED DESCRIPTION: Makes a parselet for letters and for `π` and
+ * `∞`. Each letter is a symbol of its own, and letters side by side
+ * multiply. `π` is pi and `∞` is infinity. `e` and `i` are constants unless
+ * the structs `Context` says otherwise (see `isLetterConstant`).
  *
- * The functions are the structs `Context`'s `functions` (by default the
- * `knownFunctions`), and each is found anywhere in a run of letters, the
- * longest first, as the input's name reader reads it aloud: `sinx` is
- * sin(x). A known function's name calls its known constant, and any other,
- * such as `lcm`, the symbol of that name.
+ * Function names come from the context's `functions`, which default to the
+ * `knownFunctions`. A function name is found anywhere in a run of letters,
+ * longest first, so `xsinx` is x·sin(x). A known function's name stands for
+ * its constant, such as `sin`; any other, such as `lcm`, stands for a
+ * symbol of that name.
  *
- * A function called with or without parentheses takes an optional script on
- * the name and its argument: what's in the parentheses after it, or else the
- * implicit product after it, which stops before `+`, `−`, a relation, a comma
- * or another function. So `sin 2x + 1` is sin(2x) + 1, `sin x cos x` is
- * sin(x)·cos(x), `sin²x` is (sin x)², and `log₂ x` is a log with base 2.
+ * A function whose parentheses are optional takes its argument from the
+ * parentheses after it, or else from the implicit product after it, which
+ * ends before `+`, `−`, `×`, a relation, a comma or another function name.
+ * A superscript on the name raises the call to a power, and a subscript on
+ * `log` is its base:
  *
- * A function whose parentheses are required is called only with them: then
- * `f(x)` is a call, and `f x` is a product.
+ * - `sin 2x + 1` is sin(2x) + 1
+ * - `sin x cos x` is sin(x)·cos(x)
+ * - `sin²x` is (sin x)²
+ * - `log₂ x` is the log of x to base 2
+ *
+ * A function whose parentheses are required, such as a user's `f`, is
+ * called only when they follow it: `f(x)` is a call, and `f x` is a
+ * product.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   defaultGrammar,
+ *   parseStructs,
+ *   resolveGrammar,
+ * } from "@math-libraries/strands";
+ * import { defaultFunctions } from "@math-libraries/structs";
+ * import { chars } from "@math-libraries/strands/fixtures";
+ *
+ * // The default grammar's names piece passes `symbols` on to this.
+ * const { parselets } = resolveGrammar([
+ *   defaultGrammar({ names: { symbols: ["cost"] } }),
+ * ]);
+ * const context = {
+ *   functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }],
+ * };
+ * parseStructs(chars("f(cost)"), parselets, context).result;
+ * // → a call of f on the symbol cost
+ * ```
  */
 export function defineNameParselet(
   options: NameParseletOptions = {},
@@ -280,7 +311,8 @@ function parenthesizedArguments(
 }
 
 /**
- * The name parselet with the default options: every symbol is one letter.
+ * AI-GENERATED DESCRIPTION: The name parselet with default options, in
+ * which every symbol is one letter. Made with {@link defineNameParselet}.
  */
 export const defaultNameParselet = defineNameParselet();
 

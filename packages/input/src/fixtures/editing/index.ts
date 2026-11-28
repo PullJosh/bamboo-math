@@ -38,6 +38,13 @@ const drafts: EditingDraft[] = [
   ...reviewScenarios,
 ];
 
+/**
+ * AI-GENERATED DESCRIPTION: Edits to check, each a starting state and a
+ * series of key presses with the contents, selection and announcement each
+ * should lead to. They cover typing, fractions, scripts, deleting, undo,
+ * shorthands, select all, the chunk keys, the clipboard and review commands.
+ * The input's tests run them, and the playground shows them as demos.
+ */
 export const editingScenarios: EditingScenario[] = drafts.map(
   ({ groups = [], ...d }) => ({
     ...d,

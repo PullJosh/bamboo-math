@@ -7,11 +7,11 @@ import {
 } from "../shared.js";
 
 /**
- * `±` where an operand starts is plus or minus that operand: `x=±3`, `±√2`.
- * Like unary minus, it takes scripts but not products, so `±2²` is ±(2²) and
- * `±2x` is the product of ±2 and x. Unlike minus, it never makes a number.
- * Right after an operand a `±` is the infix one, as in `2±3`, so this
- * declines there.
+ * AI-GENERATED DESCRIPTION: Reads `±` at the start of an operand as plus or
+ * minus that operand, as in `x=±3` or `±√2`. Like a leading minus, it takes
+ * scripts but not products, so `±2²` is ±(2²) and `±2x` is (±2)·x. It never
+ * becomes part of a number. Right after an operand, `±` is read by
+ * {@link plusMinusParselet}, as in `2±3`.
  */
 export const unaryPlusMinusParselet: StructsParselet = definePrefixParselet({
   bindingPower: unaryMinusBindingPower,

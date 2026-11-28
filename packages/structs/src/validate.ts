@@ -10,62 +10,103 @@ import {
 } from "./rational.js";
 import { children, type PathStep } from "./traverse.js";
 
+// Builders never throw on math (structs ADR 0003), so they can build nodes
+// with problems, which `validate` reports.
+
 /**
- * Something wrong with a node that its builder built anyway (structs ADR
- * 0003): `kind` says what, `path` says where from the root, and `message`
- * says it in words.
+ * AI-GENERATED DESCRIPTION: Something wrong with a node, as
+ * {@link validate} reports it.
  */
 export interface Problem {
+  /** AI-GENERATED DESCRIPTION: What's wrong. */
   readonly kind: ProblemKind;
+  /** AI-GENERATED DESCRIPTION: The path from the root to the node. */
   readonly path: readonly PathStep[];
+  /**
+   * AI-GENERATED DESCRIPTION: A description for developers, in English.
+   * Its wording may change, so match on `kind` instead.
+   */
   readonly message: string;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: The kinds of {@link Problem} that
+ * {@link validate} reports.
+ */
 export type ProblemKind =
   /**
-   * An operator, or a known function, applied to too few or too many
-   * arguments.
+   * AI-GENERATED DESCRIPTION: An operator or known function with too few or
+   * too many arguments.
    */
   | "arity"
-  /** An operator id neither the built-ins nor the context define. */
+  /**
+   * AI-GENERATED DESCRIPTION: An operator id that neither the built-ins nor
+   * the context define.
+   */
   | "unknownOperator"
-  /** A style that's only valid in some places, somewhere else. */
+  /**
+   * AI-GENERATED DESCRIPTION: A style field where it isn't valid, such as
+   * `afterPlus` on a negation that isn't a later term of a sum.
+   */
   | "misplacedStyle"
-  /** Fewer places than the value needs. */
+  /**
+   * AI-GENERATED DESCRIPTION: A `places` smaller than the value needs, such
+   * as 1 place for 0.25.
+   */
   | "tooFewPlaces"
-  /** A decimal, percent or scientific notation for a value that never ends. */
+  /**
+   * AI-GENERATED DESCRIPTION: A decimal, percent or scientific notation for
+   * a value whose decimal never ends, such as ⅓.
+   */
   | "nonTerminating"
   /**
-   * A negation of a rational that isn't negative, which is that number's
-   * negative instead (structs ADR 0001).
+   * AI-GENERATED DESCRIPTION: A negation of a rational that isn't negative,
+   * which should be the negative rational itself.
    */
   | "negatedLiteral"
   /**
-   * A sum among a sum's terms that isn't grouped, which is spread into its
-   * terms instead (structs ADR 0001).
+   * AI-GENERATED DESCRIPTION: An ungrouped sum as a term of a sum, which
+   * should have been spread into it.
    */
   | "nestedSum"
   /**
-   * A rational that isn't integers in lowest terms over a positive
-   * denominator, the one way each value is stored.
+   * AI-GENERATED DESCRIPTION: A rational whose parts aren't integers in
+   * lowest terms over a positive denominator.
    */
   | "unreducedRational"
-  /** A matrix whose rows have different lengths. */
+  /** AI-GENERATED DESCRIPTION: A matrix whose rows have different lengths. */
   | "raggedMatrix"
-  /** An interval whose lower end is above its upper end. */
+  /**
+   * AI-GENERATED DESCRIPTION: An interval whose lower end is above its
+   * upper end.
+   */
   | "crossedInterval"
-  /** A relation without one more operand than operators, or no operator. */
+  /**
+   * AI-GENERATED DESCRIPTION: A relation with no operator, or without
+   * exactly one more operand than operators.
+   */
   | "relationChain"
-  /** A derivative with no variable. */
+  /** AI-GENERATED DESCRIPTION: A derivative with no variables. */
   | "derivativeVariables"
-  /** A function's derivative whose order isn't a positive integer. */
+  /**
+   * AI-GENERATED DESCRIPTION: A function derivative whose order isn't a
+   * positive integer.
+   */
   | "derivativeOrder";
 
-/** Where a rule is looking: the node's path, its parent, and the context. */
+/**
+ * AI-GENERATED DESCRIPTION: Where in a tree a validation rule is looking.
+ * Only `validate`'s own rules receive one.
+ */
 export interface RuleSite {
+  /** AI-GENERATED DESCRIPTION: The path from the root to the node. */
   readonly path: readonly PathStep[];
-  /** The node holding this one, or nothing at the root. */
+  /**
+   * AI-GENERATED DESCRIPTION: The node holding this one, or `undefined` at
+   * the root.
+   */
   readonly parent: Node | undefined;
+  /** AI-GENERATED DESCRIPTION: The context passed to `validate`. */
   readonly context: Context;
 }
 
@@ -81,8 +122,21 @@ type Rule<K extends NodeKind> = (
 type Rules = { readonly [K in NodeKind]?: readonly Rule<K>[] };
 
 /**
- * Every problem in `root`, parents before children, without throwing. A tree
- * built by parsing has none. Tests and development builds call it.
+ * AI-GENERATED DESCRIPTION: Every {@link Problem} in `root`, parents before
+ * children, or an empty array if there are none. It never throws.
+ *
+ * The builders build whatever they're asked for, even a matrix with ragged
+ * rows or a chain that ends on an operator, and this is how to find out.
+ * Trees from the parser have no problems. Call it in tests and
+ * development builds rather than on every tree in production.
+ *
+ * @example
+ * ```ts
+ * import { apply, validate } from "@math-libraries/structs";
+ *
+ * validate(apply("negate", [2]));
+ * // → [{ kind: "negatedLiteral", path: [], message: "…" }]
+ * ```
  */
 export function validate(root: Node, context: Context = {}): Problem[] {
   const found: Problem[] = [];

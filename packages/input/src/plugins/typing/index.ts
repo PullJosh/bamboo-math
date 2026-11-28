@@ -127,27 +127,49 @@ export const charBead = defineBead({
 });
 
 /**
- * The keys the `typing` plugin types as some other character by default:
- * `*` types a multiplication dot, `⋅`, and `-` a minus sign, `−`.
+ * AI-GENERATED DESCRIPTION: The keys that {@link typing} types as a different
+ * character unless it's given its own `keyMap`: `*` types the multiplication
+ * dot `⋅`, and `-` types the minus sign `−`.
  */
 export const defaultKeyMap: Readonly<Record<string, string>> = {
   "*": "⋅",
   "-": "−",
 };
 
-/** What the `typing` plugin takes. */
+/** AI-GENERATED DESCRIPTION: Options for the {@link typing} plugin. */
 export interface TypingOptions {
   /**
-   * Keys that type some other character, each key with the character it
-   * types, such as `{ "*": "⋅" }`. It replaces the default rather than adding
-   * to it, so `{}` types every key as itself. By default, `defaultKeyMap`.
+   * AI-GENERATED DESCRIPTION: Keys that type a different character, each
+   * mapped to the character it types, such as `{ "*": "×" }`.
+   *
+   * A map given here replaces the default one instead of adding to it, so
+   * `{}` types every key as itself. To add a key, spread
+   * {@link defaultKeyMap} into your map.
+   *
+   * @defaultValue {@link defaultKeyMap}
    */
   keyMap?: Readonly<Record<string, string>>;
 }
 
 /**
- * Typing: the char bead, typing a character (a catch-all, tried after every
- * other key handler), and the keys in `keyMap` typing their characters.
+ * AI-GENERATED DESCRIPTION: The plugin that brings the character bead type and
+ * lets the user type characters.
+ *
+ * Its catch-all key handler, {@link typeCharacter}, is tried after every
+ * other plugin's key handlers, so any key another plugin handles, such as `/`
+ * or `^`, does that instead of typing itself. The keys in `keyMap` type their
+ * mapped characters. Characters are read aloud by name, such as "minus" or
+ * "cap Delta". Several plugins need this one, so it's rarely left out.
+ *
+ * @example
+ * ```ts
+ * import { defaultKeyMap, defaults } from "@math-libraries/input";
+ *
+ * // Type × for `*`, and keep `-` typing a minus sign.
+ * const plugins = [
+ *   defaults({ typing: { keyMap: { ...defaultKeyMap, "*": "×" } } }),
+ * ];
+ * ```
  */
 export const typing = definePlugin(
   "typing",

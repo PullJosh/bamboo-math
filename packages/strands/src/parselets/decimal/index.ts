@@ -3,12 +3,14 @@ import { decimal } from "@math-libraries/structs";
 import { consumeDigits, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * Digits with one decimal point before, between or after them, such as `.5`,
- * `3.14` or `30.`, are a decimal, with its digits kept as written. Digits with
- * no point are left to `integerParselet`. A decimal ends before a second
- * point, and one starting with a point doesn't come right after another
- * operand, so in `1.2.3` the parse gets stuck on the second point and it's
- * `unexpected`.
+ * AI-GENERATED DESCRIPTION: Reads digits with one decimal point before,
+ * between or after them, such as `.5`, `3.14` or `30.`, as a decimal. The
+ * digits are kept as written, so `3.10` keeps its trailing zero. Digits
+ * without a point are left to {@link integerParselet}.
+ *
+ * A decimal ends before a second point, and a point right after another
+ * operand doesn't start a new decimal. So `1.2.3` reports its second point
+ * as `unexpected`.
  */
 export const decimalParselet: StructsParselet = defineLeafParselet({
   parse(reader) {

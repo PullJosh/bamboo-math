@@ -41,12 +41,26 @@ function write(key: string, value: string): void {
 }
 
 /**
- * A preference store kept in localStorage under `key`, as JSON. Every store
- * with the same key shares the value, across inputs on the page and across
- * tabs of the site, and each one's watchers hear about a change made in any
- * of them or in another tab. A value that isn't JSON reads as nothing
- * stored. Where localStorage can't be used, the value lasts only as long as
- * the page.
+ * AI-GENERATED DESCRIPTION: Makes a preference store that keeps its value in
+ * localStorage under `key`, as JSON.
+ *
+ * Stores with the same key share one value, across inputs on the page and
+ * across the site's tabs, and a store's subscribers hear about changes made
+ * through any of them or in another tab. A stored value that isn't valid
+ * JSON reads as `undefined`. The value isn't checked against `T`. Where
+ * localStorage can't be used, as in some private browsing modes, the value
+ * is kept in memory and lasts only as long as the page.
+ *
+ * @example
+ * ```ts
+ * import { createInput, localStoragePreferenceStore } from "@math-libraries/input/dom";
+ *
+ * createInput("#answer", {
+ *   preferenceOptions: {
+ *     verbosity: { store: localStoragePreferenceStore("my-app:verbosity") },
+ *   },
+ * });
+ * ```
  */
 export function localStoragePreferenceStore<T>(
   key: string,
@@ -79,9 +93,10 @@ export function localStoragePreferenceStore<T>(
 }
 
 /**
- * The store a user preference uses when the input author gives none: the
- * shipped localStorage store, under `math-input:` and the preference's name,
- * so every input on the site shares it.
+ * AI-GENERATED DESCRIPTION: The preference store a user preference uses when
+ * the input author gives none: {@link localStoragePreferenceStore} under the
+ * key `math-input:` followed by the preference's name, such as
+ * `math-input:verbosity`. Every input on the site shares it.
  */
 export function defaultPreferenceStore<K extends PreferenceName>(
   name: K,

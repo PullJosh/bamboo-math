@@ -8,19 +8,26 @@ import type { EditDirection } from "./structure-edits.js";
 // (`plugins/screen-reader/run-readers.ts`).
 
 /**
- * What finding chunks needs from a config: the run readers, and the grammar
- * they find names with.
+ * AI-GENERATED DESCRIPTION: The parts of an {@link InputConfig} that
+ * {@link chunkBoundary} uses: the run readers and the grammar.
  */
 export type ChunkConfig = Pick<ReadingConfig, "runReaders" | "grammar">;
 
+// ADR 0017.
 /**
- * The next chunk boundary from a caret offset in a strand, for the chunk
- * keys (ADR 0017). A chunk is a run that a run reader reads as one, or else
- * one bead; runs are found as reading finds them, names with the config's
- * grammar and the structs context's functions, scanning from the strand's
- * start with the first matching run reader taking each run. From inside a
- * run, the boundary is the run's edge. Returns `undefined` at the strand's
- * edge in that direction.
+ * AI-GENERATED DESCRIPTION: Finds the next chunk boundary from a gap in a
+ * strand, in `direction`, for the chunk keys.
+ *
+ * A chunk is a run of beads that a run reader reads as one, such as "120"
+ * or "sin", or else a single bead. Runs are found the same way reading finds
+ * them, scanning from the start of the strand, so a name is a chunk exactly
+ * when it's read as one. From inside a run, the boundary is that run's edge.
+ * Returns `undefined` when `offset` is already at the edge of the strand in
+ * that direction.
+ *
+ * @param offset - The gap the caret is at.
+ * @param structsContext - Decides which names are functions. Defaults to the
+ *   known functions.
  */
 export function chunkBoundary(
   strand: readonly Bead[],

@@ -5,36 +5,72 @@ import type { OverlayPart } from "../../overlay.js";
 // adds the drag. Each built-in one is made by a function taking its looks,
 // which it passes to `matrix-resizing.css` as custom properties.
 
-/** What a matrix's resize handle is drawn for. */
+/**
+ * AI-GENERATED DESCRIPTION: What a {@link MatrixResizeHandle} is told about
+ * the matrix it's drawn for.
+ */
 export interface MatrixResizeHandleView {
+  /** AI-GENERATED DESCRIPTION: How many rows the matrix has. */
   rows: number;
+  /** AI-GENERATED DESCRIPTION: How many columns the matrix has. */
   cols: number;
-  /** Whether the caret is in one of the matrix's cells. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether the head of the selection is in one of
+   * the matrix's cells.
+   */
   active: boolean;
-  /** Whether this handle is being dragged. */
+  /** AI-GENERATED DESCRIPTION: Whether this handle is being dragged now. */
   dragging: boolean;
 }
 
 /**
- * Draws a matrix's resize handle: the overlay part the pointer drags, placed
- * by its CSS against the box over the matrix. `matrixResizing` gives it the
- * class `math-matrix-resize`, which shows it only while the pointer is over
- * the matrix, the caret is in it, or it's being dragged, and gives it its
- * drag.
+ * AI-GENERATED DESCRIPTION: A function that draws the handle
+ * {@link matrixResizing} puts on each matrix, returning the overlay part the
+ * user drags.
+ *
+ * The part is placed by CSS against the box over the matrix. The plugin adds
+ * the drag itself and the class `math-matrix-resize`, whose styles show the
+ * handle only while the pointer is over the matrix, the caret is in it, or
+ * it's being dragged. The built-in handles are made by
+ * {@link matrixResizeCorner}, {@link matrixResizeCircle},
+ * {@link matrixResizeTriangle} and {@link matrixResizeGrip}.
  */
 export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
 
-/** How a built-in handle looks. */
+/**
+ * AI-GENERATED DESCRIPTION: The size and color of a built-in matrix resize
+ * handle. Each is set as a custom property on the handle, so CSS can set them
+ * instead.
+ */
 export interface MatrixResizeHandleStyle {
-  /** How big the handle is, as a CSS length. Each handle has its own default. */
+  /**
+   * AI-GENERATED DESCRIPTION: How big the handle is, as a CSS length. Each
+   * handle has its own default.
+   */
   size?: string;
-  /** Its color, as a CSS color. By default, the text's. */
+  /**
+   * AI-GENERATED DESCRIPTION: The handle's color, as a CSS color.
+   *
+   * @defaultValue the color of the text around the matrix
+   */
   color?: string;
 }
 
 /**
- * An L-shaped corner just outside the matrix's bottom right, as a window's
- * resize corner. Like the math, it's clipped where the input scrolls.
+ * AI-GENERATED DESCRIPTION: Makes a resize handle drawn as an L-shaped corner
+ * just outside the matrix's bottom right, like a window's resize corner.
+ *
+ * Because it's outside the matrix, it's clipped with the math where the input
+ * scrolls. This is the handle {@link matrixResizing} draws by default.
+ *
+ * @example
+ * ```ts
+ * import { matrixResizeCorner, matrixResizing } from "@math-libraries/input";
+ *
+ * const plugin = matrixResizing({
+ *   handle: matrixResizeCorner({ size: "8px", color: "steelblue" }),
+ * });
+ * ```
  */
 export function matrixResizeCorner(
   style: MatrixResizeHandleStyle = {},
@@ -46,8 +82,9 @@ export function matrixResizeCorner(
 }
 
 /**
- * A dot centered on the corner of the matrix's right bracket, where its line
- * ends, which grows while it's pointed at or dragged.
+ * AI-GENERATED DESCRIPTION: Makes a resize handle drawn as a dot on the
+ * bottom end of the matrix's right bracket, which grows while it's pointed at
+ * or dragged.
  */
 export function matrixResizeCircle(
   style: MatrixResizeHandleStyle = {},
@@ -59,8 +96,8 @@ export function matrixResizeCircle(
 }
 
 /**
- * A solid right triangle in the matrix's bottom right corner, inside it, as
- * a text area's resize grip.
+ * AI-GENERATED DESCRIPTION: Makes a resize handle drawn as a solid triangle
+ * inside the matrix's bottom right corner, like a text area's resize grip.
  */
 export function matrixResizeTriangle(
   style: MatrixResizeHandleStyle = {},
@@ -72,8 +109,8 @@ export function matrixResizeTriangle(
 }
 
 /**
- * Dots in a triangle in the matrix's bottom right corner, inside it, as a
- * window's size grip.
+ * AI-GENERATED DESCRIPTION: Makes a resize handle drawn as dots arranged in a
+ * triangle inside the matrix's bottom right corner, like a window's size grip.
  */
 export function matrixResizeGrip(
   style: MatrixResizeHandleStyle = {},
@@ -84,7 +121,10 @@ export function matrixResizeGrip(
   });
 }
 
-/** The handle `matrixResizing` draws unless given another. */
+/**
+ * AI-GENERATED DESCRIPTION: The handle {@link matrixResizing} draws when it's
+ * given none: {@link matrixResizeCorner} with its default size and color.
+ */
 export const defaultMatrixResizeHandle: MatrixResizeHandle =
   matrixResizeCorner();
 

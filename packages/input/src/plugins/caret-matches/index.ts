@@ -29,16 +29,22 @@ const opening = new Set(["(", "[", "{", "|"]);
 const closing = new Set([")", "]", "}", "|"]);
 
 /**
- * Marks what matches what's at the caret, while the input is focused: a
- * bracket just before the caret, or else just after it, and its partner are
- * tagged `caret-match="pair"`. Brackets around a node pair up, nested ones
- * from the inside out, as do the left and right beads of a node written
- * between them, such as absolute value bars or a function call's parens. A
- * symbol just before the caret, or else the one the caret is in or just
- * before, and every occurrence of the same variable are tagged
- * `caret-match="symbol"`, inside any brackets around them: the symbols bound
- * by the same binder, or, when it's free, the free symbols of its name. A
- * variable that occurs only once isn't tagged.
+ * AI-GENERATED DESCRIPTION: The plugin that, while the input has focus, tags
+ * what matches the bracket or variable at the caret.
+ *
+ * A bracket just before the caret (or, failing that, just after it) and its
+ * partner get `data-math-caret-match="pair"`. Partners are the brackets the
+ * grammar pairs around a node, and also the opening and closing beads of
+ * nodes like `|a|` and `sin(x)`.
+ *
+ * A variable just before the caret (or, failing that, the one the caret is
+ * in) gets `data-math-caret-match="symbol"` along with every other occurrence
+ * of the same variable. For a bound variable that means the symbols bound by
+ * the same binder, such as every `x` in `f(x) = x²`; for a free one, every
+ * free symbol with its name. A variable that occurs only once isn't tagged.
+ *
+ * Its styles are in `@math-libraries/input/dom/caret-matches.css`, which
+ * `defaults.css` includes.
  */
 export const caretMatches = definePlugin("caretMatches", () => ({
   semanticStyles: (view: PluginView): SemanticStyle[] => {

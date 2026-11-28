@@ -10,8 +10,10 @@ const isTwo = (node: Node) =>
   node.denominator === "1";
 
 /**
- * A radical bead with no index is a square root, `root(x, 2)` with its index
- * unwritten, and with an index a root of that index. A written 2 is shown.
+ * AI-GENERATED DESCRIPTION: Reads a {@link radical} bead as a root. Without
+ * an index it's a square root, whose index of 2 isn't shown. With an index
+ * it's a root of that index, and an index of 2 written by the user is
+ * marked to be shown.
  */
 export const radicalParselet: StructsParselet = defineLeafParselet({
   parse(reader) {

@@ -28,53 +28,88 @@ import {
   tuple,
 } from "./bead-types.js";
 
+// Hand-written, from the wording in issue #74.
 /**
- * What a step announces with the fixtures' bead readers: one string said the
- * same at every verbosity, or one for each, where a verbosity left out says
- * what the one more verbose says, or `null` when the step says nothing.
- * Hand-written, from the wording in #74.
+ * AI-GENERATED DESCRIPTION: What a step should announce, read with the
+ * fixtures' bead readers. It's one string for every verbosity, or a string
+ * for each verbosity, where a verbosity left out says the same as the next
+ * more verbose one. `null` means the step announces nothing.
  */
 export type ExpectedAnnouncement =
   string | { verbose: string; brief?: string; superbrief?: string } | null;
 
-/** A key press and the selection it should lead to. */
+/**
+ * AI-GENERATED DESCRIPTION: One step of a movement {@link Scenario}: a move
+ * key and the selection it should lead to.
+ */
 export interface ScenarioStep {
+  /** AI-GENERATED DESCRIPTION: The move key pressed. */
   key: MoveKey;
-  /** Whether Shift is held. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether Shift is held, which extends the
+   * selection.
+   */
   shift?: boolean;
+  /** AI-GENERATED DESCRIPTION: The selection after the press. */
   expected: Selection;
-  /** The range the expected selection should have, when checked. */
+  /**
+   * AI-GENERATED DESCRIPTION: The range the selection should cover after the
+   * press. Left out when it isn't checked.
+   */
   range?: Range;
-  /** What the step announces, when checked. */
+  /**
+   * AI-GENERATED DESCRIPTION: What the press should announce. Left out when
+   * it isn't checked.
+   */
   announcement?: ExpectedAnnouncement;
 }
 
 /**
- * A movement to check: contents, a starting selection, and a chain of key
- * presses, each with the selection it should lead to. Run as a test, and in
- * the playground as a demo to follow by hand.
+ * AI-GENERATED DESCRIPTION: A movement to check: contents, a starting
+ * selection, and a series of move key presses, each with the selection it
+ * should lead to. The contents never change. The input's tests run each
+ * scenario, and the playground shows it as a demo to follow by hand.
  */
 export interface Scenario {
-  /** Unique: the groups and name joined. */
+  /**
+   * AI-GENERATED DESCRIPTION: A unique id: the groups and the name joined
+   * with " › ".
+   */
   id: string;
-  /** The enclosing groups, outermost first. */
+  /**
+   * AI-GENERATED DESCRIPTION: The groups the scenario is in, outermost
+   * first.
+   */
   groups: string[];
+  /** AI-GENERATED DESCRIPTION: What the scenario checks. */
   name: string;
-  /** The contents written out, for reading without a renderer. */
+  /**
+   * AI-GENERATED DESCRIPTION: The contents written out as text, for reading
+   * the scenario without drawing it.
+   */
   expression: string;
+  /** AI-GENERATED DESCRIPTION: The contents, as a root strand. */
   root: Strand;
-  /** The user preferences to move with, each left out its default. */
+  /**
+   * AI-GENERATED DESCRIPTION: The user preferences to move with. Each one
+   * left out has its default value.
+   */
   preferences?: Partial<Preferences>;
+  /** AI-GENERATED DESCRIPTION: The starting selection. */
   start: Selection;
+  /** AI-GENERATED DESCRIPTION: The key presses, in order. */
   steps: ScenarioStep[];
   /**
-   * What focusing the input at the start says, when checked: the whole
-   * contents read aloud.
+   * AI-GENERATED DESCRIPTION: What focusing the input at the start should
+   * announce, which is the whole contents read aloud. Left out when it isn't
+   * checked.
    */
   focus?: ExpectedAnnouncement;
+  // Issue #79.
   /**
-   * Whether the screen reader suite runs it on NVDA and VoiceOver as well
-   * (#79). Only a small set covering each first-class behavior is marked.
+   * AI-GENERATED DESCRIPTION: Whether the screen reader suite also runs the
+   * scenario on NVDA and VoiceOver. Only a small set, one for each main
+   * behavior, is marked.
    */
   screenReader?: boolean;
 }
@@ -4146,6 +4181,12 @@ const drafts: Draft[] = [
   ]),
 ];
 
+/**
+ * AI-GENERATED DESCRIPTION: Movements to check, each a set of contents, a
+ * starting selection and a series of move key presses with the selection
+ * and announcement each should lead to. The input's tests run them, and the
+ * playground shows them as demos.
+ */
 export const scenarios: Scenario[] = drafts.map(({ groups = [], ...d }) => ({
   ...d,
   groups,

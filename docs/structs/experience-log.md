@@ -1120,3 +1120,25 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A builder given a wrong argument still returns a node (`add(…, { kind: "symbl" })` prints as `2x + undefined`), so a type error is the only warning. A `validate` call on the result would catch it at run time; the canvas doesn't yet show `validate`'s problems.
   - Strands and structs both export `fraction`, `matrix`, `system` and `limit` (a bead type and a builder), so the two can't share one scope; the canvas gives strand code and struct code separate scopes.
+
+### 2026-11-28: Writing a reference doc comment for every struct export
+
+- **Structs**: every builder, node and style type; `fraction`/`rational`/`mixed`, `withStyle`, `mapNodes`, `toDebugString`, `Binding`; as used by compute's functions, strands' parselets and input's stylers
+- **Task**: rewrite the doc comment of every public export in structs, compute, strands and input for the generated reference, with a compiling example where one helps. Details are in [`docs/api-notes/2026-11-28-doc-comment-pass.md`](../api-notes/2026-11-28-doc-comment-pass.md).
+- **Affordances**:
+  - Each style interface documents itself the same way: when a field is left out, the node is written the default way, and the field names the other way. Because no field ever names the default (structs ADR 0002), every style comment has the same shape, and readers learn it once.
+  - `NodeLike` kept examples short: `add(multiply(2, "x"), 3)` fits in a doc comment, where `integer()` and `symbol()` everywhere wouldn't.
+  - Sums as one `add` node with negated terms (structs ADR 0001) made `combineLikeTerms`, `collect` and `expand` easy to describe, since "each sum" is unambiguous.
+  - Located nodes' `boundBy()` made `caretMatches` and `parameters` easy to explain: matching a bound variable's occurrences is one comparison.
+  - A radical's `showIndex: true` for a written index of 2 kept `√` and `²√` apart, with the typing recorded in style.
+- **Friction**:
+  - `fraction(2, 4)` is typed `Rational | Apply<"divide">` because a zero denominator gives a division (ADR 0003). That's right for parsed input, but code that builds fractions from literals has to narrow first. `spellRational(fraction(-2, 4))` doesn't typecheck, so an example had to change.
+  - The same fraction bead parses to a `rational` or a `divide` depending on its values, so anything downstream that wants "the fraction" checks both.
+  - There's no plain-math printer. `toDebugString` writes `root(2, 2)` and `x^2`, while docs write `√2` and `x²`, so every example's `// →` result is written by hand and can drift. A `toMathString` would let docs and tests agree.
+  - A Leibniz derivative typed as a fraction parses as `divide(multiply(d, y), multiply(d, x))`, not a `derivative` node, so `uprightNames` pattern-matches `apply` nodes to find the `d`s. Every consumer that cares about derivatives would have to repeat that.
+  - A relation stores its operands and operators as parallel arrays, so `relationParselet` rebuilds the whole chain to append one link. A list of `{ operator, right }` links would make that a push.
+  - `joinOperation` compares styles with `JSON.stringify`, which depends on key order. It works only because the builders write styles in the same order every time.
+  - `mixedNumberParselet` calls `spellRational` to recover the numerator and denominator that `fractionParselet` just turned into a value and scale.
+  - Builder variants attached as methods (`multiply.implicit`, `call.bare`) show in the reference as properties of a constant, not as functions with their own signatures. Builders attach style three different ways in all.
+  - The 18 node types' `kind` fields each needed a near-identical comment ("Identifies the node as …"). A generator could document discriminants on its own.
+  - Two `Binding` types clash: the set-builder's isn't exported, so `SetBuilder`'s page can't link it.

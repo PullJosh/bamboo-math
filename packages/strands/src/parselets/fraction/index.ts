@@ -8,9 +8,9 @@ import {
 } from "../shared.js";
 
 /**
- * A fraction bead of two integers is a rational with fraction style, such as
- * ½, or the division `1 / 0` over zero. Any other fraction bead, such as x
- * over 2, is a division with fraction style.
+ * AI-GENERATED DESCRIPTION: Reads a {@link fraction} bead. An integer over a
+ * nonzero integer, such as ½, is a rational written as a fraction. Anything
+ * else, such as x over 2 or 1 over 0, is a division written as a fraction.
  */
 export const fractionParselet: StructsParselet = defineLeafParselet({
   parse(reader) {

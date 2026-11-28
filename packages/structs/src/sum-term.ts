@@ -1,28 +1,45 @@
 import type { Node } from "./node.js";
 import { isNegative, oppositeOf } from "./rational.js";
 
+// How a sum's terms are written follows from structs ADR 0001.
+
 /**
- * How a term after the first in a sum is written (structs ADR 0001): the
- * sign joining it to what's before, and the term written after that sign.
+ * AI-GENERATED DESCRIPTION: How a term after the first in a sum is written,
+ * as {@link spellSumTerm} works it out: the sign joining it to the terms
+ * before, and what's written after that sign.
  */
 export interface SumTermSpelling {
-  /** `+`, `−` or `±`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The sign before the term: `+`, `−` or `±`.
+   */
   readonly joiner: "plus" | "minus" | "plusMinus";
   /**
-   * What's written after the joiner: the term itself after a plus, its
-   * opposite after a minus, and its argument after a `±`.
+   * AI-GENERATED DESCRIPTION: What to write after the sign: the term itself
+   * after `+`, its opposite after `−`, and its argument after `±`.
    */
   readonly term: Node;
 }
 
 /**
- * How `term`, a term after the first in a sum, is written, for printers to
- * share. A negation is written as subtracting its argument unless its
- * `afterPlus` style says it's written after a plus, as in `a + −b`. A
- * negative number written with its minus in front is written as subtracting
- * its opposite, so `a + (−2)` is `a − 2`, but one with its minus on the
- * numerator, `(−1)/2`, follows a plus. A `±` term is written as `a ± b`. A
- * grouped term is always written after a plus.
+ * AI-GENERATED DESCRIPTION: How to write `term`, a term after the first in
+ * a sum. Printers share it so that every output format writes sums the same
+ * way.
+ *
+ * - A negation is written as subtraction, `a − b`, unless its style has
+ *   `afterPlus`, as in `a + −b`.
+ * - A negative number is written as subtracting its opposite, so the sum
+ *   of `a` and −2 is `a − 2`. A fraction with its minus on the numerator,
+ *   such as `(−1)/2`, follows a plus instead.
+ * - A `±` term is written `a ± b`.
+ * - A grouped term always follows a plus.
+ *
+ * @example
+ * ```ts
+ * import { negate, spellSumTerm } from "@math-libraries/structs";
+ *
+ * spellSumTerm(negate("b"));
+ * // → { joiner: "minus", term: { kind: "symbol", name: "b" } }
+ * ```
  */
 export function spellSumTerm(term: Node): SumTermSpelling {
   if (term.style?.grouped) return { joiner: "plus", term };

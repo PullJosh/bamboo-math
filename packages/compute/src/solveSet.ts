@@ -38,10 +38,26 @@ import { isApply } from "./polynomial.js";
 // endless solutions of a trigonometric equation, such as
 // `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`.
 
-/** What `solveSet` returns: the set of solutions, or why there isn't one. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link solveSet} returns: either the
+ * `set` of solutions, or the `problem` that kept the equation from being
+ * solved. Check `problem` first.
+ */
 export type SetSolving =
-  | { readonly set: Node; readonly problem?: undefined }
-  | { readonly set?: undefined; readonly problem: SolveProblem };
+  | {
+      /**
+       * AI-GENERATED DESCRIPTION: Every solution, as a set node: a finite
+       * set, possibly empty, a set-builder over the integers, or a union of
+       * these.
+       */
+      readonly set: Node;
+      readonly problem?: undefined;
+    }
+  | {
+      readonly set?: undefined;
+      /** AI-GENERATED DESCRIPTION: Why the equation couldn't be solved. */
+      readonly problem: SolveProblem;
+    };
 
 /** The integer `node` is exactly, if it's one. */
 function integerOf(node: Node): bigint | undefined {
@@ -68,25 +84,45 @@ function unionOf(sets: readonly Node[]): Node {
 }
 
 /**
- * Solves an equation for every value of a variable, as a set. What
- * `solveFor` solves comes back as a finite set of its solutions. Beyond
- * that, it solves:
+ * AI-GENERATED DESCRIPTION: Solves an equation for `variable` and returns
+ * all of its solutions as one set, including the endless solutions of a
+ * trigonometric equation. For example `x² = 4` gives `{2, −2}` and
+ * `cos x = 0` gives `{π/2 + kπ | k ∈ ℤ}`.
  *
- * - `sin u = c`, `cos u = c` and `tan u = c`, for `c` without the
- *   variable, as set-builders over the integers: `cos x = 0` is
- *   `{π/2 + kπ | k ∈ ℤ}`, and `sin(x²) = 0` is `{±√(kπ) | k ∈ ℤ, k ≥ 0}`,
- *   with what solving for `u` needs of the integer as the set-builder's
- *   conditions;
- * - `|u| = 0`, `ⁿ√u = 0` and `uⁿ = 0`, for a positive `n`, as `u = 0`;
- * - `ⁿ√u = 0` as having no solutions when `n` is 0 or negative, or has the
- *   variable in it;
- * - `u/w = 0` as `u = 0`, and a product equal to 0 as the union of each
- *   factor equal to 0.
+ * It solves what {@link solveFor} solves, giving a finite set, and also:
  *
- * A solution where the equation has no value is left out, so `x²/x = 0`
- * has none. `u` must then be one `solveFor` can solve. The integer is named
- * `k`, or `k₁`, `k₂` and so on when `k` is already in the equation. Use
- * `elementsBetween` to list the solutions in a range.
+ * - `sin u = c`, `cos u = c` and `tan u = c`, where `c` doesn't contain the
+ *   variable, as a set-builder over the integers. Any condition the integer
+ *   needs goes in the set-builder, so `sin(x²) = 0` gives
+ *   `{±√(kπ) | k ∈ ℤ, k ≥ 0}`.
+ * - `|u| = 0`, and `ⁿ√u = 0` or `uⁿ = 0` for a positive `n`, by solving
+ *   `u = 0`. A root `ⁿ√u = 0` whose index is `0`, negative, or contains the
+ *   variable has no solutions.
+ * - `u/w = 0`, by solving `u = 0`, and a product equal to `0`, as the union
+ *   of the solutions of each factor equal to `0`.
+ *
+ * In each case `u` must be something {@link solveFor} can solve. Solutions
+ * where the equation has no value are left out, so `x²/x = 0` gives the empty
+ * set. The set-builder's integer is named `k`, or `k₁`, `k₂` and so on when
+ * the equation already uses `k`. To list the solutions in a range, pass the
+ * set to {@link elementsBetween}.
+ *
+ * Like {@link solveFor}, it doesn't check that solutions are real, so
+ * `x² + 1 = 0` gives `{√(−1), −√(−1)}`. {@link elementsBetween} leaves such
+ * solutions out.
+ *
+ * @param variable - The variable to solve for, as a symbol or its name.
+ *
+ * @example
+ * ```ts
+ * import { elementsBetween, solveSet } from "@math-libraries/compute";
+ * import { call, constants, eq } from "@math-libraries/structs";
+ *
+ * const { set } = solveSet(eq(call(constants.cos, "x"), 0), "x");
+ * // set → {π/2 + kπ | k ∈ ℤ}
+ * if (set) elementsBetween(set, {}, -4, 4)?.map((e) => e.exact);
+ * // → [−π/2, π/2]
+ * ```
  */
 export function solveSet(
   equation: Node,
@@ -96,17 +132,27 @@ export function solveSet(
   return solving;
 }
 
-/** What `solveSetWhere` returns: `solveSet`'s result, with its conditions. */
+/**
+ * AI-GENERATED DESCRIPTION: What {@link solveSetWhere} returns: the same
+ * result as {@link solveSet}, with the conditions under which it holds.
+ */
 export type SetSolvingWhere = SetSolving & {
   /**
-   * Where the set is the equation's solutions, on symbols other than the
-   * variable: `ax = 1` is `{1/a}` where `a ≠ 0`. A set-builder's own
-   * conditions hold what its integer needs.
+   * AI-GENERATED DESCRIPTION: The conditions on symbols other than the
+   * variable under which `set` is the equation's solutions. For example
+   * `ax = 1` gives `{1/a}` where `a ≠ 0`. Conditions on a set-builder's
+   * integer are in the set-builder itself, not here.
    */
   readonly where: readonly Condition[];
 };
 
-/** `solveSet`, with where its set is the equation's solutions. */
+/**
+ * AI-GENERATED DESCRIPTION: Solves an equation like {@link solveSet}, and
+ * also returns the conditions on the other symbols under which the set is
+ * right, as in `ax = 1` giving `{1/a}` where `a ≠ 0`.
+ *
+ * @param variable - The variable to solve for, as a symbol or its name.
+ */
 export function solveSetWhere(
   equation: Node,
   variable: SymbolNode | string,
@@ -259,15 +305,15 @@ function solveAll(equation: Node, v: SymbolNode): SetSolvingWhere {
   }
   return unsolved;
 }
-/** A solution in a range, from `elementsBetween`. */
+/** AI-GENERATED DESCRIPTION: One element of a set, from {@link elementsBetween}. */
 export interface SetElement {
-  /** Its value, in floating point. */
+  /** AI-GENERATED DESCRIPTION: The element's value, as a float. */
   readonly at: number;
   /**
-   * It exactly, with the set-builder's integer put in, in the one spelling
-   * of an exact number where it has one: `π/2 + kπ` at k = 1 is `3π/2`,
-   * and at k = −1 is `−π/2`. Otherwise the arithmetic is done as far as it
-   * goes.
+   * AI-GENERATED DESCRIPTION: The element as a node, with any set-builder
+   * integer replaced by its value. It's written as {@link evaluateExact}
+   * writes an exact number when it has an exact value, so `π/2 + kπ` at
+   * `k = 1` is `3π/2`. Otherwise the arithmetic is done as far as it goes.
    */
   readonly exact: Node;
 }
@@ -307,16 +353,20 @@ function familyElement(set: SetBuilder, k: number, scope: Scope): Node {
 }
 
 /**
- * The elements of a set of numbers between `from` and `to`, inclusive, in
- * order and each once, valued with `scope`: a finite set, a union of sets, or a
- * set-builder whose element runs evenly over one integer, as `solveSet`
- * gives them. Elements with no real value, such as `arcsin 2`, are left
- * out.
+ * AI-GENERATED DESCRIPTION: Lists the elements of a set of numbers that lie
+ * between `from` and `to`, inclusive, in increasing order and without
+ * repeats. The set's symbols are valued by `scope`.
  *
- * Nothing comes back when it can't be told, or when there are more than
- * `limit` (4096 unless given): for a set-builder whose element isn't
- * evenly spaced in its integer, such as `{±√(kπ) | k ∈ ℤ}`, or any other
- * kind of set.
+ * It handles the sets {@link solveSet} gives: finite sets, unions, and
+ * set-builders whose element is evenly spaced in one integer, such as
+ * `{π/2 + kπ | k ∈ ℤ}`. Elements with no real value, such as `arcsin 2`,
+ * are left out.
+ *
+ * Returns `undefined` when the elements can't be listed: for a set-builder
+ * that isn't evenly spaced, such as `{±√(kπ) | k ∈ ℤ}`, for any other kind
+ * of set, or when there are more than `limit` elements in the range.
+ *
+ * @param limit - The most elements to list. Defaults to 4096.
  */
 export function elementsBetween(
   set: Node,

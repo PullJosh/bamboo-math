@@ -30,19 +30,28 @@ import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Snapshot } from "./state.js";
 
 /**
- * What the user has selected in caret editing: an anchor, where the selection
- * began, and a head, which the user moves and where the caret is drawn. A
- * selection whose anchor and head are the same position is "just a caret".
- * Plain data.
+ * AI-GENERATED DESCRIPTION: What the user has selected, as two positions.
+ *
+ * When the anchor and head are the same position, the selection is just a
+ * caret. Otherwise, what it covers is its {@link Range}, from
+ * {@link rangeOf}.
  */
 export interface Selection {
+  /**
+   * AI-GENERATED DESCRIPTION: Where the selection began. It stays put while
+   * the user extends the selection.
+   */
   anchor: Position;
+  /**
+   * AI-GENERATED DESCRIPTION: The end of the selection the user moves, where
+   * the caret is drawn.
+   */
   head: Position;
 }
 
 /**
- * The user preferences moving the selection follows. Each one left out is
- * its default (see `Preferences`).
+ * AI-GENERATED DESCRIPTION: The user preferences that {@link moveSelection}
+ * follows. One left out has its value from {@link defaultPreferences}.
  */
 export type MovePreferences = Partial<
   Pick<Preferences, "arrowMovementStyle" | "upDownToEdges">
@@ -51,17 +60,24 @@ export type MovePreferences = Partial<
 /** A config together with the preferences a move follows. */
 type MoveConfig = NavigationConfig & MovePreferences;
 
-/** The keys that move the selection, named as in `KeyboardEvent.key`. */
+/**
+ * AI-GENERATED DESCRIPTION: The keys {@link moveSelection} handles, named as
+ * `KeyboardEvent.key` names them.
+ */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /**
- * Moves the selection as a move key would, extending it if `shift` is set,
- * following the user's `arrowMovementStyle` and `upDownToEdges`
- * preferences.
- * Contents are returned unchanged. Throws if the anchor or head doesn't point
- * into the contents, or if the move meets a bead whose type isn't among the
- * given bead types.
+ * AI-GENERATED DESCRIPTION: Moves the selection as pressing an arrow key,
+ * Home or End would, and returns the new state. With `press.shift`, it
+ * extends the selection instead.
+ *
+ * The contents don't change. Left and Right on a selection that covers
+ * something collapse it to the start or end of its range, as in a text
+ * field.
+ *
+ * @throws If the anchor or head isn't a position in the contents, or if the
+ *   move reaches a bead whose bead type isn't in `navigation.beadTypes`.
  */
 export function moveSelection<S extends Snapshot>(
   state: S,

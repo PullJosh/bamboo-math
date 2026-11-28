@@ -410,19 +410,33 @@ export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
 }
 
 /**
- * The value of an expression, exactly when it can be, with symbols valued
- * by `scope`. An exact value, worked out on bigints, comes back in one
- * spelling however it was written: a rational as a number (`1/3 + 2/3` is
- * 1, and `(-8)^(1/3)` is -2), and a sum of rational multiples of π and
- * square roots with its terms in order and the minus outside a fraction
- * (`√2·√2` is 2, `√8` is `2√2`, `½π` is `π/2`, `sin(π/4)` is `√2/2`). Any
- * other value (∛2, e, sin 1, anything with an approximate number in it), or
- * one too large to work out exactly, comes back as an `Approximate`, from
- * `evaluateFloat`'s value with at most 15 significant digits. Nothing comes
- * back when there's no real value (1/0, √-1, a symbol the scope doesn't
- * give), or when the float isn't finite either.
- * `evaluationProblems(node, scope, { exact: true })` says why a value isn't
- * exact. A number in the scope is read as it's written, so 0.1 is 1/10.
+ * AI-GENERATED DESCRIPTION: Works out the value of an expression, exactly
+ * where it can, with its symbols valued by `scope`.
+ *
+ * An exact value is a rational number, or a sum of rational multiples of
+ * square roots and powers of π. It comes back written one way however the
+ * input was written: a rational as a single number, so `1/3 + 2/3` is `1`
+ * and `(−8)^(1/3)` is `−2`, and anything else with its rational part first,
+ * then roots, then π, and any minus outside a fraction. For example `√8`
+ * gives `2√2`, `½π` gives `π/2`, and `sin(π/4)` gives `√2/2`.
+ *
+ * A value that isn't one of these, such as `∛2`, `e` or `sin 1`, or that
+ * holds an approximate number or is too large to work out exactly, comes back
+ * as an approximate number with up to 15 significant digits. Call
+ * {@link evaluationProblems} with `{ exact: true }` to find out why.
+ *
+ * Returns `undefined` when the expression has no real value, as for `1/0`,
+ * `√−1` or a symbol `scope` doesn't give.
+ *
+ * @example
+ * ```ts
+ * import { evaluateExact } from "@math-libraries/compute";
+ * import { call, constants, divide, sqrt } from "@math-libraries/structs";
+ *
+ * evaluateExact(sqrt(8)); // → 2√2
+ * evaluateExact(call(constants.sin, divide(constants.pi, 4))); // → √2/2
+ * evaluateExact(divide(1, 0)); // → undefined
+ * ```
  */
 export function evaluateExact(node: Node, scope: Scope = {}): Node | undefined {
   const value = exactNumber(node, scope);

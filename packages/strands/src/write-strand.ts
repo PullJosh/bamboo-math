@@ -109,22 +109,34 @@ function binding(node: Node): Binding {
 }
 
 /**
- * The beads of `root`, as someone would type it, or nothing for what this
- * can't write yet: numbers, symbols, π and e, sums (a negative term after
- * the first as subtraction, unless it's written after a plus, and a ± term
- * as `a ± b`), negatives, ±, products, quotients, powers, roots, absolute values, calls
- * and tuples. Operators are written as their style records: a product with
- * `×` or `·`, a quotient with `÷` (a slash is written as a fraction bar, as
- * by default), an absolute value as `abs(x)`, and a power on a function's
- * name as `sin²(x)`. A call is written without parentheses where its style
- * asks and that reads back, a logarithm's base as a subscript on `log`,
- * and a tuple in its own brackets (braces as parentheses, which read back
- * as the same value rather than a set). A rational is
- * written in the notation
- * its style records (an integer or a fraction by default, or a decimal,
- * mixed number, percent or scientific notation, with the places, scale and
- * sign the style asks for), and a product implicitly where that reads unambiguously,
- * as in `½π`, and with `·` otherwise.
+ * AI-GENERATED DESCRIPTION: The beads someone would type to write `root`,
+ * so an input can show a struct, or `undefined` when part of it can't be
+ * written yet. Parsing the result with the default grammar gives back the
+ * same value.
+ *
+ * It can write numbers, symbols, `π`, `e` and `∞`, sums and differences,
+ * negatives, `±`, products, quotients, powers, roots, absolute values,
+ * function calls and tuples. Relations, sets, intervals, matrices and
+ * systems return `undefined`.
+ *
+ * Each node is written as its style records where that reads back: a
+ * product with `×` or `·`, a quotient with `÷` or a fraction bar, a call
+ * with or without parentheses, a rational in its notation (such as a
+ * decimal with its places, a mixed number or a percent), and a power on a
+ * function's name as `sin²(x)`. A logarithm's base is written as a
+ * subscript on `log`. Braces around a group or tuple are written as
+ * parentheses, since braces would read back as a set. Parentheses are added
+ * wherever they are needed to keep the meaning, and an implicit product
+ * such as `½π` is used only where it can't be misread.
+ *
+ * @example
+ * ```ts
+ * import { add, integer, multiply } from "@math-libraries/structs";
+ * import { writeStrand } from "@math-libraries/strands";
+ *
+ * writeStrand(multiply(integer(2), add("x", integer(1))));
+ * // → the chars of 2(x+1)
+ * ```
  */
 export function writeStrand(root: Node): Strand | undefined {
   /** `node`'s beads, in parentheses if it binds looser than `minimum`. */

@@ -14,10 +14,13 @@ import type { Scope } from "./scope.js";
 // symbols have values.
 
 /**
- * Every relation `condition` is made of, through systems and `and`, `or` and
- * `not`, in order. A condition can only change where one of them does, so
- * `x < −1 ∨ x > 1` can only change at −1 and 1. Nothing for a node that
- * isn't a condition.
+ * AI-GENERATED DESCRIPTION: Lists the relations a condition is built from,
+ * looking inside systems and `and`, `or` and `not`, in the order they're
+ * written. For example `x < −1 ∨ x > 1` gives `x < −1` and `x > 1`.
+ *
+ * A condition can only change from true to false where one of its relations
+ * does, so solving each relation's boundary finds where to look. Returns an
+ * empty list for a node that isn't a condition.
  */
 export function relationsOf(condition: Node): Relation[] {
   if (condition.kind === "relation") return [condition];
@@ -113,23 +116,33 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
 }
 
 /**
- * Whether an equation or inequality is true, with symbols valued by
- * `scope`: `holds(x² < 5, { x: 2 })` is true. A chain such as `1 < x ≤ 3`
- * holds when every link does, and a system when every relation in it does.
- * `and`, `or` and `not` of conditions hold as they say, so `x < −1 ∨ x > 1`
- * holds at x = 2.
+ * AI-GENERATED DESCRIPTION: Tests whether an equation, inequality or other
+ * condition is true once its symbols are valued by `scope`. For example
+ * `x² < 5` holds at `x = 2`.
  *
- * The sides are compared exactly when they have exact values, rational
- * multiples of π and square roots included, so `0.1 + 0.2 = 0.3`,
- * `(√2)² = 2` and `π/2 = ½π` hold, and `(√2)² = 2.0000001` doesn't.
- * Otherwise they're compared in floating point, where values within about
- * 12 significant digits of each other count as equal: `e·e = e²` holds, and
- * so does `∛2 · 10⁻¹³ = 0`.
+ * A chain such as `1 < x ≤ 3` holds when every link does, and a system when
+ * every relation in it does. `and`, `or` and `not` combine their parts as
+ * logic does, and an `or` with one true part holds even when another part
+ * can't be tested.
  *
- * Nothing comes back when it can't be told: when a side has no real value
- * (`1/x > 0` at x = 0, a symbol the scope doesn't give, or ∞), or when
- * `node` isn't a condition. `evaluationProblems` on each side says
- * why.
+ * The sides are compared exactly when they have exact values (see
+ * {@link evaluateExact}), so `0.1 + 0.2 = 0.3`, `(√2)² = 2` and `π/2 = ½π`
+ * hold, and `(√2)² = 2.0000001` doesn't. Otherwise they're compared in
+ * floating point, where values that agree to about 12 significant digits
+ * count as equal. So `e·e = e²` holds, and so does `∛2 · 10⁻¹³ = 0`.
+ *
+ * Returns `undefined` when it can't tell: when a side has no real value, as
+ * `1/x` has none at `x = 0`, when `scope` is missing a symbol, or when `node`
+ * isn't a condition. {@link evaluationProblems} on each side says why.
+ *
+ * @example
+ * ```ts
+ * import { holds } from "@math-libraries/compute";
+ * import { lt, power } from "@math-libraries/structs";
+ *
+ * holds(lt(power("x", 2), 5), { x: 2 }); // → true
+ * holds(lt(power("x", 2), 5), {}); // → undefined
+ * ```
  */
 export function holds(node: Node, scope: Scope = {}): boolean | undefined {
   const logic = logicOf(node);
@@ -152,15 +165,29 @@ export function holds(node: Node, scope: Scope = {}): boolean | undefined {
 }
 
 /**
- * Compiles a relation into a fast test of `variables`, for testing at many
- * points as a graph does: `compileHolds(y > x², {}, ["x", "y"])(1, 2)` is
- * true. It gives what `holds` does, except that the sides are always
+ * AI-GENERATED DESCRIPTION: Turns a condition into a JavaScript function of
+ * `variables` that tests whether it holds, for testing at many points as a
+ * graph of an inequality does. The function takes the variables' values in
+ * the order `variables` lists them.
+ *
+ * It answers as {@link holds} does, except that the sides are always
  * compared in floating point, with the same tolerance.
  *
- * A side that isn't finite there has no value (1/0, at the edge of its
- * domain) unless its restrictions all hold there: then it's a real number
- * too large for a float, as |x|^(1/x) is for x just below 0, and it's
- * beyond every other, so `y < |x|^(1/x)` holds there for every y.
+ * Where a side evaluates to ±∞ but its restrictions (see
+ * {@link restrictions}) all hold, the side is taken to be a real number too
+ * large for a float, as `|x|^(1/x)` is just below `x = 0`, and it compares as
+ * ±∞ does. So `y < |x|^(1/x)` holds there for every `y`. Where the
+ * restrictions don't hold, as for `1/x` at `0`, or where a side is `NaN`, the
+ * test returns `undefined`.
+ *
+ * @example
+ * ```ts
+ * import { compileHolds } from "@math-libraries/compute";
+ * import { gt, power } from "@math-libraries/structs";
+ *
+ * const above = compileHolds(gt("y", power("x", 2)), {}, ["x", "y"]);
+ * above(1, 2); // → true
+ * ```
  */
 export function compileHolds(
   node: Node,

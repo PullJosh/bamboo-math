@@ -2,10 +2,11 @@ import { defineLeafParselet } from "@math-libraries/parse";
 import { closingBrackets, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * A closing bracket at the start of a strand, as in `)1`, has no bracket
- * before it to pair with, so it's an `unmatchedBracket`. Elsewhere where an
- * operand starts, as in `1+)`, the operator's issue is reported instead:
- * after the parse skips the `(` of `(1+)`, its `)` does have a partner.
+ * AI-GENERATED DESCRIPTION: Reports a closing bracket at the very start of a
+ * strand, as in `)1`, as an `unmatchedBracket`. Where an operand is expected
+ * later in the strand, as in `1+)`, the operator's `missingOperand` is
+ * reported instead, because the bracket may still have a partner earlier
+ * on.
  */
 export const leadingClosingBracketParselet: StructsParselet =
   defineLeafParselet({

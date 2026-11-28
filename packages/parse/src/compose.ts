@@ -8,28 +8,35 @@ import { didYouMean } from "./did-you-mean.js";
 // package).
 
 /**
- * A part of a list that combines into one, such as a plugin or a grammar
- * piece: a name unique in the list, and whether it takes the place of an
- * earlier part with that name (see `replace`).
+ * AI-GENERATED DESCRIPTION: A named part of a list that combines into one,
+ * such as an input's plugin or a grammar piece. Parts can be presets made of
+ * other parts.
  */
 export interface Composable<Name extends string = string> {
+  /**
+   * AI-GENERATED DESCRIPTION: The part's name. No two parts in a list may
+   * share one, counting the parts inside presets.
+   */
   readonly name: Name;
   /**
-   * Set by `replace`: this part takes the place of the earlier part with its
-   * name.
+   * AI-GENERATED DESCRIPTION: Set by {@link replace}. The part takes the
+   * place of the earlier part with the same name instead of being added.
    */
   readonly replaces?: true;
 }
 
 /**
- * An item of a first-match list, which can be marked `fallback: true` to be
- * tried after every item that isn't, such as a catch-all.
+ * AI-GENERATED DESCRIPTION: An item of a list where the first match wins,
+ * such as a list of parselets or key handlers. An item with `fallback: true`,
+ * such as a catch-all, is tried after every item without it.
  */
 export type WithFallback<T> = T & { fallback?: boolean };
 
 /**
- * Makes a part, configured by at most one options object. It carries the
- * part's name.
+ * AI-GENERATED DESCRIPTION: A function that makes a part from an optional
+ * options object, with the part's name as its own `name`. A preset uses the
+ * name to find each part's options. Give a function its name with
+ * {@link nameFactory}.
  */
 export interface ComposableFactory<
   Name extends string = string,
@@ -37,17 +44,24 @@ export interface ComposableFactory<
   Made extends Composable<Name> = Composable<Name>,
 > {
   (options?: Options): Made;
+  /** AI-GENERATED DESCRIPTION: The name of the parts it makes. */
   readonly name: Name;
 }
 
-/** A factory of any part. */
+/**
+ * AI-GENERATED DESCRIPTION: A {@link ComposableFactory} with any name,
+ * options and part type, for lists of mixed factories.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any options
 export type AnyComposableFactory = ComposableFactory<string, any, any>;
 
 /**
- * A preset's options: for each of its parts, by name, `false` turns it off,
- * `true` keeps it with no options, as leaving it out does, and an object is
- * passed to its factory.
+ * AI-GENERATED DESCRIPTION: The options a preset made from `Factories`
+ * takes, with one optional key per part, named after the part.
+ *
+ * `false` leaves the part out and `true` makes it with no options. An object
+ * is passed to the part's factory. Leaving the key out uses the preset's own
+ * default for that part.
  */
 export type PresetOptions<Factories extends readonly AnyComposableFactory[]> = {
   [Factory in Factories[number] as Factory["name"]]?:
@@ -55,8 +69,9 @@ export type PresetOptions<Factories extends readonly AnyComposableFactory[]> = {
 };
 
 /**
- * Gives a factory its part's name, as its own `name`, so presets' options
- * and error messages can name it.
+ * AI-GENERATED DESCRIPTION: Sets `factory.name` to `name` and returns
+ * `factory`, so presets can find its options and error messages can name it.
+ * Use it when the function's own name isn't the part's name.
  */
 export function nameFactory<Factory extends (options?: never) => unknown>(
   name: string,
@@ -67,12 +82,19 @@ export function nameFactory<Factory extends (options?: never) => unknown>(
 }
 
 /**
- * The parts a preset's factories make with the preset's options, in order.
- * Each part's option is the one given, or else the preset's own default for
- * it: `false` leaves the part out, `true` or no option makes it with no
- * options, and an object is passed to its factory. So a preset turns a part
- * off by default with `{ name: false }` in `defaults`, and `{ name: true }`
- * in the options turns it back on.
+ * AI-GENERATED DESCRIPTION: Calls each of a preset's factories with that
+ * part's options and returns the parts, in the order of `factories`.
+ *
+ * Each part's option is looked up by factory name, first in `options` and
+ * then in `defaults`. `false` leaves the part out, and `true` or no option
+ * makes it with no options. An object is passed to the factory. A preset
+ * turns a part off by default with `{ name: false }` in `defaults`, and a
+ * caller turns it back on with `{ name: true }`.
+ *
+ * @param options The options the preset was called with, shaped like
+ *   {@link PresetOptions}.
+ * @param defaults The preset's own options for parts the caller didn't
+ *   mention.
  */
 export function presetParts<Made>(
   factories: readonly ((options?: never) => Made)[],
@@ -90,11 +112,20 @@ export function presetParts<Made>(
 }
 
 /**
- * Puts `part` in the place of the earlier part named `target`, at any depth
- * inside presets, under that name: `replace(fractions({ slashKey: false }))`
- * reconfigures the `fractions` plugin inside `defaults()`, and
- * `replace(myFractions(), "fractions")` swaps in another one. Combining the
- * list throws if no earlier part has that name.
+ * AI-GENERATED DESCRIPTION: Marks `part` to take the place of the earlier
+ * part named `target` when the list is combined, instead of being added. The
+ * earlier part can be at any depth inside presets. `target` defaults to the
+ * part's own name, and the part takes on `target` as its name.
+ *
+ * Combining the list throws if no earlier part has that name.
+ *
+ * @example
+ * ```ts
+ * import { defaults, fractions, replace } from "@math-libraries/input";
+ *
+ * // Reconfigure the `fractions` plugin inside `defaults()`.
+ * const plugins = [defaults(), replace(fractions({ slashKey: false }))];
+ * ```
  */
 export function replace<
   Part extends Composable,
@@ -110,8 +141,8 @@ export function replace<
 }
 
 /**
- * Gives `part` another name, as when two parts in one list would otherwise
- * share one.
+ * AI-GENERATED DESCRIPTION: A copy of `part` with another name, so two parts
+ * made by the same factory can both be in one list.
  */
 export function rename<Part extends Composable, const Name extends string>(
   part: Part,
@@ -120,26 +151,45 @@ export function rename<Part extends Composable, const Name extends string>(
   return { ...part, name } as never;
 }
 
-/** How to read a list of parts, and what to call them in error messages. */
+/**
+ * AI-GENERATED DESCRIPTION: Tells {@link flattenParts} how to find a preset's
+ * parts and what to call a part in error messages.
+ */
 export interface PartsOf<Part extends Composable> {
-  /** A preset's parts, in order, or nothing for a part that isn't one. */
+  /**
+   * AI-GENERATED DESCRIPTION: The parts of a preset, in order, or
+   * `undefined` for a part that isn't a preset.
+   */
   parts(part: Part): readonly Part[] | undefined;
-  /** What a part is called in error messages: "plugin". */
+  /**
+   * AI-GENERATED DESCRIPTION: What a part is called in error messages, such
+   * as `"plugin"`.
+   */
   noun: string;
 }
 
-/** A list of parts, flattened. */
+/** AI-GENERATED DESCRIPTION: What {@link flattenParts} returns. */
 export interface FlattenedParts<Part extends Composable> {
-  /** Every part, presets included, in order. */
+  /**
+   * AI-GENERATED DESCRIPTION: Every part, presets included, each preset
+   * followed by its parts.
+   */
   all: Part[];
-  /** The parts that aren't presets, in order: what the list is made of. */
+  /**
+   * AI-GENERATED DESCRIPTION: The parts that aren't presets, in order. These
+   * are what the combined list is made of.
+   */
   leaves: Part[];
 }
 
 /**
- * Flattens a list of parts: presets into their parts, in order, with each
- * `replace(…)` in its target's place. Throws if two parts share a name,
- * presets included, or if a replacement has no earlier part to replace.
+ * AI-GENERATED DESCRIPTION: Expands the presets in a list of parts into
+ * their parts, in order, putting each part marked by {@link replace} in its
+ * target's place.
+ *
+ * @throws {Error} If two parts share a name, counting presets and the parts
+ *   inside them, or if a replacement has no earlier part to replace. The
+ *   message suggests a close name when there is one.
  */
 export function flattenParts<Part extends Composable>(
   list: readonly Part[],
@@ -161,9 +211,14 @@ export function flattenParts<Part extends Composable>(
 }
 
 /**
- * One list from every part's, in priority order: later parts first, each
- * part's items in its order, and fallbacks after all others, by the same
- * rule.
+ * AI-GENERATED DESCRIPTION: Joins the items each part contributes, such as
+ * parselets or key handlers, into one list in the order they should be tried.
+ *
+ * Items from later parts come first, so a part added later wins over an
+ * earlier one. Within a part, items keep their order. Items marked
+ * `fallback: true` go after all the others, ordered by the same rule.
+ *
+ * @param list Returns the items a part contributes, if any.
  */
 export function inPriorityOrder<Part, Item extends object>(
   parts: readonly Part[],

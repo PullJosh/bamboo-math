@@ -6,20 +6,30 @@ import type { ExpectedAnnouncement } from "../scenarios.js";
 import type { Strand } from "@math-libraries/strands";
 
 /**
- * A key press as a scenario writes it: a `KeyPress`, or one with `mod` held,
- * which is Meta (Cmd) on a Mac and Ctrl elsewhere, as `Mod` is in a key
- * handler's keys, or with `chunk` held, the platform's modifier for moving by
- * word that the chunk keys use: Option on a Mac and Ctrl elsewhere.
- * `keyPressOn` turns it into the press for one platform.
+ * AI-GENERATED DESCRIPTION: A key press as an editing scenario writes it,
+ * which can name a modifier by its role instead of by its key, so that one
+ * scenario runs on every platform. {@link keyPressOn} turns it into the
+ * key press for one platform.
  */
 export interface StepPress extends KeyPress {
+  /**
+   * AI-GENERATED DESCRIPTION: Whether the platform's `Mod` key is held, as
+   * `Mod` in a key handler's keys means: Meta (Cmd) on a Mac, Ctrl
+   * elsewhere.
+   */
   mod?: boolean;
+  /**
+   * AI-GENERATED DESCRIPTION: Whether the modifier the chunk keys use is
+   * held, the one for moving by word: Alt (Option) on a Mac, Ctrl
+   * elsewhere.
+   */
   chunk?: boolean;
 }
 
 /**
- * The key press a step makes on a platform, with `mod` made Meta or Ctrl, and
- * `chunk` Alt or Ctrl.
+ * AI-GENERATED DESCRIPTION: The key press a {@link StepPress} stands for on
+ * `platform`. `mod` becomes Meta on a Mac and Ctrl elsewhere, and `chunk`
+ * becomes Alt on a Mac and Ctrl elsewhere.
  */
 export function keyPressOn(press: StepPress, platform: Platform): KeyPress {
   const { mod, chunk, ...rest } = press;
@@ -31,19 +41,31 @@ export function keyPressOn(press: StepPress, platform: Platform): KeyPress {
   };
 }
 
-/** A key press and the contents and selection it should lead to. */
+/**
+ * AI-GENERATED DESCRIPTION: One step of an {@link EditingScenario}: a key
+ * press and the state it should lead to.
+ */
 export interface EditingStep {
+  /** AI-GENERATED DESCRIPTION: The key press. */
   press: StepPress;
-  /** The contents after the press. Omitted when the press leaves them alone. */
+  /**
+   * AI-GENERATED DESCRIPTION: The contents after the press. Left out when
+   * the press doesn't change them.
+   */
   root?: Strand;
+  /** AI-GENERATED DESCRIPTION: The selection after the press. */
   selection: Selection;
-  /** What the press announces, when checked. */
+  /**
+   * AI-GENERATED DESCRIPTION: What the press should announce. Left out when
+   * the announcement isn't checked.
+   */
   announcement?: ExpectedEditAnnouncement;
 }
 
 /**
- * What an editing step should announce: the same on each platform, or one
- * for each, where `null` is nothing at all.
+ * AI-GENERATED DESCRIPTION: What an editing step should announce: either the
+ * same {@link ExpectedAnnouncement} on every platform, or one for each
+ * platform. {@link expectedOn} picks the one for a platform.
  */
 export type ExpectedEditAnnouncement =
   ExpectedAnnouncement | Record<Platform, ExpectedAnnouncement>;
@@ -58,7 +80,10 @@ export function typed(
   return { mac: announcement, windows: null, other: announcement };
 }
 
-/** What an editing step's expected announcement says on a platform. */
+/**
+ * AI-GENERATED DESCRIPTION: The announcement an editing step should make on
+ * `platform`, from an expectation that may give one for each platform.
+ */
 export function expectedOn(
   expected: ExpectedEditAnnouncement,
   platform: Platform,
@@ -69,35 +94,60 @@ export function expectedOn(
 }
 
 /**
- * An edit to check: contents, a starting selection, and a chain of key
- * presses, each with the contents and selection it should lead to. Every
- * press must be handled. Run as a test through `handleKeyPress` with the
- * built-in key handlers, on each platform unless it sets one, and in
- * the playground as a demo to follow by hand.
+ * AI-GENERATED DESCRIPTION: An edit to check: starting contents and
+ * selection, and a series of key presses, each with the contents, selection
+ * and announcement it should lead to.
+ *
+ * Every press must be handled by a key handler. The input's tests run each
+ * scenario through `handleKeyPress` with the built-in key handlers, on every
+ * platform unless the scenario names one, and the playground shows it as a
+ * demo to follow by hand.
  */
 export interface EditingScenario {
-  /** Unique: the groups and name joined. */
+  /**
+   * AI-GENERATED DESCRIPTION: A unique id: the groups and the name joined
+   * with " › ".
+   */
   id: string;
-  /** The enclosing groups, outermost first. */
+  /**
+   * AI-GENERATED DESCRIPTION: The groups the scenario is in, outermost first,
+   * such as `["Chunk keys", "Moving"]`.
+   */
   groups: string[];
+  /** AI-GENERATED DESCRIPTION: What the scenario checks. */
   name: string;
-  /** The starting contents written out, for reading without a renderer. */
+  /**
+   * AI-GENERATED DESCRIPTION: The starting contents written out as text, for
+   * reading the scenario without drawing it.
+   */
   expression: string;
+  /** AI-GENERATED DESCRIPTION: The starting contents, as a root strand. */
   root: Strand;
-  /** The platform to run on, if only one. By default, each platform. */
+  /**
+   * AI-GENERATED DESCRIPTION: The only platform to run the scenario on. Left
+   * out, it runs on every platform.
+   */
   platform?: Platform;
-  /** The user preferences to edit with, each left out its default. */
+  /**
+   * AI-GENERATED DESCRIPTION: The user preferences to edit with. Each one
+   * left out has its default value.
+   */
   preferences?: Partial<Preferences>;
+  /** AI-GENERATED DESCRIPTION: The starting selection. */
   start: Selection;
+  /** AI-GENERATED DESCRIPTION: The key presses, in order. */
   steps: EditingStep[];
   /**
-   * What focusing the input at the start says, when checked: the whole
-   * contents read aloud.
+   * AI-GENERATED DESCRIPTION: What focusing the input at the start should
+   * announce, which is the whole contents read aloud. Left out when it isn't
+   * checked.
    */
   focus?: ExpectedAnnouncement;
+  // Issue #79.
   /**
-   * Whether the screen reader suite runs it on NVDA and VoiceOver as well
-   * (#79). Only a small set covering each first-class behavior is marked.
+   * AI-GENERATED DESCRIPTION: Whether the screen reader suite also runs the
+   * scenario on NVDA and VoiceOver. Only a small set, one for each main
+   * behavior, is marked.
    */
   screenReader?: boolean;
 }

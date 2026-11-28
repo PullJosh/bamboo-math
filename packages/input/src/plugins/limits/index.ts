@@ -30,7 +30,10 @@ export const limitBead = defineBead({
   },
 });
 
-/** The shorthand for a limit: `lim`. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthand that turns `lim` into a limit with
+ * the caret in its lower slot, listed on the help screen as "Limit".
+ */
 export const limitShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "lim",
@@ -40,7 +43,15 @@ export const limitShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Limits, with `lim`. The default grammar gives them no meaning yet. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the limit bead type and
+ * {@link limitShorthands}.
+ *
+ * A limit is drawn as "lim" with its approach below it, and read as
+ * MathSpeak does: "limit Underscript x right arrow 0 Endscripts". The default
+ * grammar doesn't parse limits yet, so they have no meaning in the parsed
+ * contents. Its styles are in `@math-libraries/input/dom/limits.css`.
+ */
 export const limits = definePlugin("limits", () => ({
   beads: [limitBead],
   shorthands: limitShorthands,

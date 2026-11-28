@@ -14,16 +14,17 @@ import { declineUnclosed, isChar, type StructsParselet } from "../shared.js";
 const openBars = defineScope(0, { reachesNestedSources: false });
 
 /**
- * `|` and what follows, up to the `|` that closes it, is an absolute value.
- * A `|` opens a bar where an operand is expected (at the start, or after an
- * operator or an opening bracket) or when no bar is open; otherwise it closes
- * the innermost open bar. So `|a|b|c|` is |a|·b·|c| and `||x|−|y||` is
- * ||x|−|y||.
+ * AI-GENERATED DESCRIPTION: Reads `|x|` as the absolute value of x. Since
+ * the same char opens and closes, each `|` is decided as it comes. It opens
+ * a new bar where an operand is expected, such as at the start or after an
+ * operator, and when no bar is open. Otherwise it closes the innermost open
+ * bar. So `|a|b|c|` is |a|·b·|c| and `||x|−|y||` is the absolute value of
+ * |x|−|y|.
  *
- * A `|` that would close opens instead when closing would leave the bars
- * after it no way to pair and opening would not, so `|2|x||` is |2·|x||.
- * Only the bars after it, and whether anything is between them, decide that.
- * A bar without its partner, as in `|x`, is an `unmatchedBracket`.
+ * A `|` that would close a bar opens one instead when closing would leave
+ * the remaining bars unable to pair up, so `|2|x||` is |2·|x||. Bars pair
+ * only within one strand. A bar without a partner, as in `|x`, is reported
+ * as an `unmatchedBracket`.
  */
 export const absoluteValueParselet: StructsParselet = defineLeafParselet({
   parse(reader) {

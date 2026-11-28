@@ -31,7 +31,11 @@ export const sumBead = defineBead({
   },
 });
 
-/** The shorthand for a sum: `sum`. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthand that turns `sum` into a summation
+ * sign with empty upper and lower limits and the caret in the lower one,
+ * listed on the help screen as "Sum".
+ */
 export const sumShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "sum",
@@ -41,7 +45,15 @@ export const sumShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Sums, with `sum`. The default grammar gives them no meaning yet. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the sum bead type and
+ * {@link sumShorthands}.
+ *
+ * A sum is drawn as ∑ with its limits above and below, and read as MathSpeak
+ * does: "sigma summation Underscript n equals 1 Overscript 10 Endscripts".
+ * The default grammar doesn't parse sums yet, so they have no meaning in the
+ * parsed contents. Its styles are in `@math-libraries/input/dom/sums.css`.
+ */
 export const sums = definePlugin("sums", () => ({
   beads: [sumBead],
   shorthands: sumShorthands,

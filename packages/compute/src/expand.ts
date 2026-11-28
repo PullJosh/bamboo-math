@@ -15,11 +15,15 @@ import { mapChildren, within, type OperationOptions } from "./walk.js";
 // in it needs multiplying out. Atoms inside it, such as `sin(…)` or a quotient,
 // are expanded inside on their own.
 
+/** AI-GENERATED DESCRIPTION: Options for {@link expand}. */
 export interface ExpandOptions extends OperationOptions {
   /**
-   * Combine like terms and put the terms in descending degree, as in "expand
-   * and simplify". Defaults to true. Without it, every partial product is
-   * kept, in the order multiplying out gives them.
+   * AI-GENERATED DESCRIPTION: Whether to combine like terms and put the terms
+   * in descending degree afterwards, as "expand and simplify" asks. When
+   * false, every partial product is kept, in the order multiplying out gives
+   * them.
+   *
+   * @defaultValue `true`
    */
   readonly combine?: boolean;
 }
@@ -69,9 +73,23 @@ function expandIn(node: Node, combine: boolean): Node {
 }
 
 /**
- * Multiplies out products and powers of sums: `(x + 2)(x - 3) → x² - x - 6`.
- * The whole polynomial expression around one is multiplied out, so
- * `x + 2(x + 1)` becomes `3x + 2`.
+ * AI-GENERATED DESCRIPTION: Multiplies out products, whole powers and
+ * negations of sums, as in `(x + 2)(x − 3) → x² − x − 6`.
+ *
+ * Once anything in a polynomial expression needs multiplying out, the whole
+ * expression is rewritten as one polynomial, so `x + 2(x + 1)` becomes
+ * `3x + 2`. Anything the polynomial can't hold, such as `sin(…)` or a
+ * division by something other than a number, is kept as one piece and
+ * expanded inside on its own. A polynomial expression with nothing to
+ * multiply out is returned as it is.
+ *
+ * @example
+ * ```ts
+ * import { expand } from "@math-libraries/compute";
+ * import { add, multiply, subtract } from "@math-libraries/structs";
+ *
+ * expand(multiply(add("x", 2), subtract("x", 3))); // → x² − x − 6
+ * ```
  */
 export function expand(node: Node, options: ExpandOptions = {}): Node {
   const combine = options.combine !== false;

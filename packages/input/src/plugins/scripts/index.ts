@@ -97,7 +97,17 @@ export const subsupBead = defineBead({
   },
 });
 
-/** Superscripts and subscripts, made with `^` and `_`. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for
+ * superscripts and subscripts, and {@link scriptKeyHandlers}, the `^` and `_`
+ * keys that make them.
+ *
+ * One bead holds both scripts, so `x_1^2` is a single bead after `x`. Scripts
+ * are read with their script level, subscript first: "cap T Subscript n
+ * Superscript 2". A superscript of just 2 or 3, with no subscript, is read
+ * "squared" or "cubed". Its styles are in
+ * `@math-libraries/input/dom/scripts.css`.
+ */
 export const scripts = definePlugin("scripts", () => ({
   beads: [subsupBead],
   keyHandlers: scriptKeyHandlers,

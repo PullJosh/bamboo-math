@@ -21,79 +21,108 @@ import type { PluginView } from "./view.js";
 // share (`@math-libraries/parse`).
 
 /**
- * A bead definition of any bead type. `render` and `read` take the bead
- * they're given as a parameter, so a definition of one bead type isn't a
- * `BeadDefinition` of every bead type: this one accepts them all.
+ * AI-GENERATED DESCRIPTION: A {@link BeadDefinition} of any bead type, for
+ * lists that hold several.
+ *
+ * A plain `BeadDefinition` doesn't accept them all, because `render` and
+ * `read` take a bead of their own bead type as a parameter.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any bead type's
 export type AnyBeadDefinition = BeadDefinition<any, any, any>;
 
+// ADR 0031: what the contents mean comes from the grammar, never plugins.
 /**
- * What a plugin brings to an input: everything one feature of its editing
- * needs. What the contents mean comes from the input's grammar, never from
- * plugins (ADR 0031). In the first-match lists (key handlers and run
- * readers), the item listed first wins over the plugin's others.
+ * AI-GENERATED DESCRIPTION: What a plugin adds to an input, as returned from
+ * the function passed to {@link definePlugin}. Every entry is optional.
  */
 export interface PluginContents<
   Beads extends readonly AnyBeadDefinition[] = readonly AnyBeadDefinition[],
 > {
-  /** Its bead types, each with how it's drawn and read aloud. */
-  beads?: Beads;
-  shorthands?: readonly Shorthand[];
-  keyHandlers?: readonly WithFallback<KeyHandler>[];
-  runReaders?: readonly WithFallback<RunReader>[];
   /**
-   * What the plugin draws over the math (ADR 0032): overlays covering beads
-   * or strand ranges, worked out again after every draw, with pointer
-   * targets that click or drag to edit the contents. A later plugin's are
-   * drawn on top. Anything a pointer target does must also be possible
-   * from the keyboard.
+   * AI-GENERATED DESCRIPTION: The bead types the plugin adds, made with
+   * {@link defineBead}.
+   */
+  beads?: Beads;
+  /** AI-GENERATED DESCRIPTION: The plugin's shorthands. */
+  shorthands?: readonly Shorthand[];
+  /**
+   * AI-GENERATED DESCRIPTION: The plugin's key handlers. Among them, the one
+   * listed first is tried first. Wrap one with `fallback(…)` to try it only
+   * after every plugin's other key handlers.
+   */
+  keyHandlers?: readonly WithFallback<KeyHandler>[];
+  /**
+   * AI-GENERATED DESCRIPTION: The plugin's run readers, in the same order as
+   * key handlers, `fallback(…)` included.
+   */
+  runReaders?: readonly WithFallback<RunReader>[];
+  // ADR 0032.
+  /**
+   * AI-GENERATED DESCRIPTION: Works out what the plugin draws over the math.
+   * Called again whenever the input is drawn. A later plugin's overlays are
+   * drawn on top. Anything a pointer target does must also be possible from
+   * the keyboard.
    */
   overlays?: (view: PluginView) => readonly Overlay[];
+  // ADR 0035.
   /**
-   * The plugin's styler (ADR 0035): the semantic styles it gives beads,
-   * worked out again after every draw from the same view as overlays. Each
-   * attribute is set as `data-math-<name>` on the elements of the beads it's
-   * `at`. A later plugin's value wins on the same bead and attribute, and
-   * within the plugin, a later style's. It says what beads are, never how
-   * they look: that's for CSS.
+   * AI-GENERATED DESCRIPTION: The plugin's styler: works out which semantic
+   * styles go on which beads. Called again whenever the input is drawn. When
+   * two styles set the same attribute on a bead, a later plugin's wins, and
+   * within one plugin the later style wins. It should say what beads are, and
+   * leave how they look to CSS.
    */
   semanticStyles?: (view: PluginView) => readonly SemanticStyle[];
   /**
-   * The names of the plugins this one needs. A missing one is an error: it's
-   * never added.
+   * AI-GENERATED DESCRIPTION: The names of plugins this one needs.
+   * {@link resolvePlugins} throws if one of them isn't in the list; it never
+   * adds them.
    */
   requires?: readonly string[];
   /**
-   * Overrides of how bead types are drawn, read aloud or serialized, its own or other
-   * plugins'. Plugins' overrides apply in plugin order, then the input
-   * author's. Type them with `satisfies Overrides<…>`.
+   * AI-GENERATED DESCRIPTION: Replacements for how bead types are drawn, read
+   * aloud or written out, whether the plugin's own or another plugin's.
+   * Plugins' overrides apply in plugin order, then the input author's. Check
+   * the names and types with `satisfies Overrides<…>`.
    */
   overrides?: UntypedOverrides;
 }
 
 /**
- * A plugin, as a plugin factory makes it: a name, unique in the input, and
- * what it brings. A preset brings nothing of its own, only its plugins. Its
- * type carries the bead definitions it brings, its plugins' included (see
- * `PluginBeads`).
+ * AI-GENERATED DESCRIPTION: A plugin, as made by calling a
+ * {@link PluginFactory}: its name and what it adds to an input.
+ *
+ * A preset adds nothing of its own, only its `plugins`. The type parameters
+ * carry the bead types the plugin adds, so {@link Overrides} can check
+ * overrides against them.
  */
 export interface MathPlugin<
   Name extends string = string,
   Beads extends readonly AnyBeadDefinition[] = readonly AnyBeadDefinition[],
   Plugins extends readonly AnyPlugin[] = readonly AnyPlugin[],
 > extends PluginContents<Beads> {
+  /**
+   * AI-GENERATED DESCRIPTION: The plugin's name, which must be unique among
+   * the plugins in an input.
+   */
   readonly name: Name;
-  /** A preset's plugins, in order. Only presets have them. */
+  /**
+   * AI-GENERATED DESCRIPTION: A preset's plugins, in order. Only presets have
+   * them.
+   */
   readonly plugins?: Plugins;
   /**
-   * Set by `replace`: this plugin takes the place of the earlier plugin with
-   * its name.
+   * AI-GENERATED DESCRIPTION: `true` when the plugin was wrapped in
+   * `replace(…)`, so it takes the place of the earlier plugin with the same
+   * name.
    */
   readonly replaces?: true;
 }
 
-/** A plugin of any name and bead types, preset or not. */
+/**
+ * AI-GENERATED DESCRIPTION: A {@link MathPlugin} with any name and bead
+ * types, preset or not.
+ */
 export type AnyPlugin = MathPlugin<
   string,
   readonly AnyBeadDefinition[],
@@ -102,7 +131,8 @@ export type AnyPlugin = MathPlugin<
 >;
 
 /**
- * Every bead definition a plugin brings, its plugins' included, as a union.
+ * AI-GENERATED DESCRIPTION: The bead definitions a plugin adds, including
+ * those of a preset's plugins, as a union type.
  */
 export type PluginBeads<Plugin> = 0 extends 1 & Plugin
   ? AnyBeadDefinition
@@ -111,24 +141,38 @@ export type PluginBeads<Plugin> = 0 extends 1 & Plugin
     : never;
 
 /**
- * A replacement for how one bead type is drawn (`render`), read aloud
- * (`read`) or written out as plain text and LaTeX (`serialize`), typed from
- * its definition. Each replaces the whole of the original; spread the
- * original to change part of it.
+ * AI-GENERATED DESCRIPTION: Replacements for parts of one bead type, checked
+ * against its definition.
+ *
+ * Each entry replaces the original's entry whole. To change only part of
+ * one, spread the original definition's entry into the new one.
  */
 export interface BeadOverride<Bead extends AnyBeadDefinition> {
+  /** AI-GENERATED DESCRIPTION: Replaces how the bead type is drawn. */
   render?: Bead["render"];
+  /** AI-GENERATED DESCRIPTION: Replaces how the bead type is read aloud. */
   read?: Bead["read"];
+  /**
+   * AI-GENERATED DESCRIPTION: Replaces how the bead type is written as plain
+   * text and LaTeX.
+   */
   serialize?: Bead["serialize"];
 }
 
 /**
- * An override of a bead type TypeScript doesn't know: its slots aren't
- * checked.
+ * AI-GENERATED DESCRIPTION: Replacements for parts of a bead type whose
+ * definition TypeScript doesn't know, so slot names aren't checked until
+ * {@link resolvePlugins} runs.
  */
 export interface UntypedBeadOverride {
+  /** AI-GENERATED DESCRIPTION: Replaces how the bead type is drawn. */
   render?: AnyBeadDefinition["render"];
+  /**
+   * AI-GENERATED DESCRIPTION: Replaces how the bead type is written as plain
+   * text and LaTeX.
+   */
   serialize?: AnyBeadDefinition["serialize"];
+  /** AI-GENERATED DESCRIPTION: Replaces how the bead type is read aloud. */
   read?: {
     name: string;
     speech?: AnyBeadDefinition["read"]["speech"];
@@ -137,12 +181,16 @@ export interface UntypedBeadOverride {
   };
 }
 
-/** Overrides of bead types TypeScript doesn't know, by any name. */
+/**
+ * AI-GENERATED DESCRIPTION: Overrides keyed by bead type name, for bead types
+ * TypeScript doesn't know. Any name is accepted.
+ */
 export type UntypedOverrides = Readonly<Record<string, UntypedBeadOverride>>;
 
 /**
- * The bead definitions in `T`: a bead definition, a plugin (its plugins'
- * included), a plugin factory's plugin, or a list of any of those.
+ * AI-GENERATED DESCRIPTION: The bead definitions in `T`, as a union. `T` can
+ * be a bead definition, a plugin, a plugin factory, or a list of any of
+ * those. A preset's plugins are included.
  */
 export type BeadsIn<T> = T extends AnyBeadDefinition
   ? T
@@ -156,12 +204,30 @@ export type BeadsIn<T> = T extends AnyBeadDefinition
         : never;
 
 /**
- * Overrides of how bead types are drawn, read aloud or serialized, keyed by bead type
- * name: `{ fraction: { read: … } }`. `T` gives the bead types, as a bead
- * definition, a plugin, a plugin factory or a list of them, such as
- * `Overrides<typeof defaults>`. A plugin or list whose bead types aren't
- * known to TypeScript, such as one annotated as a plain `MathPlugin`, allows
- * any name.
+ * AI-GENERATED DESCRIPTION: Overrides keyed by bead type name, such as
+ * `{ fraction: { read: … } }`, checked against the bead types in `T`.
+ *
+ * `T` can be anything {@link BeadsIn} accepts, such as
+ * `Overrides<typeof defaults>`. When TypeScript doesn't know `T`'s bead
+ * types, as for a plugin typed as a plain `MathPlugin`, any name is
+ * accepted.
+ *
+ * @example
+ * ```ts
+ * import { defaults, type Overrides } from "@math-libraries/input";
+ *
+ * const overrides = {
+ *   fraction: {
+ *     read: {
+ *       name: "ratio",
+ *       slots: {
+ *         numerator: { name: "antecedent" },
+ *         denominator: { name: "consequent" },
+ *       },
+ *     },
+ *   },
+ * } satisfies Overrides<typeof defaults>;
+ * ```
  */
 export type Overrides<T = AnyBeadDefinition> = [string] extends [
   BeadsIn<T>["name"],
@@ -170,8 +236,9 @@ export type Overrides<T = AnyBeadDefinition> = [string] extends [
   : { [Bead in BeadsIn<T> as Bead["name"]]?: BeadOverride<Bead> };
 
 /**
- * Makes a plugin, configured by at most one options object. It carries the
- * plugin's name.
+ * AI-GENERATED DESCRIPTION: A function that makes a plugin from an optional
+ * options object, as returned by {@link definePlugin} and
+ * {@link definePreset}. Call it even with no options: `star()`.
  */
 export interface PluginFactory<
   Name extends string = string,
@@ -180,21 +247,44 @@ export interface PluginFactory<
   Plugins extends readonly MathPlugin[] = readonly [],
 > {
   (options?: Options): MathPlugin<Name, Beads, Plugins>;
+  /** AI-GENERATED DESCRIPTION: The name of the plugins it makes. */
   readonly name: Name;
 }
 
+// ADR 0029.
 /**
- * Defines a plugin, made by calling the factory this returns, even with no
- * options: `star()`. `makeFn` takes the options the factory is called with,
- * if any, and returns what the plugin brings. Options configure behavior,
- * never how a bead type is drawn or read aloud.
+ * AI-GENERATED DESCRIPTION: Defines a plugin and returns a factory that makes
+ * it.
  *
- * Name a third-party plugin's bead types `scope/name`, such as `acme/star`.
- * A plugin whose beads need styles ships a stylesheet beside it for the
- * input author to import, never imported by the plugin's module (ADR 0029).
- * Its class names take its bead type's namespace, `acme-star-…`, and so do
- * the custom properties it tunes its numbers with, read as
- * `var(--acme-star-<thing>, default)`. Built-ins keep `math-`.
+ * `makeFn` receives the options the factory is called with, if any, and
+ * returns what the plugin adds. Options should configure behavior; changing
+ * how a bead type is drawn or read is done with overrides instead.
+ *
+ * Conventions for a plugin published for others: name its bead types
+ * `scope/name`, such as `acme/star`. If its beads need styles, ship a
+ * stylesheet next to the module for the input author to import; the module
+ * shouldn't import it. Prefix its class names and CSS custom properties with
+ * the same scope, as in `acme-star-…` and `var(--acme-star-size, 1em)`. The
+ * `math-` prefix is reserved for built-ins.
+ *
+ * @example
+ * ```ts
+ * import {
+ *   bead,
+ *   char,
+ *   defineKeyHandler,
+ *   definePlugin,
+ * } from "@math-libraries/input";
+ *
+ * export const star = definePlugin("acme/star", () => ({
+ *   keyHandlers: [
+ *     defineKeyHandler({
+ *       keys: "Alt+8",
+ *       handle: (_, tx) => tx.insert([bead(char, { value: "⋆" })]),
+ *     }),
+ *   ],
+ * }));
+ * ```
  */
 export function definePlugin<
   const Name extends string,
@@ -213,24 +303,42 @@ export function definePlugin<
   ) as PluginFactory<Name, Options, Beads>;
 }
 
-/** A plugin factory of any plugin, preset or not. */
+/**
+ * AI-GENERATED DESCRIPTION: A {@link PluginFactory} for any plugin, preset or
+ * not.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any options
 export type AnyPluginFactory = PluginFactory<string, any, any, any>;
 
-/** The plugins a preset's factories make, in order. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin types a preset's factories make, as a
+ * tuple in the same order.
+ */
 export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
   readonly [Index in keyof Factories]: ReturnType<Factories[Index]>;
 };
 
 /**
- * Defines a preset: a plugin made of the plugins `factories` make, in that
- * order, which brings nothing of its own. Its options are generated from its
- * plugins': `defaults({ greek: false, fractions: { slashKey: false } })`
- * turns `greek` off and passes `{ slashKey: false }` to `fractions`, and
- * `true` keeps a plugin as it is. Turning a plugin off removes everything it
- * brings. `defaults` are the preset's own options, used for each plugin its
- * options don't name: `definePreset("p", [a, b], { b: false })` leaves `b`
- * out unless it's turned on with `p({ b: true })`.
+ * AI-GENERATED DESCRIPTION: Defines a preset, a plugin made only of other
+ * plugins, and returns a factory that makes it.
+ *
+ * The preset's plugins are the ones `factories` make, in that order. Its
+ * options have one entry per plugin name: `false` removes that plugin and
+ * everything it adds, `true` keeps it with its default options, and an
+ * object is passed to the plugin's factory as its options. A plugin the
+ * options don't name takes its entry from `defaults`, and is kept as it is
+ * if `defaults` doesn't name it either.
+ *
+ * @example
+ * ```ts
+ * import { definePlugin, definePreset } from "@math-libraries/input";
+ *
+ * const a = definePlugin("a", () => ({}));
+ * const b = definePlugin("b", () => ({}));
+ *
+ * // `b` is off unless the input author turns it on with `both({ b: true })`.
+ * const both = definePreset("both", [a, b], { b: false });
+ * ```
  */
 export function definePreset<
   const Name extends string,
@@ -261,33 +369,46 @@ export function definePreset<
 }
 
 /**
- * A plugin list as an input takes it. `false`, `null` and `undefined` are
- * left out, so a plugin is turned on and off where the list is written:
+ * AI-GENERATED DESCRIPTION: The plugins an input is made of, in order.
+ *
+ * `false`, `null` and `undefined` entries are skipped, so a plugin can be
+ * switched on and off in the list itself:
  * `[defaults(), dragging && scrubbableDecimals()]`.
  */
 export type PluginList = readonly (MathPlugin | false | null | undefined)[];
 
+// ADR 0030 (priority order) and ADR 0031 (the grammar is the input's).
 /**
- * Combines a plugin list into one config: every plugin's bead types, key
- * handlers, shorthands and run readers. Presets are flattened into their
- * plugins, in order, and each `replace(…)` takes its target's place;
- * `false`, `null` and `undefined` in the list are left out. The
- * config has no grammar: the input adds its own (ADR 0031). The list is the
- * whole list: nothing is added to it. Key handlers and run readers are
- * in priority order (ADR 0030): a later plugin's win, and within a plugin the
- * one listed first; those marked `fallback` come after all others, by the
- * same rule. Shorthands are in the same order, so a later plugin's wins a
- * tie. The help screen lists them in plugin order (`helpOrder`). Throws if
- * two plugins share a name, presets included, if two bead types do, if a
- * plugin requires one that isn't in the list, or if a replacement has no
- * earlier plugin to replace.
+ * AI-GENERATED DESCRIPTION: Combines a plugin list into one
+ * {@link InputConfig}, with the overrides applied.
  *
- * The bead types are their definitions with their effective `render` and
- * `read`: plugins' `overrides` apply in plugin order, then `overrides`, whose
- * keys TypeScript infers from the list. Throws if an override names a bead
- * type no plugin defines, and if the config is otherwise invalid, as when an
- * untyped override's reading leaves out a slot's name or two shorthands
- * clash (see `checkConfig`).
+ * Presets are expanded into their plugins, and a plugin wrapped in
+ * `replace(…)` takes the place of the earlier plugin with its name. Nothing
+ * is added that isn't in the list. The config has no grammar; add one with
+ * {@link resolveGrammar}.
+ *
+ * Key handlers, run readers and shorthands are put in priority order: a
+ * later plugin's come before an earlier plugin's, and within one plugin they
+ * keep the order they're listed in. Those wrapped in `fallback(…)` come after
+ * all the rest, in the same order among themselves. The help screen lists
+ * them in plugin order instead.
+ *
+ * Plugins' own overrides apply first, in plugin order, then `overrides`,
+ * whose keys TypeScript checks against the bead types in the list.
+ *
+ * @throws If two plugins (presets included) or two bead types share a name,
+ *   if a plugin requires one that isn't in the list, if a `replace(…)` has no
+ *   earlier plugin to replace, if an override names a bead type no plugin
+ *   defines, or if the combined config is invalid, for example because a
+ *   reading leaves out a slot's name or one shorthand is a prefix of
+ *   another.
+ *
+ * @example
+ * ```ts
+ * import { defaults, resolvePlugins } from "@math-libraries/input";
+ *
+ * const config = resolvePlugins([defaults({ greek: false })]);
+ * ```
  */
 export function resolvePlugins<Plugins extends PluginList>(
   list: Plugins,

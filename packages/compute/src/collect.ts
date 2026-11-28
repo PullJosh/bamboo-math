@@ -74,8 +74,25 @@ function collectSum(node: Node, variable: SymbolNode): Node {
 }
 
 /**
- * Groups terms by powers of `variable`, treating every other symbol as part
- * of a coefficient: `ax + bx + c → (a + b)x + c`.
+ * AI-GENERATED DESCRIPTION: Gathers the terms of each sum that have the same
+ * power of `variable` into one term, as in `ax + bx + c → (a + b)x + c`.
+ *
+ * Every other symbol counts as part of a coefficient. A sum with at least
+ * two terms to gather is rewritten with the highest power first and the
+ * terms without `variable` last, in the order they were written. Other sums
+ * are left alone. Products are not multiplied out first, so call
+ * {@link expand} before this when the variable is inside brackets.
+ *
+ * @param variable - The variable to collect by, as a symbol or its name.
+ *
+ * @example
+ * ```ts
+ * import { collect } from "@math-libraries/compute";
+ * import { add, multiply } from "@math-libraries/structs";
+ *
+ * collect(add(multiply("a", "x"), multiply("b", "x"), "c"), "x");
+ * // → (a + b)x + c
+ * ```
  */
 export function collect(
   node: Node,

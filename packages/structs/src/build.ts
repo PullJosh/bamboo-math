@@ -46,8 +46,10 @@ import {
 } from "./rational.js";
 
 /**
- * Anything constructors accept in place of a node. A number or bigint becomes
- * an unstyled rational and a string becomes a symbol with that name.
+ * AI-GENERATED DESCRIPTION: What the builders accept wherever they take a
+ * node: a node, a number, a bigint or a string. Numbers and bigints become
+ * rationals with no style and strings become symbols, so `add("x", 1)` is
+ * `x + 1`. Convert one yourself with {@link toNode}.
  */
 export type NodeLike = Node | number | bigint | string;
 
@@ -55,7 +57,14 @@ export type NodeLike = Node | number | bigint | string;
 const toSymbol = (s: string | SymbolNode): SymbolNode =>
   typeof s === "string" ? symbol(s) : s;
 
-/** The node a `NodeLike` stands for. */
+/**
+ * AI-GENERATED DESCRIPTION: Converts a {@link NodeLike} to a node. A string
+ * becomes a symbol with that name, and a number or bigint becomes a
+ * {@link Rational} with no style, exactly: `toNode(0.1)` is 1/10. A node
+ * comes back unchanged.
+ *
+ * @throws {RangeError} If `value` is `NaN` or infinite.
+ */
 export function toNode(value: NodeLike): Node {
   if (typeof value === "string") return symbol(value);
   if (typeof value === "bigint") return rationalFromBigInts(value, 1n);
@@ -73,7 +82,18 @@ export function toNode(value: NodeLike): Node {
   return value;
 }
 
-/** The same node with a different style. */
+/**
+ * AI-GENERATED DESCRIPTION: A copy of `node` with its style replaced by
+ * `style`, which must be a style that kind of node accepts. The old style is
+ * dropped, brackets included, so spread it in to keep any of it.
+ *
+ * @example
+ * ```ts
+ * import { derivative, withStyle } from "@math-libraries/structs";
+ *
+ * withStyle(derivative("y", "x"), { notation: "fraction" }); // dy/dx
+ * ```
+ */
 export function withStyle<N extends Node & { style?: unknown }>(
   node: N,
   style: StyleOf<N>,
@@ -83,12 +103,29 @@ export function withStyle<N extends Node & { style?: unknown }>(
 
 // Numbers
 
+// Over zero the result is the division, since builders never throw on math
+// (structs ADR 0003).
+
 /**
- * The exact rational numerator/denominator, reduced, with no style. Over zero
- * it has no rational meaning, so it's the division `numerator / 0` (structs
- * ADR 0003).
+ * AI-GENERATED DESCRIPTION: The integer `numerator` as a {@link Rational}
+ * with no style.
+ *
+ * @throws {RangeError} If `numerator` is a number that isn't a safe integer.
+ * @throws {SyntaxError} If `numerator` is a string that isn't an integer.
  */
 export function rational(numerator: IntegerLike): Rational;
+/**
+ * AI-GENERATED DESCRIPTION: The exact value `numerator / denominator` as a
+ * {@link Rational} in lowest terms, with no style, so it's written as an
+ * integer or a reduced fraction. Use {@link fraction} to keep the parts as
+ * written.
+ *
+ * When `denominator` is zero there's no such number, and it returns the
+ * division `numerator / 0` instead.
+ *
+ * @throws {RangeError} If either part is a number that isn't a safe integer.
+ * @throws {SyntaxError} If either part is a string that isn't an integer.
+ */
 export function rational(
   numerator: IntegerLike,
   denominator: IntegerLike,
@@ -107,8 +144,12 @@ export function rational(
 const overZero = (n: bigint): Apply<"divide"> => apply("divide", [n, 0n]);
 
 /**
- * An integer. It has no style, since an integer is how a rational with
- * denominator 1 is written by default, so `integer(0)` is `rational(0)`.
+ * AI-GENERATED DESCRIPTION: An integer, as a {@link Rational} with no style.
+ * Same as `rational(value)`.
+ *
+ * @throws {RangeError} If `value` is a number that isn't a safe integer, such
+ * as `2 ** 60`. Pass a bigint or a string for larger integers.
+ * @throws {SyntaxError} If `value` is a string that isn't an integer.
  */
 export function integer(value: IntegerLike): Rational {
   return rationalFromBigInts(toBigInt(value), 1n);
@@ -122,9 +163,21 @@ const extraPlaces = (written: number, needed: number | undefined) =>
   needed !== undefined && written > needed ? { places: written } : {};
 
 /**
- * A decimal such as "0.50". Its style records the formatting choices: more
- * places than the value needs, no leading zero (`.5`) or a trailing point
- * (`30.`).
+ * AI-GENERATED DESCRIPTION: The decimal written as `digits`, such as
+ * `"0.50"`, `"-3.2"`, `".5"` or `"30."`. The value is exact, and the style
+ * keeps how it was written: extra places, a missing leading zero or a
+ * trailing point.
+ *
+ * @example
+ * ```ts
+ * import { decimal, equals, fraction } from "@math-libraries/structs";
+ *
+ * decimal("0.50"); // ½, with places: 2
+ * equals(decimal("0.50"), fraction(1, 2)); // → true
+ * ```
+ *
+ * @throws {SyntaxError} If `digits` isn't a plain decimal. Exponents such as
+ * `"1e3"` aren't accepted; use {@link scientific}.
  */
 export function decimal(digits: string): Rational {
   const { numerator, denominator, places, leadingZero, point } =
@@ -147,10 +200,17 @@ function scaleOf(value: Rational, denominator: bigint) {
 }
 
 /**
- * A fraction such as 2/4: the value ½ with scale 2. A minus written on the
- * numerator, as in (−1)/2, is recorded as `sign: "numerator"`. Over zero it's
- * the division it was written as: `fraction(1, 0)` is `1 / 0`, whose default
- * spelling is a fraction bar.
+ * AI-GENERATED DESCRIPTION: The fraction `numerator/denominator`, written as
+ * given. The value is stored in lowest terms, and the style keeps the
+ * written parts: `fraction(2, 4)` is ½ that's written `2/4`. A negative
+ * numerator over a positive denominator records that the minus was written
+ * on the numerator, as in `(−1)/2`.
+ *
+ * When `denominator` is zero there's no such number, and it returns the
+ * division `numerator / 0` instead.
+ *
+ * @throws {RangeError} If either part is a number that isn't a safe integer.
+ * @throws {SyntaxError} If either part is a string that isn't an integer.
  */
 export function fraction(
   numerator: IntegerLike,
@@ -168,9 +228,16 @@ export function fraction(
 }
 
 /**
- * A mixed number such as 1 1/2. A negative whole part negates the whole
- * number. A fraction part not in lowest terms, as in 1 2/4, gives a scale.
- * Over zero it's the sum it was written as: `mixed(1, 2, 0)` is `1 + 2/0`.
+ * AI-GENERATED DESCRIPTION: The mixed number `whole numerator/denominator`,
+ * such as `1 1/2` for 1½. A negative `whole` makes the whole number
+ * negative, so `mixed(-1, 1, 2)` is −1½, not −½. The fraction part's
+ * numerator and denominator should be non-negative.
+ *
+ * When `denominator` is zero there's no such number, and it returns the sum
+ * it was written as instead: `mixed(1, 2, 0)` is `1 + 2/0`.
+ *
+ * @throws {RangeError} If any part is a number that isn't a safe integer.
+ * @throws {SyntaxError} If any part is a string that isn't an integer.
  */
 export function mixed(
   whole: IntegerLike,
@@ -189,7 +256,12 @@ export function mixed(
   return withStyle(value, { notation: "mixed", ...scaleOf(value, d) });
 }
 
-/** A percentage, given the digits before the percent sign: "12.5" is 12.5%. */
+/**
+ * AI-GENERATED DESCRIPTION: A percentage, given the digits written before the
+ * percent sign: `percent("12.5")` is 12.5%, whose value is 1/8.
+ *
+ * @throws {SyntaxError} If `digits` isn't a plain decimal.
+ */
 export function percent(digits: string): Rational {
   const { numerator, denominator, places } = parseDecimal(digits);
   return rationalFromBigInts(numerator, denominator * 100n, {
@@ -199,9 +271,13 @@ export function percent(digits: string): Rational {
 }
 
 /**
- * A number in scientific notation, such as mantissa "1.20" and exponent 3.
- * The style keeps the exponent and the mantissa's places; the mantissa itself
- * is worked out from the value.
+ * AI-GENERATED DESCRIPTION: A number in scientific notation:
+ * `scientific("1.20", 3)` is `1.20 × 10³`, whose value is 1200. The style
+ * keeps the exponent and the mantissa's places.
+ *
+ * @throws {SyntaxError} If `mantissa` isn't a plain decimal, or `exponent`
+ * is a string that isn't an integer.
+ * @throws {RangeError} If `exponent` is a number that isn't a safe integer.
  */
 export function scientific(mantissa: string, exponent: IntegerLike): Rational {
   const { numerator, denominator, places } = parseDecimal(mantissa);
@@ -219,10 +295,14 @@ export function scientific(mantissa: string, exponent: IntegerLike): Rational {
 }
 
 /**
- * An approximate number. Significant digits default to those in `value`. A
- * number in exponent form, as JavaScript writes 1e-7 and 1e21, or a string
- * such as "2.50e3", is stored as plain digits, with the significant digits
- * of its mantissa.
+ * AI-GENERATED DESCRIPTION: An {@link Approximate} number. `value` may be a
+ * number or a decimal string, in exponent form or not: `1e-7` and `"2.50e3"`
+ * are stored as `"0.0000001"` and `"2500"`.
+ *
+ * @param significantDigits - Defaults to the digits written in `value`'s
+ * mantissa after any leading zeros, so `"2.50e3"` has 3.
+ * @throws {RangeError} If `value` is `NaN` or infinite.
+ * @throws {SyntaxError} If `value` is a string that isn't a decimal.
  */
 export function approximate(
   value: string | number,
@@ -244,6 +324,10 @@ export function approximate(
 
 // Names
 
+/**
+ * AI-GENERATED DESCRIPTION: The symbol `name`, with a subscript if given:
+ * `symbol("x", 1)` is `x₁`.
+ */
 export function symbol(name: string, subscript?: NodeLike): SymbolNode {
   return subscript === undefined
     ? { kind: "symbol", name }
@@ -251,8 +335,10 @@ export function symbol(name: string, subscript?: NodeLike): SymbolNode {
 }
 
 /**
- * The constant with a given name. Inverse trig functions also take how they
- * were written: `constant("arcsin", { notation: "inverse" })` is `sin⁻¹`.
+ * AI-GENERATED DESCRIPTION: The known {@link Constant} named `name`, such as
+ * `constant("pi")`. An inverse trig function also takes its style:
+ * `constant("arcsin", { notation: "inverse" })` is written `sin⁻¹`. For a
+ * constant with no style, {@link constants} is shorter.
  */
 export function constant<N extends ConstantName>(
   name: N,
@@ -265,7 +351,10 @@ export function constant<N extends ConstantName>(
   ) as ConstantOf<N>;
 }
 
-/** Every known constant, by name: `constants.pi`, `constants.reals`, … */
+/**
+ * AI-GENERATED DESCRIPTION: Every known {@link Constant} with no style, by
+ * name: `constants.pi`, `constants.reals`, `constants.sin`.
+ */
 export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
   Object.fromEntries(constantNames.map((name) => [name, constant(name)])) as {
     readonly [N in ConstantName]: ConstantOf<N>;
@@ -274,9 +363,17 @@ export const constants: { readonly [N in ConstantName]: ConstantOf<N> } =
 // Operations
 
 /**
- * `operator` applied to `args`. The style is the one that operator carries
- * (structs ADR 0002), so `apply("add", [1, 2], { sign: "dot" })` doesn't
- * typecheck. An operator a context adds can only be grouped.
+ * AI-GENERATED DESCRIPTION: The {@link Apply} of `operator` to `args`, with
+ * an optional style for that operator. Use it for operators a context adds;
+ * for the built-in ones the named builders, such as {@link add} and
+ * {@link multiply}, are shorter and build canonical shapes.
+ *
+ * Unlike {@link add} and {@link negate}, `apply` builds exactly what it's
+ * given, so `apply("add", [1, add(2, 3)])` keeps the nested sum. Pass such a
+ * node through {@link canonicalShape} if it may need fixing.
+ *
+ * The style is checked against the operator: `apply("add", [1, 2], { sign:
+ * "dot" })` doesn't typecheck.
  */
 export function apply<O extends string>(
   operator: O,
@@ -291,9 +388,12 @@ export function apply<O extends string>(
   } as unknown as Apply<O>;
 }
 
+// Sums flatten unless grouped (structs ADR 0001).
+
 /**
- * A sum of `terms`. A term that's a sum not in brackets is spread into its
- * terms, so `add("a", add("b", "c"))` is `a + b + c` (structs ADR 0001).
+ * AI-GENERATED DESCRIPTION: The sum of `terms`. A term that's itself a sum
+ * not in brackets is spread into this one, so `add("a", add("b", "c"))` is
+ * `a + b + c`, one sum of three terms. A grouped sum stays one term.
  */
 export const add = (...terms: NodeLike[]): Apply<"add"> =>
   apply("add", terms.map(toNode).flatMap(termsOf));
@@ -302,20 +402,29 @@ export const add = (...terms: NodeLike[]): Apply<"add"> =>
 const termsOf = (node: Node): readonly Node[] =>
   isUngroupedSum(node) ? node.args : [node];
 
+// A difference is a sum with a negated term (structs ADR 0001).
+
 /**
- * `a − b`, which is the sum `a + (−b)` (structs ADR 0001). A difference is a
- * sum with a negated term, and its negative terms after the first are written
- * as subtraction.
+ * AI-GENERATED DESCRIPTION: `a − b`. There's no subtraction node: this is
+ * the sum of `a` and {@link negate}`(b)`, which is written as subtraction.
+ * `subtract("x", 2)` is `x + (−2)`, the rational −2 as its second term.
  */
 export const subtract = (a: NodeLike, b: NodeLike): Apply<"add"> =>
   add(a, negate(b));
-/**
- * `±a`, or with two arguments `a ± b`, which is the sum `a + (±b)`, the same
- * shape as subtraction (structs ADR 0001). A `plusMinus` term after the first
- * in a sum is written as `± b`.
- */
+// `±` is unary only, so `a ± b` has the same shape as subtraction (structs
+// ADR 0001).
+
+/** AI-GENERATED DESCRIPTION: `±a`. */
 export function plusMinus(a: NodeLike): Apply<"plusMinus">;
+/**
+ * AI-GENERATED DESCRIPTION: `a ± b`. Like subtraction, it's a sum: `a` plus
+ * the term `±b`.
+ */
 export function plusMinus(a: NodeLike, b: NodeLike): Apply<"add">;
+/**
+ * AI-GENERATED DESCRIPTION: `±a`, or with two arguments `a ± b`, which is
+ * the sum of `a` and the term `±b`.
+ */
 export function plusMinus(
   a: NodeLike,
   b?: NodeLike,
@@ -328,12 +437,16 @@ export function plusMinus(
     ? apply("plusMinus", [a])
     : add(a, apply("plusMinus", [b]));
 }
-/**
- * `−a`. A minus on a rational that isn't negative folds into the number, with
- * its style, so `negate(2)` is the rational −2 (structs ADR 0001). `negate(-2)`
- * stays a negation, so `3 − −2` keeps both signs.
- */
+// A minus on a rational that isn't negative folds into it (structs ADR 0001).
+
+/** AI-GENERATED DESCRIPTION: `−a`, the negation of a symbol or operation. */
 export function negate(a: string | SymbolNode | Apply): Apply<"negate">;
+/**
+ * AI-GENERATED DESCRIPTION: `−a`. When `a` is a rational that isn't
+ * negative, the minus goes into the number and its style is kept, so
+ * `negate(2)` is the rational −2 and `negate(decimal("0.5"))` is the decimal
+ * −0.5. A negative rational stays a negation, so `negate(-2)` is `−(−2)`.
+ */
 export function negate(a: NodeLike): Apply<"negate"> | Rational;
 export function negate(a: NodeLike): Apply<"negate"> | Rational {
   const node = toNode(a);
@@ -341,12 +454,14 @@ export function negate(a: NodeLike): Apply<"negate"> | Rational {
 }
 
 /**
- * `node` in its canonical shape (structs ADR 0001), as the builders would
- * have built it: a sum with a sum not in brackets among its terms has that
- * sum's terms instead, keeping its own style, and a negation of a rational
- * that isn't negative is the negative rational. Anything else, and a node
- * already canonical, comes back as itself. For code that rebuilds an
- * `apply` by hand, as by spreading new `args` into it.
+ * AI-GENERATED DESCRIPTION: Puts `node` back in the shape the builders would
+ * have given it, for code that rebuilds an {@link Apply} by hand, as by
+ * spreading new `args` into one. A sum with an ungrouped sum among its terms
+ * has that sum's terms spread in, and a negation of a rational that isn't
+ * negative becomes the negative rational.
+ *
+ * Only `node` itself is fixed, not its descendants. A node that needs no
+ * change comes back as itself.
  */
 export function canonicalShape(node: Node): Node {
   if (node.kind !== "apply") return node;
@@ -365,14 +480,22 @@ const multiplyWritten =
     apply("multiply", factors, { sign });
 
 /**
- * A product with no style. Its properties build one written a particular way:
- * `multiply.implicit(2, "x")` is `2x` and `multiply.times(3, 4)` is `3 × 4`.
+ * AI-GENERATED DESCRIPTION: The product of `factors`, with no style. Its
+ * methods build a product written with a particular sign:
+ * `multiply.implicit(2, "x")` is `2x`, `multiply.times(3, 4)` is `3 × 4` and
+ * `multiply.dot(3, 4)` is `3 · 4`.
+ *
+ * Unlike {@link add}, a product of products isn't flattened:
+ * `multiply(2, multiply(3, 4))` keeps the inner product as one factor.
  */
 export const multiply = Object.assign(
   (...factors: NodeLike[]): Apply<"multiply"> => apply("multiply", factors),
   {
+    /** AI-GENERATED DESCRIPTION: A product written with no sign, as `2x`. */
     implicit: multiplyWritten("implicit"),
+    /** AI-GENERATED DESCRIPTION: A product written with `×`, as `3 × 4`. */
     times: multiplyWritten("times"),
+    /** AI-GENERATED DESCRIPTION: A product written with `·`, as `3 · 4`. */
     dot: multiplyWritten("dot"),
   },
 );
@@ -381,78 +504,138 @@ const divideWritten =
   (a: NodeLike, b: NodeLike): Apply<"divide"> =>
     apply("divide", [a, b], { notation });
 
-/**
- * A quotient with no style, which is written with a fraction bar. Its
- * properties build one written a particular way: `divide.obelus(6, 3)` is
- * `6 ÷ 3` and `divide.slash(6, 3)` is `6/3`. `divide.fraction` is the default
- * spelling, so it's the same as `divide`.
- */
 const quotient = (a: NodeLike, b: NodeLike): Apply<"divide"> =>
   apply("divide", [a, b]);
+/**
+ * AI-GENERATED DESCRIPTION: The quotient `a / b`, written with a fraction
+ * bar. Its methods build one written another way: `divide.slash(6, 3)` is
+ * `6/3` and `divide.obelus(6, 3)` is `6 ÷ 3`. `divide.fraction` is the same
+ * as `divide`.
+ *
+ * A quotient isn't evaluated, even of two integers: `divide(2, 4)` stays a
+ * division. Use {@link fraction} or {@link rational} for the number ½.
+ */
 export const divide = Object.assign(quotient, {
+  /**
+   * AI-GENERATED DESCRIPTION: A quotient written with a fraction bar, the
+   * same as `divide` itself.
+   */
   fraction: quotient,
+  /** AI-GENERATED DESCRIPTION: A quotient written with a slash, as `6/3`. */
   slash: divideWritten("slash"),
+  /** AI-GENERATED DESCRIPTION: A quotient written with `÷`, as `6 ÷ 3`. */
   obelus: divideWritten("obelus"),
 });
 /**
- * `base` raised to `exponent`. `power.onFunction(call(constants.sin, "x"), 2)`
- * is `(sin x)²` written as `sin²x`.
+ * AI-GENERATED DESCRIPTION: `base` raised to `exponent`.
+ * `power.onFunction(call, exponent)` writes the exponent on the function's
+ * name: `power.onFunction(call(constants.sin, "x"), 2)` is `(sin x)²`
+ * written as `sin²x`.
  */
 export const power = Object.assign(
   (base: NodeLike, exponent: NodeLike): Apply<"power"> =>
     apply("power", [base, exponent]),
   {
+    /**
+     * AI-GENERATED DESCRIPTION: The power of a call with the exponent
+     * written on the function's name, as `sin²x` for `(sin x)²`.
+     */
     onFunction: (base: Call, exponent: NodeLike): Apply<"power"> =>
       apply("power", [base, exponent], { onFunction: true }),
   },
 );
+/**
+ * AI-GENERATED DESCRIPTION: The `index`th root of `radicand`:
+ * `root("x", 3)` is `∛x`. For square roots, {@link sqrt} is shorter.
+ */
 export const root = (radicand: NodeLike, index: NodeLike): Apply<"root"> =>
   apply("root", [radicand, index]);
 /**
- * The square root of `radicand`: `root(radicand, 2)`, with the index
- * unwritten. `sqrt.showIndex(x)` is `²√x`.
+ * AI-GENERATED DESCRIPTION: The square root of `radicand`. There's no
+ * separate square root node: `sqrt(x)` is `root(x, 2)`, and the index 2
+ * isn't written. `sqrt.showIndex(x)` writes it, as `²√x`.
  */
 export const sqrt = Object.assign(
   (radicand: NodeLike): Apply<"root"> => root(radicand, integer(2)),
   {
+    /**
+     * AI-GENERATED DESCRIPTION: A square root with its index written,
+     * `²√x`.
+     */
     showIndex: (radicand: NodeLike): Apply<"root"> =>
       withStyle(sqrt(radicand), { showIndex: true }),
   },
 );
 /**
- * The absolute value of `a`, written with bars. `abs.function(a)` is written
- * `abs(a)`.
+ * AI-GENERATED DESCRIPTION: The absolute value of `a`, written with bars,
+ * `|a|`. `abs.function(a)` is written `abs(a)`.
  */
 export const abs = Object.assign(
   (a: NodeLike): Apply<"abs"> => apply("abs", [a]),
   {
+    /** AI-GENERATED DESCRIPTION: An absolute value written `abs(a)`. */
     function: (a: NodeLike): Apply<"abs"> =>
       apply("abs", [a], { notation: "function" }),
   },
 );
-/** The sign of `a`, `sgn a`: −1, 0 or 1 as `a` is negative, zero or positive. */
+/**
+ * AI-GENERATED DESCRIPTION: The sign function of `a`, `sgn a`: −1, 0 or 1 as
+ * `a` is negative, zero or positive.
+ */
 export const sign = (a: NodeLike): Apply<"sign"> => apply("sign", [a]);
+/** AI-GENERATED DESCRIPTION: The factorial `a!`. */
 export const factorial = (a: NodeLike): Apply<"factorial"> =>
   apply("factorial", [a]);
+/**
+ * AI-GENERATED DESCRIPTION: The conjunction of `args`, `a ∧ b`, which holds
+ * when all of them do. Each argument should be a {@link Condition}.
+ */
 export const and = (...args: NodeLike[]): Apply<"and"> => apply("and", args);
+/**
+ * AI-GENERATED DESCRIPTION: The disjunction of `args`, `a ∨ b`, which holds
+ * when any of them does. Each argument should be a {@link Condition}.
+ */
 export const or = (...args: NodeLike[]): Apply<"or"> => apply("or", args);
+/**
+ * AI-GENERATED DESCRIPTION: The negation of the condition `a`, `¬a`. For the
+ * opposite of a number, use {@link negate}.
+ */
 export const not = (a: NodeLike): Apply<"not"> => apply("not", [a]);
+/** AI-GENERATED DESCRIPTION: The union of `sets`, `A ∪ B`. */
 export const union = (...sets: NodeLike[]): Apply<"union"> =>
   apply("union", sets);
+/** AI-GENERATED DESCRIPTION: The intersection of `sets`, `A ∩ B`. */
 export const intersection = (...sets: NodeLike[]): Apply<"intersection"> =>
   apply("intersection", sets);
+/**
+ * AI-GENERATED DESCRIPTION: The set difference `A ∖ B`: the elements of `a`
+ * that aren't in `b`.
+ */
 export const setDifference = (
   a: NodeLike,
   b: NodeLike,
 ): Apply<"setDifference"> => apply("setDifference", [a, b]);
 
 /**
- * The same node written inside one more pair of brackets, parentheses unless
- * given: `grouped(add("x", 1), "square")` is `[x + 1]`, `grouped("x")` is
- * `(x)`, and `grouped(grouped("x"))` is `((x))`. The new pair goes outside any
- * the node already has. Any kind of node can be grouped.
+ * AI-GENERATED DESCRIPTION: `node` inside one more pair of brackets,
+ * parentheses unless `bracket` says otherwise. The new pair goes outside any
+ * it already has, so `grouped(grouped("x"))` is `((x))`. Brackets don't
+ * change the value, but they do stop a sum being spread into a sum around
+ * it.
+ *
+ * @example
+ * ```ts
+ * import { add, grouped } from "@math-libraries/structs";
+ *
+ * grouped(add("x", 1), "square"); // [x + 1]
+ * add("a", grouped(add("b", "c"))); // a + (b + c), with two terms
+ * ```
  */
 export function grouped<N extends Node>(node: N, bracket?: Bracket): N;
+/**
+ * AI-GENERATED DESCRIPTION: The symbol or number `node` inside a pair of
+ * brackets: `grouped("x")` is `(x)`.
+ */
 export function grouped(
   node: string | number | bigint,
   bracket?: Bracket,
@@ -466,10 +649,12 @@ export function grouped(node: NodeLike, bracket: Bracket = "round"): Node {
 // Relations
 
 /**
- * A chain of relations, alternating operands and operators:
- * `chain(1, "lt", "x", "le", 3)` is `1 < x ≤ 3`. One that doesn't end on an
- * operand, such as `chain(1, "lt")`, is built as given, and `validate`
- * reports it.
+ * AI-GENERATED DESCRIPTION: A chain of relations, given as operands and
+ * operators in turn: `chain(1, "lt", "x", "le", 3)` is `1 < x ≤ 3`. For a
+ * single relation, {@link eq}, {@link lt} and the others are shorter.
+ *
+ * A chain that ends on an operator, such as `chain(1, "lt")`, is built as
+ * given, and {@link validate} reports it.
  */
 export function chain(
   first: NodeLike,
@@ -489,24 +674,42 @@ const relation =
   (left: NodeLike, right: NodeLike): Relation =>
     chain(left, operator, right);
 
+/** AI-GENERATED DESCRIPTION: The equation `left = right`. */
 export const eq = relation("eq");
+/** AI-GENERATED DESCRIPTION: The relation `left ≠ right`. */
 export const ne = relation("ne");
+/** AI-GENERATED DESCRIPTION: The inequality `left < right`. */
 export const lt = relation("lt");
+/** AI-GENERATED DESCRIPTION: The inequality `left ≤ right`. */
 export const le = relation("le");
+/** AI-GENERATED DESCRIPTION: The inequality `left > right`. */
 export const gt = relation("gt");
+/** AI-GENERATED DESCRIPTION: The inequality `left ≥ right`. */
 export const ge = relation("ge");
 
+/**
+ * AI-GENERATED DESCRIPTION: A system of `relations` that hold together,
+ * such as the simultaneous equations `x + y = 3` and `x − y = 1`.
+ */
 export function system(...relations: Relation[]): System {
   return { kind: "system", relations };
 }
 
 // Sets
 
+/**
+ * AI-GENERATED DESCRIPTION: The set of `elements`, as written:
+ * `finiteSet(1, 2, 3)` is `{1, 2, 3}`, and `finiteSet()` is the empty set
+ * written `{}`. Repeated elements aren't removed.
+ */
 export function finiteSet(...elements: NodeLike[]): FiniteSet {
   return { kind: "finiteSet", elements: elements.map(toNode) };
 }
 
-/** The empty set, written `∅`. Use `finiteSet()` for `{}`. */
+/**
+ * AI-GENERATED DESCRIPTION: The empty set written `∅`. It equals
+ * `finiteSet()`, which is written `{}`.
+ */
 export function emptySet(): FiniteSet {
   return {
     kind: "finiteSet",
@@ -516,7 +719,9 @@ export function emptySet(): FiniteSet {
 }
 
 /**
- * An interval with the given ends: `interval("[", 0, 1, ")")` is `[0, 1)`.
+ * AI-GENERATED DESCRIPTION: The interval between `lower` and `upper`, with
+ * each end closed or open as its bracket says: `interval("[", 0, 1, ")")` is
+ * `[0, 1)`. Use the constant `infinity` for an unbounded end.
  */
 export function interval(
   open: "(" | "[",
@@ -534,8 +739,17 @@ export function interval(
 }
 
 /**
- * `{ element | bindings, conditions }`. A binding is a variable, optionally
- * with the set it ranges over: `setBuilder(multiply(2, "k"), [["k", constants.integers]])`.
+ * AI-GENERATED DESCRIPTION: The set `{ element | bindings, conditions }`.
+ * Each binding is a variable, or a `[variable, domain]` pair giving the set
+ * it's drawn from.
+ *
+ * @example
+ * ```ts
+ * import { constants, gt, multiply, setBuilder } from "@math-libraries/structs";
+ *
+ * setBuilder(multiply(2, "k"), [["k", constants.integers]]); // {2k | k ∈ ℤ}
+ * setBuilder("x", ["x"], [gt("x", 0)]); // {x | x > 0}
+ * ```
  */
 export function setBuilder(
   element: NodeLike,
@@ -563,10 +777,15 @@ function toBinding(
 // Functions
 
 /**
- * A function applied to arguments, written with parentheses: `f(x)`.
- * `call.bare(constants.sin, "x")` is written without them: `sin x`. A
- * logarithm's base is its optional second argument: `call(constants.log, "x", 2)`
+ * AI-GENERATED DESCRIPTION: `fn` called on `args`, written with
+ * parentheses: `call("f", "x")` is `f(x)`. `call.bare(fn, arg)` is written
+ * without them, as `sin x`.
+ *
+ * A logarithm's base is its second argument: `call(constants.log, "x", 2)`
  * is `log₂(x)` and `call.bare(constants.log, "x", 2)` is `log₂ x`.
+ *
+ * A string `fn` becomes a symbol, so `call("sin", "x")` calls a symbol named
+ * sin. Use `constants.sin` for the sine function.
  */
 export const call = Object.assign(
   (fn: NodeLike, ...args: NodeLike[]): Call => ({
@@ -575,7 +794,10 @@ export const call = Object.assign(
     args: args.map(toNode),
   }),
   {
-    /** `base` is only for `log`, whose base is its second argument. */
+    /**
+     * AI-GENERATED DESCRIPTION: `fn` called on one argument without
+     * parentheses, as in `sin x`. `base` is for `log` only.
+     */
     bare: (fn: NodeLike, arg: NodeLike, base?: NodeLike): Call => ({
       kind: "call",
       function: toNode(fn),
@@ -586,8 +808,9 @@ export const call = Object.assign(
 );
 
 /**
- * The base of a logarithm with one, its second argument: `2` in `log₂ x`.
- * Nothing for any other call.
+ * AI-GENERATED DESCRIPTION: The base of a logarithm: `2` in `log₂ x`.
+ * Returns `undefined` for `log x`, whose base is 10, and for a call of
+ * anything other than the known constant `log`.
  */
 export function logBase(node: Call): Node | undefined {
   const { function: fn, args } = node;
@@ -595,6 +818,10 @@ export function logBase(node: Call): Node | undefined {
   return isLog && args.length === 2 ? args[1] : undefined;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: The anonymous function `(params) ↦ body`:
+ * `lambda(["x"], power("x", 2))` is `x ↦ x²`.
+ */
 export function lambda(
   params: readonly (string | SymbolNode)[],
   body: NodeLike,
@@ -609,10 +836,13 @@ export function lambda(
 // Calculus
 
 /**
- * The derivative of `body` with respect to each of `variables` in order:
- * `derivative(power("x", 2), "x")` is `d/dx (x²)`, and
- * `derivative("y", "x", "x")` is `d²y/dx²`. Give its notation with
- * `withStyle`. One with no variable is built, and `validate` reports it.
+ * AI-GENERATED DESCRIPTION: The derivative of `body` with respect to each of
+ * `variables` in turn: `derivative(power("x", 2), "x")` is `d/dx (x²)` and
+ * `derivative("y", "x", "x")` is `d²y/dx²`. It's written as an operator; set
+ * another notation with {@link withStyle}.
+ *
+ * A derivative with no variables is built as given, and {@link validate}
+ * reports it.
  */
 export function derivative(
   body: NodeLike,
@@ -626,9 +856,12 @@ export function derivative(
 }
 
 /**
- * The derivative of a function, `f′`, differentiated `order` times:
- * `call(functionDerivative("f"), "x")` is `f′(x)`. An order that isn't a
- * positive integer is built, and `validate` reports it.
+ * AI-GENERATED DESCRIPTION: The derivative of the function `fn`,
+ * differentiated `order` times: `functionDerivative("f", 2)` is `f″`. Call
+ * it to get `f′(x)`: `call(functionDerivative("f"), "x")`.
+ *
+ * An order that isn't a positive integer is built as given, and
+ * {@link validate} reports it.
  */
 export function functionDerivative(
   fn: NodeLike,
@@ -638,9 +871,9 @@ export function functionDerivative(
 }
 
 /**
- * The limit of `body` as `variable` approaches `point`, from both sides
- * unless `side` says: `limit(divide(1, "x"), "x", 0, "right")` is
- * `lim_{x→0⁺} 1/x`.
+ * AI-GENERATED DESCRIPTION: The limit of `body` as `variable` approaches
+ * `point`, from both sides unless `side` is given:
+ * `limit(divide(1, "x"), "x", 0, "right")` is `lim_{x→0⁺} 1/x`.
  */
 export function limit(
   body: NodeLike,
@@ -660,8 +893,9 @@ export function limit(
 // Collections
 
 /**
- * A vector, a column unless `orientation` says: `vector([1, 2])` is a column,
- * and `vector([1, 2], "row", { brackets: "angle" })` is the row `⟨1, 2⟩`.
+ * AI-GENERATED DESCRIPTION: The vector with `entries`, a column unless
+ * `orientation` is `"row"`: `vector([1, 2], "row", { brackets: "angle" })`
+ * is the row vector `⟨1, 2⟩`.
  */
 export function vector(
   entries: readonly NodeLike[],
@@ -676,7 +910,11 @@ export function vector(
   };
 }
 
-/** Rows of entries. Ragged rows are built as given, and `validate` reports them. */
+/**
+ * AI-GENERATED DESCRIPTION: The matrix with the given rows:
+ * `matrix([[1, 2], [3, 4]])` is a 2 × 2 matrix. Rows of different lengths
+ * are built as given, and {@link validate} reports them.
+ */
 export function matrix(
   rows: readonly (readonly NodeLike[])[],
   style?: MatrixStyle,
@@ -689,8 +927,9 @@ export function matrix(
 }
 
 /**
- * A tuple in parentheses, a point: `tuple(1, 2)` is `(1, 2)`.
- * `tuple.bare(1, 2)` is the bare list `1, 2`. Give other brackets with
+ * AI-GENERATED DESCRIPTION: The tuple of `elements` in parentheses, such as
+ * the point `(1, 2)`. `tuple.bare(1, 2)` is the list `1, 2` with no
+ * brackets. For other brackets, use
  * `withStyle(tuple(1, 2), { brackets: "square" })`.
  */
 export const tuple = Object.assign(
@@ -699,6 +938,10 @@ export const tuple = Object.assign(
     elements: elements.map(toNode),
   }),
   {
+    /**
+     * AI-GENERATED DESCRIPTION: A list of `elements` written with no
+     * brackets, as `1, 2`.
+     */
     bare: (...elements: NodeLike[]): Tuple => ({
       kind: "tuple",
       elements: elements.map(toNode),

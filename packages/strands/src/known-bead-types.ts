@@ -30,8 +30,10 @@ function isBead(value: object): value is { type: string; slots: object } {
 }
 
 /**
- * The name of a bead type used in the beads, however deeply, that isn't
- * among `beadTypes`, or `undefined` if there's none.
+ * AI-GENERATED DESCRIPTION: The name of a bead type that some bead uses but
+ * that isn't among `beadTypes`, or `undefined` when every bead's type is
+ * known. Beads inside slots are checked too, at any depth. When several
+ * types are unknown, it returns one of them.
  */
 export function unknownBeadType(
   beads: readonly Bead[],
@@ -41,10 +43,15 @@ export function unknownBeadType(
   return [...typesIn(beads)].find((type) => !known.has(type));
 }
 
+// Input ADR 0011.
 /**
- * Throws if the beads hold a bead whose bead type isn't among `beadTypes`, as
- * when a key handler or shorthand creates a bead of a bead type the input
- * doesn't have (ADR 0011).
+ * AI-GENERATED DESCRIPTION: Checks that every bead, at any depth, has one of
+ * `beadTypes`, and throws if one doesn't. Use it to catch beads made by
+ * code, such as a key handler or shorthand, whose bead type the input
+ * wasn't given.
+ *
+ * @throws {Error} If any bead's type isn't among `beadTypes`. The message
+ * names the type.
  */
 export function checkKnownBeadTypes(
   beads: readonly Bead[],

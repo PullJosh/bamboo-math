@@ -15,10 +15,14 @@ const left = { key: "Ctrl+ArrowLeft", mac: "Alt+ArrowLeft" };
 const right = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
 
 /**
- * Move by chunk: moves the caret past one chunk, and the default
- * announcement reads what it crossed. From the middle of a run it stops at
- * the run's edge. At a strand's edge, or with a range selected, it does what
- * plain Left or Right does.
+ * AI-GENERATED DESCRIPTION: The key handler for Ctrl+Left and Ctrl+Right
+ * (Option on a Mac), which moves the caret past one chunk, such as a whole
+ * number, a function name or a fraction.
+ *
+ * The announcement reads the chunk it crossed. From inside a chunk it stops
+ * at the chunk's edge. At the edge of a strand, or with a range selected, it
+ * does what plain Left or Right does. The help screen lists it as "Move by
+ * chunk".
  */
 export const moveByChunk = defineKeyHandler({
   help: { name: "Move by chunk", section: movingSection },
@@ -43,12 +47,17 @@ export const moveByChunk = defineKeyHandler({
   },
 });
 
+// The head moves one Shift+arrow at a time, so the selection keeps the
+// arrows' rules (ADR 0005, ADR 0006).
 /**
- * Select by chunk: extends the selection by one chunk, moving its head past
- * it in the head's strand. The head goes one Shift+Left or Shift+Right at a
- * time, so the selection follows the same rules as with the arrows (ADR
- * 0005, ADR 0006). At a strand's edge, it does what Shift+Left or
- * Shift+Right does.
+ * AI-GENERATED DESCRIPTION: The key handler for Ctrl+Shift+Left and
+ * Ctrl+Shift+Right (Option+Shift on a Mac), which extends the selection by
+ * one chunk.
+ *
+ * The selection grows as it would from pressing Shift+Left or Shift+Right
+ * until the head is past the chunk. At the edge of a strand, it does what
+ * Shift+Left or Shift+Right does. The help screen lists it as "Select by
+ * chunk".
  */
 export const selectByChunk = defineKeyHandler({
   help: { name: "Select by chunk", section: movingSection },
@@ -79,10 +88,13 @@ export const selectByChunk = defineKeyHandler({
 });
 
 /**
- * Delete chunk: Ctrl+Backspace/Delete, or Option on a Mac, deletes the chunk
- * beside the caret, as one undo step. From the middle of a run, it deletes
- * up to the run's edge. At a strand's edge, or with a range selected, it
- * does what plain Backspace or Delete does.
+ * AI-GENERATED DESCRIPTION: The key handler for Ctrl+Backspace and
+ * Ctrl+Delete (Option on a Mac), which deletes the chunk before or after the
+ * caret as one undo step.
+ *
+ * From inside a chunk it deletes up to the chunk's edge. At the edge of a
+ * strand, or with a range selected, it does what {@link backspace} or
+ * {@link forwardDelete} does. The help screen lists it as "Delete chunk".
  */
 export const deleteChunk = defineKeyHandler({
   help: { name: "Delete chunk", section: editingSection },
@@ -116,5 +128,8 @@ export const deleteChunk = defineKeyHandler({
   },
 });
 
-/** The chunk keys: moving, selecting and deleting by chunk. */
+/**
+ * AI-GENERATED DESCRIPTION: The chunk keys: {@link moveByChunk},
+ * {@link selectByChunk} and {@link deleteChunk}, in that order.
+ */
 export const chunkKeyHandlers = [moveByChunk, selectByChunk, deleteChunk];

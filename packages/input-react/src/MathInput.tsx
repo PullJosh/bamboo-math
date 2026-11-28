@@ -42,8 +42,13 @@ const defaultPlugins: DefaultPlugins = [defaults()];
 const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
 
 /**
- * The `MathInput` component's props. `Plugins` is the plugin list's type,
- * from which the keys of `overrides` are inferred.
+ * AI-GENERATED DESCRIPTION: The props of the React {@link MathInput}
+ * component.
+ *
+ * Any other HTML attribute, such as `className`, `id` or `aria-label`, goes
+ * on the element the input is mounted in, except `onChange`, `defaultValue`
+ * and `children`. `Plugins` is the type of the `plugins` list, which decides
+ * the keys `overrides` accepts.
  */
 export interface MathInputProps<
   Plugins extends PluginList = readonly MathPlugin[],
@@ -52,95 +57,160 @@ export interface MathInputProps<
   "onChange" | "defaultValue" | "children"
 > {
   /**
-   * The root strand, for a controlled input. Setting it to the root strand
-   * the input last reported does nothing; setting another one replaces the
-   * contents, putting the caret at the end and clearing the undo history.
+   * AI-GENERATED DESCRIPTION: The contents, as a root strand, for a
+   * controlled input. Pair it with `onChange`.
+   *
+   * Passing back the strand the input last reported keeps the selection and
+   * the undo history. Passing any other strand replaces the contents, puts
+   * the caret at the end and clears the undo history. An edit the parent
+   * doesn't pass back is undone on the next render, as with React's own
+   * controlled inputs.
    */
   value?: Strand;
-  /** The initial root strand, for an uncontrolled input. */
+  /**
+   * AI-GENERATED DESCRIPTION: The starting contents, as a root strand, for
+   * an uncontrolled input. Read only when the input is first mounted.
+   */
   defaultValue?: Strand;
   /**
-   * Called with the new state after every edit the user makes to the
-   * contents, as React's own inputs call `onChange`.
+   * AI-GENERATED DESCRIPTION: Called with the new state after every edit
+   * that changes the contents, whether from a key press or from
+   * `input.act(…)`. Not called when the `value` prop replaces the contents.
    */
   onChange?: (state: InputState, info: EditInfo) => void;
   /**
-   * Called with the new state after every edit the user makes that moves
-   * the selection, whether or not it changes the contents too.
+   * AI-GENERATED DESCRIPTION: Called with the new state after every edit
+   * that moves the selection, whether or not it changes the contents too.
+   * When one edit does both, `onChange` is called first.
    */
   onSelectionChange?: (state: InputState, info: EditInfo) => void;
+  // ADR 0029: the list is the whole list of plugins.
   /**
-   * The plugins the input is made of, the whole list (ADR 0029). Compared
-   * by identity, so make the list once, outside the component: a new list
-   * resolves the plugins again. By default, `[defaults()]`.
+   * AI-GENERATED DESCRIPTION: Every plugin the input is made of. Defaults to
+   * `[defaults()]`.
+   *
+   * The list is compared by identity, and a new list makes the input set up
+   * its plugins again, so create it once outside the component or with
+   * `useMemo`. In development, the component warns when it's given a new
+   * list with the same plugins several renders in a row.
    */
   plugins?: Plugins;
   /**
-   * Overrides of how the plugins' bead types are drawn or read aloud, keyed
-   * by bead type name, as `createInput` takes them. Compared by identity.
+   * AI-GENERATED DESCRIPTION: Changes to how the plugins' bead types are
+   * drawn or read aloud, keyed by bead type name. Compared by identity, like
+   * `plugins`.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
+  // ADR 0031: the grammar is separate from the plugins.
   /**
-   * The grammar pieces the contents are parsed with, apart from the plugins
-   * (ADR 0031), as `createInput` takes them. Compared by identity, so make
-   * the list once, outside the component. By default, `[defaultGrammar()]`;
-   * `null` parses nothing.
+   * AI-GENERATED DESCRIPTION: The grammar pieces the contents are parsed
+   * with. Defaults to `[defaultGrammar()]`, and `null` turns parsing off.
+   * Compared by identity, so create the list once outside the component.
    */
   grammar?: readonly GrammarPiece[] | null;
+  // ADR 0018 covers preferences and their stores.
   /**
-   * User preferences to control, like `value`: the input uses the value
-   * given for each one listed, and a change the user makes goes only to
-   * `onPreferenceChange`. Preferences left out use their preference store
-   * (ADR 0018).
+   * AI-GENERATED DESCRIPTION: User preferences to control from the parent,
+   * the way `value` controls the contents.
+   *
+   * For each preference listed, the input uses the value given, and a change
+   * the user makes is only reported to `onPreferenceChange`. Preferences not
+   * listed are kept in their preference store.
    */
   preferences?: Partial<Preferences>;
   /**
-   * Called for each user preference the user changes in the input, whether
-   * or not it's controlled.
+   * AI-GENERATED DESCRIPTION: Called when the user changes a preference in
+   * the input, such as from its help screen, whether or not the preference
+   * is controlled.
    */
   onPreferenceChange?: <K extends PreferenceName>(
     name: K,
     value: Preferences[K],
   ) => void;
   /**
-   * Each user preference's starting value, allowed values and preference
-   * store. A controlled preference's store is ignored.
+   * AI-GENERATED DESCRIPTION: Each preference's starting value, allowed
+   * values and preference store. The store of a preference listed in
+   * `preferences` is ignored.
    */
   preferenceOptions?: PreferenceOptions;
   /**
-   * The platform key presses come from, which decides what `Mod` means. By
-   * default, detected.
+   * AI-GENERATED DESCRIPTION: The platform key presses come from, which
+   * decides whether `Mod` in a shortcut means Command or Control. Detected
+   * from the browser by default.
    */
   platform?: Platform;
+  // ADR 0021 covers announcements.
   /**
-   * Takes the text of each announcement in place of the input's own live
-   * region, which then isn't created (ADR 0021). Only the latest message of
-   * a burst reaches it.
+   * AI-GENERATED DESCRIPTION: Receives the text of each screen reader
+   * announcement, so the app can speak it through its own live region. When
+   * set, the input doesn't create a live region of its own. Of several
+   * announcements in quick succession, only the last is passed on.
+   *
+   * Adding or removing this prop mounts the input again, keeping its state.
    */
   announce?: (message: string) => void;
+  // ADR 0022 covers the help screen.
   /**
-   * Opens the help screen, when the user presses a help key or code calls
-   * `input.act((tx) => tx.showHelp())` (ADR 0022). By default,
-   * `defaultShowHelp`; make another with `defineShowHelp`.
+   * AI-GENERATED DESCRIPTION: Opens the help screen, when the user presses
+   * the help key or code calls `input.act((tx) => tx.showHelp())`. Defaults
+   * to `defaultShowHelp` from `@math-libraries/input/dom`, and
+   * `defineShowHelp` makes a configured one.
    */
   showHelp?: (input: Input) => void;
   /**
-   * The wording of the hint naming the help key, given the key as spoken,
-   * such as "Option Shift H". By default, "… for math commands".
+   * AI-GENERATED DESCRIPTION: Writes the hint that tells screen reader
+   * users about the help key, given the key as it's spoken, such as
+   * "Option Shift H". Return `undefined` for no hint. The default hint is
+   * "Option Shift H for math commands".
    */
   helpHint?: (keys: string) => string | undefined;
+  // ADR 0033 covers math fonts.
   /**
-   * The math font the input is drawn in, by name, such as `"stix-two"` (ADR
-   * 0033). Import the font's stylesheet too, such as
-   * `@math-libraries/input/fonts/stix-two.css`. By default, none.
+   * AI-GENERATED DESCRIPTION: The name of the math font to draw the input
+   * in, such as `"stix-two"`. Also import the font's stylesheet, such as
+   * `@math-libraries/input/fonts/stix-two.css`. Without a font, the input uses
+   * its built-in drawing.
    */
   font?: string;
-  /** Gives the core input. */
+  /**
+   * AI-GENERATED DESCRIPTION: Receives the {@link Input} the component
+   * mounts, for calling its methods directly, such as `focus()` or `act(…)`.
+   * Changing `element` or adding or removing `announce` gives a new one.
+   */
   ref?: Ref<Input | null>;
-  /** The element the input is mounted in. */
+  /**
+   * AI-GENERATED DESCRIPTION: Which element the input is mounted in.
+   * Defaults to `"span"`, which can sit inside a line of text. Changing it
+   * mounts the input again, keeping its state.
+   */
   element?: "span" | "div";
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: A math input as a React component.
+ *
+ * Use it controlled, with `value` and `onChange`, or uncontrolled, with
+ * `defaultValue`. Give it an accessible name with `aria-label`, as with any
+ * form control. To call the input's methods, pass a `ref`.
+ *
+ * @example
+ * ```tsx
+ * import { MathInput } from "@math-libraries/input-react";
+ * import type { Strand } from "@math-libraries/input";
+ * import { useState } from "react";
+ *
+ * function Answer() {
+ *   const [value, setValue] = useState<Strand>([]);
+ *   return (
+ *     <MathInput
+ *       aria-label="Answer"
+ *       value={value}
+ *       onChange={(state) => setValue(state.root)}
+ *     />
+ *   );
+ * }
+ * ```
+ */
 export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   value,
   defaultValue,

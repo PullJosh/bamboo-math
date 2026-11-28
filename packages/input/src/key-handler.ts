@@ -2,43 +2,50 @@ import type { KeyEntry, KeyPress } from "./key-press.js";
 import type { Transaction } from "./transaction.js";
 
 /**
- * A definition that looks at a key press and either ignores it or takes
- * actions on the input in a transaction. An input has an ordered list of key
- * handlers, and the first one that takes an action handles the press. Key
- * handlers have no names: to remove a built-in, filter it out by reference.
+ * AI-GENERATED DESCRIPTION: Responds to key presses by taking actions in a
+ * transaction, or ignores them. Make one with {@link defineKeyHandler}.
+ *
+ * An input tries its key handlers in priority order, and the first that
+ * takes an action handles the press. Key handlers have no names, so to
+ * remove a built-in one, filter it out of the list by reference.
  */
 export interface KeyHandler {
   /**
-   * The keys the key handler listens to, such as `"/"` or `"Mod+z"`, where
-   * `Mod` is Meta on a Mac and Ctrl elsewhere. Exactly the modifiers written
-   * must be held, except that a single-character key written without Ctrl,
-   * Meta or Mod also matches with modifiers that only change the character
-   * typed (Shift, Alt, AltGr). Letters match either case. A key can also be
-   * the physical key, named as in `KeyboardEvent.code`, as in
-   * `"Alt+Shift+KeyR"`, and an entry can give other keys for a Mac, as in
-   * `{ key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" }`. When omitted, the
-   * key handler sees every key press.
+   * AI-GENERATED DESCRIPTION: The keys this key handler listens to. It's only
+   * called for a press that matches one of them. Left out, it's called for
+   * every key press.
    */
   keys?: readonly KeyEntry[];
+  // ADR 0019.
   /**
-   * Responds to a key press by taking actions in the transaction, such as
-   * `tx.insert(…)` or `tx.select(…)` (ADR 0019). Taking no action ignores the
-   * press, and the next key handler gets it. Nothing is applied until the
-   * key handler returns, and nothing at all if it throws.
+   * AI-GENERATED DESCRIPTION: Responds to a key press by taking actions on
+   * `tx`, such as `tx.insert(…)`. Taking no action ignores the press and
+   * passes it on to the next key handler. The actions are applied together
+   * after it returns, and not at all if it throws.
    */
   handle(press: KeyPress, tx: Transaction): void;
+  // ADR 0022.
   /**
-   * How the key handler describes itself for the help screen (ADR 0022):
-   * the name it's listed under, and its section.
+   * AI-GENERATED DESCRIPTION: How the key handler is listed on the help
+   * screen. Left out, it isn't listed.
    */
   help?: KeyHandlerHelp;
 }
 
-/** How a key handler describes itself for the help screen. */
+/**
+ * AI-GENERATED DESCRIPTION: How a key handler is listed on the help screen,
+ * next to its keys.
+ */
 export interface KeyHandlerHelp {
-  /** What the key handler does, as the help screen lists it: "Read all". */
+  /**
+   * AI-GENERATED DESCRIPTION: What the key handler does, as the help screen
+   * shows it, such as "Read all".
+   */
   name: string;
-  /** The section of the help screen it's listed in. */
+  /**
+   * AI-GENERATED DESCRIPTION: The help screen section to list it in, such as
+   * the built-in {@link editingSection}.
+   */
   section?: string;
 }
 
@@ -48,7 +55,21 @@ function isEntryList(
   return Array.isArray(keys);
 }
 
-/** Defines a key handler. `keys` may be a single key entry or a list. */
+/**
+ * AI-GENERATED DESCRIPTION: Defines a key handler. `keys` can be one
+ * {@link KeyEntry} or a list of them.
+ *
+ * @example
+ * ```ts
+ * import { bead, char, defineKeyHandler } from "@math-libraries/input";
+ *
+ * const insertPi = defineKeyHandler({
+ *   keys: "Alt+p",
+ *   handle: (_, tx) => tx.insert([bead(char, { value: "π" })]),
+ *   help: { name: "Insert pi" },
+ * });
+ * ```
+ */
 export function defineKeyHandler(definition: {
   keys?: KeyEntry | readonly KeyEntry[];
   handle: KeyHandler["handle"];

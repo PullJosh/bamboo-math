@@ -85,7 +85,18 @@ export const piecewiseBead = defineBead({
   },
 });
 
-/** Piecewise functions. The default grammar gives them no meaning yet. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for a
+ * piecewise function, drawn as a brace before a column of cases, each a value
+ * and a condition.
+ *
+ * Each case is read with "if" between its value and condition, whatever
+ * separator the bead draws. It brings no shorthand or key to make one, so a
+ * piecewise function only gets into the contents from code or a paste; once
+ * there, Enter adds a case. The default grammar doesn't parse piecewise
+ * functions yet. Its styles are in
+ * `@math-libraries/input/dom/piecewise-functions.css`.
+ */
 export const piecewiseFunctions = definePlugin("piecewiseFunctions", () => ({
   beads: [piecewiseBead],
 }));

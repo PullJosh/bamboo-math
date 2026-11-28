@@ -34,17 +34,20 @@ import { rewriteBottomUp } from "./walk.js";
 // constructors that fold numbers and drop zeros and ones as they go, so
 // d/dx sin(x²) is 2x cos(x²), not cos(x²) · (2 · x^1).
 
+/** AI-GENERATED DESCRIPTION: Options for {@link differentiate}. */
 export interface DifferentiateOptions {
   /**
-   * Definitions and functions to write out first: `f(3x)` with
-   * `f(t) = t²` has derivative 18x. Without one, a function that isn't
-   * known has its derivative as `f′`, by the chain rule.
+   * AI-GENERATED DESCRIPTION: Definitions of symbols and functions, which
+   * are written into the expression before differentiating. With `f` defined
+   * as `t ↦ t²`, `f(3x)` has the derivative `18x`. A function without a
+   * definition that isn't a known function, such as `sin`, has its
+   * derivative written as `f′`, so `f(x)` gives `f′(x)`.
    */
   readonly scope?: Scope;
   /**
-   * Symbols that depend on the variable, whose derivatives stay as
-   * written, `dy/dx`: what implicit differentiation needs. Every other
-   * symbol is a constant.
+   * AI-GENERATED DESCRIPTION: The names of symbols that depend on the
+   * variable, for implicit differentiation. Their derivatives are kept as
+   * written, as `dy/dx`. Every other symbol is treated as a constant.
    */
   readonly dependent?: readonly string[];
 }
@@ -435,31 +438,50 @@ const sameOr = (before: Node, after: Node) =>
   identical(before, after) ? before : after;
 
 /**
- * The derivative of `node` with respect to `variable`, by the rules: the
- * sum, product, quotient, power and chain rules, and each known function's
- * derivative. `differentiate(sin(x²), "x")` is `2x cos(x²)`. Every other
- * symbol is a constant, unless it's `dependent` on the variable. An
- * equation is differentiated on both sides, as implicit differentiation
- * needs, and a vector or tuple entry by entry.
+ * AI-GENERATED DESCRIPTION: Takes the derivative of an expression with
+ * respect to `variable`, as in `sin(x²) → 2x cos(x²)`.
  *
- * The result has its arithmetic done and like terms combined, and a
- * quotient's numerator multiplied out, but it isn't factored or cancelled:
- * use `factor` and `cancel` for that. Derivatives written in `node` are
- * carried out first.
+ * It uses the sum, product, quotient, power and chain rules and the
+ * derivative of each known function. Every other symbol is a constant
+ * unless {@link DifferentiateOptions.dependent} lists it. An equation is
+ * differentiated on both sides, as implicit differentiation needs, and a
+ * vector or tuple entry by entry. Derivatives already written in the
+ * expression are carried out first.
  *
- * Given no variable, it carries out the derivatives written in `node`:
- * `differentiate(d/dx x³)` is `3x²`, and a node with none comes back as
- * the same node. `dy/dx`, the derivative of a lone symbol, is left as it's
- * written.
+ * The result has its arithmetic done, like terms combined and a quotient's
+ * numerator multiplied out, but it isn't factored or cancelled. Use
+ * {@link factor} and {@link cancel} for that.
  *
- * Throws a TypeError for what has no derivative by these rules, such as a
- * factorial or a limit, and for a definition that refers back to itself.
+ * @throws {TypeError} For something these rules can't differentiate, such
+ *   as a factorial or a limit, and for a definition in the scope that refers
+ *   back to itself.
+ *
+ * @example
+ * ```ts
+ * import { differentiate } from "@math-libraries/compute";
+ * import { add, eq, power } from "@math-libraries/structs";
+ *
+ * differentiate(power("x", 3), "x"); // → 3x²
+ * differentiate(eq(add(power("x", 2), power("y", 2)), 1), "x", {
+ *   dependent: ["y"],
+ * }); // → 2x + 2y · dy/dx = 0
+ * ```
  */
 export function differentiate(
   node: Node,
   variable: SymbolNode | string,
   options?: DifferentiateOptions,
 ): Node;
+/**
+ * AI-GENERATED DESCRIPTION: Carries out the derivatives written in an
+ * expression, replacing each with what it equals, so `d/dx x³` becomes
+ * `3x²` and `f′(2)` becomes a number when `f` is defined in the scope. The
+ * derivative of a lone symbol, `dy/dx`, names a quantity and is left as it's
+ * written. An expression with no derivatives in it is returned as the same
+ * node.
+ *
+ * @throws {TypeError} As for the other form.
+ */
 export function differentiate(node: Node, options?: DifferentiateOptions): Node;
 export function differentiate(
   node: Node,

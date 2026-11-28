@@ -64,295 +64,453 @@ import {
 } from "../plugin.js";
 
 /**
- * What `createInput` takes. `Plugins` is the plugin list's type, from which
- * the keys of `overrides` are inferred.
+ * AI-GENERATED DESCRIPTION: The options {@link createInput} takes, all of them
+ * optional.
+ *
+ * `Plugins` is the type of the plugin list. The bead type names allowed as
+ * keys of `overrides` are inferred from it.
  */
 export interface CreateInputOptions<
   Plugins extends PluginList = readonly MathPlugin[],
 > {
+  // ADR 0029.
   /**
-   * The plugins the input is made of, the whole list (ADR 0029): the input
-   * has their bead types, key handlers, shorthands and run readers, and
-   * nothing else. By default, `[defaults()]`.
+   * AI-GENERATED DESCRIPTION: The complete list of plugins the input is made
+   * of. The input gets their bead types, key handlers, shorthands and run
+   * readers, and nothing else, so a list that leaves out `defaults()` has
+   * none of the built-in features. Defaults to `[defaults()]`.
    */
   plugins?: Plugins;
+  // ADR 0031.
   /**
-   * The grammar pieces the input's contents are parsed with, apart from its
-   * plugins (ADR 0031), combined as `resolveGrammar` does. By default,
-   * `[defaultGrammar()]`; `null` parses nothing.
+   * AI-GENERATED DESCRIPTION: The grammar pieces the contents are parsed
+   * with, combined the way {@link resolveGrammar} combines them. Plugins
+   * don't add to the grammar. Defaults to `[defaultGrammar()]`. With `null`,
+   * the contents aren't parsed and {@link Input.parsed} is `undefined`.
    */
   grammar?: readonly GrammarPiece[] | null;
   /**
-   * Overrides of how the plugins' bead types are drawn or read aloud, keyed
-   * by bead type name: `{ fraction: { read: … } }`. Each replaces a bead
-   * type's whole `render` or `read`, after the plugins' own overrides. With
-   * no `plugins`, of `defaults()`'s bead types.
+   * AI-GENERATED DESCRIPTION: Replacements for how bead types are drawn or
+   * read aloud, keyed by bead type name, such as `{ fraction: { read: … } }`.
+   * Each one replaces the bead type's whole `render` or `read`, and is
+   * applied after any overrides the plugins give. The names must be bead
+   * types from `plugins`, or from `defaults()` when `plugins` is left out.
    */
   overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * What symbols mean for the grammar, such as which name functions. It
-   * changes from question to question, so it goes here, beside the grammar.
-   * By default, the empty context. Only used when the input has a grammar.
+   * AI-GENERATED DESCRIPTION: What symbols mean when the contents are
+   * parsed, such as which names are functions. It usually changes from one
+   * question to the next, which is why it's given here and not in the
+   * grammar. Defaults to an empty context. It has no effect when `grammar` is
+   * `null`.
    */
   structsContext?: Context;
   /**
-   * The initial contents, as a root strand. Give this or `state`; with
-   * neither, the input starts empty.
+   * AI-GENERATED DESCRIPTION: The starting contents, as a root strand, with
+   * the caret at the end. Give either this or `state`; if both are given,
+   * `state` wins. With neither, the input starts empty.
    */
   value?: Strand;
-  /** The whole initial state: contents, selection and undo history. */
-  state?: InputState;
   /**
-   * The input's accessible label. Name what the input is for, such as
-   * "Answer to problem 1": screen readers already follow it with "math
-   * input", so a label like "Math" is heard as "Math, math input" (#139).
+   * AI-GENERATED DESCRIPTION: The starting contents, selection and undo
+   * history. Takes priority over `value`.
+   */
+  state?: InputState;
+  // Issue #139.
+  /**
+   * AI-GENERATED DESCRIPTION: The input's accessible label. Screen readers
+   * say "math input" after the label, so name what the input is for, such
+   * as "Answer to problem 1". A label like "Math" would be heard as "Math,
+   * math input".
    */
   label?: string;
+  // ADR 0015.
   /**
-   * The platform key presses come from, which decides what `Mod` means in
-   * key handlers' keys and whether typed characters are announced (ADR
-   * 0015). By default, detected (see `detectPlatform`); set it to try another
-   * platform's behavior on any machine.
+   * AI-GENERATED DESCRIPTION: The platform key presses come from. It decides
+   * whether `Mod` in a key handler's keys means Cmd or Ctrl, and whether
+   * typed characters are announced. Defaults to what {@link detectPlatform}
+   * finds; set it to try another platform's behavior on any machine.
    */
   platform?: Platform;
+  // ADR 0018.
   /**
-   * For each user preference, the starting value, the allowed values and
-   * the preference store (ADR 0018), every part optional. A preference with
-   * no store uses the shipped localStorage store under `math-input:` and its
-   * name, shared by every input on the site and across tabs.
+   * AI-GENERATED DESCRIPTION: For each user preference, its starting value,
+   * the values the user may choose from, and its preference store, each part
+   * optional. A preference with no store is kept in localStorage under
+   * `math-input:` followed by its name (see {@link defaultPreferenceStore}),
+   * which every input on the site shares, in every tab.
    */
   preferenceOptions?: PreferenceOptions;
   /**
-   * Called for each user preference a key press or `act` changes, once its
-   * preference store is written. Not called for changes made to the stores
-   * from outside the input.
+   * AI-GENERATED DESCRIPTION: Called with a user preference's name and new
+   * value when a key press or {@link Input.act} changes it, after the value
+   * is written to the preference store. Changes made to a store from outside
+   * the input don't call it.
    */
   onPreferenceChange?: <K extends PreferenceName>(
     name: K,
     value: Preferences[K],
   ) => void;
+  // ADR 0021.
   /**
-   * Takes the text of each announcement in place of the input's own live
-   * region, which then isn't created (ADR 0021), such as to send it to an
-   * announcer the rest of the page already uses. Only the latest message of
-   * a burst reaches it. Emptying, repeats and where messages are spoken are
-   * then up to it.
+   * AI-GENERATED DESCRIPTION: Receives the text of each announcement, so that
+   * announcements can go through an announcer the page already has. When
+   * this is given, the input doesn't create its own live region. Only the
+   * last message of a burst is passed on, and clearing old messages,
+   * handling repeats and deciding where messages are spoken are left to this
+   * function.
    */
   announce?: (message: string) => void;
+  // ADR 0022.
   /**
-   * Opens the help screen, when a key handler calls `tx.showHelp()`, such as
-   * for Alt/Option+Shift+H or Ctrl+/, or `input.act((tx) => tx.showHelp())`
-   * does (ADR 0022). By default, `defaultShowHelp`: a modal dialog listing
-   * the shortcuts, with controls for the user preferences. Make one with
-   * other words or sections with `defineShowHelp`. To leave help out, leave
-   * out its key handler, `showHelpKeyHandler`: replace the `screenReader`
-   * plugin with one that doesn't bring it.
+   * AI-GENERATED DESCRIPTION: Opens the help screen. The input calls it when
+   * a key handler calls `tx.showHelp()`, as the help keys Alt+Shift+H
+   * (Option+Shift+H on a Mac) and Ctrl+/ do, and when code calls
+   * `input.act((tx) => tx.showHelp())`. Defaults to
+   * {@link defaultShowHelp}. Use {@link defineShowHelp} for the same dialog
+   * with other wording or sections.
+   *
+   * To leave help out altogether, leave out the key handler that opens it,
+   * `showHelpKeyHandler`, which comes with the `screenReader` plugin.
    */
   showHelp?: (input: Input) => void;
   /**
-   * The hint the hidden textarea gives as its `aria-description`, given the
-   * help key as spoken for the platform, such as "Option Shift H". By
-   * default, "Option Shift H for math commands". Return `undefined` for no
-   * hint. There is none while no key handler in the config opens help.
+   * AI-GENERATED DESCRIPTION: Writes the hint the input gives screen readers
+   * as its `aria-description`, from the help key as it's spoken on the
+   * platform, such as "Option Shift H". Return `undefined` for no hint. The
+   * default hint is "Option Shift H for math commands". No hint is given
+   * when none of the input's key handlers opens help.
    */
   helpHint?: (keys: string) => string | undefined;
+  // ADR 0033.
   /**
-   * The math font the input is drawn in, by name, such as `"stix-two"` (ADR
-   * 0033). It only marks the element with `data-math-font`; the font's
-   * stylesheet, such as `@math-libraries/input/fonts/stix-two.css`, does
-   * the rest, so import it too. Once the page has loaded, a console warning
-   * says when no stylesheet for the font is. By default, none: the input's
-   * built-in drawing.
+   * AI-GENERATED DESCRIPTION: The name of the math font to draw the input
+   * in, such as `"stix-two"`. This only sets `data-math-font` on the element:
+   * the font's stylesheet does the drawing, so import that too, for example
+   * `@math-libraries/input/fonts/stix-two.css`. If no stylesheet for the font
+   * has loaded by the time the page has, a warning is logged to the console.
+   * Without a font, the input uses its built-in drawing.
    */
   font?: string;
 }
 
+// ADR 0032 covers held transactions.
 /**
- * The events an input reports to listeners added with `input.on`, and what
- * each listener is given. Each is reported after an edit made by a key press
- * or `act`, once the input is drawn: never when the state or value is
- * replaced from code, nor when a press changes neither the contents nor the
- * selection, as opening help or a review command does. While a transaction
- * is held, by a drag on a pointer target or by `hold`, each state drawn is
- * reported too, marked `held` (see `EditInfo`).
+ * AI-GENERATED DESCRIPTION: The events {@link Input.on} listens for, each
+ * mapped to the value its listeners receive.
+ *
+ * An event is reported after an edit made by a key press or
+ * {@link Input.act}, once the input has been redrawn. Nothing is reported
+ * when code replaces the state or value, or when a key press changes neither
+ * the contents nor the selection, as opening help or a review command does.
+ * While a transaction is held, by a drag on a pointer target or by
+ * {@link Input.hold}, every state drawn is reported with `held: true` (see
+ * {@link EditInfo}).
  */
 export interface InputEventMap {
-  /** The contents changed, as a text field's `input` event says. */
+  /**
+   * AI-GENERATED DESCRIPTION: The contents changed, like a text field's
+   * `input` event.
+   */
   input: InputState;
   /**
-   * The selection moved, as a text field's `selectionchange` event says,
-   * whether or not the contents changed too. After an edit that does both,
-   * it comes after `input`.
+   * AI-GENERATED DESCRIPTION: The selection moved, like a text field's
+   * `selectionchange` event, whether or not the contents changed as well.
+   * When one edit does both, `selectionchange` comes after `input`.
    */
   selectionchange: InputState;
 }
 
 /**
- * What a listener is told about the edit it hears, beside the new state.
- * `held` is `true` for a state drawn while a transaction is held (ADR 0032):
- * each move of a drag on a pointer target, and each `update` of a held
- * transaction. Once it's committed or cancelled, the final state is reported
- * with `held: false`, if it differs from the state before it began, so
- * that a listener that saves can wait for that, while a graph follows every
- * state.
+ * AI-GENERATED DESCRIPTION: What a listener added with {@link Input.on} is
+ * told about an edit, along with the new state.
  */
 export interface EditInfo {
+  // ADR 0032.
+  /**
+   * AI-GENERATED DESCRIPTION: Whether the state was drawn while a
+   * transaction is held: on each move of a drag on a pointer target, or on
+   * each {@link HeldTransaction.update}. When the transaction is committed or
+   * cancelled, the final state is reported with `held: false`, as long as it
+   * differs from the state before the transaction began. A listener that
+   * saves the contents can wait for that, while one that draws a graph can
+   * follow every state.
+   */
   held: boolean;
 }
 
+// ADR 0032.
 /**
- * A transaction held open by code on the page while something outside the
- * input is dragged, such as a slider's thumb (ADR 0032; see `input.hold`).
+ * AI-GENERATED DESCRIPTION: A transaction that code on the page holds open
+ * while something outside the input is dragged, such as a slider's thumb.
+ * {@link Input.hold} returns one.
+ *
+ * Each {@link HeldTransaction.update} works out its edit again from the
+ * state as it was when the transaction was held, so the whole drag becomes
+ * one undo step, announced once when it's committed.
+ *
+ * @example
+ * ```ts
+ * import { bead, char } from "@math-libraries/input";
+ * import { createInput, type HeldTransaction } from "@math-libraries/input/dom";
+ *
+ * const input = createInput("#answer");
+ * const slider = document.querySelector<HTMLInputElement>("#slider")!;
+ * let held: HeldTransaction | undefined;
+ *
+ * slider.addEventListener("input", () => {
+ *   if (!held?.active) held = input.hold();
+ *   const digits = [...slider.value].map((value) => bead(char, { value }));
+ *   held.update((tx) => tx.insert(digits));
+ * });
+ * slider.addEventListener("change", () => held?.commit());
+ * ```
  */
 export interface HeldTransaction {
   /**
-   * Throws away the edit the last update made and runs `body` on the state
-   * from when the transaction was held, drawing what it leaves and reporting
-   * it to listeners as held. If `body` or an action throws, the last update's
-   * edit stays and the error is thrown on. Throws if the transaction has
-   * ended: check `active`, and hold a new one.
+   * AI-GENERATED DESCRIPTION: Discards the previous update's edit and runs
+   * `body` on the state from when the transaction was held, then draws the
+   * result and reports it to listeners with `held: true`. If `body` or one of
+   * its actions throws, the previous update's edit stays and the error is
+   * rethrown.
+   *
+   * @throws If the transaction has ended. Check
+   * {@link HeldTransaction.active}, and hold a new one if it's `false`.
    */
   update(body: (tx: Transaction) => void): void;
   /**
-   * Ends the transaction, keeping the last update's edit as one undo step,
-   * announced once. Does nothing if it has already ended.
+   * AI-GENERATED DESCRIPTION: Ends the transaction, keeping the last update's
+   * edit as one undo step with one announcement. Does nothing if the
+   * transaction has already ended.
    */
   commit(): void;
   /**
-   * Ends the transaction, bringing back the state from when it was held.
-   * Does nothing if it has already ended.
+   * AI-GENERATED DESCRIPTION: Ends the transaction and restores the state
+   * from when it was held. Does nothing if the transaction has already
+   * ended.
    */
   cancel(): void;
   /**
-   * Whether the transaction is still open. Any other edit commits it first,
-   * and replacing the state or value from code cancels it.
+   * AI-GENERATED DESCRIPTION: Whether the transaction is still open. Any
+   * other edit to the input commits it first, and replacing the state or
+   * value from code cancels it.
    */
   readonly active: boolean;
 }
 
-/** An input mounted in an element (see `createInput`). */
+/**
+ * AI-GENERATED DESCRIPTION: A math input mounted in an element, as
+ * {@link createInput} returns it. Most of its properties can be set at any
+ * time to reconfigure the input in place.
+ */
 export interface Input {
-  /** The element the input is mounted in. */
+  /** AI-GENERATED DESCRIPTION: The element the input is mounted in. */
   readonly element: HTMLElement;
-  /** The input's contents, selection and undo history. */
+  /**
+   * AI-GENERATED DESCRIPTION: The input's contents, selection and undo
+   * history. Setting it replaces all three and redraws the input without
+   * reporting an event. A held transaction ends without being reported.
+   *
+   * @throws When set to a state with a bead type the input doesn't have, or
+   * a selection that doesn't point into the contents.
+   */
   state: InputState;
   /**
-   * The input's root strand. Setting it to the root strand last reported to
-   * an `input` listener does nothing, so a value bound back to it keeps the selection
-   * and undo history. Setting anything else replaces the contents, puts the
-   * caret at the end, and clears the undo history.
+   * AI-GENERATED DESCRIPTION: The input's root strand. Setting it to the
+   * strand last reported to an `input` listener does nothing, so a value
+   * bound back to the input keeps its selection and undo history. Setting
+   * any other strand replaces the contents, puts the caret at the end and
+   * clears the undo history.
    */
   value: Strand;
+  // ADR 0032.
   /**
-   * The plugins the input is made of. Setting them replaces the whole list
-   * and redraws everything, keeping the contents, selection, undo history
-   * and overrides, so a plugin's options change while the input is in use
-   * (ADR 0032). `false`, `null` and `undefined` in the list are left out.
+   * AI-GENERATED DESCRIPTION: The plugins the input is made of. Setting this
+   * replaces the whole list and redraws the input, keeping the contents,
+   * selection, undo history and overrides, so a plugin's options can change
+   * while the input is in use. `false`, `null` and `undefined` entries are
+   * skipped.
+   *
+   * @throws When set to plugins that don't combine into a valid config, or
+   * that leave out a bead type the current overrides name. Use
+   * {@link Input.setPlugins} to change both at once.
    */
   plugins: PluginList;
   /**
-   * The input author's overrides of how the plugins' bead types are drawn
-   * or read aloud, if any. Setting them redraws and rereads everything,
-   * keeping the selection. Throws if one names a bead type no plugin
+   * AI-GENERATED DESCRIPTION: The input author's overrides of how bead types
+   * are drawn or read aloud, or `undefined` for none. Setting them redraws
+   * the input and works out its readings again, keeping the selection.
+   *
+   * @throws When set to overrides that name a bead type none of the plugins
    * defines.
    */
   overrides: UntypedOverrides | undefined;
   /**
-   * Sets the plugins and the overrides together, as one change: the new
-   * overrides are checked against the new plugins only, and if either is
-   * invalid, this throws and keeps both old ones. With no overrides, it
-   * clears them.
+   * AI-GENERATED DESCRIPTION: Sets the plugins and the overrides as one
+   * change. The new overrides are checked only against the new plugins, so
+   * this works where setting {@link Input.plugins} first would throw because
+   * the old overrides name a bead type the new plugins don't have. Leaving
+   * out `overrides` clears them.
+   *
+   * @throws If the new plugins and overrides don't combine into a valid
+   * config. The old plugins and overrides are kept.
    */
   setPlugins(plugins: PluginList, overrides?: UntypedOverrides): void;
   /**
-   * The grammar pieces the contents are parsed with, or `null` for none (see
-   * `CreateInputOptions.grammar`). Setting them rereads the contents, keeping
-   * the selection. Throws if they don't combine into a grammar, keeping the
-   * old ones.
+   * AI-GENERATED DESCRIPTION: The grammar pieces the contents are parsed
+   * with, or `null` for none (see {@link CreateInputOptions.grammar}).
+   * Setting them parses the contents again and keeps the selection.
+   *
+   * @throws When set to pieces that don't combine into a grammar. The old
+   * pieces are kept.
    */
   grammar: readonly GrammarPiece[] | null;
   /**
-   * Everything in the input, as one config: what its plugins and overrides
-   * combine into (see `resolvePlugins`), with its grammar.
+   * AI-GENERATED DESCRIPTION: Everything the input is made of, as one
+   * config: its plugins and overrides combined by {@link resolvePlugins},
+   * with its grammar.
    */
   readonly config: InputConfig;
   /**
-   * What symbols mean for the grammar (see
-   * `CreateInputOptions.structsContext`).
+   * AI-GENERATED DESCRIPTION: What symbols mean when the contents are parsed
+   * (see {@link CreateInputOptions.structsContext}). A new context is used
+   * the next time the contents are parsed.
    */
   structsContext: Context | undefined;
   /**
-   * The contents parsed with the grammar and the structs context, or
-   * `undefined` when the input has no grammar. It follows the contents:
-   * they're parsed when this is read, at most once for the same contents,
-   * grammar and structs context.
+   * AI-GENERATED DESCRIPTION: The contents parsed with the grammar and the
+   * structs context, or `undefined` when the input has no grammar. The
+   * contents are parsed when this is read, and the result is reused until
+   * the contents, grammar or structs context change.
    */
   readonly parsed: StructsParseResult | undefined;
-  /** The input's accessible label; see `CreateInputOptions.label`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The input's accessible label (see
+   * {@link CreateInputOptions.label}).
+   */
   label: string | undefined;
-  /** The platform key presses come from. */
+  /**
+   * AI-GENERATED DESCRIPTION: The platform key presses come from (see
+   * {@link CreateInputOptions.platform}).
+   */
   platform: Platform;
   /**
-   * The starting value, allowed values and store of each user preference.
-   * Setting them takes effect at the next key press or `act`. Throws if a
-   * starting value isn't allowed.
+   * AI-GENERATED DESCRIPTION: Each user preference's starting value, allowed
+   * values and store. A new value takes effect at the next key press or
+   * {@link Input.act}.
+   *
+   * @throws When set to options whose starting value for a preference isn't
+   * one of its allowed values.
    */
   preferenceOptions: PreferenceOptions;
-  /** Opens the help screen (see `CreateInputOptions.showHelp`). */
+  /**
+   * AI-GENERATED DESCRIPTION: The function that opens the help screen (see
+   * {@link CreateInputOptions.showHelp}). To open help from code, call
+   * `input.act((tx) => tx.showHelp())`.
+   */
   showHelp: (input: Input) => void;
-  /** The wording of the help hint (see `CreateInputOptions.helpHint`). */
+  /**
+   * AI-GENERATED DESCRIPTION: Writes the screen reader hint for the help key
+   * (see {@link CreateInputOptions.helpHint}).
+   */
   helpHint: (keys: string) => string | undefined;
   /**
-   * The math font the input is drawn in (see `CreateInputOptions.font`).
-   * Setting it changes or, with `undefined`, removes `data-math-font`.
+   * AI-GENERATED DESCRIPTION: The name of the math font the input is drawn
+   * in (see {@link CreateInputOptions.font}). Setting it to `undefined`
+   * removes `data-math-font` and goes back to the built-in drawing.
    */
   font: string | undefined;
+  // ADR 0019.
   /**
-   * Takes actions on the input as the user would, from code on the page,
-   * such as a button that inserts a fraction: `input.act((tx) => …)` runs
-   * the same kind of transaction as a key handler, without a key press (ADR
-   * 0019). Its edits are undo steps, shorthands apply, and listeners added
-   * with `on` are called, but `tx.setClipboard` throws. Taking no action changes nothing.
-   * If `body`, an action or a shorthand throws, nothing is applied and the
-   * error is thrown on.
+   * AI-GENERATED DESCRIPTION: Edits the input from code the way a key press
+   * would, by running `body` as a transaction. A button that inserts a
+   * fraction would call this.
+   *
+   * The edits become undo steps, shorthands apply, and listeners added with
+   * {@link Input.on} are called. If `body` takes no action, nothing changes.
+   * `tx.setClipboard` isn't available here and throws.
+   *
+   * @throws If `body`, one of its actions or a shorthand throws. Nothing is
+   * applied in that case.
+   *
+   * @example
+   * ```ts
+   * import { bead, fraction } from "@math-libraries/input";
+   * import { createInput } from "@math-libraries/input/dom";
+   *
+   * const input = createInput("#answer");
+   * document.querySelector("#insert-fraction")?.addEventListener("click", () => {
+   *   input.act((tx) => tx.insert([bead(fraction)]));
+   * });
+   * ```
    */
   act(body: (tx: Transaction) => void): void;
+  // ADR 0032.
   /**
-   * Holds a transaction open, for code on the page that edits the input
-   * while something outside it is dragged, such as a slider's thumb: each
-   * `update` runs again on the state from when it was held, so the whole
-   * drag is one undo step, announced once, when it's committed (ADR 0032).
-   * Holding another, or any other edit, commits this one first.
+   * AI-GENERATED DESCRIPTION: Holds a transaction open for code that edits
+   * the input while something outside it is dragged, such as a slider's
+   * thumb (see {@link HeldTransaction}). Holding another transaction, or
+   * making any other edit, commits this one first.
    */
   hold(): HeldTransaction;
   /**
-   * Calls `listener` with the new state each time the input reports `type`
-   * (see `InputEventMap`), such as `input.on("input", (state) => …)`, until
-   * the function it returns is called or the input is destroyed. Adding the
-   * same listener twice calls it once. A listener that throws doesn't stop
-   * the others: its error is reported, as from an event listener.
+   * AI-GENERATED DESCRIPTION: Calls `listener` each time the input reports
+   * `type` (see {@link InputEventMap}), and returns a function that removes
+   * the listener. Destroying the input removes it too.
+   *
+   * Adding the same listener twice calls it once. A listener that throws
+   * doesn't stop the others; its error is reported the way an event
+   * listener's would be.
+   *
+   * @example
+   * ```ts
+   * import { createInput } from "@math-libraries/input/dom";
+   *
+   * const input = createInput("#answer");
+   * const stop = input.on("input", (state, { held }) => {
+   *   if (!held) localStorage.setItem("answer", JSON.stringify(state.root));
+   * });
+   * ```
    */
   on<K extends keyof InputEventMap>(
     type: K,
     listener: (value: InputEventMap[K], info: EditInfo) => void,
   ): () => void;
+  /** AI-GENERATED DESCRIPTION: Moves focus to the input. */
   focus(): void;
+  /** AI-GENERATED DESCRIPTION: Takes focus away from the input. */
   blur(): void;
-  /** Removes every listener and everything the input added to the page. */
+  /**
+   * AI-GENERATED DESCRIPTION: Removes everything the input added to the page
+   * and every listener. The element stays, and another input can be mounted
+   * in it.
+   */
   destroy(): void;
 }
 
+// ADR 0013 (the hidden textarea), ADR 0029 (defaults()) and ADR 0031
+// (defaultGrammar()).
 /**
- * Mounts an input into `target`, an element or a selector for the first
- * element that matches it, and returns it. The element is marked with
- * `data-math-input`. A hidden textarea inside the element holds focus (ADR
- * 0013), and key presses on it, copy, cut and paste among them, go to
- * `handleKeyPress`. Every option is optional: `createInput("#math")` makes
- * an input from `defaults()`, every built-in plugin (ADR 0029), parsed with
- * `defaultGrammar()` (ADR 0031). Throws if no element matches the selector,
- * if the plugins and overrides don't combine into a valid config (see
- * `resolvePlugins`), or if the grammar pieces don't combine into a grammar
- * (see `resolveGrammar`).
+ * AI-GENERATED DESCRIPTION: Mounts a math input in `target` and returns it.
+ * `target` is an element, or a selector for the first element that matches.
+ *
+ * With no options, the input is made of every built-in plugin, `defaults()`,
+ * and parses its contents with `defaultGrammar()`. The element gets a
+ * `data-math-input` attribute and a hidden textarea that holds focus and
+ * receives key presses, including copy, cut and paste.
+ *
+ * @throws If no element matches the selector, if an input is already mounted
+ * in the element, if the plugins and overrides don't combine into a valid
+ * config (see {@link resolvePlugins}), if the grammar pieces don't combine
+ * into a grammar (see {@link resolveGrammar}), or if `state` has a bead type
+ * the plugins don't define or a selection outside its contents.
+ *
+ * @example
+ * ```ts
+ * import { createInput } from "@math-libraries/input/dom";
+ *
+ * const input = createInput("#answer", { label: "Answer to problem 1" });
+ * ```
  */
 export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   target: HTMLElement | string,

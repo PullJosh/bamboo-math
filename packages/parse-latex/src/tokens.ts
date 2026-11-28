@@ -1,26 +1,36 @@
 import type { SourceRange } from "@math-libraries/parse";
 
 /**
- * One item of LaTeX source: a command such as `\frac` or `\{`, or any other
- * character, with where it is in the text. Whitespace, comments, spacing
- * commands and delimiter sizing are dropped, since they don't change what the
- * math means.
+ * AI-GENERATED DESCRIPTION: One token of LaTeX math, as made by
+ * {@link tokenizeLatex}: either a command such as `\frac` or `\{`, or a
+ * single character. Each token records where it is in the text, as UTF-16
+ * offsets.
  */
 export type LatexToken =
   | {
+      /** AI-GENERATED DESCRIPTION: Marks a command token. */
       readonly kind: "command";
-      /** The name after the backslash: `frac` for `\frac`, `{` for `\{`. */
+      /**
+       * AI-GENERATED DESCRIPTION: The command's name without the backslash:
+       * `frac` for `\frac`, and `{` for `\{`.
+       */
       readonly name: string;
-      /** The offset in the text the token starts at, its backslash. */
+      /** AI-GENERATED DESCRIPTION: The offset of the backslash. */
       readonly start: number;
-      /** The offset in the text just after the token. */
+      /** AI-GENERATED DESCRIPTION: The offset just after the command. */
       readonly end: number;
     }
   | {
+      /** AI-GENERATED DESCRIPTION: Marks a single-character token. */
       readonly kind: "char";
-      /** The character, such as `x`, `+` or `{`. */
+      /**
+       * AI-GENERATED DESCRIPTION: The character, such as `x`, `+` or `{`. A
+       * character outside the Basic Multilingual Plane is one token.
+       */
       readonly value: string;
+      /** AI-GENERATED DESCRIPTION: The offset of the character. */
       readonly start: number;
+      /** AI-GENERATED DESCRIPTION: The offset just after the character. */
       readonly end: number;
     };
 
@@ -68,17 +78,28 @@ const sizingCommands = new Set([
 ]);
 
 /**
- * Splits LaTeX math into the tokens its parselets read. A backslash and the
- * letters after it are one command, as is a backslash and the one other
- * character after it, such as `\{` or `\\`. Every other character is its own
- * token, so `12` is two tokens and digits are joined by the parselets.
+ * AI-GENERATED DESCRIPTION: Splits LaTeX math into the tokens the LaTeX
+ * parselets read.
  *
- * Whitespace, `%` comments, spacing commands such as `\,` and `\quad`, style
- * commands such as `\displaystyle` and `\limits`, and sizing commands such as
- * `\left` and `\big` are dropped, along with the `.`
- * of an empty `\left.` or `\right.` delimiter. A command's letters end at the
- * first character that isn't one, so `\sin x` and `\sin{x}` both start with
- * the command `sin`.
+ * A backslash followed by letters is one command token, and so is a
+ * backslash followed by any one other character, such as `\{` or `\\`. A
+ * command's name ends at the first character that isn't a letter, so
+ * `\sin x` and `\sin{x}` both start with the command `sin`. Every other
+ * character is a token of its own, so `12` is two tokens.
+ *
+ * Anything that changes only how the math looks is dropped: whitespace, `%`
+ * comments, spacing commands such as `\,` and `\quad`, style commands such
+ * as `\displaystyle` and `\limits`, and sizing commands such as `\left` and
+ * `\big`, along with the `.` of an empty `\left.` or `\right.` delimiter.
+ * The function never throws.
+ *
+ * @example
+ * ```ts
+ * import { tokenizeLatex } from "@math-libraries/parse-latex";
+ *
+ * tokenizeLatex("\\left( x \\right)").map((token) => token.kind);
+ * // → ["char", "char", "char"]
+ * ```
  */
 export function tokenizeLatex(text: string): LatexToken[] {
   const tokens: LatexToken[] = [];
@@ -127,8 +148,13 @@ export function tokenizeLatex(text: string): LatexToken[] {
 }
 
 /**
- * The offsets in the text that a source range from parsing `tokens` covers.
- * An empty range is at the offset of the token after it.
+ * AI-GENERATED DESCRIPTION: The offsets in the LaTeX text covered by a
+ * source range from parsing `tokens`, such as an issue's range, so it can be
+ * highlighted in the text.
+ *
+ * An empty range sits at the start of the token after it, or at the end of
+ * the last token if there's none after it. The range's `path` is ignored: the
+ * LaTeX parselets never parse nested sources, so it's always empty.
  */
 export function textRangeOf(
   tokens: readonly LatexToken[],

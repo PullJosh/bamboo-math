@@ -4,10 +4,15 @@ import type { Snapshot } from "./state.js";
 import type { Bead } from "@math-libraries/strands";
 
 /**
- * Wraps the beads a strand range covers in a new bead: they become the
- * contents of `wrapper`'s slot `slot`, and `wrapper` takes their place. The
- * selection becomes a caret at the end of the slot `caretIn`, which defaults
- * to `slot`. Both must be single slots of `wrapper`, not slot arrays.
+ * AI-GENERATED DESCRIPTION: Wraps the beads a strand range covers in a new
+ * bead, as typing a bracket around a selection does.
+ *
+ * The covered beads become the contents of `wrapper`'s slot named `slot`, and
+ * `wrapper` takes their place. The caret goes to the end of the slot named
+ * `caretIn`, which defaults to `slot`.
+ *
+ * @throws If `slot` or `caretIn` isn't a single slot of `wrapper`. Slot
+ *   arrays can't be used.
  */
 export function wrap<S extends Snapshot>(
   state: S,

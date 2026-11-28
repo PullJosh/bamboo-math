@@ -76,25 +76,47 @@ const literal = (node: Node): number | undefined =>
     : undefined;
 
 /**
- * Compiles `node` into a function of `variable`, evaluated in floating
- * point with every other symbol valued by `scope`. The function returns NaN
- * where there is no single real value: a symbol or function the scope
- * doesn't give, division by zero, a logarithm of a negative, `i`, `±`, a
- * definition that refers back to itself, or anything that isn't a number,
- * such as an equation or a set (see `evaluationProblems` to tell those
- * apart). Angles are in radians. A negative base to an exact power with an
- * odd denominator is real, as on paper: `(-8)^(1/3)` is -2, and `x^(2/3)`
- * is defined for every real x. `variable` hides any value the scope gives
- * it, inside definitions too.
+ * AI-GENERATED DESCRIPTION: Turns an expression into a JavaScript function of
+ * one or more variables that evaluates it in floating point. Compile once and
+ * call the function many times, as when sampling a graph.
  *
- * Given a list of variables, such as `["x", "y"]`, it compiles a function
- * of all of them, taking their values in the same order.
+ * Every other symbol is valued by `scope`. The variables are always the
+ * function's arguments, even where `scope` gives them a value, including
+ * inside the definitions in `scope`.
+ *
+ * The function returns `NaN` wherever the expression has no single real
+ * value: a symbol or function `scope` doesn't give, division by zero, a
+ * logarithm of a negative number, `i`, `±`, a definition in `scope` that
+ * refers back to itself, or something that isn't a number, such as an
+ * equation or a set. {@link evaluationProblems} tells these apart. Angles are
+ * in radians. A negative base to an exact power with an odd denominator is
+ * real, as on paper: `(−8)^(1/3)` is `−2`, and `x^(2/3)` has a value for
+ * every real `x`.
+ *
+ * @param variable - The name of the variable the function takes.
+ *   Defaults to `"x"`.
+ *
+ * @example
+ * ```ts
+ * import { compileFloat } from "@math-libraries/compute";
+ * import { add, multiply, power } from "@math-libraries/structs";
+ *
+ * const f = compileFloat(power("x", 2));
+ * f(3); // → 9
+ *
+ * const g = compileFloat(add("x", multiply(2, "y")), {}, ["x", "y"]);
+ * g(1, 2); // → 5
+ * ```
  */
 export function compileFloat(
   node: Node,
   scope?: Scope,
   variable?: string,
 ): (value: number) => number;
+/**
+ * AI-GENERATED DESCRIPTION: Compiles a function of several variables, which
+ * takes their values in the order `variables` lists them.
+ */
 export function compileFloat(
   node: Node,
   scope: Scope,
@@ -315,9 +337,22 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
 }
 
 /**
- * The value of an expression in floating point, with every symbol valued by
- * `scope`: what `compileFloat`'s function gives, NaN where there's no single
- * real value. To evaluate at many points, compile once with `compileFloat`.
+ * AI-GENERATED DESCRIPTION: Works out the value of an expression in floating
+ * point, with every symbol valued by `scope`.
+ *
+ * Returns `NaN` where there's no single real value, for the same reasons as
+ * {@link compileFloat}. To evaluate the same expression at many points,
+ * compile it once with {@link compileFloat} instead. For an exact answer,
+ * such as `√2/2` rather than `0.7071…`, use {@link evaluateExact}.
+ *
+ * @example
+ * ```ts
+ * import { evaluateFloat } from "@math-libraries/compute";
+ * import { add, divide } from "@math-libraries/structs";
+ *
+ * evaluateFloat(add("x", 1), { x: 2 }); // → 3
+ * evaluateFloat(divide(1, 0)); // → NaN
+ * ```
  */
 export function evaluateFloat(node: Node, scope: Scope = {}): number {
   return compilerFor(scope, [])(node, [], new Set())(noArgs, noArgs);

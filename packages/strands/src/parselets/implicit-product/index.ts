@@ -7,10 +7,13 @@ import {
 } from "../shared.js";
 
 /**
- * Operands side by side are a product with implicit style: `2x`, `xy`, and
- * `x2` too. Like other products, `2xy` is one product of three factors. It
- * binds tighter than a written product, so `6÷2x` is 6÷(2x) and `2×3x` is
- * 2×(3x).
+ * AI-GENERATED DESCRIPTION: Reads operands written side by side as a
+ * product with implicit style, as in `2x`, `xy` and `x2`. `2xy` is one
+ * product of three factors rather than a product inside a product. It binds
+ * tighter than a written product, so `6÷2x` is 6÷(2x) and `2×3x` is 2×(3x).
+ *
+ * The default grammar marks it as a fallback, so every other parselet gets
+ * the chance to read two operands side by side first.
  */
 export const implicitProductParselet: StructsParselet =
   defineJuxtapositionParselet({

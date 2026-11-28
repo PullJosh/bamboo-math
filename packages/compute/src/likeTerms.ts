@@ -64,9 +64,25 @@ function combineSum(node: Node): Node {
 }
 
 /**
- * Combines like terms in every sum and puts its terms in descending degree:
- * `3x + 5 + 2x → 5x + 5`. Terms that cancel are dropped, leaving 0 if
- * nothing is left.
+ * AI-GENERATED DESCRIPTION: Adds up the terms of each sum that have the same
+ * variable part, as in `3x + 5 + 2x → 5x + 5`.
+ *
+ * Terms are like when everything but their number matches, so `2xy` and
+ * `−xy` combine, and so do `3 sin x` and `sin x`. A sum where something
+ * combined is put in descending degree. A sum where nothing combined is left
+ * in the order it was written. Terms that cancel are dropped, and a sum
+ * whose terms all cancel becomes `0`.
+ *
+ * Products are not multiplied out first, so `2(x + 1) + x` has no like
+ * terms; call {@link expand} for that.
+ *
+ * @example
+ * ```ts
+ * import { combineLikeTerms } from "@math-libraries/compute";
+ * import { add, multiply } from "@math-libraries/structs";
+ *
+ * combineLikeTerms(add(multiply(3, "x"), 5, multiply(2, "x"))); // → 5x + 5
+ * ```
  */
 export function combineLikeTerms(
   node: Node,

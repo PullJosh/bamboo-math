@@ -7,14 +7,16 @@ import {
   type StructsParselet,
 } from "../shared.js";
 
+// A minus on a number folds into it: structs ADR 0001.
 /**
- * `−` or `-` where an operand starts is unary minus, which takes scripts but
- * not products: `-x` negates x, `-2²` negates 2², and `-2x` is the product of
- * −2 and x. A minus on a number that isn't negative folds into the number
- * (structs ADR 0001), so `-2`, `-[1/2]` and `-(2)` are negative rationals,
- * the last still in its brackets; on anything else, such as `--2`, it's a
- * negation. Right after an operand a minus is subtraction, never the start of
- * a factor, so this declines there.
+ * AI-GENERATED DESCRIPTION: Reads `−` or `-` at the start of an operand as a
+ * negation. It takes scripts but not products: `-2²` is −(2²), and `-2x` is
+ * (−2)·x.
+ *
+ * A minus on a number that isn't negative becomes part of the number, so
+ * `-2`, `-[1/2]` and `-(2)` are negative rationals. On anything else, such
+ * as `-x` or `--2`, it's a negation. Right after an operand a minus is
+ * subtraction, which {@link minusParselet} reads.
  */
 export const unaryMinusParselet: StructsParselet = definePrefixParselet({
   bindingPower: unaryMinusBindingPower,

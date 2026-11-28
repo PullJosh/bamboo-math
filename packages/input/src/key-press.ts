@@ -1,37 +1,63 @@
 import type { ClipboardContent } from "./clipboard.js";
 
+// Plain data, never a DOM event (ADR 0009).
 /**
- * One press of a key, physical or on-screen, with the modifiers held. Plain
- * data, never a DOM event (ADR 0009).
+ * AI-GENERATED DESCRIPTION: One press of a key, physical or on-screen, with
+ * the modifiers held, as plain data.
+ *
+ * A modifier left out is not held.
  */
 export interface KeyPress {
-  /** The key, named as in `KeyboardEvent.key`, such as `"a"` or `"ArrowLeft"`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The key, named as `KeyboardEvent.key` names it,
+   * such as `"a"`, `"^"` or `"ArrowLeft"`.
+   */
   key: string;
   /**
-   * The physical key, named as in `KeyboardEvent.code`, such as `"KeyR"`,
-   * when the press comes from one. It stays the same whatever the modifiers
-   * turn `key` into, as Option does on a Mac (ADR 0009).
+   * AI-GENERATED DESCRIPTION: The physical key, named as `KeyboardEvent.code`
+   * names it, such as `"KeyR"`. It doesn't change when a modifier changes
+   * `key`, as Option does on a Mac. Left out for an on-screen key.
    */
   code?: string;
+  /** AI-GENERATED DESCRIPTION: Whether Shift is held. */
   shift?: boolean;
+  /** AI-GENERATED DESCRIPTION: Whether Ctrl is held. */
   ctrl?: boolean;
+  /** AI-GENERATED DESCRIPTION: Whether Alt (Option on a Mac) is held. */
   alt?: boolean;
-  /** Cmd on a Mac, the Windows key elsewhere. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether Meta is held: Cmd on a Mac, the Windows
+   * key elsewhere.
+   */
   meta?: boolean;
   /**
-   * The clipboard, when the press comes with access to it, as from a copy,
-   * cut or paste event: what it holds, for a paste, or nothing, for a copy or
-   * cut, whose edit can put content on it (ADR 0009).
+   * AI-GENERATED DESCRIPTION: Present only when the press comes with access
+   * to the clipboard, from a copy, cut or paste. For a paste it holds what
+   * the clipboard holds. For a copy or cut it's empty, and the key handler
+   * can put content on the clipboard.
    */
   clipboard?: ClipboardContent;
 }
 
+// ADR 0017. The object form follows VS Code's keybinding format.
 /**
- * An entry of a key handler's `keys`: keys written as a string, such as
- * `"Mod+z"`, or an object with the keys for a Mac apart, following VS Code's
- * keybinding format: `{ key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" }`.
- * `mac` is used on a Mac, and `key` elsewhere, or on a Mac too when there's no
- * `mac` (ADR 0017).
+ * AI-GENERATED DESCRIPTION: One of the keys a key handler listens to, such as
+ * `"/"`, `"Mod+z"` or `"Shift+ArrowLeft"`.
+ *
+ * The key comes last, named as `KeyboardEvent.key` names it, or by the
+ * physical key as `KeyboardEvent.code` names it (`"Alt+Shift+KeyR"`).
+ * Before it come any of `Shift`, `Ctrl`, `Alt`, `Meta` and `Mod`, where
+ * `Mod` is Cmd on a Mac and Ctrl elsewhere. `"+"` and `"Ctrl++"` name the
+ * `+` key. Letters match either case.
+ *
+ * A press matches only with exactly the modifiers written, with one
+ * exception: a single character written without `Ctrl`, `Meta` or `Mod`
+ * also matches when Shift, Alt or AltGr is held to type it. So `"^"` matches
+ * Shift+6 on a US keyboard, but `"Mod+z"` doesn't match Mod+Shift+z.
+ *
+ * Use the object form to give a Mac different keys:
+ * `{ key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" }`. Without `mac`, `key`
+ * is used on a Mac too.
  */
 export type KeyEntry = string | { key: string; mac?: string };
 
@@ -41,6 +67,10 @@ export function entryKeys(entry: KeyEntry, mac: boolean): string {
   return mac ? (entry.mac ?? entry.key) : entry.key;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: One of the modifier keys a {@link KeyPress} can
+ * hold.
+ */
 export type Modifier = "shift" | "ctrl" | "alt" | "meta";
 
 /** A parsed entry of a key handler's `keys`. */

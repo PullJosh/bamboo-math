@@ -4,15 +4,19 @@ import { editingSection } from "../../shortcuts.js";
 import { rangeOf, type StrandRange } from "../../range.js";
 
 /**
- * Where a fraction's numerator starts, when `/` is pressed with a caret at
- * `gap` in `strand`: the numerator is the beads from the returned gap up to
- * `gap`.
+ * AI-GENERATED DESCRIPTION: A function that decides how much of what's before
+ * the caret `/` takes into a new fraction's numerator.
+ *
+ * It's given the strand the caret is in and the caret's gap, and returns the
+ * gap where the numerator starts. The numerator is the beads from there up to
+ * the caret, so returning `gap` itself leaves the numerator empty.
  */
 export type NumeratorRule = (strand: Strand, gap: number) => number;
 
 /**
- * The operator chars that end the default numerator rule's run of beads:
- * `/` after `a+3y` takes only `3y`.
+ * AI-GENERATED DESCRIPTION: The characters at which {@link defaultNumerator}
+ * stops looking back, such as `+`, `=` and `,`. Typing `/` after `a+3y` takes
+ * only `3y` into the numerator.
  */
 export const numeratorOperators: readonly string[] = [
   "+",
@@ -43,10 +47,13 @@ function charValue(strand: Strand, index: number): unknown {
 }
 
 /**
- * The default numerator rule: the contiguous run of beads before the caret,
- * back to the strand's start or an operator char from `numeratorOperators`.
- * Any bead other than a char is part of the run, and a balanced parenthesized
- * group is taken whole.
+ * AI-GENERATED DESCRIPTION: The {@link NumeratorRule} that `/` uses by
+ * default: it takes the run of beads before the caret, back to the start of
+ * the strand, an opening `(`, or one of the {@link numeratorOperators}.
+ *
+ * A parenthesized group ending at the caret is taken whole, so `/` after
+ * `2(a+b)` takes all of it. Beads other than characters, such as a radical,
+ * are always part of the run.
  */
 export const defaultNumerator: NumeratorRule = (strand, gap) => {
   let start = gap;
@@ -73,10 +80,14 @@ function groupStart(strand: Strand, close: number): number {
 }
 
 /**
- * A key handler for `/` that makes a fraction. With a selection, the
- * selection becomes the numerator; otherwise `numerator` decides what does.
- * The caret lands in the denominator, or in the numerator when it's empty.
- * The built-in is `slashFraction`, made with the default numerator rule.
+ * AI-GENERATED DESCRIPTION: Makes a key handler for `/` that makes a fraction,
+ * with your own rule for what goes in the numerator.
+ *
+ * With a strand range selected, the range becomes the numerator; a slot range
+ * is cleared first. With only a caret, `numerator` decides what's taken. The
+ * caret then goes to the denominator, or to the numerator if it's empty. The
+ * help screen lists it as "Fraction". {@link slashFraction} is the one made
+ * with `numerator` left as its default, {@link defaultNumerator}.
  */
 export function defineSlashFraction({
   numerator = defaultNumerator,
@@ -112,5 +123,9 @@ export function defineSlashFraction({
   });
 }
 
-/** The built-in `/` key handler, with the default numerator rule. */
+/**
+ * AI-GENERATED DESCRIPTION: The key handler for `/` that the
+ * {@link fractions} plugin uses by default, made by
+ * {@link defineSlashFraction} with {@link defaultNumerator}.
+ */
 export const slashFraction = defineSlashFraction();

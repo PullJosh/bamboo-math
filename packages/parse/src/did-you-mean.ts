@@ -1,8 +1,23 @@
 // Suggestions for a misspelled name in an error message.
 
 /**
- * ` Did you mean "x"?`, naming the one of `names` nearest `name`, to end an
- * error message with; or nothing, if none is near enough.
+ * AI-GENERATED DESCRIPTION: A suggestion to end an error message with, naming
+ * the entry in `names` closest to a misspelled `name`, or an empty string if
+ * none is close enough.
+ *
+ * The suggestion starts with a space, so it can be appended straight onto a
+ * sentence. Closeness is counted in one-character edits, and a name is
+ * close enough within half the length of `name`, rounded down, or within 2
+ * edits for a name shorter than 6 characters.
+ *
+ * @example
+ * ```ts
+ * import { didYouMean } from "@math-libraries/parse";
+ *
+ * didYouMean("fractoins", ["fractions", "radicals"]);
+ * // → ' Did you mean "fractions"?'
+ * didYouMean("xyz", ["fractions", "radicals"]); // → ""
+ * ```
  */
 export function didYouMean(name: string, names: readonly string[]): string {
   const suggestion = closest(name, names);

@@ -15,14 +15,15 @@ import type { Snapshot } from "./state.js";
 type NoMatch = false | 0 | "" | null | undefined;
 
 /**
- * What a shorthand matches, in the beads just before the caret:
+ * AI-GENERATED DESCRIPTION: What a shorthand looks for in the beads just
+ * before the caret. It's one of:
  *
- * - a string: a run of char beads, one per character, matched exactly (so
- *   case-sensitively)
- * - a list of beads, compared deeply, slot contents and all
- * - `{ length, test }`: `test` gets the `length` beads just before the caret
- *   and returns a falsy value for no match, or `true` or details for a match.
- *   The details are passed to the shorthand's `replace`.
+ * - A string, matching a run of char beads with exactly those characters.
+ *   The match is case-sensitive.
+ * - A list of beads, compared deeply, including what their slots hold.
+ * - `{ length, test }`, where `test` gets the `length` beads before the caret
+ *   and returns a falsy value for no match. For a match it returns `true`, or
+ *   details that are passed on to the shorthand's `replace`.
  */
 export type ShorthandMatch<Details = true> =
   | string
@@ -32,46 +33,76 @@ export type ShorthandMatch<Details = true> =
       test(beads: readonly Bead[]): Details | NoMatch;
     };
 
+// ADR 0029: shorthands are removed by turning off their plugin.
 /**
- * A run of beads that, as soon as the user finishes typing it, is replaced
- * with something else. Make one with `defineShorthand`. Shorthands have no
- * names, but plugins do: to remove a built-in, turn off the plugin that
- * brings it, as in `defaults({ greek: false })` (ADR 0029).
+ * AI-GENERATED DESCRIPTION: A run of beads that's replaced with something
+ * else as soon as the user finishes typing it, such as "sqrt" becoming a
+ * square root. Make one with {@link defineShorthand}.
+ *
+ * Undoing the replacement brings back what the user typed. Shorthands have
+ * no names, so to remove a built-in one, turn off the plugin that adds it,
+ * as in `defaults({ greek: false })`.
  */
 export interface Shorthand {
-  /** What the shorthand matches, as it was defined. */
+  /** AI-GENERATED DESCRIPTION: What the shorthand matches. */
   match: ShorthandMatch<unknown>;
-  /** The beads that replace a match, given its details. */
+  /**
+   * AI-GENERATED DESCRIPTION: Returns the beads that replace a match, given
+   * the details its `test` returned, or `true`.
+   */
   replace(details: unknown): readonly Bead[];
   /**
-   * Where the caret lands, relative to the replacement: a path whose first
-   * step counts beads from the start of the replacement, and a gap. After
-   * the replacement when omitted.
+   * AI-GENERATED DESCRIPTION: Where the caret goes, relative to the
+   * replacement: the first step of the path counts beads from the start of
+   * the replacement. Left out, the caret goes after the replacement.
    */
   caret?: Position;
+  // ADR 0022.
   /**
-   * How the shorthand describes itself for the help screen (ADR 0022): the
-   * name it's listed under, and its section.
+   * AI-GENERATED DESCRIPTION: How the shorthand is listed on the help screen.
+   * Left out, it isn't listed.
    */
   help?: ShorthandHelp;
 }
 
-/** How a shorthand describes itself for the help screen. */
+/**
+ * AI-GENERATED DESCRIPTION: How a shorthand is listed on the help screen.
+ */
 export interface ShorthandHelp {
-  /** What typing the shorthand gives, as the help screen lists it. */
+  /**
+   * AI-GENERATED DESCRIPTION: What the shorthand makes, as the help screen
+   * shows it, such as "Square root".
+   */
   name: string;
-  /** The section of the help screen it's listed in. */
+  /**
+   * AI-GENERATED DESCRIPTION: The help screen section to list it in, such as
+   * {@link structuresSection}.
+   */
   section?: string;
 }
 
 /**
- * Defines a shorthand. `match` is a string, a list of beads, or a function
- * over the last few beads (see `ShorthandMatch`). `replace` is a string of
- * chars, a list of beads, or a function of the match's details returning
- * beads. `caret` says where the caret lands in the replacement, as a position
- * relative to it: `{ path: [{ bead: 0, slot: "radicand" }], gap: 0 }` puts it
- * at the start of the first bead's radicand. It lands after the replacement
- * when omitted.
+ * AI-GENERATED DESCRIPTION: Defines a shorthand, to add to a plugin's
+ * `shorthands`.
+ *
+ * `match` is described under {@link ShorthandMatch}. `replace` is a string,
+ * which becomes one char bead per character, a list of beads, or a function
+ * that takes the match's details and returns beads. A list of beads is
+ * copied each time it's used. `caret` is described under
+ * {@link Shorthand.caret}.
+ *
+ * @example
+ * ```ts
+ * import { bead, defineShorthand, radical } from "@math-libraries/input";
+ *
+ * const sqrt = defineShorthand({
+ *   match: "sqrt",
+ *   replace: [bead(radical)],
+ *   // At the start of the new radical's radicand.
+ *   caret: { path: [{ bead: 0, slot: "radicand" }], gap: 0 },
+ *   help: { name: "Square root" },
+ * });
+ * ```
  */
 export function defineShorthand<Details = true>(definition: {
   match: ShorthandMatch<Details>;

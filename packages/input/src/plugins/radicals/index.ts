@@ -81,7 +81,15 @@ export const radicalBead = defineBead({
   },
 });
 
-/** Shorthands for roots: `sqrt`, `cbrt` and `root`. */
+/**
+ * AI-GENERATED DESCRIPTION: The shorthands for roots: `sqrt` makes a square
+ * root, `cbrt` a root with 3 already in its index, and `root` a root with an
+ * empty index.
+ *
+ * `sqrt` and `cbrt` put the caret in the radicand, and `root` puts it in the
+ * index. They're listed on the help screen as "Square root", "Cube root" and
+ * "Root with an index".
+ */
 export const radicalShorthands: readonly Shorthand[] = [
   defineShorthand({
     match: "sqrt",
@@ -103,7 +111,15 @@ export const radicalShorthands: readonly Shorthand[] = [
   }),
 ];
 
-/** Roots: `sqrt`, `cbrt`, whose index is a typed 3, and `root`. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin that brings the radical bead type and
+ * {@link radicalShorthands}.
+ *
+ * A root is read as MathSpeak does, "StartRoot x EndRoot", and with an index
+ * "RootIndex 3 StartRoot x EndRoot", never "cube root". The index of a root
+ * made with `cbrt` is an ordinary 3 the user can edit. Its styles are in
+ * `@math-libraries/input/dom/radicals.css`. It needs the `typing` plugin.
+ */
 export const radicals = definePlugin("radicals", () => ({
   beads: [radicalBead],
   shorthands: radicalShorthands,

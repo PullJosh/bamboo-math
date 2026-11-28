@@ -1,138 +1,235 @@
 import type { SlotAddress } from "./position.js";
 import type { Strand } from "./strand.js";
 
-/** A single slot, which may be optional. */
+/**
+ * AI-GENERATED DESCRIPTION: A slot in a layout, as {@link slot} and
+ * {@link optional} make it.
+ */
 export interface SlotNode<
   Name extends string = string,
   Optional extends boolean = boolean,
 > {
+  /** AI-GENERATED DESCRIPTION: Always `"slot"`. */
   kind: "slot";
+  /**
+   * AI-GENERATED DESCRIPTION: The slot's name, the key of its strand in a
+   * bead's `slots`.
+   */
   name: Name;
+  /**
+   * AI-GENERATED DESCRIPTION: Whether the slot may be absent, in which case
+   * its contents are `null`.
+   */
   optional: Optional;
 }
 
-/** Where reading starts in a row or a row slot array. */
+/** AI-GENERATED DESCRIPTION: The side a row, or a row slot array, is read from. */
 export type RowReadFrom = "left" | "right";
 
-/** Where reading starts in a column or a column slot array. */
+/** AI-GENERATED DESCRIPTION: The side a column, or a column slot array, is read from. */
 export type ColReadFrom = "top" | "bottom";
 
-/** The corner of a grid where reading starts. */
+/** AI-GENERATED DESCRIPTION: The corner a grid is read from. */
 export type GridReadFrom =
   "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
-/** Whether a grid is read a row at a time or a column at a time. */
+/** AI-GENERATED DESCRIPTION: Whether a grid is read a row at a time or a column at a time. */
 export type GridReadBy = "rows" | "columns";
 
-/** Children arranged left to right. */
+// Reading order: input ADR 0014.
+/**
+ * AI-GENERATED DESCRIPTION: Layout children arranged left to right, as
+ * {@link row} makes them.
+ */
 export interface RowNode<
   Children extends readonly LayoutNode[] = readonly LayoutNode[],
 > {
+  /** AI-GENERATED DESCRIPTION: Always `"row"`. */
   kind: "row";
-  /** Where reading starts (ADR 0014). */
+  /**
+   * AI-GENERATED DESCRIPTION: The side the children are read from, as by a
+   * screen reader or when moving through the slots with the keyboard.
+   */
   readFrom: RowReadFrom;
+  /** AI-GENERATED DESCRIPTION: The children, from left to right. */
   children: Children;
 }
 
-/** Children arranged top to bottom. */
+/**
+ * AI-GENERATED DESCRIPTION: Layout children arranged top to bottom, as
+ * {@link col} makes them.
+ */
 export interface ColNode<
   Children extends readonly LayoutNode[] = readonly LayoutNode[],
 > {
+  /** AI-GENERATED DESCRIPTION: Always `"col"`. */
   kind: "col";
-  /** Where reading starts (ADR 0014). */
+  /** AI-GENERATED DESCRIPTION: The side the children are read from. */
   readFrom: ColReadFrom;
+  /** AI-GENERATED DESCRIPTION: The children, from top to bottom. */
   children: Children;
 }
 
-/** A slot array whose items are arranged left to right. */
+/**
+ * AI-GENERATED DESCRIPTION: A slot array whose items are arranged left to
+ * right, as {@link rowArray} makes it.
+ */
 export interface RowArrayNode<
   Name extends string = string,
   Template extends ArrayTemplate = ArrayTemplate,
 > {
+  /** AI-GENERATED DESCRIPTION: Always `"rowArray"`. */
   kind: "rowArray";
+  /**
+   * AI-GENERATED DESCRIPTION: The array's name, the key of its items in a
+   * bead's `slots`.
+   */
   name: Name;
+  /** AI-GENERATED DESCRIPTION: The layout of each item. */
   template: Template;
-  /** Where reading starts among the items (ADR 0014). */
+  /** AI-GENERATED DESCRIPTION: The side the items are read from. */
   readFrom: RowReadFrom;
+  /** AI-GENERATED DESCRIPTION: The fewest items the array may have. */
   min: number;
+  /** AI-GENERATED DESCRIPTION: The most items it may have, or `null` for no limit. */
   max: number | null;
 }
 
-/** A slot array whose items are arranged top to bottom. */
+/**
+ * AI-GENERATED DESCRIPTION: A slot array whose items are arranged top to
+ * bottom, as {@link colArray} makes it.
+ */
 export interface ColArrayNode<
   Name extends string = string,
   Template extends ArrayTemplate = ArrayTemplate,
 > {
+  /** AI-GENERATED DESCRIPTION: Always `"colArray"`. */
   kind: "colArray";
+  /**
+   * AI-GENERATED DESCRIPTION: The array's name, the key of its items in a
+   * bead's `slots`.
+   */
   name: Name;
+  /** AI-GENERATED DESCRIPTION: The layout of each item. */
   template: Template;
-  /** Where reading starts among the items (ADR 0014). */
+  /** AI-GENERATED DESCRIPTION: The side the items are read from. */
   readFrom: ColReadFrom;
+  /** AI-GENERATED DESCRIPTION: The fewest items the array may have. */
   min: number;
+  /** AI-GENERATED DESCRIPTION: The most items it may have, or `null` for no limit. */
   max: number | null;
 }
 
-/** A rectangular slot array whose items are arranged in rows and columns. */
+/**
+ * AI-GENERATED DESCRIPTION: A slot array whose items form a rectangle of
+ * rows and columns, as {@link grid} makes it.
+ */
 export interface GridNode<
   Name extends string = string,
   Template extends ArrayTemplate = ArrayTemplate,
 > {
+  /** AI-GENERATED DESCRIPTION: Always `"grid"`. */
   kind: "grid";
+  /**
+   * AI-GENERATED DESCRIPTION: The grid's name, the key of its rows of items
+   * in a bead's `slots`.
+   */
   name: Name;
+  /** AI-GENERATED DESCRIPTION: The layout of each item. */
   template: Template;
-  /** The corner where reading starts (ADR 0014). */
+  /** AI-GENERATED DESCRIPTION: The corner the items are read from. */
   readFrom: GridReadFrom;
-  /** Whether reading goes a row at a time or a column at a time. */
+  /** AI-GENERATED DESCRIPTION: Whether the items are read a row or a column at a time. */
   readBy: GridReadBy;
+  /** AI-GENERATED DESCRIPTION: The fewest rows the grid may have. */
   minRows: number;
+  /** AI-GENERATED DESCRIPTION: The most rows it may have, or `null` for no limit. */
   maxRows: number | null;
+  /** AI-GENERATED DESCRIPTION: The fewest columns the grid may have. */
   minCols: number;
+  /** AI-GENERATED DESCRIPTION: The most columns it may have, or `null` for no limit. */
   maxCols: number | null;
 }
 
-/** A normalized layout. Plain data, with exactly one shape for each `kind`. */
+/**
+ * AI-GENERATED DESCRIPTION: A bead type's layout: how its slots and slot
+ * arrays are arranged into rows, columns and grids, and the order they are
+ * read in. Keyboard navigation and reading aloud follow it, but it doesn't
+ * say how the bead is drawn. Build one with {@link row}, {@link col},
+ * {@link slot}, {@link optional}, {@link rowArray}, {@link colArray} and
+ * {@link grid}.
+ *
+ * How a layout is arranged doesn't change the shape of the beads it
+ * stores, so rearranging a bead type's layout doesn't affect beads that are
+ * already stored.
+ */
 export type LayoutNode =
   SlotNode | RowNode | ColNode | RowArrayNode | ColArrayNode | GridNode;
 
-/** A layout that can appear inside a slot array's template: no slot arrays. */
+/**
+ * AI-GENERATED DESCRIPTION: A layout that can go inside a slot array's
+ * template. It is any layout without slot arrays, since slot arrays can't
+ * be nested.
+ */
 export type TemplateNode =
   | SlotNode
   | RowNode<readonly TemplateNode[]>
   | ColNode<readonly TemplateNode[]>;
 
-/** A slot array's template: a template node that isn't an optional slot. */
+/**
+ * AI-GENERATED DESCRIPTION: The layout of each item in a slot array. It's a
+ * {@link TemplateNode}, but can't be an optional slot on its own.
+ */
 export type ArrayTemplate =
   | SlotNode<string, false>
   | RowNode<readonly TemplateNode[]>
   | ColNode<readonly TemplateNode[]>;
 
-/** A required slot. */
+/**
+ * AI-GENERATED DESCRIPTION: A required slot named `name`. Every bead of the
+ * type has it, though its strand may be empty.
+ */
 export function slot<const Name extends string>(
   name: Name,
 ): SlotNode<Name, false> {
   return { kind: "slot", name, optional: false };
 }
 
-/** A slot that may be absent, which is stored as `null`. */
+/**
+ * AI-GENERATED DESCRIPTION: An optional slot named `name`. A bead may leave
+ * it out, and then its contents are `null`, which is different from an
+ * empty strand. An optional slot can't be a slot array's whole template.
+ */
 export function optional<const Name extends string>(
   name: Name,
 ): SlotNode<Name, true> {
   return { kind: "slot", name, optional: true };
 }
 
+/** AI-GENERATED DESCRIPTION: Options for {@link row}. */
 export interface RowOptions {
-  /** Where reading starts. Defaults to `"left"`. */
+  /** AI-GENERATED DESCRIPTION: The side the children are read from. Defaults to `"left"`. */
   readFrom?: RowReadFrom;
 }
 
+/** AI-GENERATED DESCRIPTION: Options for {@link col}. */
 export interface ColOptions {
-  /** Where reading starts. Defaults to `"top"`. */
+  /** AI-GENERATED DESCRIPTION: The side the children are read from. Defaults to `"top"`. */
   readFrom?: ColReadFrom;
 }
 
 /**
- * Children arranged left to right, read from the left unless options, given
- * before the children, say otherwise.
+ * AI-GENERATED DESCRIPTION: Arranges layout children left to right. They
+ * are read from the left unless an options object, given before the
+ * children, says otherwise.
+ *
+ * @example
+ * ```ts
+ * import { optional, row, slot } from "@math-libraries/strands";
+ *
+ * // A root's index, then its radicand.
+ * const layout = row(optional("index"), slot("radicand"));
+ * ```
  */
 export function row<const Children extends readonly LayoutNode[]>(
   ...children: Children
@@ -147,8 +244,17 @@ export function row(...args: unknown[]): RowNode {
 }
 
 /**
- * Children arranged top to bottom, read from the top unless options, given
- * before the children, say otherwise.
+ * AI-GENERATED DESCRIPTION: Arranges layout children top to bottom. They
+ * are read from the top unless an options object, given before the
+ * children, says otherwise.
+ *
+ * @example
+ * ```ts
+ * import { col, optional } from "@math-libraries/strands";
+ *
+ * // Limits above and below a big operator, read lower limit first.
+ * const layout = col({ readFrom: "bottom" }, optional("upper"), optional("lower"));
+ * ```
  */
 export function col<const Children extends readonly LayoutNode[]>(
   ...children: Children
@@ -171,38 +277,74 @@ function splitOptions<O>(args: unknown[]): [O, LayoutNode[]] {
   return [{} as O, args as LayoutNode[]];
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: How many items a {@link rowArray} or
+ * {@link colArray} may have.
+ */
 export interface ArrayLimits {
-  /** Defaults to 1. */
+  /**
+   * AI-GENERATED DESCRIPTION: The fewest items. A new bead starts with this
+   * many. Defaults to 1.
+   */
   min?: number;
+  /** AI-GENERATED DESCRIPTION: The most items. No limit when left out. */
   max?: number;
 }
 
+/** AI-GENERATED DESCRIPTION: Options for {@link rowArray}. */
 export interface RowArrayOptions extends ArrayLimits {
-  /** Where reading starts among the items. Defaults to `"left"`. */
+  /** AI-GENERATED DESCRIPTION: The side the items are read from. Defaults to `"left"`. */
   readFrom?: RowReadFrom;
 }
 
+/** AI-GENERATED DESCRIPTION: Options for {@link colArray}. */
 export interface ColArrayOptions extends ArrayLimits {
-  /** Where reading starts among the items. Defaults to `"top"`. */
+  /** AI-GENERATED DESCRIPTION: The side the items are read from. Defaults to `"top"`. */
   readFrom?: ColReadFrom;
 }
 
+/** AI-GENERATED DESCRIPTION: How many rows and columns a {@link grid} may have. */
 export interface GridLimits {
-  /** Defaults to 1. */
+  /**
+   * AI-GENERATED DESCRIPTION: The fewest rows. A new bead starts with this
+   * many. Defaults to 1.
+   */
   minRows?: number;
+  /** AI-GENERATED DESCRIPTION: The most rows. No limit when left out. */
   maxRows?: number;
-  /** Defaults to 1. */
+  /**
+   * AI-GENERATED DESCRIPTION: The fewest columns. A new bead starts with
+   * this many. Defaults to 1.
+   */
   minCols?: number;
+  /** AI-GENERATED DESCRIPTION: The most columns. No limit when left out. */
   maxCols?: number;
 }
 
+/** AI-GENERATED DESCRIPTION: Options for {@link grid}. */
 export interface GridOptions extends GridLimits {
-  /** The corner where reading starts. Defaults to `"top-left"`. */
+  /** AI-GENERATED DESCRIPTION: The corner the items are read from. Defaults to `"top-left"`. */
   readFrom?: GridReadFrom;
-  /** Whether reading goes a row or a column at a time. Defaults to `"rows"`. */
+  /**
+   * AI-GENERATED DESCRIPTION: Whether the items are read a row or a column
+   * at a time. Defaults to `"rows"`.
+   */
   readBy?: GridReadBy;
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: A slot array named `name` whose items are
+ * arranged left to right, each laid out by `template`. The number of items
+ * is part of each bead's contents, between `min` and `max`.
+ *
+ * @example
+ * ```ts
+ * import { rowArray, slot } from "@math-libraries/strands";
+ *
+ * // A list of two to five entries side by side.
+ * const layout = rowArray("entries", slot("entry"), { min: 2, max: 5 });
+ * ```
+ */
 export function rowArray<
   const Name extends string,
   const Template extends ArrayTemplate,
@@ -221,6 +363,19 @@ export function rowArray<
   };
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: A slot array named `name` whose items are
+ * arranged top to bottom, each laid out by `template`. The number of items
+ * is part of each bead's contents, between `min` and `max`.
+ *
+ * @example
+ * ```ts
+ * import { colArray, row, slot } from "@math-libraries/strands";
+ *
+ * // The cases of a piecewise function, each a value and a condition.
+ * const layout = colArray("cases", row(slot("value"), slot("condition")));
+ * ```
+ */
 export function colArray<
   const Name extends string,
   const Template extends ArrayTemplate,
@@ -239,6 +394,19 @@ export function colArray<
   };
 }
 
+/**
+ * AI-GENERATED DESCRIPTION: A slot array named `name` whose items form a
+ * rectangle of rows and columns, each laid out by `template`. The number of
+ * rows and columns is part of each bead's contents. In a bead, the grid's
+ * items are stored as an array of rows.
+ *
+ * @example
+ * ```ts
+ * import { grid, slot } from "@math-libraries/strands";
+ *
+ * const layout = grid("cells", slot("entry"), { maxRows: 10, maxCols: 10 });
+ * ```
+ */
 export function grid<
   const Name extends string,
   const Template extends ArrayTemplate,
@@ -347,10 +515,17 @@ function claim(names: Set<string>, name: string): void {
   names.add(name);
 }
 
-/** The contents of an item in a slot array. */
+/**
+ * AI-GENERATED DESCRIPTION: One item of a slot array: the strand in each of
+ * the template's slots, keyed by slot name.
+ */
 export type SlotArrayItem = Record<string, Strand | null>;
 
-/** The contents of a bead's slot or slot array. */
+/**
+ * AI-GENERATED DESCRIPTION: What a bead's `slots` holds under one name: a
+ * strand for a slot, `null` for an absent optional slot, an array of items
+ * for a row or column slot array, or an array of rows of items for a grid.
+ */
 export type SlotContents = Strand | null | SlotArrayItem[] | SlotArrayItem[][];
 
 /** Stands in for the slots of a layout whose shape isn't known statically. */
@@ -373,7 +548,7 @@ type Entries<L> =
 
 type Item<Template> = SlotsOf<Template>;
 
-/** The stored `slots` of a bead whose bead type has the given layout. */
+/** AI-GENERATED DESCRIPTION: The type of a bead's `slots` for a bead type with layout `L`. */
 export type SlotsOf<L> = {
   [E in Entries<L> as E["name"]]: E["value"];
 };
@@ -393,14 +568,25 @@ type InputEntries<L> =
           ? { name: Name; value: Partial<Item<Template>>[][] }
           : never;
 
-/** The `slots` accepted by `bead()`, where anything left out is filled in. */
+/**
+ * AI-GENERATED DESCRIPTION: The type of the `slots` argument to
+ * {@link bead} for a layout `L`, in which every slot and item field is
+ * optional.
+ */
 export type SlotsInputOf<L> = [InputEntries<L>] extends [never]
   ? Record<string, never>
   : { [E in InputEntries<L> as E["name"]]?: E["value"] };
 
 type GivenSlots = Record<string, unknown>;
 
-/** Fills in everything the given slots leave out, following the layout. */
+/**
+ * AI-GENERATED DESCRIPTION: Returns a complete `slots` object for a bead
+ * with the given layout, filling in what `given` leaves out. A missing
+ * required slot gets an empty strand, a missing optional slot gets `null`,
+ * and a missing slot array gets its minimum number of items. A slot array
+ * that `given` includes keeps exactly the items given, each filled in the
+ * same way. {@link bead} calls this for you.
+ */
 export function fillSlots(
   layout: LayoutNode,
   given: GivenSlots,
@@ -448,8 +634,10 @@ function times<T>(count: number, make: () => T): T[] {
 }
 
 /**
- * The slot node at `address` in a layout: one of its own slots, or a slot of
- * the template of the slot array the address names.
+ * AI-GENERATED DESCRIPTION: The slot in a layout that a slot address
+ * names, or `undefined` when there's no such slot. For an address in a slot
+ * array, this is the slot in the array's template; the item index isn't
+ * checked.
  */
 export function findSlotNode(
   node: LayoutNode,
@@ -475,7 +663,10 @@ export function findSlotNode(
   }
 }
 
-/** The slot array with the given name in a layout. */
+/**
+ * AI-GENERATED DESCRIPTION: The slot array named `name` in a layout, or
+ * `undefined` when there isn't one.
+ */
 export function findArray(
   node: LayoutNode,
   name: string,
@@ -495,7 +686,11 @@ export function findArray(
   }
 }
 
-/** The slot address of each slot a bead of the given layout can have. */
+/**
+ * AI-GENERATED DESCRIPTION: The {@link SlotAddress} of every slot that a
+ * bead with layout `L` can have, as a union. A serializer's `write` takes
+ * one, so a slot name that isn't in the layout is a type error.
+ */
 export type SlotAddressOf<L> =
   L extends SlotNode<infer Name>
     ? { slot: Name }
@@ -519,10 +714,13 @@ export type SlotAddressOf<L> =
 type SlotNameOf<L> =
   SlotAddressOf<L> extends { slot: infer Name } ? Name : never;
 
-/** The names of a layout's slots, those in slot arrays' templates included. */
+/**
+ * AI-GENERATED DESCRIPTION: The names of a layout's slots, as a union,
+ * including the slots in slot arrays' templates.
+ */
 export type SlotNamesOf<L> = Extract<SlotNameOf<L>, string>;
 
-/** The names of a layout's slot arrays. */
+/** AI-GENERATED DESCRIPTION: The names of a layout's slot arrays, as a union. */
 export type ArrayNamesOf<L> =
   SlotAddressOf<L> extends infer A
     ? A extends { array: infer Name }

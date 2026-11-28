@@ -26,10 +26,12 @@ function digitsEnd(strand: readonly Bead[], start: number): number {
 }
 
 /**
- * Reads a number as one numeral, for the screen reader's own speech engine
- * to say ("312" → "three hundred twelve"): a run of digits, with at most one
- * decimal point between digits ("3.14") or before them (".5"). A trailing
- * point ("3.") is left out, and commas and spaces never join a number.
+ * AI-GENERATED DESCRIPTION: The run reader that reads a run of digits as one
+ * numeral, so the screen reader says "312" as "three hundred twelve".
+ *
+ * The run can have one decimal point between digits, as in "3.14", or before
+ * them, as in ".5". A point at the end, as in "3.", isn't part of the number,
+ * and neither commas nor spaces join digits into one number.
  */
 export const numberReader: RunReader = {
   read(strand, start) {
@@ -68,9 +70,12 @@ function isNumericFraction(bead: Bead | undefined): boolean {
 }
 
 /**
- * Reads a run of digits directly followed by a numeric fraction (numerator
- * 1–9, denominator 1–99) as a mixed number: "3 and five eighths". The
- * fraction is said by its own bead reader.
+ * AI-GENERATED DESCRIPTION: The run reader that reads digits followed directly
+ * by a fraction of digits as a mixed number, such as "3 and five eighths".
+ *
+ * The fraction's numerator must be 1 to 9 and its denominator 1 to 99, each
+ * written in digits with no leading zero. The fraction itself is read by its
+ * own bead reader.
  */
 export const mixedNumberReader: RunReader = {
   read(strand, start) {
@@ -98,10 +103,12 @@ const beforeNegative = new Set([
 ]);
 
 /**
- * Reads a minus sign as "negative" when it starts the strand or follows an
- * operator, relation, open bracket or comma ("3 − −2" → "3 minus negative
- * 2"). It looks at the bead before the sign but takes only the sign itself,
- * so "−3" is two chunks.
+ * AI-GENERATED DESCRIPTION: The run reader that reads a minus sign as
+ * "negative" at the start of a strand or after an operator, relation, opening
+ * bracket or comma, so "3 − −2" is read "3 minus negative 2".
+ *
+ * The run it reads is the sign alone, so "−3" is two chunks for the chunk
+ * keys.
  */
 export const negativeReader: RunReader = {
   read(strand, start) {
@@ -114,8 +121,24 @@ export const negativeReader: RunReader = {
 };
 
 /**
- * How each of the `knownFunctions` is said. Spread them into the
- * `screenReader` plugin's `spokenFunctions` to add or replace one.
+ * AI-GENERATED DESCRIPTION: How each known function's name is read aloud,
+ * such as "sine" for `sin` and "natural log" for `ln`.
+ *
+ * To add or change one, spread this into the `spokenFunctions` option of
+ * {@link screenReader}.
+ *
+ * @example
+ * ```ts
+ * import { defaultSpokenFunctions, defaults } from "@math-libraries/input";
+ *
+ * const plugins = [
+ *   defaults({
+ *     screenReader: {
+ *       spokenFunctions: { ...defaultSpokenFunctions, ln: "L N" },
+ *     },
+ *   }),
+ * ];
+ * ```
  */
 export const defaultSpokenFunctions: Readonly<Record<KnownFunction, string>> = {
   sin: "sine",
@@ -139,15 +162,18 @@ export const defaultSpokenFunctions: Readonly<Record<KnownFunction, string>> = {
 };
 
 /**
- * Makes a run reader for the names the input's grammar finds in runs of
- * letters: its declared symbols (its `names`) and the structs context's
- * functions, by default the known functions. They're found as the name
- * parselet finds them (`longestNameAt`, a declared symbol winning over a
- * function of the same length), so each is read aloud as what it's parsed
- * as: a function as `spokenFunctions` says it, or as it's typed if they
- * don't, and a declared symbol as it's typed. "sinx" is "sine x", and "cost"
- * is "cosine t" unless the grammar declares `cost`. With no grammar, it
- * reads no names.
+ * AI-GENERATED DESCRIPTION: Makes a run reader that reads the names in a run
+ * of letters the way the grammar parses them, with function names spoken as
+ * `spokenFunctions` says.
+ *
+ * Names are the symbols the grammar declares and the functions in the structs
+ * context, found as the name parselet finds them: the longest name wins, and
+ * a declared symbol beats a function of the same length. So "sinx" is read
+ * "sine x", and "cost" is "cosine t" unless the grammar declares `cost`. A
+ * declared symbol, or a function missing from `spokenFunctions`, is read as
+ * it's typed. In an input with no grammar it reads nothing.
+ *
+ * @param spokenFunctions - Defaults to {@link defaultSpokenFunctions}.
  */
 export function defineNameReader(
   spokenFunctions: Readonly<Record<string, string>> = defaultSpokenFunctions,
@@ -170,5 +196,9 @@ export function defineNameReader(
   };
 }
 
-/** Reads names with the `defaultSpokenFunctions`. */
+/**
+ * AI-GENERATED DESCRIPTION: The name reader {@link screenReader} uses by
+ * default, made by {@link defineNameReader} with
+ * {@link defaultSpokenFunctions}.
+ */
 export const defaultNameReader = defineNameReader();

@@ -9,11 +9,16 @@ import type { FactoringMethod, FactoringSettings } from "./shared.js";
 // it gives is factored again, until no method applies to any of them. The
 // result is one flat product: `2(x - 3)(x + 3)`, not `2((x - 3)(x + 3))`.
 
+/** AI-GENERATED DESCRIPTION: Options for {@link factor}. */
 export interface FactorOptions extends OperationOptions, FactoringSettings {
   /**
-   * The methods to try on each polynomial, in order. Defaults to the built-in
-   * methods in textbook order (`factoringMethods`). Custom methods may be
-   * included.
+   * AI-GENERATED DESCRIPTION: The factoring methods to try on each sum, in
+   * order. The first that applies is used. Spread {@link factoringMethods}
+   * into the list to keep the built-in methods alongside custom ones, or
+   * leave some out to stop at an earlier step, such as factoring out only the
+   * greatest common factor with `[factorGcf]`.
+   *
+   * @defaultValue {@link factoringMethods}
    */
   readonly methods?: readonly FactoringMethod[];
 }
@@ -86,9 +91,28 @@ function factorCompletely(
 }
 
 /**
- * Factors every polynomial completely over the integers, in textbook order:
- * GCF first, then special patterns and trinomials, repeated on each new
- * factor. Something already prime comes back as the same node.
+ * AI-GENERATED DESCRIPTION: Factors every sum in an expression completely, as
+ * in `2x² − 18 → 2(x − 3)(x + 3)`.
+ *
+ * Each sum is factored by the first method in {@link FactorOptions.methods}
+ * that applies, and then each sum in what that gives is factored again, until
+ * no method applies to any factor. By default the methods are
+ * {@link factoringMethods}, in textbook order: the greatest common factor
+ * first, then the two-term patterns, then trinomials, then grouping. The
+ * factors come out as one flat product. A factor that turns up twice is
+ * written twice rather than as a power, so `x³ − x² − x + 1` factors to
+ * `(x − 1)(x − 1)(x + 1)`.
+ *
+ * The built-in methods factor over the rationals only. A sum no method
+ * applies to, such as `x² + 1` or `x² − 2`, is returned as the same node.
+ *
+ * @example
+ * ```ts
+ * import { factor } from "@math-libraries/compute";
+ * import { multiply, power, subtract } from "@math-libraries/structs";
+ *
+ * factor(subtract(multiply(2, power("x", 2)), 18)); // → 2(x − 3)(x + 3)
+ * ```
  */
 export function factor(node: Node, options: FactorOptions = {}): Node {
   const methods = options.methods ?? factoringMethods;
