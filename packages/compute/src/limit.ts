@@ -630,7 +630,7 @@ function resultOf(l: Lim, side: "left" | "right"): LimitResult {
 /**
  * AI-GENERATED DESCRIPTION: Finds the value an expression approaches as
  * `variable` approaches `point`, as in `sin x / x → 1` as `x → 0`. The
- * limit is two-sided unless {@link FindLimitOptions.side} says otherwise.
+ * limit is two-sided unless the `side` option says otherwise.
  * `point` can be `∞` or `−∞`, written as `constants.infinity` or its
  * negation.
  *
@@ -667,7 +667,7 @@ export function findLimit(
 /**
  * AI-GENERATED DESCRIPTION: Finds the value of a limit written as a node,
  * such as `lim_{x→0} sin x / x`, using its variable, point and side. A side
- * written in the limit takes the place of {@link FindLimitOptions.side}.
+ * written in the limit takes the place of the `side` option.
  */
 export function findLimit(
   written: Limit,

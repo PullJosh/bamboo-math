@@ -2,32 +2,27 @@ import {
   add,
   call,
   constants,
-  equals,
   eq,
   fraction,
-  grouped,
   multiply,
   negate,
   power,
-  sqrt,
   subtract,
   toDebugString,
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
 import {
-  factor,
   factorByGrouping,
   factorDifferenceOfCubes,
   factorDifferenceOfSquares,
   factorGcf,
-  factoringMethods,
   factorPerfectSquare,
   factorSumOfCubes,
   factorTrinomial,
-  type FactoringMethod,
-  type FactoringSettings,
-} from "./index.js";
+} from "./factor/methods.js";
+import type { FactoringMethod, FactoringSettings } from "./factor/shared.js";
+import { factor } from "./index.js";
 import { expectSameValue } from "./testing.js";
 
 const x = (n: number) => (n === 1 ? "x" : power("x", n));
@@ -222,25 +217,5 @@ describe("factor completely", () => {
     expect(
       factored(add(negate(term(2, 2)), term(4, 1)), { negativeGcf: false }),
     ).toBe("2x(-x + 2)");
-  });
-
-  test("methods can be restricted, reordered, or extended", () => {
-    expect(factored(subtract(term(2, 2), 18), { methods: [factorGcf] })).toBe(
-      "2(x^2 - 9)",
-    );
-
-    // A custom method: factor x² - 2 over the reals as (x - √2)(x + √2).
-    const realSquares: FactoringMethod = (n) =>
-      equals(n, subtract(x(2), 2))
-        ? multiply.implicit(
-            grouped(subtract("x", sqrt(2))),
-            grouped(add("x", sqrt(2))),
-          )
-        : undefined;
-    expect(
-      factored(subtract(term(3, 2), 6), {
-        methods: [...factoringMethods, realSquares],
-      }),
-    ).toBe("3(x - root(2, 2))(x + root(2, 2))");
   });
 });

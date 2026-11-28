@@ -82,7 +82,7 @@ export type DenseBranches =
        * that must all hold. Empty when they're dense everywhere. With several
        * bases that contain the variable, it's an `or`, so `xˣ + (x + 1)ˣ` is
        * dense where `x < 0 ∨ x + 1 < 0`. Pass it as
-       * {@link CurveOptions.where} to draw each branch.
+       * {@link compileCurve}'s `where` option to draw each branch.
        */
       readonly where: readonly Condition[];
       /**

@@ -22,9 +22,8 @@ import * as Q from "../q.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Choices about how a greatest common factor is
- * taken out, passed to every {@link FactoringMethod}. The built-in methods
- * that take out a common factor read them, and a custom method may ignore
- * them.
+ * taken out, passed to every {@link FactoringMethod}. The methods that take
+ * out a common factor read them.
  */
 export interface FactoringSettings {
   /**
@@ -56,9 +55,7 @@ export interface FactoringSettings {
  * {@link factor} tries its methods in order on each sum and stops at the
  * first that applies, then factors each sum in that result the same way. A
  * method only needs to take one step: it doesn't need to factor its own
- * factors. Pass custom methods to {@link factor} in
- * {@link FactorOptions.methods}, alongside {@link factoringMethods} or in
- * place of them.
+ * factors.
  *
  * @param polynomial - A sum. A method may be called with any sum, including
  *   ones that aren't polynomials, and returns `undefined` for what it doesn't

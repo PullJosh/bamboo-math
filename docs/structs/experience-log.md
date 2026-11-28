@@ -1155,3 +1155,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `withStyle` and `apply` named their style parameters with the generic `StyleOf<N>` and `ApplyStyle<O>`, which the reference generator can't expand once they're private. Their parameters became `NonNullable<N["style"]>` and `Apply<O>["style"]`, the same types read off the node.
   - `rational(n, d)` is typed `Rational | Apply<"divide">` because a zero denominator gives a division (ADR 0003), so compute's bigint arithmetic, whose denominators are never zero, now casts where `rationalFromBigInts` returned a `Rational`. A typed overload for a known-nonzero denominator isn't possible, so the cast stays.
   - `RationalStyle` is `Grouped &` a union of notations, so the reference shows it by name on `Rational`'s page without listing its fields; the generator lists nothing for a union of shapes.
+
+### 2026-11-28: Compute's entry down to 41 exports
+
+- **Structs**: `Condition`, `Relation`; compute's `Solving`, `SetSolving`, `KeyPoint`
+- **Task**: take compute's entry from 63 exports to 41 (#224, #234): `factor` always uses its built-in methods, `solveFor` and `solveSet` always carry `where`, and the options types and `KeyPointKind` leave the entry.
+- **Affordances**:
+  - Folding `where` into `Solving` and `SetSolving` was a rename: the `Where` variants already built every result with `where`, and the plain forms only dropped it. `Condition` being a node, `where: []` costs nothing on the many inputs with no conditions.
+  - The examples' explorer read `where` straight off the result it already had, with no other change.
+- **Friction**:
+  - `KeyPoint` holds its kinds as a list, so the kind type reads off it as `KeyPoint["kinds"][number]`, not `KeyPoint["kind"]` as the decision wrote.
+  - The property tests factor with one method at a time. With the `methods` option gone, they reach a private `factorUsing(methods, node, options)` that `factor` itself calls.

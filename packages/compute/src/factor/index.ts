@@ -10,18 +10,7 @@ import type { FactoringMethod, FactoringSettings } from "./shared.js";
 // result is one flat product: `2(x - 3)(x + 3)`, not `2((x - 3)(x + 3))`.
 
 /** AI-GENERATED DESCRIPTION: Options for {@link factor}. */
-export interface FactorOptions extends OperationOptions, FactoringSettings {
-  /**
-   * AI-GENERATED DESCRIPTION: The factoring methods to try on each sum, in
-   * order. The first that applies is used. Spread {@link factoringMethods}
-   * into the list to keep the built-in methods alongside custom ones, or
-   * leave some out to stop at an earlier step, such as factoring out only the
-   * greatest common factor with `[factorGcf]`.
-   *
-   * @defaultValue {@link factoringMethods}
-   */
-  readonly methods?: readonly FactoringMethod[];
-}
+export interface FactorOptions extends OperationOptions, FactoringSettings {}
 
 interface Factored {
   readonly negative: boolean;
@@ -94,11 +83,10 @@ function factorCompletely(
  * AI-GENERATED DESCRIPTION: Factors every sum in an expression completely, as
  * in `2x² − 18 → 2(x − 3)(x + 3)`.
  *
- * Each sum is factored by the first method in {@link FactorOptions.methods}
- * that applies, and then each sum in what that gives is factored again, until
- * no method applies to any factor. By default the methods are
- * {@link factoringMethods}, in textbook order: the greatest common factor
- * first, then the two-term patterns, then trinomials, then grouping. The
+ * Each sum is factored by the first of the built-in methods that applies,
+ * tried in textbook order: the greatest common factor first, then the
+ * two-term patterns, then trinomials, then grouping. Each sum in what that
+ * gives is factored again, until no method applies to any factor. The
  * factors come out as one flat product. A factor that turns up twice is
  * written twice rather than as a power, so `x³ − x² − x + 1` factors to
  * `(x − 1)(x − 1)(x + 1)`.
@@ -115,7 +103,19 @@ function factorCompletely(
  * ```
  */
 export function factor(node: Node, options: FactorOptions = {}): Node {
-  const methods = options.methods ?? factoringMethods;
+  return factorUsing(factoringMethods, node, options);
+}
+
+/**
+ * `factor` with its own list of methods, tried in order. Kept out of the
+ * entry: apps factor with the built-in methods, and tests use this to check
+ * one method at a time.
+ */
+export function factorUsing(
+  methods: readonly FactoringMethod[],
+  node: Node,
+  options: FactorOptions = {},
+): Node {
   const settings: FactoringSettings = {
     negativeGcf: options.negativeGcf,
     rationalGcf: options.rationalGcf,
