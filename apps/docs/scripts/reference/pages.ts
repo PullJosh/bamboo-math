@@ -4,7 +4,9 @@ import path from "node:path";
 import {
   type Comment,
   type DeclarationReflection,
+  makeRecursiveVisitor,
   type ParameterReflection,
+  type Reflection,
   ReflectionKind,
   type SignatureReflection,
   type SomeType,
@@ -18,6 +20,13 @@ import {
   parameterName,
   renderSignature,
 } from "./declarations.ts";
+import {
+  type Checked,
+  fieldsOf,
+  reportProblems,
+  shownType,
+  unexportedDeclaration,
+} from "./expand.ts";
 import { svelteComponentProps } from "./extract.ts";
 import { groupByKind, kindName } from "./kinds.ts";
 import {
@@ -73,6 +82,7 @@ export async function renderSite(site: Site): Promise<RenderedPage[]> {
       }
     }
   }
+  reportProblems();
   return pages;
 }
 
@@ -185,7 +195,7 @@ async function renderExport(site: Site, page: ExportPage): Promise<string> {
   sections.push(badges.join(" "));
 
   if (isAiWritten(comment)) sections.push(aiNotice);
-  else if (hasAiWrittenParts(reflection)) sections.push(aiSomeNotice);
+  else if (hasAiWrittenParts(site, reflection)) sections.push(aiSomeNotice);
 
   const deprecated = comment?.getTag("@deprecated");
   if (deprecated) {
@@ -314,7 +324,8 @@ function renderParameter(
   level: number,
 ): string {
   const name = `${parameter.flags.isRest ? "..." : ""}${parameterName(parameter)}`;
-  const facts = [renderType(site, parameter.type)];
+  const shown = shownType(site, parameter.type);
+  const facts = [renderType(site, shown.type)];
   if (parameter.flags.isOptional) facts.push("Optional");
   if (parameter.defaultValue && parameter.defaultValue !== "...") {
     facts.push(`Default: ${inlineCode(parameter.defaultValue)}`);
@@ -323,18 +334,90 @@ function renderParameter(
   const parts = [`${"#".repeat(level)} ${inlineCode(name)}`, facts.join(" · ")];
   const summary = renderSummary(site, parameter.comment);
   if (summary) parts.push(summary);
-  // The properties of a destructured options object, documented where it's
-  // passed.
-  const declaration =
-    parameter.type?.type === "reflection"
-      ? parameter.type.declaration
-      : undefined;
-  if (declaration?.children?.length) {
-    for (const child of declaration.children) {
-      parts.push(renderProperty(site, child, level + 1, `${name}.`));
-    }
+  const aliasSummary = renderSummary(site, shown.alias?.comment);
+  if (aliasSummary) parts.push(aliasSummary);
+  // The fields of an options object, inline or a type the package doesn't
+  // export, documented where it's passed.
+  const checked = `${parameter.parent?.name ?? "?"}(${name})`;
+  const fields = fieldsOf(site, parameter.type, checked, { parameter: true });
+  for (const child of fields) {
+    parts.push(
+      renderProperty(site, child, level + 1, `${name}.`, `${checked}.`),
+    );
   }
   return parts.join("\n\n");
+}
+
+/**
+ * The facts line under a property's or field's name: its type, flags,
+ * default and badges.
+ */
+function propertyFacts(
+  site: Site,
+  member: DeclarationReflection,
+  type: SomeType | undefined,
+  comment: Comment | undefined,
+): string[] {
+  const facts = [renderType(site, type)];
+  if (member.flags.isOptional) facts.push("Optional");
+  if (member.flags.isReadonly || (member.getSignature && !member.setSignature))
+    facts.push("Read-only");
+  if (member.flags.isStatic) facts.push("Static");
+  if (member.flags.isProtected) facts.push("Protected");
+  const defaultTag =
+    comment?.getTag("@defaultValue") ?? comment?.getTag("@default");
+  if (defaultTag)
+    facts.push(`Default: ${renderTag(site, defaultTag).replace(/\n/g, " ")}`);
+  facts.push(...inheritance(site, member), ...modifierBadges(comment));
+  if (isAiWritten(comment)) facts.push(aiBadge);
+  return facts;
+}
+
+/**
+ * The fields of an object inside a field, as a nested list rather than
+ * headings: one item per field, its facts and then its description.
+ */
+function renderFieldList(
+  site: Site,
+  fields: DeclarationReflection[],
+  checked: Checked,
+  depth = 0,
+): string {
+  // Deep enough for any real options; also stops a recursive type.
+  if (depth > 5) return "";
+  return fields
+    .map((field) => {
+      const comment = field.comment ?? field.getSignature?.comment;
+      const type = field.type ?? field.getSignature?.type;
+      const shown = shownType(site, type);
+      const facts = propertyFacts(site, field, shown.type, comment);
+      const paragraphs = [renderSummary(site, comment)]
+        .concat(renderSummary(site, shown.alias?.comment))
+        .join("\n\n")
+        .split(/\n\s*\n/)
+        .map((paragraph) => paragraph.trim())
+        .filter(Boolean);
+      let first = `- ${[inlineCode(field.name), ...facts].join(" · ")}`;
+      // A plain first paragraph reads on the same line; a block can't.
+      if (paragraphs[0] && !/^(```|[-*>#|]|\d+\.)/.test(paragraphs[0])) {
+        first += ` — ${paragraphs.shift()!.replace(/\s*\n\s*/g, " ")}`;
+      }
+      const nested = renderFieldList(
+        site,
+        fieldsOf(site, type, checked && `${checked}${field.name}.`),
+        checked && `${checked}${field.name}.`,
+        depth + 1,
+      );
+      return [first, ...paragraphs, nested]
+        .filter(Boolean)
+        .map((block, i) => (i === 0 ? block : indent(block)))
+        .join("\n\n");
+    })
+    .join("\n");
+}
+
+function indent(text: string): string {
+  return text.replace(/^(?=.)/gm, "  ");
 }
 
 function renderTypeParameters(
@@ -403,21 +486,12 @@ function renderProperty(
   member: DeclarationReflection,
   level: number,
   prefix = "",
+  checked: Checked = undefined,
 ): string {
   const comment = member.comment ?? member.getSignature?.comment;
   const type = member.type ?? member.getSignature?.type;
-  const facts = [renderType(site, type)];
-  if (member.flags.isOptional) facts.push("Optional");
-  if (member.flags.isReadonly || (member.getSignature && !member.setSignature))
-    facts.push("Read-only");
-  if (member.flags.isStatic) facts.push("Static");
-  if (member.flags.isProtected) facts.push("Protected");
-  const defaultTag =
-    comment?.getTag("@defaultValue") ?? comment?.getTag("@default");
-  if (defaultTag)
-    facts.push(`Default: ${renderTag(site, defaultTag).replace(/\n/g, " ")}`);
-  facts.push(...inheritance(site, member), ...modifierBadges(comment));
-  if (isAiWritten(comment)) facts.push(aiBadge);
+  const shown = shownType(site, type);
+  const facts = propertyFacts(site, member, shown.type, comment);
 
   const parts = [
     `${"#".repeat(level)} ${inlineCode(prefix + member.name)}`,
@@ -425,9 +499,19 @@ function renderProperty(
   ];
   const summary = renderSummary(site, comment);
   if (summary) parts.push(summary);
+  const aliasSummary = renderSummary(site, shown.alias?.comment);
+  if (aliasSummary) parts.push(aliasSummary);
   parts.push(
     ...renderBlockTags(site, comment, level + 1, ["@defaultValue", "@default"]),
   );
+  // An object inside a field: its fields as a list, not more headings.
+  const fieldChecked = checked && `${checked}${member.name}.`;
+  const fieldList = renderFieldList(
+    site,
+    fieldsOf(site, type, fieldChecked),
+    fieldChecked,
+  );
+  if (fieldList) parts.push(fieldList);
   // A function-valued property: document its parameters too.
   const signature =
     type?.type === "reflection" ? type.declaration.signatures?.[0] : undefined;
@@ -592,17 +676,43 @@ function membersOf(reflection: DeclarationReflection): DeclarationReflection[] {
   return [];
 }
 
-function hasAiWrittenParts(reflection: DeclarationReflection): boolean {
+/**
+ * Whether any description on the page is AI-written, including those of the
+ * unexported types the page expands.
+ */
+function hasAiWrittenParts(
+  site: Site,
+  reflection: DeclarationReflection,
+): boolean {
   let found = false;
-  reflection.traverse(function visit(child) {
+  const expanded = new Set<Reflection>();
+  const visitor = makeRecursiveVisitor({
+    reference(type) {
+      const target = unexportedDeclaration(site, type);
+      if (target && !expanded.has(target)) {
+        expanded.add(target);
+        if (isAiWritten(target.comment)) found = true;
+        target.traverse(visit);
+        target.type?.visit(visitor);
+      }
+    },
+    reflection(type) {
+      type.declaration.traverse(visit);
+    },
+  });
+  function visit(child: Reflection): boolean {
     if (found) return false;
     if (isAiWritten(child.comment)) {
       found = true;
       return false;
     }
+    if (child.isDeclaration() || child.isParameter())
+      child.type?.visit(visitor);
+    if (child.isSignature()) child.type?.visit(visitor);
     child.traverse(visit);
     return true;
-  });
+  }
+  reflection.traverse(visit);
   return found;
 }
 
