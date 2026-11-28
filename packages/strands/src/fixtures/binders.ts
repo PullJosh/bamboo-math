@@ -9,9 +9,10 @@ import {
 import { limit } from "../bead-types.js";
 import { defineGrammarPiece } from "../grammar.js";
 import {
-  commaBindingPower,
-  consumeBead,
+  bindingPowers,
+  isBead,
   isChar,
+  parseSlot,
   type StructsParselet,
 } from "../parselets/shared.js";
 
@@ -20,7 +21,7 @@ import {
 
 /** `x↦body` and `(x, y)↦body`: a lambda of its parameters. */
 const mapsToParselet: StructsParselet = defineInfixParselet({
-  bindingPower: commaBindingPower + 5,
+  bindingPower: bindingPowers.comma + 5,
   associativity: "right",
   parse(reader, left) {
     if (!reader.consume(isChar("↦"))) return undefined;
@@ -39,8 +40,8 @@ const mapsToParselet: StructsParselet = defineInfixParselet({
 /** A limit bead with `x=0` below it, then its body: x approaching 0. */
 const limitParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    const consumed = consumeBead(reader, limit);
-    const approach = consumed?.parseSlot({ slot: "lower" });
+    const taken = reader.consume(isBead(limit));
+    const approach = taken && parseSlot(reader, taken, { slot: "lower" });
     if (approach?.kind !== "relation") return undefined;
     const [variable, point] = approach.operands as [Node, Node];
     if (variable.kind !== "symbol") return undefined;
@@ -53,7 +54,7 @@ const limitParselet: StructsParselet = defineLeafParselet({
 const setBuilderParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
     if (!reader.consume(isChar("{"))) return undefined;
-    const element = reader.parseRight({ bindingPower: commaBindingPower });
+    const element = reader.parseRight({ bindingPower: bindingPowers.comma });
     if (element?.kind !== "symbol") return undefined;
     if (!reader.consume(isChar(":"))) return undefined;
     const condition = reader.parseRight();

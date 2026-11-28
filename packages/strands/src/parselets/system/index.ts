@@ -1,7 +1,7 @@
 import { defineLeafParselet } from "@math-libraries/parse";
 import { system, type Relation } from "@math-libraries/structs";
 import { system as systemBead } from "../../bead-types.js";
-import { consumeBead, type StructsParselet } from "../shared.js";
+import { isBead, parseSlot, type StructsParselet } from "../shared.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Reads a {@link system} bead as a system of the
@@ -10,10 +10,10 @@ import { consumeBead, type StructsParselet } from "../shared.js";
  */
 export const systemParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    const consumed = consumeBead(reader, systemBead);
-    if (consumed === undefined) return undefined;
-    const lines = consumed.bead.slots.equations.map((_, item) =>
-      consumed.parseSlot({ array: "equations", item, slot: "equation" }),
+    const taken = reader.consume(isBead(systemBead));
+    if (taken === undefined) return undefined;
+    const lines = taken.slots.equations.map((_, item) =>
+      parseSlot(reader, taken, { array: "equations", item, slot: "equation" }),
     );
     if (lines.some((line) => line === undefined)) return undefined;
     const relations = lines.filter(

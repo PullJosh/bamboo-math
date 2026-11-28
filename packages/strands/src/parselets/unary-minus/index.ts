@@ -1,9 +1,9 @@
 import { definePrefixParselet } from "@math-libraries/parse";
 import { negate } from "@math-libraries/structs";
 import {
+  bindingPowers,
   isChar,
   minusChars,
-  unaryMinusBindingPower,
   type StructsParselet,
 } from "../shared.js";
 
@@ -19,7 +19,7 @@ import {
  * subtraction, which {@link minusParselet} reads.
  */
 export const unaryMinusParselet: StructsParselet = definePrefixParselet({
-  bindingPower: unaryMinusBindingPower,
+  bindingPower: bindingPowers.unaryMinus,
   parse(reader) {
     if (reader.juxtaposed) return undefined;
     if (reader.consume(isChar(...minusChars)) === undefined) return undefined;

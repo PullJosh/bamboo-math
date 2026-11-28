@@ -18,7 +18,6 @@ import {
   defaultGrammar,
   consumeBead,
   defineInfixOperatorParselet,
-  defineMissingLeftOperandParselet,
   fraction,
   isChar,
   limit,
@@ -92,11 +91,7 @@ describe("parselets of your own", () => {
       bindingPower: sumBindingPower,
       build: (left, right) => apply("add", [left, right]),
     });
-    const parselets = [
-      defineMissingLeftOperandParselet([and]),
-      ...defaultGrammarParselets,
-      and,
-    ];
+    const parselets = [...defaultGrammarParselets, and];
     expect(parseStructs(chars("&3"), parselets, {}).issues).toEqual([
       { kind: "missingOperand", range: range(0, 1) },
     ]);

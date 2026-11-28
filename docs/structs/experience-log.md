@@ -1155,3 +1155,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `withStyle` and `apply` named their style parameters with the generic `StyleOf<N>` and `ApplyStyle<O>`, which the reference generator can't expand once they're private. Their parameters became `NonNullable<N["style"]>` and `Apply<O>["style"]`, the same types read off the node.
   - `rational(n, d)` is typed `Rational | Apply<"divide">` because a zero denominator gives a division (ADR 0003), so compute's bigint arithmetic, whose denominators are never zero, now casts where `rationalFromBigInts` returned a `Rational`. A typed overload for a known-nonzero denominator isn't possible, so the cast stays.
   - `RationalStyle` is `Grouped &` a union of notations, so the reference shows it by name on `Rational`'s page without listing its fields; the generator lists nothing for a union of shapes.
+
+### 2026-11-28: Strands' parselet-authoring API
+
+- **Structs**: none changed; strands' built-in parselets that build `Node`s (fraction, radical, matrix, system, script, name, the infix operators)
+- **Task**: move strands' built-in parselets onto `bindingPowers`, `isBead`/`parseSlot` and parse's infix `operator` test, and delete the missing-left-operand parselet (#231).
+- **Affordances**:
+  - Parselets return plain `Node | undefined`, so swapping `consumeBead(...).parseSlot(...)` for `parseSlot(reader, bead, ...)` changed no struct code at all; every builder call (`sqrt`, `root`, `matrix`, `system`, `power`) stayed as it was.
+  - `add(left, built)` taking a sum on its left as one more term meant the sum parselets only had to change where they read the sign's gap, not how they build.
+- **Friction**:
+  - A typed bead's slots are read off `BeadOf<T>`, which has no layout, so `parseSlot`'s address type is rebuilt from the shape of `slots` (strand, array of items, grid of items). It works for every built-in, but a structs-side or layout-side "address of a bead" type would say it once.
+  - `matrix(rows as Node[][])` still needs a cast after checking that no entry is `undefined`; a builder that took `(Node | undefined)[][]` and returned `undefined` would read better at the call site, though it would be a strange builder.

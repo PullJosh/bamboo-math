@@ -197,11 +197,11 @@ export interface Grammar {
  * @example
  * ```ts
  * import {
+ *   chars,
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
  * } from "@math-libraries/strands";
- * import { chars } from "@math-libraries/strands/fixtures";
  *
  * const grammar = resolveGrammar([defaultGrammar()]);
  * const result = parseStructs(chars("2x+1"), grammar.parselets, {});

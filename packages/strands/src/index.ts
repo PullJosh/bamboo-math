@@ -7,6 +7,7 @@ export {
   type BeadType,
   type PropertiesSchema,
 } from "./bead-type.js";
+export { chars } from "./chars.js";
 export {
   char,
   fraction,
@@ -64,12 +65,15 @@ export {
   type SymbolBinding,
 } from "./parse-structs.js";
 export {
+  bindingPowers,
   charOf,
   commaBindingPower,
   consumeBead,
   implicitProductBindingPower,
+  isBead,
   isChar,
   mixedNumberBindingPower,
+  parseSlot,
   productBindingPower,
   relationBindingPower,
   scriptBindingPower,
@@ -106,10 +110,6 @@ export {
 export { integerParselet } from "./parselets/integer/index.js";
 export { leadingClosingBracketParselet } from "./parselets/leading-closing-bracket/index.js";
 export { matrixParselet } from "./parselets/matrix/index.js";
-export {
-  defineMissingLeftOperandParselet,
-  missingLeftOperandParselet,
-} from "./parselets/missing-left-operand/index.js";
 export { mixedNumberParselet } from "./parselets/mixed-number/index.js";
 export {
   defaultNameParselet,

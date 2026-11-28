@@ -23,7 +23,6 @@ import {
 import { integerParselet } from "./parselets/integer/index.js";
 import { leadingClosingBracketParselet } from "./parselets/leading-closing-bracket/index.js";
 import { matrixParselet } from "./parselets/matrix/index.js";
-import { missingLeftOperandParselet } from "./parselets/missing-left-operand/index.js";
 import { mixedNumberParselet } from "./parselets/mixed-number/index.js";
 import {
   defaultNameParselet,
@@ -82,7 +81,6 @@ export const namesGrammar = defineGrammarPiece(
  */
 export const operatorsGrammar = defineGrammarPiece("operators", () => ({
   parselets: [
-    missingLeftOperandParselet,
     unaryMinusParselet,
     unaryPlusMinusParselet,
     plusParselet,

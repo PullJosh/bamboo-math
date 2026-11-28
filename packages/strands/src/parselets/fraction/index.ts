@@ -2,8 +2,9 @@ import { defineLeafParselet } from "@math-libraries/parse";
 import { divide, fraction } from "@math-libraries/structs";
 import { fraction as fractionBead } from "../../bead-types.js";
 import {
-  consumeBead,
+  isBead,
   isPlainInteger,
+  parseSlot,
   type StructsParselet,
 } from "../shared.js";
 
@@ -14,10 +15,10 @@ import {
  */
 export const fractionParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
-    const consumed = consumeBead(reader, fractionBead);
-    if (consumed === undefined) return undefined;
-    const numerator = consumed.parseSlot({ slot: "numerator" });
-    const denominator = consumed.parseSlot({ slot: "denominator" });
+    const taken = reader.consume(isBead(fractionBead));
+    if (taken === undefined) return undefined;
+    const numerator = parseSlot(reader, taken, { slot: "numerator" });
+    const denominator = parseSlot(reader, taken, { slot: "denominator" });
     if (numerator === undefined || denominator === undefined) return undefined;
     if (isPlainInteger(numerator) && isPlainInteger(denominator)) {
       return fraction(numerator.numerator, denominator.numerator);
