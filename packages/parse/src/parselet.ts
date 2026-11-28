@@ -85,13 +85,28 @@ export interface InfixParselet<Item, Result, Context> {
    */
   readonly associativity: Associativity;
   /**
-   * AI-GENERATED DESCRIPTION: Consumes the operator through `reader`,
-   * usually calls {@link Reader.parseRight} for the right operand, and builds
-   * a result with `left`, or returns `undefined` to decline.
+   * AI-GENERATED DESCRIPTION: Which items are this parselet's operator, if
+   * it has one written as a single item, such as `+`.
+   *
+   * When it's given, the parser consumes the operator before calling
+   * `parse`, and passes it as `operator`. Where no operand can start, as at
+   * the `×` of `×3`, the parser also uses it to report an operator with
+   * nothing on its left as a `missingOperand` issue. Without it, `parse`
+   * consumes the operator itself and no such issue is reported for it.
+   */
+  readonly operator?: (item: Item) => boolean;
+  /**
+   * AI-GENERATED DESCRIPTION: Usually calls {@link Reader.parseRight} for
+   * the right operand, and builds a result with `left`, or returns
+   * `undefined` to decline. With an {@link InfixParselet.operator} test,
+   * `operator` is the item the parser consumed for it. Without one,
+   * `operator` is `undefined` and `parse` consumes the operator through
+   * `reader` itself.
    */
   parse(
     reader: Reader<Item, Result, Context>,
     left: Result,
+    operator?: Item,
   ): Result | undefined;
 }
 
@@ -183,6 +198,11 @@ export function definePrefixParselet<Item, Result, Context>(
 /**
  * AI-GENERATED DESCRIPTION: Makes an {@link InfixParselet}.
  *
+ * Give `operator` for an operator written as one item: the parser consumes
+ * it before calling `parse`, passes it as `parse`'s third argument, and
+ * reports it as a `missingOperand` issue when nothing is on its left, as in
+ * `-4`. Leave it out to consume the operator in `parse`.
+ *
  * @example
  * ```ts
  * import {
@@ -200,16 +220,40 @@ export function definePrefixParselet<Item, Result, Context>(
  * const minus = defineInfixParselet<string, number, null>({
  *   bindingPower: 10,
  *   associativity: "left",
+ *   operator: (item) => item === "-",
  *   parse: (reader, left) => {
- *     if (reader.consume((item) => item === "-") === undefined) return;
  *     const right = reader.parseRight();
  *     return right === undefined ? undefined : left - right;
  *   },
  * });
  *
  * parse([..."9-4-2"], [digit, minus], null).result; // → 3
+ * parse([..."-4"], [digit, minus], null).issues[0]?.kind; // → "missingOperand"
  * ```
  */
+export function defineInfixParselet<Item, Result, Context>(definition: {
+  readonly bindingPower: number;
+  readonly associativity: Associativity;
+  readonly operator: (item: Item) => boolean;
+  readonly parse: (
+    reader: Reader<Item, Result, Context>,
+    left: Result,
+    operator: Item,
+  ) => Result | undefined;
+}): InfixParselet<Item, Result, Context>;
+/**
+ * AI-GENERATED DESCRIPTION: Makes an {@link InfixParselet} whose `parse`
+ * consumes its operator through `reader` itself. No `missingOperand` issue is
+ * reported for it when nothing is on its left.
+ */
+export function defineInfixParselet<Item, Result, Context>(definition: {
+  readonly bindingPower: number;
+  readonly associativity: Associativity;
+  readonly parse: (
+    reader: Reader<Item, Result, Context>,
+    left: Result,
+  ) => Result | undefined;
+}): InfixParselet<Item, Result, Context>;
 export function defineInfixParselet<Item, Result, Context>(
   definition: Omit<InfixParselet<Item, Result, Context>, "kind">,
 ): InfixParselet<Item, Result, Context> {
@@ -217,6 +261,7 @@ export function defineInfixParselet<Item, Result, Context>(
     kind: "infix",
     bindingPower: definition.bindingPower,
     associativity: definition.associativity,
+    ...(definition.operator && { operator: definition.operator }),
     parse: definition.parse,
   };
 }

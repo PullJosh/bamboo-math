@@ -33,6 +33,17 @@ export interface Reader<Item, Result, Context> {
    * AI-GENERATED DESCRIPTION: Consumes the next item and returns it, if
    * there is one and it passes `test`. Otherwise consumes nothing and returns
    * `undefined`.
+   *
+   * When `test` is a type guard, such as `(item): item is Digit => …`, the
+   * item comes back with the narrower type.
+   */
+  consume<Narrow extends Item>(
+    test: (item: Item) => item is Narrow,
+  ): Narrow | undefined;
+  /**
+   * AI-GENERATED DESCRIPTION: Consumes the next item and returns it, if
+   * there is one and it passes `test`. Otherwise consumes nothing and returns
+   * `undefined`.
    */
   consume(test?: (item: Item) => boolean): Item | undefined;
   /**

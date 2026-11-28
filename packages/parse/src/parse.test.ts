@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   defineInfixParselet,
   defineJuxtapositionParselet,
@@ -1179,5 +1179,81 @@ describe("skipping and continuing", () => {
     expect(rangeOf(parsed, sum)).toEqual(range(2, 5));
     expect(rangeOf(parsed, sum.left)).toEqual(range(2, 3));
     expect(rangeOf(parsed, sum.right)).toEqual(range(4, 5));
+  });
+});
+
+describe("infix parselets with an operator test", () => {
+  /** `×` or `*`: either is a product, written as it was typed. */
+  const product: CalcParselet = defineInfixParselet({
+    bindingPower: 20,
+    associativity: "left",
+    operator: (c) => c === "×" || c === "*",
+    parse(reader, left, written) {
+      const right = reader.parseRight();
+      return right && { op: written, left, right };
+    },
+  });
+
+  test("parse gets the operator the core consumed", () => {
+    expect(show(calc("2×3*4", [number, plus, product]).result)).toBe(
+      "((2×3)*4)",
+    );
+  });
+
+  test.each([
+    ["×3", [range(0, 1)], [range(1, 2)]],
+    ["2+*3", [range(2, 3)], [range(0, 1), range(3, 4)]],
+  ])(
+    "a leading operator in %s is a missingOperand issue",
+    (text, issueRanges, fragmentRanges) => {
+      const parsed = calc(text, [number, plus, product]);
+      expect(parsed.issues).toEqual(
+        issueRanges.map((r) => ({ kind: "missingOperand", range: r })),
+      );
+      expect(parsed.fragments.map((f) => f.range)).toEqual(fragmentRanges);
+    },
+  );
+
+  test("an operator right after an operand isn't missing its left", () => {
+    // The juxtaposition is tried first and finds the first `×` where its
+    // right operand would start. Only the second `×` has nothing on its left.
+    const sideBySide: CalcParselet = defineJuxtapositionParselet({
+      bindingPower: 20,
+      combine: (left, right) => ({ op: "·", left, right }),
+    });
+    const parsed = calc("2××3", [number, sideBySide, product]);
+    expect(parsed.issues).toEqual([
+      { kind: "missingOperand", range: range(2, 3) },
+    ]);
+  });
+
+  test("an operator test doesn't report what a starter can parse", () => {
+    const negative: CalcParselet = definePrefixParselet({
+      bindingPower: 25,
+      parse(reader) {
+        if (reader.consume((c) => c === "*") === undefined) return undefined;
+        const operand = reader.parseRight();
+        return operand && { pre: "*", operand };
+      },
+    });
+    expect(show(calc("*3", [number, negative, product]).result)).toBe("(*3)");
+  });
+
+  test("a type guard narrows what consume returns", () => {
+    type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+    const digit = defineLeafParselet<string, number, undefined>({
+      parse(reader) {
+        const consumed = reader.consume((c): c is Digit => isDigit(c));
+        expectTypeOf(consumed).toEqualTypeOf<Digit | undefined>();
+        return consumed === undefined ? undefined : Number(consumed);
+      },
+    });
+    expect(parse([..."7"], [digit], undefined).result).toBe(7);
+  });
+
+  test("without an operator test, a leading operator is unexpected", () => {
+    expect(calc("+3").issues).toEqual([
+      { kind: "unexpected", range: range(0, 1) },
+    ]);
   });
 });

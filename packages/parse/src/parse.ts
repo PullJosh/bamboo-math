@@ -278,7 +278,10 @@ export function parse<Item, Result, Context>(
       );
       if (left !== undefined) break;
     }
-    if (left === undefined) return undefined;
+    if (left === undefined) {
+      if (!juxtaposed) proposeMissingLeft();
+      return undefined;
+    }
     candidates.length = tried;
 
     extend: for (;;) {
@@ -295,11 +298,7 @@ export function parse<Item, Result, Context>(
           juxtaposedPowers.add(power);
           result = attempt(from, () => juxtapose(operand, power), true);
         } else {
-          result = attempt(
-            from,
-            () => follower.parse(readerFor(follower, from), operand),
-            true,
-          );
+          result = attempt(from, () => follow(follower, from, operand), true);
         }
         if (result !== undefined) {
           candidates.length = tried;
@@ -309,6 +308,47 @@ export function parse<Item, Result, Context>(
       }
       return left;
     }
+  }
+
+  /**
+   * Where no operand starts, proposes a `missingOperand` issue for an
+   * operator with nothing on its left, as at the `×` of `×3`, if an infix
+   * parselet's operator test takes the next item. It's proposed at the depth
+   * of a parselet that would have consumed the operator and declined, so a
+   * deeper issue still wins, and one from a starter that took it ties.
+   */
+  function proposeMissingLeft(): void {
+    const item = items[position];
+    if (item === undefined) return;
+    const isOperator = followers.some(
+      (follower) =>
+        follower.kind === "infix" && follower.operator?.(item) === true,
+    );
+    if (!isOperator) return;
+    const range = { path, start: position, end: position + 1 };
+    candidates.push({
+      issue: { kind: "missingOperand", range },
+      depth: depth + 1,
+    });
+  }
+
+  /**
+   * Runs an infix or postfix parselet on `left`. An infix parselet with an
+   * operator test gets the operator consumed for it first, through its own
+   * reader, so its issues and how far it took items both cover it.
+   */
+  function follow(
+    follower: Infix | Postfix,
+    from: number,
+    left: Result,
+  ): Result | undefined {
+    const reader = readerFor(follower, from);
+    if (follower.kind === "postfix" || follower.operator === undefined) {
+      return follower.parse(reader, left);
+    }
+    const operator = reader.consume(follower.operator);
+    if (operator === undefined) return undefined;
+    return follower.parse(reader, left, operator);
   }
 
   /**
@@ -347,7 +387,7 @@ export function parse<Item, Result, Context>(
       context,
       juxtaposed,
       peek: (offset = 0) => items[position + offset],
-      consume(test) {
+      consume(test?: (item: Item) => boolean): Item | undefined {
         if (position >= items.length) return undefined;
         const item = items[position]!;
         if (test && !test(item)) return undefined;
