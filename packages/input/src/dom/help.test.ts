@@ -7,10 +7,10 @@ import {
   defineShorthand,
   memoryPreferenceStore,
   screenReader,
-  showHelpKeyHandler,
   type KeyHandler,
   type Verbosity,
 } from "../index.js";
+import { showHelpKeyHandler } from "../plugins/screen-reader/key-handlers.js";
 import { replace } from "../compose.js";
 import {
   createInput,

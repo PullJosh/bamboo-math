@@ -10,28 +10,12 @@ import {
   symbol,
 } from "@math-libraries/structs";
 import {
-  defaultNameReader,
-  chunkKeyHandlers,
-  clipboardKeyHandlers,
   createState,
   defaults,
-  deleteKeyHandlers,
-  greekShorthands,
   handleKeyPress,
   listShorthands,
-  mixedNumberReader,
-  moveKeyHandlers,
-  negativeReader,
-  numberReader,
   resolvePlugins,
-  reviewKeyHandlers,
-  scriptKeyHandlers,
-  selectAll,
-  slashFraction,
-  slotArrayKeyHandlers,
-  symbolShorthands,
   typing,
-  undoKeyHandlers,
   type InputConfig,
   type SlotNames,
 } from "../index.js";
@@ -48,6 +32,24 @@ import {
   type BeadType,
   type Strand,
 } from "@math-libraries/strands";
+import {
+  defaultNameReader,
+  mixedNumberReader,
+  negativeReader,
+  numberReader,
+} from "../plugins/screen-reader/run-readers.js";
+import { chunkKeyHandlers } from "../plugins/editing/chunk.js";
+import { clipboardKeyHandlers } from "../plugins/editing/clipboard.js";
+import { deleteKeyHandlers } from "../plugins/editing/delete.js";
+import { greekShorthands } from "../plugins/greek/index.js";
+import { moveKeyHandlers } from "../plugins/editing/move.js";
+import { reviewKeyHandlers } from "../plugins/screen-reader/key-handlers.js";
+import { scriptKeyHandlers } from "../plugins/scripts/key-handlers.js";
+import { selectAll } from "../plugins/editing/select-all.js";
+import { slashFraction } from "../plugins/fractions/key-handlers.js";
+import { slotArrayKeyHandlers } from "../plugins/editing/slot-arrays.js";
+import { symbolShorthands } from "../plugins/symbols/index.js";
+import { undoKeyHandlers } from "../plugins/editing/undo.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { integralBead } from "../plugins/integrals/index.js";

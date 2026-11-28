@@ -128,8 +128,8 @@ export const charBead = defineBead({
 
 /**
  * AI-GENERATED DESCRIPTION: The keys that {@link typing} types as a different
- * character unless it's given its own `keyMap`: `*` types the multiplication
- * dot `⋅`, and `-` types the minus sign `−`.
+ * character by default: `*` types the multiplication dot `⋅`, and `-` types
+ * the minus sign `−`.
  */
 export const defaultKeyMap: Readonly<Record<string, string>> = {
   "*": "⋅",
@@ -140,53 +140,53 @@ export const defaultKeyMap: Readonly<Record<string, string>> = {
 export interface TypingOptions {
   /**
    * AI-GENERATED DESCRIPTION: Keys that type a different character, each
-   * mapped to the character it types, such as `{ "*": "×" }`.
+   * mapped to the character it types, such as `{ "/": "÷" }`.
    *
-   * A map given here replaces the default one instead of adding to it, so
-   * `{}` types every key as itself. To add a key, spread
-   * {@link defaultKeyMap} into your map.
-   *
-   * @defaultValue {@link defaultKeyMap}
+   * The map adds to the defaults, where `*` types `⋅` and `-` types `−`: an
+   * entry adds a key or replaces a default one, and `null` removes a default,
+   * so the key types itself again.
    */
-  keyMap?: Readonly<Record<string, string>>;
+  keyMap?: Readonly<Record<string, string | null>>;
 }
 
 /**
  * AI-GENERATED DESCRIPTION: The plugin that brings the character bead type and
  * lets the user type characters.
  *
- * Its catch-all key handler, {@link typeCharacter}, is tried after every
- * other plugin's key handlers, so any key another plugin handles, such as `/`
- * or `^`, does that instead of typing itself. The keys in `keyMap` type their
- * mapped characters. Characters are read aloud by name, such as "minus" or
- * "cap Delta". Several plugins need this one, so it's rarely left out.
+ * Its catch-all key handler is tried after every other plugin's key handlers,
+ * so any key another plugin handles, such as `/` or `^`, does that instead of
+ * typing itself. The keys in `keyMap` type their mapped characters. Characters
+ * are read aloud by name, such as "minus" or "cap Delta". Several plugins need
+ * this one, so it's rarely left out.
  *
  * @example
  * ```ts
- * import { defaultKeyMap, defaults } from "@math-libraries/input";
+ * import { defaults } from "@math-libraries/input";
  *
- * // Type × for `*`, and keep `-` typing a minus sign.
+ * // Type × for `*`, and let `-` type a hyphen.
  * const plugins = [
- *   defaults({ typing: { keyMap: { ...defaultKeyMap, "*": "×" } } }),
+ *   defaults({ typing: { keyMap: { "*": "×", "-": null } } }),
  * ];
  * ```
  */
 export const typing = definePlugin(
   "typing",
-  ({ keyMap = defaultKeyMap }: TypingOptions = {}) => ({
+  ({ keyMap }: TypingOptions = {}) => ({
     beads: [charBead],
     keyHandlers: [
-      ...(keyMap === defaultKeyMap
-        ? defaultKeyMapHandlers
-        : keyMapHandlers(keyMap)),
+      ...(keyMap
+        ? keyMapHandlers({ ...defaultKeyMap, ...keyMap })
+        : defaultKeyMapHandlers),
       { ...typeCharacter, fallback: true },
     ],
   }),
 );
 
-/** A key handler for each key in `keyMap`, typing its character. */
-function keyMapHandlers(keyMap: Readonly<Record<string, string>>) {
-  return Object.entries(keyMap).map(([key, value]) => typeKey(key, value));
+/** A key handler for each key in `keyMap` that isn't `null`, typing its character. */
+function keyMapHandlers(keyMap: Readonly<Record<string, string | null>>) {
+  return Object.entries(keyMap).flatMap(([key, value]) =>
+    value === null ? [] : [typeKey(key, value)],
+  );
 }
 
 /** The `defaultKeyMap`'s handlers, made once, so every `typing()` shares them. */

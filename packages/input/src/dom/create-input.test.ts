@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test } from "vitest";
 import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";
 import {
-  backspace,
   createState,
   caretAt,
   defaults,
@@ -31,6 +30,7 @@ import {
   rowArray,
   slot as layoutSlot,
 } from "@math-libraries/strands";
+import { backspace } from "../plugins/editing/delete.js";
 import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";

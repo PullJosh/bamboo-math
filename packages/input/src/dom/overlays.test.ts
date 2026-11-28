@@ -3,10 +3,6 @@ import {
   defaults,
   definePlugin,
   matrices,
-  matrixResizeCircle,
-  matrixResizeCorner,
-  matrixResizeGrip,
-  matrixResizeTriangle,
   matrixResizing,
   scrubbableDecimals,
   type InputState,
@@ -542,47 +538,49 @@ describe("matrixResizing", () => {
     expect(handle.hasAttribute("data-pointer-target")).toBe(true);
   });
 
+  test("draws the corner handle when it's given none", () => {
+    const { element } = mount(matrixOf(), {
+      plugins: [defaults(), matrixResizing()],
+    });
+    const drawn = element.querySelector(".math-matrix-resize")!;
+    expect(drawn.classList.contains("math-matrix-resize-corner")).toBe(true);
+  });
+
   test.each([
-    ["matrixResizeCorner", matrixResizeCorner, "math-matrix-resize-corner"],
-    ["matrixResizeCircle", matrixResizeCircle, "math-matrix-resize-circle"],
-    [
-      "matrixResizeTriangle",
-      matrixResizeTriangle,
-      "math-matrix-resize-triangle",
-    ],
-    ["matrixResizeGrip", matrixResizeGrip, "math-matrix-resize-grip"],
-  ])(
-    "%s draws its handle with its class and its looks, clipped by the input like the math",
-    (_, handle, className) => {
-      const { element, input } = mount(matrixOf(), {
-        plugins: [defaults(), matrixResizing({ handle: handle() })],
+    ["corner", "math-matrix-resize-corner", "borderRightColor"],
+    ["circle", "math-matrix-resize-circle", "backgroundColor"],
+    ["triangle", "math-matrix-resize-triangle", "backgroundColor"],
+    ["grip", "math-matrix-resize-grip", "backgroundImage"],
+  ] as const)(
+    "the %s handle draws with its class, clipped by the input like the math, sized and colored by the custom properties",
+    (handle, className, colorProperty) => {
+      const { element } = mount(matrixOf(), {
+        plugins: [defaults(), matrixResizing({ handle })],
       });
+      element.style.setProperty("--math-matrix-resize-size", "20px");
+      element.style.setProperty("--math-matrix-resize-color", "rgb(255, 0, 0)");
       const drawn = element.querySelector(".math-matrix-resize")!;
       expect(drawn.classList.contains(className)).toBe(true);
-      expect(drawn.getAttribute("style")).not.toContain("--math-matrix");
+      expect(drawn.getAttribute("style") ?? "").not.toContain("--math-matrix");
       expect(drawn.closest("[popover]")).toBe(null);
-      input.plugins = [
-        defaults(),
-        matrixResizing({ handle: handle({ size: "1em", color: "red" }) }),
-      ];
-      expect(
-        element.querySelector(".math-matrix-resize")!.getAttribute("style"),
-      ).toContain(
-        "--math-matrix-resize-size: 1em; --math-matrix-resize-color: red",
+      const box = drawn.getBoundingClientRect();
+      expect([box.width, box.height]).toEqual([20, 20]);
+      expect(getComputedStyle(drawn)[colorProperty]).toContain(
+        "rgb(255, 0, 0)",
       );
     },
   );
 
   test.each([
-    ["matrixResizeCorner", matrixResizeCorner, 1],
-    ["matrixResizeCircle", matrixResizeCircle, 1],
-    ["matrixResizeTriangle", matrixResizeTriangle, -1],
-    ["matrixResizeGrip", matrixResizeGrip, -1],
-  ])(
-    "%s sits square to the corner of the right bracket, outside or inside it",
-    (_, handle, side) => {
+    ["corner", 1],
+    ["circle", 1],
+    ["triangle", -1],
+    ["grip", -1],
+  ] as const)(
+    "the %s handle sits square to the corner of the right bracket, outside or inside it",
+    (handle, side) => {
       const { element } = mount(matrixOf(), {
-        plugins: [defaults(), matrixResizing({ handle: handle() })],
+        plugins: [defaults(), matrixResizing({ handle })],
       });
       // The middle of the right bracket's line: 8 of its 10 units across,
       // mirrored from `bracketShape`, and along its bottom. A path's own box
@@ -630,7 +628,7 @@ describe("matrixResizing", () => {
       const { element } = mount(matrixOf(), {
         plugins: [
           defaults(),
-          matrixResizing({ handle: matrixResizeTriangle(), sizeLabel }),
+          matrixResizing({ handle: "triangle", sizeLabel }),
         ],
       });
       dragHandle(element);

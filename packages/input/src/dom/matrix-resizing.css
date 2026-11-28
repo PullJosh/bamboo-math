@@ -10,7 +10,7 @@
  *
  * Each built-in handle has a class of its own for its looks, and reads its
  * size and color from `--math-matrix-resize-size` and
- * `--math-matrix-resize-color`, which its options set.
+ * `--math-matrix-resize-color`, which a page sets to restyle it.
  *
  * The handles are placed against the corner of the matrix's right bracket,
  * not the box's: the bracket's line runs a fifth of its width,
@@ -44,7 +44,7 @@
 }
 
 /*
- * `matrixResizeCorner`: an L just outside the matrix's corner, with a little
+ * The `corner` handle: an L just outside the matrix's corner, with a little
  * more space than the other handles, so it reads as apart from the bracket.
  */
 [data-math-input] .math-matrix-resize-corner {
@@ -60,7 +60,7 @@
 }
 
 /*
- * `matrixResizeCircle`: a dot centered on the bracket's corner, where its
+ * The `circle` handle: a dot centered on the bracket's corner, where its
  * line ends, which grows while it's pointed at or dragged. Half of it hangs
  * below the matrix, so in an input that uses it, matrices get more margin
  * below, enough for the default size grown. The handle is always in the
@@ -91,7 +91,7 @@
   }
 }
 
-/* `matrixResizeTriangle`: a solid triangle inside the matrix's corner. */
+/* The `triangle` handle: a solid triangle inside the matrix's corner. */
 [data-math-input] .math-matrix-resize-triangle {
   --size: var(--math-matrix-resize-size, 0.35em);
   right: calc(var(--inner) + var(--gap));
@@ -103,7 +103,7 @@
 }
 
 /*
- * `matrixResizeGrip`: three rows of dots in a triangle inside the matrix's
+ * The `grip` handle: three rows of dots in a triangle inside the matrix's
  * corner, one, two and three across.
  */
 [data-math-input] .math-matrix-resize-grip {

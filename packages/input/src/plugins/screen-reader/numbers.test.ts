@@ -2,8 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   defaults,
   definePlugin,
-  negativeReader,
-  numberReader,
   readAloud,
   resolvePlugins,
   type RunReader,
@@ -15,6 +13,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { negativeReader, numberReader } from "./run-readers.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";

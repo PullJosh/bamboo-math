@@ -11,10 +11,7 @@ import {
   type FunctionDeclaration,
 } from "@math-libraries/structs";
 import {
-  defaultNameReader,
   defaults,
-  defaultSpokenFunctions,
-  defineNameReader,
   definePlugin,
   readAloud,
   resolvePlugins,
@@ -30,6 +27,7 @@ import {
   type GrammarPiece,
   type Strand,
 } from "@math-libraries/strands";
+import { defaultNameReader, defineNameReader } from "./run-readers.js";
 import { replace } from "../../compose.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
@@ -148,7 +146,7 @@ describe("the grammar and the screen reader together", () => {
   /** The config of `defaults()`, with `screenReader` set up, and a grammar. */
   const configOf = (
     grammar: Grammar,
-    spokenFunctions?: Record<string, string>,
+    spokenFunctions?: Record<string, string | null>,
   ): InputConfig => ({
     ...resolvePlugins([
       defaults(),
@@ -178,10 +176,7 @@ describe("the grammar and the screen reader together", () => {
   });
 
   test("a function the context adds is parsed by the grammar and said by the screen reader", () => {
-    const config = configOf(grammarOf(), {
-      ...defaultSpokenFunctions,
-      lcm: "L C M",
-    });
+    const config = configOf(grammarOf(), { lcm: "L C M" });
     const context = withFunctions("lcm");
     expect(parse(config, chars("lcm(4,6)"), context)).toEqual(
       call(symbol("lcm"), integer(4), integer(6)),
@@ -190,11 +185,23 @@ describe("the grammar and the screen reader together", () => {
   });
 
   test("a spoken form for a name the context doesn't declare is never said", () => {
-    const config = configOf(grammarOf(), {
-      ...defaultSpokenFunctions,
-      lcm: "L C M",
-    });
+    const config = configOf(grammarOf(), { lcm: "L C M" });
     expect(readIn(config, chars("lcm"))).toBe("l c m");
+  });
+
+  test.each<[string, Record<string, string | null>, string, string]>([
+    ["keeps the defaults", {}, "sinx+lnx", "sine x plus natural log x"],
+    ["adds a function", { sgn: "sign" }, "sgnx+sinx", "sign x plus sine x"],
+    ["replaces a default", { ln: "L N" }, "lnx+sinx", "L N x plus sine x"],
+    [
+      "removes a default with null",
+      { sin: null },
+      "sinx+lnx",
+      "sin x plus natural log x",
+    ],
+  ])("spokenFunctions %s", (_name, spokenFunctions, text, expected) => {
+    const config = configOf(grammarOf(), spokenFunctions);
+    expect(readIn(config, chars(text), withFunctions("sgn"))).toBe(expected);
   });
 
   test("a function the context leaves out is letters to both", () => {

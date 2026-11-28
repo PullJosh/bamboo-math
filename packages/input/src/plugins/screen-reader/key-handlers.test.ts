@@ -2,22 +2,24 @@ import { describe, expect, test } from "vitest";
 import {
   act,
   createState,
-  cycleVerbosity,
   defaults,
   definePlugin,
   handleKeyPress,
   resolvePlugins,
   readAll,
-  readAllCommand,
   readCurrentSlot,
   readSelection,
-  reviewKeyHandlers,
-  showHelpKeyHandler,
   whereAmI,
   type InputConfig,
   type InputContext,
   type KeyPress,
 } from "../../index.js";
+import {
+  cycleVerbosity,
+  readAllCommand,
+  reviewKeyHandlers,
+  showHelpKeyHandler,
+} from "./key-handlers.js";
 import { charBead } from "../typing/index.js";
 import { chars } from "../../fixtures/index.js";
 

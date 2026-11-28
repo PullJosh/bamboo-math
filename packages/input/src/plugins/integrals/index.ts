@@ -94,7 +94,7 @@ export const integralShorthands: readonly Shorthand[] = [
 
 /**
  * AI-GENERATED DESCRIPTION: The plugin that brings the integral bead type and
- * {@link integralShorthands}.
+ * the `int` shorthand that makes one.
  *
  * An integral is drawn with its limits beside the sign, and read with them as
  * scripts: "integral Subscript 0 Superscript 1 Baseline x". The default

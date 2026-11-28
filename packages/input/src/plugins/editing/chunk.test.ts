@@ -1,19 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { defaultFunctions } from "@math-libraries/structs";
 import {
-  chunkKeyHandlers,
-  clipboardKeyHandlers,
   createState,
   defaults,
   definePlugin,
-  deleteKeyHandlers,
   handleKeyPress,
-  moveByChunk,
-  moveKeyHandlers,
   resolvePlugins,
-  selectAll,
-  slotArrayKeyHandlers,
-  undoKeyHandlers,
   type InputContext,
   type InputState,
   type KeyPress,
@@ -22,6 +14,13 @@ import {
   type Selection,
 } from "../../index.js";
 import { bead, fraction } from "@math-libraries/strands";
+import { chunkKeyHandlers, moveByChunk } from "./chunk.js";
+import { clipboardKeyHandlers } from "./clipboard.js";
+import { deleteKeyHandlers } from "./delete.js";
+import { moveKeyHandlers } from "./move.js";
+import { selectAll } from "./select-all.js";
+import { slotArrayKeyHandlers } from "./slot-arrays.js";
+import { undoKeyHandlers } from "./undo.js";
 import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";

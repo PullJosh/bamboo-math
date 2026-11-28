@@ -21,13 +21,6 @@ function typeChar(tx: Transaction, value: string): void {
  * What it types is handled like any typed character: consecutive ones undo
  * together, and they can complete a shorthand. Typing over a selection is an
  * undo step of its own.
- *
- * @example
- * ```ts
- * import { typeKey } from "@math-libraries/input";
- *
- * const typeTimes = typeKey("*", "×");
- * ```
  */
 export function typeKey(key: string, value: string) {
   return defineKeyHandler({

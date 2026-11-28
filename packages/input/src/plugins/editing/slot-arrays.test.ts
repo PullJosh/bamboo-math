@@ -2,18 +2,12 @@ import { testSerializers } from "@math-libraries/strands/fixtures";
 import { describe, expect, test } from "vitest";
 import {
   addSlotArrayItem,
-  chunkKeyHandlers,
-  clipboardKeyHandlers,
   defaults,
   defineBead,
   definePlugin,
-  deleteKeyHandlers,
   h,
   handleKeyPress,
-  moveKeyHandlers,
   resolvePlugins,
-  selectAll,
-  undoKeyHandlers,
   type AnyBeadDefinition,
   type InputState,
 } from "../../index.js";
@@ -29,6 +23,12 @@ import {
   piecewise,
   system,
 } from "@math-libraries/strands";
+import { chunkKeyHandlers } from "./chunk.js";
+import { clipboardKeyHandlers } from "./clipboard.js";
+import { deleteKeyHandlers } from "./delete.js";
+import { moveKeyHandlers } from "./move.js";
+import { selectAll } from "./select-all.js";
+import { undoKeyHandlers } from "./undo.js";
 import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";

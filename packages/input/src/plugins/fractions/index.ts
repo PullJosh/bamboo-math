@@ -191,7 +191,9 @@ export interface FractionsOptions {
    * AI-GENERATED DESCRIPTION: What `/` takes into the numerator when only a
    * caret is selected.
    *
-   * @defaultValue {@link defaultNumerator}
+   * By default it takes the run of beads before the caret, back to the start
+   * of the strand, an opening `(` or an operator, and takes a parenthesized
+   * group ending at the caret whole.
    */
   numeratorRule?: NumeratorRule;
 }

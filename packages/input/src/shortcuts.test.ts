@@ -8,12 +8,14 @@ import {
   keysSpoken,
   listShortcuts,
   listShorthands,
-  moveByChunk,
-  readAllCommand,
-  showHelpKeyHandler,
   type Platform,
   type Shortcut,
 } from "./index.js";
+import { moveByChunk } from "./plugins/editing/chunk.js";
+import {
+  readAllCommand,
+  showHelpKeyHandler,
+} from "./plugins/screen-reader/key-handlers.js";
 
 const handle = () => {};
 

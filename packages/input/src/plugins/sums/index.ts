@@ -46,8 +46,8 @@ export const sumShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the sum bead type and
- * {@link sumShorthands}.
+ * AI-GENERATED DESCRIPTION: The plugin that brings the sum bead type and the
+ * `sum` shorthand that makes one.
  *
  * A sum is drawn as ∑ with its limits above and below, and read as MathSpeak
  * does: "sigma summation Underscript n equals 1 Overscript 10 Endscripts".

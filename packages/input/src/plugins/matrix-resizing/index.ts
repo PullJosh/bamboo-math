@@ -13,8 +13,9 @@ import { definePlugin } from "../../plugin.js";
 import type { Selection } from "../../selection.js";
 import { presentSlots } from "../../structure-edits.js";
 import {
-  defaultMatrixResizeHandle,
+  builtInHandle,
   type MatrixResizeHandle,
+  type MatrixResizeHandleName,
 } from "./handles.js";
 
 // The `matrixResizing` plugin (ADR 0032): a handle in each matrix's bottom
@@ -26,12 +27,18 @@ import {
 /** AI-GENERATED DESCRIPTION: Options for the {@link matrixResizing} plugin. */
 export interface MatrixResizingOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Draws the handle on each matrix. Pass one of
-   * the built-in handles, such as `matrixResizeGrip()`, or your own.
+   * AI-GENERATED DESCRIPTION: The handle drawn on each matrix: a built-in
+   * one by name, or your own {@link MatrixResizeHandle}.
    *
-   * @defaultValue {@link defaultMatrixResizeHandle}
+   * The built-in handles are `"corner"`, an L just outside the matrix's
+   * bottom right corner; `"circle"`, a dot on the bottom end of its right
+   * bracket; `"triangle"`, a solid triangle inside its bottom right corner;
+   * and `"grip"`, dots in a triangle there. Their size and color are set in
+   * CSS, with `--math-matrix-resize-size` and `--math-matrix-resize-color`.
+   *
+   * @defaultValue `"corner"`
    */
-  handle?: MatrixResizeHandle;
+  handle?: MatrixResizeHandleName | MatrixResizeHandle;
   /**
    * AI-GENERATED DESCRIPTION: Where the matrix's new size, such as "3×2", is
    * shown beside the handle while it's dragged, or `false` to not show it.
@@ -65,7 +72,7 @@ interface FoundMatrix {
  * size by one, and the screen reader announces the new size. The whole drag
  * is one undo step, and Escape cancels it. Dragging back within the same drag
  * restores what the removed rows and columns held. From the keyboard, the
- * same edits are made with {@link slotArrayKeyHandlers}, and Backspace in an
+ * same edits are made by the `matrices` plugin's keys, and Backspace in an
  * empty row or column removes it.
  *
  * It isn't in {@link defaults}, and it needs the `matrices` plugin. Its styles
@@ -76,7 +83,10 @@ interface FoundMatrix {
  * ```ts
  * import { defaults, matrixResizing } from "@math-libraries/input";
  *
- * const plugins = [defaults(), matrixResizing({ sizeLabel: "right" })];
+ * const plugins = [
+ *   defaults(),
+ *   matrixResizing({ handle: "grip", sizeLabel: "right" }),
+ * ];
  * ```
  */
 export const matrixResizing = definePlugin(
@@ -85,11 +95,13 @@ export const matrixResizing = definePlugin(
     requires: ["matrices"],
     overlays: ({ state, config, drag }) =>
       matricesIn(state.root, config).map((found): Overlay => {
+        const { handle: given = "corner" } = options;
+        const draw = typeof given === "string" ? builtInHandle(given) : given;
         const key = keyOf(found);
         const sizeLabel = options.sizeLabel ?? "below";
         const dragging = drag?.plugin === "matrixResizing" && drag.key === key;
         const active = inside(state.selection, found);
-        const handle = (options.handle ?? defaultMatrixResizeHandle)({
+        const handle = draw({
           rows: found.rows,
           cols: found.cols,
           active,

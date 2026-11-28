@@ -3,8 +3,6 @@ import {
   chunkBoundary,
   defaults,
   definePlugin,
-  mixedNumberReader,
-  numberReader,
   readAloud,
   resolvePlugins,
   type EditDirection,
@@ -20,6 +18,10 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import {
+  mixedNumberReader,
+  numberReader,
+} from "./plugins/screen-reader/run-readers.js";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";

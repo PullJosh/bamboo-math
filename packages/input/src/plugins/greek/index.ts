@@ -86,8 +86,9 @@ export const symbolShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings {@link greekShorthands},
- * so a user can type a Greek letter by its name, such as `theta` for θ.
+ * AI-GENERATED DESCRIPTION: The plugin that brings the Greek letter
+ * shorthands, so a user can type a Greek letter by its name, such as `theta`
+ * for θ.
  *
  * It needs the `typing` plugin.
  */
