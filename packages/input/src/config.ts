@@ -1,8 +1,5 @@
-import {
-  checkKnownBeadTypes,
-  type BeadType,
-  type Grammar,
-} from "@math-libraries/strands";
+import { type BeadType, type Grammar } from "@math-libraries/strands";
+import { checkKnownBeadTypes } from "./strand-helpers.js";
 import type { OverlaySource } from "./overlay.js";
 import type { SemanticStyleSource } from "./semantic-style.js";
 import type { Context } from "@math-libraries/structs";

@@ -1,14 +1,15 @@
 import { z } from "zod";
 import {
   defineBeadType,
-  grouped,
   col,
   colArray,
   optional,
   row,
   rowArray,
   slot,
+  type BeadSerializers,
 } from "@math-libraries/strands";
+import { grouped } from "../strand-helpers.js";
 
 // Custom bead types for the playground and tests, mixed with the built-ins
 // the way an input author would. They are not a standard bead set.
@@ -142,5 +143,15 @@ export const customBeadTypes = [
   longDivision,
 ];
 
-// `chars` builds only beads, so it lives in the beads package's fixtures.
-export { chars, testSerializers } from "@math-libraries/strands/fixtures";
+export { chars } from "@math-libraries/strands";
+
+/**
+ * AI-GENERATED DESCRIPTION: Bead serializers for bead types made in tests,
+ * which write every bead as its bead type's name: `\text{name}` in LaTeX.
+ * Use them where a test needs a bead type but doesn't care how it's
+ * written.
+ */
+export const testSerializers = {
+  plainText: ({ type }: { type: string }) => ({ text: type, closed: true }),
+  latex: ({ type }: { type: string }) => `\\text{${type}}`,
+} satisfies BeadSerializers;

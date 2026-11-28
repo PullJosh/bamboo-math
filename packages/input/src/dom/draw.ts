@@ -1,6 +1,5 @@
 import type { InputConfig } from "../config.js";
 import {
-  slotStrand,
   type LayoutNode,
   type SlotArrayItem,
   type PathStep,
@@ -9,6 +8,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { slotStrand } from "../strand-helpers.js";
 import { beadType } from "../nav-tree.js";
 import type { Range } from "../range.js";
 import { presentSlots } from "../structure-edits.js";

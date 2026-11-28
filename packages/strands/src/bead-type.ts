@@ -80,8 +80,8 @@ export interface BeadSerializers<
    * AsciiMath's spellings, and says whether the result is closed. The caller
    * wraps a bead that isn't closed in parentheses when the beads beside it
    * would otherwise stick to it, as in `(1/2)x`. Slots written inside the
-   * bead are not wrapped for you; pass one through {@link grouped} where it
-   * needs parentheses.
+   * bead are not wrapped for you: where one needs parentheses, wrap its
+   * `text` in them unless it's `closed`.
    */
   plainText(
     bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,

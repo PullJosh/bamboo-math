@@ -1,5 +1,5 @@
+import type { BeadType, SlotAddress } from "@math-libraries/strands";
 import type {
-  BeadType,
   PropertiesSchema,
   ColArrayNode,
   ColNode,
@@ -7,8 +7,7 @@ import type {
   RowArrayNode,
   RowNode,
   SlotNode,
-  SlotAddress,
-} from "@math-libraries/strands";
+} from "./strand-helpers.js";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 // Bead renderers return plain data (ADR 0012): an element description with

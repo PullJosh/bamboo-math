@@ -1,11 +1,11 @@
 import type { NavigationConfig, ReadingConfig } from "./config.js";
 import {
-  findArray,
   type LayoutNode,
   type SlotAddress,
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { findArray } from "./strand-helpers.js";
 import { beadType } from "./nav-tree.js";
 import {
   arrayItemName,

@@ -149,25 +149,6 @@ describe("parseSlot", () => {
   });
 });
 
-describe("built-in binding powers", () => {
-  test("are exported by name, from loosest to tightest as #150 lists them", () => {
-    const loosestFirst = [
-      "commaBindingPower",
-      "relationBindingPower",
-      "sumBindingPower",
-      "productBindingPower",
-      "implicitProductBindingPower",
-      "unaryMinusBindingPower",
-      "scriptBindingPower",
-    ] as const;
-    const powers = loosestFirst.map((name) => beads[name]);
-    for (const power of powers) expect(power).toBeTypeOf("number");
-    powers.slice(1).forEach((power, i) => {
-      expect(power).toBeGreaterThan(powers[i]!);
-    });
-  });
-});
-
 describe("bindingPowers", () => {
   test("lists the built-in levels in scale order, loosest first", () => {
     expect(Object.entries(beads.bindingPowers)).toEqual([
@@ -180,19 +161,6 @@ describe("bindingPowers", () => {
       ["mixedNumber", 55],
       ["script", 60],
     ]);
-  });
-
-  test.each<[keyof typeof beads.bindingPowers, number]>([
-    ["comma", beads.commaBindingPower],
-    ["relation", beads.relationBindingPower],
-    ["sum", beads.sumBindingPower],
-    ["product", beads.productBindingPower],
-    ["implicitProduct", beads.implicitProductBindingPower],
-    ["unaryMinus", beads.unaryMinusBindingPower],
-    ["mixedNumber", beads.mixedNumberBindingPower],
-    ["script", beads.scriptBindingPower],
-  ])("has the same %s level as the old constant", (level, constant) => {
-    expect(beads.bindingPowers[level]).toBe(constant);
   });
 
   test("is frozen", () => {

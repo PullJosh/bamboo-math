@@ -12,13 +12,9 @@ import {
   withStyle,
   type Node,
 } from "@math-libraries/structs";
-import {
-  defaultBracketParselet,
-  defineBracketParselet,
-  parseStructs,
-  type PathStep,
-} from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs, type PathStep } from "../../index.js";
+import { defaultBracketParselet, defineBracketParselet } from "./index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Brackets and what's between them (#158), through `parseStructs`. Expected

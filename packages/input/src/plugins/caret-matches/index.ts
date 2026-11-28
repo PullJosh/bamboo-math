@@ -1,5 +1,4 @@
 import {
-  charOf,
   samePath,
   strandAt,
   type LocatedNode,
@@ -8,6 +7,7 @@ import {
   type Strand,
   type StructsParseResult,
 } from "@math-libraries/strands";
+import { charOf } from "../../strand-helpers.js";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
 import {

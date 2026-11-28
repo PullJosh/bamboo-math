@@ -1,4 +1,4 @@
-import { testSerializers } from "@math-libraries/strands/fixtures";
+import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import * as z from "zod";
 import * as core from "./index.js";

@@ -6,14 +6,6 @@ import type { Bead } from "./strand.js";
  * same length, the one listed first wins. Matching is case-sensitive and
  * ignores what comes before `start`, so `sin` is found at index 1 of
  * `xsiny`.
- *
- * @example
- * ```ts
- * import { chars, longestNameAt } from "@math-libraries/strands";
- *
- * longestNameAt(chars("xsinhy"), 1, ["sin", "sinh"]); // → "sinh"
- * longestNameAt(chars("xsinhy"), 0, ["sin", "sinh"]); // → undefined
- * ```
  */
 export function longestNameAt(
   strand: readonly Bead[],

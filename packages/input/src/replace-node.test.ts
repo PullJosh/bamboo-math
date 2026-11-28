@@ -1,11 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-  bead,
-  charOf,
-  subsup,
-  type Bead,
-  type Strand,
-} from "@math-libraries/strands";
+import { bead, subsup, type Bead, type Strand } from "@math-libraries/strands";
+import { charOf } from "./strand-helpers.js";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";
 import { fixtureConfig } from "./fixtures/plugin.js";

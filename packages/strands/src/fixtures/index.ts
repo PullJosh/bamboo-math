@@ -1,7 +1,6 @@
 import type { BeadSerializers } from "../bead-type.js";
 
 export { bindersGrammar } from "./binders.js";
-export { chars } from "../chars.js";
 
 /**
  * AI-GENERATED DESCRIPTION: Bead serializers for bead types made in tests,

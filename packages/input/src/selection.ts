@@ -14,11 +14,7 @@ import {
   type NavSlot,
 } from "./nav-tree.js";
 import {
-  checkPosition,
-  sameAddress,
   samePath,
-  samePosition,
-  sharedDepth,
   strandAt,
   type PathStep,
   type Position,
@@ -26,6 +22,12 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import {
+  checkPosition,
+  sameAddress,
+  samePosition,
+  sharedDepth,
+} from "./strand-helpers.js";
 import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Snapshot } from "./state.js";
 

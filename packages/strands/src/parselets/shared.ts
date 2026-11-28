@@ -1,7 +1,6 @@
 import type { Parselet, Reader } from "@math-libraries/parse";
 import type { Bracket, Context, Node } from "@math-libraries/structs";
 import type { BeadOf, BeadType } from "../bead-type.js";
-import type { SlotAddressOf } from "../layout.js";
 import { slotStrand, type PathStep, type SlotAddress } from "../position.js";
 import type { Bead, Strand } from "../strand.js";
 
@@ -67,55 +66,6 @@ export const bindingPowers = Object.freeze({
   mixedNumber: 55,
   script: 60,
 } as const);
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of commas, which join a list
- * into a tuple, as in `1, 2`. The same as `bindingPowers.comma`.
- */
-export const commaBindingPower = bindingPowers.comma;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of relations: `=`, `≠`, `<`,
- * `≤`, `>` and `≥`. The same as `bindingPowers.relation`.
- */
-export const relationBindingPower = bindingPowers.relation;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of `+`, `−` and `±` between
- * two operands. The same as `bindingPowers.sum`.
- */
-export const sumBindingPower = bindingPowers.sum;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of `×`, `·` and `÷`. The same
- * as `bindingPowers.product`.
- */
-export const productBindingPower = bindingPowers.product;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of operands written side by
- * side, as in `2x`. The same as `bindingPowers.implicitProduct`.
- */
-export const implicitProductBindingPower = bindingPowers.implicitProduct;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of a leading `−` or `±`, as
- * in `-x` and `±x`. The same as `bindingPowers.unaryMinus`.
- */
-export const unaryMinusBindingPower = bindingPowers.unaryMinus;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of a mixed number, digits
- * followed by a fraction bead as in 3⅝. The same as
- * `bindingPowers.mixedNumber`.
- */
-export const mixedNumberBindingPower = bindingPowers.mixedNumber;
-
-/**
- * AI-GENERATED DESCRIPTION: The binding power of a superscript or subscript
- * on what comes before it, and of `!`. The same as `bindingPowers.script`.
- */
-export const scriptBindingPower = bindingPowers.script;
 
 /**
  * AI-GENERATED DESCRIPTION: The character a char bead holds, or `undefined`
@@ -247,66 +197,6 @@ export function parseSlot<B extends Bead>(
   if (!strand) return undefined;
   const step: PathStep = { bead: reader.gap - 1, ...(address as SlotAddress) };
   return reader.parseChild(strand, step);
-}
-
-/**
- * AI-GENERATED DESCRIPTION: A bead taken by {@link consumeBead}, with a way
- * to parse what's in its slots.
- */
-export interface ConsumedBead<T extends BeadType> {
-  /** AI-GENERATED DESCRIPTION: The bead that was taken. */
-  bead: BeadOf<T>;
-  /**
-   * AI-GENERATED DESCRIPTION: Parses the whole strand in one of the bead's
-   * slots, with the same parselets and context. Returns `undefined` when the
-   * slot is absent or its strand doesn't parse; the issues are reported in
-   * the parse result. Source ranges inside the result point into the slot's
-   * strand.
-   */
-  parseSlot(address: SlotAddressOf<T["layout"]>): Node | undefined;
-}
-
-/**
- * AI-GENERATED DESCRIPTION: Takes the next bead if it's of `type` and
- * returns it with a way to parse its slots. When the next bead is of
- * another type, or there is none, nothing is taken and it returns
- * `undefined`. Use it in a parselet for your own bead type.
- *
- * @example
- * ```ts
- * import { defineLeafParselet } from "@math-libraries/parse";
- * import { sqrt } from "@math-libraries/structs";
- * import {
- *   consumeBead,
- *   radical,
- *   type StructsParselet,
- * } from "@math-libraries/strands";
- *
- * const squareRootParselet: StructsParselet = defineLeafParselet({
- *   parse(reader) {
- *     const consumed = consumeBead(reader, radical);
- *     const radicand = consumed?.parseSlot({ slot: "radicand" });
- *     return radicand && sqrt(radicand);
- *   },
- * });
- * ```
- */
-export function consumeBead<T extends BeadType>(
-  reader: Reader<Bead, Node, Context>,
-  type: T,
-): ConsumedBead<T> | undefined {
-  const index = reader.gap;
-  const taken = reader.consume((bead) => bead.type === type.name);
-  if (taken === undefined) return undefined;
-  return {
-    bead: taken as BeadOf<T>,
-    parseSlot(address) {
-      const strand = slotStrand(taken, address);
-      if (!strand) return undefined;
-      const step: PathStep = { bead: index, ...address };
-      return reader.parseChild(strand, step);
-    },
-  };
 }
 
 export const isDigit = (bead: Bead) => /^[0-9]$/.test(charOf(bead) ?? "");

@@ -1,16 +1,18 @@
 import {
-  findArray,
-  slotStrand,
   type BeadOf,
   type BeadType,
-  type ArrayNamesOf,
   type LayoutNode,
-  type SlotAddressOf,
-  type SlotNamesOf,
   type SlotAddress,
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import {
+  findArray,
+  slotStrand,
+  type ArrayNamesOf,
+  type SlotAddressOf,
+  type SlotNamesOf,
+} from "./strand-helpers.js";
 import type { Grammar, StructsParseResult } from "@math-libraries/strands";
 import type { Context } from "@math-libraries/structs";
 import type { NavigationConfig, ReadingConfig } from "./config.js";

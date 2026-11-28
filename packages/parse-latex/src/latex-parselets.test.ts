@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
+  chars,
   defaultGrammar,
   fraction,
   integral,
@@ -15,7 +16,6 @@ import {
   system,
   type Strand,
 } from "@math-libraries/strands";
-import { chars } from "@math-libraries/strands/fixtures";
 import {
   abs,
   add,

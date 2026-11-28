@@ -14,13 +14,13 @@ import {
 import {
   bead,
   fraction,
-  mixedNumberParselet,
   parseStructs,
   radical,
   subsup,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { mixedNumberParselet } from "./index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Mixed numbers (#157), through `parseStructs`. Expected structs are written by

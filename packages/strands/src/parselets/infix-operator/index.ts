@@ -70,21 +70,6 @@ export interface InfixOperatorOptions {
  * `2×3×4` is one product of three factors (see {@link joinOperation}). An
  * operator with nothing on either side, as in `2×` or `×3`, is reported as a
  * `missingOperand`.
- *
- * @example
- * ```ts
- * import { apply } from "@math-libraries/structs";
- * import {
- *   bindingPowers,
- *   defineInfixOperatorParselet,
- * } from "@math-libraries/strands";
- *
- * const crossProductParselet = defineInfixOperatorParselet({
- *   chars: ["⨯"],
- *   bindingPower: bindingPowers.product,
- *   build: (left, right) => apply("cross", [left, right]),
- * });
- * ```
  */
 export function defineInfixOperatorParselet(
   options: InfixOperatorOptions,

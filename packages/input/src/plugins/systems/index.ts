@@ -1,4 +1,5 @@
-import { system, type SlotAddressOf } from "@math-libraries/strands";
+import { system } from "@math-libraries/strands";
+import { type SlotAddressOf } from "../../strand-helpers.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";

@@ -13,8 +13,8 @@ import {
   subsup,
   sum,
   system,
-  type PropertiesSchema,
 } from "./index.js";
+import type { PropertiesSchema } from "./bead-type.js";
 
 function validate(schema: PropertiesSchema | undefined, value: unknown) {
   return schema!["~standard"].validate(value) as StandardSchemaV1.Result<

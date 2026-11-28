@@ -1,7 +1,5 @@
 import type { NavigationConfig } from "./config.js";
 import {
-  sameAddress,
-  slotStrand,
   type SlotArrayItem,
   type PathStep,
   type Position,
@@ -9,6 +7,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { sameAddress, slotStrand } from "./strand-helpers.js";
 import { rangeOf, type Range } from "./range.js";
 import type { Selection } from "./selection.js";
 import type { Snapshot } from "./state.js";

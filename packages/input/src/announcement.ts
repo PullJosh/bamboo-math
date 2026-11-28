@@ -1,10 +1,7 @@
 import type { Context } from "@math-libraries/structs";
 import type { NavigationConfig, Platform, ReadingConfig } from "./config.js";
 import {
-  sameAddress,
   samePath,
-  samePosition,
-  sharedDepth,
   strandAt,
   type PathStep,
   type Position,
@@ -12,6 +9,7 @@ import {
   type Strand,
   type StructsParseResult,
 } from "@math-libraries/strands";
+import { sameAddress, samePosition, sharedDepth } from "./strand-helpers.js";
 import {
   arrayItemName,
   checkReadings,

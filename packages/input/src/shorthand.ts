@@ -1,13 +1,13 @@
 import {
   bead,
   char,
-  samePosition,
   strandAt,
   type PathStep,
   type Position,
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { samePosition } from "./strand-helpers.js";
 import { caretAt, updateStrand } from "./edit.js";
 import type { Snapshot } from "./state.js";
 

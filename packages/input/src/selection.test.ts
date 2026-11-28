@@ -1,11 +1,10 @@
-import { testSerializers } from "@math-libraries/strands/fixtures";
+import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import {
   bead,
   defineBeadType,
   grid,
   slot,
-  samePosition,
   fraction,
   subsup,
   type SlotArrayItem,
@@ -13,6 +12,7 @@ import {
   type Position,
   type Strand,
 } from "@math-libraries/strands";
+import { samePosition } from "./strand-helpers.js";
 import { rangeOf, sameCoverage } from "./range.js";
 import { moveSelection, type Selection } from "./selection.js";
 import { chars, examples } from "./fixtures/index.js";

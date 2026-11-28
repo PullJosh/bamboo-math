@@ -11,7 +11,12 @@ declare global {
 }
 
 // The built-in bead types are made with the package's public exports only, as
-// an input author's own would be: there are no private hooks.
+// an input author's own would be: there are no private hooks. They may use
+// private helpers that pass the copy test (root ADR 0004): plain code an
+// author could write for themselves.
+
+/** Private helpers the built-ins may use, each plain code an author could copy. */
+const copyable = new Set(["grouped"]);
 
 const sources = import.meta.glob(["./bead-types.ts"], {
   query: "?raw",
@@ -37,7 +42,9 @@ describe("built-ins use only the package's exports", () => {
   });
 
   test.each(Object.entries(sources))("%s", (_file, source) => {
-    const missing = importedValues(source).filter((name) => !(name in api));
+    const missing = importedValues(source).filter(
+      (name) => !(name in api) && !copyable.has(name),
+    );
     expect(missing).toEqual([]);
   });
 });

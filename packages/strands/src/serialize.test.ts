@@ -12,7 +12,7 @@ import {
   sum,
   system,
 } from "./bead-types.js";
-import { chars } from "./fixtures/index.js";
+import { chars } from "./chars.js";
 import { serializeLatex, serializePlainText } from "./serialize.js";
 import type { Bead, Strand } from "./strand.js";
 

@@ -51,10 +51,19 @@ export const numbersGrammar = defineGrammarPiece("numbers", () => ({
 
 /**
  * AI-GENERATED DESCRIPTION: The grammar piece for letters, `π` and `∞`:
- * symbols, constants and function calls, as {@link defineNameParselet}
- * describes. Its options are a {@link NameParseletOptions}. The `symbols`
- * option is also added to the grammar's `names`, so that other readers of
- * runs of letters find the same symbols.
+ * symbols, constants and function calls. Each letter is a symbol of its
+ * own, and letters side by side multiply. `π` is pi and `∞` is infinity.
+ * `e` and `i` are constants unless the structs `Context` says otherwise.
+ *
+ * Function names come from the context's `functions`, found anywhere in a
+ * run of letters, longest first, so `xsinx` is x·sin(x). A function whose
+ * parentheses are optional takes its argument with or without them
+ * (`sin 2x + 1` is sin(2x) + 1); one whose parentheses are required, such
+ * as a user's `f`, is called only when they follow it.
+ *
+ * The `symbols` option lists multi-letter names that are one symbol, such
+ * as `"speed"`. It's also added to the grammar's `names`, so that other
+ * readers of runs of letters find the same symbols.
  *
  * @example
  * ```ts
@@ -99,8 +108,9 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
 /**
  * AI-GENERATED DESCRIPTION: The grammar piece for brackets and bars:
  * grouping, tuples, intervals, finite sets and absolute values, plus the
- * issues for brackets without a partner. Its options are a
- * {@link BracketParseletOptions}.
+ * issues for brackets without a partner. Braces are finite sets. The
+ * `roundPair` option says what two values in parentheses, as in `(a, b)`,
+ * mean: a point (`"tuple"`, the default) or an open `"interval"`.
  *
  * @example
  * ```ts

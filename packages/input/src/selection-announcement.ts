@@ -1,11 +1,6 @@
 import type { AnnouncementInput, Words } from "./announcement.js";
-import {
-  sameAddress,
-  samePath,
-  samePosition,
-  strandAt,
-  type SlotAddress,
-} from "@math-libraries/strands";
+import { samePath, strandAt, type SlotAddress } from "@math-libraries/strands";
+import { sameAddress, samePosition } from "./strand-helpers.js";
 import {
   rangeOf,
   sameCoverage,

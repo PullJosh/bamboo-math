@@ -1,14 +1,16 @@
 import {
   defineBeadType,
-  type ArrayNamesOf,
   type BeadSerializers,
   type BeadType,
   type LayoutNode,
+} from "@math-libraries/strands";
+import {
+  type ArrayNamesOf,
   type PropertiesSchema,
   type RowNode,
   type SlotAddressOf,
   type SlotNamesOf,
-} from "@math-libraries/strands";
+} from "./strand-helpers.js";
 import type { BeadReader, SlotNames } from "./reading.js";
 import type { ElementDescription, RenderedBead } from "./renderer.js";
 

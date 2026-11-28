@@ -21,14 +21,13 @@ import {
 } from "@math-libraries/structs";
 import {
   bead,
-  defaultNameParselet,
-  defineNameParselet,
   parseStructs,
   subsup,
   type Strand,
   type StructsParselet,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { defaultNameParselet, defineNameParselet } from "./index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Letters, constants and functions (#160), through `parseStructs`. Expected

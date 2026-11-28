@@ -1,19 +1,21 @@
 import type { NavigationConfig } from "./config.js";
 import { caretAt, updateBead } from "./edit.js";
 import {
-  fillSlots,
-  findArray,
-  locateSlot,
   samePath,
   strandAt,
-  type ArrayTemplate,
   type Position,
   type SlotArrayItem,
   type SlotContents,
-  type TemplateNode,
   type PathStep,
   type SlotAddress,
 } from "@math-libraries/strands";
+import {
+  fillSlots,
+  findArray,
+  locateSlot,
+  type ArrayTemplate,
+  type TemplateNode,
+} from "./strand-helpers.js";
 import { beadType } from "./nav-tree.js";
 import type { Snapshot } from "./state.js";
 import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";

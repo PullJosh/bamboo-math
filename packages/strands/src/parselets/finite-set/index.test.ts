@@ -9,8 +9,9 @@ import {
   withStyle,
   type Node,
 } from "@math-libraries/structs";
-import { finiteSetParselet, parseStructs, type PathStep } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { parseStructs, type PathStep } from "../../index.js";
+import { finiteSetParselet } from "./index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Braces as finite sets (#158), through `parseStructs`. Expected structs are

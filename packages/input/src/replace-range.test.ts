@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  charOf,
   fraction,
   matrix,
   type Position,
   type SlotArrayItem,
 } from "@math-libraries/strands";
+import { charOf } from "./strand-helpers.js";
 import { chars } from "./fixtures/index.js";
 import { at, caret, inCell, inSlot, select } from "./fixtures/scenarios.js";
 import { fixtureConfig } from "./fixtures/plugin.js";

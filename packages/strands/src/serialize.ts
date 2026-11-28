@@ -27,15 +27,6 @@ export interface PlainText {
  * parentheses unless it's closed. Use it in a plain text serializer for a
  * slot that must read as one unit, such as a fraction's numerator. Empty
  * text becomes `()`.
- *
- * @example
- * ```ts
- * import { grouped } from "@math-libraries/strands";
- *
- * grouped({ text: "x+1", closed: false }); // → "(x+1)"
- * grouped({ text: "x", closed: true }); // → "x"
- * grouped({ text: "", closed: true }); // → "()"
- * ```
  */
 export function grouped(written: PlainText): string {
   return written.closed && written.text !== ""

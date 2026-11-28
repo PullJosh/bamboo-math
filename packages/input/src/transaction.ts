@@ -16,13 +16,12 @@ import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
 import {
   unknownBeadType,
-  checkPosition,
-  samePosition,
   type PathStep,
   type Bead,
   type Strand,
   type StructsParseResult,
 } from "@math-libraries/strands";
+import { checkPosition, samePosition } from "./strand-helpers.js";
 import { parseContents } from "./parsing.js";
 import {
   preferenceValues,
