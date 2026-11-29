@@ -54,7 +54,9 @@ const absBead = defineBead({
   },
 });
 
-/** An empty absolute value. */
+/**
+ * AI-GENERATED DESCRIPTION: An empty absolute value.
+ */
 const emptyAbs = () => bead(absType, {}, { body: [] });
 
 const absoluteValues = definePlugin("absoluteValues", () => ({
@@ -128,7 +130,10 @@ const absoluteValues = definePlugin("absoluteValues", () => ({
 const config = resolvePlugins([typing(), absoluteValues()]);
 const context = { platform: "other" } as const;
 
-/** The state after typing `keys`, each a key press handled by the config. */
+/**
+ * AI-GENERATED DESCRIPTION: The state after typing `keys`, each a key press
+ * handled by the config.
+ */
 function press(state: InputState, ...keys: string[]): InputState {
   for (const key of keys) {
     const ctrl = key.startsWith("Ctrl+");
@@ -148,7 +153,10 @@ const x: Bead = bead(char, { value: "x" });
 const y: Bead = bead(char, { value: "y" });
 const abs = (body: Strand) => bead(absType, {}, { body });
 
-/** A view of `state` as the input shows it to `overlays`. */
+/**
+ * AI-GENERATED DESCRIPTION: A view of `state` as the input shows it to
+ * `overlays`.
+ */
 function viewOf(state: InputState): PluginView {
   return {
     state,

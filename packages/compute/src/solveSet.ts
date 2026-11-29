@@ -173,7 +173,10 @@ function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
   return filtered(set);
 }
 
-/** `solveSet` before solutions outside the domain are left out. */
+/**
+ * AI-GENERATED DESCRIPTION: `solveSet` before solutions outside the domain are
+ * left out.
+ */
 function solveAll(equation: Node, v: SymbolNode): SetSolving {
   const solving = solveFor(equation, v);
   if (!solving.problem) {

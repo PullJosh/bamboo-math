@@ -22,7 +22,10 @@ export function didYouMean(name: string, names: readonly string[]): string {
   return suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`;
 }
 
-/** The name nearest `name` by edit distance, if any is near enough. */
+/**
+ * AI-GENERATED DESCRIPTION: The name nearest `name` by edit distance, if any is
+ * near enough.
+ */
 function closest(name: string, names: readonly string[]): string | undefined {
   let best: string | undefined;
   let bestDistance = Math.max(2, Math.floor(name.length / 2)) + 1;
@@ -36,7 +39,10 @@ function closest(name: string, names: readonly string[]): string | undefined {
   return best;
 }
 
-/** Levenshtein distance: the fewest one-character edits from a to b. */
+/**
+ * AI-GENERATED DESCRIPTION: Levenshtein distance: the fewest one-character
+ * edits from a to b.
+ */
 function editDistance(a: string, b: string): number {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (const [i, charA] of [...a].entries()) {

@@ -52,7 +52,10 @@ const letter: ToyParselet = defineLeafParselet({
   },
 });
 
-/** How many brackets are open around what's being parsed. */
+/**
+ * AI-GENERATED DESCRIPTION: How many brackets are open around what's being
+ * parsed.
+ */
 const bracketDepth: Scope<number> = defineScope(0);
 
 const brackets: ToyParselet = defineLeafParselet({
@@ -75,7 +78,10 @@ const brackets: ToyParselet = defineLeafParselet({
   },
 });
 
-/** `#` stands for how many brackets are open around it. */
+/**
+ * AI-GENERATED DESCRIPTION: `#` stands for how many brackets are open around
+ * it.
+ */
 const depth: ToyParselet = defineLeafParselet({
   parse(reader) {
     if (reader.consume((c) => c === "#") === undefined) return undefined;

@@ -46,7 +46,10 @@ describe("typing", () => {
     });
   });
 
-  /** The text that typing `keys` makes, with `typing` given `keyMap`. */
+  /**
+   * AI-GENERATED DESCRIPTION: The text that typing `keys` makes, with `typing`
+   * given `keyMap`.
+   */
   const typed = (
     keyMap: Readonly<Record<string, string | null>>,
     keys: string[],

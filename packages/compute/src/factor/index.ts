@@ -107,9 +107,9 @@ export function factor(node: Node, options: FactorOptions = {}): Node {
 }
 
 /**
- * `factor` with its own list of methods, tried in order. Kept out of the
- * entry: apps factor with the built-in methods, and tests use this to check
- * one method at a time.
+ * AI-GENERATED DESCRIPTION: `factor` with its own list of methods, tried in
+ * order. Kept out of the entry: apps factor with the built-in methods, and
+ * tests use this to check one method at a time.
  */
 export function factorUsing(
   methods: readonly FactoringMethod[],

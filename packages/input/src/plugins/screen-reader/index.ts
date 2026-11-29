@@ -58,7 +58,10 @@ export const screenReader = definePlugin(
   }),
 );
 
-/** `spokenFunctions` added to the defaults, leaving out the ones it sets to `null`. */
+/**
+ * AI-GENERATED DESCRIPTION: `spokenFunctions` added to the defaults, leaving
+ * out the ones it sets to `null`.
+ */
 function withDefaults(
   spokenFunctions: Readonly<Record<string, string | null>>,
 ): Record<string, string> {

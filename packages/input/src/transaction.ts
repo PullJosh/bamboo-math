@@ -414,7 +414,10 @@ export function runTransaction(
   press: KeyPress | undefined,
   body: (tx: Transaction) => void,
 ): TransactionResult | undefined {
-  /** The values the input allows for a preference, in the preference's order. */
+  /**
+   * AI-GENERATED DESCRIPTION: The values the input allows for a preference, in
+   * the preference's order.
+   */
   const allowed = <K extends PreferenceName>(
     name: K,
   ): readonly Preferences[K][] => {

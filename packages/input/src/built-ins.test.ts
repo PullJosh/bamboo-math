@@ -18,7 +18,10 @@ declare global {
 // below, which are plain code an author could copy (#221). The plain built-in
 // bead types are checked the same way in the beads package.
 
-/** The core's private helpers that pass the copy test: made only of public exports. */
+/**
+ * AI-GENERATED DESCRIPTION: The core's private helpers that pass the copy test:
+ * made only of public exports.
+ */
 const copyable = new Set([
   "bigOperator",
   "underOver",
@@ -39,18 +42,22 @@ const sources = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 );
 
-/** Whether a module, by its path from here, is a built-in plugin or preset. */
+/**
+ * AI-GENERATED DESCRIPTION: Whether a module, by its path from here, is a
+ * built-in plugin or preset.
+ */
 const isBuiltIn = (path: string) => /^\.\/(plugins|presets)\//.test(path);
 
 /**
- * Whether a module, by its path from here, holds private copies of strands'
- * helpers: plain code over strands' public data that passes the copy test.
+ * AI-GENERATED DESCRIPTION: Whether a module, by its path from here, holds
+ * private copies of strands' helpers: plain code over strands' public data that
+ * passes the copy test.
  */
 const isStrandHelpers = (path: string) => path === "./strand-helpers.js";
 
 /**
- * The values a module, at `file`, imports from the package's own modules
- * other than the built-ins, by name.
+ * AI-GENERATED DESCRIPTION: The values a module, at `file`, imports from the
+ * package's own modules other than the built-ins, by name.
  */
 function importedCoreValues(file: string, source: string): string[] {
   const imports = source.matchAll(
@@ -67,7 +74,10 @@ function importedCoreValues(file: string, source: string): string[] {
     .filter((name) => name && !name.startsWith("type "));
 }
 
-/** The path from here of the module `from` imported by the one at `file`. */
+/**
+ * AI-GENERATED DESCRIPTION: The path from here of the module `from` imported by
+ * the one at `file`.
+ */
 function fromHere(file: string, from: string): string {
   const base = new URL(file, "file:///src/");
   return "." + new URL(from, base).pathname.slice("/src".length);

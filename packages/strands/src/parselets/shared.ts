@@ -129,15 +129,18 @@ export function isBead<T extends BeadType>(
   return (bead): bead is Bead & BeadOf<T> => bead.type === type.name;
 }
 
-/** The names in `Slots` other than an index signature's. */
+/**
+ * AI-GENERATED DESCRIPTION: The names in `Slots` other than an index
+ * signature's.
+ */
 type KnownNames<Slots> = keyof {
   [Name in keyof Slots as string extends Name ? never : Name]: true;
 } &
   string;
 
 /**
- * The address of any slot in a bead whose `slots` are `Slots`, or any
- * address when its slots aren't known.
+ * AI-GENERATED DESCRIPTION: The address of any slot in a bead whose `slots` are
+ * `Slots`, or any address when its slots aren't known.
  */
 type SlotAddressIn<Slots> = [KnownNames<Slots>] extends [never]
   ? SlotAddress

@@ -35,16 +35,24 @@ import {
 } from "react";
 import { inProduction } from "./environment.js";
 
-/** The plugin list an input has when it's given none, `[defaults()]`. */
+/**
+ * AI-GENERATED DESCRIPTION: The plugin list an input has when it's given none,
+ * `[defaults()]`.
+ */
 type DefaultPlugins = readonly [ReturnType<typeof defaults>];
 
-/** Overrides for any bead type, as the core input holds them. */
+/**
+ * AI-GENERATED DESCRIPTION: Overrides for any bead type, as the core input
+ * holds them.
+ */
 type UntypedOverrides = NonNullable<Input["overrides"]>;
 
 /** Made once, so an input given no plugins keeps the same list. */
 const defaultPlugins: DefaultPlugins = [defaults()];
 
-/** Made once, the help screen of an input given none. */
+/**
+ * AI-GENERATED DESCRIPTION: Made once, the help screen of an input given none.
+ */
 const defaultHelpScreen = helpScreen();
 
 /** Made once, so an input given no grammar keeps the same pieces. */

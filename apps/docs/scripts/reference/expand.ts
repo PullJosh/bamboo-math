@@ -180,12 +180,12 @@ function referenceFields(
 }
 
 /**
- * Whether an unexported generic type is shown by its own comment rather than
- * by fields. That's a generic mapped type, such as a preset's options with
- * one key per part of the preset, whose keys come from the type arguments at
- * each call; and a generic choice between several shapes, such as a
- * shorthand's `match`, which isn't one set of fields. Its comment has to say
- * what the keys or the shapes are.
+ * AI-GENERATED DESCRIPTION: Whether an unexported generic type is shown by its
+ * own comment rather than by fields. That's a generic mapped type, such as a
+ * preset's options with one key per part of the preset, whose keys come from
+ * the type arguments at each call; and a generic choice between several shapes,
+ * such as a shorthand's `match`, which isn't one set of fields. Its comment has
+ * to say what the keys or the shapes are.
  */
 function shownByComment(target: DeclarationReflection): boolean {
   if (!target.typeParameters?.length) return false;

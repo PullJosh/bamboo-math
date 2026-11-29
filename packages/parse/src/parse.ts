@@ -311,11 +311,12 @@ export function parse<Item, Result, Context>(
   }
 
   /**
-   * Where no operand starts, proposes a `missingOperand` issue for an
-   * operator with nothing on its left, as at the `×` of `×3`, if an infix
-   * parselet's operator test takes the next item. It's proposed at the depth
-   * of a parselet that would have consumed the operator and declined, so a
-   * deeper issue still wins, and one from a starter that took it ties.
+   * AI-GENERATED DESCRIPTION: Where no operand starts, proposes a
+   * `missingOperand` issue for an operator with nothing on its left, as at the
+   * `×` of `×3`, if an infix parselet's operator test takes the next item. It's
+   * proposed at the depth of a parselet that would have consumed the operator
+   * and declined, so a deeper issue still wins, and one from a starter that
+   * took it ties.
    */
   function proposeMissingLeft(): void {
     const item = items[position];
@@ -333,9 +334,10 @@ export function parse<Item, Result, Context>(
   }
 
   /**
-   * Runs an infix or postfix parselet on `left`. An infix parselet with an
-   * operator test gets the operator consumed for it first, through its own
-   * reader, so its issues and how far it took items both cover it.
+   * AI-GENERATED DESCRIPTION: Runs an infix or postfix parselet on `left`. An
+   * infix parselet with an operator test gets the operator consumed for it
+   * first, through its own reader, so its issues and how far it took items both
+   * cover it.
    */
   function follow(
     follower: Infix | Postfix,

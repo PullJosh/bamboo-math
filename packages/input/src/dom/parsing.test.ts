@@ -30,9 +30,9 @@ function mount(options: Partial<CreateInputOptions> = {}) {
 }
 
 /**
- * A parselet that notes the structs context of every call and declines, so
- * the built-ins parse as before. The number of calls shows when the
- * contents are parsed again.
+ * AI-GENERATED DESCRIPTION: A parselet that notes the structs context of every
+ * call and declines, so the built-ins parse as before. The number of calls
+ * shows when the contents are parsed again.
  */
 function counting() {
   const contexts: Context[] = [];

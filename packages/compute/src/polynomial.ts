@@ -25,11 +25,17 @@ export const isSum = (node: Node): node is Apply<"add"> => isApply(node, "add");
 export const isRational = (node: Node): node is Rational =>
   node.kind === "rational";
 
-/** Whether a rational is below zero. A node's numerator carries the sign. */
+/**
+ * AI-GENERATED DESCRIPTION: Whether a rational is below zero. A node's
+ * numerator carries the sign.
+ */
 export const isNegative = (rational: Rational): boolean =>
   rational.numerator.startsWith("-");
 
-/** The rational with the opposite value and the same style. */
+/**
+ * AI-GENERATED DESCRIPTION: The rational with the opposite value and the same
+ * style.
+ */
 export const oppositeOf = (rational: Rational): Rational => {
   const { numerator } = rational;
   return {

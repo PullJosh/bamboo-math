@@ -185,13 +185,18 @@ function isFallback(item: object): boolean {
   return "fallback" in item && item.fallback === true;
 }
 
-/** A part in the list, with a preset's parts below it. */
+/**
+ * AI-GENERATED DESCRIPTION: A part in the list, with a preset's parts below it.
+ */
 interface PartNode<Part> {
   part: Part;
   children: PartNode<Part>[];
 }
 
-/** Arranges a list into a tree, presets' parts below them. */
+/**
+ * AI-GENERATED DESCRIPTION: Arranges a list into a tree, presets' parts below
+ * them.
+ */
 function placeAll<Part extends Composable>(
   list: readonly Part[],
   of: PartsOf<Part>,

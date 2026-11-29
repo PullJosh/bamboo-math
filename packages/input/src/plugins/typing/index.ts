@@ -182,7 +182,10 @@ export const typing = definePlugin(
   }),
 );
 
-/** A key handler for each key in `keyMap` that isn't `null`, typing its character. */
+/**
+ * AI-GENERATED DESCRIPTION: A key handler for each key in `keyMap` that isn't
+ * `null`, typing its character.
+ */
 function keyMapHandlers(keyMap: Readonly<Record<string, string | null>>) {
   return Object.entries(keyMap).flatMap(([key, value]) =>
     value === null ? [] : [typeKey(key, value)],

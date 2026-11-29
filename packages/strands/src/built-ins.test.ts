@@ -15,7 +15,10 @@ declare global {
 // private helpers that pass the copy test (root ADR 0004): plain code an
 // author could write for themselves.
 
-/** Private helpers the built-ins may use, each plain code an author could copy. */
+/**
+ * AI-GENERATED DESCRIPTION: Private helpers the built-ins may use, each plain
+ * code an author could copy.
+ */
 const copyable = new Set(["grouped"]);
 
 const sources = import.meta.glob(["./bead-types.ts"], {

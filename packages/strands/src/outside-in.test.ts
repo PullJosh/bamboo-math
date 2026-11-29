@@ -28,7 +28,10 @@ import {
 // type and a grammar piece of an author's own, written importing only from
 // the package's entry, and run beside the built-ins.
 
-/** A binomial coefficient: `n` over `k` in parentheses, read top first. */
+/**
+ * AI-GENERATED DESCRIPTION: A binomial coefficient: `n` over `k` in
+ * parentheses, read top first.
+ */
 const binomial = defineBeadType({
   name: "binomial",
   layout: row(col(slot("n"), slot("k"))),
@@ -42,7 +45,9 @@ const binomial = defineBeadType({
   },
 });
 
-/** A binomial bead is `binomial(n, k)`. */
+/**
+ * AI-GENERATED DESCRIPTION: A binomial bead is `binomial(n, k)`.
+ */
 const binomialParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
     const taken = reader.consume(isBead(binomial));
@@ -53,7 +58,9 @@ const binomialParselet: StructsParselet = defineLeafParselet({
   },
 });
 
-/** `%` between sums and products: `mod(left, right)`. */
+/**
+ * AI-GENERATED DESCRIPTION: `%` between sums and products: `mod(left, right)`.
+ */
 const modParselet: StructsParselet = defineInfixParselet({
   bindingPower: (bindingPowers.sum + bindingPowers.product) / 2,
   associativity: "left",
@@ -69,7 +76,10 @@ const combinatorics = defineGrammarPiece("combinatorics", () => ({
   parselets: [binomialParselet, modParselet],
 }));
 
-/** The binomial bead for `n` over `k`, each written as chars. */
+/**
+ * AI-GENERATED DESCRIPTION: The binomial bead for `n` over `k`, each written as
+ * chars.
+ */
 const binomialOf = (n: string, k: string) =>
   bead(binomial, {}, { n: chars(n), k: chars(k) });
 

@@ -8,9 +8,9 @@ import type { Transaction } from "../../transaction.js";
 // action there.
 
 /**
- * A review command: Alt+Shift and `letter`, by its physical key, announces
- * `part` read aloud at the user's verbosity. It takes no action when the
- * input reads nothing aloud.
+ * AI-GENERATED DESCRIPTION: A review command: Alt+Shift and `letter`, by its
+ * physical key, announces `part` read aloud at the user's verbosity. It takes
+ * no action when the input reads nothing aloud.
  */
 function reviewCommand(
   name: string,

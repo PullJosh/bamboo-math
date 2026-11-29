@@ -1183,7 +1183,10 @@ describe("skipping and continuing", () => {
 });
 
 describe("infix parselets with an operator test", () => {
-  /** `×` or `*`: either is a product, written as it was typed. */
+  /**
+   * AI-GENERATED DESCRIPTION: `×` or `*`: either is a product, written as it
+   * was typed.
+   */
   const product: CalcParselet = defineInfixParselet({
     bindingPower: 20,
     associativity: "left",

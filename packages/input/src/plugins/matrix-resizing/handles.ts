@@ -37,9 +37,9 @@ export interface MatrixResizeHandleView {
 export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
 
 /**
- * The names of the built-in handles, each drawn by a class of its own in
- * `matrix-resizing.css`, which reads its size and color from
- * `--math-matrix-resize-size` and `--math-matrix-resize-color`:
+ * AI-GENERATED DESCRIPTION: The names of the built-in handles, each drawn by a
+ * class of its own in `matrix-resizing.css`, which reads its size and color
+ * from `--math-matrix-resize-size` and `--math-matrix-resize-color`:
  *
  * - `corner`: an L-shaped corner just outside the matrix's bottom right, like
  *   a window's resize corner. Being outside the matrix, it's clipped with the
@@ -53,7 +53,9 @@ export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
  */
 export type MatrixResizeHandleName = "corner" | "circle" | "triangle" | "grip";
 
-/** The built-in handle with this name. */
+/**
+ * AI-GENERATED DESCRIPTION: The built-in handle with this name.
+ */
 export function builtInHandle(
   name: MatrixResizeHandleName,
 ): MatrixResizeHandle {
