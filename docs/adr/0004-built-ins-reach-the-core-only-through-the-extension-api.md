@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-11-28
 - **Amends:** input ADR 0011's "remove a built-in by reference, so every built-in key handler is exported"
+- **Amended:** 2026-11-28, the examples in the opening and the Rules no longer name a factoring method as an extension, compute's default factoring methods or parse-latex's parselets as units, or `defaultFactoringMethods` as a default set, because #224 made factoring methods private and #219 made parse-latex's parselets private, so those units no longer exist
+- **Amended:** 2026-11-29, types in inferred exports stay on the entry (see the amendment below)
 
 The packages are meant to be extended: someone with an idea the packages didn't foresee should be able to build it as a plugin, a parselet or a grammar piece. To keep the extension points strong enough for that, the coding standards used to say that built-ins are made from "the same exports an app would use". That was read as an export rule: every helper a built-in imported became public, and so did every built-in piece, so that each could be removed or reused by reference. The surface grew to hundreds of exports, most of which extend nothing (`docs/api-notes/2026-11-28-doc-comment-pass.md`, "Too much is public").
 
