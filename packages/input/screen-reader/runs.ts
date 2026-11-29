@@ -9,7 +9,8 @@ import {
   type Selection,
 } from "../src/index.js";
 import { type KeyPress } from "../src/key-press.js";
-import { checkKnownBeadTypes, type Strand } from "@math-libraries/strands";
+import { type Strand } from "@math-libraries/strands";
+import { checkKnownBeadTypes } from "../src/strand-helpers.js";
 import {
   expectedOn,
   keyPressOn,

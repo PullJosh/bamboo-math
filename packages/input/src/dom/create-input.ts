@@ -1,9 +1,6 @@
 import {
-  checkKnownBeadTypes,
-  checkPosition,
   defaultGrammar,
   resolveGrammar,
-  samePosition,
   strandAt,
   type Grammar,
   type GrammarPiece,
@@ -11,6 +8,11 @@ import {
   type Strand,
   type StructsParseResult,
 } from "@math-libraries/strands";
+import {
+  checkKnownBeadTypes,
+  checkPosition,
+  samePosition,
+} from "../strand-helpers.js";
 import type { Context } from "@math-libraries/structs";
 import { beadsMimeType, latexMimeType } from "../clipboard.js";
 import {

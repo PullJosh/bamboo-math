@@ -1,13 +1,13 @@
 import {
   bead,
   char,
-  charOf,
   samePath,
   strandAt,
   type Bead,
   type LocatedNode,
   type Strand,
 } from "@math-libraries/strands";
+import { charOf } from "../../strand-helpers.js";
 import type { Rational } from "@math-libraries/structs";
 import type { Overlay } from "../../overlay.js";
 import { rangeAnchorOf, type BeadRun } from "../../view.js";

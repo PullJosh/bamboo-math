@@ -9,7 +9,7 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { bead, fraction, parseStructs, type Strand } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Fraction beads (#156), through `parseStructs`. Expected structs are written

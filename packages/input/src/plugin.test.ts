@@ -1,4 +1,4 @@
-import { testSerializers } from "@math-libraries/strands/fixtures";
+import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   createState,

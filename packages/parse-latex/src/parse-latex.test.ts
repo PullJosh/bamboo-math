@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bead, fraction } from "@math-libraries/strands";
-import { chars } from "@math-libraries/strands/fixtures";
+import { bead, chars, fraction } from "@math-libraries/strands";
 import * as parseLatexEntry from "./index.js";
 import { parseLatex } from "./index.js";
 

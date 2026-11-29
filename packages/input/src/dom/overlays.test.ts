@@ -19,7 +19,7 @@ import {
 } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
-import { charOf } from "@math-libraries/strands";
+import { charOf } from "../strand-helpers.js";
 import { createInput, type EditInfo } from "./index.js";
 import { type CreateInputOptions } from "./create-input.js";
 import type { Point } from "./pointer.js";

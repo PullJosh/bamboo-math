@@ -16,21 +16,24 @@ import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
 import {
   bead,
   defaultGrammar,
-  consumeBead,
-  defineInfixOperatorParselet,
+  bindingPowers,
   fraction,
+  isBead,
   isChar,
   limit,
+  parseSlot,
   parseStructs,
-  productBindingPower,
   resolveGrammar,
   sum,
-  sumBindingPower,
-  timesParselet,
   type Strand,
   type StructsParselet,
 } from "./index.js";
-import { bindersGrammar, chars } from "./fixtures/index.js";
+import { chars } from "./chars.js";
+import { bindersGrammar } from "./fixtures/index.js";
+import {
+  defineInfixOperatorParselet,
+  timesParselet,
+} from "./parselets/infix-operator/index.js";
 import { defaultGrammarParselets } from "./fixtures/default-grammar-parselets.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are
@@ -48,7 +51,7 @@ const range = (start: number, end: number) => ({
 describe("parselets of your own", () => {
   // `%` as an operator of the author's, binding between sums and products.
   const mod: StructsParselet = defineInfixParselet({
-    bindingPower: (sumBindingPower + productBindingPower) / 2,
+    bindingPower: (bindingPowers.sum + bindingPowers.product) / 2,
     associativity: "left",
     parse(reader, left) {
       if (!reader.consume(isChar("%"))) return undefined;
@@ -73,7 +76,7 @@ describe("parselets of your own", () => {
     // `&` as another way to write addition, which is associative.
     const and = defineInfixOperatorParselet({
       chars: ["&"],
-      bindingPower: sumBindingPower,
+      bindingPower: bindingPowers.sum,
       build: (left, right) => apply("add", [left, right]),
     });
     const parselets = [...defaultGrammarParselets, and];
@@ -88,7 +91,7 @@ describe("parselets of your own", () => {
   test("are missing a left operand as the built-ins are", () => {
     const and = defineInfixOperatorParselet({
       chars: ["&"],
-      bindingPower: sumBindingPower,
+      bindingPower: bindingPowers.sum,
       build: (left, right) => apply("add", [left, right]),
     });
     const parselets = [...defaultGrammarParselets, and];
@@ -484,10 +487,10 @@ describe("a node's own beads and its brackets", () => {
     // `dy/dx` as a fraction bead, read by a parselet of the author's.
     const derivativeParselet: StructsParselet = defineLeafParselet({
       parse(reader) {
-        const consumed = consumeBead(reader, fraction);
-        if (consumed === undefined) return undefined;
-        const top = consumed.parseSlot({ slot: "numerator" });
-        const bottom = consumed.parseSlot({ slot: "denominator" });
+        const taken = reader.consume(isBead(fraction));
+        if (taken === undefined) return undefined;
+        const top = parseSlot(reader, taken, { slot: "numerator" });
+        const bottom = parseSlot(reader, taken, { slot: "denominator" });
         const factors = (node: typeof top) =>
           node?.kind === "apply" && node.operator === "multiply"
             ? node.args

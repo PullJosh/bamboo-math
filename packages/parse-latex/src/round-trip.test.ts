@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   bead,
   char,
+  chars,
   fraction,
   integral,
   limit,
@@ -15,7 +16,6 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
-import { chars } from "@math-libraries/strands/fixtures";
 import { parseLatex } from "./index.js";
 
 // Beads written as LaTeX by the bead types' serializers read back into the

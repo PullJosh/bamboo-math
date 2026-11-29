@@ -2,12 +2,12 @@ import type { Context } from "@math-libraries/structs";
 import { chunkBoundary, type ChunkConfig } from "./run-readers.js";
 import {
   samePath,
-  sharedDepth,
   strandAt,
   type PathStep,
   type Position,
   type Strand,
 } from "@math-libraries/strands";
+import { sharedDepth } from "./strand-helpers.js";
 import { compare } from "./range.js";
 import type { Selection } from "./selection.js";
 

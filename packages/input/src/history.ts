@@ -1,4 +1,4 @@
-import { samePosition } from "@math-libraries/strands";
+import { samePosition } from "./strand-helpers.js";
 import type { Selection } from "./selection.js";
 import type { History, InputState, Snapshot } from "./state.js";
 

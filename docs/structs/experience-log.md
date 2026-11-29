@@ -1177,3 +1177,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A typed bead's slots are read off `BeadOf<T>`, which has no layout, so `parseSlot`'s address type is rebuilt from the shape of `slots` (strand, array of items, grid of items). It works for every built-in, but a structs-side or layout-side "address of a bead" type would say it once.
   - `matrix(rows as Node[][])` still needs a cast after checking that no entry is `undefined`; a builder that took `(Node | undefined)[][]` and returned `undefined` would read better at the call site, though it would be a strange builder.
+
+### 2026-11-29: Strands' smaller entry and its outside-in tests
+
+- **Structs**: none changed; `apply`, `add`, `multiply` built by a test grammar piece of an author's own
+- **Task**: take strands' entry to 73 exports, remove `/fixtures`, and add outside-in tests that build a bead type and a grammar piece from the entry alone (#232).
+- **Affordances**:
+  - A third-party parselet could build any operation it wanted with `apply("binomial", [n, k])` and `apply("mod", [left, right])`, with no struct type to declare first, so the outside-in grammar piece needed nothing from structs beyond its builders.
+- **Friction**:
+  - An `apply` with an operator structs doesn't know is accepted silently; a typo in an author's operator name (`"binomal"`) would only show up downstream, when compute doesn't recognise it.

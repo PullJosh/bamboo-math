@@ -22,7 +22,6 @@ import { type SlotNames } from "../reading.js";
 import {
   defaultGrammar,
   bead,
-  checkKnownBeadTypes,
   integral,
   limit,
   parseStructs,
@@ -32,6 +31,7 @@ import {
   type BeadType,
   type Strand,
 } from "@math-libraries/strands";
+import { checkKnownBeadTypes } from "../strand-helpers.js";
 import {
   defaultNameReader,
   mixedNumberReader,

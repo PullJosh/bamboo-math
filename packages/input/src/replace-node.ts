@@ -1,14 +1,13 @@
 import {
   bead,
   char,
-  charOf,
   samePath,
-  samePosition,
   strandAt,
   type Bead,
   type Strand,
   type StructsParseResult,
 } from "@math-libraries/strands";
+import { charOf, samePosition } from "./strand-helpers.js";
 import {
   equals,
   replaceAt,

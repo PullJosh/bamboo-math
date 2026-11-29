@@ -90,18 +90,26 @@ export type GrammarPieceFactory<
  *
  * @example
  * ```ts
+ * import { defineLeafParselet } from "@math-libraries/parse";
+ * import { symbol } from "@math-libraries/structs";
  * import {
  *   defineGrammarPiece,
  *   defaultGrammar,
- *   factorialParselet,
+ *   isChar,
  *   resolveGrammar,
  * } from "@math-libraries/strands";
  *
- * const factorials = defineGrammarPiece("factorials", () => ({
- *   parselets: [factorialParselet],
+ * // `?` is a symbol named "unknown".
+ * const unknowns = defineGrammarPiece("unknowns", () => ({
+ *   parselets: [
+ *     defineLeafParselet({
+ *       parse: (reader) =>
+ *         reader.consume(isChar("?")) ? symbol("unknown") : undefined,
+ *     }),
+ *   ],
  * }));
  *
- * const grammar = resolveGrammar([defaultGrammar(), factorials()]);
+ * const grammar = resolveGrammar([defaultGrammar(), unknowns()]);
  * ```
  */
 export function defineGrammarPiece<
@@ -189,8 +197,8 @@ export interface Grammar {
  * The parselets are put in the order they are tried. A later piece's
  * parselets are tried before an earlier piece's, and within a piece they
  * keep their listed order. Parselets marked `fallback` follow all the
- * others, in the same order among themselves. Last comes a parselet from
- * {@link defineUnclaimedBeadParselet} for the bead types no piece claims.
+ * others, in the same order among themselves. Last comes a parselet that
+ * reports a bead of a type no piece claims as `unsupported`.
  *
  * @throws {Error} If two pieces, presets included, have the same name.
  *

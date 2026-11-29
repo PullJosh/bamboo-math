@@ -1,5 +1,5 @@
 import { row, slot } from "@math-libraries/strands";
-import { testSerializers } from "@math-libraries/strands/fixtures";
+import { testSerializers } from "../fixtures/bead-types.js";
 import { commands, page, server } from "vitest/browser";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { z } from "zod";

@@ -1,4 +1,4 @@
-import { testSerializers } from "@math-libraries/strands/fixtures";
+import { testSerializers } from "../fixtures/bead-types.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";

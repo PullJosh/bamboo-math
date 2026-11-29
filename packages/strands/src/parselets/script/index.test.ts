@@ -16,15 +16,14 @@ import {
   fraction,
   isChar,
   parseStructs,
-  productBindingPower,
-  scriptBindingPower,
+  bindingPowers,
   subsup,
   type PathStep,
   type Position,
   type Strand,
   type StructsParselet,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Script beads (#156), through `parseStructs`. Expected structs are written by
@@ -144,7 +143,7 @@ describe("scripts", () => {
 
   test("a parselet of your own binds between products and scripts", () => {
     const factorial: StructsParselet = definePostfixParselet({
-      bindingPower: (productBindingPower + scriptBindingPower) / 2,
+      bindingPower: (bindingPowers.product + bindingPowers.script) / 2,
       parse: (reader, left) =>
         reader.consume(isChar("!")) ? apply("factorial", [left]) : undefined,
     });

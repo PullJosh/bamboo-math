@@ -34,7 +34,7 @@ export type PathStep =
  * AI-GENERATED DESCRIPTION: A gap before, between or after the beads of one
  * strand, anywhere in the contents. A caret sits at a position, and a
  * selection runs between two. Positions are plain data, so they are compared
- * with {@link samePosition} rather than `===`.
+ * by their `path` and `gap` rather than with `===`.
  */
 export interface Position {
   /**

@@ -1,5 +1,4 @@
 import {
-  sameAddress,
   type BeadType,
   type LayoutNode,
   type SlotArrayItem,
@@ -7,6 +6,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { sameAddress } from "./strand-helpers.js";
 /** A bead's bead type in the config. Throws if the config has none. */
 export function beadType<T extends BeadType>(
   bead: Bead,

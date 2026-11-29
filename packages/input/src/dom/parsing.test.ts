@@ -4,7 +4,6 @@ import { typing } from "../index.js";
 import {
   defaultGrammar,
   defineGrammarPiece,
-  defaultNameParselet,
   type StructsParselet,
 } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
@@ -31,18 +30,17 @@ function mount(options: Partial<CreateInputOptions> = {}) {
 }
 
 /**
- * A name parselet that notes the structs context of every call. The
- * number of calls shows when the contents are parsed again.
+ * A parselet that notes the structs context of every call and declines, so
+ * the built-ins parse as before. The number of calls shows when the
+ * contents are parsed again.
  */
 function counting() {
   const contexts: Context[] = [];
-  if (defaultNameParselet.kind !== "leaf") throw new Error("Not a leaf.");
-  const { parse } = defaultNameParselet;
   const parselet: StructsParselet = {
     kind: "leaf",
     parse(reader) {
       contexts.push(reader.context);
-      return parse(reader);
+      return undefined;
     },
   };
   // After defaultGrammar(), so it's tried first (ADR 0030).

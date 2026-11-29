@@ -1,9 +1,6 @@
-import {
-  charOf,
-  longestNameAt,
-  type Bead,
-  type KnownFunction,
-} from "@math-libraries/strands";
+import { type Bead } from "@math-libraries/strands";
+import { charOf, longestNameAt } from "../../strand-helpers.js";
+import { type KnownFunction } from "@math-libraries/structs";
 import { functionsOf } from "@math-libraries/structs";
 import { readRunBead, type RunReader } from "../../reading.js";
 

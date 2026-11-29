@@ -24,7 +24,7 @@ import {
   type GrammarPiece,
   type Strand,
 } from "./index.js";
-import { chars } from "./fixtures/index.js";
+import { chars } from "./chars.js";
 
 // Grammars: grammar pieces combined into the parselets beads are parsed
 // with (ADR 0031 of the input package).

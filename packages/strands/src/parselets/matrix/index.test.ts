@@ -7,7 +7,7 @@ import {
   type PathStep,
   type Strand,
 } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Matrix beads (#158), through `parseStructs`. Expected structs are written by

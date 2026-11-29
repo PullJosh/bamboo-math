@@ -2,12 +2,9 @@ import { parseLatex } from "@math-libraries/parse-latex";
 import {
   bead,
   char,
-  fillSlots,
-  findArray,
   serializeLatex,
   serializePlainText,
   unknownBeadType,
-  slotStrand,
   strandAt,
   type SlotArrayItem,
   type PathStep,
@@ -15,6 +12,7 @@ import {
   type Bead,
   type Strand,
 } from "@math-libraries/strands";
+import { fillSlots, findArray, slotStrand } from "./strand-helpers.js";
 import { functionsOf, type Context } from "@math-libraries/structs";
 import type { InputConfig, NavigationConfig } from "./config.js";
 import { insert, setSlot, updateBead } from "./edit.js";

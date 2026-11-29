@@ -37,3 +37,7 @@ We keep the goal and change the rule from **what a built-in may import** to **wh
 - Removing part of a built-in goes through its unit's options (`fractions({ slashKey: false })`), so each unit's options are designed and kept up, and each package ticket decides them.
 - Without imports to force it, the extension API stays strong only through review (the copy test) and the outside-in tests.
 - Every package loses exports, and examples that imported pieces or fixtures change with them.
+
+## Amendment (2026-11-29): types in inferred exports stay on the entry
+
+A type that appears in the inferred type of something authors export (a bead type, a grammar piece, a plugin, a preset …) must be on the package's entry, even if no author writes its name. A package that exports such a thing emits declarations for it, and declaration emit can only name a type through a path the package's `exports` map allows; a type in a file the map hides fails with TS2883 ("the inferred type … cannot be named"), in our own packages and in a third-party author's. "Exported from its own file and out of the entry" applies only to types that never surface in such an inferred type. Strands keeps its layout node types (`SlotNode`, `RowNode`, `ColNode`, `RowArrayNode`, `ColArrayNode`, `GridNode`) and `GrammarPieceFactory` on its entry for this reason (#232). A package's own tests can't catch a miss when they resolve the package's name to its source, so check it by building a dependent package.

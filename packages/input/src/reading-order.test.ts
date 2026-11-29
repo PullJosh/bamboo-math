@@ -1,4 +1,4 @@
-import { testSerializers } from "@math-libraries/strands/fixtures";
+import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import { presentSlots } from "./structure-edits.js";
 import {
@@ -16,8 +16,8 @@ import {
   sum,
   type Bead,
   type BeadType,
-  type GridNode,
   type SlotAddress,
+  type GridNode,
 } from "@math-libraries/strands";
 import { chars } from "./fixtures/index.js";
 import { fixtureConfig } from "./fixtures/plugin.js";

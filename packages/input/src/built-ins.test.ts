@@ -58,6 +58,12 @@ const sources = import.meta.glob(
 const isBuiltIn = (path: string) => /^\.\/(plugins|presets)\//.test(path);
 
 /**
+ * Whether a module, by its path from here, holds private copies of strands'
+ * helpers: plain code over strands' public data that passes the copy test.
+ */
+const isCopyable = (path: string) => path === "./strand-helpers.js";
+
+/**
  * The values a module, at `file`, imports from the package's own modules
  * other than the built-ins, by name.
  */
@@ -67,7 +73,10 @@ function importedCoreValues(file: string, source: string): string[] {
   );
   return [...imports]
     .filter(([, typeOnly]) => !typeOnly)
-    .filter(([, , , from]) => !isBuiltIn(fromHere(file, from!)))
+    .filter(([, , , from]) => {
+      const path = fromHere(file, from!);
+      return !isBuiltIn(path) && !isCopyable(path);
+    })
     .flatMap(([, , names]) => names!.split(","))
     .map((name) => name.trim())
     .filter((name) => name && !name.startsWith("type "));

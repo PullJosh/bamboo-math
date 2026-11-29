@@ -1,5 +1,6 @@
 import { defineKeyHandler } from "../../key-handler.js";
-import { samePath, samePosition, strandAt } from "@math-libraries/strands";
+import { samePath, strandAt } from "@math-libraries/strands";
+import { samePosition } from "../../strand-helpers.js";
 import { chunkBoundary } from "../../run-readers.js";
 import { backspace, forwardDelete } from "./delete.js";
 

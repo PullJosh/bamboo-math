@@ -7,7 +7,7 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { parseStructs, type PathStep, type Strand } from "../../index.js";
-import { chars } from "../../fixtures/index.js";
+import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Decimals (#156), through `parseStructs`. Expected structs are written by

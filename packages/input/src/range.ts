@@ -9,16 +9,14 @@ import {
   type NavSlot,
 } from "./nav-tree.js";
 import {
-  checkPosition,
-  sameAddress,
   samePath,
-  sharedDepth,
   strandAt,
   type PathStep,
   type Position,
   type SlotAddress,
   type Strand,
 } from "@math-libraries/strands";
+import { checkPosition, sameAddress, sharedDepth } from "./strand-helpers.js";
 import type { Selection } from "./selection.js";
 
 /**
