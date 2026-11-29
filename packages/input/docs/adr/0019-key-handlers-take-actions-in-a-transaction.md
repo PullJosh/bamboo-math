@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-16
+- **Amended:** 2026-11-29, the transaction gives built-ins what they took from private helpers (root ADR 0004)
 
 A key handler used to return an edit: `handle(press, state, ctx)` gave back the new state, or an `EditResult` with `undo`, `shorthands` and `clipboard` settings. Announcements, review commands and user preferences each needed another way for a key press to do something, and every one would have been another returned field. Instead, a key handler gets a transaction, `handle(press, tx)`, and takes actions in it: `tx.insert(…)`, `tx.delete()`, `tx.select(…)`, `tx.announce(…)`, `tx.preferences.set(…)`, `tx.setClipboard(…)` and so on. Each action runs one of the exported pure helpers on a draft, and `tx.state` and `tx.preferences` always show the draft as it stands. Nothing reaches the DOM, the preference stores or the history until the transaction ends. Then `handleKeyPress` returns plain data, `{ state, announcement?, preferences?, clipboard? }`, and whatever owns the DOM applies it. The core stays headless and every key handler stays testable with plain data (ADR 0001, ADR 0009), with no fake input.
 
@@ -32,3 +33,7 @@ A transaction is all-or-nothing. If a key handler throws, an action fails, or a 
 - The pure helpers (`insert`, `deleteRange`, `wrap`, …) stay exported for code outside an input, and the built-in actions are written with them. `tx.replace({ root, selection })` covers edits no action does, such as a custom bead type's.
 - Within a key handler, `tx.state` doesn't show a shorthand's replacement, which comes after the transaction.
 - A key handler can't swallow a key press without taking an action. If one needs to, the transaction gains an action for it.
+
+## Amendment (2026-11-29): what built-ins took from private helpers
+
+Built-in key handlers read the selection's range, the clipboard content of the selection, the review readings and the preference values from core helpers a plugin author can't import (#238), which fails root ADR 0004's copy test. The transaction now gives them: `tx.range` is what the draft's selection covers; `tx.setClipboard()` with no content puts the selection's clipboard content on the clipboard, and returns `false` for a caret; `tx.readAloud(part)` returns the review readings (`"all"`, `"position"`, `"slot"`, `"selection"`) at the user's verbosity, for `announce`; and `tx.preferences.allowed(name)` lists the allowed values in the preference's own order, so cycling through them needs no list of every value. The helpers stay private.

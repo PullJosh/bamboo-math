@@ -9,7 +9,11 @@ import {
   type ShorthandReplacement,
   type TakenAction,
 } from "./announcement.js";
-import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
+import {
+  clipboardOf,
+  pasteClipboard,
+  type ClipboardContent,
+} from "./clipboard.js";
 import type { InputConfig, InputContext } from "./config.js";
 import { caretAt, deleteRange, insert, replaceRange } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
@@ -31,6 +35,7 @@ import {
   type Preferences,
 } from "./preferences.js";
 import { rangeOf, type Range, type StrandRange } from "./range.js";
+import { readAll, readCurrentSlot, readSelection, whereAmI } from "./review.js";
 import { moveSelection, type MoveKey, type Selection } from "./selection.js";
 import { applyShorthands, insertedBeforeCaret } from "./shorthand.js";
 import {
@@ -86,7 +91,9 @@ export interface TransactionPreferences {
    */
   set<K extends PreferenceName>(name: K, value: Preferences[K]): void;
   /**
-   * AI-GENERATED DESCRIPTION: The values the input allows for a preference.
+   * AI-GENERATED DESCRIPTION: The values the input allows for a preference,
+   * in the preference's own order, the default first, whatever order the
+   * input lists them in. For `verbosity` that's verbose, brief, superbrief.
    */
   allowed<K extends PreferenceName>(name: K): readonly Preferences[K][];
 }
@@ -115,6 +122,12 @@ export interface Transaction {
    * left it.
    */
   readonly state: InputState;
+  /**
+   * AI-GENERATED DESCRIPTION: What the draft's selection covers: a run of
+   * beads in one strand, or a block of slots of one bead. A caret is a strand
+   * range whose `start` and `end` are the same gap.
+   */
+  readonly range: Range;
   /** AI-GENERATED DESCRIPTION: The input's config. */
   readonly config: InputConfig;
   /** AI-GENERATED DESCRIPTION: The user preferences, to read or change. */
@@ -325,17 +338,35 @@ export interface Transaction {
   redo(): void;
   // ADR 0009.
   /**
-   * AI-GENERATED DESCRIPTION: Puts content on the clipboard.
+   * AI-GENERATED DESCRIPTION: Puts content on the clipboard, or, if `content`
+   * is left out, what copying the selection gives: the covered beads, their
+   * LaTeX and their plain text. Returns `false`, taking no action, when
+   * `content` is left out and the selection is just a caret.
    *
    * @throws Unless the key press is a copy or cut that came with the
    *   clipboard. It always throws inside `act`.
    */
-  setClipboard(content: ClipboardContent): void;
+  setClipboard(content?: ClipboardContent): boolean;
   /**
    * AI-GENERATED DESCRIPTION: Has the screen reader say `text` instead of the
    * default announcement. Several announcements are said in order.
    */
   announce(text: string): void;
+  // #76.
+  /**
+   * AI-GENERATED DESCRIPTION: Reads part of the draft aloud, at the user's
+   * verbosity, as the review commands do, and returns what a screen reader
+   * would say. It's not an action: pass the result to `announce`.
+   *
+   * - `"all"`: the whole contents.
+   * - `"position"`: where the selection's head is, the slots it's in from the
+   *   outside in, then the beads beside it, such as "fraction, denominator;
+   *   after x".
+   * - `"slot"`: the name and contents of the slot the selection is in, or the
+   *   whole bead whose slots a slot range covers.
+   * - `"selection"`: what the selection covers, or "nothing selected".
+   */
+  readAloud(part: "all" | "position" | "slot" | "selection"): string;
   // ADR 0022.
   /**
    * AI-GENERATED DESCRIPTION: Opens the help screen after the transaction
@@ -383,8 +414,14 @@ export function runTransaction(
   press: KeyPress | undefined,
   body: (tx: Transaction) => void,
 ): TransactionResult | undefined {
-  const allowed = <K extends PreferenceName>(name: K) =>
-    context.allowedPreferences?.[name] ?? preferenceValues[name];
+  /** The values the input allows for a preference, in the preference's order. */
+  const allowed = <K extends PreferenceName>(
+    name: K,
+  ): readonly Preferences[K][] => {
+    const values = preferenceValues[name];
+    const only = context.allowedPreferences?.[name];
+    return only ? values.filter((value) => only.includes(value)) : values;
+  };
   const current: Partial<Preferences> = { ...context.preferences };
   for (const name of Object.keys(current) as PreferenceName[]) {
     if (!allowed(name).includes(current[name] as never)) {
@@ -396,7 +433,9 @@ export function runTransaction(
   for (const name of Object.keys(preferenceValues) as PreferenceName[]) {
     if (current[name] === undefined) {
       Object.assign(current, {
-        [name]: resolvePreference(name, { allowed: allowed(name) }).start,
+        [name]: resolvePreference(name, {
+          allowed: context.allowedPreferences?.[name] ?? preferenceValues[name],
+        }).start,
       });
     }
   }
@@ -509,6 +548,9 @@ export function runTransaction(
   const tx: Transaction = {
     get state() {
       return draft;
+    },
+    get range() {
+      return rangeOf(draft.root, draft.selection, config);
     },
     config,
     reading: context.reading ?? false,
@@ -629,7 +671,9 @@ export function runTransaction(
     redo() {
       travelTo("redo");
     },
-    setClipboard(content) {
+    setClipboard(content = clipboardOf(draft, config, context.structsContext)) {
+      open("setClipboard");
+      if (!content) return false;
       action("setClipboard", () => {
         if (!press?.clipboard) {
           throw new Error(
@@ -640,10 +684,26 @@ export function runTransaction(
         }
         clipboard = content;
       });
+      return true;
     },
     announce(text) {
       action("announce", () => {
         announcements.push(text);
+      });
+    },
+    readAloud(part) {
+      const reading = {
+        all: readAll,
+        position: whereAmI,
+        slot: readCurrentSlot,
+        selection: readSelection,
+      }[part];
+      return reading(draft, config, {
+        verbosity: get("verbosity"),
+        parsed: () => parse(draft.root),
+        ...(context.structsContext && {
+          structsContext: context.structsContext,
+        }),
       });
     },
     showHelp() {

@@ -1,6 +1,6 @@
 import { bead, fraction, strandAt, type Strand } from "@math-libraries/strands";
 import { defineKeyHandler } from "../../key-handler.js";
-import { rangeOf, type StrandRange } from "../../range.js";
+import type { StrandRange } from "../../range.js";
 
 /**
  * AI-GENERATED DESCRIPTION: A function that decides how much of what's before
@@ -95,17 +95,12 @@ export function defineSlashFraction({
     help: { name: "Fraction", section: "Editing" },
     keys: "/",
     handle(_press, tx) {
-      const { config } = tx;
-      let range = rangeOf(tx.state.root, tx.state.selection, config);
+      let { range } = tx;
       // A slot range is cleared, as typing would, and the fraction made in
       // its first slot.
       if (range.kind === "slots") {
         tx.delete(range);
-        range = rangeOf(
-          tx.state.root,
-          tx.state.selection,
-          config,
-        ) as StrandRange;
+        range = tx.range as StrandRange;
       }
       const start =
         range.start === range.end

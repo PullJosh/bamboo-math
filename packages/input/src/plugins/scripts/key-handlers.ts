@@ -1,6 +1,5 @@
 import { bead, subsup, strandAt } from "@math-libraries/strands";
 import { defineKeyHandler } from "../../key-handler.js";
-import { rangeOf } from "../../range.js";
 
 /**
  * A key handler that puts the caret in a script of a subsup: `"sup"` for `^`
@@ -22,7 +21,7 @@ function scriptKey(key: string, script: "sup" | "sub") {
     },
     keys: key,
     handle(_press, tx) {
-      const range = rangeOf(tx.state.root, tx.state.selection, tx.config);
+      const { range } = tx;
       const { path } = range;
       let gap: number;
       if (range.kind === "slots") {

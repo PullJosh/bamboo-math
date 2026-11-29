@@ -34,21 +34,6 @@ const copyable = new Set([
   "markCharacters",
 ]);
 
-/**
- * Helpers that were public until #222 made them private: the screen-reader
- * plugin's review commands, the clipboard's contents, ranges and the
- * preference values. Built-ins still use them; they aren't app calls yet.
- */
-const madePrivate = new Set([
-  "readAll",
-  "readCurrentSlot",
-  "readSelection",
-  "whereAmI",
-  "preferenceValues",
-  "clipboardOf",
-  "rangeOf",
-]);
-
 const sources = import.meta.glob(
   ["./plugins/**/*.ts", "./presets/*.ts", "!./**/*.test.ts"],
   { query: "?raw", import: "default", eager: true },
@@ -61,7 +46,7 @@ const isBuiltIn = (path: string) => /^\.\/(plugins|presets)\//.test(path);
  * Whether a module, by its path from here, holds private copies of strands'
  * helpers: plain code over strands' public data that passes the copy test.
  */
-const isCopyable = (path: string) => path === "./strand-helpers.js";
+const isStrandHelpers = (path: string) => path === "./strand-helpers.js";
 
 /**
  * The values a module, at `file`, imports from the package's own modules
@@ -75,7 +60,7 @@ function importedCoreValues(file: string, source: string): string[] {
     .filter(([, typeOnly]) => !typeOnly)
     .filter(([, , , from]) => {
       const path = fromHere(file, from!);
-      return !isBuiltIn(path) && !isCopyable(path);
+      return !isBuiltIn(path) && !isStrandHelpers(path);
     })
     .flatMap(([, , names]) => names!.split(","))
     .map((name) => name.trim())
@@ -115,7 +100,7 @@ describe("built-ins reach the core only through the package's exports", () => {
 
   test.each(Object.entries(sources))("%s", (file, source) => {
     const missing = importedCoreValues(file, source).filter(
-      (name) => !(name in api) && !copyable.has(name) && !madePrivate.has(name),
+      (name) => !(name in api) && !copyable.has(name),
     );
     expect(missing).toEqual([]);
   });

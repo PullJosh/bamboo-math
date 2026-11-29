@@ -70,6 +70,30 @@ const absoluteValues = definePlugin("absoluteValues", () => ({
         tx.select({ path: [...path, { bead: gap - 1, slot: "body" }], gap: 0 });
       },
     }),
+    // Ctrl+B puts bars around what the selection covers.
+    defineKeyHandler({
+      keys: "Ctrl+b",
+      handle: (_press, tx) => {
+        const { range } = tx;
+        if (range.kind === "strand") tx.wrap(range, emptyAbs(), "body");
+      },
+    }),
+    // Ctrl+R reads the slot the caret is in, then where it is.
+    defineKeyHandler({
+      keys: "Ctrl+r",
+      handle: (_press, tx) => {
+        if (!tx.reading) return;
+        tx.announce(tx.readAloud("slot"));
+        tx.announce(tx.readAloud("position"));
+      },
+    }),
+    // Ctrl+K, from a cut event, cuts the selection, as Mod+X would.
+    defineKeyHandler({
+      keys: "Ctrl+k",
+      handle: (press, tx) => {
+        if (press.clipboard && tx.setClipboard()) tx.delete();
+      },
+    }),
   ],
   shorthands: [
     defineShorthand({
@@ -121,6 +145,7 @@ function press(state: InputState, ...keys: string[]): InputState {
 }
 
 const x: Bead = bead(char, { value: "x" });
+const y: Bead = bead(char, { value: "y" });
 const abs = (body: Strand) => bead(absType, {}, { body });
 
 /** A view of `state` as the input shows it to `overlays`. */
@@ -162,6 +187,54 @@ describe("a plugin built only from the entry points", () => {
       reading: true,
     });
     expect(typed?.announcement).toBe("absolute value, body, blank");
+  });
+
+  test("its key handler reads the selection's range from tx.range", () => {
+    const typed = press(createState([]), "x", "y");
+    const selected: InputState = {
+      ...typed,
+      selection: { anchor: { path: [], gap: 0 }, head: { path: [], gap: 2 } },
+    };
+    expect(press(selected, "Ctrl+b").root).toEqual([abs([x, y])]);
+  });
+
+  test("its key handler reads aloud with tx.readAloud", () => {
+    const state = press(createState([]), "a", "b", "s", "x");
+    const read = handleKeyPress(state, { key: "r", ctrl: true }, config, {
+      ...context,
+      reading: true,
+    });
+    expect(read?.announcement).toBe("body, x absolute value, body; after x");
+  });
+
+  test("it reads the allowed preference values in their own order", () => {
+    let allowed: readonly string[] = [];
+    act(
+      createState([]),
+      config,
+      {
+        ...context,
+        allowedPreferences: { verbosity: ["superbrief", "verbose"] },
+      },
+      (tx) => {
+        allowed = tx.preferences.allowed("verbosity");
+      },
+    );
+    expect(allowed).toEqual(["verbose", "superbrief"]);
+  });
+
+  test("its key handler copies the selection with tx.setClipboard()", () => {
+    const typed = press(createState([]), "x", "y");
+    const cut = { key: "k", ctrl: true, clipboard: {} };
+    const selected: InputState = {
+      ...typed,
+      selection: { anchor: { path: [], gap: 0 }, head: { path: [], gap: 2 } },
+    };
+    const result = handleKeyPress(selected, cut, config, context);
+    expect(result?.clipboard?.["text/plain"]).toBe("xy");
+    expect(result?.state.root).toEqual([]);
+    // A caret covers nothing, so the key press passes on.
+    expect(handleKeyPress(typed, cut, config, context)).toBeUndefined();
   });
 
   test("its overlay's click edits through a transaction", () => {

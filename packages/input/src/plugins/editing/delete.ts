@@ -1,7 +1,6 @@
 import { defineKeyHandler } from "../../key-handler.js";
 import { strandAt, type PathStep } from "@math-libraries/strands";
 import { locateSlot, sameAddress } from "../../strand-helpers.js";
-import { rangeOf } from "../../range.js";
 import { inSameItem } from "../../slot-arrays.js";
 import { presentSlots, type PresentSlot } from "../../structure-edits.js";
 
@@ -15,7 +14,7 @@ function deleteKey(key: "Backspace" | "Delete") {
     keys: key,
     handle: (_press, tx) => {
       const { state, config } = tx;
-      const range = rangeOf(state.root, state.selection, config);
+      const { range } = tx;
       if (range.kind === "slots" || range.start !== range.end) {
         tx.delete(range);
         return;
