@@ -1,11 +1,14 @@
 export { type InputConfig, type Platform } from "./config.js";
-export { defineBead } from "./define-bead.js";
+export { defineBead, type BeadDefinition } from "./define-bead.js";
+export type { PresetOptions } from "./compose.js";
 export {
   definePlugin,
   definePreset,
   resolvePlugins,
+  type AnyPluginFactory,
   type MathPlugin,
   type Overrides,
+  type PluginFactory,
   type PluginList,
 } from "./plugin.js";
 export { type Overlay, type OverlayPart } from "./overlay.js";
@@ -16,19 +19,28 @@ export {
   type RangeAnchor,
 } from "./view.js";
 export type { SemanticStyle } from "./semantic-style.js";
-export { typing } from "./plugins/typing/index.js";
+export { typing, type TypingOptions } from "./plugins/typing/index.js";
 export { editing } from "./plugins/editing/index.js";
-export { screenReader } from "./plugins/screen-reader/index.js";
+export {
+  screenReader,
+  type ScreenReaderOptions,
+} from "./plugins/screen-reader/index.js";
 export { greek } from "./plugins/greek/index.js";
-export { uprightNames } from "./plugins/upright-names/index.js";
+export {
+  uprightNames,
+  type UprightNamesOptions,
+} from "./plugins/upright-names/index.js";
 export { symbols } from "./plugins/symbols/index.js";
 export { names } from "./plugins/names/index.js";
 export { bracketDepth } from "./plugins/bracket-depth/index.js";
-export { fractions } from "./plugins/fractions/index.js";
+export { fractions, type FractionsOptions } from "./plugins/fractions/index.js";
 export { scripts } from "./plugins/scripts/index.js";
 export { radicals } from "./plugins/radicals/index.js";
 export { matrices } from "./plugins/matrices/index.js";
-export { matrixResizing } from "./plugins/matrix-resizing/index.js";
+export {
+  matrixResizing,
+  type MatrixResizingOptions,
+} from "./plugins/matrix-resizing/index.js";
 export {
   type MatrixResizeHandle,
   type MatrixResizeHandleView,

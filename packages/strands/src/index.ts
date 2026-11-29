@@ -39,6 +39,9 @@ export {
   type GrammarPiece,
   type GrammarPieceFactory,
 } from "./grammar.js";
+export type { PresetOptions } from "./compose.js";
+export type { BracketParseletOptions } from "./parselets/bracket/index.js";
+export type { NameParseletOptions } from "./parselets/name/index.js";
 export { unknownBeadType } from "./known-bead-types.js";
 export { writeStrand } from "./write-strand.js";
 export { serializeLatex, serializePlainText } from "./serialize.js";
@@ -75,6 +78,7 @@ export {
   row,
   rowArray,
   slot,
+  type ArrayTemplate,
   type ColArrayNode,
   type ColNode,
   type GridNode,

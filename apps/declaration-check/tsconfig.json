@@ -1,0 +1,20 @@
+{
+  // Root ADR 0004's amendment: a package that exports an extension or a
+  // built-in unit emits declarations naming the types in its inferred type.
+  // This one reads the packages from their `dist` through their `exports`
+  // maps, as a third-party author's would, and reports TS2883 if a type it
+  // needs isn't on an entry.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    // Declaration diagnostics are reported without writing any files.
+    "declaration": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["src"]
+}

@@ -39,6 +39,24 @@ importers:
         specifier: ^8.72.1
         version: 8.72.1(eslint@10.14.0(jiti@2.7.0))(typescript@6.0.3)
 
+  apps/declaration-check:
+    devDependencies:
+      '@math-libraries/input':
+        specifier: workspace:*
+        version: link:../../packages/input
+      '@math-libraries/parse':
+        specifier: workspace:*
+        version: link:../../packages/parse
+      '@math-libraries/strands':
+        specifier: workspace:*
+        version: link:../../packages/strands
+      '@math-libraries/structs':
+        specifier: workspace:*
+        version: link:../../packages/structs
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   apps/docs:
     devDependencies:
       '@math-libraries/compute':
