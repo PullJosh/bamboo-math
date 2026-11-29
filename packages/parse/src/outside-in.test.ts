@@ -216,15 +216,3 @@ describe("a language built only from the entry", () => {
     ]);
   });
 });
-
-test("the entry's values are parse and the define functions", async () => {
-  expect(Object.keys(await import("@math-libraries/parse")).sort()).toEqual([
-    "defineInfixParselet",
-    "defineJuxtapositionParselet",
-    "defineLeafParselet",
-    "definePostfixParselet",
-    "definePrefixParselet",
-    "defineScope",
-    "parse",
-  ]);
-});

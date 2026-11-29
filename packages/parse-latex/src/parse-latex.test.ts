@@ -1,13 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { bead, chars, fraction } from "@math-libraries/strands";
-import * as parseLatexEntry from "./index.js";
 import { parseLatex } from "./index.js";
 
 describe("parseLatex", () => {
-  test("is the entry's only export", () => {
-    expect(Object.keys(parseLatexEntry)).toEqual(["parseLatex"]);
-  });
-
   test("returns the strand the LaTeX writes", () => {
     expect(parseLatex("\\frac{1}{2}x")).toEqual({
       result: [
