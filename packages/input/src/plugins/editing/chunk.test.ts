@@ -6,13 +6,13 @@ import {
   definePlugin,
   handleKeyPress,
   resolvePlugins,
-  type InputContext,
   type InputState,
-  type KeyPress,
   type Platform,
   type RunReader,
   type Selection,
 } from "../../index.js";
+import { type InputContext } from "../../config.js";
+import { type KeyPress } from "../../key-press.js";
 import { bead, fraction } from "@math-libraries/strands";
 import { chunkKeyHandlers, moveByChunk } from "./chunk.js";
 import { clipboardKeyHandlers } from "./clipboard.js";

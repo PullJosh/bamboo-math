@@ -5,8 +5,8 @@ import {
   handleKeyPress,
   resolvePlugins,
   typing,
-  type KeyPress,
 } from "../../index.js";
+import { type KeyPress } from "../../key-press.js";
 import { typeKey } from "./key-handlers.js";
 import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";

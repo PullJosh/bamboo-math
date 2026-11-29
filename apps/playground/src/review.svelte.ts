@@ -2,8 +2,8 @@ import {
   createState,
   handleKeyPress,
   type InputState,
-  type KeyPress,
 } from "@math-libraries/input";
+import type { KeyPress } from "./input-source.js";
 import type { Input } from "@math-libraries/input/dom";
 import { config } from "./plugins.js";
 import { platform } from "./keys.js";

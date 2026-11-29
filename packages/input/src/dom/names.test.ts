@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "vitest";
 import { defaults, type PluginList } from "../index.js";
 import { bead, subsup, type Bead } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
 // The `names` plugin's styler (ADR 0035): `data-math-name` on every symbol

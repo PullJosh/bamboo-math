@@ -10,10 +10,10 @@ import {
   type InputConfig,
   type InputState,
   type KeyHandler,
-  type KeyPress,
   type Preferences,
   type Shorthand,
 } from "./index.js";
+import { type KeyPress } from "./key-press.js";
 import {
   bead,
   char,

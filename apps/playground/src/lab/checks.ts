@@ -3,12 +3,9 @@
 // CI also runs on NVDA and VoiceOver, come first.
 
 import {
-  keysLabel,
-  keysSpoken,
   type Platform,
   type Preferences,
   type Selection,
-  type ShortcutKeys,
   type Verbosity,
 } from "@math-libraries/input";
 import { type Strand } from "@math-libraries/strands";
@@ -16,11 +13,14 @@ import {
   editingScenarios,
   expectedOn,
   keyPressOn,
+  keysLabel,
+  keysSpoken,
+  type ShortcutKeys,
   scenarios,
   type ExpectedAnnouncement,
   type ExpectedEditAnnouncement,
   type StepPress,
-} from "@math-libraries/input/fixtures";
+} from "../input-source.js";
 
 /** A key press in a check, and what it should say, if checked. */
 export interface LabStep {

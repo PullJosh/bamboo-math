@@ -13,12 +13,12 @@ import {
 import {
   defaults,
   definePlugin,
-  readAloud,
   resolvePlugins,
   screenReader,
   type InputConfig,
   type RunReader,
 } from "../../index.js";
+import { readAloud } from "../../reading.js";
 import {
   defaultGrammar,
   parseStructs,

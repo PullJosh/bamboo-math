@@ -2,11 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { memoryPreferenceStore, type PreferenceOptions } from "../index.js";
 import { bead, char, fraction, type Strand } from "@math-libraries/strands";
-import {
-  createInput,
-  localStoragePreferenceStore,
-  type CreateInputOptions,
-} from "./index.js";
+import { createInput, localStoragePreferenceStore } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 
 // User preferences live in preference stores outside the input (ADR 0018).
 // The input reads them for every key press and `act`, and writes the ones a

@@ -11,9 +11,9 @@ import {
   type InputConfig,
   type InputState,
   type KeyHandler,
-  type KeyPress,
   type Transaction,
 } from "./index.js";
+import { type KeyPress } from "./key-press.js";
 import { type PluginContents } from "./plugin.js";
 import { bead, char, fraction, system } from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";

@@ -1,10 +1,5 @@
-export {
-  type AllowedPreferences,
-  type InputConfig,
-  type InputContext,
-  type Platform,
-} from "./config.js";
-export { defineBead, type BeadDefinition } from "./define-bead.js";
+export { type InputConfig, type Platform } from "./config.js";
+export { defineBead } from "./define-bead.js";
 export {
   definePlugin,
   definePreset,
@@ -12,9 +7,8 @@ export {
   type MathPlugin,
   type Overrides,
   type PluginList,
-  type UntypedOverrides,
 } from "./plugin.js";
-export { type Box, type Overlay, type OverlayPart } from "./overlay.js";
+export { type Overlay, type OverlayPart } from "./overlay.js";
 export {
   type BeadAnchor,
   type BeadRun,
@@ -47,71 +41,27 @@ export { sums } from "./plugins/sums/index.js";
 export { integrals } from "./plugins/integrals/index.js";
 export { limits } from "./plugins/limits/index.js";
 export { caretMatches } from "./plugins/caret-matches/index.js";
-export { defaults, type DefaultPlugins } from "./presets/defaults.js";
+export { defaults } from "./presets/defaults.js";
 export { h, renderSlot } from "./renderer.js";
-export { beside, cells, mark, stack, type MarkShape } from "./drawing.js";
+export { beside, cells, mark, stack } from "./drawing.js";
 export {
-  defaultPreferences,
-  effectivePreference,
   memoryPreferenceStore,
-  preferenceValues,
-  resolvePreference,
-  type PreferenceChoices,
   type PreferenceName,
-  type PreferenceOption,
   type PreferenceOptions,
   type Preferences,
   type PreferenceStore,
   type Verbosity,
 } from "./preferences.js";
-export {
-  act,
-  handleKeyPress,
-  type HandledKeyPress,
-} from "./handle-key-press.js";
-export { type Transaction, type TransactionResult } from "./transaction.js";
-export { clipboardOf, type Block, type ClipboardContent } from "./clipboard.js";
+export { act, handleKeyPress } from "./handle-key-press.js";
+export { type Transaction } from "./transaction.js";
 export { defineKeyHandler, type KeyHandler } from "./key-handler.js";
-export {
-  keysLabel,
-  keysSpoken,
-  listShortcuts,
-  listShorthands,
-  type ListedShorthand,
-  type Shortcut,
-  type ShortcutKeys,
-} from "./shortcuts.js";
-export {
-  readAll,
-  readCurrentSlot,
-  readSelection,
-  whereAmI,
-  type ReviewOptions,
-} from "./review.js";
-export { type KeyEntry, type KeyPress, type Modifier } from "./key-press.js";
 export { defineShorthand, type Shorthand } from "./shorthand.js";
-export {
-  createState,
-  type History,
-  type InputState,
-  type Snapshot,
-  type UndoStep,
-} from "./state.js";
-export {
-  rangeOf,
-  sameRange,
-  type Range,
-  type SlotRange,
-  type SlotRangeDirection,
-  type StrandRange,
-} from "./range.js";
+export { createState, type InputState } from "./state.js";
+export { type StrandRange } from "./range.js";
 export { type MoveKey, type Selection } from "./selection.js";
 export {
-  readAloud,
   readRunBead,
   readSlot,
-  type ReadAloudOptions,
-  type ReadingContext,
   type RunReader,
   type Speech,
 } from "./reading.js";

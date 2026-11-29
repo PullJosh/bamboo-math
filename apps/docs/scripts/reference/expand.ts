@@ -165,10 +165,12 @@ function referenceFields(
   const inside = new Set(seen).add(target);
   // Its comment, shown by `shownType`, says what its keys or shapes are.
   if (shownByComment(target)) return undefined;
+  // An interface's fields are declared, even when it's generic, such as
+  // `createInput`'s options: their types name its type parameters.
+  if (target.children) return target.children;
   if (target.typeParameters?.length) {
     return unlistable(target, checked, "it's generic");
   }
-  if (target.children) return target.children;
   if (!target.type) return undefined;
   const fields = objectFields(site, target.type, checked, inside);
   if (fields) return fields;

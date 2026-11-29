@@ -1,4 +1,5 @@
-import type { Range, Selection } from "@math-libraries/input";
+import type { Selection } from "@math-libraries/input";
+import type { Range } from "./input-source.js";
 import type {
   Bead,
   PathStep,

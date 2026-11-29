@@ -1,4 +1,5 @@
-import type { KeyPress, Preferences } from "@math-libraries/input";
+import type { Preferences } from "@math-libraries/input";
+import type { KeyPress } from "./input-source.js";
 import { formatContents, formatStep } from "./format.js";
 import type { ReviewScenario as Scenario } from "./scenarios.js";
 

@@ -1,10 +1,13 @@
-<script lang="ts" generics="const Plugins extends PluginList = DefaultPlugins">
+<script
+  lang="ts"
+  generics="const Plugins extends PluginList = readonly [ReturnType<typeof defaults>]"
+>
   // A math input, mounted with `createInput` from `@math-libraries/input/dom`.
   // This only connects props, bindings and attributes to the core input; the
-  // core does all the editing.
+  // core does all the editing. With no plugins, the list's type is that of
+  // `[defaults()]`.
   import {
     defaults,
-    type DefaultPlugins,
     type InputState,
     type MathPlugin,
     type PluginList,
@@ -14,7 +17,6 @@
     type PreferenceOptions,
     type Preferences,
     type PreferenceStore,
-    type UntypedOverrides,
   } from "@math-libraries/input";
   import {
     defaultGrammar,
@@ -23,7 +25,7 @@
   } from "@math-libraries/strands";
   import {
     createInput,
-    defaultShowHelp,
+    helpScreen,
     type EditInfo,
     type Input,
   } from "@math-libraries/input/dom";
@@ -124,8 +126,8 @@
     /**
      * AI-GENERATED DESCRIPTION: Opens the help screen, when the user presses
      * the help key or code calls `input.act((tx) => tx.showHelp())`.
-     * Defaults to `defaultShowHelp` from `@math-libraries/input/dom`, and
-     * `defineShowHelp` makes a configured one.
+     * Defaults to `helpScreen()` from `@math-libraries/input/dom`, and
+     * `helpScreen(options)` makes a configured one.
      */
     showHelp?: (input: Input) => void;
     /**
@@ -183,7 +185,7 @@
   // list keeps its identity.
   const defaultPlugins = [defaults()];
   const plugins: PluginList = $derived(ownPlugins ?? defaultPlugins);
-  const overrides = $derived(ownOverrides as UntypedOverrides | undefined);
+  const overrides = $derived(ownOverrides as Input["overrides"]);
   // With no grammar, the default one, made once for the same reason.
   const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
   const grammar = $derived(
@@ -327,8 +329,10 @@
     }
   });
 
+  // The help screen of an input given none, made once.
+  const defaultHelpScreen = helpScreen();
   $effect(() => {
-    if (core) core.showHelp = showHelp ?? defaultShowHelp;
+    if (core) core.showHelp = showHelp ?? defaultHelpScreen;
   });
 
   $effect(() => {

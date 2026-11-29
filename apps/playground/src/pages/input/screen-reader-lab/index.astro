@@ -317,8 +317,9 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
 </style>
 <script>
   import type { Platform } from "@math-libraries/input";
-  import { createInput, detectPlatform } from "@math-libraries/input/dom";
-  import { fixtureOverrides } from "@math-libraries/input/fixtures";
+  import { createInput } from "@math-libraries/input/dom";
+  import { detectPlatform } from "../../../input-source.js";
+  import { fixtureOverrides } from "../../../input-source.js";
   import { plugins } from "../../../plugins.js";
   import { findCheck } from "../../../lab/checks.js";
   import { mountChecks } from "../../../lab/checks-view.js";

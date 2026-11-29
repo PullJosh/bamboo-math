@@ -5,11 +5,11 @@
 import {
   createState,
   memoryPreferenceStore,
-  preferenceValues,
   type PreferenceName,
   type PreferenceOptions,
   type Preferences,
 } from "../src/index.js";
+import { preferenceValues } from "../src/preferences.js";
 import { createInput } from "../src/dom/index.js";
 import { editingScenarios, scenarios } from "../src/fixtures/index.js";
 import {

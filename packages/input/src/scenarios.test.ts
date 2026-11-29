@@ -2,14 +2,14 @@ import { describe, expect, test } from "vitest";
 import {
   createState,
   handleKeyPress,
-  rangeOf,
-  readAloud,
   type InputConfig,
   type InputState,
-  type KeyPress,
   type Platform,
   type Verbosity,
 } from "./index.js";
+import { rangeOf } from "./range.js";
+import { readAloud } from "./reading.js";
+import { type KeyPress } from "./key-press.js";
 import {
   editingScenarios,
   type ExpectedAnnouncement,

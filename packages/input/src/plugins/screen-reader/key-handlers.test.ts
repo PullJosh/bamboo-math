@@ -6,14 +6,16 @@ import {
   definePlugin,
   handleKeyPress,
   resolvePlugins,
+  type InputConfig,
+} from "../../index.js";
+import {
   readAll,
   readCurrentSlot,
   readSelection,
   whereAmI,
-  type InputConfig,
-  type InputContext,
-  type KeyPress,
-} from "../../index.js";
+} from "../../review.js";
+import { type InputContext } from "../../config.js";
+import { type KeyPress } from "../../key-press.js";
 import {
   cycleVerbosity,
   readAllCommand,

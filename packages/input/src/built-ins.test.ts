@@ -34,6 +34,21 @@ const copyable = new Set([
   "markCharacters",
 ]);
 
+/**
+ * Helpers that were public until #222 made them private: the screen-reader
+ * plugin's review commands, the clipboard's contents, ranges and the
+ * preference values. Built-ins still use them; they aren't app calls yet.
+ */
+const madePrivate = new Set([
+  "readAll",
+  "readCurrentSlot",
+  "readSelection",
+  "whereAmI",
+  "preferenceValues",
+  "clipboardOf",
+  "rangeOf",
+]);
+
 const sources = import.meta.glob(
   ["./plugins/**/*.ts", "./presets/*.ts", "!./**/*.test.ts"],
   { query: "?raw", import: "default", eager: true },
@@ -91,7 +106,7 @@ describe("built-ins reach the core only through the package's exports", () => {
 
   test.each(Object.entries(sources))("%s", (file, source) => {
     const missing = importedCoreValues(file, source).filter(
-      (name) => !(name in api) && !copyable.has(name),
+      (name) => !(name in api) && !copyable.has(name) && !madePrivate.has(name),
     );
     expect(missing).toEqual([]);
   });

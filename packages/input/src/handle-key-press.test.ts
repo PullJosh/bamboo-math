@@ -9,11 +9,11 @@ import {
   handleKeyPress,
   resolvePlugins,
   type InputConfig,
-  type InputContext,
-  type KeyEntry,
   type KeyHandler,
   type Shorthand,
 } from "./index.js";
+import { type InputContext } from "./config.js";
+import { type KeyEntry } from "./key-press.js";
 import { type PluginContents } from "./plugin.js";
 import { bead, fraction } from "@math-libraries/strands";
 import { moveRight } from "./plugins/editing/move.js";

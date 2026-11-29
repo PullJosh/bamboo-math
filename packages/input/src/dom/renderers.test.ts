@@ -6,8 +6,8 @@ import {
   cells,
   mark,
   renderSlot,
-  type MarkShape,
 } from "../index.js";
+import { type MarkShape } from "../drawing.js";
 import { type MarkDescription } from "../drawing.js";
 import {
   bead,

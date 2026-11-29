@@ -3,13 +3,12 @@
 // only to clear them; testers change them through the input's help screen
 // and Alt/Option+Shift+V, which is what the lab is for (#109).
 
+import { type PreferenceName, type Preferences } from "@math-libraries/input";
 import {
   defaultPreferences,
+  defaultPreferenceStore,
   preferenceValues,
-  type PreferenceName,
-  type Preferences,
-} from "@math-libraries/input";
-import { defaultPreferenceStore } from "@math-libraries/input/dom";
+} from "../input-source.js";
 
 const names = Object.keys(preferenceValues) as PreferenceName[];
 

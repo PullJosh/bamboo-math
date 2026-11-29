@@ -3,14 +3,14 @@ import {
   createState,
   defaults,
   memoryPreferenceStore,
-  preferenceValues,
-  type KeyPress,
   type Platform,
   type PreferenceName,
   type PreferenceOptions,
   type Preferences,
   type Selection,
 } from "../index.js";
+import { preferenceValues } from "../preferences.js";
+import { type KeyPress } from "../key-press.js";
 import { type Strand } from "@math-libraries/strands";
 import {
   editingScenarios,

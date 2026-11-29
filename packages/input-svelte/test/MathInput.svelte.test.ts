@@ -1,4 +1,3 @@
-import { testSerializers } from "@math-libraries/input/fixtures";
 import {
   defineBead,
   definePlugin,
@@ -7,17 +6,18 @@ import {
   screenReader,
   typing,
   type MathPlugin,
-  type UntypedOverrides,
   type InputState,
   type Preferences,
 } from "@math-libraries/input";
-import { type Strand } from "@math-libraries/strands";
-import { defineShowHelp, type Input } from "@math-libraries/input/dom";
-import { chars } from "@math-libraries/input/fixtures";
+import { chars, type Strand } from "@math-libraries/strands";
+import { helpScreen, type Input } from "@math-libraries/input/dom";
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import MathInput from "../src/MathInput.svelte";
+
+/** Overrides for any bead type, as the input holds them. */
+type UntypedOverrides = NonNullable<Input["overrides"]>;
 
 /** Typing and editing, made once. */
 const plugins = [typing(), editing(), screenReader()];
@@ -329,9 +329,9 @@ describe("help", () => {
     expect(element.querySelector("dialog")).toBeNull();
   });
 
-  test("defineShowHelp makes a customized dialog", () => {
+  test("helpScreen makes a customized dialog", () => {
     const { element, input } = withInput({
-      showHelp: defineShowHelp({ title: "Keys", preferences: false }),
+      showHelp: helpScreen({ title: "Keys", preferences: false }),
     });
     input.act((tx) => tx.showHelp());
     expect(element.querySelector("dialog h2")?.textContent).toBe("Keys");
@@ -585,7 +585,10 @@ describe("plugins and overrides", () => {
     const star = definePlugin("star", () => ({
       beads: [
         defineBead({
-          serialize: testSerializers,
+          serialize: {
+            plainText: () => ({ text: "*", closed: true }),
+            latex: () => "*",
+          },
           name: "star",
           render: () => h("span", {}, "*"),
           read: { name: "star" },

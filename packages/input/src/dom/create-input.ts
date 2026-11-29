@@ -52,7 +52,7 @@ import { SemanticStyles } from "./semantic-styles.js";
 import type { PointerModifiers } from "../overlay.js";
 import type { PluginView } from "../view.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
-import { defaultShowHelp } from "./help.js";
+import { helpScreen } from "./help.js";
 import { storeFor } from "./preference-stores.js";
 import { defaults, type DefaultPlugins } from "../presets/defaults.js";
 import {
@@ -128,8 +128,9 @@ export interface CreateInputOptions<
   /**
    * AI-GENERATED DESCRIPTION: The platform key presses come from. It decides
    * whether `Mod` in a key handler's keys means Cmd or Ctrl, and whether
-   * typed characters are announced. Defaults to what {@link detectPlatform}
-   * finds; set it to try another platform's behavior on any machine.
+   * typed characters are announced. Defaults to the platform the input
+   * detects from the browser; set it to try another platform's behavior on
+   * any machine.
    */
   platform?: Platform;
   // ADR 0018.
@@ -137,8 +138,8 @@ export interface CreateInputOptions<
    * AI-GENERATED DESCRIPTION: For each user preference, its starting value,
    * the values the user may choose from, and its preference store, each part
    * optional. A preference with no store is kept in localStorage under
-   * `math-input:` followed by its name (see {@link defaultPreferenceStore}),
-   * which every input on the site shares, in every tab.
+   * `math-input:` followed by its name, which every input on the site
+   * shares, in every tab.
    */
   preferenceOptions?: PreferenceOptions;
   /**
@@ -166,9 +167,9 @@ export interface CreateInputOptions<
    * AI-GENERATED DESCRIPTION: Opens the help screen. The input calls it when
    * a key handler calls `tx.showHelp()`, as the help keys Alt+Shift+H
    * (Option+Shift+H on a Mac) and Ctrl+/ do, and when code calls
-   * `input.act((tx) => tx.showHelp())`. Defaults to
-   * {@link defaultShowHelp}. Use {@link defineShowHelp} for the same dialog
-   * with other wording or sections.
+   * `input.act((tx) => tx.showHelp())`. Defaults to {@link helpScreen}`()`.
+   * Pass `helpScreen(options)` for the same dialog with other wording or
+   * sections.
    *
    * To leave help out altogether, leave out the key handler that opens it,
    * `showHelpKeyHandler`, which comes with the `screenReader` plugin.
@@ -545,7 +546,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   let platform = options.platform ?? detectPlatform();
   let preferenceOptions = options.preferenceOptions ?? {};
   checkPreferenceOptions(preferenceOptions);
-  let showHelp = options.showHelp ?? defaultShowHelp;
+  let showHelp = options.showHelp ?? helpScreen();
   let helpHint = options.helpHint ?? defaultHelpHint;
 
   const textarea = document.createElement("textarea");

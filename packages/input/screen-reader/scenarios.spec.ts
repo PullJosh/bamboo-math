@@ -5,7 +5,7 @@
 
 import { test } from "./fixture.js";
 import { expect } from "@playwright/test";
-import type { KeyPress } from "../src/index.js";
+import { type KeyPress } from "../src/key-press.js";
 import { editingScenarios, scenarios } from "../src/fixtures/index.js";
 import { screenReaderRuns, type ScreenReaderPlatform } from "./runs.js";
 import { appendSpokenLog } from "./spoken-log.js";

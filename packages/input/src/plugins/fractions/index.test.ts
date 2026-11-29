@@ -5,12 +5,12 @@ import {
   definePlugin,
   fractions,
   handleKeyPress,
-  readAloud,
   resolvePlugins,
   typing,
   type InputConfig,
   type Verbosity,
 } from "../../index.js";
+import { readAloud } from "../../reading.js";
 import { bead, fraction, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
