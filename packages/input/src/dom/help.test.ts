@@ -12,14 +12,8 @@ import {
 } from "../index.js";
 import { showHelpKeyHandler } from "../plugins/screen-reader/key-handlers.js";
 import { replace } from "../compose.js";
-import {
-  createInput,
-  defaultShowHelp,
-  defineShowHelp,
-  helpSections,
-  type CreateInputOptions,
-  type Input,
-} from "./index.js";
+import { createInput, helpScreen, helpSections, type Input } from "./index.js";
+import type { CreateInputOptions } from "./create-input.js";
 import { recordEvents } from "./events.test-helper.js";
 import "./defaults.css";
 
@@ -359,9 +353,9 @@ describe("replacing the help screen", () => {
     expect(input.showHelp).toBe(showHelp);
   });
 
-  test("defineShowHelp changes the title and intro, and leaves out preferences", () => {
+  test("helpScreen changes the title and intro, and leaves out preferences", () => {
     const { element, input } = mount({
-      showHelp: defineShowHelp({
+      showHelp: helpScreen({
         title: "Keys",
         intro: "What the keys do.",
         preferences: false,
@@ -374,9 +368,9 @@ describe("replacing the help screen", () => {
     expect(dialog.querySelector("select")).toBeNull();
   });
 
-  test("defineShowHelp sections add to or replace the default sections", () => {
+  test("helpScreen sections add to or replace the default sections", () => {
     const { element, input } = mount({
-      showHelp: defineShowHelp({
+      showHelp: helpScreen({
         sections: (sections, shown: Input) => [
           ...sections.filter((section) => section.heading === "Review"),
           {
@@ -400,11 +394,22 @@ describe("replacing the help screen", () => {
     expect(dialog.textContent).toContain("Degrees on mac");
   });
 
-  test("defaultShowHelp is the default", () => {
-    const { element, input } = mount({ showHelp: defaultShowHelp });
-    expect(input.showHelp).toBe(defaultShowHelp);
+  test("helpScreen() is the default", () => {
+    const { element, input } = mount();
     input.act((tx) => tx.showHelp());
-    expect(dialogOf(element)?.open).toBe(true);
+    const dialog = dialogOf(element)!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector("h2")?.textContent).toBe("Math input help");
+    expect(dialog.querySelector("select")).not.toBeNull();
+  });
+
+  test("helpScreen() with no options shows the default screen", () => {
+    const { element, input } = mount({ showHelp: helpScreen() });
+    input.act((tx) => tx.showHelp());
+    const dialog = dialogOf(element)!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector("h2")?.textContent).toBe("Math input help");
+    expect(dialog.querySelector("select")).not.toBeNull();
   });
 });
 

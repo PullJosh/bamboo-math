@@ -5,14 +5,13 @@ import { beside, cells, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import { ordinal, readSlot, type Speech } from "../../reading.js";
 import { renderSlot } from "../../renderer.js";
-import { structuresSection } from "../../shortcuts.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 
 // The `matrices` plugin (ADR 0029), made with the same public exports plugin
 // authors use. Its bead is styled by `matrices.css`, beside it.
 
 /** How a structure shorthand describes itself for the help screen. */
-const structure = (name: string) => ({ name, section: structuresSection });
+const structure = (name: string) => ({ name, section: "Structures" });
 
 /**
  * Draws a grid of entries between square brackets.

@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
 import {
-  chunkBoundary,
   defaults,
   definePlugin,
-  readAloud,
   resolvePlugins,
-  type EditDirection,
   type InputConfig,
   type RunReader,
   type Verbosity,
 } from "./index.js";
+import { readAloud } from "./reading.js";
+import { chunkBoundary } from "./run-readers.js";
+import { type EditDirection } from "./structure-edits.js";
 import {
   bead,
   defaultGrammar,

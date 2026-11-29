@@ -1,7 +1,5 @@
 import { bead, subsup, strandAt } from "@math-libraries/strands";
-import { caretAt } from "../../edit.js";
 import { defineKeyHandler } from "../../key-handler.js";
-import { editingSection } from "../../shortcuts.js";
 import { rangeOf } from "../../range.js";
 
 /**
@@ -20,7 +18,7 @@ function scriptKey(key: string, script: "sup" | "sub") {
   return defineKeyHandler({
     help: {
       name: script === "sup" ? "Superscript" : "Subscript",
-      section: editingSection,
+      section: "Editing",
     },
     keys: key,
     handle(_press, tx) {
@@ -41,11 +39,9 @@ function scriptKey(key: string, script: "sup" | "sub") {
         }
       }
       // The selection stays as the base, and the new subsup follows it.
-      tx.select(caretAt({ path, gap }));
+      tx.select({ path, gap });
       tx.insert([bead(subsup, {}, { [script]: [] })]);
-      tx.select(
-        caretAt({ path: [...path, { bead: gap, slot: script }], gap: 0 }),
-      );
+      tx.select({ path: [...path, { bead: gap, slot: script }], gap: 0 });
     },
   });
 }

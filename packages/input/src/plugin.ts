@@ -90,8 +90,8 @@ export interface PluginContents<
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A plugin, as made by calling a
- * {@link PluginFactory}: its name and what it adds to an input.
+ * AI-GENERATED DESCRIPTION: A plugin, as made by calling the factory
+ * {@link definePlugin} returns: its name and what it adds to an input.
  *
  * A preset adds nothing of its own, only its `plugins`. The type parameters
  * carry the bead types the plugin adds, so {@link Overrides} can check
@@ -208,8 +208,9 @@ export type BeadsIn<T> = T extends AnyBeadDefinition
  * AI-GENERATED DESCRIPTION: Overrides keyed by bead type name, such as
  * `{ fraction: { read: … } }`, checked against the bead types in `T`.
  *
- * `T` can be anything {@link BeadsIn} accepts, such as
- * `Overrides<typeof defaults>`. When TypeScript doesn't know `T`'s bead
+ * `T` can be a bead definition, a plugin, a plugin factory, or a list of
+ * any of those, such as `Overrides<typeof defaults>`. A preset's plugins are
+ * included. When TypeScript doesn't know `T`'s bead
  * types, as for a plugin typed as a plain `MathPlugin`, any name is
  * accepted.
  *

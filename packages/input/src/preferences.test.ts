@@ -3,14 +3,13 @@ import {
   act,
   createState,
   defineKeyHandler,
-  effectivePreference,
   handleKeyPress,
   memoryPreferenceStore,
-  resolvePreference,
   type InputConfig,
   type KeyHandler,
   type Transaction,
 } from "./index.js";
+import { effectivePreference, resolvePreference } from "./preferences.js";
 import { bead, fraction } from "@math-libraries/strands";
 import { chars } from "./fixtures/index.js";
 import { at, caret, inSlot, select } from "./fixtures/scenarios.js";

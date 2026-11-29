@@ -4,7 +4,6 @@ import { fraction as fractionStruct } from "@math-libraries/structs";
 import { userEvent } from "vitest/browser";
 import {
   createState,
-  caretAt,
   defaults,
   defineBead,
   defineKeyHandler,
@@ -18,8 +17,9 @@ import {
   type Overrides,
   type InputState,
   type RunReader,
-  type UntypedOverrides,
 } from "../index.js";
+import { type UntypedOverrides } from "../plugin.js";
+import { caretAt } from "../edit.js";
 import {
   bead,
   char,
@@ -35,7 +35,8 @@ import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import { chars } from "../fixtures/index.js";
 import { recordEvents } from "./events.test-helper.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";

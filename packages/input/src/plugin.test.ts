@@ -8,11 +8,11 @@ import {
   defineShorthand,
   h,
   handleKeyPress,
-  readAloud,
   resolvePlugins,
   type MathPlugin,
   type RunReader,
 } from "./index.js";
+import { readAloud } from "./reading.js";
 import { bead } from "@math-libraries/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";

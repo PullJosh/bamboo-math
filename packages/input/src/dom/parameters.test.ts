@@ -6,7 +6,8 @@ import { bead, defaultGrammar, type Bead } from "@math-libraries/strands";
 import { limitBead } from "../plugins/limits/index.js";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { chars } from "../fixtures/index.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
 // The `parameters` plugin in `defaults()` (ADR 0035): every symbol a binder

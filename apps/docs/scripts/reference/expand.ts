@@ -39,7 +39,7 @@ export interface ShownType {
  */
 export function shownType(site: Site, type: SomeType | undefined): ShownType {
   const target = unexportedDeclaration(site, type);
-  if (target && keyedByTypeArguments(target)) return { type, alias: target };
+  if (target && shownByComment(target)) return { type, alias: target };
   if (
     !target?.type ||
     target.typeParameters?.length ||
@@ -163,12 +163,14 @@ function referenceFields(
   // Already being listed further up: a recursive type.
   if (!target || seen.has(target)) return undefined;
   const inside = new Set(seen).add(target);
-  // Its comment, shown by `shownType`, says what its keys are.
-  if (keyedByTypeArguments(target)) return undefined;
+  // Its comment, shown by `shownType`, says what its keys or shapes are.
+  if (shownByComment(target)) return undefined;
+  // An interface's fields are declared, even when it's generic, such as
+  // `createInput`'s options: their types name its type parameters.
+  if (target.children) return target.children;
   if (target.typeParameters?.length) {
     return unlistable(target, checked, "it's generic");
   }
-  if (target.children) return target.children;
   if (!target.type) return undefined;
   const fields = objectFields(site, target.type, checked, inside);
   if (fields) return fields;
@@ -178,15 +180,18 @@ function referenceFields(
 }
 
 /**
- * Whether an unexported type is a generic mapped type, such as a preset's
- * options with one key per part of the preset. Its keys come from the type
- * arguments at each call, so it has no fixed fields to list; its own comment
- * is shown instead, and has to say what the keys are.
+ * Whether an unexported generic type is shown by its own comment rather than
+ * by fields. That's a generic mapped type, such as a preset's options with
+ * one key per part of the preset, whose keys come from the type arguments at
+ * each call; and a generic choice between several shapes, such as a
+ * shorthand's `match`, which isn't one set of fields. Its comment has to say
+ * what the keys or the shapes are.
  */
-function keyedByTypeArguments(target: DeclarationReflection): boolean {
-  return (
-    Boolean(target.typeParameters?.length) && target.type?.type === "mapped"
-  );
+function shownByComment(target: DeclarationReflection): boolean {
+  if (!target.typeParameters?.length) return false;
+  const { type } = target;
+  if (type?.type === "mapped") return true;
+  return type?.type === "union" && type.types.filter(isObjectLike).length > 1;
 }
 
 /**

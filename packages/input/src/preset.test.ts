@@ -10,8 +10,8 @@ import {
   h,
   renderSlot,
   resolvePlugins,
-  type PluginBeads,
 } from "./index.js";
+import { type PluginBeads } from "./plugin.js";
 import { bead, row, slot } from "@math-libraries/strands";
 import { rename, replace } from "./compose.js";
 

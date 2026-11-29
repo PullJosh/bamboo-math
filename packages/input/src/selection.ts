@@ -63,8 +63,8 @@ export type MovePreferences = Partial<
 type MoveConfig = NavigationConfig & MovePreferences;
 
 /**
- * AI-GENERATED DESCRIPTION: The keys {@link moveSelection} handles, named as
- * `KeyboardEvent.key` names them.
+ * AI-GENERATED DESCRIPTION: The keys a transaction's `move` handles, named
+ * as `KeyboardEvent.key` names them.
  */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";

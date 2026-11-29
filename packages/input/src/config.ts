@@ -42,14 +42,17 @@ export interface InputContext {
   platform: Platform;
   /**
    * AI-GENERATED DESCRIPTION: The current value of each user preference. A
-   * preference left out has its value from {@link defaultPreferences}.
+   * preference left out has its default value.
    */
   preferences?: Partial<Preferences>;
   /**
    * AI-GENERATED DESCRIPTION: The values the user may choose from for each
-   * user preference. A preference left out allows all of its values.
+   * user preference. A preference left out allows all of its values; one
+   * with a single value can't be changed by the user.
    */
-  allowedPreferences?: AllowedPreferences;
+  allowedPreferences?: {
+    [K in PreferenceName]?: readonly Preferences[K][];
+  };
   // The readings themselves come with the config (ADR 0029).
   /**
    * AI-GENERATED DESCRIPTION: Whether the input speaks to a screen reader.
@@ -66,14 +69,6 @@ export interface InputContext {
    */
   structsContext?: Context;
 }
-
-/**
- * AI-GENERATED DESCRIPTION: For each user preference, the values the user may
- * choose from. With a single value, the user can't change that preference.
- */
-export type AllowedPreferences = {
-  [K in PreferenceName]?: readonly Preferences[K][];
-};
 
 // ADR 0029 (plugins combine into the config) and ADR 0031 (the grammar).
 /**

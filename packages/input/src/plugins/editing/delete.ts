@@ -1,4 +1,3 @@
-import { caretAt } from "../../edit.js";
 import { defineKeyHandler } from "../../key-handler.js";
 import { strandAt, type PathStep } from "@math-libraries/strands";
 import { locateSlot, sameAddress } from "../../strand-helpers.js";
@@ -36,12 +35,10 @@ function deleteKey(key: "Backspace" | "Delete") {
         });
       /** Puts a caret at the near end of a slot of the bead at `index`. */
       const enter = (beadPath: PathStep[], index: number, slot: PresentSlot) =>
-        tx.select(
-          caretAt({
-            path: [...beadPath, { bead: index, ...slot.address } as PathStep],
-            gap: forward ? 0 : slot.strand.length,
-          }),
-        );
+        tx.select({
+          path: [...beadPath, { bead: index, ...slot.address } as PathStep],
+          gap: forward ? 0 : slot.strand.length,
+        });
 
       // Beside a bead.
       const index = forward ? gap : gap - 1;
@@ -92,7 +89,7 @@ function deleteKey(key: "Backspace" | "Delete") {
       const next = slots[forward ? current + 1 : current - 1];
       if (!next) {
         const outside = forward ? at + 1 : at;
-        tx.select(caretAt({ path: outer, gap: outside }));
+        tx.select({ path: outer, gap: outside });
         return;
       }
       enter(outer, at, next);

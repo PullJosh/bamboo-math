@@ -11,12 +11,13 @@ import {
 } from "./announcement.js";
 import { pasteClipboard, type ClipboardContent } from "./clipboard.js";
 import type { InputConfig, InputContext } from "./config.js";
-import { deleteRange, insert, replaceRange } from "./edit.js";
+import { caretAt, deleteRange, insert, replaceRange } from "./edit.js";
 import { endTyping, record, travel } from "./history.js";
 import type { KeyPress } from "./key-press.js";
 import {
   unknownBeadType,
   type PathStep,
+  type Position,
   type Bead,
   type Strand,
   type StructsParseResult,
@@ -104,10 +105,9 @@ export interface TransactionPreferences {
  * moves the selection isn't an undo step, but ends a run of typing. One that
  * takes no action at all lets the key press pass to the next key handler.
  *
- * The edit actions run the exported edit helpers of the same names on the
- * draft, such as {@link insert} and {@link wrap}. Those that return a
- * `boolean` return `false`, and take no action, when the edit isn't
- * possible there.
+ * Every edit inside an input goes through a transaction's actions. Those
+ * that return a `boolean` return `false`, and take no action, when the edit
+ * isn't possible there.
  */
 export interface Transaction {
   /**
@@ -139,46 +139,81 @@ export interface Transaction {
   readonly structsContext: Context | undefined;
   /**
    * AI-GENERATED DESCRIPTION: Inserts beads at the selection, replacing what
-   * it covers, and leaves a caret just after them. See {@link insert}.
+   * it covers as `delete` does, and leaves a caret just after them.
    */
   insert(beads: readonly Bead[], options?: InsertOptions): void;
   /**
    * AI-GENERATED DESCRIPTION: Deletes what `range` covers, or what the
-   * selection covers if it's left out. See {@link deleteRange}.
+   * selection covers if it's left out, and leaves a caret where the range
+   * started.
+   *
+   * A strand range's beads are removed. A slot range's slots stay in place
+   * but are emptied, and the caret goes to the start of the first one.
    */
   delete(range?: Range): void;
   /**
-   * AI-GENERATED DESCRIPTION: Sets the selection.
+   * AI-GENERATED DESCRIPTION: Sets the selection. Given a bare position
+   * (`{ path, gap }`), it places a caret there.
    *
    * @throws If the anchor or head isn't a position in the contents.
    */
-  select(selection: Selection): void;
+  select(selection: Selection | Position): void;
   /**
    * AI-GENERATED DESCRIPTION: Moves the selection as the key would, following
-   * the user's preferences. See {@link moveSelection}.
+   * the user's preferences. With `options.shift`, it extends the selection
+   * instead.
+   *
+   * The contents don't change. Left and Right on a selection that covers
+   * something collapse it to the start or end of its range, as in a text
+   * field.
    */
   move(key: MoveKey, options?: { shift?: boolean }): void;
   /**
    * AI-GENERATED DESCRIPTION: Wraps the beads a strand range covers in a new
-   * bead. See {@link wrap}.
+   * bead, as typing a bracket around a selection does.
+   *
+   * The covered beads become the contents of `wrapper`'s slot named `slot`,
+   * and `wrapper` takes their place. The caret goes to the end of the slot
+   * named `caretIn`, which defaults to `slot`.
+   *
+   * @throws If `slot` or `caretIn` isn't a single slot of `wrapper`. Slot
+   *   arrays can't be used.
    */
   wrap(range: StrandRange, wrapper: Bead, slot: string, caretIn?: string): void;
   /**
    * AI-GENERATED DESCRIPTION: Replaces the bead at `index` in the strand at
-   * `path` with the contents of its slots. See {@link unwrap}.
+   * `path` with the contents of its present slots, one after another in
+   * reading order.
+   *
+   * The selection keeps its place in the contents, so a caret at the start of
+   * a slot ends up just before what that slot held.
+   *
+   * @throws If there's no bead at `index`.
    */
   unwrap(path: readonly PathStep[], index: number): void;
   /**
-   * AI-GENERATED DESCRIPTION: Adds an item, row or column to a slot array.
-   * See {@link addSlotArrayItem}.
+   * AI-GENERATED DESCRIPTION: Adds an empty item, row or column to a slot
+   * array just after the one holding the slot at `slotPath`, and puts the
+   * caret at its start.
+   *
+   * The caret goes to the new item's first slot in reading order. For a new
+   * grid row or column, it goes to the new cell in the same column or row as
+   * the slot at `slotPath`. Returns `false` if that slot isn't in a slot array
+   * that grows the way `growth` asks, or if the array already has as many
+   * items as its layout allows.
    */
   addSlotArrayItem(
     slotPath: readonly PathStep[],
     growth: SlotArrayGrowth,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Removes an item, row or column of a slot array.
-   * See {@link removeSlotArrayItem}.
+   * AI-GENERATED DESCRIPTION: Removes the item, row or column of a slot array
+   * that holds the slot at `slotPath`, along with its contents.
+   *
+   * The caret goes to the nearest remaining slot in `direction`, in reading
+   * order, at the end nearest the removed item, or beside the bead if there's
+   * none. Returns `false` if the slot isn't in a slot array with that kind of
+   * item, or if the array already has as few items as its layout allows.
    */
   removeSlotArrayItem(
     slotPath: readonly PathStep[],
@@ -186,9 +221,16 @@ export interface Transaction {
     direction: EditDirection,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Replaces some beads without moving the
-   * selection to them, as a drag or slider changing a number does. See
-   * {@link replaceRange}.
+   * AI-GENERATED DESCRIPTION: Replaces the beads from gap `range.start` to
+   * gap `range.end` in the strand at `range.path` without moving the
+   * selection to them, as a drag or slider changing a number does.
+   *
+   * A selection end before the range stays where it is. One after the range,
+   * in the same strand or inside a later bead, shifts by the change in
+   * length. One inside the range moves to the end of the new beads.
+   *
+   * @throws If `range.end` is before `range.start` or past the end of the
+   *   strand.
    */
   replaceRange(
     range: { path: readonly PathStep[]; start: number; end: number },
@@ -197,7 +239,24 @@ export interface Transaction {
   /**
    * AI-GENERATED DESCRIPTION: Replaces the beads a parsed node was written
    * with, so the contents mean the same with that node swapped for what
-   * `beads` mean. See {@link replaceNode}.
+   * `beads` mean on their own. It's for edits made by meaning rather than by
+   * typing, such as a drag that changes a number.
+   *
+   * It tries these in order and keeps the first that parses to the intended
+   * struct, ignoring how things were written:
+   *
+   * 1. With `options.flipOperator`, folding the replacement's sign into the
+   *    operator before the node.
+   * 2. The beads as they are.
+   * 3. The beads in round brackets, so putting −3 in place of the 2 in `2^x`
+   *    gives `(−3)^x`, not `−3^x`.
+   *
+   * When the node is already in brackets, only what's inside them is
+   * replaced. The selection keeps its place, as with `replaceRange`.
+   *
+   * Returns `false` when there's no node at `path` (a path in the parsed
+   * struct), the node's beads aren't all in one strand, `beads` don't parse on
+   * their own, or none of the ways of writing them parses as intended.
    */
   replaceNode(
     path: readonly StructsPathStep[],
@@ -205,18 +264,36 @@ export interface Transaction {
     options?: ReplaceNodeOptions,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Resizes a grid, such as a matrix's cells. See
-   * {@link resizeGrid}.
+   * AI-GENERATED DESCRIPTION: Resizes a grid, such as a matrix's cells, by
+   * adding or removing rows and columns at the bottom and right, as dragging
+   * a matrix's resize handle does.
+   *
+   * `size` is rounded to whole numbers and kept within the grid's layout
+   * limits. New cells are empty. Removed cells are removed whatever they
+   * hold. The selection keeps its place, except that a position in a removed
+   * cell moves to the end of the nearest cell that's kept. Returns `false` if
+   * there's no grid at `grid`, or if it's already the requested size after
+   * rounding and limiting.
    */
   resizeGrid(grid: GridLocation, size: GridSize): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Adds an empty optional slot and puts the caret
-   * in it. See {@link addOptionalSlot}.
+   * AI-GENERATED DESCRIPTION: Adds an empty optional slot to a bead and puts
+   * the caret in it.
+   *
+   * `slotPath` is the path to the bead's strand followed by one step that
+   * names the bead and the slot. If the slot is already there, its contents
+   * stay and the caret moves to its end. Returns `false` when the bead's
+   * layout has no optional slot at that address.
    */
   addOptionalSlot(slotPath: readonly PathStep[]): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Removes an optional slot and its contents. See
-   * {@link removeOptionalSlot}.
+   * AI-GENERATED DESCRIPTION: Removes the optional slot at `slotPath`, along
+   * with its contents.
+   *
+   * The caret goes to the nearest remaining slot in `direction`, in reading
+   * order, at the end nearest the removed slot, or beside the bead if there's
+   * none. Returns `false` if there's no slot at `slotPath` or it isn't
+   * optional.
    */
   removeOptionalSlot(
     slotPath: readonly PathStep[],
@@ -473,7 +550,8 @@ export function runTransaction(
         ),
       );
     },
-    select(selection) {
+    select(target) {
+      const selection = "gap" in target ? caretAt(target) : target;
       action("select", () => {
         checkPosition(draft.root, selection.anchor);
         checkPosition(draft.root, selection.head);

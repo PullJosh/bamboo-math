@@ -17,7 +17,7 @@ import {
   piecewiseOptionalCond,
   prescript,
   tuple,
-} from "@math-libraries/input/fixtures";
+} from "./input-source.js";
 
 // The fixtures' custom bead types as a plugin, drawn with the same helpers as
 // the built-ins (ADR 0025) and read aloud by name only, so beads are read in

@@ -5,14 +5,13 @@ import { beside, stack } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import { readSlot } from "../../reading.js";
 import { h, renderSlot } from "../../renderer.js";
-import { structuresSection } from "../../shortcuts.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 
 // The `integrals` plugin (ADR 0029), made with the same public exports plugin
 // authors use. Its bead is styled by `integrals.css`, beside it.
 
 /** How a structure shorthand describes itself for the help screen. */
-const structure = (name: string) => ({ name, section: structuresSection });
+const structure = (name: string) => ({ name, section: "Structures" });
 
 /**
  * Draws a narrowed integral sign, lowered, with its limits beside it, as

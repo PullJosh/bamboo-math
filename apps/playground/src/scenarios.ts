@@ -1,10 +1,4 @@
-import type {
-  KeyPress,
-  Platform,
-  Preferences,
-  Range,
-  Selection,
-} from "@math-libraries/input";
+import type { Platform, Preferences, Selection } from "@math-libraries/input";
 import type { Strand } from "@math-libraries/strands";
 import {
   editingScenarios,
@@ -12,7 +6,9 @@ import {
   keyPressOn,
   type ExpectedAnnouncement,
   type ExpectedEditAnnouncement,
-} from "@math-libraries/input/fixtures";
+  type KeyPress,
+  type Range,
+} from "./input-source.js";
 import { platform } from "./keys.js";
 
 // Every scenario the review page steps through, movement and editing, in one

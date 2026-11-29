@@ -9,37 +9,6 @@ import { entryKeys, parse, type KeyEntry, type Modifier } from "./key-press.js";
 import type { Shorthand } from "./shorthand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The help screen section for the review commands,
- * such as read all and where am I.
- */
-export const reviewSection = "Review";
-
-/**
- * AI-GENERATED DESCRIPTION: The help screen section for the built-in keys
- * that move and select.
- */
-export const movingSection = "Moving";
-
-/**
- * AI-GENERATED DESCRIPTION: The help screen section for the built-in keys
- * that build and delete math.
- */
-export const editingSection = "Editing";
-
-/**
- * AI-GENERATED DESCRIPTION: The help screen section for the built-in keys
- * that change user preferences. The default help screen puts its preference
- * controls in this section too.
- */
-export const preferencesSection = "Preferences";
-
-/**
- * AI-GENERATED DESCRIPTION: The help screen section for the built-in
- * shorthands that build structures, such as "sqrt" for a square root.
- */
-export const structuresSection = "Structures";
-
-/**
  * AI-GENERATED DESCRIPTION: One way to press a shortcut on a given platform,
  * ready to show with {@link keysLabel} or speak with {@link keysSpoken}.
  *

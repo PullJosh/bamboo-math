@@ -9,7 +9,8 @@ import {
 } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
 import { at, caret, inSlot, select } from "../fixtures/scenarios.js";
-import { createInput, type CreateInputOptions } from "./index.js";
+import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import type { Point } from "./pointer.js";
 import "./defaults.css";
 

@@ -1,16 +1,20 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   defaults,
   resolvePlugins,
   defineKeyHandler,
   defineShorthand,
+  type KeyHandler,
+  type Platform,
+  type Shorthand,
+} from "./index.js";
+import {
   keysLabel,
   keysSpoken,
   listShortcuts,
   listShorthands,
-  type Platform,
   type Shortcut,
-} from "./index.js";
+} from "./shortcuts.js";
 import { moveByChunk } from "./plugins/editing/chunk.js";
 import {
   readAllCommand,
@@ -48,6 +52,24 @@ describe("listShortcuts", () => {
         keys: [{ key: "C", modifiers: [], platform: "other" }],
       },
     ]);
+  });
+
+  test("a help section is a built-in section's name or any string of your own", () => {
+    type BuiltInSection =
+      "Editing" | "Moving" | "Structures" | "Preferences" | "Review";
+    type Section = BuiltInSection | (string & {});
+    expectTypeOf<
+      Exclude<NonNullable<KeyHandler["help"]>["section"], undefined>
+    >().toEqualTypeOf<Section>();
+    expectTypeOf<
+      Exclude<NonNullable<Shorthand["help"]>["section"], undefined>
+    >().toEqualTypeOf<Section>();
+    const mine = defineKeyHandler({
+      keys: "u",
+      help: { name: "Units", section: "My plugin" },
+      handle,
+    });
+    expect(shortcutOf(mine, "other").section).toBe("My plugin");
   });
 
   test("resolves keys for the platform as structured data", () => {

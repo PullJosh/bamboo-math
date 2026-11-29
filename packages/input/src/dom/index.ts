@@ -4,22 +4,15 @@
 
 export {
   createInput,
-  type CreateInputOptions,
   type EditInfo,
   type HeldTransaction,
   type Input,
   type InputEventMap,
 } from "./create-input.js";
-export { detectPlatform } from "../config.js";
 export {
-  defaultShowHelp,
-  defineShowHelp,
+  helpScreen,
   helpSections,
   type HelpItem,
   type HelpSection,
-  type ShowHelpOptions,
 } from "./help.js";
-export {
-  defaultPreferenceStore,
-  localStoragePreferenceStore,
-} from "./preference-stores.js";
+export { localStoragePreferenceStore } from "./preference-stores.js";

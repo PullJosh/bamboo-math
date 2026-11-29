@@ -3,10 +3,10 @@ import {
   defaults,
   definePlugin,
   radicals,
-  readAloud,
   resolvePlugins,
   type Verbosity,
 } from "../../index.js";
+import { readAloud } from "../../reading.js";
 import { bead, radical, subsup, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 

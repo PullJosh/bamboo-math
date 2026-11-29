@@ -2,10 +2,10 @@ import { describe, expect, test } from "vitest";
 import {
   defaults,
   definePlugin,
-  readAloud,
   resolvePlugins,
   type Verbosity,
 } from "../../index.js";
+import { readAloud } from "../../reading.js";
 import { bead, sum, type Strand } from "@math-libraries/strands";
 import { chars } from "../../fixtures/index.js";
 
