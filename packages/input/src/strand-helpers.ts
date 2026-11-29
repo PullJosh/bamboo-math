@@ -4,12 +4,18 @@ import {
   unknownBeadType,
   type Bead,
   type BeadType,
+  type ColArrayNode,
+  type ColNode,
+  type GridNode,
   type LayoutNode,
   type PathStep,
   type Position,
+  type RowArrayNode,
+  type RowNode,
   type SlotAddress,
   type SlotArrayItem,
   type SlotContents,
+  type SlotNode,
   type Strand,
 } from "@math-libraries/strands";
 
@@ -185,29 +191,6 @@ export function sameAddress(a: object, b: object): boolean {
 
 // --- Layouts -----------------------------------------------------------------
 
-/** AI-GENERATED DESCRIPTION: A slot in a layout. */
-export type SlotNode<
-  Name extends string = string,
-  Optional extends boolean = boolean,
-> = Extract<LayoutNode, { kind: "slot" }> & {
-  name: Name;
-  optional: Optional;
-};
-
-/** AI-GENERATED DESCRIPTION: Layout children arranged left to right. */
-export type RowNode<
-  Children extends readonly LayoutNode[] = readonly LayoutNode[],
-> = Omit<Extract<LayoutNode, { kind: "row" }>, "children"> & {
-  children: Children;
-};
-
-/** AI-GENERATED DESCRIPTION: Layout children arranged top to bottom. */
-export type ColNode<
-  Children extends readonly LayoutNode[] = readonly LayoutNode[],
-> = Omit<Extract<LayoutNode, { kind: "col" }>, "children"> & {
-  children: Children;
-};
-
 /** AI-GENERATED DESCRIPTION: A layout inside a slot array's template. */
 export type TemplateNode =
   | SlotNode
@@ -219,33 +202,6 @@ export type ArrayTemplate =
   | SlotNode<string, false>
   | RowNode<readonly TemplateNode[]>
   | ColNode<readonly TemplateNode[]>;
-
-/** AI-GENERATED DESCRIPTION: A slot array whose items run left to right. */
-export type RowArrayNode<
-  Name extends string = string,
-  Template extends ArrayTemplate = ArrayTemplate,
-> = Omit<Extract<LayoutNode, { kind: "rowArray" }>, "name" | "template"> & {
-  name: Name;
-  template: Template;
-};
-
-/** AI-GENERATED DESCRIPTION: A slot array whose items run top to bottom. */
-export type ColArrayNode<
-  Name extends string = string,
-  Template extends ArrayTemplate = ArrayTemplate,
-> = Omit<Extract<LayoutNode, { kind: "colArray" }>, "name" | "template"> & {
-  name: Name;
-  template: Template;
-};
-
-/** AI-GENERATED DESCRIPTION: A slot array whose items form rows and columns. */
-export type GridNode<
-  Name extends string = string,
-  Template extends ArrayTemplate = ArrayTemplate,
-> = Omit<Extract<LayoutNode, { kind: "grid" }>, "name" | "template"> & {
-  name: Name;
-  template: Template;
-};
 
 type GivenSlots = Record<string, unknown>;
 

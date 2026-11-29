@@ -37,6 +37,7 @@ export {
   resolveGrammar,
   type Grammar,
   type GrammarPiece,
+  type GrammarPieceFactory,
 } from "./grammar.js";
 export { unknownBeadType } from "./known-bead-types.js";
 export { writeStrand } from "./write-strand.js";
@@ -74,7 +75,13 @@ export {
   row,
   rowArray,
   slot,
+  type ColArrayNode,
+  type ColNode,
+  type GridNode,
   type LayoutNode,
+  type RowArrayNode,
+  type RowNode,
   type SlotArrayItem,
   type SlotContents,
+  type SlotNode,
 } from "./layout.js";

@@ -1,8 +1,10 @@
 import { expect, test } from "vitest";
 import * as strands from "./index.js";
 
-// Issue #218 decided which names the entry keeps. Types are checked below
-// with `@ts-expect-error`, since only values exist at run time.
+// Issue #218 decided which names the entry keeps, plus the seven types that
+// surface in the inferred types of exported bead types and grammar pieces
+// (root ADR 0004's amendment). Types are checked below with
+// `@ts-expect-error`, since only values exist at run time.
 test("the entry exports exactly the values it keeps", () => {
   expect(Object.keys(strands).sort()).toEqual(
     [
@@ -64,8 +66,15 @@ export type Kept = [
   strands.BeadOf<typeof strands.fraction>,
   strands.BeadSerializers,
   strands.LayoutNode,
+  strands.SlotNode,
+  strands.RowNode,
+  strands.ColNode,
+  strands.RowArrayNode,
+  strands.ColArrayNode,
+  strands.GridNode,
   strands.Grammar,
   strands.GrammarPiece,
+  strands.GrammarPieceFactory,
   strands.StructsParselet,
   strands.Position,
   strands.PathStep,
@@ -102,22 +111,8 @@ export type Private = [
   strands.GrammarNames,
   // @ts-expect-error GrammarPieceContents is private.
   strands.GrammarPieceContents,
-  // @ts-expect-error GrammarPieceFactory is private.
-  strands.GrammarPieceFactory,
   // @ts-expect-error SlotLocation is private.
   strands.SlotLocation,
-  // @ts-expect-error SlotNode is private.
-  strands.SlotNode,
-  // @ts-expect-error RowNode is private.
-  strands.RowNode,
-  // @ts-expect-error ColNode is private.
-  strands.ColNode,
-  // @ts-expect-error RowArrayNode is private.
-  strands.RowArrayNode,
-  // @ts-expect-error ColArrayNode is private.
-  strands.ColArrayNode,
-  // @ts-expect-error GridNode is private.
-  strands.GridNode,
   // @ts-expect-error TemplateNode is private.
   strands.TemplateNode,
   // @ts-expect-error ArrayTemplate is private.

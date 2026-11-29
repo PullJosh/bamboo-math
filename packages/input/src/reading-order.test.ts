@@ -17,8 +17,8 @@ import {
   type Bead,
   type BeadType,
   type SlotAddress,
+  type GridNode,
 } from "@math-libraries/strands";
-import { type GridNode } from "./strand-helpers.js";
 import { chars } from "./fixtures/index.js";
 import { fixtureConfig } from "./fixtures/plugin.js";
 

@@ -3,11 +3,11 @@ import {
   type BeadSerializers,
   type BeadType,
   type LayoutNode,
+  type RowNode,
 } from "@math-libraries/strands";
 import {
   type ArrayNamesOf,
   type PropertiesSchema,
-  type RowNode,
   type SlotAddressOf,
   type SlotNamesOf,
 } from "./strand-helpers.js";
