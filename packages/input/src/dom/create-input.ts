@@ -4,6 +4,7 @@ import {
   strandAt,
   type Grammar,
   type GrammarPiece,
+  type PathStep,
   type Position,
   type Strand,
   type StructsParseResult,
@@ -1068,7 +1069,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     const clicks = Math.min(Math.max(event.detail, 1), 3);
     if (clicks === 1) {
       const anchor = event.shiftKey ? state.selection.anchor : hit.position;
-      gesture = { follow: (to) => selectTo(anchor, to), point };
+      gesture = {
+        follow: (to) => selectTo(anchor, to),
+        from: anchor.path,
+        point,
+      };
     } else {
       // A click through an overlay is on the math beneath it.
       const beneath = overlayLayer.element.contains(pressed)
@@ -1080,6 +1085,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
           : strandUnder(beneath, hit, point);
       gesture = {
         follow: (to) => growTo(state.root, unit, to, config, structsContext),
+        from: unit.anchor.path,
         point,
       };
     }
@@ -1100,6 +1106,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   let gesture:
     | {
         follow: (to: Position) => Selection;
+        /** The path of the strand the selection is anchored in. */
+        from: readonly PathStep[];
         point: Point;
         timer?: ReturnType<typeof setInterval>;
       }
@@ -1107,7 +1115,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   /** Moves the drawn selection to where the pointer is now. */
   const follow = () => {
     if (!gesture) return;
-    const next = gesture.follow(hitTest(root, gesture.point).position);
+    const next = gesture.follow(
+      hitTest(root, gesture.point, gesture.from).position,
+    );
     if (
       preview &&
       samePosition(next.anchor, preview.anchor) &&

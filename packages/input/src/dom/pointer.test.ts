@@ -4,6 +4,7 @@ import {
   bead,
   fraction,
   matrix,
+  piecewise,
   subsup,
   type Bead,
 } from "@math-libraries/strands";
@@ -140,6 +141,35 @@ describe("click", () => {
     expect(input.state.selection).toEqual(caret(2));
   });
 
+  test("in the empty space right of a piecewise bead that ends the input, the caret goes to the end", () => {
+    const { element, input } = mount([
+      ...chars("f="),
+      bead(
+        piecewise,
+        { separator: "if" },
+        {
+          cases: [
+            { value: chars("1"), condition: chars("x>0") },
+            { value: chars("2"), condition: chars("x<0") },
+          ],
+        },
+      ),
+    ]);
+    element.style.width = "600px";
+    const cases = element
+      .querySelector('[data-bead="piecewise"]')!
+      .getBoundingClientRect();
+    const zero = glyph(element, "0").getBoundingClientRect();
+    // At the height of the first condition, past its end.
+    for (const dx of [20, 100]) {
+      click({ x: cases.right + dx, y: (zero.top + zero.bottom) / 2 });
+      expect(input.state.selection).toEqual(caret(3));
+    }
+    // Just beside the condition's last character, the caret goes into it.
+    click({ x: zero.right + 1, y: (zero.top + zero.bottom) / 2 });
+    expect(input.state.selection.head.path).not.toEqual([]);
+  });
+
   test("just left of a fraction the caret goes before it", () => {
     const { element, input } = mount([...chars("a"), frac("1", "2")]);
     const bar = element
@@ -218,6 +248,27 @@ describe("drag", () => {
     expect(input.state.selection).toEqual(select(at(2), at(3)));
     await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
     expect(input.state.selection).toEqual(caret(2));
+  });
+
+  test("right from before x², at the exponent's height, stops after the x before taking in the power", () => {
+    const { element, input } = mount([
+      ...chars("x"),
+      bead(subsup, {}, { sup: chars("2"), sub: null }),
+      ...chars("+3"),
+    ]);
+    const x = glyph(element, "x").getBoundingClientRect();
+    const two = glyph(element, "2").getBoundingClientRect();
+    // The 2's middle height, as a drag from the middle of a tall integral
+    // sign before x² goes.
+    const y = (two.top + two.bottom) / 2;
+    press({ x: x.left - 1, y });
+    // Past the x's middle, where the gap after it and the exponent's first
+    // gap are drawn at the same x.
+    moveTo({ x: x.right - 1, y });
+    release({ x: x.right - 1, y });
+    expect(input.state.selection).toEqual(select(at(0), at(1)));
+    drag({ x: x.left - 1, y }, { x: two.right + 1, y });
+    expect(input.state.selection).toEqual(select(at(0), at(2)));
   });
 
   test("from one matrix cell to another gives a slot range", () => {
