@@ -1,0 +1,75 @@
+---
+import "@math-libraries/input/dom/defaults.css";
+import "@math-libraries/input/fonts/stix-two.css";
+import "@math-libraries/input/fonts/latin-modern.css";
+import "@math-libraries/input/fonts/tex-gyre-termes.css";
+import "@math-libraries/input/fonts/tex-gyre-pagella.css";
+import "@math-libraries/input/fonts/libertinus.css";
+import "@math-libraries/input/fonts/ibm-math.css";
+import "@math-libraries/input/fonts/euler.css";
+
+// The fonts `@math-libraries/input` ships, each with its stylesheet imported
+// above, by the name `createInput({ font })` takes.
+const fonts = [
+  { name: "stix-two", title: "STIX Two Math" },
+  { name: "latin-modern", title: "Latin Modern Math" },
+  { name: "tex-gyre-termes", title: "TeX Gyre Termes Math" },
+  { name: "tex-gyre-pagella", title: "TeX Gyre Pagella Math" },
+  { name: "libertinus", title: "Libertinus Math" },
+  { name: "ibm-math", title: "IBM Plex Math" },
+  { name: "euler", title: "Euler Math" },
+];
+---
+
+<a href="/">Back to Examples</a>
+<h1>Fonts</h1>
+
+<p>
+  <label>
+    Font:
+    <select id="font">
+      <option value="">none (the input's own drawing)</option>
+      {fonts.map(({ name, title }) => (
+        <option value={name}>
+          {name} ({title})
+        </option>
+      ))}
+    </select>
+  </label>
+</p>
+
+<p>
+  <span id="math-input"></span>
+</p>
+
+<pre><code id="code"></code></pre>
+
+<style>
+  #math-input {
+    font-size: 1.75rem;
+    width: min(100%, 30em);
+  }
+</style>
+
+<script>
+  import { defaults } from "@math-libraries/input";
+  import { createInput } from "@math-libraries/input/dom";
+  import { parseLatex } from "@math-libraries/parse-latex";
+
+  const select = document.querySelector<HTMLSelectElement>("#font")!;
+  const code = document.querySelector("#code")!;
+
+  const input = createInput("#math-input", {
+    plugins: [defaults()],
+    value: parseLatex(
+      String.raw`f(x)=\sum_{n=0}^{\infty}\frac{x^n}{n!}+\int_0^1\sqrt{\frac{1}{1+x^2}}dx+\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
+    ).result,
+  });
+
+  function showFont() {
+    input.font = select.value || undefined;
+    code.textContent = `input.font = ${input.font === undefined ? "undefined" : JSON.stringify(input.font)};`;
+  }
+  select.addEventListener("change", showFont);
+  showFont();
+</script>

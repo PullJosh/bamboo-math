@@ -1,7 +1,7 @@
 {
   "name": "@math-libraries/input",
   "version": "0.0.1",
-  "license": "MIT AND OFL-1.1",
+  "license": "MIT AND OFL-1.1 AND LPPL-1.3c",
   "description": "Customizable math inputs for the browser.",
   "type": "module",
   "main": "./dist/index.js",
@@ -19,21 +19,32 @@
       "default": "./dist/dom/index.js"
     },
     "./dom/*.css": "./dist/dom/*.css",
-    "./fonts/stix-two.css": "./fonts/stix-two/stix-two.css"
+    "./fonts/stix-two.css": "./fonts/stix-two/stix-two.css",
+    "./fonts/latin-modern.css": "./fonts/latin-modern/latin-modern.css",
+    "./fonts/tex-gyre-termes.css": "./fonts/tex-gyre-termes/tex-gyre-termes.css",
+    "./fonts/tex-gyre-pagella.css": "./fonts/tex-gyre-pagella/tex-gyre-pagella.css",
+    "./fonts/libertinus.css": "./fonts/libertinus/libertinus.css",
+    "./fonts/ibm-math.css": "./fonts/ibm-math/ibm-math.css",
+    "./fonts/euler.css": "./fonts/euler/euler.css"
   },
   "files": [
     "dist",
     "bin",
     "fonts/*/*.css",
     "fonts/*/*.woff2",
-    "fonts/*/OFL.txt",
+    "fonts/latin-modern/*.otf",
+    "fonts/tex-gyre-termes/*.otf",
+    "fonts/tex-gyre-pagella/*.otf",
+    "fonts/libertinus/*.otf",
+    "fonts/euler/*.otf",
+    "fonts/*/*.txt",
     "fonts/*/README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.fonts.build.json && pnpm copy-css",
     "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
     "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/",
-    "generate-fonts": "pnpm --filter \"@math-libraries/input...\" build && node bin/math-font.js fonts/stix-two/STIXTwoMath-Regular.otf --name stix-two --out fonts --web-font fonts/stix-two/STIXTwoMath-Regular.woff2",
+    "generate-fonts": "pnpm --filter \"@math-libraries/input...\" build && node scripts/generate-fonts.js",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.fonts.json && tsc --noEmit -p screen-reader",
     "clean": "rm -rf dist",
     "test": "vitest run",
