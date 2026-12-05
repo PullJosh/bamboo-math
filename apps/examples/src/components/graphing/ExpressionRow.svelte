@@ -6,6 +6,7 @@
   import type { StructsParseResult } from "@math-libraries/strands";
   import type { Context } from "@math-libraries/structs";
   import { MathInput } from "@math-libraries/input-svelte";
+  import "@math-libraries/input/fonts/stix-two.css";
   import type { HeldTransaction, Input } from "@math-libraries/input/dom";
   import type { Strand } from "@math-libraries/strands";
   import { untrack } from "svelte";
@@ -92,6 +93,7 @@
       {plugins}
       element="div"
       class="math"
+      font="stix-two"
       aria-label="Expression"
       onchange={() => onparse(input?.parsed)}
     />

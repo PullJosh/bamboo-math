@@ -62,10 +62,20 @@ export const context: Context = {
   ],
 };
 
+/**
+ * Part of a row's value: words, or a node to show as math. A node is sent
+ * as it is, and written as beads where it's shown.
+ */
+export type Part = string | { readonly math: Node };
+
+/** A node, to show as math. */
+const math = (node: Node): Part => ({ math: node });
+
 /** One line of a section: a label and what's found. */
 export interface Row {
   readonly label: string;
-  readonly value: string;
+  /** What's found: words alone, or words and math. */
+  readonly value: string | readonly Part[];
   /** A smaller note beside the value, such as a decimal for an exact value. */
   readonly detail?: string;
 }
@@ -121,10 +131,12 @@ const range = 10;
 const colors = ["#2d70b3", "#c74440", "#388c46", "#6042a6"];
 
 /**
- * A node as text. `toDebugString` isn't meant for users, but it's the only
- * printer structs has; its hyphens are at least shown as minus signs.
+ * A node as text, for labels and notes, and for math no writer writes yet.
+ * `toDebugString` isn't meant for users; its hyphens are at least shown as
+ * minus signs.
  */
-const show = (node: Node) => toDebugString(node, context).replaceAll("-", "−");
+export const show = (node: Node) =>
+  toDebugString(node, context).replaceAll("-", "−");
 
 /** A float to show, without floating-point noise. */
 function decimal(value: number): string {
@@ -198,11 +210,10 @@ function valueRow(label: string, node: Node, scope: Scope = {}): Row {
   if (value.kind === "approximate") {
     return { label, value: `≈ ${decimal(evaluateFloat(value))}` };
   }
-  const written = show(value);
   const float = decimal(evaluateFloat(value));
-  return float === written
-    ? { label, value: written }
-    : { label, value: written, detail: `≈ ${float}` };
+  return float === show(value)
+    ? { label, value: [math(value)] }
+    : { label, value: [math(value)], detail: `≈ ${float}` };
 }
 
 /** The variables in `node`, by name, leaving out the names of functions. */
@@ -266,7 +277,7 @@ const inputSection =
   () => ({
     title: "Input",
     rows: [
-      { label: "Read as", value: show(node) },
+      { label: "Read as", value: [math(node)] },
       { label: "Kind", value: kindOf(node, variables) },
     ],
   });
@@ -304,7 +315,7 @@ const formsSection =
       const written = show(form);
       if (equals(form, node) || seen.has(written)) continue;
       seen.add(written);
-      rows.push({ label, value: written, ...whereDetail(where) });
+      rows.push({ label, value: [math(form)], ...whereDetail(where) });
     }
     if (rows.length === 0) return undefined;
     return { title, rows: first ? [first, ...rows] : rows };
@@ -330,8 +341,8 @@ const derivativesSection =
       return {
         title: "Derivatives",
         rows: [
-          { label: `d/d${only}`, value: show(first) },
-          { label: `d²/d${only}²`, value: show(second) },
+          { label: `d/d${only}`, value: [math(first)] },
+          { label: `d²/d${only}²`, value: [math(second)] },
         ],
       };
     }
@@ -339,7 +350,7 @@ const derivativesSection =
       title: "Partial derivatives",
       rows: variables.map((v) => ({
         label: `∂/∂${v}`,
-        value: show(differentiate(node, v)),
+        value: [math(differentiate(node, v))],
       })),
     };
   };
@@ -357,7 +368,7 @@ const domainSection =
       dense && "branches" in dense && dense.where.length > 0
         ? "Solid where"
         : "Needs";
-    const rows: Row[] = found.map((r) => ({ label, value: show(r) }));
+    const rows: Row[] = found.map((r) => ({ label, value: [math(r)] }));
     if (dense && "branches" in dense) {
       const region = dense.where.map(show).join(" and ");
       rows.push({
@@ -400,14 +411,14 @@ const rootsSection =
         ],
       };
     }
-    const rows: Row[] = [{ label: "All roots", value: show(found.set) }];
+    const rows: Row[] = [{ label: "All roots", value: [math(found.set)] }];
     if (found.elements && found.elements.length > 0) {
       for (const { exact, at } of found.elements) {
         const written = show(exact);
         const float = decimal(at);
         rows.push({
           label: "Root",
-          value: `${v} = ${written}`,
+          value: [`${v} = `, math(exact)],
           ...(float !== written && { detail: `≈ ${float}` }),
         });
       }
@@ -437,9 +448,11 @@ const criticalSection =
             : curvature < 0
               ? "local maximum (d² < 0)"
               : "second derivative is 0";
+        const valueParts =
+          typeof value.value === "string" ? [value.value] : value.value;
         return {
-          label: `${v} = ${show(exact)}`,
-          value: `value ${value.value}`,
+          label: "Critical point",
+          value: [`${v} = `, math(exact), ", value ", ...valueParts],
           detail: shape,
         };
       }),
@@ -465,7 +478,7 @@ const specialSection =
       text: `Between −${range} and ${range}.`,
       rows: points.map((p) => ({
         label: specialNames[p.kind],
-        value: `${v} = ${show(p.exact)}`,
+        value: [`${v} = `, math(p.exact)],
         detail: `from the left ${decimal(p.left ?? NaN)}, from the right ${decimal(p.right ?? NaN)}${p.value === undefined ? "" : `, value ${decimal(p.value)}`}`,
       })),
     };
@@ -530,7 +543,9 @@ const endsSection =
         const found = findLimit(node, v, point);
         return {
           label,
-          value: found.value ? show(found.value) : describeLimit(found.problem),
+          value: found.value
+            ? [math(found.value)]
+            : describeLimit(found.problem),
         };
       }),
     };
@@ -681,7 +696,7 @@ const solveSection =
           set.set
             ? {
                 label: `${v} ∈`,
-                value: show(set.set),
+                value: [math(set.set)],
                 ...whereDetail(set.where),
               }
             : {
@@ -691,9 +706,15 @@ const solveSection =
         );
         continue;
       }
+      // The solved equation's right side, since an equation can't be
+      // written as math yet.
+      const { solved } = solving;
       rows.push({
         label: `For ${v}`,
-        value: show(solving.solved),
+        value:
+          solved.kind === "relation" && solved.operands.length === 2
+            ? [`${v} = `, math(solved.operands[1]!)]
+            : [math(solved)],
         ...whereDetail(solving.where),
       });
     }
@@ -728,7 +749,7 @@ const solutionsSection =
         const float = decimal(at);
         return {
           label: "Solution",
-          value: `${v} = ${written}`,
+          value: [`${v} = `, math(exact)],
           detail:
             (float === written ? "" : `≈ ${float}, `) +
             (checks === true
@@ -834,7 +855,10 @@ const boundarySection =
       for (const v of variables) {
         const set = solveSet(link, v);
         if (set.set) {
-          rows.push({ label: `${show(link)}, ${v} ∈`, value: show(set.set) });
+          rows.push({
+            label: `${show(link)}, ${v} ∈`,
+            value: [math(set.set)],
+          });
         }
       }
     });
@@ -932,7 +956,7 @@ function relationSteps(node: Relation, variables: readonly string[]): Step[] {
   steps.push(
     formsSection(difference, variables, "One side minus the other", {
       label: "As written",
-      value: show(difference),
+      value: [math(difference)],
     }),
   );
   return steps;
@@ -953,7 +977,7 @@ export function stepsFor(node: Node): Step[] {
     steps.push(
       () => ({
         title: "Derivative",
-        rows: [{ label: "Carried out", value: show(carried) }],
+        rows: [{ label: "Carried out", value: [math(carried)] }],
       }),
       ...expressionSteps(carried, variablesOf(carried)),
     );

@@ -10,12 +10,14 @@
     type StructsParseResult,
   } from "@math-libraries/strands";
   import { MathInput } from "@math-libraries/input-svelte";
+  import "@math-libraries/input/fonts/stix-two.css";
   import type { Input } from "@math-libraries/input/dom";
   import { functionsOf, type Node } from "@math-libraries/structs";
   import { beadTypes } from "../shared/conversions";
   import { onDestroy, tick, untrack } from "svelte";
   import { context, type Section } from "./diagnose";
   import { examples } from "./examples";
+  import MathPart from "./MathPart.svelte";
   import Plot from "./Plot.svelte";
   import type { Request, Response } from "./worker";
 
@@ -161,7 +163,11 @@
         {#each section.rows as row, i (i)}
           <dt>{row.label}</dt>
           <dd>
-            <span class="value">{row.value}</span>
+            <span class="value"
+              >{#if typeof row.value === "string"}{row.value}{:else}{#each row.value as part, j (j)}{#if typeof part === "string"}{part}{:else}<MathPart
+                      node={part.math}
+                    />{/if}{/each}{/if}</span
+            >
             {#if row.detail}<span class="detail">{row.detail}</span>{/if}
           </dd>
         {/each}
@@ -177,6 +183,7 @@
       bind:value
       element="div"
       class="math"
+      font="stix-two"
       aria-label="Math to explore"
       onchange={update}
     />
@@ -355,9 +362,10 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
+  /* In the math's font, so words sit well beside written math. */
   .value {
-    font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif;
-    font-size: 1.05rem;
+    font-family: "stix-two", serif;
+    font-size: 1.15rem;
   }
   .detail {
     margin-left: 0.6rem;

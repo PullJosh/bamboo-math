@@ -8,6 +8,7 @@
   // text to screen readers in its place, since inert content is hidden from
   // them too.
   import { MathInput } from "@math-libraries/input-svelte";
+  import "@math-libraries/input/fonts/stix-two.css";
   import {
     defaultGrammar,
     resolveGrammar,
@@ -61,7 +62,7 @@
   aria-label="Point at {decimal(x)}, {decimal(y)}"
 >
   <div inert>
-    <MathInput {value} element="div" class="math" />
+    <MathInput {value} element="div" class="math" font="stix-two" />
   </div>
 </div>
 
