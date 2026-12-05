@@ -45,12 +45,16 @@ A gap before, between, or after the beads of one strand, anywhere in the content
 _Avoid_: Caret position, point, offset
 
 **Grammar**:
-What beads mean, as one value: the parselets beads are parsed with, in the order they're tried, the names they find in runs of letters, and the bead types they claim. It's combined from grammar pieces, and an input is given one beside its plugins; a server parses with the same grammar without an input.
+What beads mean, as one value: the parselets beads are parsed with, in the order they're tried, the writers structs are written back out with, in the same order, the names they find in runs of letters, and the bead types they claim. It's combined from grammar pieces, and an input is given one beside its plugins; a server parses with the same grammar without an input.
 _Avoid_: Parser config, parselet list, language
 
 **Grammar piece**:
-A named bundle of parselets for one way of writing something, such as numbers or brackets, configured by at most one options object, which may claim the bead types its parselets read. A grammar preset, such as `defaultGrammar`, is a grammar piece made of other pieces. A bead of a type no piece claims is `unsupported`, and the issue's `beadType` names its type.
+A named bundle of parselets for one way of writing something, such as numbers or brackets, with the writers that write back out what they read, configured by at most one options object, which may claim the bead types its parselets read. A grammar preset, such as `defaultGrammar`, is a grammar piece made of other pieces. A bead of a type no piece claims is `unsupported`, and the issue's `beadType` names its type.
 _Avoid_: Grammar plugin, rule set, module
+
+**Writer**:
+The mirror of a parselet: it writes one kind of struct as beads, or declines a struct it doesn't write, so `writeStrand` tries the next. It says how tightly what it writes binds, on the scale of `bindingPowers`, and writes each child inline at a minimum binding power or as a slot's whole contents; the core adds the brackets, from a node's recorded `grouped` and from binding powers, and never the writer (root ADR 0005). A writer lives beside the parselet that reads what it writes, in `src/syntax/<construct>/`.
+_Avoid_: Printer, serializer (a bead serializer writes beads as text), unparser
 
 **Function name**:
 Letters that name a function, such as `sin` in `sinx` or `f` in `f(x)`, found anywhere in a run of letters, the longest first. Every function name is declared once, in the structs `Context`'s `functions` (by default the `knownFunctions`), where the name parselet, the input's run readers and its chunk keys all read it, so a name is read aloud and moved past only as the function it's parsed as. A function whose parentheses are optional takes its argument with or without them (`sin x`); one whose parentheses are required is called only with them (`f(x)`), and is a symbol otherwise. One of the `knownFunctions`, such as `sin` or `sinh`, parses to its constant; any other, such as `lcm`, to a call on a symbol of that name. A multi-letter symbol declared in the name parselet's `symbols`, such as `cost`, wins over a function name in both, unless that function's parentheses are required and it's followed by them.

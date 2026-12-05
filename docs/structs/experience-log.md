@@ -1143,6 +1143,19 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The 18 node types' `kind` fields each needed a near-identical comment ("Identifies the node as …"). A generator could document discriminants on its own.
   - Two `Binding` types clash: the set-builder's isn't exported, so `SetBuilder`'s page can't link it.
 
+### 2026-11-28: Deciding structs' public surface (Wayfinder: a smaller public API)
+
+- **Structs**: every export; the `…Style` types, `constant`/`constants`, `rationalFromBigInts`/`rational`, `isKind`, `divide.fraction`, `canonicalShape`/`mapNodes`
+- **Task**: decide which of structs' 162 exports stay public under ADR 0004 ([Structs' target surface](https://github.com/PullJosh/math-libraries/issues/223)). 121 stay.
+- **Affordances**:
+  - Discriminated `kind` fields make most narrowing helpers unnecessary: `isKind(n, "symbol")` adds nothing over `n.kind === "symbol"`.
+  - Styles live on the node, so `Apply<"multiply">["style"]` names any style type without exporting it. 25 style types could go private with no loss.
+  - The node-kind interfaces are used mostly through narrowing, but as the data model they stay public as a set.
+- **Friction**:
+  - Building had several overlapping spellings: `constant(name, style)` beside `constants[name]` + `withStyle`, `rationalFromBigInts` beside `rational`, and `divide.fraction` beside `divide`. Each overlap made a reader ask which one to use.
+  - `mapNodes` can leave a rebuilt sum non-canonical, so callers have to know to call `canonicalShape` afterward. It stays that way for now, and `canonicalShape` stays public.
+  - `isNegative`/`oppositeOf` are one-liners over the signed-string numerator, so compute and strands will each carry a copy.
+
 ### 2026-11-28: Shrinking structs' entry to 121 exports
 
 - **Structs**: the style types, `withStyle`, `apply`, `rational`, `constants`, `divide`; compute's `q.ts` and `output.ts`, strands' fraction, mixed-number and infix parselets
@@ -1186,3 +1199,29 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A third-party parselet could build any operation it wanted with `apply("binomial", [n, k])` and `apply("mod", [left, right])`, with no struct type to declare first, so the outside-in grammar piece needed nothing from structs beyond its builders.
 - **Friction**:
   - An `apply` with an operator structs doesn't know is accepted silently; a typo in an author's operator name (`"binomal"`) would only show up downstream, when compute doesn't recognise it.
+
+### 2026-12-05: solveSet's domain, factoring and order
+
+- **Structs**: `SetBuilder` (its `conditions`), `FiniteSet`, `apply` `union`, `Relation`; compute's `SetSolving`
+- **Task**: fix what the examples' explorer turned up in `solveSet`: `sin x / x = 0` listing 0, `1/(x − 2) = 0` reported as `noVariable`, `x³ − 8 = 0` unsolved though it factors, and finite sets out of order.
+- **Affordances**:
+  - `SetBuilder` already had `conditions` beside its bindings, so leaving 0 out of `{kπ | k ∈ ℤ}` was a matter of substituting the element into the domain's restrictions (`kπ ≠ 0`) and letting `tidyConditions` solve it for `k` (`k ≠ 0`). No new struct was needed, and the set reads exactly as a textbook writes it.
+  - `factor` giving back its input by identity when it can't factor made it safe to factor first and solve the product: the product's factors are factored again, come back unchanged, and fall to the per-factor case, so there's no loop to guard against beyond `!==`.
+- **Friction**:
+  - `substitute` returns `Node`, so a substituted `Relation` has to be narrowed back with a `kind` check before it's a `Condition` again. A `substitute` typed `<T extends Node>(root: T, …) => T` would say the kind doesn't change, though that isn't true for every substitution (a symbol replaced by a number).
+  - `finiteSet` is a list, and `union` of two finite sets is a separate `apply`, so `{0} ∪ {1} ∪ {−1}` and `{−1, 0, 1}` are different trees for one set. `solveSet` now merges and orders them itself; a structs-side normal form for finite sets (or a set equality in compute) would let every producer skip that.
+
+### 2026-12-05: Grammar pieces write what they parse
+
+- **Structs**: every node `writeStrand` writes (rationals and their `style`, `apply` sums, products, quotients, powers, roots, `abs`, calls, tuples, symbols, constants); `style.grouped`; structs' `children` and `PathStep`
+- **Task**: turn `writeStrand(node)` into the mirror of `parseStructs`: writers carried by grammar pieces, run by a core that adds every bracket from binding powers and `grouped`, returning `{ result, issues }` (#239, root ADR 0005).
+- **Affordances**:
+  - `style.grouped` being one field every node shares let the core write recorded brackets for any node, whichever writer wrote it, with no writer knowing about them.
+  - `children(node)` gave each child's path for free, so an issue's path is found by looking the child up in its parent, and `nodeAt` reads it back. Writers never pass paths around.
+  - `spellRational` already says which notation a rational is written in, so each number writer declines the notations that aren't its own with one comparison, and the rational writer split cleanly into integer, decimal, mixed-number and fraction writers beside their parselets.
+  - `spellSumTerm` kept the sum writer down to joiners: a term's sign and its opposite come from structs.
+- **Friction**:
+  - How tightly a node binds as written depends on its style, not only its kind: a negative rational binds like a negative, `1.2×10³` like a product, a product starting with a negative like a negative, `sin x` without parentheses like a product. So a writer's binding power is often a function of the node rather than one number, and a product's needs its first factor's, which the core works out by writing that factor aside (`bindingPowerOf`).
+  - Writing needs a level parsing doesn't: a written negative binds between a sum and a product (`−2x`, but `2(−3)`), while parsing gives a leading minus a power above products, for what it takes as its operand. The writers use `(sum + product) / 2`, as `bindingPowers` suggests for levels in between.
+  - Percents and scientific notation have a `style` notation but no default parselet reads them, so they're written but don't round-trip. They live with the decimal writer until a parselet reads them.
+  - A writer that makes a node of its own (a sum term's opposite from `spellSumTerm`, a power's call's function) can't give a real path for an issue inside it, since the node isn't one of its parent's children; such issues take the parent's path.

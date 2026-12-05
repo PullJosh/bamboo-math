@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -61,7 +61,7 @@ A condition an expression puts on a variable to have a real value, such as `x �
 _Avoid_: Constraint, domain condition
 
 **Solution set**:
-Every value of a variable that solves an equation, as a set struct, from `solveSet`: a finite set for what `solveFor` solves, and a set-builder over the integers for the endless solutions of a trigonometric equation, as `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`. `elementsBetween` lists the ones in a range.
+Every value of a variable that solves an equation, as a set struct, from `solveSet`: a finite set, in increasing order, for what `solveFor` solves or what factors into what it solves, and a set-builder over the integers for the endless solutions of a trigonometric equation, as `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`. Solutions where the equation has no value are left out, from a set-builder by conditions on its integer, as `{kπ | k ∈ ℤ, k ≠ 0}` for `sin x / x = 0`. `elementsBetween` lists the ones in a range.
 _Avoid_: Solutions (that's `solveFor`'s list), general solution
 
 **Special point**:

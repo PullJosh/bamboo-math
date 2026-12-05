@@ -14,7 +14,7 @@ import {
   isChar,
   parseSlot,
   type StructsParselet,
-} from "../parselets/shared.js";
+} from "../syntax/shared.js";
 
 // The default grammar writes no lambdas, limits or set-builders, so tests of
 // what binds a symbol write them with these parselets, made only for tests.

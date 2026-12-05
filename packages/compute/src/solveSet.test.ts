@@ -5,9 +5,11 @@ import {
   call,
   constants,
   divide,
+  emptySet,
   eq,
   fraction,
   multiply,
+  ne,
   power,
   root,
   setBuilder,
@@ -83,6 +85,23 @@ describe("solveSet", () => {
     ["xˣ is never 0", eq(power(x, x), 0), -4, 4, []],
     ["x sin x = 0", eq(multiply(x, sin(x)), 0), -4, 4, [r(-π), 0, r(π)]],
     ["sin x = 2 has none", eq(sin(x), 2), -10, 10, []],
+    [
+      "sin x / x = 0 leaves out 0, where it has no value",
+      eq(divide(sin(x), x), 0),
+      -4,
+      4,
+      [r(-π), r(π)],
+    ],
+    ["1/(x − 2) = 0 has none", eq(divide(1, subtract(x, 2)), 0), -4, 4, []],
+    ["x³ − 8 = 0, by factoring", eq(subtract(power(x, 3), 8), 0), -4, 4, [2]],
+    ["x³ = x, by factoring", eq(power(x, 3), x), -4, 4, [-1, 0, 1]],
+    [
+      "x⁴ − 5x² + 4 = 0, by factoring",
+      eq(add(subtract(power(x, 4), multiply(5, power(x, 2))), 4), 0),
+      -4,
+      4,
+      [-2, -1, 1, 2],
+    ],
   ])("%s", (_, equation, from, to, expected) => {
     expect(solutionsBetween(equation, from, to)).toEqual(expected);
   });
@@ -105,6 +124,35 @@ describe("solveSet", () => {
   test("a parameter is valued from the scope", () => {
     const equation = eq(sin(subtract(x, a)), 0);
     expect(solutionsBetween(equation, 0, 5, { a: 1 })).toEqual([1, r(1 + π)]);
+  });
+
+  test.each<[string, Node, string]>([
+    [
+      "a quadratic's solutions",
+      eq(add(subtract(power(x, 2), multiply(5, x)), 6), 0),
+      "{2, 3}",
+    ],
+    [
+      "a factored cubic's solutions",
+      eq(subtract(power(x, 3), x), 0),
+      "{-1, 0, 1}",
+    ],
+  ])("%s are in increasing order", (_, equation, expected) => {
+    expect(toDebugString(solveSet(equation, "x").set!)).toBe(expected);
+  });
+
+  test("an equation that's false whatever x is has no solutions", () => {
+    expect(solveSet(eq(1, 0), "x")).toEqual({ set: emptySet(), where: [] });
+  });
+
+  test("an equation that's true whatever x is is still a problem", () => {
+    expect(solveSet(eq(1, 1), "x").problem).toEqual({ kind: "noVariable" });
+  });
+
+  test("a set-builder leaves out where the equation has no value", () => {
+    expect(solveSet(eq(divide(sin(x), x), 0), "x").set).toEqual(
+      setBuilder(multiply(k, pi), [[k, constants.integers]], [ne(k, 0)]),
+    );
   });
 
   test("what solveFor can't solve inside a function is a problem", () => {

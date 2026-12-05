@@ -16,7 +16,7 @@ Agents may write and edit doc comments in the packages' source. A doc comment an
 
 For now, marked comments may appear in the published reference. The reference shows them with a notice that an AI wrote the description. Later, CI will fail when any doc comment starts with the prefix, so every description in the published reference is written by a human.
 
-ADR 0001 still applies to everything else in `apps/docs`: the guide pages are written by a human.
+ADR 0001 still applies to everything else in `apps/docs`: the overview pages are written by a human.
 
 ## Consequences
 

@@ -7,8 +7,9 @@ import {
   type PresetOptions,
   type WithFallback,
 } from "./compose.js";
-import type { StructsParselet } from "./parselets/shared.js";
-import { defineUnclaimedBeadParselet } from "./parselets/unsupported-bead/index.js";
+import type { StructsParselet } from "./syntax/shared.js";
+import type { StructsWriter } from "./write-strand.js";
+import { defineUnclaimedBeadParselet } from "./syntax/unsupported-bead/parse.js";
 
 // Grammars: what beads mean, apart from the plugins that say what can be
 // typed (ADR 0031 of the input package). A grammar is made of grammar pieces, as an input is made
@@ -44,6 +45,12 @@ export interface GrammarPieceContents {
    * `fallback` is tried only after every parselet in the grammar that isn't.
    */
   parselets?: readonly WithFallback<StructsParselet>[];
+  /**
+   * AI-GENERATED DESCRIPTION: The piece's writers, which write the structs
+   * its parselets read back out as beads, for {@link writeStrand}. Within a
+   * piece, one listed earlier is tried before one listed later.
+   */
+  writers?: readonly StructsWriter[];
   /** AI-GENERATED DESCRIPTION: Names the piece's parselets find in runs of letters. */
   names?: Partial<GrammarNames>;
   /**
@@ -182,6 +189,12 @@ export interface Grammar {
    * `unsupported`.
    */
   readonly parselets: readonly StructsParselet[];
+  /**
+   * AI-GENERATED DESCRIPTION: Every piece's writers in the order they are
+   * tried, the same order as the parselets: pass them to
+   * {@link writeStrand}.
+   */
+  readonly writers: readonly StructsWriter[];
   /** AI-GENERATED DESCRIPTION: The names of every piece, combined. */
   readonly names: GrammarNames;
   /** AI-GENERATED DESCRIPTION: The bead types every piece claims, combined. */
@@ -226,6 +239,7 @@ export function resolveGrammar(pieces: readonly GrammarPiece[]): Grammar {
       ...inPriorityOrder(leaves, (piece) => piece.parselets),
       defineUnclaimedBeadParselet(beadTypes),
     ],
+    writers: inPriorityOrder(leaves, (piece) => piece.writers),
     beadTypes,
     names: {
       symbols: leaves.flatMap((piece) => piece.names?.symbols ?? []),

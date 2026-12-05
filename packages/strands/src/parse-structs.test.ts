@@ -33,7 +33,7 @@ import { bindersGrammar } from "./fixtures/index.js";
 import {
   defineInfixOperatorParselet,
   timesParselet,
-} from "./parselets/infix-operator/index.js";
+} from "./syntax/infix-operator/parse.js";
 import { defaultGrammarParselets } from "./fixtures/default-grammar-parselets.js";
 
 // Beads → structs (#153, #155), through `parseStructs`. Expected structs are

@@ -1,15 +1,15 @@
 import { defineGrammarPiece, defineGrammarPreset } from "./grammar.js";
-import { absoluteValueParselet } from "./parselets/absolute-value/index.js";
+import { absoluteValueParselet } from "./syntax/absolute-value/parse.js";
 import {
   defaultBracketParselet,
   defineBracketParselet,
   type BracketParseletOptions,
-} from "./parselets/bracket/index.js";
-import { decimalParselet } from "./parselets/decimal/index.js";
-import { factorialParselet } from "./parselets/factorial/index.js";
-import { finiteSetParselet } from "./parselets/finite-set/index.js";
-import { fractionParselet } from "./parselets/fraction/index.js";
-import { implicitProductParselet } from "./parselets/implicit-product/index.js";
+} from "./syntax/bracket/parse.js";
+import { decimalParselet } from "./syntax/decimal/parse.js";
+import { factorialParselet } from "./syntax/factorial/parse.js";
+import { finiteSetParselet } from "./syntax/finite-set/parse.js";
+import { fractionParselet } from "./syntax/fraction/parse.js";
+import { implicitProductParselet } from "./syntax/implicit-product/parse.js";
 import {
   commaParselet,
   dotParselet,
@@ -19,22 +19,34 @@ import {
   plusParselet,
   relationParselet,
   timesParselet,
-} from "./parselets/infix-operator/index.js";
-import { integerParselet } from "./parselets/integer/index.js";
-import { leadingClosingBracketParselet } from "./parselets/leading-closing-bracket/index.js";
-import { matrixParselet } from "./parselets/matrix/index.js";
-import { mixedNumberParselet } from "./parselets/mixed-number/index.js";
+} from "./syntax/infix-operator/parse.js";
+import { integerParselet } from "./syntax/integer/parse.js";
+import { leadingClosingBracketParselet } from "./syntax/leading-closing-bracket/parse.js";
+import { matrixParselet } from "./syntax/matrix/parse.js";
+import { mixedNumberParselet } from "./syntax/mixed-number/parse.js";
 import {
   defaultNameParselet,
   defineNameParselet,
   type NameParseletOptions,
-} from "./parselets/name/index.js";
-import { radicalParselet } from "./parselets/radical/index.js";
-import { scriptParselet } from "./parselets/script/index.js";
-import { systemParselet } from "./parselets/system/index.js";
-import { unaryMinusParselet } from "./parselets/unary-minus/index.js";
-import { unaryPlusMinusParselet } from "./parselets/unary-plus-minus/index.js";
-import { unmatchedClosingBracketParselet } from "./parselets/unmatched-closing-bracket/index.js";
+} from "./syntax/name/parse.js";
+import { radicalParselet } from "./syntax/radical/parse.js";
+import { scriptParselet } from "./syntax/script/parse.js";
+import { systemParselet } from "./syntax/system/parse.js";
+import { unaryMinusParselet } from "./syntax/unary-minus/parse.js";
+import { unaryPlusMinusParselet } from "./syntax/unary-plus-minus/parse.js";
+import { unmatchedClosingBracketParselet } from "./syntax/unmatched-closing-bracket/parse.js";
+import { absoluteValueWriter } from "./syntax/absolute-value/write.js";
+import { tupleWriter } from "./syntax/bracket/write.js";
+import { decimalWriter } from "./syntax/decimal/write.js";
+import { fractionWriter } from "./syntax/fraction/write.js";
+import { infixOperatorWriters } from "./syntax/infix-operator/write.js";
+import { integerWriter } from "./syntax/integer/write.js";
+import { mixedNumberWriter } from "./syntax/mixed-number/write.js";
+import { nameWriters } from "./syntax/name/write.js";
+import { rootWriter } from "./syntax/radical/write.js";
+import { powerWriter } from "./syntax/script/write.js";
+import { negateWriter } from "./syntax/unary-minus/write.js";
+import { plusMinusWriter } from "./syntax/unary-plus-minus/write.js";
 
 // The built-in grammar pieces and the `defaultGrammar` preset, made with the
 // same public exports grammar authors use. A piece is named for the way of
@@ -47,6 +59,7 @@ import { unmatchedClosingBracketParselet } from "./parselets/unmatched-closing-b
  */
 export const numbersGrammar = defineGrammarPiece("numbers", () => ({
   parselets: [decimalParselet, integerParselet, mixedNumberParselet],
+  writers: [integerWriter, decimalWriter, mixedNumberWriter],
 }));
 
 /**
@@ -77,6 +90,7 @@ export const namesGrammar = defineGrammarPiece(
   "names",
   (options?: NameParseletOptions) => ({
     parselets: [options ? defineNameParselet(options) : defaultNameParselet],
+    writers: nameWriters,
     names: { symbols: options?.symbols ?? [] },
   }),
 );
@@ -103,6 +117,7 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
     factorialParselet,
     { ...implicitProductParselet, fallback: true },
   ],
+  writers: [...infixOperatorWriters, negateWriter, plusMinusWriter],
 }));
 
 /**
@@ -131,6 +146,7 @@ export const bracketsGrammar = defineGrammarPiece(
       leadingClosingBracketParselet,
       unmatchedClosingBracketParselet,
     ],
+    writers: [tupleWriter, absoluteValueWriter],
   }),
 );
 
@@ -141,6 +157,7 @@ export const bracketsGrammar = defineGrammarPiece(
 export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
   beadTypes: ["fraction"],
   parselets: [fractionParselet],
+  writers: [fractionWriter],
 }));
 
 /**
@@ -151,6 +168,7 @@ export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
 export const scriptsGrammar = defineGrammarPiece("scripts", () => ({
   beadTypes: ["subsup"],
   parselets: [scriptParselet],
+  writers: [powerWriter],
 }));
 
 /**
@@ -160,6 +178,7 @@ export const scriptsGrammar = defineGrammarPiece("scripts", () => ({
 export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
   beadTypes: ["radical"],
   parselets: [radicalParselet],
+  writers: [rootWriter],
 }));
 
 /**

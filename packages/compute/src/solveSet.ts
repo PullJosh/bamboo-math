@@ -14,14 +14,17 @@ import {
   subtract,
   symbol,
   divide,
+  equals,
   union,
   type Condition,
   type Node,
+  type Relation,
   type SetBuilder,
   type SymbolNode,
   symbolKey,
 } from "@math-libraries/structs";
 import { exactlyKnown, exactlyWritten } from "./exact.js";
+import { factor } from "./factor/index.js";
 import * as E from "./exactNumber.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { tidyConditions } from "./conditions.js";
@@ -82,20 +85,32 @@ function integerOf(node: Node): bigint | undefined {
 const exactly = (node: Node): Node =>
   (freeSymbols(node).length === 0 && exactlyWritten(node, {})) || node;
 
-/** `a` and `b`'s solutions together, as one set. */
+/**
+ * `sets`' solutions together, as one set: the finite sets' elements in one
+ * finite set, each once, and any other sets beside it in a union.
+ */
 function unionOf(sets: readonly Node[]): Node {
-  const nonEmpty = sets.filter(
-    (s) => !(s.kind === "finiteSet" && s.elements.length === 0),
-  );
-  if (nonEmpty.length === 0) return emptySet();
-  if (nonEmpty.length === 1) return nonEmpty[0]!;
-  return union(...nonEmpty);
+  const elements: Node[] = [];
+  const others: Node[] = [];
+  for (const s of sets) {
+    if (s.kind !== "finiteSet") others.push(s);
+    else {
+      for (const e of s.elements) {
+        if (!elements.some((seen) => equals(seen, e))) elements.push(e);
+      }
+    }
+  }
+  const all =
+    elements.length > 0 ? [finiteSet(...elements), ...others] : others;
+  if (all.length === 0) return emptySet();
+  if (all.length === 1) return all[0]!;
+  return union(...all);
 }
 
 /**
  * AI-GENERATED DESCRIPTION: Solves an equation for `variable` and returns
  * all of its solutions as one set, including the endless solutions of a
- * trigonometric equation. For example `x² = 4` gives `{2, −2}` and
+ * trigonometric equation. For example `x² = 4` gives `{−2, 2}` and
  * `cos x = 0` gives `{π/2 + kπ | k ∈ ℤ}`.
  *
  * It solves what {@link solveFor} solves, giving a finite set, and also:
@@ -109,10 +124,16 @@ function unionOf(sets: readonly Node[]): Node {
  *   variable has no solutions.
  * - `u/w = 0`, by solving `u = 0`, and a product equal to `0`, as the union
  *   of the solutions of each factor equal to `0`.
+ * - An equation whose two sides' difference {@link factor} factors into
+ *   more than one factor with the variable in it, by solving each factor
+ *   equal to `0`, so `x³ = 8` gives `{2, …}` from `(x − 2)(x² + 2x + 4)`.
+ * - An equation of numbers alone that's false, as `1 = 0`, which has no
+ *   solutions. One that's true, as `1 = 1`, is a `noVariable` problem.
  *
  * In each case `u` must be something {@link solveFor} can solve. Solutions
  * where the equation has no value are left out, so `x²/x = 0` gives the empty
- * set. The set-builder's integer is named `k`, or `k₁`, `k₂` and so on when
+ * set and `sin x / x = 0` gives `{kπ | k ∈ ℤ, k ≠ 0}`. A finite set's
+ * numbers are in increasing order, with any that aren't real after them. The set-builder's integer is named `k`, or `k₁`, `k₂` and so on when
  * the equation already uses `k`. To list the solutions in a range, pass the
  * set to {@link elementsBetween}.
  *
@@ -143,13 +164,35 @@ export function solveSet(
   const v = typeof variable === "string" ? symbol(variable) : variable;
   const solving = solveAll(equation, v);
   if (!solving.set) return solving;
-  return { ...solving, set: withinDomain(solving.set, equation, v) };
+  return { ...solving, set: ordered(withinDomain(solving.set, equation, v)) };
 }
 
 /**
- * `set` without the finite solutions where `equation` has no value, as 0
- * for `x²/x = 0`. A solution with other symbols in it, where that can't be
- * told, is kept.
+ * `set` with each finite set's numbers in increasing order, and any with no
+ * real value after them, as they were. A finite set with symbols in it is
+ * left as it is.
+ */
+function ordered(set: Node): Node {
+  if (isApply(set, "union")) return unionOf(set.args.map(ordered));
+  if (set.kind !== "finiteSet") return set;
+  if (set.elements.some((e) => freeSymbols(e).length > 0)) return set;
+  const at = (e: Node) => {
+    const value = evaluateFloat(e, {});
+    return Number.isNaN(value) ? Infinity : value;
+  };
+  const sorted = set.elements
+    .map((element, i) => ({ element, i, at: at(element) }))
+    .sort((a, b) => a.at - b.at || a.i - b.i);
+  return sorted.every(({ i }, j) => i === j)
+    ? set
+    : finiteSet(...sorted.map(({ element }) => element));
+}
+
+/**
+ * `set` without the solutions where `equation` has no value: the finite
+ * ones, as 0 for `x²/x = 0`, and a set-builder's by conditions on its
+ * integer, as `k ≠ 0` in `{kπ | k ∈ ℤ, k ≠ 0}` for `sin x / x = 0`. A finite
+ * solution with other symbols in it, where that can't be told, is kept.
  */
 function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
   if (equation.kind !== "relation") return set;
@@ -167,6 +210,19 @@ function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
     }
     if (isApply(s, "union")) {
       return unionOf(s.args.map(filtered));
+    }
+    if (s.kind === "setBuilder") {
+      const added = tidyConditions(
+        domain
+          .map((r) => substitute(r, v, s.element))
+          .filter((r): r is Relation => r.kind === "relation"),
+      ).filter((c) => !s.conditions.some((d) => equals(c, d)));
+      if (added.length === 0) return s;
+      return setBuilder(
+        s.element,
+        s.bindings.map((b) => [b.variable, b.domain ?? constants.reals]),
+        [...s.conditions, ...added],
+      );
     }
     return s;
   };
@@ -191,7 +247,28 @@ function solveAll(equation: Node, v: SymbolNode): SetSolving {
   }
   const has = (n: Node) =>
     freeSymbols(n).some((s) => symbolKey(s) === symbolKey(v));
+  // An equation with nothing in it but numbers that's false, as `1 = 0`
+  // from `1/(x − 2) = 0`, has no solutions. One that's true is left a
+  // problem: every number solves it but where it has no value, which a
+  // set here can't leave out.
+  if (freeSymbols(equation).length === 0 && holds(equation) === false) {
+    return { set: emptySet(), where: [] };
+  }
   let [left, right] = equation.operands as [Node, Node];
+  // What factors into more than one factor with the variable in it is
+  // solved by its factors, as `x³ − 8 = 0` is `(x − 2)(x² + 2x + 4) = 0`.
+  // `factor` gives back what it can't factor by identity, so the product
+  // is solved below, not factored again.
+  const difference = integerOf(right) === 0n ? left : subtract(left, right);
+  const factored = factor(difference);
+  if (
+    factored !== difference &&
+    isApply(factored, "multiply") &&
+    factored.args.filter(has).length > 1
+  ) {
+    const found = solveAll(eq(factored, 0), v);
+    if (!found.problem) return found;
+  }
   if (has(right) && !has(left)) [left, right] = [right, left];
   if (has(right)) return unsolved;
 
@@ -285,7 +362,7 @@ function solveAll(equation: Node, v: SymbolNode): SetSolving {
       }
       case "multiply":
         return together(
-          left.args.filter(has).map((factor) => solveAll(eq(factor, 0), v)),
+          left.args.filter(has).map((f) => solveAll(eq(f, 0), v)),
         );
     }
   }
@@ -345,8 +422,9 @@ function familyElement(set: SetBuilder, k: number, scope: Scope): Node {
  *
  * It handles the sets {@link solveSet} gives: finite sets, unions, and
  * set-builders whose element is evenly spaced in one integer, such as
- * `{π/2 + kπ | k ∈ ℤ}`. Elements with no real value, such as `arcsin 2`,
- * are left out.
+ * `{π/2 + kπ | k ∈ ℤ}`, leaving out the integers a set-builder's
+ * conditions rule out, as `k ≠ 0` does 0 from `{kπ | k ∈ ℤ, k ≠ 0}`.
+ * Elements with no real value, such as `arcsin 2`, are left out.
  *
  * Returns `undefined` when the elements can't be listed: for a set-builder
  * that isn't evenly spaced, such as `{±√(kπ) | k ∈ ℤ}`, for any other kind
@@ -379,10 +457,9 @@ export function elementsBetween(
         const integers =
           binding?.domain?.kind === "constant" &&
           binding.domain.name === "integers";
-        if (s.bindings.length !== 1 || !integers || s.conditions.length > 0) {
-          return false;
-        }
-        const at = compileFloat(s.element, scope, symbolKey(binding.variable));
+        if (s.bindings.length !== 1 || !integers) return false;
+        const kKey = symbolKey(binding.variable);
+        const at = compileFloat(s.element, scope, kKey);
         const [x0, x1, x2] = [at(0), at(1), at(2)];
         if ([x0, x1, x2].some(Number.isNaN)) return true;
         const step = x1 - x0;
@@ -398,6 +475,8 @@ export function elementsBetween(
         for (let k = first; k <= last; k++) {
           const value = at(k);
           if (value < from || value > to) continue;
+          const kScope = { ...scope, [kKey]: k };
+          if (s.conditions.some((c) => holds(c, kScope) === false)) continue;
           found.push({ at: value, exact: familyElement(s, k, scope) });
         }
         return true;

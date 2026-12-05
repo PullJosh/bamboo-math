@@ -1,10 +1,18 @@
 <script lang="ts">
   // A math explorer: one input, and everything the packages can say about
   // what's typed in it, worked out in a worker as you type.
-  import type { Strand, StructsParseResult } from "@math-libraries/strands";
+  import { parseLatex } from "@math-libraries/parse-latex";
+  import {
+    defaultGrammar,
+    resolveGrammar,
+    serializeLatex,
+    type Strand,
+    type StructsParseResult,
+  } from "@math-libraries/strands";
   import { MathInput } from "@math-libraries/input-svelte";
   import type { Input } from "@math-libraries/input/dom";
-  import type { Node } from "@math-libraries/structs";
+  import { functionsOf, type Node } from "@math-libraries/structs";
+  import { beadTypes } from "../shared/conversions";
   import { onDestroy, tick, untrack } from "svelte";
   import { context, type Section } from "./diagnose";
   import { examples } from "./examples";
@@ -12,7 +20,32 @@
   import type { Request, Response } from "./worker";
 
   let input: Input | undefined = $state.raw();
-  let value: Strand = $state.raw(examples[0]!.strand);
+  // The entry is kept in the page's address as LaTeX, so a reload keeps it
+  // and a link opens the same entry.
+  const latexNames = {
+    functions: functionsOf(context).map(({ name }) => name),
+    symbols: resolveGrammar([defaultGrammar()]).names.symbols,
+  };
+
+  /** The entry in the address, if there's one that reads as LaTeX. */
+  function fromAddress(): Strand | undefined {
+    const latex = new URLSearchParams(location.search).get("latex");
+    return latex === null ? undefined : parseLatex(latex).result;
+  }
+
+  function toAddress(strand: Strand) {
+    const url = new URL(location.href);
+    if (strand.length === 0) url.searchParams.delete("latex");
+    else {
+      url.searchParams.set(
+        "latex",
+        serializeLatex(strand, beadTypes, { names: latexNames }),
+      );
+    }
+    history.replaceState(null, "", url);
+  }
+
+  let value: Strand = $state.raw(fromAddress() ?? examples[0]!.strand);
   let parsed: StructsParseResult | undefined = $state.raw();
 
   /** The sections shown: the latest entry's, then the last entry's still to come. */
@@ -84,6 +117,7 @@
     if (!input) return;
     input.structsContext = context;
     parsed = input.parsed;
+    toAddress(value);
     const node = parsed?.result;
     if (node) analyze(node);
     else if (!parsed?.issues.length || !parsed.fragments.length) {
@@ -108,7 +142,33 @@
       parsed.fragments.length > 0,
   );
   const empty = $derived(!parsed || (!parsed.result && !unfinished));
+
+  // On a wide screen the sections with a plot sit beside the rest, and stay
+  // in view as the rest scroll by.
+  const figures = $derived(sections.filter((s) => s.plot));
+  const details = $derived(sections.filter((s) => !s.plot));
 </script>
+
+{#snippet sectionView(section: Section)}
+  <section>
+    <h2>{section.title}</h2>
+    {#if section.text}<p class="text">{section.text}</p>{/if}
+    {#if section.plot}<div class="plot">
+        <Plot plot={section.plot} />
+      </div>{/if}
+    {#if section.rows.length > 0}
+      <dl>
+        {#each section.rows as row, i (i)}
+          <dt>{row.label}</dt>
+          <dd>
+            <span class="value">{row.value}</span>
+            {#if row.detail}<span class="detail">{row.detail}</span>{/if}
+          </dd>
+        {/each}
+      </dl>
+    {/if}
+  </section>
+{/snippet}
 
 <div class="explorer">
   <div class="entry">
@@ -143,34 +203,30 @@
       out in {ms < 1 ? "under 1" : Math.round(ms)} ms, in your browser.{/if}
   </p>
   {#if !empty}
-    <div class="sections" class:stale={working || unfinished}>
-      {#each sections as section (section.title)}
-        <section>
-          <h2>{section.title}</h2>
-          {#if section.text}<p class="text">{section.text}</p>{/if}
-          {#if section.plot}<div class="plot">
-              <Plot plot={section.plot} />
-            </div>{/if}
-          {#if section.rows.length > 0}
-            <dl>
-              {#each section.rows as row, i (i)}
-                <dt>{row.label}</dt>
-                <dd>
-                  <span class="value">{row.value}</span>
-                  {#if row.detail}<span class="detail">{row.detail}</span>{/if}
-                </dd>
-              {/each}
-            </dl>
-          {/if}
-        </section>
-      {/each}
+    <div
+      class="sections"
+      class:split={figures.length > 0}
+      class:stale={working || unfinished}
+    >
+      <div class="details">
+        {#each details as section (section.title)}
+          {@render sectionView(section)}
+        {/each}
+      </div>
+      {#if figures.length > 0}
+        <div class="figures">
+          {#each figures as section (section.title)}
+            {@render sectionView(section)}
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
 
 <style>
   .explorer {
-    max-width: 48rem;
+    max-width: 72rem;
     margin: 0 auto;
     padding: 1.5rem 1rem 4rem;
   }
@@ -185,9 +241,16 @@
     border-color: #2d70b3;
     box-shadow: 0 0 0 3px rgb(45 112 179 / 0.15);
   }
+  /* The box around it is the field, so the input fills it, unframed. */
   .entry :global(.math) {
-    display: block;
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
     min-height: 2rem;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
     font-size: 1.6rem;
   }
   .examples {
@@ -217,11 +280,44 @@
     font-size: 0.8rem;
     color: #888;
   }
+  /* One column: the plot comes right after how the entry was read. */
   .sections {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     transition: opacity 0.15s;
+  }
+  .details {
+    display: contents;
+  }
+  .details > :global(section) {
+    order: 2;
+  }
+  .details > :global(section:first-child) {
+    order: 0;
+  }
+  .figures {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  /* Two columns: the plots beside the rest, kept in view. */
+  @media (min-width: 60rem) {
+    .sections.split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      align-items: start;
+    }
+    .split .details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .split .figures {
+      position: sticky;
+      top: 1rem;
+    }
   }
   .stale {
     opacity: 0.6;

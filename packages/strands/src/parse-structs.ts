@@ -14,7 +14,7 @@ import {
   type NodeOf,
   type PathStep as StructsPathStep,
 } from "@math-libraries/structs";
-import type { StructsParselet } from "./parselets/shared.js";
+import type { StructsParselet } from "./syntax/shared.js";
 import {
   checkPosition,
   samePath,

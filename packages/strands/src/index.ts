@@ -40,10 +40,16 @@ export {
   type GrammarPieceFactory,
 } from "./grammar.js";
 export type { PresetOptions } from "./compose.js";
-export type { BracketParseletOptions } from "./parselets/bracket/index.js";
-export type { NameParseletOptions } from "./parselets/name/index.js";
+export type { BracketParseletOptions } from "./syntax/bracket/parse.js";
+export type { NameParseletOptions } from "./syntax/name/parse.js";
 export { unknownBeadType } from "./known-bead-types.js";
-export { writeStrand } from "./write-strand.js";
+export {
+  writeStrand,
+  type StrandWriteIssue,
+  type StrandWriteResult,
+  type StructsWriteHelpers,
+  type StructsWriter,
+} from "./write-strand.js";
 export { serializeLatex, serializePlainText } from "./serialize.js";
 export {
   parseStructs,
@@ -62,7 +68,7 @@ export {
   isChar,
   parseSlot,
   type StructsParselet,
-} from "./parselets/shared.js";
+} from "./syntax/shared.js";
 export {
   samePath,
   strandAt,

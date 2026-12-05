@@ -1,1 +1,1 @@
-# Typing
+# Input

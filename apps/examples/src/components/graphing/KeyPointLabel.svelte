@@ -8,8 +8,14 @@
   // text to screen readers in its place, since inert content is hidden from
   // them too.
   import { MathInput } from "@math-libraries/input-svelte";
-  import { writeStrand, type Strand } from "@math-libraries/strands";
+  import {
+    defaultGrammar,
+    resolveGrammar,
+    writeStrand,
+    type Strand,
+  } from "@math-libraries/strands";
   import type { Node } from "@math-libraries/structs";
+  import { context } from "./interpret";
   import { chars } from "./strands";
 
   interface Props {
@@ -28,9 +34,15 @@
   const decimal = (value: number) =>
     String(Number(value.toFixed(4)) + 0).replace("-", "−");
 
+  const { writers } = resolveGrammar([defaultGrammar()]);
+
   /** A coordinate's beads: exact when it's known and can be written. */
-  const coordinate = (value: number, exact: Node | undefined): Strand =>
-    (exact && writeStrand(exact)) ?? chars(decimal(value));
+  function coordinate(value: number, exact: Node | undefined): Strand {
+    const written = exact && writeStrand(exact, writers, context);
+    return written && written.issues.length === 0
+      ? written.result
+      : chars(decimal(value));
+  }
 
   const value = $derived([
     ...chars("("),

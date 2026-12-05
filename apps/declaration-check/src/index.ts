@@ -6,6 +6,7 @@
 import { defineLeafParselet } from "@math-libraries/parse";
 import { apply } from "@math-libraries/structs";
 import {
+  bead,
   bracketsGrammar,
   col,
   colArray,
@@ -28,6 +29,7 @@ import {
   slot,
   systemsGrammar,
   type StructsParselet,
+  type StructsWriter,
 } from "@math-libraries/strands";
 import {
   beside,
@@ -111,7 +113,7 @@ export const cases = defineBeadType({
 export const itemsOf = (template: Parameters<typeof rowArray>[1]) =>
   rowArray("items", template);
 
-// A parselet, a grammar piece and a grammar preset.
+// A parselet, a writer, a grammar piece and a grammar preset.
 
 export const binomialParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
@@ -123,11 +125,25 @@ export const binomialParselet: StructsParselet = defineLeafParselet({
   },
 });
 
+export const binomialWriter: StructsWriter = {
+  write: (node, w) =>
+    node.kind === "apply" && node.operator === "binomial"
+      ? [
+          bead(
+            binomial,
+            {},
+            { n: w.slot(node.args[0]!), k: w.slot(node.args[1]!) },
+          ),
+        ]
+      : undefined,
+};
+
 export const binomialsGrammar = defineGrammarPiece(
   "binomials",
   (_options?: { strict?: boolean }) => ({
     beadTypes: ["binomial"],
     parselets: [binomialParselet],
+    writers: [binomialWriter],
   }),
 );
 

@@ -163,6 +163,7 @@
                 d={path(curve.along, piece)}
                 stroke={curve.color}
                 class="curve"
+                class:dashed={curve.dashed}
               />
             {/each}
             {#each curve.sample.dots as dot, j (j)}
@@ -197,7 +198,10 @@
     <figcaption>
       {#each legend as curve, i (i)}
         <span
-          ><span class="swatch" style:background={curve.color}
+          ><span
+            class="swatch"
+            class:dashed={curve.dashed}
+            style:color={curve.color}
           ></span>{curve.label}</span
         >
       {/each}
@@ -251,6 +255,9 @@
     stroke-width: 2.5;
     stroke-linejoin: round;
   }
+  .curve.dashed {
+    stroke-dasharray: 8 6;
+  }
   .mark {
     fill: #222;
     stroke: #fff;
@@ -271,5 +278,13 @@
     margin-right: 0.35rem;
     vertical-align: middle;
     border-radius: 0.1rem;
+    background: currentColor;
+  }
+  .swatch.dashed {
+    background: repeating-linear-gradient(
+      90deg,
+      currentColor 0 0.25rem,
+      transparent 0.25rem 0.4rem
+    );
   }
 </style>

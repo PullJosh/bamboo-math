@@ -45,7 +45,7 @@ export default defineConfig({
   },
   topNav: [
     {
-      text: "Guide",
+      text: "Overview",
       link: "/",
       match: (path) => !path?.startsWith("/reference"),
     },
@@ -56,7 +56,7 @@ export default defineConfig({
     "/": [
       { text: "Welcome", link: "/" },
       {
-        text: "Typing",
+        text: "Input",
         link: "/input",
         items: [
           {

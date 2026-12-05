@@ -78,6 +78,11 @@ export interface PlotCurve {
    * is on 2^x, so it's drawn shimmering instead of solid.
    */
   readonly dense?: boolean;
+  /**
+   * Whether the curve is drawn dashed: an inequality's boundary where the
+   * inequality is strict, so the boundary isn't part of what it describes.
+   */
+  readonly dashed?: boolean;
   /** The axis the curve's samples run along: x for y = …, y for x = …. */
   readonly along: "x" | "y";
   readonly color: string;
@@ -401,8 +406,8 @@ const rootsSection =
         const written = show(exact);
         const float = decimal(at);
         rows.push({
-          label: `${v} =`,
-          value: written,
+          label: "Root",
+          value: `${v} = ${written}`,
           ...(float !== written && { detail: `≈ ${float}` }),
         });
       }
@@ -719,15 +724,18 @@ const solutionsSection =
           : `Between −${range} and ${range}, each put back into the equation.`,
       rows: found.elements.map(({ exact, at }) => {
         const checks = holds(node, { [v]: exact });
+        const written = show(exact);
+        const float = decimal(at);
         return {
-          label: `${v} = ${show(exact)}`,
-          value: `≈ ${decimal(at)}`,
+          label: "Solution",
+          value: `${v} = ${written}`,
           detail:
-            checks === true
+            (float === written ? "" : `≈ ${float}, `) +
+            (checks === true
               ? "✓ checks out"
               : checks === false
                 ? "✗ doesn't check out"
-                : "can't be checked",
+                : "can't be checked"),
         };
       }),
       plot: { x: [-range, range], equal: false, curves, marks },
@@ -838,6 +846,39 @@ const boundarySection =
     };
   };
 
+/**
+ * An inequality in x and y (or just one of them), drawn by its boundary:
+ * each link of the chain made an equation and drawn as `curvePlot` draws
+ * equations, dashed where the link is strict.
+ */
+const boundaryPlot =
+  (node: Relation): Step =>
+  () => {
+    const curves = node.operators.flatMap((operator, i) => {
+      const link = eq(node.operands[i]!, node.operands[i + 1]!);
+      const plot = curvePlot(link)()?.plot;
+      if (!plot) return [];
+      const strict = operator === "lt" || operator === "gt";
+      return plot.curves.map((c) => ({
+        ...c,
+        color: colors[i % colors.length]!,
+        dashed: strict,
+      }));
+    });
+    if (curves.length === 0) return undefined;
+    const strict = curves.some((c) => c.dashed);
+    return {
+      title: "Plot",
+      text:
+        "The boundary, where the sides are equal" +
+        (strict
+          ? "; dashed where the inequality is strict, so the boundary isn't included."
+          : "."),
+      rows: [],
+      plot: { x: [-range, range], equal: true, curves, marks: [] },
+    };
+  };
+
 /** A written limit, found. */
 const limitSection =
   (node: Node & { kind: "limit" }): Step =>
@@ -857,7 +898,12 @@ const limitSection =
 function relationSteps(node: Relation, variables: readonly string[]): Step[] {
   if (variables.length === 0) return [truthSection(node)];
   const isEquation = node.operators.join() === "eq";
-  if (!isEquation) return [boundarySection(node, variables)];
+  const xy = variables.every((v) => v === "x" || v === "y");
+  if (!isEquation) {
+    const steps = [boundarySection(node, variables)];
+    if (xy && !node.operators.includes("ne")) steps.unshift(boundaryPlot(node));
+    return steps;
+  }
   const [left, right] = node.operands as [Node, Node];
   // A definition of a function, `f(x) = …`, is explored as its body.
   if (
@@ -878,7 +924,6 @@ function relationSteps(node: Relation, variables: readonly string[]): Step[] {
   if (variables.length === 1 && only) {
     steps.push(solutionsSection(node, only));
   }
-  const xy = variables.every((v) => v === "x" || v === "y");
   if (variables.length === 2 && xy) {
     steps.unshift(curvePlot(node));
     steps.push(equationDenseSection(node));
