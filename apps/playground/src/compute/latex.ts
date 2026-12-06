@@ -93,6 +93,7 @@ function precedence(node: Node): number {
       // `sin x` needs parentheses as a base, `(sin x)²`, but not in `2 sin x`.
       return node.style?.parentheses === false ? 65 : ATOMIC;
     case "limit":
+    case "integral":
       // Like `sin x`: `\lim_{x \to 0} x` takes what follows it.
       return 65;
     case "derivative": {
@@ -391,6 +392,12 @@ export function toLatex(node: Node): string {
         const side =
           n.side === "left" ? "^{-}" : n.side === "right" ? "^{+}" : "";
         return `\\lim_{${print(n.variable)} \\to ${wrap(n.point, ATOMIC)}${side}} ${wrap(n.body, 61)}`;
+      }
+      case "integral": {
+        const bounds = n.bounds
+          ? `_{${print(n.bounds.lower)}}^{${print(n.bounds.upper)}}`
+          : "";
+        return `\\int${bounds} ${wrap(n.body, 61)} \\,d${print(n.variable)}`;
       }
       case "vector": {
         if (n.style?.brackets === "angle") {

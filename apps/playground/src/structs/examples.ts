@@ -958,7 +958,7 @@ export const sections: Section[] = [
     id: "calculus",
     title: "Calculus",
     intro:
-      "A derivative is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself. A limit binds its variable in its body and may come from one side.",
+      "A derivative is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself. A limit binds its variable in its body and may come from one side. An integral is of a body with respect to a variable, with bounds or without: a definite integral binds its variable, and an indefinite one doesn't.",
     examples: [
       {
         kind: "node",
@@ -1036,6 +1036,33 @@ export const sections: Section[] = [
         title: "Limit at infinity",
         latex: String.raw`\lim_{x \to \infty} \frac{1}{x}`,
         code: `limit(divide(1, "x"), "x", constants.infinity)`,
+      },
+      {
+        kind: "node",
+        title: "Indefinite integral",
+        latex: String.raw`\int x^2 \, dx`,
+        code: `integral(power("x", 2), "x")`,
+        note: "With no bounds, there's no bounds field at all.",
+      },
+      {
+        kind: "node",
+        title: "Definite integral",
+        latex: String.raw`\int_0^1 x^2 \, dx`,
+        code: `integral(power("x", 2), "x", 0, 1)`,
+        note: "The bounds are one object, lower and upper, so an integral has both or neither.",
+      },
+      {
+        kind: "node",
+        title: "Improper integral",
+        latex: String.raw`\int_1^\infty \frac{1}{x^2} \, dx`,
+        code: `integral(divide(1, power("x", 2)), "x", 1, constants.infinity)`,
+      },
+      {
+        kind: "node",
+        title: "Double integral",
+        latex: String.raw`\int \int xy \, dx \, dy`,
+        code: `integral(integral(multiply("x", "y"), "x"), "y")`,
+        note: "One integral inside another: the inner one is over x.",
       },
     ],
   },
@@ -1438,6 +1465,20 @@ return {
       },
       {
         kind: "free",
+        title: "A definite integral binds its variable",
+        latex: String.raw`\int_0^a x t \, dx`,
+        code: `integral(multiply("x", "t"), "x", 0, "a")`,
+        note: "Its value, a²t/2, doesn't depend on x. The bounds are outside the binding, so a is free.",
+      },
+      {
+        kind: "free",
+        title: "An indefinite integral doesn't bind its variable",
+        latex: String.raw`\int x \, dx`,
+        code: `integral("x", "x")`,
+        note: "Its value, x²/2 + C, depends on x, so x stays free, as for a derivative.",
+      },
+      {
+        kind: "free",
         title: "Same name, bound inside and free outside",
         latex: String.raw`(x \mapsto x)(x)`,
         code: `call(lambda(["x"], "x"), "x")`,
@@ -1483,6 +1524,15 @@ return { before, after: substitute(before, "x", 3) };`,
         code: `const before = limit(multiply("a", "x"), "x", 2);
 return { before, after: substitute(before, "a", "x") };`,
         note: "Putting x in for a would be captured by the limit's x, so that x is renamed first.",
+      },
+      {
+        kind: "transform",
+        title: "substitute into a definite integral",
+        before: String.raw`\int_0^b a x \, dx`,
+        after: String.raw`\int_0^2 a x \, dx`,
+        code: `const before = integral(multiply("a", "x"), "x", 0, "b");
+return { before, after: substitute(before, "b", 2) };`,
+        note: "The bound b is free, so it's replaced; the bound x inside is left alone.",
       },
       {
         kind: "transform",
@@ -1623,6 +1673,13 @@ return {
         code: `substitute(derivative(power("x", 2), "x"), "x", 3)`,
         note: "d/dx x² at 3 is 6, not d/dx 9. Differentiate first.",
       },
+      {
+        kind: "error",
+        title: "Substituting into an indefinite integral",
+        latex: String.raw`\int x \, dx \text{ at } x = 3`,
+        code: `substitute(integral("x", "x"), "x", 3)`,
+        note: "∫ x dx at 3 is 9/2 + C, not ∫ 3 d3. Integrate first.",
+      },
     ],
   },
   {
@@ -1652,12 +1709,6 @@ return {
     intro:
       "Common school math that structs has no node, operator, or relation for yet. Some could be added through a context's custom operators; that's noted where it applies.",
     examples: [
-      {
-        kind: "missing",
-        title: "Integrals",
-        latex: String.raw`\int_0^1 x^2 \, dx`,
-        note: "Binds x. Needs a binder node and freeSymbols support.",
-      },
       {
         kind: "missing",
         title: "Sums and products",

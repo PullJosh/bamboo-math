@@ -777,6 +777,165 @@ return [1, 2, 3].map(f);`,
     ],
   },
   {
+    id: "integrate",
+    title: "Integrals",
+    intro:
+      "integrate integrates an expression with respect to a variable. Without bounds it finds an antiderivative by the methods of a calculus course: a table of integrals, substitution, integration by parts, partial fractions and powers of trig functions. Each antiderivative is checked by differentiating it, so it may find none but never a wrong one, and it comes back with a constant of integration. With from and to it gives a definite integral, taking limits at infinite bounds and at breaks between them, and estimates one with no antiderivative to be found. When there's no value, a problem says why. It also integrates a written integral, and compileFloat, evaluateExact and evaluationProblems use it.",
+    examples: [
+      value(
+        "A polynomial",
+        `add(multiply.implicit(3, power("x", 2)), multiply.implicit(2, "x"), 1)`,
+        `integrate(input, "x").value`,
+      ),
+      value(
+        "The constant of integration",
+        `power("x", 2)`,
+        `integrate(input, "x").constant`,
+        "C is an ordinary symbol, returned beside the value so an app can find it.",
+      ),
+      value(
+        "A fresh constant",
+        `multiply.implicit("C", "x")`,
+        `const { value, constant } = integrate(input, "x");
+return [value, constant];`,
+        "C is taken by the integrand, so the constant is C₁.",
+      ),
+      value(
+        "Without a constant",
+        `power("x", 2)`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "1/x",
+        `divide(1, "x")`,
+        `integrate(input, "x", { constant: false }).value`,
+        "ln|x|, which has 1/x as its derivative on both sides of 0.",
+      ),
+      value(
+        "A linear inside",
+        `call.bare(constants.cos, multiply.implicit(3, "x"))`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "Substitution",
+        `multiply.implicit("x", power(constants.e, power("x", 2)))`,
+        `integrate(input, "x", { constant: false }).value`,
+        "With u = x², x dx is du/2.",
+      ),
+      value(
+        "Substitution for a log",
+        `divide(call.bare(constants.ln, "x"), "x")`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "By parts",
+        `multiply.implicit("x", call.bare(constants.ln, "x"))`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "Parts that come back around",
+        `multiply.implicit(power(constants.e, "x"), call.bare(constants.sin, "x"))`,
+        `integrate(input, "x", { constant: false }).value`,
+        "Integrating by parts twice gives the integral again, so it's solved for.",
+      ),
+      value(
+        "Partial fractions",
+        `divide(add("x", 1), subtract(add(power("x", 2), "x"), 2))`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "A quadratic with no real roots",
+        `divide(1, add(power("x", 2), multiply.implicit(2, "x"), 5))`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "A power of a trig function",
+        `power.onFunction(call.bare(constants.sin, "x"), 3)`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "sec³",
+        `power.onFunction(call.bare(constants.sec, "x"), 3)`,
+        `integrate(input, "x", { constant: false }).value`,
+      ),
+      value(
+        "No antiderivative",
+        `power(constants.e, power("x", 2))`,
+        `integrate(input, "x").problem`,
+        "e^(x²) has no antiderivative written with the usual functions.",
+      ),
+      value(
+        "Definite",
+        `power("x", 2)`,
+        `integrate(input, "x", { from: 0, to: 1 }).value`,
+      ),
+      value(
+        "An exact value that isn't a rational",
+        `divide(1, "x")`,
+        `integrate(input, "x", { from: 1, to: 2 }).value`,
+      ),
+      value(
+        "Symbols for bounds",
+        `symbol("x")`,
+        `integrate(input, "x", { from: "a", to: "b" }).value`,
+      ),
+      value(
+        "To ∞",
+        `divide(1, power("x", 2))`,
+        `integrate(input, "x", { from: 1, to: constants.infinity }).value`,
+        "An improper integral, as the limit of F at ∞.",
+      ),
+      value(
+        "Over the whole line",
+        `divide(1, add(1, power("x", 2)))`,
+        `integrate(input, "x", {
+  from: negate(constants.infinity),
+  to: constants.infinity,
+}).value`,
+      ),
+      value(
+        "Diverging",
+        `divide(1, power("x", 2))`,
+        `integrate(input, "x", { from: -1, to: 1 }).problem`,
+        "1/x² runs off to ∞ at 0, between the bounds.",
+      ),
+      value(
+        "No values",
+        `sqrt("x")`,
+        `integrate(input, "x", { from: -2, to: -1 }).problem`,
+      ),
+      value(
+        "Estimated",
+        `power(constants.e, power("x", 2))`,
+        `integrate(input, "x", { from: 0, to: 1 }).value`,
+        "With no antiderivative to be found, it's estimated numerically, and comes back as an approximate number.",
+      ),
+      value(
+        "A written integral",
+        `integral(power("x", 2), "x", 0, 3)`,
+        `integrate(input).value`,
+      ),
+      value(
+        "Integrals inside",
+        `integral(integral(multiply.implicit("x", "y"), "x"), "y")`,
+        `integrate(input).value`,
+        "The inner integral is integrated first, without a constant of its own; the outer one adds C.",
+      ),
+      value(
+        "Evaluating a written integral",
+        `integral(power("t", 2), "t", 0, "x")`,
+        `const f = compileFloat(input, {}, "x");
+return [1, 2, 3].map(f);`,
+        "∫₀ˣ t² dt is x³/3.",
+      ),
+      value(
+        "An indefinite integral has no value",
+        `integral(power("x", 2), "x")`,
+        `evaluationProblems(input)`,
+      ),
+    ],
+  },
+  {
     id: "evaluate",
     title: "Evaluating",
     intro:

@@ -16,6 +16,7 @@ import {
   grouped,
   gt,
   integer,
+  integral,
   limit,
   lt,
   mixed,
@@ -256,5 +257,10 @@ describe("calculus", () =>
     [
       limit(divide(1, "x"), "x", constants.infinity, "left"),
       String.raw`\lim_{x \to \infty^{-}} \frac{1}{x}`,
+    ],
+    [integral(power("x", 2), "x"), String.raw`\int x^{2} \,dx`],
+    [
+      integral(add("x", 1), "x", 0, 1),
+      String.raw`\int_{0}^{1} \left(x + 1\right) \,dx`,
     ],
   ]));
