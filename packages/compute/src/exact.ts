@@ -8,6 +8,7 @@ import { approximateOf, evaluateFloat } from "./float.js";
 import { carriedOut } from "./differentiate.js";
 import * as E from "./exactNumber.js";
 import { findLimit } from "./limit.js";
+import { integrate } from "./integrate/index.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
 
@@ -186,6 +187,13 @@ export function exactNumber(
     }
     case "derivative":
       return carriedValue();
+    case "integral": {
+      if (!node.bounds) return fail("noValue");
+      const values: Record<string, number | Node> = { ...scope };
+      for (const [name, value] of locals) values[name] = E.toNumber(value);
+      const found = integrate(node, { scope: values });
+      return found.value ? ev(found.value) : fail("noValue");
+    }
     case "limit": {
       // Its value from findLimit, with any lambda arguments as numbers.
       const values: Record<string, number | Node> = { ...scope };

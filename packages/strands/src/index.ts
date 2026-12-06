@@ -23,6 +23,7 @@ export {
   bracketsGrammar,
   defaultGrammar,
   fractionsGrammar,
+  integralsGrammar,
   matricesGrammar,
   namesGrammar,
   numbersGrammar,

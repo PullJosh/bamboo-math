@@ -22,7 +22,6 @@ import { type SlotNames } from "../reading.js";
 import {
   defaultGrammar,
   bead,
-  integral,
   limit,
   parseStructs,
   piecewise,
@@ -132,7 +131,6 @@ describe("defaults()", () => {
 
   test.each([
     ["a sum", bead(sum)],
-    ["an integral", bead(integral)],
     ["a limit", bead(limit)],
     ["a piecewise function", bead(piecewise, { separator: "," })],
   ])("defaultGrammar() parses %s as unsupported", (_, unsupported) => {

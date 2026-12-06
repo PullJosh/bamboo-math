@@ -71,3 +71,7 @@ _Avoid_: Bead set, bead list, own beads
 **`boundBy`**:
 What binds a located symbol: the binder, located, and the symbol's index among the symbols it binds, both where the symbol is bound and where it's used, or nothing for a free symbol. The binder is as structs sees binders (a lambda, a limit, a set-builder or a function definition), and the innermost binder of a symbol's name wins, as structs' `bindingAt` works out.
 _Avoid_: Scope, owner, declaration
+
+**Differential**:
+The `dx` that ends an integral: a `d` and one letter, its variable, not part of a longer function name, and with no script on the letter. It may also end a fraction's numerator (`∫ dx/x`, `∫ x dx/(x²+1)` as fractions), but not when the denominator is a differential too, as in the derivative `dy/dx`. An integral reaches from its sign to its differential, across `+` and `−` (`∫ x² + 1 dx` is the integral of `x² + 1`), and stops there: what follows multiplies the integral. Written first (`∫ dx e^(−x²)`), its integrand is the product after it, up to a `+`, `−` or another `∫`. Of the differentials in one product the rightmost wins, so `∫ d dt` integrates the symbol `d`; integrals nest from the inside out, each open integral keeping one differential, so in `∫∫ xy dx dy` the inner takes `dx`. Found by looking ahead along the strand, then parsed up to with `parseRight`'s `end`.
+_Avoid_: Infinitesimal, `dx` term

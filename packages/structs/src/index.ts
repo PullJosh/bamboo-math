@@ -14,6 +14,7 @@ export {
   type FiniteSet,
   type FunctionDerivative,
   type Grouped,
+  type Integral,
   type Interval,
   type Lambda,
   type Limit,

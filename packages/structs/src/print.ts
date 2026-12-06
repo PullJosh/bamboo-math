@@ -181,6 +181,13 @@ function printUngrouped(node: Node, context: Context): string {
       const approach = `${print(node.variable, context)} → ${point}${side}`;
       return `lim_{${approach}} ${wrap(node.body, afterName, context)}`;
     }
+    case "integral": {
+      const bounds = node.bounds
+        ? `_${wrap(node.bounds.lower, atomic, context)}^${wrap(node.bounds.upper, atomic, context)}`
+        : "";
+      const body = wrap(node.body, afterName, context);
+      return `∫${bounds} ${body} d${print(node.variable, context)}`;
+    }
     case "vector": {
       const separator = node.orientation === "column" ? "; " : ", ";
       const entries = node.entries

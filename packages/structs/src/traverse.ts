@@ -66,6 +66,17 @@ export function children(node: Node): [Node, PathStep[]][] {
         [node.variable, ["variable"]],
         [node.point, ["point"]],
       ];
+    case "integral":
+      return [
+        [node.body, ["body"]],
+        [node.variable, ["variable"]],
+        ...(node.bounds
+          ? ([
+              [node.bounds.lower, ["bounds", "lower"]],
+              [node.bounds.upper, ["bounds", "upper"]],
+            ] as [Node, PathStep[]][])
+          : []),
+      ];
     case "vector":
       return list("entries", node.entries);
     case "matrix":
@@ -227,11 +238,11 @@ export interface Binder {
 
 /**
  * `node` as a binder, or nothing if it binds no symbols: a lambda binds its
- * parameters in its body, a limit its variable in its body, and a
- * set-builder its variables in its element and conditions, which are one
- * body, and a function definition `f(x, y) = body` its parameters in its
- * right side. A derivative isn't a binder, since its value depends on its
- * variables. Every walk that respects binders reads them through this, so
+ * parameters in its body, a limit or a definite integral its variable in
+ * its body, a set-builder its variables in its element and conditions,
+ * which are one body, and a function definition `f(x, y) = body` its
+ * parameters in its right side. A derivative and an indefinite integral
+ * aren't binders, since their values depend on their variables. Every walk that respects binders reads them through this, so
  * a new binder is one case here.
  */
 export function binderOf(node: Node): Binder | undefined {
@@ -246,6 +257,15 @@ export function binderOf(node: Node): Binder | undefined {
         bound: [[node.variable, ["variable"]]],
         body: [[node.body, ["body"]]],
       };
+    case "integral":
+      // Only a definite integral binds: an indefinite one is a function of
+      // its variable, as a derivative is.
+      return node.bounds
+        ? {
+            bound: [[node.variable, ["variable"]]],
+            body: [[node.body, ["body"]]],
+          }
+        : undefined;
     case "setBuilder":
       return {
         bound: node.bindings.map((b, i) => [

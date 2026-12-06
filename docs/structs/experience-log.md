@@ -1225,3 +1225,41 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Writing needs a level parsing doesn't: a written negative binds between a sum and a product (`−2x`, but `2(−3)`), while parsing gives a leading minus a power above products, for what it takes as its operand. The writers use `(sum + product) / 2`, as `bindingPowers` suggests for levels in between.
   - Percents and scientific notation have a `style` notation but no default parselet reads them, so they're written but don't round-trip. They live with the decimal writer until a parselet reads them.
   - A writer that makes a node of its own (a sum term's opposite from `spellSumTerm`, a power's call's function) can't give a real path for an issue inside it, since the node isn't one of its parent's children; such issues take the parent's path.
+
+### 2026-12-05: solveSet solves inequalities into intervals
+
+- **Structs**: `Interval` (its `lowerClosed`/`upperClosed`), `constants.infinity`, `constants.reals`, `emptySet`, `FiniteSet`, `apply` `union`, `Relation` chains; compute's `SetSolving`
+- **Task**: let `solveSet` solve an inequality, or a chain with one in it (`1 < 2x + 3 ≤ 7`), in one variable, so the examples' explorer can say `x ∈ (−∞, −2] ∪ [2, ∞)` for `x² ≥ 4` instead of only shading a plot.
+- **Affordances**:
+  - A relation being one node for every operator and every chain length meant the boundary is just each adjacent pair of operands made `eq`, and `holds` already tests a whole chain at a point. The solver never looks at which operator it has.
+  - `Interval` with a closed flag on each end, and `∞` as an ordinary constant for an unbounded end, let each run of boundary pieces become one interval with no special cases beyond "the whole line is `ℝ`". The explorer's strands writers already wrote the result as math.
+  - Returning the set as an ordinary set node meant the result slots into `SetSolving` beside equation solutions, with no new result type.
+- **Friction**:
+  - There's no normal form for a union of intervals and points: `{0} ∪ [1, ∞)` is built as written, in order, and nothing would merge `[0, 1] ∪ [1, 2]` for another producer. `solveSet` builds runs so they never touch, but a set-level normal form (as noted for finite sets above) would serve both.
+  - A lone point inside a union has to be a one-element `FiniteSet`, so `{0} ∪ [1, ∞)` mixes two kinds of node for one idea, a set of reals. An interval `[0, 0]` would say the same with one kind but reads wrong.
+  - `SetSolving.problem` was `SolveProblem`, which is `solveFor`'s; inequalities fail in ways `solveFor` can't (`endless`, `otherSymbols`), so the union of problem kinds is now wider than `solveFor`'s, and the explorer's `describeSolving` takes either.
+
+### 2026-12-05: A graph draws only proven asymptotes
+
+- **Structs**: `apply` `root` with a variable index; compute's `SpecialPoint` (its `exact`), `LimitResult`
+- **Task**: stop the graph drawing asymptote lines where it was guessing. `compileCurve` now lists an asymptote only at a pole whose place is solved (a special point) and whose ±∞ limit the rules of limits find, through a new internal `provenInfinite`. Poles found by sampling still end pieces at ±∞ but get no line. The limit rules gained `ⁿ√a = a^(1/n)` for a root whose index varies, so `ˣ√2` at `0` is proven too.
+- **Affordances**:
+  - `SpecialPoint.exact` carrying the solved position as a node meant the proof could take the limit at `π/2` itself, not at a float near it, and `keyOf(exact)` made it easy to remember each proof across frames.
+  - Rewriting a variable-index root as a power was one line, since `root` and `power` are both `apply` nodes with the same two-operand shape.
+- **Friction**:
+  - `findLimit`'s result can't say whether an infinite limit was proven or estimated: an estimated `∞` comes back as the exact constant `constants.infinity`, though an estimated finite limit comes back `approximate`. There's no approximate infinity, so the proof needed its own entry point into the rules instead of reading `findLimit`'s result.
+
+### 2026-12-05: Integrals, from beads to values
+
+- **Structs**: a new `Integral` (`body`, `variable`, optional `bounds: { lower, upper }`), its builder, `binderOf`, `substitute`, `print`; strands' integral bead and `parseRight`'s new `end`; compute's `integrate`
+- **Task**: read `∫` beads as integrals, with the integrand running up to its differential (`∫ x² + 1 dx + 3`, `∫ [dx/x]`, `∫∫ xy dx dy`), and let compute integrate them, indefinite with `+ C` and definite to a value.
+- **Affordances**:
+  - Bounds as one optional object, rather than two optional fields, made "definite or not" a single check everywhere and kept a half-bounded integral unrepresentable. The strands parselet declines one bound alone as `unsupported` before building anything.
+  - A definite integral binds its variable and an indefinite one doesn't, just as a derivative doesn't: in `∫ x dx` the `x` is still free in the result `x²/2`. `binderOf` returning a binder only with bounds let `freeSymbols` and `substitute` get both right with no other change, and `substitute` refuses into an indefinite integral the way it refuses into a derivative.
+  - The leaf parselet could find the differential by peeking ahead over beads and then parse the integrand with `parseRight({ end })`, so the integrand is parsed by the ordinary grammar, operators and functions included, and a juxtaposition after the differential (`∫ x dx · y`) is the ordinary product.
+  - The compute evaluators (`compileFloat`, `evaluateExact`, `evaluationProblems`) took a definite integral exactly as they take a limit: one more `case` each, calling `integrate`.
+- **Friction**:
+  - There's no struct for an arbitrary constant. `C` is an ordinary symbol under a fresh name, returned beside the value, so `(x + C)/2` can't be simplified to `x/2 + C` the way a calculus class would, and two integrals' constants don't merge. A constant struct would allow that "C arithmetic", but it would need a range (any real, any integer) and rules for absorbing terms into it, which nothing else uses yet.
+  - The differential look-ahead has to know which letters start a multi-letter name, so `∫ dx` isn't read inside `sindx`. Parselets see the context's functions but not a grammar's declared multi-letter symbols or an app's custom infix operators, so a symbol named `dt…` or an operator the look-ahead doesn't know can end an integrand in the wrong place.
+  - Built results came out in shapes no student writes (`3(x³/3)`, `−x^(−1)`, `½ · (x − sin 2x/2)`). Compute has `tidied` for like terms and arithmetic, but nothing that writes a rational multiple of a product as a fraction bar, distributes a number into a sum, or writes a negative power as a quotient; `integrate` has its own pass for that. A shared "textbook form" pass would serve `differentiate` too.
+  - `evaluateExact` has no exact value for `ln 2` or `arctan 2` (they're `inexact`), so a definite integral works out the parts that are exact and keeps the rest as written, and needed its own rule for `ln e`.

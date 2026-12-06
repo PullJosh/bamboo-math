@@ -29,6 +29,7 @@ export type Node =
   | Derivative
   | FunctionDerivative
   | Limit
+  | Integral
   | Vector
   | Matrix
   | Tuple;
@@ -792,6 +793,35 @@ export interface Limit {
    */
   readonly side?: "left" | "right";
   /** AI-GENERATED DESCRIPTION: The brackets the limit was written inside. */
+  readonly style?: Grouped;
+}
+
+/**
+ * AI-GENERATED DESCRIPTION: An integral, such as `∫ x² dx` or
+ * `∫₀¹ x² dx`. Build one with {@link integral}.
+ *
+ * A definite integral, one with `bounds`, binds `variable` in `body`: its
+ * value doesn't depend on it, so `∫₀¹ x² dx` is `1/3`. An indefinite
+ * integral doesn't: its value is a function of `variable`, as a
+ * derivative's is, so its variable stays free.
+ */
+export interface Integral {
+  /** AI-GENERATED DESCRIPTION: Identifies the node as an {@link Integral}. */
+  readonly kind: "integral";
+  /** AI-GENERATED DESCRIPTION: The expression integrated, the integrand. */
+  readonly body: Node;
+  /**
+   * AI-GENERATED DESCRIPTION: The variable of integration, the `x` of `dx`.
+   */
+  readonly variable: SymbolNode;
+  /**
+   * AI-GENERATED DESCRIPTION: For a definite integral, the bounds it's taken
+   * between: `lower` below the sign and `upper` above it. Left out, the
+   * integral is indefinite. Either bound may be the constant `∞` or its
+   * negation.
+   */
+  readonly bounds?: { readonly lower: Node; readonly upper: Node };
+  /** AI-GENERATED DESCRIPTION: The brackets the integral was written inside. */
   readonly style?: Grouped;
 }
 

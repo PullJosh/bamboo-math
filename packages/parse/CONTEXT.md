@@ -38,6 +38,10 @@ _Avoid_: Precedence, priority, level
 A value a parselet sets for everything parsed inside it, which nothing outside it sees, such as how many absolute value bars are open. Scopes flow down into nested parsing, never back up, and into nested sources unless a scope says otherwise: open bars don't, because a bar pairs only with bars in its own source.
 _Avoid_: Context (a context is what symbols mean, in structs), environment, state
 
+**Operand end**:
+A position a parselet gives `parseRight` as `end`: the operand it parses stops there as if the source ended, and so does all the parsing nested inside it. An integral parses its integrand up to its differential this way, so `∫ x² + 1 dx` holds `x² + 1`.
+_Avoid_: Limit, stop, boundary
+
 **Source range**:
 The part of a source that one result was parsed from, or that a parselet gave to a node it built inside its result, such as the negation in `a − b`. For results built from beads, it's given in the positions a selection uses. A result written in brackets also has the range inside them, inside the innermost brackets of `((x))`.
 _Avoid_: Span, location, tokens

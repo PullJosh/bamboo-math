@@ -602,6 +602,103 @@ describe("declining and try order", () => {
   });
 });
 
+describe("parsing an operand up to a gap", () => {
+  // `I` takes everything up to its `;` as its operand, like an integral sign
+  // taking everything up to its `dx`, then goes on after it, though `;` is
+  // also an operator its operand would otherwise take. Each `I` inside it
+  // has a `;` of its own.
+  const upToSemicolon: CalcParselet = defineLeafParselet({
+    parse(reader) {
+      if (reader.consume((c) => c === "I") === undefined) return undefined;
+      let offset = 0;
+      let open = 0;
+      for (let item; (item = reader.peek(offset)) !== undefined; offset++) {
+        if (item === "I") open++;
+        if (item === ";" && open-- === 0) break;
+      }
+      if (reader.peek(offset) === undefined) return undefined;
+      const end = reader.gap + offset;
+      const operand = reader.parseRight({ end });
+      if (operand === undefined || reader.gap !== end) return undefined;
+      reader.consume();
+      return { pre: "I", operand };
+    },
+  });
+  const parselets = [upToSemicolon, operator(";", 5), ...calculator];
+
+  test.each([
+    ["I1+2;", "(I(1+2))"],
+    ["I1;;2", "((I1);2)"],
+    ["I1+2;*3", "((I(1+2))*3)"],
+    ["2*I1+2;+3", "((2*(I(1+2)))+3)"],
+    ["I12;", "(I12)"],
+    ["II1;+2;", "(I((I1)+2))"],
+  ])("%s is %s", (text, expected) => {
+    expect(show(calc(text, parselets).result)).toBe(expected);
+  });
+
+  test("items from the gap on are out of sight, as if the source ended there", () => {
+    const seen: (string | undefined)[] = [];
+    const peeker: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        seen.push(reader.peek(1));
+        return number.parse(reader);
+      },
+    });
+    // The digits run on past the gap, but the number stops at it.
+    const split: CalcParselet = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((c) => c === "S") === undefined) return undefined;
+        const first = reader.parseRight({ end: reader.gap + 1 });
+        const second = reader.parseRight();
+        return first && second && { op: "S", left: first, right: second };
+      },
+    });
+    expect(show(calc("S12", [split, peeker]).result)).toBe("(1S2)");
+    expect(seen[0]).toBeUndefined();
+  });
+
+  test("a nested source isn't cut short by a gap in the source around it", () => {
+    type Item = string | readonly Item[];
+    const digit: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse(reader) {
+        const item = reader.consume((i) => typeof i === "string" && isDigit(i));
+        return item === undefined ? undefined : { num: Number(item) };
+      },
+    });
+    const box: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse(reader) {
+        const gap = reader.gap;
+        const item = reader.consume((i) => typeof i !== "string");
+        if (item === undefined || typeof item === "string") return undefined;
+        const inner = reader.parseChild(item, gap);
+        return inner && { paren: inner };
+      },
+    });
+    const plusItem: Parselet<Item, Expr, undefined> = defineInfixParselet({
+      bindingPower: 10,
+      associativity: "left",
+      parse(reader, left) {
+        if (reader.consume((i) => i === "+") === undefined) return undefined;
+        const right = reader.parseRight();
+        return right && { op: "+", left, right };
+      },
+    });
+    const first: Parselet<Item, Expr, undefined> = defineLeafParselet({
+      parse(reader) {
+        if (reader.consume((i) => i === "F") === undefined) return undefined;
+        return reader.parseRight({ end: reader.gap + 1 });
+      },
+    });
+    const parsed = parse<Item, Expr, undefined>(
+      ["F", ["1", "+", "2"]],
+      [first, digit, box, plusItem],
+      undefined,
+    );
+    expect(show(parsed.result)).toBe("paren(1+2)");
+  });
+});
+
 describe("source ranges", () => {
   test("every result has the gaps it was parsed between", () => {
     const parsed = calc("12+3*45");

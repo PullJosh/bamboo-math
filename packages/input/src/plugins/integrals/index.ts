@@ -97,8 +97,9 @@ export const integralShorthands: readonly Shorthand[] = [
  *
  * An integral is drawn with its limits beside the sign, and read with them as
  * scripts: "integral Subscript 0 Superscript 1 Baseline x". The default
- * grammar doesn't parse integrals yet, so they have no meaning in the parsed
- * contents. Its styles are in `@math-libraries/input/dom/integrals.css`.
+ * grammar's `integralsGrammar` reads it, with the integrand and `dx` after
+ * it, as an integral. Its styles are in
+ * `@math-libraries/input/dom/integrals.css`.
  */
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],

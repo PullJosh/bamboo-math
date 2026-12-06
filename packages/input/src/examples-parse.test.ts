@@ -9,6 +9,7 @@ import {
   fraction,
   grouped,
   integer,
+  integral,
   multiply,
   negate,
   plusMinus,
@@ -35,7 +36,7 @@ import { examples } from "./fixtures/index.js";
 // Every example strand parses (#161): the realistic strands in the example
 // fixtures, end to end through `parseStructs` with the default parselets.
 // Expected structs are written by hand from #150's mappings. Examples using a
-// bead with no struct yet (a sum, an integral, a limit, a piecewise function)
+// bead no built-in grammar piece reads yet (a sum, a limit, a piecewise function)
 // or a fixture bead type with no parselet (accents, prescripts, the tuple
 // bead, long division) are expected to give issues and fragments instead.
 
@@ -73,7 +74,7 @@ type Expected =
       context?: Context;
     };
 
-const [a, b, c, d, f, i, n, v, w, x, y] = [..."abcdfinvwxy"].map((name) =>
+const [a, b, c, f, i, n, v, w, x, y] = [..."abcfinvwxy"].map((name) =>
   symbol(name),
 );
 const two = integer(2);
@@ -115,14 +116,10 @@ const expectations: Record<string, Expected> = {
     ],
   },
   Integral: {
-    issues: [unsupported("integral", 0, 1)],
-    fragments: [
-      fragment(
-        eq(multiply.implicit(power(x, two), d, x), fraction(1, 3)),
-        1,
-        7,
-      ),
-    ],
+    result: eq(
+      integral(power(x, two), x, integer(0), integer(1)),
+      fraction(1, 3),
+    ),
   },
   Limit: {
     issues: [unsupported("limit", 0, 1)],

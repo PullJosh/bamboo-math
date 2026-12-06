@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -39,6 +39,14 @@ _Avoid_: Evaluate (that gives a number), expand
 **Find a limit**:
 Work out the value an expression approaches as a variable approaches a point, by the algebra of limits: each part's limit, combined. Where that meets an **indeterminate form** (0/0 or ∞/∞, or 0·∞, ∞ − ∞, 0⁰, ∞⁰ and 1^∞, which are rewritten into them), it cancels, then uses L'Hôpital's rule. A limit the rules can't settle is **estimated** from values near the point and comes back as an approximate number, never as an exact one. With no limit, a problem says why: no value on a side, sides that differ, oscillation, or unknown.
 _Avoid_: Evaluate a limit (evaluating gives a number at a point), compute a limit
+
+**Integrate**:
+Find an **antiderivative** of an expression, a function whose derivative it is, by the methods of a calculus course: a table of integrals with a linear inside, substitution, integration by parts, partial fractions and powers of trig functions. Each candidate is checked by differentiating it at sample points, so a method may miss but never gives a wrong answer. `1/x` integrates to `ln|x|`. A **definite integral** is `F(to) − F(from)` for an antiderivative `F`, taken as limits at an infinite bound and on each side of every break between the bounds, so an improper integral converges or **diverges**. One with no antiderivative to be found is **estimated** numerically over a finite interval, and comes back as an approximate number.
+_Avoid_: Antidifferentiate, solve an integral
+
+**Constant of integration**:
+The symbol added to an indefinite integral's antiderivative, as the `C` of `x³/3 + C`: an ordinary symbol, named `C`, or `C₁`, `C₂` and so on when `C` is taken, and returned beside the value so an app can find it. A definite integral has none.
+_Avoid_: Arbitrary constant, `+C`
 
 **Polynomial expression**:
 The largest stretch of a tree built by `+`, `−`, `·`, whole-number powers and division by a number. Anything else inside it, such as `sin x` or `1/x`, is an atom. `expand` multiplies out a whole polynomial expression at once.

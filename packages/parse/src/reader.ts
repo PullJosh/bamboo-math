@@ -191,4 +191,14 @@ export interface ParseRightOptions {
    * `sin 2x`. Defaults to `false`.
    */
   juxtaposed?: boolean;
+  /**
+   * AI-GENERATED DESCRIPTION: Parse only the items before this gap of the
+   * source being read. The items from it on are out of sight while the
+   * operand is parsed, as if the source ended there, and come back into
+   * sight once it's parsed. For a parselet that finds where its operand ends
+   * by looking ahead, such as an integral sign taking everything up to its
+   * `dx`. A nested source parsed inside the operand is read whole. Defaults
+   * to the end of the source.
+   */
+  end?: number;
 }

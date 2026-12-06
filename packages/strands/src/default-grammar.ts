@@ -21,6 +21,7 @@ import {
   timesParselet,
 } from "./syntax/infix-operator/parse.js";
 import { integerParselet } from "./syntax/integer/parse.js";
+import { integralParselet } from "./syntax/integral/parse.js";
 import { leadingClosingBracketParselet } from "./syntax/leading-closing-bracket/parse.js";
 import { matrixParselet } from "./syntax/matrix/parse.js";
 import { mixedNumberParselet } from "./syntax/mixed-number/parse.js";
@@ -200,12 +201,40 @@ export const systemsGrammar = defineGrammarPiece("systems", () => ({
 }));
 
 /**
+ * AI-GENERATED DESCRIPTION: The grammar piece for {@link integral} beads,
+ * read with the integrand and differential after them as integrals:
+ * indefinite without bounds, and definite with both. It claims the
+ * `integral` bead type.
+ *
+ * The differential is a `d` and a letter, and the integrand is what's
+ * written before it, across `+` and `−`, so `∫ x² + 1 dx + 3` is
+ * `(∫ (x² + 1) dx) + 3`, and `∫ sin x dx` is the integral of `sin x`.
+ * Anything after the differential multiplies the integral: `∫ x dx y` is
+ * `(∫ x dx)·y`. The differential may also end a fraction's numerator, as in
+ * `∫ dx/x` written as a fraction, and the integral ends with that fraction.
+ * Written first, as in `∫ dx e^(−x²)`, its integrand is the product after
+ * it, up to a `+`, `−` or another `∫`.
+ *
+ * Of several differentials in one product, the rightmost wins, so `∫ d dt`
+ * is the integral of the symbol `d`. Integrals nest from the inside out:
+ * `∫∫ xy dx dy` is `∫ (∫ xy dx) dy`.
+ *
+ * An integral with no differential is a `missingDifferential` issue. One
+ * with only one bound, or written in a way not read yet, such as
+ * `∫∫ dx dy f`, is `unsupported`.
+ */
+export const integralsGrammar = defineGrammarPiece("integrals", () => ({
+  beadTypes: ["integral"],
+  parselets: [integralParselet],
+}));
+
+/**
  * AI-GENERATED DESCRIPTION: The grammar preset with every built-in grammar
  * piece, which an input parses with when it isn't given a grammar. Pass
  * `false` for a piece to leave it out, or an object to configure it.
  *
- * Sum, integral, limit and piecewise beads aren't read by any built-in
- * piece yet, so they are reported as `unsupported`.
+ * Sum, limit and piecewise beads aren't read by any built-in piece yet, so
+ * they are reported as `unsupported`.
  *
  * @example
  * ```ts
@@ -226,4 +255,5 @@ export const defaultGrammar = defineGrammarPreset("defaultGrammar", [
   radicalsGrammar,
   matricesGrammar,
   systemsGrammar,
+  integralsGrammar,
 ]);

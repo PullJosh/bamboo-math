@@ -148,10 +148,10 @@ export interface LocatedNode<N extends Node = Node> {
   readonly brackets: BeadGroup;
   /**
    * AI-GENERATED DESCRIPTION: What binds this symbol, if anything. A binder
-   * is a lambda, a limit, a set-builder or a function definition, as structs
-   * sees them, and the innermost binder of the symbol's name wins. The
-   * answer is the same where the symbol is bound and where it's used, as for
-   * both `x`s in `f(x) = x²`. Returns `undefined` for a free symbol or a node
+   * is a lambda, a limit, a definite integral, a set-builder or a function
+   * definition, as structs sees them, and the innermost binder of the
+   * symbol's name wins. The answer is the same where the symbol is bound and
+   * where it's used, as for both `x`s in `f(x) = x²`. Returns `undefined` for a free symbol or a node
    * that isn't a symbol.
    */
   boundBy(): SymbolBinding | undefined;

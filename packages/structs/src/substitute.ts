@@ -41,8 +41,8 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
  * `y + x`. Use {@link substitute} for a single symbol.
  *
  * Bound symbols are left alone: a lambda's parameters, a set-builder's
- * variables, a limit's variable in its body, and the parameters of a
- * function definition such as `f(x) = x²`. When a replacement would be
+ * variables, a limit's or a definite integral's variable in its body, and
+ * the parameters of a function definition such as `f(x) = x²`. When a replacement would be
  * captured by a binder, the bound symbol is renamed first, to the same name
  * with a numbered subscript.
  *
@@ -59,7 +59,9 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
  *
  * @throws {TypeError} If a replacement would put a value in for a
  * derivative's variable inside that derivative, such as `x = 3` inside
- * `d/dx x²`, or bring that variable into it. Differentiate first.
+ * `d/dx x²`, or bring that variable into it. Differentiate first. The same
+ * goes for an indefinite integral's variable, as `x` in `∫ x² dx`:
+ * integrate first.
  */
 export function substituteAll(
   root: Node,
@@ -73,20 +75,28 @@ export function substituteAll(
         if (found) return found[1];
         break;
       }
-      case "derivative": {
+      case "derivative":
+      case "integral": {
+        // An indefinite integral, like a derivative, is a function of its
+        // variable; a definite one is a binder, below.
+        if (node.kind === "integral" && node.bounds) break;
+        const [variables, operation, verb] =
+          node.kind === "derivative"
+            ? [node.variables, (v: string) => `d/d${v}`, "differentiate"]
+            : [[node.variable], (v: string) => `∫ … d${v}`, "integrate"];
         const free = freeSymbols(node.body);
         const relevant = active.filter(([s]) => among(s, free));
         for (const [s, value] of relevant) {
           const inValue = freeSymbols(value);
-          const touched = node.variables.find(
+          const touched = variables.find(
             (v) => equals(v, s) || among(v, inValue),
           );
           if (touched) {
             const v = toDebugString(touched);
             throw new TypeError(
               equals(touched, s)
-                ? `Can't put a value in for ${v} inside d/d${v}: differentiate first.`
-                : `Can't put ${toDebugString(value)} in for ${toDebugString(s)} inside d/d${v}, since it has ${v} in it: differentiate first.`,
+                ? `Can't put a value in for ${v} inside ${operation(v)}: ${verb} first.`
+                : `Can't put ${toDebugString(value)} in for ${toDebugString(s)} inside ${operation(v)}, since it has ${v} in it: ${verb} first.`,
             );
           }
         }
@@ -157,8 +167,9 @@ export function substituteAll(
  * substitute(add(power("x", 2), "x"), "x", 3); // 3² + 3
  * ```
  *
- * @throws {TypeError} If `value` would go in for a derivative's variable
- * inside that derivative. Differentiate first.
+ * @throws {TypeError} If `value` would go in for a derivative's or an
+ * indefinite integral's variable inside it. Differentiate or integrate
+ * first.
  */
 export function substitute(
   root: Node,

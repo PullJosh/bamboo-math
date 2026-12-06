@@ -183,6 +183,11 @@ export function parse<Item, Result, Context>(
   let path: readonly unknown[] = [];
   let position = 0;
   /**
+   * The gap the source being read ends at for now: its length, or sooner
+   * while a parselet parses an operand up to a gap.
+   */
+  let end = source.length;
+  /**
    * The entries recorded so far for the parselet running now: the source
    * map itself, outside every parselet.
    */
@@ -319,7 +324,7 @@ export function parse<Item, Result, Context>(
    * took it ties.
    */
   function proposeMissingLeft(): void {
-    const item = items[position];
+    const item = position < end ? items[position] : undefined;
     if (item === undefined) return;
     const isOperator = followers.some(
       (follower) =>
@@ -388,9 +393,10 @@ export function parse<Item, Result, Context>(
     return {
       context,
       juxtaposed,
-      peek: (offset = 0) => items[position + offset],
+      peek: (offset = 0) =>
+        position + offset < end ? items[position + offset] : undefined,
       consume(test?: (item: Item) => boolean): Item | undefined {
-        if (position >= items.length) return undefined;
+        if (position >= end) return undefined;
         const item = items[position]!;
         if (test && !test(item)) return undefined;
         position++;
@@ -403,10 +409,11 @@ export function parse<Item, Result, Context>(
         return position;
       },
       parseChild(child, step) {
-        const outer = { items, path, position, scopes };
+        const outer = { items, path, position, end, scopes };
         items = child;
         path = [...path, step];
         position = 0;
+        end = child.length;
         scopes = new Map(
           [...scopes].filter(([scope]) => scope.reachesNestedSources),
         );
@@ -422,13 +429,19 @@ export function parse<Item, Result, Context>(
           candidates.push({ issue: { kind, range }, depth });
           result = undefined;
         }
-        ({ items, path, position, scopes } = outer);
+        ({ items, path, position, end, scopes } = outer);
         return result;
       },
       parseRight(options = {}) {
         const limit = options.bindingPower ?? own;
         startsJuxtaposed = options.juxtaposed ?? false;
-        return parseExpression(limit, rightAssociative && limit === own);
+        const outer = end;
+        if (options.end !== undefined) end = Math.min(end, options.end);
+        try {
+          return parseExpression(limit, rightAssociative && limit === own);
+        } finally {
+          end = outer;
+        }
       },
       giveRange(node, range = {}) {
         let inner: SourceRange | undefined = range.inner && {

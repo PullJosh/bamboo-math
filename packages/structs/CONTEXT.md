@@ -73,7 +73,7 @@ A constant written as a single letter that could just as well be a symbol: `e` (
 _Avoid_: Reserved letter, special symbol
 
 **Binder**:
-A node that binds variables in part of its tree: a lambda binds its parameters, a set-builder binds its bindings, a limit binds its variable in its body (not in its point), and a function definition `f(x, y) = body` (a relation `=` whose left side is a call of a symbol on distinct symbols) binds the call's arguments in its right side. Structs sees every binder in one shape, `{ bound, body }` (internally, `binderOf`): the symbols it binds and the children they're bound in, so a set-builder's element and conditions are one body, and its domains, like a limit's point, are outside it. `freeSymbols`, `bindingAt` and `substitute` walk binders only through it. A symbol not bound by any binder is **free**. A derivative is not a binder: its value depends on its variables, so they stay free.
+A node that binds variables in part of its tree: a lambda binds its parameters, a set-builder binds its bindings, a limit binds its variable in its body (not in its point), so does a definite integral (not in its bounds), and a function definition `f(x, y) = body` (a relation `=` whose left side is a call of a symbol on distinct symbols) binds the call's arguments in its right side. Structs sees every binder in one shape, `{ bound, body }` (internally, `binderOf`): the symbols it binds and the children they're bound in, so a set-builder's element and conditions are one body, and its domains, like a limit's point, are outside it. `freeSymbols`, `bindingAt` and `substitute` walk binders only through it. A symbol not bound by any binder is **free**. A derivative is not a binder: its value depends on its variables, so they stay free. Nor is an indefinite integral, for the same reason.
 _Avoid_: Scope (a scope is a parser's, in the parse context)
 
 **Path**:
@@ -90,6 +90,10 @@ _Avoid_: Prime (a prime is one way to write a derivative of either kind)
 
 **Limit**:
 The value `body` approaches as `variable` approaches `point`, from both sides or one (`side`, which is part of the value, not style). `point` may be `∞` or `−∞`.
+
+**Integral**:
+The integral of `body` with respect to `variable`, as written: indefinite, `∫ x² dx`, or definite, `∫₀¹ x² dx`, with `bounds` from `lower` to `upper`, either of which may be `∞` or `−∞`. A definite integral binds its variable in its body; an indefinite one is a function of its variable, as a derivative is.
+_Avoid_: Antiderivative (that's what integrating an indefinite integral gives), integrand (that's the body)
 
 **Substitute**:
 Put nodes in for free symbols, respecting binders: bound symbols are left alone, and a binder's variable is renamed (with a numbered subscript) where a replacement would be captured. A derivative's variables can't be substituted before differentiating, since `d/dx x²` at 3 is 6, not `d/dx 9`, so `substitute` throws there. Packages should substitute with it, not by replacing symbols with `mapNodes`.

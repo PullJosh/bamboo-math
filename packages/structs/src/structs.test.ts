@@ -32,6 +32,7 @@ import {
   integer,
   interval,
   lambda,
+  integral,
   limit,
   logBase,
   lt,
@@ -394,6 +395,14 @@ describe("traversal", () => {
     expect(freeSymbols(limit(power("x", 2), "x", 2))).toEqual([]);
     // A derivative's value depends on its variable, so it stays free.
     expect(freeSymbols(derivative(power("x", 2), "x"))).toEqual([symbol("x")]);
+    // A definite integral binds its variable in its body, but not in its
+    // bounds; an indefinite one's value depends on it, so it stays free.
+    expect(freeSymbols(integral(multiply("x", "a"), "x", 0, "x"))).toEqual([
+      symbol("x"),
+      symbol("a"),
+    ]);
+    expect(freeSymbols(integral(power("x", 2), "x", 0, 1))).toEqual([]);
+    expect(freeSymbols(integral(power("x", 2), "x"))).toEqual([symbol("x")]);
   });
 
   test("finds a function definition's parameters bound, on both sides", () => {
@@ -416,6 +425,11 @@ describe("traversal", () => {
       bound: [[symbol("x"), ["variable"]]],
       body: [[power("x", 2), ["body"]]],
     });
+    expect(binderOf(integral(power("x", 2), "x", 0, 1))).toEqual({
+      bound: [[symbol("x"), ["variable"]]],
+      body: [[power("x", 2), ["body"]]],
+    });
+    expect(binderOf(integral(power("x", 2), "x"))).toBeUndefined();
     // A set-builder's element and conditions are one body; a binding's
     // domain is outside it.
     const evens = setBuilder(
@@ -523,6 +537,11 @@ describe("traversal", () => {
       symbol("x"),
     ]);
     expect(limit("x", "x", 0)).not.toHaveProperty("side");
+    expect(integral("x", "x")).not.toHaveProperty("bounds");
+    expect(integral("x", "x", 0, 1).bounds).toEqual({
+      lower: integer(0),
+      upper: integer(1),
+    });
   });
 });
 
@@ -669,6 +688,8 @@ describe("toDebugString", () => {
     [limit(power("x", 2), "x", 2), "lim_{x → 2} x^2"],
     [limit(divide(1, "x"), "x", 0, "right"), "lim_{x → 0^+} (1 / x)"],
     [limit(divide(1, "x"), "x", constants.infinity), "lim_{x → ∞} (1 / x)"],
+    [integral(power("x", 2), "x"), "∫ x^2 dx"],
+    [integral(add("x", 1), "x", 0, constants.infinity), "∫_0^∞ (x + 1) dx"],
     // Rationals, from their value and formatting choices.
     [integer(-3), "-3"],
     [rational(-1, 2), "-1/2"],

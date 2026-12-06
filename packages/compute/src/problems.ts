@@ -7,6 +7,7 @@ import {
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
+import { integrate } from "./integrate/index.js";
 import { exactNumber } from "./exact.js";
 import { realFunctions } from "./float.js";
 import type { Scope } from "./scope.js";
@@ -185,6 +186,26 @@ export function evaluationProblems(
         const given = !free.some((s) => bound.has(s) || variables.includes(s));
         if (problems.length === before && given) {
           if (findLimit(n, { scope }).problem) {
+            report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
+          }
+        }
+        return;
+      }
+      case "integral": {
+        const before = problems.length;
+        if (!n.bounds) {
+          // An indefinite integral is a family of functions, not a number.
+          report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
+          return;
+        }
+        walk(n.bounds.lower, bound, pending);
+        walk(n.bounds.upper, bound, pending);
+        walk(n.body, new Set(bound).add(symbolKey(n.variable)), pending);
+        // With everything it needs, an integral with no value has none.
+        const free = freeSymbols(n).map(symbolKey);
+        const given = !free.some((s) => bound.has(s) || variables.includes(s));
+        if (problems.length === before && given) {
+          if (integrate(n, { scope }).problem) {
             report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
           }
         }

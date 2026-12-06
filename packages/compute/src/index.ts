@@ -34,3 +34,9 @@ export {
 export { cancel, cancelWhere } from "./cancel.js";
 export { differentiate } from "./differentiate.js";
 export { findLimit, type LimitProblem, type LimitResult } from "./limit.js";
+export {
+  integrate,
+  type IntegralProblem,
+  type IntegralResult,
+  type IntegrateOptions,
+} from "./integrate/index.js";

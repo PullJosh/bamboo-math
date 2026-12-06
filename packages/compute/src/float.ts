@@ -3,12 +3,14 @@ import {
   freeSymbols,
   logBase,
   type Approximate,
+  type Integral,
   type Limit,
   type Node,
   symbolKey,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
+import { integrate } from "./integrate/index.js";
 import {
   powerExponent,
   realPower,
@@ -236,6 +238,9 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         return compileDerivative(node, params, pending);
       case "limit":
         return compileLimit(node, params);
+      case "integral":
+        // An indefinite integral is a family of functions, not a number.
+        return node.bounds ? compileIntegral(node, params) : noValue;
       case "call": {
         if (node.function.kind === "functionDerivative") {
           return compileDerivative(node, params, pending);
@@ -289,6 +294,29 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
     const depends = freeSymbols(node).some((s) => outer.includes(symbolKey(s)));
     const valueIn = (values: Scope) => {
       const found = findLimit(node, { scope: values });
+      return found.value ? evaluateFloat(found.value, values) : NaN;
+    };
+    if (!depends) return constant(valueIn(scope));
+    return (v, l) => {
+      const values: Record<string, number | Node> = { ...scope };
+      variables.forEach((name, i) => (values[name] = v[i]!));
+      params.forEach((name, i) => (values[name] = l[i]!));
+      return valueIn(values);
+    };
+  };
+
+  /**
+   * A definite integral's value, from `integrate`, found once or at each
+   * call as a limit's is.
+   */
+  const compileIntegral = (
+    node: Integral,
+    params: readonly string[],
+  ): Compiled => {
+    const outer = [...variables, ...params];
+    const depends = freeSymbols(node).some((s) => outer.includes(symbolKey(s)));
+    const valueIn = (values: Scope) => {
+      const found = integrate(node, { scope: values });
       return found.value ? evaluateFloat(found.value, values) : NaN;
     };
     if (!depends) return constant(valueIn(scope));

@@ -5,6 +5,7 @@ import {
   constants,
   derivative,
   eq,
+  integral,
   lambda,
   limit,
   multiply,
@@ -112,6 +113,27 @@ describe("substitute", () => {
       symbol("t"),
       derivative(5, "x"),
     ],
+    [
+      "a definite integral's bounds but not its variable",
+      integral(multiply("x", "a"), "x", 0, "x"),
+      "x",
+      symbol("b"),
+      integral(multiply("x", "a"), "x", 0, "b"),
+    ],
+    [
+      "a definite integral's variable renamed so it doesn't capture",
+      integral(multiply("x", "a"), "x", 0, 1),
+      "a",
+      x,
+      integral(multiply(x1, "x"), x1, 0, 1),
+    ],
+    [
+      "into an indefinite integral, when it doesn't involve its variable",
+      integral(multiply("a", "x"), "x"),
+      "a",
+      symbol("b"),
+      integral(multiply("b", "x"), "x"),
+    ],
   ])("%s", (_, root, name, replacement, expected) => {
     expect(substitute(root, name, replacement)).toEqual(expected);
   });
@@ -145,5 +167,22 @@ describe("substitute", () => {
     ],
   ])("refuses to replace %s before differentiating", (_, root, name, value) => {
     expect(() => substitute(root, name, value)).toThrow(/differentiate/);
+  });
+
+  test.each<[string, Node, string, Node]>([
+    [
+      "an indefinite integral's variable",
+      integral(power("x", 2), "x"),
+      "x",
+      symbol("t"),
+    ],
+    [
+      "something with an indefinite integral's variable in it",
+      integral(multiply("a", "x"), "x"),
+      "a",
+      x,
+    ],
+  ])("refuses to replace %s before integrating", (_, root, name, value) => {
+    expect(() => substitute(root, name, value)).toThrow(/integrate first/);
   });
 });

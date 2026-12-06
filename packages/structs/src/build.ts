@@ -13,6 +13,7 @@ import type {
   Bracket,
   Interval,
   Lambda,
+  Integral,
   Limit,
   Matrix,
   MatrixStyle,
@@ -864,6 +865,39 @@ export function limit(
     variable: toSymbol(variable),
     point: toNode(point),
     ...(side && { side }),
+  };
+}
+
+/**
+ * AI-GENERATED DESCRIPTION: The integral of `body` with respect to
+ * `variable`: indefinite, `∫ x² dx`, with no bounds, or definite,
+ * `∫₀¹ x² dx`, from `lower` to `upper`:
+ * `integral(power("x", 2), "x", 0, 1)`.
+ */
+export function integral(
+  body: NodeLike,
+  variable: string | SymbolNode,
+): Integral;
+export function integral(
+  body: NodeLike,
+  variable: string | SymbolNode,
+  lower: NodeLike,
+  upper: NodeLike,
+): Integral;
+export function integral(
+  body: NodeLike,
+  variable: string | SymbolNode,
+  lower?: NodeLike,
+  upper?: NodeLike,
+): Integral {
+  return {
+    kind: "integral",
+    body: toNode(body),
+    variable: toSymbol(variable),
+    ...(lower !== undefined &&
+      upper !== undefined && {
+        bounds: { lower: toNode(lower), upper: toNode(upper) },
+      }),
   };
 }
 

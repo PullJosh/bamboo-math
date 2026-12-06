@@ -16,10 +16,10 @@ import {
   defineGrammarPreset,
   fraction,
   fractionsGrammar,
-  integral,
   namesGrammar,
   numbersGrammar,
   parseStructs,
+  sum,
   resolveGrammar,
   type GrammarPiece,
   type Strand,
@@ -49,7 +49,7 @@ describe("resolveGrammar", () => {
 
   test.each([
     ["a bead type no piece claims", [bead(star)]],
-    ["a built-in bead type no piece claims", [bead(integral)]],
+    ["a built-in bead type no piece claims", [bead(sum)]],
     ["a bead type whose piece is off", [bead(fraction)]],
   ])("%s is unsupported", (_case, strand) => {
     const pieces = [defaultGrammar({ fractions: false })];
