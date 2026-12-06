@@ -691,11 +691,11 @@ describe("preferences", () => {
       },
     });
     input.current!.act((tx) =>
-      tx.preferences.set("backspaceAndDelete", "delete"),
+      tx.preferences.set("backspaceAndDelete", "move"),
     );
     flushSync();
     expect(localStorage.getItem("math-input:backspaceAndDelete")).toBe(
-      '"delete"',
+      '"move"',
     );
     expect(preferences.current).toEqual({ verbosity: "brief" });
   });

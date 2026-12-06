@@ -684,13 +684,13 @@ describe("preferences", () => {
     );
     act(() =>
       ref.current!.act((tx) =>
-        tx.preferences.set("backspaceAndDelete", "delete"),
+        tx.preferences.set("backspaceAndDelete", "move"),
       ),
     );
     expect(localStorage.getItem("math-input:backspaceAndDelete")).toBe(
-      '"delete"',
+      '"move"',
     );
-    expect(heard).toEqual([["backspaceAndDelete", "delete"]]);
+    expect(heard).toEqual([["backspaceAndDelete", "move"]]);
   });
 
   test("preferenceOptions sets starting and allowed values", () => {

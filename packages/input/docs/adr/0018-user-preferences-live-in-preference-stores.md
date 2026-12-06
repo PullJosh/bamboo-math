@@ -27,3 +27,7 @@ Preference stores are the core package's contract, aimed at the vanilla case. Th
 ## Amendment (2026-10-17): no braille code preference in the first version
 
 Braille has left the first version of screen reader support (see the amendment to ADR 0016), so braille code is not a user preference yet. The first version has four: verbosity, arrow movement, Backspace and Delete, and Up and Down to the edges. How braille is chosen, likely as a flat editing mode with a code, belongs to the separate effort on flat formats. The example of a braille code taken from a signed-in user's account still shows why each preference has its own store.
+
+## Amendment (2026-12-05): Backspace and Delete default to `"delete"`
+
+The built-in default for Backspace and Delete is now `"delete"`, which deletes the bead beside the caret and unwraps a bead from the edge of its slot. `"move"`, which moves the caret into, through and out of the bead, stays as the other value. The defaults are now verbose, Nemeth, layout, delete, off.

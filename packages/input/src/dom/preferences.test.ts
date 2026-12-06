@@ -51,14 +51,14 @@ function verbosityOf(input: ReturnType<typeof mount>) {
 
 describe("preference stores", () => {
   test("Backspace follows the preference in the store given", async () => {
-    const store = memoryPreferenceStore<"move" | "delete">("delete");
+    const store = memoryPreferenceStore<"delete" | "move">("move");
     const input = mount({
       value: half,
       preferenceOptions: { backspaceAndDelete: { store } },
     });
     input.focus();
     await userEvent.keyboard("{Backspace}");
-    expect(input.value).toEqual([]);
+    expect(input.value).toEqual(half);
   });
 
   test("a change made in a transaction is written to the store", () => {
@@ -111,15 +111,15 @@ describe("preference stores", () => {
   });
 
   test("an input that doesn't allow the stored value uses its starting value, and doesn't overwrite it", async () => {
-    const store = memoryPreferenceStore<"move" | "delete">("delete");
+    const store = memoryPreferenceStore<"delete" | "move">("move");
     const input = mount({
       value: half,
-      preferenceOptions: { backspaceAndDelete: { store, allowed: ["move"] } },
+      preferenceOptions: { backspaceAndDelete: { store, allowed: ["delete"] } },
     });
     input.focus();
     await userEvent.keyboard("{Backspace}");
-    expect(input.value).toEqual(half);
-    expect(store.get()).toBe("delete");
+    expect(input.value).toEqual([]);
+    expect(store.get()).toBe("move");
   });
 
   test("setting the preference options takes effect at once", () => {

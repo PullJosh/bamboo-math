@@ -23,7 +23,7 @@
   /** Each option with a choice of values, its default first. */
   const choices: { [N in ChosenOption]: Choices[N][] } = {
     arrowMovementStyle: ["layout", "reading-order"],
-    backspaceAndDelete: ["move", "delete"],
+    backspaceAndDelete: ["delete", "move"],
   };
   const chosenNames = Object.keys(choices) as ChosenOption[];
   const shown = $derived(

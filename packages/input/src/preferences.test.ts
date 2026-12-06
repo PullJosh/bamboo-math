@@ -54,8 +54,8 @@ describe("resolvePreference", () => {
       allowed: ["layout", "reading-order"],
     });
     expect(resolvePreference("backspaceAndDelete")).toEqual({
-      start: "move",
-      allowed: ["move", "delete"],
+      start: "delete",
+      allowed: ["delete", "move"],
     });
     expect(resolvePreference("upDownToEdges")).toEqual({
       start: false,
@@ -80,8 +80,8 @@ describe("resolvePreference", () => {
 
   test("starts at the first allowed value when the default isn't allowed", () => {
     expect(
-      resolvePreference("backspaceAndDelete", { allowed: ["delete"] }),
-    ).toEqual({ start: "delete", allowed: ["delete"] });
+      resolvePreference("backspaceAndDelete", { allowed: ["move"] }),
+    ).toEqual({ start: "move", allowed: ["move"] });
   });
 
   test("throws when the starting value isn't allowed", () => {
@@ -143,7 +143,7 @@ describe("tx.preferences", () => {
       platform: "other",
       preferences: { verbosity: "brief" },
     });
-    expect(seen).toEqual(["brief", "move"]);
+    expect(seen).toEqual(["brief", "delete"]);
   });
 
   test("allowed gives the values the input allows, or all of them", () => {
@@ -249,16 +249,16 @@ describe("tx.preferences", () => {
 });
 
 describe("the built-in keys follow the preferences", () => {
-  test("backspaceAndDelete: Backspace after a fraction moves in, or deletes it", () => {
+  test("backspaceAndDelete: Backspace after a fraction deletes it, or moves in", () => {
     const state = { ...createState([frac("1", "2")]), selection: caret(1) };
     const press = { key: "Backspace" };
-    const moved = handleKeyPress(state, press, config, { platform: "other" });
-    expect(moved?.state.root).toEqual(state.root);
-    const deleted = handleKeyPress(state, press, config, {
-      platform: "other",
-      preferences: { backspaceAndDelete: "delete" },
-    });
+    const deleted = handleKeyPress(state, press, config, { platform: "other" });
     expect(deleted?.state.root).toEqual([]);
+    const moved = handleKeyPress(state, press, config, {
+      platform: "other",
+      preferences: { backspaceAndDelete: "move" },
+    });
+    expect(moved?.state.root).toEqual(state.root);
   });
 
   test("upDownToEdges: Up with nowhere to go stays, or goes to the start", () => {

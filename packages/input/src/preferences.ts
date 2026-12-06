@@ -43,16 +43,16 @@ export interface Preferences {
   arrowMovementStyle: "layout" | "reading-order";
   /**
    * AI-GENERATED DESCRIPTION: What Backspace and Delete do next to a bead and
-   * at the edge of a slot. Defaults to `"move"`.
+   * at the edge of a slot. Defaults to `"delete"`.
    *
-   * With `"move"`, they move the caret: into the bead's nearest slot, to the
-   * next slot, or out beside the bead. With `"delete"`, they delete the bead
-   * next to the caret, and at the edge of a slot they unwrap the bead, keeping
-   * its slots' contents in reading order. Either way, they delete a bead whose
-   * slots are all empty, and remove an empty optional slot or slot array
-   * item.
+   * With `"delete"`, they delete the bead next to the caret, and at the edge
+   * of a slot they unwrap the bead, keeping its slots' contents in reading
+   * order. With `"move"`, they move the caret: into the bead's nearest slot,
+   * to the next slot, or out beside the bead. Either way, they delete a
+   * bead whose slots are all empty, and remove an empty optional slot or slot
+   * array item.
    */
-  backspaceAndDelete: "move" | "delete";
+  backspaceAndDelete: "delete" | "move";
   /**
    * AI-GENERATED DESCRIPTION: Whether Up and Down move the caret to the start
    * or end of the contents when there's nothing above or below to move to.
@@ -73,7 +73,7 @@ export const preferenceValues: {
 } = {
   verbosity: ["verbose", "brief", "superbrief"],
   arrowMovementStyle: ["layout", "reading-order"],
-  backspaceAndDelete: ["move", "delete"],
+  backspaceAndDelete: ["delete", "move"],
   upDownToEdges: [false, true],
 };
 
@@ -84,7 +84,7 @@ export const preferenceValues: {
 export const defaultPreferences: Readonly<Preferences> = {
   verbosity: "verbose",
   arrowMovementStyle: "layout",
-  backspaceAndDelete: "move",
+  backspaceAndDelete: "delete",
   upDownToEdges: false,
 };
 

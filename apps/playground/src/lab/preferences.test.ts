@@ -6,7 +6,7 @@ test("asks for the defaults a check doesn't name, keeping the verbosity", () => 
   const saved = {
     verbosity: "brief",
     arrowMovementStyle: "reading-order",
-    backspaceAndDelete: "move",
+    backspaceAndDelete: "delete",
     upDownToEdges: true,
   } as const;
   expect(preferencesToSet({}, saved)).toEqual({
@@ -18,19 +18,19 @@ test("asks for the defaults a check doesn't name, keeping the verbosity", () => 
 test("asks for the preferences a check names, the verbosity among them", () => {
   expect(
     preferencesToSet(
-      { verbosity: "superbrief", backspaceAndDelete: "delete" },
+      { verbosity: "superbrief", backspaceAndDelete: "move" },
       defaultPreferences,
     ),
-  ).toEqual({ verbosity: "superbrief", backspaceAndDelete: "delete" });
+  ).toEqual({ verbosity: "superbrief", backspaceAndDelete: "move" });
 });
 
 test("asks for nothing when the saved preferences already suit the check", () => {
   expect(
     preferencesToSet(
-      { backspaceAndDelete: "delete" },
+      { backspaceAndDelete: "move" },
       {
         ...defaultPreferences,
-        backspaceAndDelete: "delete",
+        backspaceAndDelete: "move",
       },
     ),
   ).toEqual({});

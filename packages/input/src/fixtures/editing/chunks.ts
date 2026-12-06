@@ -385,9 +385,10 @@ const deleting = editingGroup("Deleting", [
     ],
   },
   {
-    name: "At a strand's edge, deleting a chunk does what Backspace does",
+    name: "In move mode, at a strand's edge, deleting a chunk does what Backspace does",
     expression: "(7)/(y)",
     root: [frac("7", "y")],
+    preferences: { backspaceAndDelete: "move" },
     start: caret(0, inSlot(0, "denominator")),
     steps: [
       press(deleteBack, {

@@ -101,10 +101,10 @@ function deleteKey(key: "Backspace" | "Delete") {
  * selected range, or what's before the caret.
  *
  * Beside a bead or at the edge of a slot, what it does is the user's
- * `backspaceAndDelete` preference. With `"move"`, the default, it moves the
- * caret into the bead's last slot, to the slot before, or out of the bead.
- * With `"delete"`, it deletes the bead before the caret, and from the start
- * of a slot it unwraps the bead, keeping its slots' contents. Either way, it
+ * `backspaceAndDelete` preference. With `"delete"`, the default, it deletes
+ * the bead before the caret, and from the start of a slot it unwraps the
+ * bead, keeping its slots' contents. With `"move"`, it moves the caret into
+ * the bead's last slot, to the slot before, or out of the bead. Either way, it
  * deletes a bead whose slots are all empty, and removes an empty optional
  * slot or slot array item. At the start of the input it deletes nothing, and
  * the announcement says so.

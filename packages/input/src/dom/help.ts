@@ -139,7 +139,7 @@ const preferenceText: {
   },
   backspaceAndDelete: {
     label: "Backspace and Delete",
-    values: ["Move into structures", "Delete structures"],
+    values: ["Delete structures", "Move into structures"],
   },
   upDownToEdges: {
     label: "Up and Down",

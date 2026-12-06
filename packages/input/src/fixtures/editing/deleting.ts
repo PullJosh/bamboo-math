@@ -211,9 +211,10 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
   ]),
   ...editingGroup("Beside a bead with slots", [
     {
-      name: "Backspace after a fraction enters the end of its denominator",
+      name: "In move mode, Backspace after a fraction enters the end of its denominator",
       expression: "a (b)/(cd)",
       root: [...chars("a"), frac("b", "cd")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(2),
       steps: [
         press("Backspace", {
@@ -227,9 +228,10 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Delete before a fraction enters the start of its numerator",
+      name: "In move mode, Delete before a fraction enters the start of its numerator",
       expression: "(bc)/(d) e",
       root: [frac("bc", "d"), ...chars("e")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(0),
       steps: [
         press("Delete", {
@@ -291,9 +293,10 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
   ]),
   ...editingGroup("At the edge of a slot", [
     {
-      name: "Backspace at the start of a denominator moves to the end of the numerator",
+      name: "In move mode, Backspace at the start of a denominator moves to the end of the numerator",
       expression: "a (bc)/(d) e",
       root: [...chars("a"), frac("bc", "d"), ...chars("e")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(0, den(1)),
       steps: [
         press("Backspace", {
@@ -303,16 +306,18 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Delete at the end of a numerator moves to the start of the denominator",
+      name: "In move mode, Delete at the end of a numerator moves to the start of the denominator",
       expression: "a (b)/(cd) e",
       root: [...chars("a"), frac("b", "cd"), ...chars("e")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(1, num(1)),
       steps: [press("Delete", { selection: caret(0, den(1)) })],
     },
     {
-      name: "Backspace at the start of a non-empty numerator moves out before the fraction",
+      name: "In move mode, Backspace at the start of a non-empty numerator moves out before the fraction",
       expression: "a (b)/(c) e",
       root: [...chars("a"), frac("b", "c"), ...chars("e")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(0, num(1)),
       steps: [
         press("Backspace", {
@@ -322,23 +327,26 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Delete at the end of a non-empty denominator moves out after the fraction",
+      name: "In move mode, Delete at the end of a non-empty denominator moves out after the fraction",
       expression: "a (b)/(c) e",
       root: [...chars("a"), frac("b", "c"), ...chars("e")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(1, den(1)),
       steps: [press("Delete", { selection: caret(2) })],
     },
     {
-      name: "Backspace in an empty numerator over a non-empty denominator moves out before the fraction",
+      name: "In move mode, Backspace in an empty numerator over a non-empty denominator moves out before the fraction",
       expression: "a ()/(c)",
       root: [...chars("a"), frac("", "c")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(0, num(1)),
       steps: [press("Backspace", { selection: caret(1) })],
     },
     {
-      name: "Backspace at the start of a slot steps back through a fraction and out of it",
+      name: "In move mode, Backspace at the start of a slot steps back through a fraction and out of it",
       expression: "(a)/(b)",
       root: [frac("a", "b")],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(1),
       steps: [
         press("Backspace", {
@@ -636,9 +644,10 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Backspace in an empty cell of a non-empty row and column moves to the cell before it",
+      name: "In move mode, Backspace in an empty cell of a non-empty row and column moves to the cell before it",
       expression: "[ a , ; c d ]",
       root: [mat(["a", ""], ["c", "d"])],
+      preferences: { backspaceAndDelete: "move" },
       start: caret(0, cell(0, 0, 1)),
       steps: [press("Backspace", { selection: caret(1, cell(0, 0, 0)) })],
     },

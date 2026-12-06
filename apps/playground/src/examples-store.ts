@@ -14,7 +14,7 @@ export type ExamplesEditingOptions = Record<SwitchedOption, boolean> & Choices;
 const defaultOptions: ExamplesEditingOptions = {
   upDownToEdges: false,
   arrowMovementStyle: "layout",
-  backspaceAndDelete: "move",
+  backspaceAndDelete: "delete",
 };
 
 /** A JSON encoder that falls back to `initial` for anything unreadable. */
