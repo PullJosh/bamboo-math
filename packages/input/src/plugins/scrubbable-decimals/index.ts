@@ -41,7 +41,7 @@ interface WrittenNumber {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that lets the user drag any number
+ * The plugin that lets the user drag any number
  * written in digits, such as `3`, `0.25` or `−1.5`, left or right to change
  * its value.
  *

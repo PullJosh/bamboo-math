@@ -5,7 +5,7 @@ import { slotStrand, type PathStep, type SlotAddress } from "../position.js";
 import type { Bead, Strand } from "../strand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A parselet that reads beads and builds structs.
+ * A parselet that reads beads and builds structs.
  * Every parselet in a {@link Grammar} has this type. The parse core passes
  * each one the structs `Context`, which says what symbols mean, such as
  * which names are functions.
@@ -16,7 +16,7 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
 // between them so a parselet author can place a level in between.
 
 /**
- * AI-GENERATED DESCRIPTION: The binding powers of the built-in levels, in
+ * The binding powers of the built-in levels, in
  * scale order from loosest to tightest. A higher binding power binds
  * tighter. The levels leave room between them, so a parselet of your own
  * can sit between two, as `(bindingPowers.sum + bindingPowers.product) / 2`
@@ -68,7 +68,7 @@ export const bindingPowers = Object.freeze({
 } as const);
 
 /**
- * AI-GENERATED DESCRIPTION: The character a char bead holds, or `undefined`
+ * The character a char bead holds, or `undefined`
  * for a bead of any other type or no bead at all.
  */
 export function charOf(bead: Bead | undefined): string | undefined {
@@ -76,7 +76,7 @@ export function charOf(bead: Bead | undefined): string | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a test that passes a char bead holding any
+ * Makes a test that passes a char bead holding any
  * of `values`, for a reader's `consume` or `peek`.
  *
  * @example
@@ -97,7 +97,7 @@ export function isChar(...values: string[]): (bead: Bead) => boolean {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a test that passes a bead of `type`, for a
+ * Makes a test that passes a bead of `type`, for a
  * reader's `consume` or `peek`. It's a type guard, so
  * `reader.consume(isBead(radical))` returns the bead typed with its slots,
  * ready for {@link parseSlot}.
@@ -130,7 +130,7 @@ export function isBead<T extends BeadType>(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The names in `Slots` other than an index
+ * The names in `Slots` other than an index
  * signature's.
  */
 type KnownNames<Slots> = keyof {
@@ -139,7 +139,7 @@ type KnownNames<Slots> = keyof {
   string;
 
 /**
- * AI-GENERATED DESCRIPTION: The address of any slot in a bead whose `slots` are
+ * The address of any slot in a bead whose `slots` are
  * `Slots`, or any address when its slots aren't known.
  */
 type SlotAddressIn<Slots> = [KnownNames<Slots>] extends [never]
@@ -155,7 +155,7 @@ type SlotAddressIn<Slots> = [KnownNames<Slots>] extends [never]
     }[KnownNames<Slots>];
 
 /**
- * AI-GENERATED DESCRIPTION: Parses the whole strand in one of `bead`'s
+ * Parses the whole strand in one of `bead`'s
  * slots, with the same parselets and context, and returns it. `bead` must be
  * the bead `reader` consumed last, as {@link isBead} takes it. Returns
  * `undefined` when the slot is absent or its strand doesn't parse; the

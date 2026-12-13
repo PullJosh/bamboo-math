@@ -46,7 +46,7 @@ function scriptKey(key: string, script: "sup" | "sub") {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for `^`, which puts the caret in
+ * The key handler for `^`, which puts the caret in
  * a superscript.
  *
  * With scripts just before the caret, or failing that just after it, it moves
@@ -57,14 +57,14 @@ function scriptKey(key: string, script: "sup" | "sub") {
  */
 export const superscript = scriptKey("^", "sup");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for `_`, which puts the caret in
+ * The key handler for `_`, which puts the caret in
  * a subscript. It works as {@link superscript} does, with the subscript in
  * place of the superscript.
  */
 export const subscript = scriptKey("_", "sub");
 
 /**
- * AI-GENERATED DESCRIPTION: {@link superscript} and {@link subscript}, in that
+ * {@link superscript} and {@link subscript}, in that
  * order.
  */
 export const scriptKeyHandlers = [superscript, subscript];

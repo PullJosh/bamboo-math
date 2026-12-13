@@ -107,7 +107,7 @@ export const cases = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A layout helper whose item layout is only known to
+ * A layout helper whose item layout is only known to
  * be a template.
  */
 export const itemsOf = (template: Parameters<typeof rowArray>[1]) =>

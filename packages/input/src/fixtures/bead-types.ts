@@ -15,7 +15,7 @@ import { grouped } from "../strand-helpers.js";
 // the way an input author would. They are not a standard bead set.
 
 /**
- * AI-GENERATED DESCRIPTION: A test bead type for an accent over a base, such
+ * A test bead type for an accent over a base, such
  * as x̂. Its `style` property is `"hat"`, `"tilde"` or `"bar"`, written in
  * LaTeX as `\hat`, `\tilde` or `\bar`.
  */
@@ -34,7 +34,7 @@ export const accent = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A test bead type for a piecewise function whose
+ * A test bead type for a piecewise function whose
  * cases can leave out the condition, as an "otherwise" case does. Each case
  * is an item of the `cases` column with a `value` slot and an optional
  * `condition` slot.
@@ -75,7 +75,7 @@ export const piecewiseOptionalCond = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A test bead type for scripts written before a
+ * A test bead type for scripts written before a
  * base, as in ¹⁴₆C. Both `presup` and `presub` are optional slots.
  */
 export const prescript = defineBeadType({
@@ -97,7 +97,7 @@ export const prescript = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A test bead type for a list in parentheses, such
+ * A test bead type for a list in parentheses, such
  * as (a, b, c), with one `entry` slot per item of its `entries` row.
  */
 export const tuple = defineBeadType({
@@ -118,7 +118,7 @@ export const tuple = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A test bead type for long division: a `quotient`
+ * A test bead type for long division: a `quotient`
  * slot written above a `divisor` slot and a `dividend` slot.
  */
 export const longDivision = defineBeadType({
@@ -146,7 +146,7 @@ export const customBeadTypes = [
 export { chars } from "@math-libraries/strands";
 
 /**
- * AI-GENERATED DESCRIPTION: Bead serializers for bead types made in tests,
+ * Bead serializers for bead types made in tests,
  * which write every bead as its bead type's name: `\text{name}` in LaTeX.
  * Use them where a test needs a bead type but doesn't care how it's
  * written.

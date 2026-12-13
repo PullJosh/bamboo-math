@@ -22,7 +22,7 @@ import type { Snapshot } from "./state.js";
 
 // Root ADR 0003.
 /**
- * AI-GENERATED DESCRIPTION: The contents of the clipboard, as strings keyed by
+ * The contents of the clipboard, as strings keyed by
  * MIME type, the same shape `DataTransfer` uses.
  *
  * The input writes and reads three types: its own bead format, LaTeX and
@@ -40,19 +40,19 @@ export const beadsMimeType = "application/x-math-beads+json";
 export const latexMimeType = "application/x-latex";
 
 /**
- * AI-GENERATED DESCRIPTION: The slots a slot range covers, copied out of a
+ * The slots a slot range covers, copied out of a
  * bead with their contents and arrangement, as plain data.
  */
 export interface Block {
-  /** AI-GENERATED DESCRIPTION: The name of the copied bead's bead type. */
+  /** The name of the copied bead's bead type. */
   type: string;
   /**
-   * AI-GENERATED DESCRIPTION: The copied bead's properties, used when pasting
+   * The copied bead's properties, used when pasting
    * the block makes a new bead.
    */
   properties: Record<string, unknown>;
   /**
-   * AI-GENERATED DESCRIPTION: The covered slots in reading order. Addresses in
+   * The covered slots in reading order. Addresses in
    * a slot array count items, rows and columns from the block's first one, so
    * the block can be pasted at any position in another array.
    */
@@ -64,7 +64,7 @@ type Copied = { beads: Bead[] } | { block: Block };
 
 // Root ADR 0003.
 /**
- * AI-GENERATED DESCRIPTION: Works out what copying the selection puts on the
+ * Works out what copying the selection puts on the
  * clipboard.
  *
  * The result has three entries. `application/x-math-beads+json` holds the

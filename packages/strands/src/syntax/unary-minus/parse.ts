@@ -9,7 +9,7 @@ import {
 
 // A minus on a number folds into it: structs ADR 0001.
 /**
- * AI-GENERATED DESCRIPTION: Reads `−` or `-` at the start of an operand as a
+ * Reads `−` or `-` at the start of an operand as a
  * negation. It takes scripts but not products: `-2²` is −(2²), and `-2x` is
  * (−2)·x.
  *

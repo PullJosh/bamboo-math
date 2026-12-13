@@ -24,18 +24,18 @@ import type { Snapshot } from "./state.js";
 // takes a state and returns a new one.
 
 /**
- * AI-GENERATED DESCRIPTION: One present slot of a bead, as listed by
+ * One present slot of a bead, as listed by
  * {@link presentSlots}.
  */
 export interface PresentSlot {
-  /** AI-GENERATED DESCRIPTION: The slot's address in the bead. */
+  /** The slot's address in the bead. */
   address: SlotAddress;
-  /** AI-GENERATED DESCRIPTION: What the slot holds. */
+  /** What the slot holds. */
   strand: Strand;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Lists a bead's present slots in reading order,
+ * Lists a bead's present slots in reading order,
  * leaving out absent optional slots.
  */
 export function presentSlots(
@@ -49,7 +49,7 @@ export function presentSlots(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The direction an edit works in, as Backspace
+ * The direction an edit works in, as Backspace
  * (`"backward"`) and Delete (`"forward"`) do.
  */
 export type EditDirection = "backward" | "forward";
@@ -84,7 +84,7 @@ export function caretAfterRemoving(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Removes the optional slot at `slotPath`, along
+ * Removes the optional slot at `slotPath`, along
  * with its contents.
  *
  * The caret goes to the nearest remaining slot in `direction`, in reading
@@ -117,7 +117,7 @@ export function removeOptionalSlot<S extends Snapshot>(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Replaces the bead at `index` in the strand at
+ * Replaces the bead at `index` in the strand at
  * `path` with the contents of its present slots, one after another in
  * reading order.
  *

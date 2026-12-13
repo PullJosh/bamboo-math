@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Amends:** ADR 0001: docs content is human-written
+- **Partly superseded by:** ADR 0003: the reference may be AI-written (the prefix, the notices and the planned CI check are dropped)
 - **Date:** 2026-11-27
 
 ## Context

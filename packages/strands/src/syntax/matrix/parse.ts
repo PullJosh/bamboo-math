@@ -4,7 +4,7 @@ import { matrix as matrixBead } from "../../bead-types.js";
 import { isBead, parseSlot, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a {@link matrix} bead as a matrix of its
+ * Reads a {@link matrix} bead as a matrix of its
  * entries. When any entry doesn't parse, neither does the matrix, and the
  * entry's issues are reported.
  */

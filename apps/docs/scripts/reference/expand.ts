@@ -180,7 +180,7 @@ function referenceFields(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Whether an unexported generic type is shown by its
+ * Whether an unexported generic type is shown by its
  * own comment rather than by fields. That's a generic mapped type, such as a
  * preset's options with one key per part of the preset, whose keys come from
  * the type arguments at each call; and a generic choice between several shapes,

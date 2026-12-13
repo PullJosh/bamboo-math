@@ -30,7 +30,7 @@ import type { Verbosity } from "./preferences.js";
 export type { Verbosity };
 
 /**
- * AI-GENERATED DESCRIPTION: The script level a slot is read at, one deeper
+ * The script level a slot is read at, one deeper
  * than the bead it's in. Pass it to {@link readSlot}.
  *
  * A bead reader only declares the level. The input says the level words
@@ -40,32 +40,32 @@ export type { Verbosity };
 export type ScriptLevel = "superscript" | "subscript";
 
 /**
- * AI-GENERATED DESCRIPTION: What a bead reader's `speech` and a
+ * What a bead reader's `speech` and a
  * {@link RunReader} are given besides the beads they read.
  */
 export interface ReadingContext {
-  /** AI-GENERATED DESCRIPTION: How much the reading should say. */
+  /** How much the reading should say. */
   verbosity: Verbosity;
   /**
-   * AI-GENERATED DESCRIPTION: The beads the bead being read is nested in,
+   * The beads the bead being read is nested in,
    * outermost first. Empty at the top level.
    */
   ancestors: readonly Bead[];
   /**
-   * AI-GENERATED DESCRIPTION: The grammar the contents are parsed with, if
+   * The grammar the contents are parsed with, if
    * any. Run readers use its names to find names in runs of letters, so a
    * name is read the way it parses.
    */
   readonly grammar?: Grammar;
   // Root ADR 0002.
   /**
-   * AI-GENERATED DESCRIPTION: The structs context the contents are parsed
+   * The structs context the contents are parsed
    * with, if any. Run readers take function names from it. Without one, the
    * known functions are used.
    */
   readonly structsContext?: Context;
   /**
-   * AI-GENERATED DESCRIPTION: The parse result of the whole contents, for a
+   * The parse result of the whole contents, for a
    * reading that depends on what the math means. Present only when the input
    * has a grammar. The contents are parsed the first time this is read, so a
    * reader that doesn't use it costs nothing.
@@ -74,24 +74,24 @@ export interface ReadingContext {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Marks where one of a bead's slots is read in its
+ * Marks where one of a bead's slots is read in its
  * {@link Speech}. Make one with {@link readSlot}.
  *
  * The slot's contents are read at the marker. An empty slot is read as
  * "blank" and an absent optional slot is skipped.
  */
 export interface SpeechSlotMarker<A extends SlotAddress = SlotAddress> {
-  /** AI-GENERATED DESCRIPTION: Always `"slot"`. */
+  /** Always `"slot"`. */
   kind: "slot";
-  /** AI-GENERATED DESCRIPTION: The slot to read. */
+  /** The slot to read. */
   address: A;
   /**
-   * AI-GENERATED DESCRIPTION: The script level to read the slot at, if it's a
+   * The script level to read the slot at, if it's a
    * script.
    */
   level?: ScriptLevel;
   /**
-   * AI-GENERATED DESCRIPTION: Whether the slot is a table cell, such as a
+   * Whether the slot is a table cell, such as a
    * matrix entry. A cell never ends with "Baseline" (MathSpeak rule 8.11):
    * the reading after it goes on at the bead's own level.
    */
@@ -99,7 +99,7 @@ export interface SpeechSlotMarker<A extends SlotAddress = SlotAddress> {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What a bead reader's `speech` returns: words, with
+ * What a bead reader's `speech` returns: words, with
  * {@link readSlot} markers where slots are read.
  *
  * A string can hold several words, such as "Start absolute value". A string
@@ -110,12 +110,12 @@ export type Speech<A extends SlotAddress = SlotAddress> = readonly (
   string | SpeechSlotMarker<A>
 )[];
 
-/** AI-GENERATED DESCRIPTION: The spoken names of one slot. */
+/** The spoken names of one slot. */
 export interface SlotNames {
-  /** AI-GENERATED DESCRIPTION: The slot's full name, such as "numerator". */
+  /** The slot's full name, such as "numerator". */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: The name used at superbrief verbosity, such as
+   * The name used at superbrief verbosity, such as
    * "num". Defaults to `name`.
    */
   short?: string;
@@ -180,15 +180,15 @@ export function readerOf(type: string, config: ReadingConfig): BeadReader {
   return readerFrom(definition.read);
 }
 
-/** AI-GENERATED DESCRIPTION: How a {@link RunReader} reads the run it matched. */
+/** How a {@link RunReader} reads the run it matched. */
 export interface RunReading {
   /**
-   * AI-GENERATED DESCRIPTION: How many beads the run covers, counting from
+   * How many beads the run covers, counting from
    * the start the reader was given. Must be at least 1.
    */
   length: number;
   /**
-   * AI-GENERATED DESCRIPTION: The words the run is read as. A
+   * The words the run is read as. A
    * {@link readRunBead} marker reads one bead of the run with its own bead
    * reader.
    */
@@ -196,18 +196,18 @@ export interface RunReading {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Marks where one bead of a run is read with its own
+ * Marks where one bead of a run is read with its own
  * bead reader. Make one with {@link readRunBead}.
  */
 export interface RunBeadMarker {
-  /** AI-GENERATED DESCRIPTION: Always `"bead"`. */
+  /** Always `"bead"`. */
   kind: "bead";
-  /** AI-GENERATED DESCRIPTION: The bead's index, counted from the run's start. */
+  /** The bead's index, counted from the run's start. */
   offset: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Marks where the bead at `offset` from a run's
+ * Marks where the bead at `offset` from a run's
  * start is read with its own bead reader, inside what a {@link RunReader}
  * returns.
  *
@@ -219,7 +219,7 @@ export function readRunBead(offset: number): RunBeadMarker {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a run of beads in one strand as a whole,
+ * Reads a run of beads in one strand as a whole,
  * such as a run of digits read as a number.
  *
  * At each bead, the first run reader in the input's list that matches reads
@@ -228,7 +228,7 @@ export function readRunBead(offset: number): RunBeadMarker {
  */
 export interface RunReader {
   /**
-   * AI-GENERATED DESCRIPTION: Reads the run that starts at `start` in
+   * Reads the run that starts at `start` in
    * `strand`, or returns `undefined` when no run starts there. It may look at
    * beads before `start` to decide.
    */
@@ -240,7 +240,7 @@ export interface RunReader {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Marks where a slot is read in a bead reader's
+ * Marks where a slot is read in a bead reader's
  * {@link Speech}.
  *
  * Pass the slot's name, or its full slot address for a slot inside a slot
@@ -274,18 +274,18 @@ export function readSlot<const A extends SlotAddress | string>(
   };
 }
 
-/** AI-GENERATED DESCRIPTION: Options for {@link readAloud}. */
+/** Options for {@link readAloud}. */
 export interface ReadAloudOptions {
-  /** AI-GENERATED DESCRIPTION: How much the reading says. */
+  /** How much the reading says. */
   verbosity: Verbosity;
   /**
-   * AI-GENERATED DESCRIPTION: Returns the parse result of the contents, which
+   * Returns the parse result of the contents, which
    * readers see as {@link ReadingContext.parsed}. It's called only if a
    * reader asks for it. Defaults to no parse result.
    */
   parsed?: () => StructsParseResult | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The structs context the contents are parsed
+   * The structs context the contents are parsed
    * with, which decides which names are read as functions. Defaults to none,
    * so the known functions are used.
    */
@@ -293,7 +293,7 @@ export interface ReadAloudOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a strand aloud in the style of MathSpeak and
+ * Reads a strand aloud in the style of MathSpeak and
  * returns the words as one string.
  *
  * Beads are read with the config's run readers and bead types' readings. An
@@ -498,7 +498,7 @@ export function arrayItemName(reader: BeadReader, array: string): string {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Writes `n` as an English ordinal in digits, such
+ * Writes `n` as an English ordinal in digits, such
  * as "1st", "12th" or "23rd".
  */
 export function ordinal(n: number): string {
@@ -554,7 +554,7 @@ function joinWords(words: readonly string[]): string {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Counts how deeply beads of type `type` are nested
+ * Counts how deeply beads of type `type` are nested
  * inside `bead`, counting `bead` itself, for readings such as MathSpeak's
  * "NestedStartFraction".
  *

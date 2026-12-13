@@ -4,7 +4,7 @@ import type { Snapshot } from "./state.js";
 import type { Bead } from "@math-libraries/strands";
 
 /**
- * AI-GENERATED DESCRIPTION: Wraps the beads a strand range covers in a new
+ * Wraps the beads a strand range covers in a new
  * bead, as typing a bracket around a selection does.
  *
  * The covered beads become the contents of `wrapper`'s slot named `slot`, and

@@ -1,5 +1,5 @@
 /**
- * AI-GENERATED DESCRIPTION: A value a parselet sets for everything parsed
+ * A value a parselet sets for everything parsed
  * inside it, such as how many absolute value bars are open. Nothing parsed
  * outside that parselet sees the value.
  *
@@ -9,21 +9,21 @@
  */
 export interface Scope<Value> {
   /**
-   * AI-GENERATED DESCRIPTION: The value wherever no parselet has set the
+   * The value wherever no parselet has set the
    * scope.
    */
   readonly initial: Value;
   /**
-   * AI-GENERATED DESCRIPTION: Whether a value set outside a nested source,
+   * Whether a value set outside a nested source,
    * one parsed with {@link Reader.parseChild}, is seen inside it.
    */
   readonly reachesNestedSources: boolean;
 }
 
-/** AI-GENERATED DESCRIPTION: Options for {@link defineScope}. */
+/** Options for {@link defineScope}. */
 export interface ScopeOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Whether a value set outside a nested source,
+   * Whether a value set outside a nested source,
    * such as a slot of a bead, is seen inside it. When `false`, each nested
    * source starts with the scope's initial value. Defaults to `true`.
    *
@@ -34,7 +34,7 @@ export interface ScopeOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a {@link Scope} whose value is `initial`
+ * Makes a {@link Scope} whose value is `initial`
  * wherever no parselet has set it.
  *
  * @example

@@ -29,10 +29,10 @@ import {
   type StructsParselet,
 } from "../shared.js";
 
-/** AI-GENERATED DESCRIPTION: Options for {@link defineNameParselet}. */
+/** Options for {@link defineNameParselet}. */
 export interface NameParseletOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Multi-letter names that are one symbol, such
+   * Multi-letter names that are one symbol, such
    * as `"speed"`, instead of a product of letters. They're found anywhere in
    * a run of letters, longest first, as function names are. A symbol with
    * the same name as a function wins, unless the function requires
@@ -49,7 +49,7 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a parselet for letters and for `π` and
+ * Makes a parselet for letters and for `π` and
  * `∞`. Each letter is a symbol of its own, and letters side by side
  * multiply. `π` is pi and `∞` is infinity. `e` and `i` are constants unless
  * the structs `Context` says otherwise (see `isLetterConstant`).
@@ -312,7 +312,7 @@ function parenthesizedArguments(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The name parselet with default options, in
+ * The name parselet with default options, in
  * which every symbol is one letter. Made with {@link defineNameParselet}.
  */
 export const defaultNameParselet = defineNameParselet();

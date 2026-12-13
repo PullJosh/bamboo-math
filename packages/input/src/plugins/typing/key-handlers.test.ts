@@ -47,7 +47,7 @@ describe("typing", () => {
   });
 
   /**
-   * AI-GENERATED DESCRIPTION: The text that typing `keys` makes, with `typing`
+   * The text that typing `keys` makes, with `typing`
    * given `keyMap`.
    */
   const typed = (

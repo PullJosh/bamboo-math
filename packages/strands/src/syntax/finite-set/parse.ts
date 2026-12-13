@@ -3,7 +3,7 @@ import { finiteSet } from "@math-libraries/structs";
 import { isBareTuple, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads braces as a finite set: `{}` is the empty
+ * Reads braces as a finite set: `{}` is the empty
  * set, `{x}` has one element and `{1, 2}` has two. The elements are a comma
  * list, so a tuple element needs its own brackets, as in `{(1, 2)}`.
  *

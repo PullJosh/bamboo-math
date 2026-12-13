@@ -32,7 +32,7 @@ import {
 const like = (t: PolyTerm) => ({ like: [t.term.node] });
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} that takes out the
+ * The {@link FactoringMethod} that takes out the
  * greatest common factor of a sum's terms, numbers and variables both, as in
  * `6x³ + 9x² → 3x²(2x + 3)`. It reads both {@link FactoringSettings}. It
  * doesn't apply when the common factor is 1, or when the sum has like terms
@@ -63,7 +63,7 @@ export function factorGcf(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} for a difference of
+ * The {@link FactoringMethod} for a difference of
  * two squares, as in `x² − 9 → (x − 3)(x + 3)`. It applies to a sum of
  * exactly two terms, one positive and one negative, whose sizes are both
  * perfect squares, such as `4x²` and `9`.
@@ -85,7 +85,7 @@ export function factorDifferenceOfSquares(polynomial: Node): Node | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} for a perfect square
+ * The {@link FactoringMethod} for a perfect square
  * trinomial, as in `x² + 6x + 9 → (x + 3)²` or `x² − 6x + 9 → (x − 3)²`. The
  * terms may be in any order, but the two square terms must be positive.
  */
@@ -145,14 +145,14 @@ function cubes(polynomial: Node, difference: boolean): Node | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} for a sum of two
+ * The {@link FactoringMethod} for a sum of two
  * cubes, as in `x³ + 8 → (x + 2)(x² − 2x + 4)`. Both terms must be positive.
  */
 export const factorSumOfCubes = (polynomial: Node): Node | undefined =>
   cubes(polynomial, false);
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} for a difference of
+ * The {@link FactoringMethod} for a difference of
  * two cubes, as in `x³ − 8 → (x − 2)(x² + 2x + 4)`. The term of higher degree
  * must be the positive one.
  */
@@ -205,7 +205,7 @@ const times = (value: bigint, m: Monomial): Monomial =>
 // `ax² + bx + c = (ax + m)(ax + n) / a`, and a divides out between the two
 // factors: gcd(a, m) from the first and the rest of a from the second.
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} for a trinomial
+ * The {@link FactoringMethod} for a trinomial
  * `ax² + bx + c` with whole-number coefficients that factors into two
  * binomials, as in `x² + 5x + 6 → (x + 2)(x + 3)` or
  * `2x² − 7x + 3 → (x − 3)(2x − 1)`.
@@ -235,7 +235,7 @@ export function factorTrinomial(polynomial: Node): Node | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link FactoringMethod} that factors four
+ * The {@link FactoringMethod} that factors four
  * terms by grouping, as in `x³ + 2x² + 3x + 6 → (x + 2)(x² + 3)`.
  *
  * The first two terms and the last two, in the order they're written, each
@@ -279,7 +279,7 @@ export function factorByGrouping(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The built-in factoring methods, in the order
+ * The built-in factoring methods, in the order
  * {@link factor} tries them: {@link factorGcf},
  * {@link factorDifferenceOfSquares}, {@link factorSumOfCubes},
  * {@link factorDifferenceOfCubes}, {@link factorPerfectSquare},

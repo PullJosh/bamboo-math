@@ -3,7 +3,7 @@ import { bead, char, type Strand } from "@math-libraries/strands";
 import type { LatexToken } from "./tokens.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A parselet that reads LaTeX tokens and builds the
+ * A parselet that reads LaTeX tokens and builds the
  * strand of beads they write. LaTeX parselets ignore the parse's context, so
  * it's typed `unknown`.
  */

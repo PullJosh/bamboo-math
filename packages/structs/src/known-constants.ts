@@ -1,34 +1,34 @@
 /**
- * AI-GENERATED DESCRIPTION: What kind of value a known constant is: a
+ * What kind of value a known constant is: a
  * number such as π, a set such as ℝ, or a function such as sin.
  */
 export type ConstantCategory = "number" | "set" | "function";
 
 /**
- * AI-GENERATED DESCRIPTION: The fewest and most arguments a known function
+ * The fewest and most arguments a known function
  * takes.
  */
 export interface Arity {
-  /** AI-GENERATED DESCRIPTION: The fewest arguments it takes. */
+  /** The fewest arguments it takes. */
   readonly min: number;
-  /** AI-GENERATED DESCRIPTION: The most arguments it takes. */
+  /** The most arguments it takes. */
   readonly max: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: An entry in {@link knownConstants}: what kind of
+ * An entry in {@link knownConstants}: what kind of
  * value the constant is, and for a function, how many arguments it takes.
  */
 export interface KnownConstant {
-  /** AI-GENERATED DESCRIPTION: Whether it's a number, a set or a function. */
+  /** Whether it's a number, a set or a function. */
   readonly category: ConstantCategory;
   /**
-   * AI-GENERATED DESCRIPTION: How {@link toDebugString} writes it, such as
+   * How {@link toDebugString} writes it, such as
    * `"π"` or `"ℝ"`.
    */
   readonly text: string;
   /**
-   * AI-GENERATED DESCRIPTION: For a function that doesn't take exactly one
+   * For a function that doesn't take exactly one
    * argument, how many it takes. Only `log` has one: it takes one or two,
    * since its base is its second argument.
    */
@@ -39,7 +39,7 @@ export interface KnownConstant {
 // added here and nowhere else.
 
 /**
- * AI-GENERATED DESCRIPTION: The table of every known constant, by name: the
+ * The table of every known constant, by name: the
  * numbers π, e, i and ∞, the number sets ℝ, ℂ, ℚ, ℤ and ℕ, and the built-in
  * functions such as sin and ln. Its keys are the {@link ConstantName}s.
  */
@@ -75,13 +75,13 @@ export const knownConstants = {
 } as const satisfies Readonly<Record<string, KnownConstant>>;
 
 /**
- * AI-GENERATED DESCRIPTION: The name of a known constant, such as `"pi"`,
+ * The name of a known constant, such as `"pi"`,
  * `"reals"` or `"sin"`.
  */
 export type ConstantName = keyof typeof knownConstants;
 
 /**
- * AI-GENERATED DESCRIPTION: The name of a known constant that's a function,
+ * The name of a known constant that's a function,
  * such as `"sin"` or `"log"`.
  */
 export type KnownFunction = {
@@ -91,7 +91,7 @@ export type KnownFunction = {
 }[ConstantName];
 
 /**
- * AI-GENERATED DESCRIPTION: Every {@link ConstantName}, in the order of
+ * Every {@link ConstantName}, in the order of
  * {@link knownConstants}.
  */
 export const constantNames = Object.keys(
@@ -99,7 +99,7 @@ export const constantNames = Object.keys(
 ) as readonly ConstantName[];
 
 /**
- * AI-GENERATED DESCRIPTION: The names of the known constants that are
+ * The names of the known constants that are
  * functions, such as `"sin"` and `"log"`.
  */
 export const knownFunctions: readonly KnownFunction[] = constantNames.filter(
@@ -118,7 +118,7 @@ function isConstantName(name: string): name is ConstantName {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Whether `name` is one of the
+ * Whether `name` is one of the
  * {@link knownFunctions}, such as `"sin"`.
  */
 export function isKnownFunction(name: string): name is KnownFunction {

@@ -6,7 +6,7 @@ import { beadType } from "./nav-tree.js";
 import type { Snapshot } from "./state.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Adds an empty optional slot to a bead and puts the
+ * Adds an empty optional slot to a bead and puts the
  * caret in it.
  *
  * `slotPath` is the path to the bead's strand followed by one step that names

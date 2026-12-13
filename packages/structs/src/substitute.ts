@@ -18,7 +18,7 @@ import {
 // replace bound ones and can't see derivatives.
 
 /**
- * AI-GENERATED DESCRIPTION: A symbol and the node to put in for it, as
+ * A symbol and the node to put in for it, as
  * {@link substituteAll} takes them.
  */
 export type Replacement = readonly [SymbolNode, Node];
@@ -35,7 +35,7 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: `root` with every free occurrence of each
+ * `root` with every free occurrence of each
  * symbol in `replacements` replaced, all at once. Since the replacements
  * happen together, swapping works: `x + y` with `x ↦ y` and `y ↦ x` gives
  * `y + x`. Use {@link substitute} for a single symbol.
@@ -152,7 +152,7 @@ export function substituteAll(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: `root` with `value` put in for every free
+ * `root` with `value` put in for every free
  * occurrence of `target`. A string `target` names a symbol with no
  * subscript. Bound symbols are left alone and renamed where needed, as
  * described for {@link substituteAll}.

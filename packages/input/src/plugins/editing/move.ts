@@ -13,7 +13,7 @@ function moveKey(key: MoveKey) {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Left, which moves the caret
+ * The key handler for Left, which moves the caret
  * one position to the left, and for Shift+Left, which moves only the head of
  * the selection.
  *
@@ -23,12 +23,12 @@ function moveKey(key: MoveKey) {
  */
 export const moveLeft = moveKey("ArrowLeft");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Right and Shift+Right, the
+ * The key handler for Right and Shift+Right, the
  * mirror of {@link moveLeft}.
  */
 export const moveRight = moveKey("ArrowRight");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Up, which moves the caret to
+ * The key handler for Up, which moves the caret to
  * the slot above in a column, such as from a denominator to its numerator,
  * and for Shift+Up, which moves only the head of the selection.
  *
@@ -37,13 +37,13 @@ export const moveRight = moveKey("ArrowRight");
  */
 export const moveUp = moveKey("ArrowUp");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Down and Shift+Down, the
+ * The key handler for Down and Shift+Down, the
  * mirror of {@link moveUp}. With `upDownToEdges` on, it goes to the end of the
  * input where no column has a slot below.
  */
 export const moveDown = moveKey("ArrowDown");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Home, which moves the caret to
+ * The key handler for Home, which moves the caret to
  * the start of the strand it's in, and for Shift+Home, which moves only the
  * head of the selection.
  *
@@ -52,13 +52,13 @@ export const moveDown = moveKey("ArrowDown");
  */
 export const moveHome = moveKey("Home");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for End and Shift+End, the mirror
+ * The key handler for End and Shift+End, the mirror
  * of {@link moveHome}.
  */
 export const moveEnd = moveKey("End");
 
 /**
- * AI-GENERATED DESCRIPTION: The key handlers for the arrow keys, Home and End,
+ * The key handlers for the arrow keys, Home and End,
  * each with and without Shift.
  */
 export const moveKeyHandlers = [

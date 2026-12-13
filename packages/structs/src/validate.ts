@@ -14,99 +14,99 @@ import { children, type PathStep } from "./traverse.js";
 // with problems, which `validate` reports.
 
 /**
- * AI-GENERATED DESCRIPTION: Something wrong with a node, as
+ * Something wrong with a node, as
  * {@link validate} reports it.
  */
 export interface Problem {
-  /** AI-GENERATED DESCRIPTION: What's wrong. */
+  /** What's wrong. */
   readonly kind: ProblemKind;
-  /** AI-GENERATED DESCRIPTION: The path from the root to the node. */
+  /** The path from the root to the node. */
   readonly path: readonly PathStep[];
   /**
-   * AI-GENERATED DESCRIPTION: A description for developers, in English.
+   * A description for developers, in English.
    * Its wording may change, so match on `kind` instead.
    */
   readonly message: string;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The kinds of {@link Problem} that
+ * The kinds of {@link Problem} that
  * {@link validate} reports.
  */
 export type ProblemKind =
   /**
-   * AI-GENERATED DESCRIPTION: An operator or known function with too few or
+   * An operator or known function with too few or
    * too many arguments.
    */
   | "arity"
   /**
-   * AI-GENERATED DESCRIPTION: An operator id that neither the built-ins nor
+   * An operator id that neither the built-ins nor
    * the context define.
    */
   | "unknownOperator"
   /**
-   * AI-GENERATED DESCRIPTION: A style field where it isn't valid, such as
+   * A style field where it isn't valid, such as
    * `afterPlus` on a negation that isn't a later term of a sum.
    */
   | "misplacedStyle"
   /**
-   * AI-GENERATED DESCRIPTION: A `places` smaller than the value needs, such
+   * A `places` smaller than the value needs, such
    * as 1 place for 0.25.
    */
   | "tooFewPlaces"
   /**
-   * AI-GENERATED DESCRIPTION: A decimal, percent or scientific notation for
+   * A decimal, percent or scientific notation for
    * a value whose decimal never ends, such as ⅓.
    */
   | "nonTerminating"
   /**
-   * AI-GENERATED DESCRIPTION: A negation of a rational that isn't negative,
+   * A negation of a rational that isn't negative,
    * which should be the negative rational itself.
    */
   | "negatedLiteral"
   /**
-   * AI-GENERATED DESCRIPTION: An ungrouped sum as a term of a sum, which
+   * An ungrouped sum as a term of a sum, which
    * should have been spread into it.
    */
   | "nestedSum"
   /**
-   * AI-GENERATED DESCRIPTION: A rational whose parts aren't integers in
+   * A rational whose parts aren't integers in
    * lowest terms over a positive denominator.
    */
   | "unreducedRational"
-  /** AI-GENERATED DESCRIPTION: A matrix whose rows have different lengths. */
+  /** A matrix whose rows have different lengths. */
   | "raggedMatrix"
   /**
-   * AI-GENERATED DESCRIPTION: An interval whose lower end is above its
+   * An interval whose lower end is above its
    * upper end.
    */
   | "crossedInterval"
   /**
-   * AI-GENERATED DESCRIPTION: A relation with no operator, or without
+   * A relation with no operator, or without
    * exactly one more operand than operators.
    */
   | "relationChain"
-  /** AI-GENERATED DESCRIPTION: A derivative with no variables. */
+  /** A derivative with no variables. */
   | "derivativeVariables"
   /**
-   * AI-GENERATED DESCRIPTION: A function derivative whose order isn't a
+   * A function derivative whose order isn't a
    * positive integer.
    */
   | "derivativeOrder";
 
 /**
- * AI-GENERATED DESCRIPTION: Where in a tree a validation rule is looking.
+ * Where in a tree a validation rule is looking.
  * Only `validate`'s own rules receive one.
  */
 export interface RuleSite {
-  /** AI-GENERATED DESCRIPTION: The path from the root to the node. */
+  /** The path from the root to the node. */
   readonly path: readonly PathStep[];
   /**
-   * AI-GENERATED DESCRIPTION: The node holding this one, or `undefined` at
+   * The node holding this one, or `undefined` at
    * the root.
    */
   readonly parent: Node | undefined;
-  /** AI-GENERATED DESCRIPTION: The context passed to `validate`. */
+  /** The context passed to `validate`. */
   readonly context: Context;
 }
 
@@ -122,7 +122,7 @@ type Rule<K extends NodeKind> = (
 type Rules = { readonly [K in NodeKind]?: readonly Rule<K>[] };
 
 /**
- * AI-GENERATED DESCRIPTION: Every {@link Problem} in `root`, parents before
+ * Every {@link Problem} in `root`, parents before
  * children, or an empty array if there are none. It never throws.
  *
  * The builders build whatever they're asked for, even a matrix with ragged

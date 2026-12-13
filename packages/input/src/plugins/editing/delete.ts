@@ -97,7 +97,7 @@ function deleteKey(key: "Backspace" | "Delete") {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Backspace, which deletes the
+ * The key handler for Backspace, which deletes the
  * selected range, or what's before the caret.
  *
  * Beside a bead or at the edge of a slot, what it does is the user's
@@ -111,14 +111,14 @@ function deleteKey(key: "Backspace" | "Delete") {
  */
 export const backspace = deleteKey("Backspace");
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Delete, the mirror of
+ * The key handler for Delete, the mirror of
  * {@link backspace}: it acts on what's after the caret, and enters a bead at
  * its first slot.
  */
 export const forwardDelete = deleteKey("Delete");
 
 /**
- * AI-GENERATED DESCRIPTION: {@link backspace} and {@link forwardDelete}, in
+ * {@link backspace} and {@link forwardDelete}, in
  * that order.
  */
 export const deleteKeyHandlers = [backspace, forwardDelete];

@@ -3,7 +3,7 @@ import { decimal } from "@math-libraries/structs";
 import { consumeDigits, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads digits with one decimal point before,
+ * Reads digits with one decimal point before,
  * between or after them, such as `.5`, `3.14` or `30.`, as a decimal. The
  * digits are kept as written, so `3.10` keeps its trailing zero. Digits
  * without a point are left to {@link integerParselet}.

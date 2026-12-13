@@ -74,7 +74,7 @@ function collectSum(node: Node, variable: SymbolNode): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Gathers the terms of each sum that have the same
+ * Gathers the terms of each sum that have the same
  * power of `variable` into one term, as in `ax + bx + c → (a + b)x + c`.
  *
  * Every other symbol counts as part of a coefficient. A sum with at least

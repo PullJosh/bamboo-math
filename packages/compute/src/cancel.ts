@@ -154,7 +154,7 @@ function cancelFraction(fraction: Apply, lost: Node[] = []): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Divides out the factors that the numerator and
+ * Divides out the factors that the numerator and
  * denominator of each fraction have in common, as in
  * `(x² − 1)/(x − 1) → x + 1`.
  *
@@ -180,7 +180,7 @@ export function cancel(node: Node, options: OperationOptions = {}): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Cancels like {@link cancel}, and also returns
+ * Cancels like {@link cancel}, and also returns
  * the conditions under which the result equals the input. For example
  * `x²/x` gives `x` where `x ≠ 0`, and `(x² − 1)/(x − 1)` gives `x + 1` where
  * `x ≠ 1`.

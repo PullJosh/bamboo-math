@@ -12,10 +12,10 @@ import {
 // The `screenReader` plugin (ADR 0029), made with the same public exports plugin
 // authors use.
 
-/** AI-GENERATED DESCRIPTION: Options for the {@link screenReader} plugin. */
+/** Options for the {@link screenReader} plugin. */
 export interface ScreenReaderOptions {
   /**
-   * AI-GENERATED DESCRIPTION: How function names are read aloud, keyed by the
+   * How function names are read aloud, keyed by the
    * name as it's typed, such as `{ lcm: "L C M" }`.
    *
    * The map adds to the defaults, which say known functions as words, such
@@ -32,7 +32,7 @@ export interface ScreenReaderOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the keys for screen reader
+ * The plugin that brings the keys for screen reader
  * users and the run readers that read numbers and names as whole words.
  *
  * Its keys are the review commands (read all, where am I, read slot, read
@@ -59,7 +59,7 @@ export const screenReader = definePlugin(
 );
 
 /**
- * AI-GENERATED DESCRIPTION: `spokenFunctions` added to the defaults, leaving
+ * `spokenFunctions` added to the defaults, leaving
  * out the ones it sets to `null`.
  */
 function withDefaults(

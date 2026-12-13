@@ -37,7 +37,7 @@
     "onchange" | "onselectionchange"
   > {
     /**
-     * AI-GENERATED DESCRIPTION: The contents, as a root strand. Use
+     * The contents, as a root strand. Use
      * `bind:value` to keep a variable in step with the input, or pass a value
      * once to set the starting contents.
      *
@@ -48,40 +48,40 @@
     value?: Strand;
     // ADR 0029: the list is the whole list of plugins.
     /**
-     * AI-GENERATED DESCRIPTION: Every plugin the input is made of. Defaults
+     * Every plugin the input is made of. Defaults
      * to `[defaults()]`. The list is compared by identity, and a new list
      * makes the input set up its plugins again, so create it once rather
      * than inline in the markup.
      */
     plugins?: Plugins;
     /**
-     * AI-GENERATED DESCRIPTION: Changes to how the plugins' bead types are
+     * Changes to how the plugins' bead types are
      * drawn or read aloud, keyed by bead type name. Compared by identity,
      * like `plugins`.
      */
     overrides?: NoInfer<Overrides<Plugins>>;
     // ADR 0031: the grammar is separate from the plugins.
     /**
-     * AI-GENERATED DESCRIPTION: The grammar pieces the contents are parsed
+     * The grammar pieces the contents are parsed
      * with. Defaults to `[defaultGrammar()]`, and `null` turns parsing off.
      * Compared by identity, like `plugins`.
      */
     grammar?: readonly GrammarPiece[] | null;
     /**
-     * AI-GENERATED DESCRIPTION: Called with the new state after every edit
+     * Called with the new state after every edit
      * that changes the contents, whether from a key press or from
      * `input.act(…)`. Not called when setting `value` replaces the contents.
      */
     onchange?: (state: InputState, info: EditInfo) => void;
     /**
-     * AI-GENERATED DESCRIPTION: Called with the new state after every edit
+     * Called with the new state after every edit
      * that moves the selection, whether or not it changes the contents too.
      * When one edit does both, `onchange` is called first.
      */
     onselectionchange?: (state: InputState, info: EditInfo) => void;
     // ADR 0018 covers preferences and their stores.
     /**
-     * AI-GENERATED DESCRIPTION: User preferences to control from the parent,
+     * User preferences to control from the parent,
      * usually with `bind:preferences`.
      *
      * For each preference listed, the input uses the value given, and when
@@ -91,7 +91,7 @@
      */
     preferences?: Partial<Preferences>;
     /**
-     * AI-GENERATED DESCRIPTION: Called when the user changes a preference in
+     * Called when the user changes a preference in
      * the input, such as from its help screen, whether or not the preference
      * is listed in `preferences`.
      */
@@ -100,20 +100,20 @@
       value: Preferences[K],
     ) => void;
     /**
-     * AI-GENERATED DESCRIPTION: Each preference's starting value, allowed
+     * Each preference's starting value, allowed
      * values and preference store. The store of a preference listed in
      * `preferences` is ignored.
      */
     preferenceOptions?: PreferenceOptions;
     /**
-     * AI-GENERATED DESCRIPTION: The platform key presses come from, which
+     * The platform key presses come from, which
      * decides whether `Mod` in a shortcut means Command or Control. Detected
      * from the browser by default.
      */
     platform?: Platform;
     // ADR 0021 covers announcements.
     /**
-     * AI-GENERATED DESCRIPTION: Receives the text of each screen reader
+     * Receives the text of each screen reader
      * announcement, so the app can speak it through its own live region.
      * When set, the input doesn't create a live region of its own. Of
      * several announcements in quick succession, only the last is passed on.
@@ -124,14 +124,14 @@
     announce?: (message: string) => void;
     // ADR 0022 covers the help screen.
     /**
-     * AI-GENERATED DESCRIPTION: Opens the help screen, when the user presses
+     * Opens the help screen, when the user presses
      * the help key or code calls `input.act((tx) => tx.showHelp())`.
      * Defaults to `helpScreen()` from `@math-libraries/input/dom`, and
      * `helpScreen(options)` makes a configured one.
      */
     showHelp?: (input: Input) => void;
     /**
-     * AI-GENERATED DESCRIPTION: Writes the hint that tells screen reader
+     * Writes the hint that tells screen reader
      * users about the help key, given the key as it's spoken, such as
      * "Option Shift H". Return `undefined` for no hint. The default hint is
      * "Option Shift H for math commands".
@@ -139,21 +139,21 @@
     helpHint?: (keys: string) => string | undefined;
     // ADR 0033 covers math fonts.
     /**
-     * AI-GENERATED DESCRIPTION: The name of the math font to draw the input
+     * The name of the math font to draw the input
      * in, such as `"stix-two"`. Also import the font's stylesheet, such as
      * `@math-libraries/input/fonts/stix-two.css`. Without a font, the input
      * uses its built-in drawing.
      */
     font?: string;
     /**
-     * AI-GENERATED DESCRIPTION: The {@link Input} the component mounts, for
+     * The {@link Input} the component mounts, for
      * calling its methods directly, such as `focus()` or `act(…)`. Read it
      * with `bind:input`. Changing `element` or adding or removing `announce`
      * mounts a new one.
      */
     input?: Input;
     /**
-     * AI-GENERATED DESCRIPTION: Which element the input is mounted in.
+     * Which element the input is mounted in.
      * Defaults to `"span"`, which can sit inside a line of text. Changing it
      * mounts the input again, keeping its state.
      */
@@ -354,7 +354,7 @@
 
 <!--
 @component
-AI-GENERATED DESCRIPTION: A math input as a Svelte component.
+A math input as a Svelte component.
 
 Use `bind:value` to keep a variable in step with the contents, and give the
 input an accessible name with `aria-label`, as with any form control. To call

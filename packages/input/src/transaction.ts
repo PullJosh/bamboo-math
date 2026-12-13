@@ -56,18 +56,18 @@ import {
 import { wrap } from "./wrap.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Options for {@link Transaction.insert}. Both
+ * Options for {@link Transaction.insert}. Both
  * default to `false`; a key handler for typing sets both.
  */
 export interface InsertOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Whether to treat the insert as typing, so it
+   * Whether to treat the insert as typing, so it
    * joins the current run of typing as one undo step. It only joins when the
    * insert is the transaction's only edit and the selection is a caret.
    */
   mergeTyping?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Whether to check for a completed shorthand at
+   * Whether to check for a completed shorthand at
    * the caret after the transaction ends. Replacing one is a separate undo
    * step after the transaction's own.
    */
@@ -76,14 +76,14 @@ export interface InsertOptions {
 
 // ADR 0018.
 /**
- * AI-GENERATED DESCRIPTION: The user preferences as a transaction sees them,
+ * The user preferences as a transaction sees them,
  * including changes made earlier in the same transaction.
  */
 export interface TransactionPreferences {
-  /** AI-GENERATED DESCRIPTION: The value the input uses for a preference. */
+  /** The value the input uses for a preference. */
   get<K extends PreferenceName>(name: K): Preferences[K];
   /**
-   * AI-GENERATED DESCRIPTION: Changes a preference. The change isn't an edit
+   * Changes a preference. The change isn't an edit
    * and is never undone. It's written to the preference store after the
    * transaction ends.
    *
@@ -91,7 +91,7 @@ export interface TransactionPreferences {
    */
   set<K extends PreferenceName>(name: K, value: Preferences[K]): void;
   /**
-   * AI-GENERATED DESCRIPTION: The values the input allows for a preference,
+   * The values the input allows for a preference,
    * in the preference's own order, the default first, whatever order the
    * input lists them in. For `verbosity` that's verbose, brief, superbrief.
    */
@@ -100,7 +100,7 @@ export interface TransactionPreferences {
 
 // ADR 0019.
 /**
- * AI-GENERATED DESCRIPTION: Everything one key press, pointer gesture or call
+ * Everything one key press, pointer gesture or call
  * to `act` does to an input, built up from actions. A key handler receives
  * one as `tx`.
  *
@@ -118,45 +118,45 @@ export interface TransactionPreferences {
  */
 export interface Transaction {
   /**
-   * AI-GENERATED DESCRIPTION: The draft: the state as the actions so far have
+   * The draft: the state as the actions so far have
    * left it.
    */
   readonly state: InputState;
   /**
-   * AI-GENERATED DESCRIPTION: What the draft's selection covers: a run of
+   * What the draft's selection covers: a run of
    * beads in one strand, or a block of slots of one bead. A caret is a strand
    * range whose `start` and `end` are the same gap.
    */
   readonly range: Range;
-  /** AI-GENERATED DESCRIPTION: The input's config. */
+  /** The input's config. */
   readonly config: InputConfig;
-  /** AI-GENERATED DESCRIPTION: The user preferences, to read or change. */
+  /** The user preferences, to read or change. */
   readonly preferences: TransactionPreferences;
   /**
-   * AI-GENERATED DESCRIPTION: Whether the input speaks to a screen reader. A
+   * Whether the input speaks to a screen reader. A
    * key handler that only reads aloud, such as a review command, should do
    * nothing when it's `false`.
    */
   readonly reading: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: The draft's contents parsed with the config's
+   * The draft's contents parsed with the config's
    * grammar, or `undefined` when the config has no grammar. Parsed the first
    * time it's read, and again only if the contents change.
    */
   readonly parsed: StructsParseResult | undefined;
   // Root ADR 0002.
   /**
-   * AI-GENERATED DESCRIPTION: The structs context the input was given, if
+   * The structs context the input was given, if
    * any, which says which names are functions.
    */
   readonly structsContext: Context | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: Inserts beads at the selection, replacing what
+   * Inserts beads at the selection, replacing what
    * it covers as `delete` does, and leaves a caret just after them.
    */
   insert(beads: readonly Bead[], options?: InsertOptions): void;
   /**
-   * AI-GENERATED DESCRIPTION: Deletes what `range` covers, or what the
+   * Deletes what `range` covers, or what the
    * selection covers if it's left out, and leaves a caret where the range
    * started.
    *
@@ -165,14 +165,14 @@ export interface Transaction {
    */
   delete(range?: Range): void;
   /**
-   * AI-GENERATED DESCRIPTION: Sets the selection. Given a bare position
+   * Sets the selection. Given a bare position
    * (`{ path, gap }`), it places a caret there.
    *
    * @throws If the anchor or head isn't a position in the contents.
    */
   select(selection: Selection | Position): void;
   /**
-   * AI-GENERATED DESCRIPTION: Moves the selection as the key would, following
+   * Moves the selection as the key would, following
    * the user's preferences. With `options.shift`, it extends the selection
    * instead.
    *
@@ -182,7 +182,7 @@ export interface Transaction {
    */
   move(key: MoveKey, options?: { shift?: boolean }): void;
   /**
-   * AI-GENERATED DESCRIPTION: Wraps the beads a strand range covers in a new
+   * Wraps the beads a strand range covers in a new
    * bead, as typing a bracket around a selection does.
    *
    * The covered beads become the contents of `wrapper`'s slot named `slot`,
@@ -194,7 +194,7 @@ export interface Transaction {
    */
   wrap(range: StrandRange, wrapper: Bead, slot: string, caretIn?: string): void;
   /**
-   * AI-GENERATED DESCRIPTION: Replaces the bead at `index` in the strand at
+   * Replaces the bead at `index` in the strand at
    * `path` with the contents of its present slots, one after another in
    * reading order.
    *
@@ -205,7 +205,7 @@ export interface Transaction {
    */
   unwrap(path: readonly PathStep[], index: number): void;
   /**
-   * AI-GENERATED DESCRIPTION: Adds an empty item, row or column to a slot
+   * Adds an empty item, row or column to a slot
    * array just after the one holding the slot at `slotPath`, and puts the
    * caret at its start.
    *
@@ -220,7 +220,7 @@ export interface Transaction {
     growth: SlotArrayGrowth,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Removes the item, row or column of a slot array
+   * Removes the item, row or column of a slot array
    * that holds the slot at `slotPath`, along with its contents.
    *
    * The caret goes to the nearest remaining slot in `direction`, in reading
@@ -234,7 +234,7 @@ export interface Transaction {
     direction: EditDirection,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Replaces the beads from gap `range.start` to
+   * Replaces the beads from gap `range.start` to
    * gap `range.end` in the strand at `range.path` without moving the
    * selection to them, as a drag or slider changing a number does.
    *
@@ -250,7 +250,7 @@ export interface Transaction {
     beads: readonly Bead[],
   ): void;
   /**
-   * AI-GENERATED DESCRIPTION: Replaces the beads a parsed node was written
+   * Replaces the beads a parsed node was written
    * with, so the contents mean the same with that node swapped for what
    * `beads` mean on their own. It's for edits made by meaning rather than by
    * typing, such as a drag that changes a number.
@@ -277,7 +277,7 @@ export interface Transaction {
     options?: ReplaceNodeOptions,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Resizes a grid, such as a matrix's cells, by
+   * Resizes a grid, such as a matrix's cells, by
    * adding or removing rows and columns at the bottom and right, as dragging
    * a matrix's resize handle does.
    *
@@ -290,7 +290,7 @@ export interface Transaction {
    */
   resizeGrid(grid: GridLocation, size: GridSize): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Adds an empty optional slot to a bead and puts
+   * Adds an empty optional slot to a bead and puts
    * the caret in it.
    *
    * `slotPath` is the path to the bead's strand followed by one step that
@@ -300,7 +300,7 @@ export interface Transaction {
    */
   addOptionalSlot(slotPath: readonly PathStep[]): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Removes the optional slot at `slotPath`, along
+   * Removes the optional slot at `slotPath`, along
    * with its contents.
    *
    * The caret goes to the nearest remaining slot in `direction`, in reading
@@ -313,32 +313,32 @@ export interface Transaction {
     direction: EditDirection,
   ): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Pastes clipboard content at the selection,
+   * Pastes clipboard content at the selection,
    * preferring the input's own bead format, then LaTeX, then plain text.
    * Returns `false`, taking no action, when there's nothing it can paste
    * there.
    */
   paste(clipboard: ClipboardContent): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Replaces the contents and selection outright,
+   * Replaces the contents and selection outright,
    * for an edit no other action covers, such as one specific to a custom
    * bead type.
    */
   replace(snapshot: Snapshot): void;
   /**
-   * AI-GENERATED DESCRIPTION: Takes back the latest undo step. Counts as an
+   * Takes back the latest undo step. Counts as an
    * action even when there's nothing to undo, so the key press isn't passed
    * on.
    */
   undo(): void;
   /**
-   * AI-GENERATED DESCRIPTION: Brings back what the latest undo took back.
+   * Brings back what the latest undo took back.
    * Counts as an action even when there's nothing to redo.
    */
   redo(): void;
   // ADR 0009.
   /**
-   * AI-GENERATED DESCRIPTION: Puts content on the clipboard, or, if `content`
+   * Puts content on the clipboard, or, if `content`
    * is left out, what copying the selection gives: the covered beads, their
    * LaTeX and their plain text. Returns `false`, taking no action, when
    * `content` is left out and the selection is just a caret.
@@ -348,13 +348,13 @@ export interface Transaction {
    */
   setClipboard(content?: ClipboardContent): boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Has the screen reader say `text` instead of the
+   * Has the screen reader say `text` instead of the
    * default announcement. Several announcements are said in order.
    */
   announce(text: string): void;
   // #76.
   /**
-   * AI-GENERATED DESCRIPTION: Reads part of the draft aloud, at the user's
+   * Reads part of the draft aloud, at the user's
    * verbosity, as the review commands do, and returns what a screen reader
    * would say. It's not an action: pass the result to `announce`.
    *
@@ -369,35 +369,35 @@ export interface Transaction {
   readAloud(part: "all" | "position" | "slot" | "selection"): string;
   // ADR 0022.
   /**
-   * AI-GENERATED DESCRIPTION: Opens the help screen after the transaction
+   * Opens the help screen after the transaction
    * ends. It isn't an edit and has no default announcement.
    */
   showHelp(): void;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What a transaction that took an action produced,
+ * What a transaction that took an action produced,
  * as plain data for the DOM layer to apply.
  */
 export interface TransactionResult {
   /**
-   * AI-GENERATED DESCRIPTION: The new state, with the transaction recorded in
+   * The new state, with the transaction recorded in
    * its undo history.
    */
   state: InputState;
   /**
-   * AI-GENERATED DESCRIPTION: What to have the screen reader say, or
+   * What to have the screen reader say, or
    * `undefined` for nothing.
    */
   announcement?: string;
   /**
-   * AI-GENERATED DESCRIPTION: The user preferences the transaction changed,
+   * The user preferences the transaction changed,
    * to write to their preference stores.
    */
   preferences?: Partial<Preferences>;
-  /** AI-GENERATED DESCRIPTION: Content to put on the clipboard. */
+  /** Content to put on the clipboard. */
   clipboard?: ClipboardContent;
-  /** AI-GENERATED DESCRIPTION: `true` when the help screen should open. */
+  /** `true` when the help screen should open. */
   showHelp?: true;
 }
 
@@ -415,7 +415,7 @@ export function runTransaction(
   body: (tx: Transaction) => void,
 ): TransactionResult | undefined {
   /**
-   * AI-GENERATED DESCRIPTION: The values the input allows for a preference, in
+   * The values the input allows for a preference, in
    * the preference's order.
    */
   const allowed = <K extends PreferenceName>(

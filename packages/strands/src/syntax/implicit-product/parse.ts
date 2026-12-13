@@ -4,7 +4,7 @@ import { multiply } from "@math-libraries/structs";
 import { bindingPowers, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads operands written side by side as a
+ * Reads operands written side by side as a
  * product with implicit style, as in `2x`, `xy` and `x2`. `2xy` is one
  * product of three factors rather than a product inside a product. It binds
  * tighter than a written product, so `6÷2x` is 6÷(2x) and `2×3x` is 2×(3x).

@@ -9,7 +9,7 @@ import { bracketPairs } from "../../view.js";
 // `defaults({ bracketDepth: true })` turns it on.
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that tags each bracket with how deeply
+ * The plugin that tags each bracket with how deeply
  * it's nested, so a stylesheet can color brackets by depth.
  *
  * Each bracket bead gets `data-math-depth="<n>"`, where the outermost pair is

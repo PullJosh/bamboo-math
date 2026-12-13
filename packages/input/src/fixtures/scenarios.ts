@@ -30,7 +30,7 @@ import {
 
 // Hand-written, from the wording in issue #74.
 /**
- * AI-GENERATED DESCRIPTION: What a step should announce, read with the
+ * What a step should announce, read with the
  * fixtures' bead readers. It's one string for every verbosity, or a string
  * for each verbosity, where a verbosity left out says the same as the next
  * more verbose one. `null` means the step announces nothing.
@@ -39,75 +39,75 @@ export type ExpectedAnnouncement =
   string | { verbose: string; brief?: string; superbrief?: string } | null;
 
 /**
- * AI-GENERATED DESCRIPTION: One step of a movement {@link Scenario}: a move
+ * One step of a movement {@link Scenario}: a move
  * key and the selection it should lead to.
  */
 export interface ScenarioStep {
-  /** AI-GENERATED DESCRIPTION: The move key pressed. */
+  /** The move key pressed. */
   key: MoveKey;
   /**
-   * AI-GENERATED DESCRIPTION: Whether Shift is held, which extends the
+   * Whether Shift is held, which extends the
    * selection.
    */
   shift?: boolean;
-  /** AI-GENERATED DESCRIPTION: The selection after the press. */
+  /** The selection after the press. */
   expected: Selection;
   /**
-   * AI-GENERATED DESCRIPTION: The range the selection should cover after the
+   * The range the selection should cover after the
    * press. Left out when it isn't checked.
    */
   range?: Range;
   /**
-   * AI-GENERATED DESCRIPTION: What the press should announce. Left out when
+   * What the press should announce. Left out when
    * it isn't checked.
    */
   announcement?: ExpectedAnnouncement;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A movement to check: contents, a starting
+ * A movement to check: contents, a starting
  * selection, and a series of move key presses, each with the selection it
  * should lead to. The contents never change. The input's tests run each
  * scenario, and the playground shows it as a demo to follow by hand.
  */
 export interface Scenario {
   /**
-   * AI-GENERATED DESCRIPTION: A unique id: the groups and the name joined
+   * A unique id: the groups and the name joined
    * with " › ".
    */
   id: string;
   /**
-   * AI-GENERATED DESCRIPTION: The groups the scenario is in, outermost
+   * The groups the scenario is in, outermost
    * first.
    */
   groups: string[];
-  /** AI-GENERATED DESCRIPTION: What the scenario checks. */
+  /** What the scenario checks. */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: The contents written out as text, for reading
+   * The contents written out as text, for reading
    * the scenario without drawing it.
    */
   expression: string;
-  /** AI-GENERATED DESCRIPTION: The contents, as a root strand. */
+  /** The contents, as a root strand. */
   root: Strand;
   /**
-   * AI-GENERATED DESCRIPTION: The user preferences to move with. Each one
+   * The user preferences to move with. Each one
    * left out has its default value.
    */
   preferences?: Partial<Preferences>;
-  /** AI-GENERATED DESCRIPTION: The starting selection. */
+  /** The starting selection. */
   start: Selection;
-  /** AI-GENERATED DESCRIPTION: The key presses, in order. */
+  /** The key presses, in order. */
   steps: ScenarioStep[];
   /**
-   * AI-GENERATED DESCRIPTION: What focusing the input at the start should
+   * What focusing the input at the start should
    * announce, which is the whole contents read aloud. Left out when it isn't
    * checked.
    */
   focus?: ExpectedAnnouncement;
   // Issue #79.
   /**
-   * AI-GENERATED DESCRIPTION: Whether the screen reader suite also runs the
+   * Whether the screen reader suite also runs the
    * scenario on NVDA and VoiceOver. Only a small set, one for each main
    * behavior, is marked.
    */
@@ -4182,7 +4182,7 @@ const drafts: Draft[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: Movements to check, each a set of contents, a
+ * Movements to check, each a set of contents, a
  * starting selection and a series of move key presses with the selection
  * and announcement each should lead to. The input's tests run them, and the
  * playground shows them as demos.

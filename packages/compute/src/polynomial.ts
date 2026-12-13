@@ -26,14 +26,14 @@ export const isRational = (node: Node): node is Rational =>
   node.kind === "rational";
 
 /**
- * AI-GENERATED DESCRIPTION: Whether a rational is below zero. A node's
+ * Whether a rational is below zero. A node's
  * numerator carries the sign.
  */
 export const isNegative = (rational: Rational): boolean =>
   rational.numerator.startsWith("-");
 
 /**
- * AI-GENERATED DESCRIPTION: The rational with the opposite value and the same
+ * The rational with the opposite value and the same
  * style.
  */
 export const oppositeOf = (rational: Rational): Rational => {

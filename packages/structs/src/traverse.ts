@@ -3,14 +3,14 @@ import { keyOf } from "./key.js";
 import type { Node, Relation, SymbolNode } from "./node.js";
 
 /**
- * AI-GENERATED DESCRIPTION: One step of a path through a tree: a property
+ * One step of a path through a tree: a property
  * name such as `"args"`, or an index into an array. The path `["args", 1]`
  * leads from an {@link Apply} to its second argument.
  */
 export type PathStep = string | number;
 
 /**
- * AI-GENERATED DESCRIPTION: The direct children of `node`, in order, each
+ * The direct children of `node`, in order, each
  * with the path from `node` to it. A path is more than one step when a
  * child is in an array: `add(1, 2)` has children at `["args", 0]` and
  * `["args", 1]`.
@@ -87,7 +87,7 @@ export function children(node: Node): [Node, PathStep[]][] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Calls `visitor` on every node in the tree,
+ * Calls `visitor` on every node in the tree,
  * parents before children, with each node's path from `root`. Return
  * `false` from `visitor` to skip a node's children.
  */
@@ -104,7 +104,7 @@ export function visit(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The node at `path` from `root`, or `undefined`
+ * The node at `path` from `root`, or `undefined`
  * if the path doesn't lead to a node.
  */
 export function nodeAt(
@@ -122,7 +122,7 @@ export function nodeAt(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Rebuilds `root` from the bottom up, calling
+ * Rebuilds `root` from the bottom up, calling
  * `transform` on every node after its children have been transformed. Each
  * node `transform` returns takes the place of the one it was given.
  *
@@ -202,7 +202,7 @@ export function replaceEach(node: Node, changes: readonly Change[]): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A copy of `root` with the node at `path`
+ * A copy of `root` with the node at `path`
  * replaced by `replacement`. Only the nodes along the path are copied; the
  * rest are shared with `root`. The path must lead to an existing node.
  */
@@ -343,7 +343,7 @@ export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The symbols that occur free in `root`, each
+ * The symbols that occur free in `root`, each
  * once, in order of first appearance. A symbol isn't free where a binder
  * binds it: in a lambda's body for its parameters, in a set-builder for its
  * variables, in a limit's body for its variable, and in a function
@@ -386,18 +386,18 @@ export function freeSymbols(root: Node): SymbolNode[] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Where a symbol is bound, as {@link bindingAt}
+ * Where a symbol is bound, as {@link bindingAt}
  * finds it.
  */
 export interface Binding {
   /**
-   * AI-GENERATED DESCRIPTION: The path from the root to the binder: the
+   * The path from the root to the binder: the
    * lambda, set-builder, limit or function definition that binds the
    * symbol.
    */
   binder: PathStep[];
   /**
-   * AI-GENERATED DESCRIPTION: Which of the binder's symbols it is: the
+   * Which of the binder's symbols it is: the
    * index of a lambda's parameter or a set-builder's binding. Always 0 for a
    * limit.
    */
@@ -405,7 +405,7 @@ export interface Binding {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The binder of the symbol at `path` in `root`,
+ * The binder of the symbol at `path` in `root`,
  * or `undefined` if that symbol is free or there's no symbol there. When
  * more than one binder binds the same name, the innermost wins. A binder's
  * own parameter, such as the `x` in `x ↦ x²`, counts as bound by it.

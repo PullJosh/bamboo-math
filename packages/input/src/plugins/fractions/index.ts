@@ -177,10 +177,10 @@ export const fractionBead = defineBead({
   },
 });
 
-/** AI-GENERATED DESCRIPTION: Options for the {@link fractions} plugin. */
+/** Options for the {@link fractions} plugin. */
 export interface FractionsOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Whether `/` makes a fraction. With `false`, `/`
+   * Whether `/` makes a fraction. With `false`, `/`
    * is typed as a character, and fractions can still be pasted or made by
    * other key handlers.
    *
@@ -188,7 +188,7 @@ export interface FractionsOptions {
    */
   slashKey?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: What `/` takes into the numerator when only a
+   * What `/` takes into the numerator when only a
    * caret is selected.
    *
    * By default it takes the run of beads before the caret, back to the start
@@ -199,7 +199,7 @@ export interface FractionsOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the fraction bead type and
+ * The plugin that brings the fraction bead type and
  * the `/` key that makes one.
  *
  * Fractions are read aloud as MathSpeak reads them, such as "StartFraction 1

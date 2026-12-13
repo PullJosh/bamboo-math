@@ -21,13 +21,13 @@ import type { Snapshot } from "./state.js";
 import { caretAfterRemoving, type EditDirection } from "./structure-edits.js";
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link addSlotArrayItem} adds: an `"item"`
+ * What {@link addSlotArrayItem} adds: an `"item"`
  * to a row or column slot array, or a `"row"` or `"col"` to a grid.
  */
 export type SlotArrayGrowth = "item" | "row" | "col";
 
 /**
- * AI-GENERATED DESCRIPTION: Adds an empty item, row or column to a slot array
+ * Adds an empty item, row or column to a slot array
  * just after the one holding the slot at `slotPath`, and puts the caret at
  * its start.
  *
@@ -96,13 +96,13 @@ export function addSlotArrayItem<S extends Snapshot>(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link removeSlotArrayItem} removes: an
+ * What {@link removeSlotArrayItem} removes: an
  * `"item"` of a row or column slot array, or a `"row"` or `"col"` of a grid.
  */
 export type SlotArrayRemoval = SlotArrayGrowth;
 
 /**
- * AI-GENERATED DESCRIPTION: Whether removing the item, row or column that
+ * Whether removing the item, row or column that
  * holds the slot at `address` would also remove the slot at `other`.
  *
  * Both addresses are within the same bead. Returns `false` when either slot
@@ -125,7 +125,7 @@ export function inSameItem(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Removes the item, row or column of a slot array
+ * Removes the item, row or column of a slot array
  * that holds the slot at `slotPath`, along with its contents.
  *
  * The caret goes to the nearest remaining slot in `direction`, in reading
@@ -207,32 +207,32 @@ function firstSlot(node: ArrayTemplate | TemplateNode): string {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Where a grid slot array is in the contents, for
+ * Where a grid slot array is in the contents, for
  * {@link resizeGrid}.
  */
 export interface GridLocation {
-  /** AI-GENERATED DESCRIPTION: The path to the strand holding the bead. */
+  /** The path to the strand holding the bead. */
   path: readonly PathStep[];
-  /** AI-GENERATED DESCRIPTION: The bead's index in that strand. */
+  /** The bead's index in that strand. */
   bead: number;
   /**
-   * AI-GENERATED DESCRIPTION: The grid's name in the bead's layout, such as a
+   * The grid's name in the bead's layout, such as a
    * matrix's `"cells"`.
    */
   array: string;
 }
 
-/** AI-GENERATED DESCRIPTION: The size of a grid. */
+/** The size of a grid. */
 export interface GridSize {
-  /** AI-GENERATED DESCRIPTION: The number of rows. */
+  /** The number of rows. */
   rows: number;
-  /** AI-GENERATED DESCRIPTION: The number of columns. */
+  /** The number of columns. */
   cols: number;
 }
 
 // ADR 0032.
 /**
- * AI-GENERATED DESCRIPTION: Resizes a grid by adding or removing rows and
+ * Resizes a grid by adding or removing rows and
  * columns at the bottom and right, as dragging a matrix's resize handle
  * does.
  *

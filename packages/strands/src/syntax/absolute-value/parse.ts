@@ -14,7 +14,7 @@ import { declineUnclosed, isChar, type StructsParselet } from "../shared.js";
 const openBars = defineScope(0, { reachesNestedSources: false });
 
 /**
- * AI-GENERATED DESCRIPTION: Reads `|x|` as the absolute value of x. Since
+ * Reads `|x|` as the absolute value of x. Since
  * the same char opens and closes, each `|` is decided as it comes. It opens
  * a new bar where an operand is expected, such as at the start or after an
  * operator, and when no bar is open. Otherwise it closes the innermost open

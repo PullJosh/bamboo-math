@@ -8,14 +8,14 @@ import type { EditDirection } from "./structure-edits.js";
 // (`plugins/screen-reader/run-readers.ts`).
 
 /**
- * AI-GENERATED DESCRIPTION: The parts of an {@link InputConfig} that
+ * The parts of an {@link InputConfig} that
  * {@link chunkBoundary} uses: the run readers and the grammar.
  */
 export type ChunkConfig = Pick<ReadingConfig, "runReaders" | "grammar">;
 
 // ADR 0017.
 /**
- * AI-GENERATED DESCRIPTION: Finds the next chunk boundary from a gap in a
+ * Finds the next chunk boundary from a gap in a
  * strand, in `direction`, for the chunk keys.
  *
  * A chunk is a run of beads that a run reader reads as one, such as "120"

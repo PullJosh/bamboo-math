@@ -21,28 +21,28 @@ import type { Input } from "./create-input.js";
 import { storeFor } from "./preference-stores.js";
 
 /**
- * AI-GENERATED DESCRIPTION: One section of a help screen: a heading and the
+ * One section of a help screen: a heading and the
  * items listed under it. {@link helpSections} makes the default ones.
  */
 export interface HelpSection {
   /**
-   * AI-GENERATED DESCRIPTION: The section's heading, such as "Moving" or
+   * The section's heading, such as "Moving" or
    * "Editing".
    */
   heading: string;
-  /** AI-GENERATED DESCRIPTION: The items listed in the section, in order. */
+  /** The items listed in the section, in order. */
   items: readonly HelpItem[];
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One line of a help section: something the user
+ * One line of a help section: something the user
  * can do, and the keys that do it.
  */
 export interface HelpItem {
-  /** AI-GENERATED DESCRIPTION: What the item does, such as "Read all". */
+  /** What the item does, such as "Read all". */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: Each way to do it, as `label`, the keys as
+   * Each way to do it, as `label`, the keys as
    * shown ("⌥⇧R"), and `spoken`, the keys as a screen reader says them
    * ("Option Shift R"). For a shorthand, both are the letters to type. Empty
    * when there's nothing to press, such as for a shorthand with no typed
@@ -52,27 +52,27 @@ export interface HelpItem {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The options {@link helpScreen} takes, all of
+ * The options {@link helpScreen} takes, all of
  * them optional.
  */
 export interface ShowHelpOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The dialog's title.
+   * The dialog's title.
    *
    * @defaultValue `"Math input help"`
    */
   title?: string;
-  /** AI-GENERATED DESCRIPTION: A paragraph shown under the title. */
+  /** A paragraph shown under the title. */
   intro?: string;
   /**
-   * AI-GENERATED DESCRIPTION: Whether to show a control for each user
+   * Whether to show a control for each user
    * preference the user can change.
    *
    * @defaultValue `true`
    */
   preferences?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Chooses the sections to list. It's given the
+   * Chooses the sections to list. It's given the
    * default sections from {@link helpSections} and the input, and can add to
    * them, filter them or replace them.
    *
@@ -89,7 +89,7 @@ export interface ShowHelpOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The sections the default help screen lists for an
+ * The sections the default help screen lists for an
  * input, with keys written for its platform.
  *
  * Shortcuts come first, grouped by their section in the config's help order
@@ -156,7 +156,7 @@ let ids = 0;
 
 // ADR 0018 (preference stores) and ADR 0022 (the help screen).
 /**
- * AI-GENERATED DESCRIPTION: Makes a help screen to pass as `createInput`'s
+ * Makes a help screen to pass as `createInput`'s
  * `showHelp` option. Called with no options, it's the help screen inputs use
  * unless given another; with options, it has its own wording and sections.
  * To build a screen of your own instead, start from {@link helpSections}.

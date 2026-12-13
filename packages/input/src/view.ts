@@ -15,7 +15,7 @@ import type { InputState } from "./state.js";
 
 // ADR 0032 (overlays) and ADR 0035 (semantic styles).
 /**
- * AI-GENERATED DESCRIPTION: What a plugin's overlays and stylers are worked
+ * What a plugin's overlays and stylers are worked
  * out from: the input's state as it's drawn, and what's around it.
  *
  * During a drag, `state` is the drag's current draft. Pointer hover isn't
@@ -23,59 +23,59 @@ import type { InputState } from "./state.js";
  * attribute instead.
  */
 export interface PluginView {
-  /** AI-GENERATED DESCRIPTION: The state being drawn. */
+  /** The state being drawn. */
   readonly state: InputState;
   /**
-   * AI-GENERATED DESCRIPTION: The contents parsed with the input's grammar,
+   * The contents parsed with the input's grammar,
    * or `undefined` when the input has no grammar. Parsed the first time it's
    * read.
    */
   readonly parsed: StructsParseResult | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The structs context the contents were parsed
+   * The structs context the contents were parsed
    * with, which says what symbols mean, such as which names are functions.
    * `undefined` when the input has none.
    */
   readonly structsContext: Context | undefined;
-  /** AI-GENERATED DESCRIPTION: The input's config. */
+  /** The input's config. */
   readonly config: InputConfig;
-  /** AI-GENERATED DESCRIPTION: The current user preferences. */
+  /** The current user preferences. */
   readonly preferences: Readonly<Preferences>;
-  /** AI-GENERATED DESCRIPTION: Whether the input has focus. */
+  /** Whether the input has focus. */
   readonly focused: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: The drag in progress on any plugin's overlay,
+   * The drag in progress on any plugin's overlay,
    * or `undefined` when nothing is being dragged.
    */
   readonly drag: OverlayDrag | undefined;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One bead, given by the path to its strand and its
+ * One bead, given by the path to its strand and its
  * index in that strand.
  */
 export interface BeadAnchor {
-  /** AI-GENERATED DESCRIPTION: The path to the strand holding the bead. */
+  /** The path to the strand holding the bead. */
   path: readonly PathStep[];
-  /** AI-GENERATED DESCRIPTION: The bead's index in its strand. */
+  /** The bead's index in its strand. */
   index: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A run of beads in one strand, from gap `start` to
+ * A run of beads in one strand, from gap `start` to
  * gap `end`.
  */
 export interface RangeAnchor {
-  /** AI-GENERATED DESCRIPTION: The path to the strand. */
+  /** The path to the strand. */
   path: readonly PathStep[];
-  /** AI-GENERATED DESCRIPTION: The gap before the first bead of the run. */
+  /** The gap before the first bead of the run. */
   start: number;
-  /** AI-GENERATED DESCRIPTION: The gap after the last bead of the run. */
+  /** The gap after the last bead of the run. */
   end: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The beads an overlay or semantic style is at,
+ * The beads an overlay or semantic style is at,
  * always a run of beads in one strand.
  *
  * Give a node from the parse result to cover all of its own beads, a
@@ -93,7 +93,7 @@ export function rangeOfRun(at: BeadRun): RangeAnchor {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Converts a range given as two positions, such as
+ * Converts a range given as two positions, such as
  * a located node's `range`, into a {@link RangeAnchor}.
  *
  * Both positions must be in the same strand. The path is taken from `start`.
@@ -103,7 +103,7 @@ export function rangeAnchorOf({ start, end }: PositionRange): RangeAnchor {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Finds the pairs of brackets written around a
+ * Finds the pairs of brackets written around a
  * parsed node, outermost first, each as its opening and closing bead.
  *
  * `((x))` gives two pairs. Brackets pair from the inside out, so an extra

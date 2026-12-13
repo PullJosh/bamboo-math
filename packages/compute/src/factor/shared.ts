@@ -21,13 +21,13 @@ import {
 import * as Q from "../q.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Choices about how a greatest common factor is
+ * Choices about how a greatest common factor is
  * taken out, passed to every {@link FactoringMethod}. The methods that take
  * out a common factor read them.
  */
 export interface FactoringSettings {
   /**
-   * AI-GENERATED DESCRIPTION: Whether a polynomial whose first term is
+   * Whether a polynomial whose first term is
    * negative has the minus taken out with the common factor, so
    * `−2x − 4 → −2(x + 2)` rather than `2(−x − 2)`. "First" is the first term
    * as written.
@@ -36,7 +36,7 @@ export interface FactoringSettings {
    */
   readonly negativeGcf?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Whether a common factor can be a fraction when
+   * Whether a common factor can be a fraction when
    * the coefficients are. It is the greatest common divisor of the
    * numerators over the least common multiple of the denominators, so
    * `½x + ¼ → ¼(2x + 1)`. When false, coefficients that aren't all whole
@@ -48,7 +48,7 @@ export interface FactoringSettings {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One way to factor a polynomial, such as taking
+ * One way to factor a polynomial, such as taking
  * out the greatest common factor or factoring a trinomial. It returns the
  * factored form of `polynomial`, or `undefined` when it doesn't apply.
  *

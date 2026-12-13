@@ -14,7 +14,7 @@ const left = { key: "Ctrl+ArrowLeft", mac: "Alt+ArrowLeft" };
 const right = { key: "Ctrl+ArrowRight", mac: "Alt+ArrowRight" };
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Ctrl+Left and Ctrl+Right
+ * The key handler for Ctrl+Left and Ctrl+Right
  * (Option on a Mac), which moves the caret past one chunk, such as a whole
  * number, a function name or a fraction.
  *
@@ -49,7 +49,7 @@ export const moveByChunk = defineKeyHandler({
 // The head moves one Shift+arrow at a time, so the selection keeps the
 // arrows' rules (ADR 0005, ADR 0006).
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Ctrl+Shift+Left and
+ * The key handler for Ctrl+Shift+Left and
  * Ctrl+Shift+Right (Option+Shift on a Mac), which extends the selection by
  * one chunk.
  *
@@ -87,7 +87,7 @@ export const selectByChunk = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Ctrl+Backspace and
+ * The key handler for Ctrl+Backspace and
  * Ctrl+Delete (Option on a Mac), which deletes the chunk before or after the
  * caret as one undo step.
  *
@@ -128,7 +128,7 @@ export const deleteChunk = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The chunk keys: {@link moveByChunk},
+ * The chunk keys: {@link moveByChunk},
  * {@link selectByChunk} and {@link deleteChunk}, in that order.
  */
 export const chunkKeyHandlers = [moveByChunk, selectByChunk, deleteChunk];

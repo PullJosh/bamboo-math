@@ -8,7 +8,7 @@ import { latexParselets } from "./latex-parselets.js";
 import { textRangeOf, tokenizeLatex, type LatexToken } from "./tokens.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads LaTeX math into a strand of beads: the
+ * Reads LaTeX math into a strand of beads: the
  * beads a math input would hold had someone typed the same math. The strand
  * can go into an input as its value, or to `parseStructs` from
  * `@math-libraries/strands` to get structs.
@@ -70,7 +70,7 @@ export function parseLatex(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A source map entry, and the entries inside it,
+ * A source map entry, and the entries inside it,
  * with ranges in characters of the text `tokens` came from.
  */
 function entryInText(

@@ -13,14 +13,14 @@ import {
 // that put it there.
 
 /**
- * AI-GENERATED DESCRIPTION: One part of a bead's drawing, as passed to
+ * One part of a bead's drawing, as passed to
  * {@link stack} or {@link beside}: a slot marker, an element from {@link h},
  * a {@link mark}, or another layout helper's result.
  */
 export type Part = ElementDescription | SlotMarker;
 
 /**
- * AI-GENERATED DESCRIPTION: Where a narrower part sits across the width of a
+ * Where a narrower part sits across the width of a
  * stack or a column of cells.
  */
 export type Align = "start" | "center" | "end";
@@ -32,7 +32,7 @@ export type Align = "start" | "center" | "end";
 export type Side = "start" | "end";
 
 /**
- * AI-GENERATED DESCRIPTION: Where a {@link stack} puts its baseline.
+ * Where a {@link stack} puts its baseline.
  *
  * `"centered"` centers the stack on the math axis. Otherwise the baseline is
  * taken from one part, by its `index` among the parts as passed (counting
@@ -43,19 +43,19 @@ export type StackBaseline =
   "centered" | { index: number; at: "baseline" | "above" | "below" };
 
 /**
- * AI-GENERATED DESCRIPTION: Options for {@link stack}. Keys other than those
+ * Options for {@link stack}. Keys other than those
  * listed become attributes of the stack's element.
  */
 export interface StackOptions {
-  /** AI-GENERATED DESCRIPTION: Where the stack's baseline is. */
+  /** Where the stack's baseline is. */
   baseline: StackBaseline;
   /**
-   * AI-GENERATED DESCRIPTION: How far to raise the stack above the baseline
+   * How far to raise the stack above the baseline
    * of the text around it, as a CSS length. A negative length lowers it.
    */
   raise?: string;
   /**
-   * AI-GENERATED DESCRIPTION: Where narrower parts sit across the stack.
+   * Where narrower parts sit across the stack.
    * Defaults to `"center"`.
    */
   align?: Align;
@@ -63,12 +63,12 @@ export interface StackOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Options for {@link beside}. Keys other than those
+ * Options for {@link beside}. Keys other than those
  * listed become attributes of the element.
  */
 export interface BesideOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Set to `"centered"` to center the row of parts
+   * Set to `"centered"` to center the row of parts
    * on the math axis. By default the parts sit on the baseline they share.
    */
   baseline?: "centered";
@@ -76,20 +76,20 @@ export interface BesideOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Options for {@link cells}. Keys other than those
+ * Options for {@link cells}. Keys other than those
  * listed become attributes of the element.
  */
 export interface CellsOptions {
-  /** AI-GENERATED DESCRIPTION: The number of cells in each row. */
+  /** The number of cells in each row. */
   columns: number;
   /**
-   * AI-GENERATED DESCRIPTION: Where narrower parts sit in their column: one
+   * Where narrower parts sit in their column: one
    * value for all columns, or an array with one per column. Defaults to
    * `"center"`.
    */
   align?: Align | readonly Align[];
   /**
-   * AI-GENERATED DESCRIPTION: Where the grid's baseline is. `"centered"`, the
+   * Where the grid's baseline is. `"centered"`, the
    * default, centers the grid on the math axis. `"first-row-baseline"` uses
    * the baseline of the first row.
    */
@@ -99,7 +99,7 @@ export interface CellsOptions {
 
 // ADR 0034.
 /**
- * AI-GENERATED DESCRIPTION: The characters editors offer for naming a
+ * The characters editors offer for naming a
  * {@link mark}. {@link mark} accepts other characters too.
  *
  * The list holds every character the input has a built-in shape for, and the
@@ -157,11 +157,11 @@ export const markCharacters = [
   "↕",
 ] as const;
 
-/** AI-GENERATED DESCRIPTION: One of the {@link markCharacters}. */
+/** One of the {@link markCharacters}. */
 export type MarkCharacter = (typeof markCharacters)[number];
 
 /**
- * AI-GENERATED DESCRIPTION: The drawing of a {@link mark}, as an SVG path.
+ * The drawing of a {@link mark}, as an SVG path.
  *
  * Draw the opening version, upright and facing right, such as `(`. The path
  * is stretched to fill the mark's box, mirrored for a mark on the `"end"`
@@ -169,29 +169,29 @@ export type MarkCharacter = (typeof markCharacters)[number];
  */
 export interface MarkShape {
   /**
-   * AI-GENERATED DESCRIPTION: A name for the shape. The mark gets the class
+   * A name for the shape. The mark gets the class
    * `math-mark-<name>`, and the CSS custom property
    * `--math-mark-<name>-size` overrides `size`.
    */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: The character the shape stands for, so a font
+   * The character the shape stands for, so a font
    * stylesheet can draw the math font's version instead. Leave it out for a
    * mark that isn't a character, such as a fraction bar.
    */
   char?: string;
-  /** AI-GENERATED DESCRIPTION: The SVG `viewBox` the path is drawn in. */
+  /** The SVG `viewBox` the path is drawn in. */
   viewBox: string;
-  /** AI-GENERATED DESCRIPTION: The SVG path data. */
+  /** The SVG path data. */
   path: string;
   /**
-   * AI-GENERATED DESCRIPTION: The mark's thickness as a CSS length: its width
+   * The mark's thickness as a CSS length: its width
    * when upright and its height when lying across a stack. Its length always
    * stretches to fit.
    */
   size: string;
   /**
-   * AI-GENERATED DESCRIPTION: Whether to snap straight lines to whole pixels,
+   * Whether to snap straight lines to whole pixels,
    * as a CSS border is. Use it for shapes made of horizontal and vertical
    * lines.
    */
@@ -199,13 +199,13 @@ export interface MarkShape {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Options for a {@link mark} drawn from a
+ * Options for a {@link mark} drawn from a
  * {@link MarkShape}. Keys other than those listed become attributes of the
  * mark's element.
  */
 export interface MarkOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Which way the mark opens. `"start"`, the
+   * Which way the mark opens. `"start"`, the
    * default, opens toward what follows it, as `(` does. `"end"` mirrors it to
    * open toward what precedes it, as `)` does.
    */
@@ -214,12 +214,12 @@ export interface MarkOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Options for a {@link mark} named by a character.
+ * Options for a {@link mark} named by a character.
  * Keys other than those listed become attributes of the mark's element.
  */
 export interface CharacterMarkOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The shape to draw when the input has no
+   * The shape to draw when the input has no
    * built-in shape for the character and the math font doesn't draw it.
    * Without one, the character is drawn as text at its normal size.
    */
@@ -228,12 +228,12 @@ export interface CharacterMarkOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The element a {@link mark} returns. It remembers
+ * The element a {@link mark} returns. It remembers
  * how it was made, so {@link stack} can redraw it lying across.
  */
 export interface MarkDescription extends ElementDescription<never> {
   /**
-   * AI-GENERATED DESCRIPTION: The mark's character, its shape (`undefined`
+   * The mark's character, its shape (`undefined`
    * when drawn as text), its side and its extra attributes.
    */
   readonly mark: {
@@ -245,7 +245,7 @@ export interface MarkDescription extends ElementDescription<never> {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One part passed to {@link cells}: any
+ * One part passed to {@link cells}: any
  * {@link Part} except a mark.
  */
 export type CellPart =
@@ -309,7 +309,7 @@ export const doubleVerticalBarShape: MarkShape = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: A straight line as thick as the input's other
+ * A straight line as thick as the input's other
  * mark lines, for a fraction bar or an overline. Pass it to {@link mark} and
  * put the mark in a {@link stack} to draw it lying across.
  *
@@ -357,7 +357,7 @@ const builtInMarks: ReadonlyMap<string, { shape: MarkShape; side: Side }> =
 
 // ADR 0034.
 /**
- * AI-GENERATED DESCRIPTION: Draws a mark named by a character, such as a
+ * Draws a mark named by a character, such as a
  * bracket, stretched to fill the space it's given.
  *
  * Beside other parts it stretches up and down; in a {@link stack} it lies
@@ -379,7 +379,7 @@ export function mark(
   options?: CharacterMarkOptions,
 ): MarkDescription;
 /**
- * AI-GENERATED DESCRIPTION: Draws a mark from a {@link MarkShape}, such as
+ * Draws a mark from a {@link MarkShape}, such as
  * a fraction bar, stretched to fill the space it's given. If the shape has a
  * `char`, a font stylesheet for the input can draw the math font's version
  * instead.
@@ -438,7 +438,7 @@ function charOf(shape: MarkShape, side: Side): string | undefined {
 // The layout helpers pick the CSS that puts the baseline where asked
 // (ADR 0025).
 /**
- * AI-GENERATED DESCRIPTION: Stacks parts one above another, top first, as in
+ * Stacks parts one above another, top first, as in
  * a fraction or a big operator with limits. Marks in the stack lie across
  * it.
  *
@@ -518,7 +518,7 @@ export function stack<const P extends readonly Part[]>(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Puts parts side by side, left to right, on the
+ * Puts parts side by side, left to right, on the
  * baseline they share. Marks among them stand upright and stretch to the
  * height of the tallest part.
  */
@@ -535,7 +535,7 @@ export function beside<const P extends readonly Part[]>(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Lays parts out in a grid with `options.columns`
+ * Lays parts out in a grid with `options.columns`
  * cells in each row, filling each row left to right before starting the
  * next. The cells in a row share a baseline.
  *

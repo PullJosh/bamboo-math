@@ -1,7 +1,7 @@
 import { defineKeyHandler } from "../../key-handler.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Mod+A, which selects the
+ * The key handler for Mod+A, which selects the
  * whole root strand.
  *
  * Like any change to the selection alone, it isn't an undo step, though it

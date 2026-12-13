@@ -41,46 +41,46 @@ import { mapChildren } from "./walk.js";
 // in y with coefficient `x + 1`.
 
 /**
- * AI-GENERATED DESCRIPTION: Why {@link solveFor} couldn't solve an equation
+ * Why {@link solveFor} couldn't solve an equation
  * for a variable, told apart by `kind`.
  */
 export type SolveProblem =
   /**
-   * AI-GENERATED DESCRIPTION: What was given isn't a single equation
+   * What was given isn't a single equation
    * `a = b`. An inequality, a chain such as `a = b = c`, or a system gives
    * this.
    */
   | { readonly kind: "notEquation" }
   /**
-   * AI-GENERATED DESCRIPTION: The variable cancels out once every term is
+   * The variable cancels out once every term is
    * moved to one side, as in `x + 1 = x + 2`, or was never there.
    */
   | { readonly kind: "noVariable" }
   /**
-   * AI-GENERATED DESCRIPTION: The variable's highest power, `degree`, is
+   * The variable's highest power, `degree`, is
    * more than 2.
    */
   | { readonly kind: "degree"; readonly degree: number }
   /**
-   * AI-GENERATED DESCRIPTION: The variable is inside `node`, which can't be
+   * The variable is inside `node`, which can't be
    * undone algebraically, such as `sin y` or `2^y`.
    */
   | { readonly kind: "inside"; readonly node: Node };
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link solveFor} returns. Either `solved`
+ * What {@link solveFor} returns. Either `solved`
  * and `solutions` are set, or `problem` is. Check `problem` first. `where`
  * is always set.
  */
 export type Solving = (
   | {
       /**
-       * AI-GENERATED DESCRIPTION: The solved equation, `variable = …`. Two
+       * The solved equation, `variable = …`. Two
        * values are written as one with `±`, as in `x = ±2`.
        */
       readonly solved: Relation;
       /**
-       * AI-GENERATED DESCRIPTION: Each value of the variable, written
+       * Each value of the variable, written
        * without `±`: one for a linear equation, and one or two for a
        * quadratic. A repeated root is listed once.
        */
@@ -90,12 +90,12 @@ export type Solving = (
   | {
       readonly solved?: undefined;
       readonly solutions: readonly [];
-      /** AI-GENERATED DESCRIPTION: Why the equation couldn't be solved. */
+      /** Why the equation couldn't be solved. */
       readonly problem: SolveProblem;
     }
 ) & {
   /**
-   * AI-GENERATED DESCRIPTION: The conditions under which `solutions` are the
+   * The conditions under which `solutions` are the
    * equation's solutions: each coefficient that was divided by isn't 0, and
    * each square root's radicand isn't negative. A condition that is linear in
    * one symbol is solved for it, as in `x ≠ −1` rather than `x + 1 ≠ 0`.
@@ -281,7 +281,7 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Solves an equation for `variable` when it is
+ * Solves an equation for `variable` when it is
  * linear or quadratic in that variable, treating every other symbol as a
  * number. For example `xy + y = 1` gives `y = 1/(x + 1)` and `x² + y² = 4`
  * gives `y = ±√(−x² + 4)`.

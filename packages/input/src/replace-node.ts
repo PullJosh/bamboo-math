@@ -17,16 +17,16 @@ import {
 import { replaceRange } from "./edit.js";
 import type { Snapshot } from "./state.js";
 
-/** AI-GENERATED DESCRIPTION: Options for {@link replaceNode}. */
+/** Options for {@link replaceNode}. */
 export interface ReplaceNodeOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The struct that `path` starts from. Defaults to
+   * The struct that `path` starts from. Defaults to
    * the root of the complete parse result. Pass a fragment's root when the
    * contents didn't parse as a whole.
    */
   root?: Node;
   /**
-   * AI-GENERATED DESCRIPTION: Whether the sign before the node may change to
+   * Whether the sign before the node may change to
    * absorb the replacement's sign. With it, replacing the 3 in `2+3` with
    * −1 gives `2−1` rather than `2+−1`, and replacing the 3 in `2−3` with −1
    * gives `2+1`. When the sign can't change, the replacement is written as
@@ -37,7 +37,7 @@ export interface ReplaceNodeOptions {
 
 // Input ADR 0032.
 /**
- * AI-GENERATED DESCRIPTION: Replaces the beads one parsed node was written
+ * Replaces the beads one parsed node was written
  * with, so the contents mean what they did with that node swapped for what
  * `beads` mean on their own.
  *

@@ -3,7 +3,7 @@ import { defineKeyHandler } from "../../key-handler.js";
 import type { StrandRange } from "../../range.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A function that decides how much of what's before
+ * A function that decides how much of what's before
  * the caret `/` takes into a new fraction's numerator.
  *
  * It's given the strand the caret is in and the caret's gap, and returns the
@@ -13,7 +13,7 @@ import type { StrandRange } from "../../range.js";
 export type NumeratorRule = (strand: Strand, gap: number) => number;
 
 /**
- * AI-GENERATED DESCRIPTION: The characters at which {@link defaultNumerator}
+ * The characters at which {@link defaultNumerator}
  * stops looking back, such as `+`, `=` and `,`. Typing `/` after `a+3y` takes
  * only `3y` into the numerator.
  */
@@ -46,7 +46,7 @@ function charValue(strand: Strand, index: number): unknown {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link NumeratorRule} that `/` uses by
+ * The {@link NumeratorRule} that `/` uses by
  * default: it takes the run of beads before the caret, back to the start of
  * the strand, an opening `(`, or one of the {@link numeratorOperators}.
  *
@@ -79,7 +79,7 @@ function groupStart(strand: Strand, close: number): number {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a key handler for `/` that makes a fraction,
+ * Makes a key handler for `/` that makes a fraction,
  * with your own rule for what goes in the numerator.
  *
  * With a strand range selected, the range becomes the numerator; a slot range
@@ -118,7 +118,7 @@ export function defineSlashFraction({
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for `/` that the
+ * The key handler for `/` that the
  * {@link fractions} plugin uses by default, made by
  * {@link defineSlashFraction} with {@link defaultNumerator}.
  */

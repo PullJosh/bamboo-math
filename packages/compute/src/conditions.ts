@@ -27,15 +27,15 @@ import { monomial, polynomialOf, type Monomial } from "./polynomial.js";
 // sit beside the node, not in it, since structs record what was written.
 
 /**
- * AI-GENERATED DESCRIPTION: The result of an operation that can widen the
+ * The result of an operation that can widen the
  * domain, such as {@link cancelWhere}, together with the conditions it would
  * otherwise lose. For example cancelling `x²/x` gives `x` where `x ≠ 0`.
  */
 export interface Conditional {
-  /** AI-GENERATED DESCRIPTION: What the operation gave. */
+  /** What the operation gave. */
   readonly node: Node;
   /**
-   * AI-GENERATED DESCRIPTION: The conditions under which `node` equals the
+   * The conditions under which `node` equals the
    * input, wherever the input has a value. Every condition must hold. A
    * condition linear in one symbol is solved for it, as in `x ≠ −1`.
    *
@@ -45,7 +45,7 @@ export interface Conditional {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Writes a {@link Conditional} as one condition,
+ * Writes a {@link Conditional} as one condition,
  * `variable = node` joined with `and` to each of its conditions. For example
  * the result of `cancelWhere(x²/x)` with `y` gives `y = x ∧ x ≠ 0`, and a
  * result with no conditions gives just the equation.

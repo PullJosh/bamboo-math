@@ -15,7 +15,7 @@ import {
 
 // ADR 0015.
 /**
- * AI-GENERATED DESCRIPTION: The kind of device key presses come from. `"mac"`
+ * The kind of device key presses come from. `"mac"`
  * covers iPhones and iPads too.
  *
  * It decides what `Mod` means in a key entry, Cmd on `"mac"` and Ctrl
@@ -27,7 +27,7 @@ export type Platform = "mac" | "windows" | "other";
 // The DOM layer detects the platform and reads the preference stores
 // (ADR 0018); tests pass these values directly.
 /**
- * AI-GENERATED DESCRIPTION: The facts about an input's surroundings that
+ * The facts about an input's surroundings that
  * {@link handleKeyPress} and {@link act} need beside its {@link InputConfig},
  * as plain data.
  *
@@ -37,16 +37,16 @@ export type Platform = "mac" | "windows" | "other";
  */
 export interface InputContext {
   /**
-   * AI-GENERATED DESCRIPTION: The kind of device key presses come from.
+   * The kind of device key presses come from.
    */
   platform: Platform;
   /**
-   * AI-GENERATED DESCRIPTION: The current value of each user preference. A
+   * The current value of each user preference. A
    * preference left out has its default value.
    */
   preferences?: Partial<Preferences>;
   /**
-   * AI-GENERATED DESCRIPTION: The values the user may choose from for each
+   * The values the user may choose from for each
    * user preference. A preference left out allows all of its values; one
    * with a single value can't be changed by the user.
    */
@@ -55,14 +55,14 @@ export interface InputContext {
   };
   // The readings themselves come with the config (ADR 0029).
   /**
-   * AI-GENERATED DESCRIPTION: Whether the input speaks to a screen reader.
+   * Whether the input speaks to a screen reader.
    * When `true`, a transaction that announces nothing gets a default
    * announcement worked out from what changed, and the review commands read
    * aloud. Defaults to `false`.
    */
   reading?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: What the symbols mean to the input's grammar,
+   * What the symbols mean to the input's grammar,
    * such as which names are functions, so `f(x)` can parse as a call in one
    * question and a product in another. Ignored when the config has no
    * grammar. Defaults to the empty context.
@@ -72,7 +72,7 @@ export interface InputContext {
 
 // ADR 0029 (plugins combine into the config) and ADR 0031 (the grammar).
 /**
- * AI-GENERATED DESCRIPTION: Everything that makes up an input, combined from
+ * Everything that makes up an input, combined from
  * its plugins, plus the grammar its contents are parsed with.
  *
  * Make one with {@link resolvePlugins} and add a grammar from
@@ -81,45 +81,45 @@ export interface InputContext {
  */
 export interface InputConfig {
   /**
-   * AI-GENERATED DESCRIPTION: The bead types the input knows, each with how
+   * The bead types the input knows, each with how
    * it's drawn and read aloud. Beads name their bead type.
    */
   beadTypes: readonly AnyBeadDefinition[];
   // ADR 0030.
   /**
-   * AI-GENERATED DESCRIPTION: The key handlers in priority order. The first
+   * The key handlers in priority order. The first
    * one that doesn't ignore a key press handles it.
    */
   keyHandlers: readonly KeyHandler[];
-  /** AI-GENERATED DESCRIPTION: The input's shorthands. */
+  /** The input's shorthands. */
   shorthands: readonly Shorthand[];
   // ADR 0031.
   /**
-   * AI-GENERATED DESCRIPTION: The grammar the contents are parsed with. Run
+   * The grammar the contents are parsed with. Run
    * readers use its names, so a name is read aloud and moved past as it
    * parses. Left out, the contents are never parsed. The contents are parsed
    * lazily, at most once for each version.
    */
   grammar?: Grammar;
   /**
-   * AI-GENERATED DESCRIPTION: The run readers, in priority order.
+   * The run readers, in priority order.
    */
   runReaders: readonly RunReader[];
   // ADR 0032.
   /**
-   * AI-GENERATED DESCRIPTION: The overlays, in plugin order, so a later
+   * The overlays, in plugin order, so a later
    * plugin's overlays are drawn on top. Defaults to none.
    */
   overlays?: readonly OverlaySource[];
   // ADR 0035.
   /**
-   * AI-GENERATED DESCRIPTION: The stylers, in plugin order. When two set the
+   * The stylers, in plugin order. When two set the
    * same attribute on the same bead, the later one wins. Defaults to none.
    */
   semanticStyles?: readonly SemanticStyleSource[];
   // ADR 0030.
   /**
-   * AI-GENERATED DESCRIPTION: The key handlers and shorthands in the order the
+   * The key handlers and shorthands in the order the
    * help screen lists them, which is plugin order rather than priority order.
    */
   helpOrder: {
@@ -185,7 +185,7 @@ function checkListedOnce(kind: string, list: readonly object[]): void {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Detects the {@link Platform} the page is running
+ * Detects the {@link Platform} the page is running
  * on from `navigator`. Returns `"other"` when there's no `navigator`, as on a
  * server.
  */

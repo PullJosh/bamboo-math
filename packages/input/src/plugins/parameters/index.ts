@@ -7,7 +7,7 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // `dom/`, is a separate import that colors parameters by their index.
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that tags every bound variable with
+ * The plugin that tags every bound variable with
  * its position among its binder's parameters, so a stylesheet can color
  * parameters.
  *

@@ -34,20 +34,20 @@ import type { Scope } from "./scope.js";
 // else, so its solutions are dense in the plane without filling any of it.
 
 /**
- * AI-GENERATED DESCRIPTION: One of the curves a graph is dense with points
+ * One of the curves a graph is dense with points
  * on, from {@link denseBranches}. For `(−2)^x` the branches are `2^x` and
  * `−2^x`.
  */
 export interface DenseBranch {
   /**
-   * AI-GENERATED DESCRIPTION: The expression the branch follows, which has
+   * The expression the branch follows, which has
    * no negative base under a varying exponent and can be drawn like any
    * curve, such as `−2^x`. For a relation, it's a relation, such as
    * `y < −1`.
    */
   readonly node: Node;
   /**
-   * AI-GENERATED DESCRIPTION: Which points of the graph lie on this branch:
+   * Which points of the graph lie on this branch:
    * those where the shared exponent is a fraction in lowest terms with an
    * odd denominator and a numerator of this parity.
    */
@@ -57,7 +57,7 @@ export interface DenseBranch {
   // of them), and their numerators are even and odd equally often, as p and
   // p + q differ in parity for odd q.
   /**
-   * AI-GENERATED DESCRIPTION: The share of the exponent's rational values
+   * The share of the exponent's rational values
    * that put a point on this branch, which is always `⅓`. The remaining
    * third of rational values, and every irrational value, give no point.
    */
@@ -65,20 +65,20 @@ export interface DenseBranch {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link denseBranches} returns for an
+ * What {@link denseBranches} returns for an
  * expression that has dense branches: either the branches, or a `problem`
  * saying why they can't be found.
  */
 export type DenseBranches =
   | {
       /**
-       * AI-GENERATED DESCRIPTION: One branch for each sign the powers can
+       * One branch for each sign the powers can
        * take, the even numerator's first. Each is dense with points of the
        * graph wherever `where` holds.
        */
       readonly branches: readonly DenseBranch[];
       /**
-       * AI-GENERATED DESCRIPTION: Where the branches are dense, as conditions
+       * Where the branches are dense, as conditions
        * that must all hold. Empty when they're dense everywhere. With several
        * bases that contain the variable, it's an `or`, so `xˣ + (x + 1)ˣ` is
        * dense where `x < 0 ∨ x + 1 < 0`. Pass it as
@@ -86,7 +86,7 @@ export type DenseBranches =
        */
       readonly where: readonly Condition[];
       /**
-       * AI-GENERATED DESCRIPTION: The exponent the powers share. Its value at
+       * The exponent the powers share. Its value at
        * a point decides whether the graph has a point there, and on which
        * branch. For `ˣ√x` it's `1/x`.
        */
@@ -94,7 +94,7 @@ export type DenseBranches =
     }
   | {
       /**
-       * AI-GENERATED DESCRIPTION: Why the branches can't be found:
+       * Why the branches can't be found:
        * `differentExponents` when powers have different exponents, whose
        * signs can be tied together, as `(−1)^x · (−1)^(x+1)` is `−1`
        * everywhere; `nested` when such a power is inside another.
@@ -103,7 +103,7 @@ export type DenseBranches =
     };
 
 /**
- * AI-GENERATED DESCRIPTION: Finds the curves a graph is dense with points on
+ * Finds the curves a graph is dense with points on
  * without containing any stretch of them. These come from a power with a
  * negative base and the variable in its exponent, such as `(−2)^x`.
  *
@@ -226,7 +226,7 @@ function contains(outer: Node, inner: Node): boolean {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Turns a relation with dense branches into a
+ * Turns a relation with dense branches into a
  * function that gives, at a point, the share of nearby values that solve it.
  * A graph can shade the relation's region with this, lighter where fewer
  * values solve it. The function takes the values of `variables` in order.

@@ -1,7 +1,7 @@
 import type { Node } from "./node.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Whether `a` and `b` are the same tree, ignoring
+ * Whether `a` and `b` are the same tree, ignoring
  * how they were written. Style is ignored at every level, so
  * `decimal("0.5")` equals `fraction(1, 2)` and `(x)` equals `x`.
  *
@@ -15,7 +15,7 @@ export function equals(a: Node, b: Node): boolean {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Whether `a` and `b` are the same tree written
+ * Whether `a` and `b` are the same tree written
  * the same way, style included. `decimal("0.5")` and `fraction(1, 2)` aren't
  * identical, though they're {@link equals}.
  */

@@ -60,7 +60,7 @@ const capitalGreek = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthands that turn the name of a Greek
+ * The shorthands that turn the name of a Greek
  * letter into the letter, such as `alpha` into α and `Delta` into Δ.
  *
  * Names are matched with their case, so `delta` gives δ and `Delta` gives Δ.
@@ -86,7 +86,7 @@ export const symbolShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the Greek letter
+ * The plugin that brings the Greek letter
  * shorthands, so a user can type a Greek letter by its name, such as `theta`
  * for θ.
  *

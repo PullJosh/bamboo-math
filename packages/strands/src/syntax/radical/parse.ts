@@ -10,7 +10,7 @@ const isTwo = (node: Node) =>
   node.denominator === "1";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a {@link radical} bead as a root. Without
+ * Reads a {@link radical} bead as a root. Without
  * an index it's a square root, whose index of 2 isn't shown. With an index
  * it's a root of that index, and an index of 2 written by the user is
  * marked to be shown.

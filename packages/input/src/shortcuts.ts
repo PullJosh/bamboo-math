@@ -9,7 +9,7 @@ import { entryKeys, parse, type KeyEntry, type Modifier } from "./key-press.js";
 import type { Shorthand } from "./shorthand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: One way to press a shortcut on a given platform,
+ * One way to press a shortcut on a given platform,
  * ready to show with {@link keysLabel} or speak with {@link keysSpoken}.
  *
  * `Mod` has been resolved to Meta or Ctrl, and a `{ key, mac }` entry to the
@@ -18,53 +18,53 @@ import type { Shorthand } from "./shorthand.js";
  */
 export interface ShortcutKeys {
   /**
-   * AI-GENERATED DESCRIPTION: The key, named as `KeyboardEvent.key` names it,
+   * The key, named as `KeyboardEvent.key` names it,
    * such as `"/"` or `"ArrowLeft"`. Letters are upper case.
    */
   key: string;
   /**
-   * AI-GENERATED DESCRIPTION: The modifiers to hold, always in the order
+   * The modifiers to hold, always in the order
    * Ctrl, Alt, Shift, Meta.
    */
   modifiers: readonly Modifier[];
-  /** AI-GENERATED DESCRIPTION: The platform the keys were resolved for. */
+  /** The platform the keys were resolved for. */
   platform: Platform;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A key handler as a help screen lists it, from
+ * A key handler as a help screen lists it, from
  * {@link listShortcuts}.
  */
 export interface Shortcut {
-  /** AI-GENERATED DESCRIPTION: What it does, such as "Read all". */
+  /** What it does, such as "Read all". */
   name: string;
-  /** AI-GENERATED DESCRIPTION: The help screen section it's listed in. */
+  /** The help screen section it's listed in. */
   section?: string;
   /**
-   * AI-GENERATED DESCRIPTION: Each way to press it, in the order its key
+   * Each way to press it, in the order its key
    * handler lists its keys.
    */
   keys: readonly ShortcutKeys[];
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A shorthand as a help screen lists it, from
+ * A shorthand as a help screen lists it, from
  * {@link listShorthands}.
  */
 export interface ListedShorthand {
-  /** AI-GENERATED DESCRIPTION: What it makes, such as "Square root". */
+  /** What it makes, such as "Square root". */
   name: string;
-  /** AI-GENERATED DESCRIPTION: The help screen section it's listed in. */
+  /** The help screen section it's listed in. */
   section?: string;
   /**
-   * AI-GENERATED DESCRIPTION: What the user types, such as `"sqrt"`. Only
+   * What the user types, such as `"sqrt"`. Only
    * shorthands that match a string have it.
    */
   typed?: string;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Lists the key handlers that describe themselves
+ * Lists the key handlers that describe themselves
  * for the help screen, in the order given, with their keys resolved for
  * `platform`.
  *
@@ -92,7 +92,7 @@ export function listShortcuts(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Lists the shorthands that describe themselves for
+ * Lists the shorthands that describe themselves for
  * the help screen, in the order given. Shorthands without `help` are left
  * out.
  */
@@ -145,7 +145,7 @@ const labels: Record<Modifier, string> = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: Writes keys for display: with the modifier
+ * Writes keys for display: with the modifier
  * symbols on a Mac, such as "⌥⇧R", and as names joined with "+" elsewhere,
  * such as "Alt+Shift+R". Meta is "Win" on Windows.
  */
@@ -173,7 +173,7 @@ const spokenModifiers: Record<Modifier, string> = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: Writes keys for a screen reader to speak, as
+ * Writes keys for a screen reader to speak, as
  * names separated by spaces, such as "Option Shift R" on a Mac, "Alt Shift
  * R" elsewhere, or "Control Slash".
  */

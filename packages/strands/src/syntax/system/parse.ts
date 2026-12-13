@@ -4,7 +4,7 @@ import { system as systemBead } from "../../bead-types.js";
 import { isBead, parseSlot, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a {@link system} bead as a system of the
+ * Reads a {@link system} bead as a system of the
  * relations on its lines. When a line parses but isn't a relation, such as
  * `2`, the whole bead is reported as a `notARelation` issue.
  */

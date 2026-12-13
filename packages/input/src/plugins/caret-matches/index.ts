@@ -29,7 +29,7 @@ const opening = new Set(["(", "[", "{", "|"]);
 const closing = new Set([")", "]", "}", "|"]);
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that, while the input has focus, tags
+ * The plugin that, while the input has focus, tags
  * what matches the bracket or variable at the caret.
  *
  * A bracket just before the caret (or, failing that, just after it) and its

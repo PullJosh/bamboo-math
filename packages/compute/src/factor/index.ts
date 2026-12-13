@@ -9,7 +9,7 @@ import type { FactoringMethod, FactoringSettings } from "./shared.js";
 // it gives is factored again, until no method applies to any of them. The
 // result is one flat product: `2(x - 3)(x + 3)`, not `2((x - 3)(x + 3))`.
 
-/** AI-GENERATED DESCRIPTION: Options for {@link factor}. */
+/** Options for {@link factor}. */
 export interface FactorOptions extends OperationOptions, FactoringSettings {}
 
 interface Factored {
@@ -80,7 +80,7 @@ function factorCompletely(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Factors every sum in an expression completely, as
+ * Factors every sum in an expression completely, as
  * in `2x² − 18 → 2(x − 3)(x + 3)`.
  *
  * Each sum is factored by the first of the built-in methods that applies,
@@ -107,7 +107,7 @@ export function factor(node: Node, options: FactorOptions = {}): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: `factor` with its own list of methods, tried in
+ * `factor` with its own list of methods, tried in
  * order. Kept out of the entry: apps factor with the built-in methods, and
  * tests use this to check one method at a time.
  */

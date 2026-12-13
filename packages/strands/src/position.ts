@@ -2,7 +2,7 @@ import type { SlotArrayItem } from "./layout.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: One step down into the contents: the index of a
+ * One step down into the contents: the index of a
  * bead in its strand, and which of the bead's slots to enter. A slot in a
  * slot array is named by the array, the item (or the row and column, in a
  * grid) and the slot's name in the array's template. It is a
@@ -31,26 +31,26 @@ export type PathStep =
   | { bead: number; array: string; row: number; col: number; slot: string };
 
 /**
- * AI-GENERATED DESCRIPTION: A gap before, between or after the beads of one
+ * A gap before, between or after the beads of one
  * strand, anywhere in the contents. A caret sits at a position, and a
  * selection runs between two. Positions are plain data, so they are compared
  * by their `path` and `gap` rather than with `===`.
  */
 export interface Position {
   /**
-   * AI-GENERATED DESCRIPTION: The steps from the root strand down to the
+   * The steps from the root strand down to the
    * strand the gap is in. Empty for the root strand.
    */
   path: PathStep[];
   /**
-   * AI-GENERATED DESCRIPTION: Which gap of the strand: 0 is before the first
+   * Which gap of the strand: 0 is before the first
    * bead, and the strand's length is after the last.
    */
   gap: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Which slot of a bead: a slot's name, or for a
+ * Which slot of a bead: a slot's name, or for a
  * slot in a slot array, the array's name, the item (or the row and column,
  * in a grid) and the slot's name in the template. A {@link PathStep} is a
  * slot address with the bead's index added.
@@ -61,7 +61,7 @@ export type SlotAddress =
   | { array: string; row: number; col: number; slot: string };
 
 /**
- * AI-GENERATED DESCRIPTION: The strand at the end of `path`, starting from
+ * The strand at the end of `path`, starting from
  * `root`. An empty path returns `root` itself. The strand returned is the
  * one inside the contents, not a copy.
  *
@@ -85,7 +85,7 @@ export function strandAt(root: Strand, path: readonly PathStep[]): Strand {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Checks that a position is in the contents, and
+ * Checks that a position is in the contents, and
  * throws if it isn't. Use it on a position from outside, such as one stored
  * with an older version of the contents, before using it.
  *
@@ -102,7 +102,7 @@ export function checkPosition(root: Strand, position: Position): void {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The strand in one of a bead's slots. Returns
+ * The strand in one of a bead's slots. Returns
  * `null` for an absent optional slot, and `undefined` when the bead has no
  * slot at `address`, including a slot array item past the end.
  */
@@ -121,22 +121,22 @@ export function slotStrand(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A slot and the bead that holds it, as
+ * A slot and the bead that holds it, as
  * {@link locateSlot} finds them.
  */
 export interface SlotLocation {
-  /** AI-GENERATED DESCRIPTION: The path to the strand that holds the bead. */
+  /** The path to the strand that holds the bead. */
   path: PathStep[];
-  /** AI-GENERATED DESCRIPTION: The bead's index in that strand. */
+  /** The bead's index in that strand. */
   index: number;
-  /** AI-GENERATED DESCRIPTION: The bead that holds the slot. */
+  /** The bead that holds the slot. */
   bead: Bead;
-  /** AI-GENERATED DESCRIPTION: Which of the bead's slots it is. */
+  /** Which of the bead's slots it is. */
   address: SlotAddress;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Finds the slot that a path ends in, and the bead
+ * Finds the slot that a path ends in, and the bead
  * that holds it. Pass a position's `path` to find the slot the position is
  * in. Returns `undefined` for an empty path, since the root strand isn't in
  * a slot.
@@ -156,13 +156,13 @@ export function locateSlot(
   return { path, index, bead, address };
 }
 
-/** AI-GENERATED DESCRIPTION: Whether two positions are the same gap in the same strand. */
+/** Whether two positions are the same gap in the same strand. */
 export function samePosition(a: Position, b: Position): boolean {
   return a.gap === b.gap && samePath(a.path, b.path);
 }
 
 /**
- * AI-GENERATED DESCRIPTION: How many steps two paths have in common from the
+ * How many steps two paths have in common from the
  * root, counting until the first step where they name a different bead or
  * slot. The result is the depth of the deepest strand both paths go
  * through.
@@ -182,7 +182,7 @@ export function sharedDepth(
   return depth;
 }
 
-/** AI-GENERATED DESCRIPTION: Whether two paths lead to the same strand. */
+/** Whether two paths lead to the same strand. */
 export function samePath(
   a: readonly PathStep[],
   b: readonly PathStep[],
@@ -191,7 +191,7 @@ export function samePath(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Whether two path steps, or two slot addresses,
+ * Whether two path steps, or two slot addresses,
  * have the same fields with the same values.
  */
 export function sameAddress(a: object, b: object): boolean {

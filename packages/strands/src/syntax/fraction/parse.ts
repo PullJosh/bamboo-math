@@ -9,7 +9,7 @@ import {
 } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a {@link fraction} bead. An integer over a
+ * Reads a {@link fraction} bead. An integer over a
  * nonzero integer, such as ½, is a rational written as a fraction. Anything
  * else, such as x over 2 or 1 over 0, is a division written as a fraction.
  */

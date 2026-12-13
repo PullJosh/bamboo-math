@@ -1,36 +1,36 @@
 import type { SourceRange } from "@math-libraries/parse";
 
 /**
- * AI-GENERATED DESCRIPTION: One token of LaTeX math, as made by
+ * One token of LaTeX math, as made by
  * {@link tokenizeLatex}: either a command such as `\frac` or `\{`, or a
  * single character. Each token records where it is in the text, as UTF-16
  * offsets.
  */
 export type LatexToken =
   | {
-      /** AI-GENERATED DESCRIPTION: Marks a command token. */
+      /** Marks a command token. */
       readonly kind: "command";
       /**
-       * AI-GENERATED DESCRIPTION: The command's name without the backslash:
+       * The command's name without the backslash:
        * `frac` for `\frac`, and `{` for `\{`.
        */
       readonly name: string;
-      /** AI-GENERATED DESCRIPTION: The offset of the backslash. */
+      /** The offset of the backslash. */
       readonly start: number;
-      /** AI-GENERATED DESCRIPTION: The offset just after the command. */
+      /** The offset just after the command. */
       readonly end: number;
     }
   | {
-      /** AI-GENERATED DESCRIPTION: Marks a single-character token. */
+      /** Marks a single-character token. */
       readonly kind: "char";
       /**
-       * AI-GENERATED DESCRIPTION: The character, such as `x`, `+` or `{`. A
+       * The character, such as `x`, `+` or `{`. A
        * character outside the Basic Multilingual Plane is one token.
        */
       readonly value: string;
-      /** AI-GENERATED DESCRIPTION: The offset of the character. */
+      /** The offset of the character. */
       readonly start: number;
-      /** AI-GENERATED DESCRIPTION: The offset just after the character. */
+      /** The offset just after the character. */
       readonly end: number;
     };
 
@@ -78,7 +78,7 @@ const sizingCommands = new Set([
 ]);
 
 /**
- * AI-GENERATED DESCRIPTION: Splits LaTeX math into the tokens the LaTeX
+ * Splits LaTeX math into the tokens the LaTeX
  * parselets read.
  *
  * A backslash followed by letters is one command token, and so is a
@@ -140,7 +140,7 @@ export function tokenizeLatex(text: string): LatexToken[] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The range of the LaTeX text covered by a source
+ * The range of the LaTeX text covered by a source
  * range from parsing `tokens`, such as an issue's range, as character
  * offsets, so it can be highlighted in the text.
  *

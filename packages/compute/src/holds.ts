@@ -14,7 +14,7 @@ import type { Scope } from "./scope.js";
 // symbols have values.
 
 /**
- * AI-GENERATED DESCRIPTION: Lists the relations a condition is built from,
+ * Lists the relations a condition is built from,
  * looking inside systems and `and`, `or` and `not`, in the order they're
  * written. For example `x < −1 ∨ x > 1` gives `x < −1` and `x > 1`.
  *
@@ -116,7 +116,7 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Tests whether an equation, inequality or other
+ * Tests whether an equation, inequality or other
  * condition is true once its symbols are valued by `scope`. For example
  * `x² < 5` holds at `x = 2`.
  *
@@ -165,7 +165,7 @@ export function holds(node: Node, scope: Scope = {}): boolean | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Turns a condition into a JavaScript function of
+ * Turns a condition into a JavaScript function of
  * `variables` that tests whether it holds, for testing at many points as a
  * graph of an inequality does. The function takes the variables' values in
  * the order `variables` lists them.

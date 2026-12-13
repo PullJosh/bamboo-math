@@ -6,25 +6,25 @@ import type { OverlayPart } from "../../overlay.js";
 // `matrix-resizing.css`.
 
 /**
- * AI-GENERATED DESCRIPTION: What a {@link MatrixResizeHandle} is told about
+ * What a {@link MatrixResizeHandle} is told about
  * the matrix it's drawn for.
  */
 export interface MatrixResizeHandleView {
-  /** AI-GENERATED DESCRIPTION: How many rows the matrix has. */
+  /** How many rows the matrix has. */
   rows: number;
-  /** AI-GENERATED DESCRIPTION: How many columns the matrix has. */
+  /** How many columns the matrix has. */
   cols: number;
   /**
-   * AI-GENERATED DESCRIPTION: Whether the head of the selection is in one of
+   * Whether the head of the selection is in one of
    * the matrix's cells.
    */
   active: boolean;
-  /** AI-GENERATED DESCRIPTION: Whether this handle is being dragged now. */
+  /** Whether this handle is being dragged now. */
   dragging: boolean;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A function that draws the handle
+ * A function that draws the handle
  * {@link matrixResizing} puts on each matrix, returning the overlay part the
  * user drags.
  *
@@ -37,7 +37,7 @@ export interface MatrixResizeHandleView {
 export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
 
 /**
- * AI-GENERATED DESCRIPTION: The names of the built-in handles, each drawn by a
+ * The names of the built-in handles, each drawn by a
  * class of its own in `matrix-resizing.css`, which reads its size and color
  * from `--math-matrix-resize-size` and `--math-matrix-resize-color`:
  *
@@ -54,7 +54,7 @@ export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
 export type MatrixResizeHandleName = "corner" | "circle" | "triangle" | "grip";
 
 /**
- * AI-GENERATED DESCRIPTION: The built-in handle with this name.
+ * The built-in handle with this name.
  */
 export function builtInHandle(
   name: MatrixResizeHandleName,

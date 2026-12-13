@@ -5,7 +5,7 @@ import { defineKeyHandler } from "../../key-handler.js";
 // Mod+X or Mod+V keydown alone, so the browser fires that event.
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Mod+C, which puts what the
+ * The key handler for Mod+C, which puts what the
  * selection covers on the clipboard as beads, LaTeX and plain text.
  *
  * It only takes a key press that comes with the clipboard, as one from the
@@ -19,7 +19,7 @@ export const copy = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Mod+X, which puts what the
+ * The key handler for Mod+X, which puts what the
  * selection covers on the clipboard, as {@link copy} does, and then deletes
  * it.
  */
@@ -31,7 +31,7 @@ export const cut = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Mod+V, which pastes the
+ * The key handler for Mod+V, which pastes the
  * clipboard's beads, LaTeX or plain text at the selection.
  *
  * The paste is an undo step of its own, and what it inserts never completes a
@@ -46,7 +46,7 @@ export const paste = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: {@link copy}, {@link cut} and {@link paste}, in
+ * {@link copy}, {@link cut} and {@link paste}, in
  * that order.
  */
 export const clipboardKeyHandlers = [copy, cut, paste];

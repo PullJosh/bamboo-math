@@ -6,7 +6,7 @@ import type { BeadRun, PluginView } from "./view.js";
 // `data-math-<name>`, and CSS draws them.
 
 /**
- * AI-GENERATED DESCRIPTION: The attributes a semantic style sets, by name.
+ * The attributes a semantic style sets, by name.
  * Each is set on the beads' elements as `data-math-<name>`.
  *
  * `true` sets the attribute with no value. A string or number sets it to
@@ -18,29 +18,29 @@ export type SemanticAttributes = Readonly<
 
 // ADR 0035.
 /**
- * AI-GENERATED DESCRIPTION: Attributes a styler sets on some beads, which the
+ * Attributes a styler sets on some beads, which the
  * plugin's CSS uses to draw them, such as an upright function name.
  */
 export interface SemanticStyle {
   /**
-   * AI-GENERATED DESCRIPTION: The beads to style: a run of beads, or one of a
+   * The beads to style: a run of beads, or one of a
    * parsed node's bead groups (`own` or `brackets`), whose beads needn't be
    * next to each other.
    */
   at: BeadRun | BeadGroup;
-  /** AI-GENERATED DESCRIPTION: The attributes to set on those beads. */
+  /** The attributes to set on those beads. */
   attributes: SemanticAttributes;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One plugin's styler, as {@link InputConfig} holds
+ * One plugin's styler, as {@link InputConfig} holds
  * it.
  */
 export interface SemanticStyleSource {
-  /** AI-GENERATED DESCRIPTION: The plugin's name. */
+  /** The plugin's name. */
   plugin: string;
   /**
-   * AI-GENERATED DESCRIPTION: Works out the semantic styles from the current
+   * Works out the semantic styles from the current
    * view of the input.
    */
   semanticStyles: (view: PluginView) => readonly SemanticStyle[];

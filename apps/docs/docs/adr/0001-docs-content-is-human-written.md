@@ -1,7 +1,7 @@
 # Docs content is human-written
 
 - **Status:** Accepted
-- **Amended by:** ADR 0002: generated reference pages, and marked AI-written doc comments
+- **Amended by:** ADR 0002: generated reference pages, and marked AI-written doc comments; ADR 0003: the reference may be AI-written
 - **Date:** 2026-10-02
 
 ## Context

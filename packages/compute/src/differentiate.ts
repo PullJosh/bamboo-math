@@ -35,10 +35,10 @@ import { rewriteBottomUp } from "./walk.js";
 // constructors that fold numbers and drop zeros and ones as they go, so
 // d/dx sin(x²) is 2x cos(x²), not cos(x²) · (2 · x^1).
 
-/** AI-GENERATED DESCRIPTION: Options for {@link differentiate}. */
+/** Options for {@link differentiate}. */
 export interface DifferentiateOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Definitions of symbols and functions, which
+   * Definitions of symbols and functions, which
    * are written into the expression before differentiating. With `f` defined
    * as `t ↦ t²`, `f(3x)` has the derivative `18x`. A function without a
    * definition that isn't a known function, such as `sin`, has its
@@ -46,7 +46,7 @@ export interface DifferentiateOptions {
    */
   readonly scope?: Scope;
   /**
-   * AI-GENERATED DESCRIPTION: The names of symbols that depend on the
+   * The names of symbols that depend on the
    * variable, for implicit differentiation. Their derivatives are kept as
    * written, as `dy/dx`. Every other symbol is treated as a constant.
    */
@@ -328,7 +328,7 @@ const sameOr = (before: Node, after: Node) =>
   identical(before, after) ? before : after;
 
 /**
- * AI-GENERATED DESCRIPTION: Takes the derivative of an expression with
+ * Takes the derivative of an expression with
  * respect to `variable`, as in `sin(x²) → 2x cos(x²)`.
  *
  * It uses the sum, product, quotient, power and chain rules and the
@@ -363,7 +363,7 @@ export function differentiate(
   options?: DifferentiateOptions,
 ): Node;
 /**
- * AI-GENERATED DESCRIPTION: Carries out the derivatives written in an
+ * Carries out the derivatives written in an
  * expression, replacing each with what it equals, so `d/dx x³` becomes
  * `3x²` and `f′(2)` becomes a number when `f` is defined in the scope. The
  * derivative of a lone symbol, `dy/dx`, names a quantity and is left as it's

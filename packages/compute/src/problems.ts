@@ -13,22 +13,22 @@ import { realFunctions } from "./float.js";
 import type { Scope } from "./scope.js";
 
 /**
- * AI-GENERATED DESCRIPTION: One reason an expression can't be given a value,
+ * One reason an expression can't be given a value,
  * from {@link evaluationProblems}, told apart by `kind`.
  */
 export type EvaluationProblem =
   /**
-   * AI-GENERATED DESCRIPTION: `symbol` has no value in the scope. It is
+   * `symbol` has no value in the scope. It is
    * either a symbol or the name of a function that is called.
    */
   | { readonly kind: "unknown"; readonly symbol: SymbolNode }
   /**
-   * AI-GENERATED DESCRIPTION: The definition of `symbol` in the scope refers
+   * The definition of `symbol` in the scope refers
    * back to itself, directly or through other definitions.
    */
   | { readonly kind: "circular"; readonly symbol: SymbolNode }
   /**
-   * AI-GENERATED DESCRIPTION: The function `symbol` is called with `given`
+   * The function `symbol` is called with `given`
    * arguments, but its definition in the scope takes `expected`.
    */
   | {
@@ -38,12 +38,12 @@ export type EvaluationProblem =
       readonly given: number;
     }
   /**
-   * AI-GENERATED DESCRIPTION: `node` can't be a real number, as an equation,
+   * `node` can't be a real number, as an equation,
    * a set or `i` can't.
    */
   | { readonly kind: "notANumber"; readonly node: Node }
   /**
-   * AI-GENERATED DESCRIPTION: `node` is the first part of the expression with
+   * `node` is the first part of the expression with
    * no exact value. Reported only with the `exact` option of
    * {@link evaluationProblems}.
    *
@@ -58,17 +58,17 @@ export type EvaluationProblem =
       readonly node: Node;
     };
 
-/** AI-GENERATED DESCRIPTION: Options for {@link evaluationProblems}. */
+/** Options for {@link evaluationProblems}. */
 export interface EvaluationProblemsOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The names of the variables a compiled function
+   * The names of the variables a compiled function
    * will take, such as `["x"]` for `compileFloat(node, scope, "x")`. They
    * aren't reported as unknown, and any value the scope gives them is
    * ignored.
    */
   readonly variables?: readonly string[];
   /**
-   * AI-GENERATED DESCRIPTION: Whether to also look for a reason
+   * Whether to also look for a reason
    * {@link evaluateExact} can't give an exact value, once no other problem is
    * found. At most one more problem is added. It can't be combined with
    * `variables`.
@@ -79,7 +79,7 @@ export interface EvaluationProblemsOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Lists what keeps an expression from having a
+ * Lists what keeps an expression from having a
  * value in `scope`: symbols the scope doesn't give, definitions that refer
  * back to themselves, functions called with the wrong number of arguments,
  * and parts that can't be numbers. Definitions in the scope are checked too.

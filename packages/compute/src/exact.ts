@@ -418,7 +418,7 @@ export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Works out the value of an expression, exactly
+ * Works out the value of an expression, exactly
  * where it can, with its symbols valued by `scope`.
  *
  * An exact value is a rational number, or a sum of rational multiples of

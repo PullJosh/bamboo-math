@@ -41,7 +41,7 @@ function write(key: string, value: string): void {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a preference store that keeps its value in
+ * Makes a preference store that keeps its value in
  * localStorage under `key`, as JSON.
  *
  * Stores with the same key share one value, across inputs on the page and
@@ -93,7 +93,7 @@ export function localStoragePreferenceStore<T>(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The preference store a user preference uses when
+ * The preference store a user preference uses when
  * the input author gives none: {@link localStoragePreferenceStore} under the
  * key `math-input:` followed by the preference's name, such as
  * `math-input:verbosity`. Every input on the site shares it.

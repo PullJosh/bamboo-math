@@ -77,7 +77,7 @@ export const radicalBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthands for roots: `sqrt` makes a square
+ * The shorthands for roots: `sqrt` makes a square
  * root, `cbrt` a root with 3 already in its index, and `root` a root with an
  * empty index.
  *
@@ -107,7 +107,7 @@ export const radicalShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the radical bead type and
+ * The plugin that brings the radical bead type and
  * the `sqrt`, `cbrt` and `root` shorthands that make one.
  *
  * A root is read as MathSpeak does, "StartRoot x EndRoot", and with an index

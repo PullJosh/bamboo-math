@@ -74,7 +74,7 @@ export const matrixBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthands for matrices: `matrix` makes an
+ * The shorthands for matrices: `matrix` makes an
  * empty 2 by 2 matrix and `[]` an empty 1 by 1 matrix, each with the caret
  * in the top-left entry.
  *
@@ -118,7 +118,7 @@ export const matrixShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the matrix bead type and
+ * The plugin that brings the matrix bead type and
  * the `matrix` and `[]` shorthands that make one.
  *
  * A matrix is drawn as a grid between square brackets, and read as MathSpeak

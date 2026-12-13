@@ -2,7 +2,7 @@ import { definePostfixParselet } from "@math-libraries/parse";
 import { closingBrackets, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reports a closing bracket after an operand that
+ * Reports a closing bracket after an operand that
  * no earlier bracket pairs with, as in `1)`, as an `unmatchedBracket`. When
  * an opening bracket does pair with it, the bracket parselet takes it
  * first.

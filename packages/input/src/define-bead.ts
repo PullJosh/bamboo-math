@@ -18,7 +18,7 @@ import type { ElementDescription, RenderedBead } from "./renderer.js";
 // 0029), so neither takes a reference to it.
 
 /**
- * AI-GENERATED DESCRIPTION: How the beads of a bead type are read aloud: the
+ * How the beads of a bead type are read aloud: the
  * `read` part of a {@link defineBead} definition.
  *
  * It names the bead, every slot (`slots`) and one item of each slot array
@@ -28,10 +28,10 @@ import type { ElementDescription, RenderedBead } from "./renderer.js";
  * these names.
  */
 export type BeadReading<T extends BeadType = BeadType> = {
-  /** AI-GENERATED DESCRIPTION: The bead's spoken name, such as "fraction". */
+  /** The bead's spoken name, such as "fraction". */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: Reads one bead as words with
+   * Reads one bead as words with
    * {@link readSlot} markers where its slots are read. The context gives the
    * verbosity and what the bead is nested in.
    */
@@ -46,7 +46,7 @@ export type BeadReading<T extends BeadType = BeadType> = {
       });
 
 /**
- * AI-GENERATED DESCRIPTION: Draws the beads of a bead type: the `render` part
+ * Draws the beads of a bead type: the `render` part
  * of a {@link defineBead} definition.
  *
  * It returns one element built with {@link h} and the drawing helpers, with a
@@ -59,7 +59,7 @@ export type BeadRender<T extends BeadType = BeadType> = (
 ) => ElementDescription<SlotAddressOf<T["layout"]>>;
 
 /**
- * AI-GENERATED DESCRIPTION: A bead type together with how its beads are drawn
+ * A bead type together with how its beads are drawn
  * and read aloud, as made by {@link defineBead}. It can be used anywhere a
  * plain {@link BeadType} can.
  */
@@ -69,14 +69,14 @@ export interface BeadDefinition<
     PropertiesSchema | undefined,
   Layout extends LayoutNode = LayoutNode,
 > extends BeadType<Name, Properties, Layout> {
-  /** AI-GENERATED DESCRIPTION: Draws a bead of this type. */
+  /** Draws a bead of this type. */
   render: BeadRender<BeadType<Name, Properties, Layout>>;
-  /** AI-GENERATED DESCRIPTION: How a bead of this type is read aloud. */
+  /** How a bead of this type is read aloud. */
   read: BeadReading<BeadType<Name, Properties, Layout>>;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Defines a bead type along with how its beads are
+ * Defines a bead type along with how its beads are
  * drawn and read aloud, ready to put in a plugin's `beads`.
  *
  * `name`, `properties`, `layout` and `serialize` are the same as for

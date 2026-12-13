@@ -15,60 +15,60 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 // slot markers where the bead's slots go. The input turns it into DOM.
 
 /**
- * AI-GENERATED DESCRIPTION: The value of one attribute in an
+ * The value of one attribute in an
  * {@link ElementDescription}. `true` writes the attribute with no value;
  * `false`, `null` and `undefined` leave it off. Numbers are written as text.
  */
 export type AttributeValue = string | number | boolean | null | undefined;
 
 /**
- * AI-GENERATED DESCRIPTION: An element's attributes by name, including
+ * An element's attributes by name, including
  * `class`.
  */
 export type Attributes = Record<string, AttributeValue>;
 
 /**
- * AI-GENERATED DESCRIPTION: Marks where one of a bead's slots goes in its
+ * Marks where one of a bead's slots goes in its
  * drawing. Make one with {@link renderSlot}.
  *
  * The input puts its own element at the marker and fills it with the slot's
  * strand.
  */
 export interface SlotMarker<A extends SlotAddress = SlotAddress> {
-  /** AI-GENERATED DESCRIPTION: Always `"slot"`. */
+  /** Always `"slot"`. */
   kind: "slot";
-  /** AI-GENERATED DESCRIPTION: The slot that goes here. */
+  /** The slot that goes here. */
   address: A;
-  /** AI-GENERATED DESCRIPTION: Attributes for the slot's element. */
+  /** Attributes for the slot's element. */
   attributes: Attributes;
 }
 
 // Bead renderers return plain data (ADR 0012).
 /**
- * AI-GENERATED DESCRIPTION: An HTML element described as plain data, which
+ * An HTML element described as plain data, which
  * the input turns into DOM. Bead renderers return one. Make it with
  * {@link h}.
  */
 export interface ElementDescription<A extends SlotAddress = SlotAddress> {
-  /** AI-GENERATED DESCRIPTION: Always `"element"`. */
+  /** Always `"element"`. */
   kind: "element";
-  /** AI-GENERATED DESCRIPTION: The tag name, such as `"span"`. */
+  /** The tag name, such as `"span"`. */
   tag: string;
-  /** AI-GENERATED DESCRIPTION: The element's attributes. */
+  /** The element's attributes. */
   attributes: Attributes;
-  /** AI-GENERATED DESCRIPTION: The element's children, in order. */
+  /** The element's children, in order. */
   children: Child<A>[];
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One child of an {@link ElementDescription}: text,
+ * One child of an {@link ElementDescription}: text,
  * another element, or a {@link SlotMarker}.
  */
 export type Child<A extends SlotAddress = SlotAddress> =
   string | ElementDescription<A> | SlotMarker<A>;
 
 /**
- * AI-GENERATED DESCRIPTION: Which of a bead's slots are present, by name, for
+ * Which of a bead's slots are present, by name, for
  * a layout `L`.
  *
  * A required slot is always `true` and an optional slot is `true` when
@@ -94,27 +94,27 @@ type ShapeEntries<L> =
           : never;
 
 /**
- * AI-GENERATED DESCRIPTION: Whether one slot is present, or the size of one
+ * Whether one slot is present, or the size of one
  * slot array. See {@link SlotShapeOf}.
  */
 export type SlotShape = boolean | number | { rows: number; cols: number };
 
 /**
- * AI-GENERATED DESCRIPTION: The bead a {@link BeadRender} draws.
+ * The bead a {@link BeadRender} draws.
  *
  * It holds the bead type's name, the properties and which slots are present,
  * but not what the slots hold. A renderer can't see the selection or focus
  * either, so it draws a bead the same way wherever the bead is.
  */
 export interface RenderedBead<T extends BeadType = BeadType> {
-  /** AI-GENERATED DESCRIPTION: The name of the bead's bead type. */
+  /** The name of the bead's bead type. */
   type: T["name"];
-  /** AI-GENERATED DESCRIPTION: The bead's properties. */
+  /** The bead's properties. */
   properties: T["properties"] extends PropertiesSchema
     ? StandardSchemaV1.InferOutput<T["properties"]>
     : Record<string, never>;
   /**
-   * AI-GENERATED DESCRIPTION: Which slots are present and the size of each
+   * Which slots are present and the size of each
    * slot array. See {@link SlotShapeOf}.
    */
   slots: BeadType extends T
@@ -123,7 +123,7 @@ export interface RenderedBead<T extends BeadType = BeadType> {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Describes an element for a bead renderer to
+ * Describes an element for a bead renderer to
  * return: a tag, optional attributes, then children.
  *
  * The attributes can be left out, so `h("span", "x")` is a span holding the
@@ -184,20 +184,20 @@ function isDescription(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A smaller size to draw a slot at. The actual sizes
+ * A smaller size to draw a slot at. The actual sizes
  * come from the input's `--math-input-*` CSS custom properties.
  */
 export type SlotSize = "script" | "fraction";
 
 /**
- * AI-GENERATED DESCRIPTION: Options for {@link renderSlot}: an optional `size`
+ * Options for {@link renderSlot}: an optional `size`
  * for a slot drawn smaller than the text around it. Every other entry is an
  * attribute of the slot's element.
  */
 export type SlotOptions = { size?: SlotSize } & Attributes;
 
 /**
- * AI-GENERATED DESCRIPTION: Marks where a slot goes in a bead's drawing.
+ * Marks where a slot goes in a bead's drawing.
  *
  * Pass the slot's name, or its full slot address for a slot inside a slot
  * array. The input puts the slot's contents in an element of its own at the

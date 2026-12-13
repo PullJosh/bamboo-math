@@ -1,7 +1,7 @@
 import type { Node } from "@math-libraries/structs";
 
 /**
- * AI-GENERATED DESCRIPTION: The values of the symbols and functions in an
+ * The values of the symbols and functions in an
  * expression, for the functions that evaluate one, such as
  * {@link evaluateFloat} and {@link evaluateExact}.
  *

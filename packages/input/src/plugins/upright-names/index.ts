@@ -13,10 +13,10 @@ import type { SemanticStyle } from "../../semantic-style.js";
 // sets `upright` on what should be upright because of what it means, and
 // base.css draws it, as it draws any other styler's `upright`.
 
-/** AI-GENERATED DESCRIPTION: Options for the {@link uprightNames} plugin. */
+/** Options for the {@link uprightNames} plugin. */
 export interface UprightNamesOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Whether the constants `e` and `i` are upright,
+   * Whether the constants `e` and `i` are upright,
    * as ISO 80000-2 writes them. With `false` they stay italic, as US
    * textbooks write them.
    *
@@ -26,7 +26,7 @@ export interface UprightNamesOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that sets letters upright where their
+ * The plugin that sets letters upright where their
  * meaning calls for it, by tagging their beads with `data-math-upright`.
  *
  * It tags known functions such as `sin` and `log`, functions the structs

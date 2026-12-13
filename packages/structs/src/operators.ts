@@ -1,5 +1,5 @@
 /**
- * AI-GENERATED DESCRIPTION: What an operator means: how many arguments it
+ * What an operator means: how many arguments it
  * takes and whether it's commutative and associative. {@link Apply} nodes
  * name an operator by its `id`.
  *
@@ -8,33 +8,33 @@
  * {@link toDebugString}.
  */
 export interface OperatorDefinition {
-  /** AI-GENERATED DESCRIPTION: The id that {@link Apply} nodes use. */
+  /** The id that {@link Apply} nodes use. */
   readonly id: string;
   /**
-   * AI-GENERATED DESCRIPTION: The fewest and most arguments it takes. Leave
+   * The fewest and most arguments it takes. Leave
    * out `max` for an operator that takes any number, such as `add`.
    */
   readonly arity: { readonly min: number; readonly max?: number };
-  /** AI-GENERATED DESCRIPTION: Whether its arguments can be reordered. */
+  /** Whether its arguments can be reordered. */
   readonly commutative: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Whether nested applications can be regrouped,
+   * Whether nested applications can be regrouped,
    * as `(a + b) + c` can be `a + (b + c)`.
    */
   readonly associative: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Where {@link toDebugString} writes the
+   * Where {@link toDebugString} writes the
    * operator: between, before or after its arguments, or as `name(args)`.
    * Left out, it prints as `id(args)`.
    */
   readonly debugNotation?: "infix" | "prefix" | "postfix" | "function";
   /**
-   * AI-GENERATED DESCRIPTION: The symbol {@link toDebugString} prints for
+   * The symbol {@link toDebugString} prints for
    * the operator. Left out, it prints the id.
    */
   readonly debugSymbol?: string;
   /**
-   * AI-GENERATED DESCRIPTION: How tightly the operator binds in
+   * How tightly the operator binds in
    * {@link toDebugString}'s output; higher binds tighter. Left out, an
    * infix, prefix or postfix operator puts parentheses around its arguments
    * and gets them wherever it's an argument.
@@ -43,7 +43,7 @@ export interface OperatorDefinition {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: {@link OperatorDefinition}s by operator id, as
+ * {@link OperatorDefinition}s by operator id, as
  * in a context's `operators`.
  */
 export type OperatorRegistry = Readonly<Record<string, OperatorDefinition>>;
@@ -73,7 +73,7 @@ const unary = { min: 1, max: 1 };
 const ac = { commutative: true, associative: true };
 
 /**
- * AI-GENERATED DESCRIPTION: The definitions of the operators every context
+ * The definitions of the operators every context
  * knows, by id: arithmetic (`add`, `multiply`, `divide`, `negate`,
  * `plusMinus`, `power`, `root`), `abs`, `sign`, `factorial`, logic (`and`,
  * `or`, `not`) and sets (`union`, `intersection`, `setDifference`).

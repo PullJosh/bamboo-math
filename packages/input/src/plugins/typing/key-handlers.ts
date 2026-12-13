@@ -15,7 +15,7 @@ function typeChar(tx: Transaction, value: string): void {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a key handler that types the character
+ * Makes a key handler that types the character
  * `value` when `key` is pressed, in place of what the key would type.
  *
  * What it types is handled like any typed character: consecutive ones undo
@@ -38,7 +38,7 @@ function isGrapheme(text: string): boolean {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler that types the character of any
+ * The key handler that types the character of any
  * key press that names one character, other than Space.
  *
  * It ignores presses with Meta held, or Ctrl without Alt, since those are

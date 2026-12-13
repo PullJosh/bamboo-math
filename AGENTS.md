@@ -34,6 +34,6 @@ The apps in `apps/examples` are UI only: the math comes from the packages, and a
 
 ## Documentation content
 
-Agents must not edit the documentation content in `apps/docs`. It must be written by a human. If a change you make means the docs should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.
+Agents must not edit the overview docs in `apps/docs`: every page outside `/reference`. They must be written by a human. If a change you make means they should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.
 
-The reference pages under `/reference` are generated from the packages' doc comments by `apps/docs/scripts/reference`, and agents may work on that generator. Agents may write and edit doc comments, but any doc comment an agent writes or edits must start with `AI-GENERATED DESCRIPTION:`, for example `/** AI-GENERATED DESCRIPTION: Parses … */`. Keep the prefix on a comment that already has it. Only a human removes it, after rewriting the comment. See `apps/docs/docs/adr/0002-generated-reference-and-marked-ai-doc-comments.md`.
+The reference under `/reference` may be written by agents. `apps/docs/scripts/reference` generates it from the packages' doc comments and from each package's `examples.md` (see `docs/agents/math-packages.md`). Agents may work on that generator, write and edit doc comments, and write and maintain the examples. Doc comments carry no AI marker. See `apps/docs/docs/adr/0003-the-reference-may-be-ai-written.md`.

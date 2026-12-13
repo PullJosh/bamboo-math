@@ -2,36 +2,36 @@ import type { ClipboardContent } from "./clipboard.js";
 
 // Plain data, never a DOM event (ADR 0009).
 /**
- * AI-GENERATED DESCRIPTION: One press of a key, physical or on-screen, with
+ * One press of a key, physical or on-screen, with
  * the modifiers held, as plain data.
  *
  * A modifier left out is not held.
  */
 export interface KeyPress {
   /**
-   * AI-GENERATED DESCRIPTION: The key, named as `KeyboardEvent.key` names it,
+   * The key, named as `KeyboardEvent.key` names it,
    * such as `"a"`, `"^"` or `"ArrowLeft"`.
    */
   key: string;
   /**
-   * AI-GENERATED DESCRIPTION: The physical key, named as `KeyboardEvent.code`
+   * The physical key, named as `KeyboardEvent.code`
    * names it, such as `"KeyR"`. It doesn't change when a modifier changes
    * `key`, as Option does on a Mac. Left out for an on-screen key.
    */
   code?: string;
-  /** AI-GENERATED DESCRIPTION: Whether Shift is held. */
+  /** Whether Shift is held. */
   shift?: boolean;
-  /** AI-GENERATED DESCRIPTION: Whether Ctrl is held. */
+  /** Whether Ctrl is held. */
   ctrl?: boolean;
-  /** AI-GENERATED DESCRIPTION: Whether Alt (Option on a Mac) is held. */
+  /** Whether Alt (Option on a Mac) is held. */
   alt?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Whether Meta is held: Cmd on a Mac, the Windows
+   * Whether Meta is held: Cmd on a Mac, the Windows
    * key elsewhere.
    */
   meta?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Present only when the press comes with access
+   * Present only when the press comes with access
    * to the clipboard, from a copy, cut or paste. For a paste it holds what
    * the clipboard holds. For a copy or cut it's empty, and the key handler
    * can put content on the clipboard.
@@ -41,7 +41,7 @@ export interface KeyPress {
 
 // ADR 0017. The object form follows VS Code's keybinding format.
 /**
- * AI-GENERATED DESCRIPTION: One of the keys a key handler listens to, such as
+ * One of the keys a key handler listens to, such as
  * `"/"`, `"Mod+z"` or `"Shift+ArrowLeft"`.
  *
  * The key comes last, named as `KeyboardEvent.key` names it, or by the
@@ -68,7 +68,7 @@ export function entryKeys(entry: KeyEntry, mac: boolean): string {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One of the modifier keys a {@link KeyPress} can
+ * One of the modifier keys a {@link KeyPress} can
  * hold.
  */
 export type Modifier = "shift" | "ctrl" | "alt" | "meta";

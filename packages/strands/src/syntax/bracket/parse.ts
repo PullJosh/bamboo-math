@@ -11,10 +11,10 @@ import {
   type StructsParselet,
 } from "../shared.js";
 
-/** AI-GENERATED DESCRIPTION: Options for {@link defineBracketParselet}. */
+/** Options for {@link defineBracketParselet}. */
 export interface BracketParseletOptions {
   /**
-   * AI-GENERATED DESCRIPTION: What two values in parentheses, as in
+   * What two values in parentheses, as in
    * `(a, b)`, mean: a point, which is a `"tuple"` in round brackets, or an
    * open `"interval"`. Defaults to `"tuple"`.
    */
@@ -22,7 +22,7 @@ export interface BracketParseletOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a parselet for `()`, `[]` and `{}` and
+ * Makes a parselet for `()`, `[]` and `{}` and
  * what's between them. Brackets around a single value are kept as the
  * value's grouping, so `(x)` is x grouped in round brackets, and `((x))`
  * keeps both pairs. Around two values separated by a comma:
@@ -89,7 +89,7 @@ export function defineBracketParselet(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The bracket parselet with default options, in
+ * The bracket parselet with default options, in
  * which `(a, b)` is a point. Made with {@link defineBracketParselet}.
  */
 export const defaultBracketParselet = defineBracketParselet();

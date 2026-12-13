@@ -215,7 +215,7 @@ function simplifyAt(node: Node): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Does the arithmetic on the numbers in an
+ * Does the arithmetic on the numbers in an
  * expression and drops the parts that change nothing, such as `2·3 → 6`,
  * `x·1 → x`, `x + 0 → x`, `x¹ → x` and `−(−a) → a`.
  *

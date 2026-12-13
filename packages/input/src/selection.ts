@@ -32,7 +32,7 @@ import { rangeOf, sameCoverage, type Range } from "./range.js";
 import type { Snapshot } from "./state.js";
 
 /**
- * AI-GENERATED DESCRIPTION: What the user has selected, as two positions.
+ * What the user has selected, as two positions.
  *
  * When the anchor and head are the same position, the selection is just a
  * caret. Otherwise, what it covers is its {@link Range}, from
@@ -40,19 +40,19 @@ import type { Snapshot } from "./state.js";
  */
 export interface Selection {
   /**
-   * AI-GENERATED DESCRIPTION: Where the selection began. It stays put while
+   * Where the selection began. It stays put while
    * the user extends the selection.
    */
   anchor: Position;
   /**
-   * AI-GENERATED DESCRIPTION: The end of the selection the user moves, where
+   * The end of the selection the user moves, where
    * the caret is drawn.
    */
   head: Position;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The user preferences that {@link moveSelection}
+ * The user preferences that {@link moveSelection}
  * follows. One left out has its value from {@link defaultPreferences}.
  */
 export type MovePreferences = Partial<
@@ -63,14 +63,14 @@ export type MovePreferences = Partial<
 type MoveConfig = NavigationConfig & MovePreferences;
 
 /**
- * AI-GENERATED DESCRIPTION: The keys a transaction's `move` handles, named
+ * The keys a transaction's `move` handles, named
  * as `KeyboardEvent.key` names them.
  */
 export type MoveKey =
   "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 
 /**
- * AI-GENERATED DESCRIPTION: Moves the selection as pressing an arrow key,
+ * Moves the selection as pressing an arrow key,
  * Home or End would, and returns the new state. With `press.shift`, it
  * extends the selection instead.
  *

@@ -12,7 +12,7 @@ import {
 import type { PlainText } from "./serialize.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A [Standard Schema](https://standardschema.dev)
+ * A [Standard Schema](https://standardschema.dev)
  * for a bead type's properties, such as a Zod object schema. Its output must
  * be a JSON-serializable object, because beads are stored and sent as plain
  * data.
@@ -23,7 +23,7 @@ export type PropertiesSchema = StandardSchemaV1<
 >;
 
 /**
- * AI-GENERATED DESCRIPTION: The definition of a kind of bead: its name, the
+ * The definition of a kind of bead: its name, the
  * properties its beads carry, the slots they contain, and how they are
  * written as plain text and LaTeX. Make one with {@link defineBeadType}.
  */
@@ -34,23 +34,23 @@ export interface BeadType<
   Layout extends LayoutNode = LayoutNode,
 > {
   /**
-   * AI-GENERATED DESCRIPTION: The name every bead of this type carries as its
+   * The name every bead of this type carries as its
    * `type`. It must be unique among the bead types an input or a grammar
    * knows.
    */
   name: Name;
   /**
-   * AI-GENERATED DESCRIPTION: The schema for the beads' properties, or
+   * The schema for the beads' properties, or
    * `undefined` when they have none.
    */
   properties: Properties;
   /**
-   * AI-GENERATED DESCRIPTION: How the beads' slots and slot arrays are
+   * How the beads' slots and slot arrays are
    * arranged and read. A bead type with no slots has an empty {@link row}.
    */
   layout: Layout;
   // Bead types serialize themselves: root ADR 0003.
-  /** AI-GENERATED DESCRIPTION: How the beads are written as plain text and LaTeX. */
+  /** How the beads are written as plain text and LaTeX. */
   serialize: BeadSerializers<Name, Properties, Layout>;
 }
 
@@ -62,7 +62,7 @@ interface BeadShape {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: How the beads of one bead type are written as
+ * How the beads of one bead type are written as
  * plain text and as LaTeX, for {@link serializePlainText} and
  * {@link serializeLatex}. Each serializer receives the bead and a `write`
  * function that returns one of its slots already written; an absent
@@ -76,7 +76,7 @@ export interface BeadSerializers<
   Layout extends LayoutNode = LayoutNode,
 > {
   /**
-   * AI-GENERATED DESCRIPTION: Writes the bead as ASCII plain text using
+   * Writes the bead as ASCII plain text using
    * AsciiMath's spellings, and says whether the result is closed. The caller
    * wraps a bead that isn't closed in parentheses when the beads beside it
    * would otherwise stick to it, as in `(1/2)x`. Slots written inside the
@@ -87,7 +87,7 @@ export interface BeadSerializers<
     bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,
     write: (address: SlotAddressOf<Layout>) => PlainText,
   ): PlainText;
-  /** AI-GENERATED DESCRIPTION: Writes the bead as LaTeX, such as `\frac{1}{2}`. */
+  /** Writes the bead as LaTeX, such as `\frac{1}{2}`. */
   latex(
     bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,
     write: (address: SlotAddressOf<Layout>) => string,
@@ -95,7 +95,7 @@ export interface BeadSerializers<
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Defines a bead type from its name, properties
+ * Defines a bead type from its name, properties
  * schema, layout and serializers. Without a `layout`, its beads have no
  * slots. The slot names in the layout carry through the types to
  * {@link bead} and to the serializers' `write`, so a misspelled slot name is
@@ -144,7 +144,7 @@ export function defineBeadType<
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The type of a bead of the given bead type. Its
+ * The type of a bead of the given bead type. Its
  * `type` is the bead type's name, its `properties` are the schema's output,
  * and its `slots` are keyed by the layout's slot and slot array names. The
  * strands inside the slots are untyped.
@@ -157,21 +157,21 @@ export function defineBeadType<
  * ```
  */
 export type BeadOf<T extends BeadShape> = {
-  /** AI-GENERATED DESCRIPTION: The bead type's name. */
+  /** The bead type's name. */
   type: T["name"];
   /**
-   * AI-GENERATED DESCRIPTION: The output type of the bead type's properties
+   * The output type of the bead type's properties
    * schema, or an empty object when it has none.
    */
   properties: T["properties"] extends PropertiesSchema
     ? StandardSchemaV1.InferOutput<T["properties"]>
     : Record<string, never>;
-  /** AI-GENERATED DESCRIPTION: The bead's slots, keyed by the layout's names. */
+  /** The bead's slots, keyed by the layout's names. */
   slots: SlotsOf<T["layout"]>;
 };
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a bead of the given bead type. Slots left
+ * Makes a bead of the given bead type. Slots left
  * out of `slots` are filled in: a required slot with an empty strand, an
  * optional slot with `null`, and a slot array with its minimum number of
  * items. The properties are not checked against the bead type's schema.

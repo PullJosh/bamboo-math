@@ -71,7 +71,7 @@ export const systemBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for a system
+ * The plugin that brings the bead type for a system
  * of equations, drawn as a brace before a column of equations.
  *
  * A system is read as MathSpeak reads a one-column layout: "StartLayout

@@ -65,7 +65,7 @@ const setBuilderParselet: StructsParselet = defineLeafParselet({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A grammar piece for tests that reads lambdas
+ * A grammar piece for tests that reads lambdas
  * (`x↦body`), limits (a limit bead with `x=0` below it) and set-builders
  * (`{x : condition}`), which the default grammar doesn't read yet. Put it
  * after `defaultGrammar()` so its parselets are tried first. It exists to

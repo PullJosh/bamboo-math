@@ -42,7 +42,7 @@ export const qOf = (r: Rational): Q => {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: The value as an unstyled rational node. A Q's
+ * The value as an unstyled rational node. A Q's
  * denominator is never zero, so `rational` gives a rational, not the division
  * it gives over zero.
  */

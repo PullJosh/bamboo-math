@@ -4,24 +4,24 @@ import { isNegative, oppositeOf } from "./rational.js";
 // How a sum's terms are written follows from structs ADR 0001.
 
 /**
- * AI-GENERATED DESCRIPTION: How a term after the first in a sum is written,
+ * How a term after the first in a sum is written,
  * as {@link spellSumTerm} works it out: the sign joining it to the terms
  * before, and what's written after that sign.
  */
 export interface SumTermSpelling {
   /**
-   * AI-GENERATED DESCRIPTION: The sign before the term: `+`, `−` or `±`.
+   * The sign before the term: `+`, `−` or `±`.
    */
   readonly joiner: "plus" | "minus" | "plusMinus";
   /**
-   * AI-GENERATED DESCRIPTION: What to write after the sign: the term itself
+   * What to write after the sign: the term itself
    * after `+`, its opposite after `−`, and its argument after `±`.
    */
   readonly term: Node;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: How to write `term`, a term after the first in
+ * How to write `term`, a term after the first in
  * a sum. Printers share it so that every output format writes sums the same
  * way.
  *

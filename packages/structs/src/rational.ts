@@ -1,7 +1,7 @@
 import type { Rational, RationalNotation, RationalStyle } from "./node.js";
 
 /**
- * AI-GENERATED DESCRIPTION: An integer given as a bigint, a number or a
+ * An integer given as a bigint, a number or a
  * string of digits such as `"-12"`. A number must be a safe integer; use a
  * bigint or a string for anything larger.
  */
@@ -35,7 +35,7 @@ export function gcd(a: bigint, b: bigint): bigint {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The {@link Rational} `numerator / denominator`,
+ * The {@link Rational} `numerator / denominator`,
  * reduced to lowest terms with a positive denominator, and with `style` if
  * given. The style isn't checked against the value.
  *
@@ -62,7 +62,7 @@ export function rationalFromBigInts(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Whether `rational` is below zero. Zero isn't
+ * Whether `rational` is below zero. Zero isn't
  * negative.
  */
 export function isNegative(rational: Rational): boolean {
@@ -70,7 +70,7 @@ export function isNegative(rational: Rational): boolean {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The rational with the opposite value and the
+ * The rational with the opposite value and the
  * same style: −½ for ½. Zero comes back as zero.
  */
 export function oppositeOf(rational: Rational): Rational {
@@ -86,7 +86,7 @@ export function oppositeOf(rational: Rational): Rational {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The numerator and denominator of `rational` as
+ * The numerator and denominator of `rational` as
  * bigints, for arithmetic. The numerator carries the sign.
  */
 export function rationalParts(rational: Rational): {
@@ -225,75 +225,75 @@ function unsignedDecimal(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The parts a printer writes a rational with, as
+ * The parts a printer writes a rational with, as
  * {@link spellRational} works them out. Every string of digits is unsigned,
  * and `negative` says whether the number has a minus sign.
  */
 export type RationalSpelling =
   | {
       notation: "integer";
-      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      /** Whether a minus sign goes in front. */
       negative: boolean;
-      /** AI-GENERATED DESCRIPTION: The integer's digits, such as `"12"`. */
+      /** The integer's digits, such as `"12"`. */
       digits: string;
     }
   | {
       notation: "decimal";
-      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      /** Whether a minus sign goes in front. */
       negative: boolean;
       /**
-       * AI-GENERATED DESCRIPTION: The digits with their decimal point, such
+       * The digits with their decimal point, such
        * as `"0.50"`, `".5"` or `"30."`.
        */
       digits: string;
     }
   | {
       notation: "fraction";
-      /** AI-GENERATED DESCRIPTION: Whether the fraction has a minus sign. */
+      /** Whether the fraction has a minus sign. */
       negative: boolean;
       /**
-       * AI-GENERATED DESCRIPTION: Whether the minus sign goes on the
+       * Whether the minus sign goes on the
        * numerator, as in `(−1)/2`, rather than in front of the bar.
        */
       signOnNumerator: boolean;
-      /** AI-GENERATED DESCRIPTION: The numerator's digits, as written. */
+      /** The numerator's digits, as written. */
       numerator: string;
-      /** AI-GENERATED DESCRIPTION: The denominator's digits, as written. */
+      /** The denominator's digits, as written. */
       denominator: string;
     }
   | {
       notation: "mixed";
-      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      /** Whether a minus sign goes in front. */
       negative: boolean;
-      /** AI-GENERATED DESCRIPTION: The whole part's digits. */
+      /** The whole part's digits. */
       whole: string;
-      /** AI-GENERATED DESCRIPTION: The fraction part's numerator. */
+      /** The fraction part's numerator. */
       numerator: string;
-      /** AI-GENERATED DESCRIPTION: The fraction part's denominator. */
+      /** The fraction part's denominator. */
       denominator: string;
     }
   | {
       notation: "percent";
-      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      /** Whether a minus sign goes in front. */
       negative: boolean;
       /**
-       * AI-GENERATED DESCRIPTION: The digits before the percent sign, such
+       * The digits before the percent sign, such
        * as `"12.5"`.
        */
       digits: string;
     }
   | {
       notation: "scientific";
-      /** AI-GENERATED DESCRIPTION: Whether a minus sign goes in front. */
+      /** Whether a minus sign goes in front. */
       negative: boolean;
-      /** AI-GENERATED DESCRIPTION: The mantissa's digits, such as `"1.20"`. */
+      /** The mantissa's digits, such as `"1.20"`. */
       mantissa: string;
-      /** AI-GENERATED DESCRIPTION: The power of ten. */
+      /** The power of ten. */
       exponent: number;
     };
 
 /**
- * AI-GENERATED DESCRIPTION: The notation and digits to write `rational`
+ * The notation and digits to write `rational`
  * with, from its value and style. Printers share it so that every output
  * format writes a rational's digits the same way.
  *

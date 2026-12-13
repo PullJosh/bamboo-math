@@ -10,7 +10,7 @@ import type { IssueKind, Reader } from "./reader.js";
 import type { Scope } from "./scope.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The part of a source that a result was parsed
+ * The part of a source that a result was parsed
  * from, given as the gaps between items it starts and ends at.
  *
  * Gaps count from 0, before the first item, to the source's length, after the
@@ -19,53 +19,53 @@ import type { Scope } from "./scope.js";
  */
 export interface SourceRange {
   /**
-   * AI-GENERATED DESCRIPTION: The steps from the source given to
+   * The steps from the source given to
    * {@link parse} into the nested source this range is in, outermost first.
    * Empty for a range in the source given to `parse`. Each step is whatever
    * the parselet that parsed the nested source passed to
    * {@link Reader.parseChild}.
    */
   readonly path: readonly unknown[];
-  /** AI-GENERATED DESCRIPTION: The gap the range starts at. */
+  /** The gap the range starts at. */
   readonly start: number;
   /**
-   * AI-GENERATED DESCRIPTION: The gap the range ends at. Equal to `start`
+   * The gap the range ends at. Equal to `start`
    * for an empty range, such as the one an `empty` issue has.
    */
   readonly end: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Something in a source that keeps it from parsing,
+ * Something in a source that keeps it from parsing,
  * such as an empty slot or an unmatched bracket.
  */
 export interface Issue {
   /**
-   * AI-GENERATED DESCRIPTION: What's wrong: one of the built-in kinds listed
+   * What's wrong: one of the built-in kinds listed
    * under {@link IssueKind}, or a kind a parselet declined with.
    */
   readonly kind: IssueKind;
-  /** AI-GENERATED DESCRIPTION: The part of the source the issue is about. */
+  /** The part of the source the issue is about. */
   readonly range: SourceRange;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A piece of a source that parsed even though the
+ * A piece of a source that parsed even though the
  * whole source didn't. An app can use fragments to show or check the parts of
  * an unfinished expression that already make sense.
  */
 export interface Fragment<Result> {
-  /** AI-GENERATED DESCRIPTION: What the piece parsed to. */
+  /** What the piece parsed to. */
   readonly result: Result;
   /**
-   * AI-GENERATED DESCRIPTION: Where the piece is. Always in the source given
+   * Where the piece is. Always in the source given
    * to {@link parse}, never in a nested one, so its `path` is empty.
    */
   readonly range: SourceRange;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: One entry in a parse's source map: a result and
+ * One entry in a parse's source map: a result and
  * the range of the source it came from, with an entry for each result parsed
  * inside it.
  *
@@ -79,18 +79,18 @@ export interface Fragment<Result> {
  * parselet gave a range to with {@link Reader.giveRange}.
  */
 export interface SourceMapEntry<Result> {
-  /** AI-GENERATED DESCRIPTION: The result this entry is for. */
+  /** The result this entry is for. */
   readonly result: Result;
-  /** AI-GENERATED DESCRIPTION: Where the result came from. */
+  /** Where the result came from. */
   readonly range: SourceRange;
   /**
-   * AI-GENERATED DESCRIPTION: The range inside the brackets the result is
+   * The range inside the brackets the result is
    * written in, if its parselet gave one. With brackets around brackets, as in
    * `((x))`, it's the range inside the innermost pair.
    */
   readonly inner?: SourceRange;
   /**
-   * AI-GENERATED DESCRIPTION: The entries recorded while the result was
+   * The entries recorded while the result was
    * parsed, in the order they were recorded. For an infix, postfix or
    * juxtaposition parselet, the entry for the result on its left comes first.
    */
@@ -98,28 +98,28 @@ export interface SourceMapEntry<Result> {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link parse} returns. Either `result` is set
+ * What {@link parse} returns. Either `result` is set
  * and `issues` and `fragments` are empty, or `result` is `undefined` and
  * there's at least one issue.
  */
 export interface ParseResult<Result> {
   /**
-   * AI-GENERATED DESCRIPTION: What the whole source parsed to, or `undefined`
+   * What the whole source parsed to, or `undefined`
    * if there are any issues.
    */
   readonly result: Result | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: Everything that kept the source from parsing,
+   * Everything that kept the source from parsing,
    * in source order. Empty when there's a result.
    */
   readonly issues: readonly Issue[];
   /**
-   * AI-GENERATED DESCRIPTION: The pieces of the source that parsed when the
+   * The pieces of the source that parsed when the
    * whole didn't, in source order. Empty when there's a result.
    */
   readonly fragments: readonly Fragment<Result>[];
   /**
-   * AI-GENERATED DESCRIPTION: Where every result came from. One top-level
+   * Where every result came from. One top-level
    * entry for `result`, or one for each fragment, in the same order.
    */
   readonly sourceMap: readonly SourceMapEntry<Result>[];
@@ -134,7 +134,7 @@ interface Entry<Result> {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Parses a source, a list of items such as beads or
+ * Parses a source, a list of items such as beads or
  * characters, using the given parselets.
  *
  * Parselets are tried in the order given, and the first one that doesn't
@@ -316,7 +316,7 @@ export function parse<Item, Result, Context>(
   }
 
   /**
-   * AI-GENERATED DESCRIPTION: Where no operand starts, proposes a
+   * Where no operand starts, proposes a
    * `missingOperand` issue for an operator with nothing on its left, as at the
    * `×` of `×3`, if an infix parselet's operator test takes the next item. It's
    * proposed at the depth of a parselet that would have consumed the operator
@@ -339,7 +339,7 @@ export function parse<Item, Result, Context>(
   }
 
   /**
-   * AI-GENERATED DESCRIPTION: Runs an infix or postfix parselet on `left`. An
+   * Runs an infix or postfix parselet on `left`. An
    * infix parselet with an operator test gets the operator consumed for it
    * first, through its own reader, so its issues and how far it took items both
    * cover it.

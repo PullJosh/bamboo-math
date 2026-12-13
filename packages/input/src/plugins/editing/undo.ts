@@ -1,7 +1,7 @@
 import { defineKeyHandler } from "../../key-handler.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Mod+Z, which restores the
+ * The key handler for Mod+Z, which restores the
  * contents and selection from before the latest undo step.
  *
  * The state it undoes is kept for {@link redo}. With nothing to undo, it
@@ -13,7 +13,7 @@ export const undo = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Mod+Shift+Z and Ctrl+Y, which
+ * The key handler for Mod+Shift+Z and Ctrl+Y, which
  * restores the contents and selection that the latest {@link undo} took back.
  *
  * With nothing to redo, it still takes the key press.
@@ -23,5 +23,5 @@ export const redo = defineKeyHandler({
   handle: (_press, tx) => tx.redo(),
 });
 
-/** AI-GENERATED DESCRIPTION: {@link undo} and {@link redo}, in that order. */
+/** {@link undo} and {@link redo}, in that order. */
 export const undoKeyHandlers = [undo, redo];

@@ -17,7 +17,7 @@ import { userEvent } from "vitest/browser";
 import MathInput from "../src/MathInput.svelte";
 
 /**
- * AI-GENERATED DESCRIPTION: Overrides for any bead type, as the input holds
+ * Overrides for any bead type, as the input holds
  * them.
  */
 type UntypedOverrides = NonNullable<Input["overrides"]>;

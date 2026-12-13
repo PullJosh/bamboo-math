@@ -15,7 +15,7 @@ import type { Snapshot } from "./state.js";
 type NoMatch = false | 0 | "" | null | undefined;
 
 /**
- * AI-GENERATED DESCRIPTION: What a shorthand looks for in the beads just
+ * What a shorthand looks for in the beads just
  * before the caret. It's one of:
  *
  * - A string, matching a run of char beads with exactly those characters.
@@ -35,7 +35,7 @@ export type ShorthandMatch<Details = true> =
 
 // ADR 0029: shorthands are removed by turning off their plugin.
 /**
- * AI-GENERATED DESCRIPTION: A run of beads that's replaced with something
+ * A run of beads that's replaced with something
  * else as soon as the user finishes typing it, such as "sqrt" becoming a
  * square root. Make one with {@link defineShorthand}.
  *
@@ -44,38 +44,38 @@ export type ShorthandMatch<Details = true> =
  * as in `defaults({ greek: false })`.
  */
 export interface Shorthand {
-  /** AI-GENERATED DESCRIPTION: What the shorthand matches. */
+  /** What the shorthand matches. */
   match: ShorthandMatch<unknown>;
   /**
-   * AI-GENERATED DESCRIPTION: Returns the beads that replace a match, given
+   * Returns the beads that replace a match, given
    * the details its `test` returned, or `true`.
    */
   replace(details: unknown): readonly Bead[];
   /**
-   * AI-GENERATED DESCRIPTION: Where the caret goes, relative to the
+   * Where the caret goes, relative to the
    * replacement: the first step of the path counts beads from the start of
    * the replacement. Left out, the caret goes after the replacement.
    */
   caret?: Position;
   // ADR 0022.
   /**
-   * AI-GENERATED DESCRIPTION: How the shorthand is listed on the help screen.
+   * How the shorthand is listed on the help screen.
    * Left out, it isn't listed.
    */
   help?: ShorthandHelp;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: How a shorthand is listed on the help screen.
+ * How a shorthand is listed on the help screen.
  */
 export interface ShorthandHelp {
   /**
-   * AI-GENERATED DESCRIPTION: What the shorthand makes, as the help screen
+   * What the shorthand makes, as the help screen
    * shows it, such as "Square root".
    */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: The help screen section to list it in, such as
+   * The help screen section to list it in, such as
    * the built-in `"Structures"`, or a name of your own.
    */
   section?:
@@ -88,7 +88,7 @@ export interface ShorthandHelp {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Defines a shorthand, to add to a plugin's
+ * Defines a shorthand, to add to a plugin's
  * `shorthands`.
  *
  * `match` is described under the `definition.match` parameter. `replace`

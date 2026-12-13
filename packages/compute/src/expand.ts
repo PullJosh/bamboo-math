@@ -15,10 +15,10 @@ import { mapChildren, within, type OperationOptions } from "./walk.js";
 // in it needs multiplying out. Atoms inside it, such as `sin(…)` or a quotient,
 // are expanded inside on their own.
 
-/** AI-GENERATED DESCRIPTION: Options for {@link expand}. */
+/** Options for {@link expand}. */
 export interface ExpandOptions extends OperationOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Whether to combine like terms and put the terms
+   * Whether to combine like terms and put the terms
    * in descending degree afterwards, as "expand and simplify" asks. When
    * false, every partial product is kept, in the order multiplying out gives
    * them.
@@ -73,7 +73,7 @@ function expandIn(node: Node, combine: boolean): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Multiplies out products, whole powers and
+ * Multiplies out products, whole powers and
  * negations of sums, as in `(x + 2)(x − 3) → x² − x − 6`.
  *
  * Once anything in a polynomial expression needs multiplying out, the whole

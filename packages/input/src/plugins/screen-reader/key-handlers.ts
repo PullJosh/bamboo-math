@@ -8,7 +8,7 @@ import type { Transaction } from "../../transaction.js";
 // action there.
 
 /**
- * AI-GENERATED DESCRIPTION: A review command: Alt+Shift and `letter`, by its
+ * A review command: Alt+Shift and `letter`, by its
  * physical key, announces `part` read aloud at the user's verbosity. It takes
  * no action when the input reads nothing aloud.
  */
@@ -27,7 +27,7 @@ function reviewCommand(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+R (Option+Shift+R
+ * The review command for Alt+Shift+R (Option+Shift+R
  * on a Mac), which reads the input's whole contents at the user's verbosity
  * without changing anything.
  *
@@ -38,14 +38,14 @@ function reviewCommand(
 export const readAllCommand = reviewCommand("Read all", "R", "all");
 
 /**
- * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+W (Option+Shift+W
+ * The review command for Alt+Shift+W (Option+Shift+W
  * on a Mac), which says where the caret is: the slots it's nested in, then
  * what's on either side of it. The help screen lists it as "Where am I".
  */
 export const whereAmICommand = reviewCommand("Where am I", "W", "position");
 
 /**
- * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+C (Option+Shift+C
+ * The review command for Alt+Shift+C (Option+Shift+C
  * on a Mac), which reads the name and contents of the slot the caret is in.
  *
  * With a slot range selected, it reads the whole bead whose slots are
@@ -54,7 +54,7 @@ export const whereAmICommand = reviewCommand("Where am I", "W", "position");
 export const readSlotCommand = reviewCommand("Read slot", "C", "slot");
 
 /**
- * AI-GENERATED DESCRIPTION: The review command for Alt+Shift+E (Option+Shift+E
+ * The review command for Alt+Shift+E (Option+Shift+E
  * on a Mac), which reads what the selection covers, or says "nothing
  * selected". The help screen lists it as "Read selection".
  */
@@ -65,7 +65,7 @@ export const readSelectionCommand = reviewCommand(
 );
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Alt+Shift+V (Option+Shift+V on
+ * The key handler for Alt+Shift+V (Option+Shift+V on
  * a Mac), which changes the user's verbosity preference to the next value
  * the input allows and announces it.
  *
@@ -87,7 +87,7 @@ export const cycleVerbosity = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Alt+Shift+H (Option+Shift+H on
+ * The key handler for Alt+Shift+H (Option+Shift+H on
  * a Mac) and Ctrl+/, which opens the help screen.
  *
  * To leave the help screen out, filter this key handler out of the plugin's
@@ -101,7 +101,7 @@ export const showHelpKeyHandler = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handlers {@link screenReader} brings:
+ * The key handlers {@link screenReader} brings:
  * {@link readAllCommand}, {@link whereAmICommand}, {@link readSlotCommand},
  * {@link readSelectionCommand}, {@link cycleVerbosity} and
  * {@link showHelpKeyHandler}, in that order.

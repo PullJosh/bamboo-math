@@ -2,7 +2,7 @@ import type { KeyEntry, KeyPress } from "./key-press.js";
 import type { Transaction } from "./transaction.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Responds to key presses by taking actions in a
+ * Responds to key presses by taking actions in a
  * transaction, or ignores them. Make one with {@link defineKeyHandler}.
  *
  * An input tries its key handlers in priority order, and the first that
@@ -11,14 +11,14 @@ import type { Transaction } from "./transaction.js";
  */
 export interface KeyHandler {
   /**
-   * AI-GENERATED DESCRIPTION: The keys this key handler listens to. It's only
+   * The keys this key handler listens to. It's only
    * called for a press that matches one of them. Left out, it's called for
    * every key press.
    */
   keys?: readonly KeyEntry[];
   // ADR 0019.
   /**
-   * AI-GENERATED DESCRIPTION: Responds to a key press by taking actions on
+   * Responds to a key press by taking actions on
    * `tx`, such as `tx.insert(…)`. Taking no action ignores the press and
    * passes it on to the next key handler. The actions are applied together
    * after it returns, and not at all if it throws.
@@ -26,24 +26,24 @@ export interface KeyHandler {
   handle(press: KeyPress, tx: Transaction): void;
   // ADR 0022.
   /**
-   * AI-GENERATED DESCRIPTION: How the key handler is listed on the help
+   * How the key handler is listed on the help
    * screen. Left out, it isn't listed.
    */
   help?: KeyHandlerHelp;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: How a key handler is listed on the help screen,
+ * How a key handler is listed on the help screen,
  * next to its keys.
  */
 export interface KeyHandlerHelp {
   /**
-   * AI-GENERATED DESCRIPTION: What the key handler does, as the help screen
+   * What the key handler does, as the help screen
    * shows it, such as "Read all".
    */
   name: string;
   /**
-   * AI-GENERATED DESCRIPTION: The help screen section to list it in, such as
+   * The help screen section to list it in, such as
    * the built-in `"Editing"`, or a name of your own.
    */
   section?:
@@ -62,7 +62,7 @@ function isEntryList(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Defines a key handler. `keys` can be one
+ * Defines a key handler. `keys` can be one
  * {@link KeyEntry} or a list of them.
  *
  * @example

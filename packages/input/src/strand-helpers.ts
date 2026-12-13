@@ -25,11 +25,11 @@ import {
 
 // --- Beads -----------------------------------------------------------------
 
-/** AI-GENERATED DESCRIPTION: A bead type's properties schema. */
+/** A bead type's properties schema. */
 export type PropertiesSchema = NonNullable<BeadType["properties"]>;
 
 /**
- * AI-GENERATED DESCRIPTION: The character a char bead holds, or `undefined`
+ * The character a char bead holds, or `undefined`
  * for a bead of any other type or no bead at all.
  */
 export function charOf(bead: Bead | undefined): string | undefined {
@@ -38,7 +38,7 @@ export function charOf(bead: Bead | undefined): string | undefined {
 
 // Input ADR 0011.
 /**
- * AI-GENERATED DESCRIPTION: Checks that every bead, at any depth, has one of
+ * Checks that every bead, at any depth, has one of
  * `beadTypes`, and throws if one doesn't, naming the type.
  */
 export function checkKnownBeadTypes(
@@ -54,7 +54,7 @@ export function checkKnownBeadTypes(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The longest of `names` spelled by the char beads
+ * The longest of `names` spelled by the char beads
  * starting at index `start`, or `undefined` when none is. Of names with the
  * same length, the one listed first wins.
  */
@@ -81,7 +81,7 @@ export function longestNameAt(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Written plain text in parentheses unless it's
+ * Written plain text in parentheses unless it's
  * closed, for a slot that must read as one unit. Empty text becomes `()`.
  */
 export function grouped(written: { text: string; closed: boolean }): string {
@@ -93,7 +93,7 @@ export function grouped(written: { text: string; closed: boolean }): string {
 // --- Positions ---------------------------------------------------------------
 
 /**
- * AI-GENERATED DESCRIPTION: Checks that a position is in the contents, and
+ * Checks that a position is in the contents, and
  * throws if it isn't.
  */
 export function checkPosition(root: Strand, position: Position): void {
@@ -105,7 +105,7 @@ export function checkPosition(root: Strand, position: Position): void {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The strand in one of a bead's slots: `null` for
+ * The strand in one of a bead's slots: `null` for
  * an absent optional slot, and `undefined` when the bead has no slot at
  * `address`, including a slot array item past the end.
  */
@@ -123,20 +123,20 @@ export function slotStrand(
   return item?.[address.slot];
 }
 
-/** AI-GENERATED DESCRIPTION: A slot and the bead that holds it. */
+/** A slot and the bead that holds it. */
 export interface SlotLocation {
-  /** AI-GENERATED DESCRIPTION: The path to the strand that holds the bead. */
+  /** The path to the strand that holds the bead. */
   path: PathStep[];
-  /** AI-GENERATED DESCRIPTION: The bead's index in that strand. */
+  /** The bead's index in that strand. */
   index: number;
-  /** AI-GENERATED DESCRIPTION: The bead that holds the slot. */
+  /** The bead that holds the slot. */
   bead: Bead;
-  /** AI-GENERATED DESCRIPTION: Which of the bead's slots it is. */
+  /** Which of the bead's slots it is. */
   address: SlotAddress;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The slot a path ends in, and the bead that holds
+ * The slot a path ends in, and the bead that holds
  * it, or `undefined` for an empty path.
  */
 export function locateSlot(
@@ -152,13 +152,13 @@ export function locateSlot(
   return { path, index, bead, address };
 }
 
-/** AI-GENERATED DESCRIPTION: Whether two positions are the same gap in the same strand. */
+/** Whether two positions are the same gap in the same strand. */
 export function samePosition(a: Position, b: Position): boolean {
   return a.gap === b.gap && samePath(a.path, b.path);
 }
 
 /**
- * AI-GENERATED DESCRIPTION: How many steps two paths have in common from the
+ * How many steps two paths have in common from the
  * root: the depth of the deepest strand both go through.
  */
 export function sharedDepth(
@@ -177,7 +177,7 @@ export function sharedDepth(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Whether two path steps, or two slot addresses,
+ * Whether two path steps, or two slot addresses,
  * have the same fields with the same values.
  */
 export function sameAddress(a: object, b: object): boolean {
@@ -191,13 +191,13 @@ export function sameAddress(a: object, b: object): boolean {
 
 // --- Layouts -----------------------------------------------------------------
 
-/** AI-GENERATED DESCRIPTION: A layout inside a slot array's template. */
+/** A layout inside a slot array's template. */
 export type TemplateNode =
   | SlotNode
   | RowNode<readonly TemplateNode[]>
   | ColNode<readonly TemplateNode[]>;
 
-/** AI-GENERATED DESCRIPTION: The layout of each item in a slot array. */
+/** The layout of each item in a slot array. */
 export type ArrayTemplate =
   | SlotNode<string, false>
   | RowNode<readonly TemplateNode[]>
@@ -206,7 +206,7 @@ export type ArrayTemplate =
 type GivenSlots = Record<string, unknown>;
 
 /**
- * AI-GENERATED DESCRIPTION: A complete `slots` object for a bead with the
+ * A complete `slots` object for a bead with the
  * given layout: a missing required slot gets an empty strand, a missing
  * optional slot `null`, and a missing slot array its minimum number of
  * items.
@@ -258,7 +258,7 @@ function times<T>(count: number, make: () => T): T[] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The slot in a layout that a slot address names,
+ * The slot in a layout that a slot address names,
  * or `undefined`. For an address in a slot array, this is the slot in the
  * array's template.
  */
@@ -287,7 +287,7 @@ export function findSlotNode(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The slot array named `name` in a layout, or
+ * The slot array named `name` in a layout, or
  * `undefined` when there isn't one.
  */
 export function findArray(
@@ -310,7 +310,7 @@ export function findArray(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The slot address of every slot a bead with
+ * The slot address of every slot a bead with
  * layout `L` can have, as a union.
  */
 export type SlotAddressOf<L> =
@@ -337,12 +337,12 @@ type SlotNameOf<L> =
   SlotAddressOf<L> extends { slot: infer Name } ? Name : never;
 
 /**
- * AI-GENERATED DESCRIPTION: The names of a layout's slots, as a union,
+ * The names of a layout's slots, as a union,
  * including the slots in slot arrays' templates.
  */
 export type SlotNamesOf<L> = Extract<SlotNameOf<L>, string>;
 
-/** AI-GENERATED DESCRIPTION: The names of a layout's slot arrays, as a union. */
+/** The names of a layout's slot arrays, as a union. */
 export type ArrayNamesOf<L> =
   SlotAddressOf<L> extends infer A
     ? A extends { array: infer Name }

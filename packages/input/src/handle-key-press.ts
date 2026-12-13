@@ -8,7 +8,7 @@ import {
 } from "./transaction.js";
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link handleKeyPress} returns for a key
+ * What {@link handleKeyPress} returns for a key
  * press a key handler took. It's the same {@link TransactionResult} as any
  * other transaction's.
  */
@@ -16,7 +16,7 @@ export type HandledKeyPress = TransactionResult;
 
 // ADR 0019.
 /**
- * AI-GENERATED DESCRIPTION: Runs a key press through the config's key
+ * Runs a key press through the config's key
  * handlers and returns the result of the first one that takes an action.
  *
  * Each key handler whose keys match is tried in priority order, with its own
@@ -53,7 +53,7 @@ export function handleKeyPress(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Runs `body` in a transaction on `state`, as if the
+ * Runs `body` in a transaction on `state`, as if the
  * user had made the edits, without a key press. This is what `input.act`
  * calls.
  *

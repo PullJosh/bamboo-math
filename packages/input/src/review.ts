@@ -16,21 +16,21 @@ import { readPart, slotCount, slotLabel } from "./spoken-parts.js";
 import type { InputState } from "./state.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Options for the review readings:
+ * Options for the review readings:
  * {@link readAll}, {@link whereAmI}, {@link readCurrentSlot} and
  * {@link readSelection}. They're the same as {@link ReadAloudOptions}.
  */
 export interface ReviewOptions {
-  /** AI-GENERATED DESCRIPTION: How much the reading says. */
+  /** How much the reading says. */
   verbosity: Verbosity;
   /**
-   * AI-GENERATED DESCRIPTION: Returns the parse result of the contents, for
+   * Returns the parse result of the contents, for
    * readers that need it. It's called only if one asks. Defaults to no parse
    * result.
    */
   parsed?: () => StructsParseResult | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The structs context the contents are parsed
+   * The structs context the contents are parsed
    * with, which decides which names are read as functions. Defaults to none.
    */
   structsContext?: Context;
@@ -39,7 +39,7 @@ export interface ReviewOptions {
 // The review readings are plain functions of the state (#76), so code on the
 // page can read the same things the review commands do.
 /**
- * AI-GENERATED DESCRIPTION: Reads the whole contents aloud, as the read all
+ * Reads the whole contents aloud, as the read all
  * command does.
  */
 export function readAll(
@@ -51,7 +51,7 @@ export function readAll(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Says where the head of the selection is, as the
+ * Says where the head of the selection is, as the
  * where am I command does: the slots it's in from the outside in, then the
  * beads beside it.
  *
@@ -101,7 +101,7 @@ export function whereAmI(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Reads the slot the selection is in, as the read
+ * Reads the slot the selection is in, as the read
  * slot command does: the slot's name, then its contents.
  *
  * For example "denominator, 2 Superscript x", or "row 1, column 2, b" in a
@@ -126,7 +126,7 @@ export function readCurrentSlot(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Reads what the selection covers, as the read
+ * Reads what the selection covers, as the read
  * selection command does.
  *
  * A caret reads "nothing selected" and a strand range reads its contents. A

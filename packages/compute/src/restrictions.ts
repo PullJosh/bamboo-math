@@ -28,7 +28,7 @@ import type { Scope } from "./scope.js";
 // finds where a graph can start, stop, or break.
 
 /**
- * AI-GENERATED DESCRIPTION: Lists the conditions an expression puts on
+ * Lists the conditions an expression puts on
  * `variable` to have a real value, such as `x ≠ 0` from `1/x` or `x ≥ 0`
  * from `√x`. Each is a relation, in the order the parts are met, inner parts
  * first. Definitions and functions given in `scope` are followed.

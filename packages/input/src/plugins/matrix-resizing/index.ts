@@ -24,10 +24,10 @@ import {
 // `handles.ts`, and styled by `matrix-resizing.css`, beside it. From the keyboard, Enter and `,` add a row or column and Backspace in an
 // empty one takes it away.
 
-/** AI-GENERATED DESCRIPTION: Options for the {@link matrixResizing} plugin. */
+/** Options for the {@link matrixResizing} plugin. */
 export interface MatrixResizingOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The handle drawn on each matrix: a built-in
+   * The handle drawn on each matrix: a built-in
    * one by name, or your own {@link MatrixResizeHandle}.
    *
    * The built-in handles are `"corner"`, an L just outside the matrix's
@@ -40,7 +40,7 @@ export interface MatrixResizingOptions {
    */
   handle?: MatrixResizeHandleName | MatrixResizeHandle;
   /**
-   * AI-GENERATED DESCRIPTION: Where the matrix's new size, such as "3×2", is
+   * Where the matrix's new size, such as "3×2", is
    * shown beside the handle while it's dragged, or `false` to not show it.
    *
    * @defaultValue `"below"`
@@ -49,7 +49,7 @@ export interface MatrixResizingOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Which side of the handle {@link matrixResizing}
+ * Which side of the handle {@link matrixResizing}
  * shows a matrix's size on while it's dragged, or `false` for nowhere.
  */
 export type MatrixResizeSizeLabel =
@@ -64,7 +64,7 @@ interface FoundMatrix {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that puts a handle on each matrix's
+ * The plugin that puts a handle on each matrix's
  * bottom right corner, which the user drags to add or remove rows and
  * columns.
  *

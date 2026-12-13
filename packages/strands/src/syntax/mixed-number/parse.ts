@@ -7,7 +7,7 @@ import {
 } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads digits followed by a fraction bead of
+ * Reads digits followed by a fraction bead of
  * digits as a mixed number, such as 3⅝. The numerator may be 0 but the
  * denominator may not. Anything else, such as 3 followed by x over 2, is
  * left to {@link implicitProductParselet}, which also reads 3⅝ as a product

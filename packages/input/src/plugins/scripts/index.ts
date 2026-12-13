@@ -98,7 +98,7 @@ export const subsupBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for
+ * The plugin that brings the bead type for
  * superscripts and subscripts, and the `^` and `_` keys that make them.
  *
  * One bead holds both scripts, so `x_1^2` is a single bead after `x`. Scripts

@@ -38,7 +38,7 @@ interface GapSegment {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Where a point is on the drawn contents: the gap
+ * Where a point is on the drawn contents: the gap
  * whose drawn segment is nearest it, anywhere in the input, and whether the
  * point is right of that gap. A gap's segment is the vertical line where the
  * caret would be drawn there, as tall as its strand's drawn box.

@@ -1,7 +1,7 @@
 // Suggestions for a misspelled name in an error message.
 
 /**
- * AI-GENERATED DESCRIPTION: A suggestion to end an error message with, naming
+ * A suggestion to end an error message with, naming
  * the entry in `names` closest to a misspelled `name`, or an empty string if
  * none is close enough.
  *
@@ -23,7 +23,7 @@ export function didYouMean(name: string, names: readonly string[]): string {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The name nearest `name` by edit distance, if any is
+ * The name nearest `name` by edit distance, if any is
  * near enough.
  */
 function closest(name: string, names: readonly string[]): string | undefined {
@@ -40,7 +40,7 @@ function closest(name: string, names: readonly string[]): string | undefined {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Levenshtein distance: the fewest one-character
+ * Levenshtein distance: the fewest one-character
  * edits from a to b.
  */
 function editDistance(a: string, b: string): number {

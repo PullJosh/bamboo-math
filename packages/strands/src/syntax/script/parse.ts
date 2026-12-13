@@ -9,7 +9,7 @@ import {
 } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a {@link subsup} bead after an operand.
+ * Reads a {@link subsup} bead after an operand.
  * A superscript makes a power. A subscript on a symbol becomes part of the
  * symbol, so `x₁²` is the power of the symbol x₁. A subscript on anything
  * else, including a symbol that already has one, is reported as

@@ -12,13 +12,13 @@ import {
 // same node, by identity, wherever it changed nothing.
 
 /**
- * AI-GENERATED DESCRIPTION: Options every operation accepts, such as
+ * Options every operation accepts, such as
  * {@link expand} or {@link factor}. An operation normally rewrites the whole
  * tree it's given.
  */
 export interface OperationOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The path from the root to the subtree to rewrite,
+   * The path from the root to the subtree to rewrite,
    * as {@link nodeAt} reads it. The rest of
    * the tree is left as it is. The operation throws a `RangeError` when there
    * is no node at the path. Defaults to the root.

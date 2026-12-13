@@ -59,7 +59,7 @@ const writtenAsFunction = (definition: OperatorDefinition | undefined) =>
   !definition?.debugNotation || definition.debugNotation === "function";
 
 /**
- * AI-GENERATED DESCRIPTION: `node` as plain text, for debugging and test
+ * `node` as plain text, for debugging and test
  * output: `x + 1`, `{2k | k ∈ ℤ}`. It follows most of each node's style.
  * Don't show it to users or parse it: the format may change at any time.
  * Operators a `context` adds print with their definition's debug fields.

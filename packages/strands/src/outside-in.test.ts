@@ -29,7 +29,7 @@ import {
 // the package's entry, and run beside the built-ins.
 
 /**
- * AI-GENERATED DESCRIPTION: A binomial coefficient: `n` over `k` in
+ * A binomial coefficient: `n` over `k` in
  * parentheses, read top first.
  */
 const binomial = defineBeadType({
@@ -46,7 +46,7 @@ const binomial = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A binomial bead is `binomial(n, k)`.
+ * A binomial bead is `binomial(n, k)`.
  */
 const binomialParselet: StructsParselet = defineLeafParselet({
   parse(reader) {
@@ -59,7 +59,7 @@ const binomialParselet: StructsParselet = defineLeafParselet({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: `%` between sums and products: `mod(left, right)`.
+ * `%` between sums and products: `mod(left, right)`.
  */
 const modParselet: StructsParselet = defineInfixParselet({
   bindingPower: (bindingPowers.sum + bindingPowers.product) / 2,
@@ -77,7 +77,7 @@ const combinatorics = defineGrammarPiece("combinatorics", () => ({
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The binomial bead for `n` over `k`, each written as
+ * The binomial bead for `n` over `k`, each written as
  * chars.
  */
 const binomialOf = (n: string, k: string) =>

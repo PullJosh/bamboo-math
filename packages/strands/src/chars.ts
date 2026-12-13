@@ -3,7 +3,7 @@ import { char } from "./bead-types.js";
 import type { Strand } from "./strand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A strand of {@link char} beads, one for each
+ * A strand of {@link char} beads, one for each
  * character of `text`, as if it were typed.
  *
  * @example

@@ -2,7 +2,7 @@ import { defineLeafParselet } from "@math-libraries/parse";
 import { type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a parselet that reports any bead as
+ * Makes a parselet that reports any bead as
  * `unsupported` unless it's a char or one of the `claimed` bead types.
  * {@link resolveGrammar} adds one as the grammar's last parselet, claiming
  * every bead type its pieces claim, so you rarely need to make one.

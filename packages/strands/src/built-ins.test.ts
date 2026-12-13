@@ -16,7 +16,7 @@ declare global {
 // author could write for themselves.
 
 /**
- * AI-GENERATED DESCRIPTION: Private helpers the built-ins may use, each plain
+ * Private helpers the built-ins may use, each plain
  * code an author could copy.
  */
 const copyable = new Set(["grouped"]);

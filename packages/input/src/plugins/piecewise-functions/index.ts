@@ -87,7 +87,7 @@ export const piecewiseBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the bead type for a
+ * The plugin that brings the bead type for a
  * piecewise function, drawn as a brace before a column of cases, each a value
  * and a condition.
  *

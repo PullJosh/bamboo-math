@@ -23,7 +23,7 @@ function digitsEnd(strand: readonly Bead[], start: number): number {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The run reader that reads a run of digits as one
+ * The run reader that reads a run of digits as one
  * numeral, so the screen reader says "312" as "three hundred twelve".
  *
  * The run can have one decimal point between digits, as in "3.14", or before
@@ -67,7 +67,7 @@ function isNumericFraction(bead: Bead | undefined): boolean {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The run reader that reads digits followed directly
+ * The run reader that reads digits followed directly
  * by a fraction of digits as a mixed number, such as "3 and five eighths".
  *
  * The fraction's numerator must be 1 to 9 and its denominator 1 to 99, each
@@ -100,7 +100,7 @@ const beforeNegative = new Set([
 ]);
 
 /**
- * AI-GENERATED DESCRIPTION: The run reader that reads a minus sign as
+ * The run reader that reads a minus sign as
  * "negative" at the start of a strand or after an operator, relation, opening
  * bracket or comma, so "3 − −2" is read "3 minus negative 2".
  *
@@ -118,7 +118,7 @@ export const negativeReader: RunReader = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: How each known function's name is read aloud,
+ * How each known function's name is read aloud,
  * such as "sine" for `sin` and "natural log" for `ln`. The `spokenFunctions`
  * option of {@link screenReader} adds to these.
  */
@@ -144,7 +144,7 @@ export const defaultSpokenFunctions: Readonly<Record<KnownFunction, string>> = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a run reader that reads the names in a run
+ * Makes a run reader that reads the names in a run
  * of letters the way the grammar parses them, with function names spoken as
  * `spokenFunctions` says.
  *
@@ -179,7 +179,7 @@ export function defineNameReader(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The name reader {@link screenReader} uses by
+ * The name reader {@link screenReader} uses by
  * default, made by {@link defineNameReader} with
  * {@link defaultSpokenFunctions}.
  */

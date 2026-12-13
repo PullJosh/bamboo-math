@@ -12,7 +12,7 @@ import { definePlugin } from "../../plugin.js";
 // beside this one.
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin with the key handlers for ordinary
+ * The plugin with the key handlers for ordinary
  * caret editing: the arrow keys, Home and End, the chunk keys, Backspace and
  * Delete, undo and redo, select all, copy, cut and paste, and the keys that
  * add rows and columns to slot arrays.

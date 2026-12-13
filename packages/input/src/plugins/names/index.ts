@@ -8,7 +8,7 @@ import { definePlugin } from "../../plugin.js";
 // an app's own CSS. It draws nothing by itself, so it has no stylesheet.
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that tags the beads of every variable
+ * The plugin that tags the beads of every variable
  * and function name with the name, as a hook for an app's own CSS.
  *
  * Each name's beads get `data-math-name="<name>"`, so a stylesheet can write

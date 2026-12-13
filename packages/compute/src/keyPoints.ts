@@ -19,7 +19,7 @@ import { elementsBetween, solveSet } from "./solveSet.js";
 // where it crosses an axis, and where it turns.
 
 /**
- * AI-GENERATED DESCRIPTION: Why a {@link KeyPoint} is worth marking:
+ * Why a {@link KeyPoint} is worth marking:
  *
  * - `zero`: the curve's value is `0` there. For `y` as a function of `x`,
  *   this is an x-intercept.
@@ -30,22 +30,22 @@ import { elementsBetween, solveSet } from "./solveSet.js";
 export type KeyPointKind = "zero" | "start" | "max" | "min";
 
 /**
- * AI-GENERATED DESCRIPTION: A point on a curve that a graph marks, such as
+ * A point on a curve that a graph marks, such as
  * a zero or a turning point, from {@link compileKeyPoints}.
  */
 export interface KeyPoint {
   /**
-   * AI-GENERATED DESCRIPTION: Every reason the point is key. A point can
+   * Every reason the point is key. A point can
    * have more than one: the origin on `x³ − x` is both a `zero` and the
    * `start`.
    */
   readonly kinds: readonly KeyPointKind[];
-  /** AI-GENERATED DESCRIPTION: The value of the curve's variable, as a float. */
+  /** The value of the curve's variable, as a float. */
   readonly t: number;
-  /** AI-GENERATED DESCRIPTION: The curve's value at `t`, as a float. */
+  /** The curve's value at `t`, as a float. */
   readonly v: number;
   /**
-   * AI-GENERATED DESCRIPTION: The variable's exact value, written as
+   * The variable's exact value, written as
    * {@link evaluateExact} writes one, such as `−π/2`. Set only when the point
    * was found by solving and the solution has an exact value, and always set
    * to `0` at the start. A solution that contains a symbol from the scope,
@@ -53,7 +53,7 @@ export interface KeyPoint {
    */
   readonly exactT?: Node;
   /**
-   * AI-GENERATED DESCRIPTION: The curve's exact value at the point, when it
+   * The curve's exact value at the point, when it
    * has one. It's `0` at a zero, and otherwise set only when `exactT` is: at
    * `x = √3/3`, `x³ − x − 1` is `−1 − 2√3/9`.
    */
@@ -64,7 +64,7 @@ export interface KeyPoint {
 const iterations = 100;
 
 /**
- * AI-GENERATED DESCRIPTION: Prepares the key points of the curve
+ * Prepares the key points of the curve
  * `y = node` in `variable`, and returns a function that lists them over a
  * range. Calling that function with `(from, to, step)` gives the points
  * between `from` and `to`, in order, for a curve sampled every `step`.

@@ -1,7 +1,7 @@
 import { defineKeyHandler } from "../../key-handler.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for Enter and `;`, which adds a
+ * The key handler for Enter and `;`, which adds a
  * row after the one the caret is in.
  *
  * In a column slot array, such as the cases of a piecewise function or the
@@ -21,7 +21,7 @@ export const addRow = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The key handler for `,` in a cell of a grid, such
+ * The key handler for `,` in a cell of a grid, such
  * as a matrix, which adds a column after the cell's column.
  *
  * Outside a grid the key press is ignored, so `,` is typed as a character.
@@ -36,7 +36,7 @@ export const addColumn = defineKeyHandler({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: {@link addRow} and {@link addColumn}, the key
+ * {@link addRow} and {@link addColumn}, the key
  * handlers that grow slot arrays.
  */
 export const slotArrayKeyHandlers = [addRow, addColumn];

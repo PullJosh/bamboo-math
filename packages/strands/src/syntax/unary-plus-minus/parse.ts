@@ -3,7 +3,7 @@ import { plusMinus } from "@math-libraries/structs";
 import { bindingPowers, isChar, type StructsParselet } from "../shared.js";
 
 /**
- * AI-GENERATED DESCRIPTION: Reads `±` at the start of an operand as plus or
+ * Reads `±` at the start of an operand as plus or
  * minus that operand, as in `x=±3` or `±√2`. Like a leading minus, it takes
  * scripts but not products, so `±2²` is ±(2²) and `±2x` is (±2)·x. It never
  * becomes part of a number. Right after an operand, `±` is read by

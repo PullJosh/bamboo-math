@@ -64,7 +64,7 @@ function combineSum(node: Node): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Adds up the terms of each sum that have the same
+ * Adds up the terms of each sum that have the same
  * variable part, as in `3x + 5 + 2x → 5x + 5`.
  *
  * Terms are like when everything but their number matches, so `2xy` and

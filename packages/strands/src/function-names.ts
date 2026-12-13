@@ -1,7 +1,7 @@
 import type { Bead } from "./strand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The longest of `names` spelled by the char beads
+ * The longest of `names` spelled by the char beads
  * starting at index `start`, or `undefined` when none is. Of names with the
  * same length, the one listed first wins. Matching is case-sensitive and
  * ignores what comes before `start`, so `sin` is found at index 1 of

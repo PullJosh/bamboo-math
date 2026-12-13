@@ -7,15 +7,15 @@ import type { Bead, Strand } from "./strand.js";
 // ADR 0003). Each bead type serializes its own beads; these join them up.
 
 /**
- * AI-GENERATED DESCRIPTION: A bead or strand written as plain text, with
+ * A bead or strand written as plain text, with
  * whether it's closed. What a {@link BeadSerializers}' `plainText` returns,
  * and what its `write` returns for a slot.
  */
 export interface PlainText {
-  /** AI-GENERATED DESCRIPTION: The plain text, in AsciiMath's spellings. */
+  /** The plain text, in AsciiMath's spellings. */
   readonly text: string;
   /**
-   * AI-GENERATED DESCRIPTION: Whether nothing written beside the text can
+   * Whether nothing written beside the text can
    * split it. `12.5`, `x`, `pi`, `(x+1)` and `sqrt(x+1)` are closed; `2x`,
    * `1/2` and `x+1` are not.
    */
@@ -23,7 +23,7 @@ export interface PlainText {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The text of a written slot or strand, wrapped in
+ * The text of a written slot or strand, wrapped in
  * parentheses unless it's closed. Use it in a plain text serializer for a
  * slot that must read as one unit, such as a fraction's numerator. Empty
  * text becomes `()`.
@@ -34,10 +34,10 @@ export function grouped(written: PlainText): string {
     : `(${written.text})`;
 }
 
-/** AI-GENERATED DESCRIPTION: Options for {@link serializeLatex}. */
+/** Options for {@link serializeLatex}. */
 export interface SerializeLatexOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The multi-letter names to find in runs of
+   * The multi-letter names to find in runs of
    * letters, so they are written as names instead of products of letters.
    * Names are found the way the name parselet finds them, longest first,
    * with a symbol winning over a function of the same length. Without this
@@ -197,7 +197,7 @@ function plainTextOf(strand: Strand, lookup: Lookup): PlainText {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Writes a strand as ASCII plain text in
+ * Writes a strand as ASCII plain text in
  * AsciiMath's spellings, such as `(x+1)/2` or `sqrt(x)`, using each bead
  * type's serializer. The strand is written as typed, whether or not it
  * parses. Parentheses are added where a bead that isn't closed would
@@ -306,7 +306,7 @@ function latexOf(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Writes a strand as LaTeX, such as
+ * Writes a strand as LaTeX, such as
  * `\frac{x+1}{2}`, using each bead type's serializer. The result has no `$`
  * delimiters around it. The strand is written as typed, whether or not it
  * parses.

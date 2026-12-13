@@ -28,53 +28,53 @@ import type { SlotArrayItem } from "./layout.js";
 import type { Bead, Strand } from "./strand.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A run of beads in one strand, given as the
+ * A run of beads in one strand, given as the
  * positions before its first bead and after its last. A selection from
  * `start` to `end` selects exactly those beads. When `start` and `end` are
  * the same position, the range is empty.
  */
 export interface PositionRange {
-  /** AI-GENERATED DESCRIPTION: The position before the first bead. */
+  /** The position before the first bead. */
   start: Position;
   /**
-   * AI-GENERATED DESCRIPTION: The position after the last bead, in the same
+   * The position after the last bead, in the same
    * strand as `start`.
    */
   end: Position;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The beads a node in a parse result was parsed
+ * The beads a node in a parse result was parsed
  * from. Brackets around a node don't make a node of their own, so `x`, `(x)`
  * and `((x))` all parse to the same symbol. The range covers the outermost
  * brackets, and `inner` covers what's inside the innermost ones.
  */
 export interface NodeRange extends PositionRange {
   /**
-   * AI-GENERATED DESCRIPTION: For a node written in brackets, the beads
+   * For a node written in brackets, the beads
    * inside them: the `x` of `((x))`. Absent when the node has no brackets.
    */
   inner?: PositionRange;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A problem in the beads that keeps them from
+ * A problem in the beads that keeps them from
  * parsing, with the beads it's about, such as an operator with nothing
  * after it.
  */
 export interface StructsIssue {
   /**
-   * AI-GENERATED DESCRIPTION: What kind of problem it is, such as `empty`,
+   * What kind of problem it is, such as `empty`,
    * `missingOperand` or `unsupported`.
    */
   kind: IssueKind;
   /**
-   * AI-GENERATED DESCRIPTION: The beads the problem is about, such as the
+   * The beads the problem is about, such as the
    * operator that's missing an operand.
    */
   range: PositionRange;
   /**
-   * AI-GENERATED DESCRIPTION: For an `unsupported` issue about one bead
+   * For an `unsupported` issue about one bead
    * that isn't a char, that bead's type, such as `"sum"`. Use it to say
    * which kind of bead the grammar doesn't understand.
    */
@@ -82,31 +82,31 @@ export interface StructsIssue {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A part of the beads that parsed on its own when
+ * A part of the beads that parsed on its own when
  * the whole strand didn't, such as the `12` of `12+`.
  */
 export interface StructsFragment {
-  /** AI-GENERATED DESCRIPTION: The struct the part parsed to. */
+  /** The struct the part parsed to. */
   result: Node;
-  /** AI-GENERATED DESCRIPTION: The beads the part was parsed from. */
+  /** The beads the part was parsed from. */
   range: PositionRange;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Some of a located node's beads, which need not
+ * Some of a located node's beads, which need not
  * be next to each other or in the same strand, such as both `d`s of
  * `dy/dx`.
  */
 export interface BeadGroup {
   /**
-   * AI-GENERATED DESCRIPTION: The beads as runs, each in one strand, in
+   * The beads as runs, each in one strand, in
    * reading order. Empty when the group has no beads.
    */
   readonly runs: readonly PositionRange[];
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A node from a parse result together with where
+ * A node from a parse result together with where
  * it came from: the beads it was parsed from, its path in the result, and
  * the located node it's inside. Get them from a {@link StructsParseResult}'s
  * `nodes`, `nodeAround` or `locatedAt`.
@@ -115,26 +115,26 @@ export interface BeadGroup {
  * such as the implied 2 of a square root, has no located node.
  */
 export interface LocatedNode<N extends Node = Node> {
-  /** AI-GENERATED DESCRIPTION: The node itself. */
+  /** The node itself. */
   node: N;
   /**
-   * AI-GENERATED DESCRIPTION: The tree the node is in: the complete result,
+   * The tree the node is in: the complete result,
    * or the result of the fragment it's in.
    */
   root: Node;
-  /** AI-GENERATED DESCRIPTION: The structs path from `root` to the node. */
+  /** The structs path from `root` to the node. */
   path: StructsPathStep[];
-  /** AI-GENERATED DESCRIPTION: The beads the node was parsed from. */
+  /** The beads the node was parsed from. */
   range: NodeRange;
   /**
-   * AI-GENERATED DESCRIPTION: The nearest located node this one is inside,
+   * The nearest located node this one is inside,
    * or `undefined` for a root. A node without beads of its own is skipped
    * over, so the parent may be further up the tree than the node's direct
    * parent.
    */
   parent: LocatedNode | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The beads that belong to this node and none of
+   * The beads that belong to this node and none of
    * the nodes inside it, such as the `+` in `a+b` or the `d`s of `dy/dx`.
    * Brackets around the node are never included. A bead with a node in one
    * of its slots isn't included either, but beads in its slots that no node
@@ -142,12 +142,12 @@ export interface LocatedNode<N extends Node = Node> {
    */
   readonly own: BeadGroup;
   /**
-   * AI-GENERATED DESCRIPTION: The brackets around the node, such as both
+   * The brackets around the node, such as both
    * parentheses of `(a+b)`. Empty when the node isn't in brackets.
    */
   readonly brackets: BeadGroup;
   /**
-   * AI-GENERATED DESCRIPTION: What binds this symbol, if anything. A binder
+   * What binds this symbol, if anything. A binder
    * is a lambda, a limit, a definite integral, a set-builder or a function
    * definition, as structs sees them, and the innermost binder of the
    * symbol's name wins. The answer is the same where the symbol is bound and
@@ -158,45 +158,45 @@ export interface LocatedNode<N extends Node = Node> {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The binder of a symbol and which of its symbols
+ * The binder of a symbol and which of its symbols
  * it is, as {@link LocatedNode}'s `boundBy` returns it.
  */
 export interface SymbolBinding {
   /**
-   * AI-GENERATED DESCRIPTION: The located binder. When the binder has no
+   * The located binder. When the binder has no
    * beads of its own, this is the nearest located node around it instead.
    */
   binder: LocatedNode;
   /**
-   * AI-GENERATED DESCRIPTION: The symbol's index among the symbols the
+   * The symbol's index among the symbols the
    * binder binds, such as `1` for `y` in a lambda of `x` and `y`.
    */
   index: number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The result of {@link parseStructs}: the struct
+ * The result of {@link parseStructs}: the struct
  * when the whole strand parsed, or the issues and fragments when it didn't,
  * along with ways to find which beads each node came from.
  */
 export interface StructsParseResult {
   /**
-   * AI-GENERATED DESCRIPTION: The struct the whole strand parsed to, or
+   * The struct the whole strand parsed to, or
    * `undefined` when it didn't parse.
    */
   readonly result: Node | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The problems that kept the strand from
+   * The problems that kept the strand from
    * parsing. Empty when there's a `result`.
    */
   readonly issues: readonly StructsIssue[];
   /**
-   * AI-GENERATED DESCRIPTION: The parts that parsed on their own when the
+   * The parts that parsed on their own when the
    * whole strand didn't. Empty when there's a `result`.
    */
   readonly fragments: readonly StructsFragment[];
   /**
-   * AI-GENERATED DESCRIPTION: The beads the node at `path` in `root` was
+   * The beads the node at `path` in `root` was
    * parsed from, or `undefined` when there's no node at that path. `root`
    * is the complete result by default, or a fragment's result. A node
    * without beads of its own, such as a square root's implied 2, gets the
@@ -205,7 +205,7 @@ export interface StructsParseResult {
    */
   rangeAt(path: readonly StructsPathStep[], root?: Node): NodeRange | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The located node at `path` in `root`, or
+   * The located node at `path` in `root`, or
    * `undefined` when there's no node there or it has no beads of its own.
    * `root` is the complete result by default, or a fragment's result.
    */
@@ -214,7 +214,7 @@ export interface StructsParseResult {
     root?: Node,
   ): LocatedNode | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The smallest located node around a position,
+   * The smallest located node around a position,
    * such as the node under the caret. A node is around a position when the
    * position is inside its range, at either end of it, or in a slot of one
    * of its beads. It looks in the complete result, or when there isn't one,
@@ -228,7 +228,7 @@ export interface StructsParseResult {
    */
   nodeAround(position: Position): LocatedNode | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: Every located node, in the complete result or
+   * Every located node, in the complete result or
    * else in every fragment, or only those of `kind` when it's given. A node
    * comes before the nodes inside it, and siblings come in reading order,
    * except that nodes in different slots of one bead keep the order structs'
@@ -253,7 +253,7 @@ export interface StructsParseResult {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Parses a strand into a struct with a grammar's
+ * Parses a strand into a struct with a grammar's
  * parselets. `context` says what symbols mean, such as which names are
  * functions, and every parselet receives it. Problems in the strand are
  * reported as issues in the result; this never throws because of what the

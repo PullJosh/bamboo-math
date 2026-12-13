@@ -39,7 +39,7 @@ const drafts: EditingDraft[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: Edits to check, each a starting state and a
+ * Edits to check, each a starting state and a
  * series of key presses with the contents, selection and announcement each
  * should lead to. They cover typing, fractions, scripts, deleting, undo,
  * shorthands, select all, the chunk keys, the clipboard and review commands.

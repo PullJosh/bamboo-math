@@ -16,7 +16,7 @@ import type { Snapshot } from "./state.js";
 // a state and returns a new one, sharing whatever didn't change.
 
 /**
- * AI-GENERATED DESCRIPTION: Makes a selection that's just a caret at
+ * Makes a selection that's just a caret at
  * `position`, with the anchor and head both there. The position is copied.
  */
 export function caretAt(position: Position): Selection {
@@ -27,7 +27,7 @@ export function caretAt(position: Position): Selection {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Returns new contents in which the strand at
+ * Returns new contents in which the strand at
  * `path` is replaced by `update(strand)`. Everything off that path is shared
  * with `root`, not copied.
  *
@@ -95,7 +95,7 @@ export function setSlot(
   return { ...bead, slots: { ...bead.slots, [address.array]: array } };
 }
 /**
- * AI-GENERATED DESCRIPTION: Deletes what a range covers and leaves a caret
+ * Deletes what a range covers and leaves a caret
  * where the range started.
  *
  * A strand range's beads are removed. A slot range's slots stay in place
@@ -127,7 +127,7 @@ export function deleteRange<S extends Snapshot>(state: S, range: Range): S {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Inserts beads at the selection, replacing what it
+ * Inserts beads at the selection, replacing what it
  * covers as {@link deleteRange} does, and leaves a caret just after them.
  *
  * Inside a key handler, prefer the transaction's `insert` action, which can
@@ -158,7 +158,7 @@ export function insert<S extends Snapshot>(
 
 // ADR 0032.
 /**
- * AI-GENERATED DESCRIPTION: Replaces the beads from gap `range.start` to gap
+ * Replaces the beads from gap `range.start` to gap
  * `range.end` in the strand at `range.path`, leaving the selection where it
  * was in the surrounding contents.
  *
