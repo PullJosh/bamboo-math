@@ -1,0 +1,100 @@
+# Strands
+
+Unlike plain text, math has a nested structure. For example, $y=\frac{x+1}{x}$ is nested. That makes it awkward to store math in a string, so we upgrade to a "strand" instead.
+
+A strand is _mostly_ just an array of characters or typed items. For example:
+
+```ts
+import { bead, char } from "@math-libraries/strands";
+
+const strand = [
+  bead(char, { value: "F" }),
+  bead(char, { value: "=" }),
+  bead(char, { value: "m" }),
+  bead(char, { value: "a" }),
+];
+```
+
+We call the items of the strand "beads". Beads are like the characters in a string, and the `char` bead shown above is the most common type.
+
+However, we also have other bead types, like `fraction`:
+
+```ts
+import { bead, char, fraction } from "@math-libraries/strands";
+
+// a = F/m
+const strand = [
+  bead(char, { value: "a" }),
+  bead(char, { value: "=" }),
+  bead(
+    fraction,
+    {},
+    {
+      numerator: [bead(char, { value: "F" })],
+      denominator: [bead(char, { value: "m" })],
+    },
+  ),
+];
+```
+
+:::tip[Notice!]
+The `fraction` bead contains two "sub-strands": `numerator` and `denominator`. Each one is a strand itself. This is how we can represent nested math.
+:::
+
+## Strands Stay Surprisingly Flat
+
+Even though we allow strands to have a nested structure, they are still very flat compared to how you typically think about math. This is in contrast to [structs](/representations/structs), which are nested according to the mathematical meaning.
+
+Consider $x^2$:
+
+- As a struct, it is `power("x", 2)`, one unit containing both the base and exponent
+- As a strand, it is `["x", sup("2")]` (pseudocode), listed flat like characters in a string
+
+import xSquaredStrandVsStruct from "./x-squared-strand-vs-struct.svg";
+
+<img
+  src={xSquaredStrandVsStruct}
+  alt="x^2 represented as a strand vs as a struct"
+  style={{ maxWidth: 400, marginLeft: "auto", marginRight: "auto" }}
+/>
+
+```ts
+// x^2 as a strand is ["x", sup("2")]
+const strand = [
+  bead(char, { value: "x" }),
+  bead(subsup, {}, { sup: [bead(char, { value: "2" })] }),
+];
+
+// x^2 as a struct is power("x", 2)
+const struct = power("x", 2);
+```
+
+### Why keep it flat?
+
+Typing math is a different problem than understanding and manipulating math. We keep two different representations, strands and structs, because they serve different purposes.
+
+**Here's an illustrative example:** Suppose you have typed $x^2$ and you want to change it to $y^2$. The natural move is to place your cursor after the x, hit backspace, then type y. While you're typing, those moves make sense. But the intermediate state, $^2$ with nothing before it, is not valid math on its own. That's okay; we can still represent it as a strand:
+
+```ts
+// ² alone as a strand
+const strand = [bead(subsup, {}, { sup: [bead(char, { value: "2" })] })];
+```
+
+This is not a valid struct, because it doesn't make mathematical sense. But strands allow it, because it's a reasonable representation of the intermediate step in the typing process.
+
+### The cursor goes between beads
+
+When typing math in an [input](../getting-started/create-an-input.md), the cursor always goes in between two beads in a strand (or at the start or end of the strand).
+
+#### Example: Flat Strand
+
+If your strand looks like `[y, =, m, x, +, b]`, the cursor could go before the y, between any two beads, or after the b.
+
+#### Example: Nested Sub-Strands
+
+When a strand contains substrands, the cursor can be placed within any strand or sub-strand. For example, $a = \frac{F}{m}$ is represented as `[a, =, fraction([F], [m])]`, so the cursor can go...
+
+- **In the root strand:** before the a, between a and =, between = and the fraction, or after the fraction
+- **In a sub-strand:** before/after the F, or before/after the m.
+
+Thinking about where the cursor can go is the most sure-fire way to design the layout of your beads correctly when creating your own custom bead types.

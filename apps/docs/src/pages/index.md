@@ -23,9 +23,9 @@ math-libraries is designed to include all the features you need for a typical us
 - Parse latex & plain text math
 - Syntax highlighting and error detection
 - Evalaute, simplify, and solve math
-- Generate graphs
 
 **Here's what you can customize:**
 
 - Define new kinds of things that can be typed
 - Define new syntax for the parser
+- Style everything with regular CSS

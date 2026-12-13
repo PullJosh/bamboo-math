@@ -1,4 +1,4 @@
-# Getting Started
+# Create an Input
 
 Install the `@math-libraries/input` package from npm:
 

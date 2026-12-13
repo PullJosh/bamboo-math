@@ -55,41 +55,25 @@ export default defineConfig({
     "/reference": referenceSidebar,
     "/": [
       { text: "Welcome", link: "/" },
+      { text: "About These Docs", link: "/about-these-docs" },
       {
-        text: "Input",
-        link: "/input",
+        text: "Representations",
+        link: "/representations",
         items: [
-          {
-            text: "Getting Started",
-            link: "/input/getting-started",
-          },
-          {
-            text: "Defaults",
-            link: "/input/defaults",
-            items: [
-              {
-                text: "Editing",
-                link: "/input/defaults/editing",
-              },
-              {
-                text: "Bead Types",
-                link: "/input/defaults/bead-types",
-              },
-              {
-                text: "Shorthands",
-                link: "/input/defaults/shorthands",
-              },
-            ],
-          },
-          {
-            text: "Custom Plugins",
-            link: "/input/custom-plugins",
-          },
+          { text: "Plain Text", link: "/representations/plain-text" },
+          { text: "LaTeX", link: "/representations/latex" },
+          { text: "Strands", link: "/representations/strands" },
+          { text: "Structs", link: "/representations/structs" },
+        ],
+      },
+      {
+        text: "Getting Started",
+        items: [
+          { text: "Create an Input", link: "/getting-started/create-an-input" },
         ],
       },
       {
         text: "Graphing",
-        link: "/graphing",
         items: [
           { text: "Graph", link: "/graphing/graph" },
           { text: "Graph Data", link: "/graphing/graph-data" },
@@ -97,31 +81,9 @@ export default defineConfig({
       },
       {
         text: "Computation",
-        link: "/computation",
         items: [
           { text: "Compute", link: "/computation/compute" },
           { text: "Answer Checking", link: "/computation/answer-checking" },
-        ],
-      },
-      {
-        text: "Representations",
-        link: "/representations",
-        items: [
-          { text: "Structs", link: "/representations/structs" },
-          { text: "Strands", link: "/representations/strands" },
-          { text: "Plain Text", link: "/representations/plain-text" },
-          { text: "LaTeX", link: "/representations/latex" },
-        ],
-      },
-      {
-        text: "Example Apps",
-        link: "/example-apps",
-        items: [
-          {
-            text: "Graphing Calculator",
-            link: "/example-apps/graphing-calculator",
-          },
-          { text: "Graph API", link: "/example-apps/graph-api" },
         ],
       },
     ],
