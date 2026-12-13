@@ -6,6 +6,7 @@ import {
   derivative,
   divide,
   integral,
+  lambda,
   multiply,
   negate,
   power,
@@ -24,6 +25,7 @@ import {
   evaluationProblems,
   integrate,
 } from "./index.js";
+import { integralBetween } from "./integrate/index.js";
 import type { Scope } from "./scope.js";
 
 const { sin, cos, tan, sec, ln, arctan, e, pi, infinity } = constants;
@@ -214,8 +216,8 @@ describe("integrate, with bounds", () => {
     ["a pole at a bound", divide(1, sqrt("x")), 0, 1, "2"],
     ["a log at a bound", bare(ln, "x"), 0, 1, "-1"],
     // Estimated, with no antiderivative.
-    ["e^(x²)", power(e, sq("x")), 0, 1, "≈1.4626517459"],
-    ["sin x / x", divide(bare(sin, "x"), "x"), 1, 2, "≈0.659329906434"],
+    ["e^(x²)", power(e, sq("x")), 0, 1, "≈1.46265174591"],
+    ["sin x / x", divide(bare(sin, "x"), "x"), 1, 2, "≈0.659329906436"],
   ])("%s", (_, node, from, to, expected) => {
     expect(integralText(node, { from, to })).toBe(expected);
   });
@@ -252,6 +254,137 @@ describe("evaluating a written integral", () => {
     expect(f(1)).toBeCloseTo(1 / 3, 12);
   });
 
+  const t = symbol("t");
+  test.each<[string, Node, [number, number][]]>([
+    [
+      "a polynomial",
+      sq("t"),
+      [
+        [3, 9],
+        [-3, -9],
+        [0, 0],
+        [0.5, 1 / 24],
+      ],
+    ],
+    [
+      "a trig function",
+      bare(cos, "t"),
+      [
+        [Math.PI / 2, 1],
+        [-Math.PI / 2, -1],
+      ],
+    ],
+    [
+      "a break between the bounds, which diverges",
+      divide(1, sq("t")),
+      [
+        [-1, NaN],
+        [1, NaN],
+      ],
+    ],
+    [
+      "no antiderivative, estimated",
+      power(e, sq("t")),
+      [
+        [1, 1.4626517459071817],
+        [-1, -1.4626517459071817],
+      ],
+    ],
+  ])("compileFloat, ∫₀ˣ of %s", (_, body, cases) => {
+    const f = compileFloat(integral(body, t, 0, "x"), {}, "x");
+    for (const [at, expected] of cases) {
+      if (Number.isNaN(expected)) expect(f(at)).toBeNaN();
+      else expect(f(at)).toBeCloseTo(expected, 9);
+    }
+  });
+
+  test("compileFloat, Γ: an outer variable in an integrand out to ∞", () => {
+    const body = multiply(power(t, subtract("x", 1)), power(e, negate(t)));
+    const f = compileFloat(integral(body, t, 0, infinity), {}, "x");
+    expect(f(5)).toBeCloseTo(24, 7);
+    expect(f(0.5)).toBeCloseTo(Math.sqrt(Math.PI), 7);
+    expect(f(-1)).toBeNaN();
+  });
+
+  test("compileFloat, ∫₀ˣ sin(t²) dt, far out, where it waves many times", () => {
+    const f = compileFloat(integral(bare(sin, sq(t)), t, 0, "x"), {}, "x");
+    // Near ∞ it's about √(π/8) − cos(x²)/(2x), to within about 1/x³.
+    const fresnel = (at: number) =>
+      Math.sqrt(Math.PI / 8) - Math.cos(at * at) / (2 * at);
+    for (const at of [100, 300]) {
+      expect(f(at)).toBeCloseTo(fresnel(at), 5);
+      expect(f(-at)).toBeCloseTo(-fresnel(at), 5);
+    }
+  });
+
+  test("compileFloat, ∫₁² t^(−x) dt, where x = 1 makes it ln", () => {
+    const f = compileFloat(integral(power(t, negate("x")), t, 1, 2), {}, "x");
+    expect(f(1)).toBeCloseTo(Math.LN2, 9);
+    expect(f(2)).toBeCloseTo(0.5, 9);
+  });
+
+  test("compileFloat, erf: from −∞, with no antiderivative", () => {
+    const body = power(e, negate(sq(t)));
+    const f = compileFloat(integral(body, t, negate(infinity), "x"), {}, "x");
+    expect(f(0)).toBeCloseTo(Math.sqrt(Math.PI) / 2, 9);
+    expect(f(1)).toBeCloseTo(1.633051058265185, 9);
+    expect(f(-30)).toBeCloseTo(0, 9);
+  });
+
+  test("compileFloat, a function defined by an integral", () => {
+    // g(x) = ∫₀ˣ f(x) dx, where the integrand's x is its own.
+    const scope: Scope = {
+      f: lambda([x], sq(x)),
+      g: lambda([x], integral(call(symbol("f"), x), x, 0, x)),
+    };
+    const g = compileFloat(call(symbol("g"), x), scope, "x");
+    expect(g(3)).toBeCloseTo(9, 12);
+    expect(g(-3)).toBeCloseTo(-9, 12);
+  });
+
+  test("integrate, at a parameter's value where the antiderivative has none", () => {
+    // sin(xy)/x has no value at x = 0, where cos(xy) is 1.
+    const node = integral(bare(cos, multiply("x", y)), y, 0, divide(pi, 2));
+    const found = integrate(node, { scope: { x: 0 } });
+    expect(toDebugString(found.value!)).toBe("π / 2");
+  });
+
+  test.each<[string, Node, [number, number][]]>([
+    [
+      "cos(xy), its antiderivative without a value at x = 0",
+      bare(cos, multiply("x", "y")),
+      [-2, 0, 0.3, 1, 7].map((at) => [
+        at,
+        at === 0
+          ? 1 + Math.PI / 4
+          : (Math.sin((at * Math.PI) / 4) + Math.sin(at)) / at,
+      ]),
+    ],
+    [
+      "1/(y − x), with a break that moves with x",
+      divide(1, subtract("y", "x")),
+      [
+        [3, Math.log(3 - Math.PI / 4) - Math.log(4)],
+        [0.5, NaN],
+      ],
+    ],
+    [
+      "√x · y, with no value at all for x < 0",
+      multiply(sqrt("x"), "y"),
+      [
+        [4, (Math.PI / 4) ** 2 - 1],
+        [-1, NaN],
+      ],
+    ],
+  ])("compileFloat, ∫₋₁^(π/4) of %s dy", (_, body, cases) => {
+    const node = integral(body, y, -1, divide(pi, 4));
+    const f = compileFloat(node, {}, "x");
+    for (const [at, expected] of cases) {
+      if (Number.isNaN(expected)) expect(f(at)).toBeNaN();
+      else expect(f(at)).toBeCloseTo(expected, 9);
+    }
+  });
+
   test("evaluateExact", () => {
     const value = evaluateExact(integral(sq("x"), x, 0, 1));
     expect(toDebugString(value!)).toBe("1/3");
@@ -267,5 +400,78 @@ describe("evaluating a written integral", () => {
     ],
   ])("evaluationProblems: %s", (_, node, kinds) => {
     expect(evaluationProblems(node).map((p) => p.kind)).toEqual(kinds);
+  });
+});
+
+describe("integralBetween, for compileFloat", () => {
+  const t = symbol("t");
+
+  test.each<[string, Node, [number, number, number | undefined][]]>([
+    [
+      "t² anywhere",
+      sq("t"),
+      [
+        [0, 3, 9],
+        [0, 3000, 9e9],
+        [-3000, 0, 9e9],
+      ],
+    ],
+    [
+      "1/t², up to its break at 0",
+      divide(1, sq("t")),
+      [
+        [1, 2, 0.5],
+        [-1, 1, NaN],
+        [0, 1, NaN],
+        [5000, 10000, 1e-4],
+      ],
+    ],
+    [
+      "sec² t, between its endless breaks",
+      sq(bare(sec, "t")),
+      [
+        [0, 1, Math.tan(1)],
+        [1000 * Math.PI, 1000 * Math.PI + 1, Math.tan(1)],
+        [0, 2, NaN],
+        [5000, 5004, NaN],
+        [1e6, 1e6 + 4, NaN],
+        [1e9, 1e9 + 4, NaN],
+      ],
+    ],
+    [
+      "√t, from its edge, where it doesn't run off",
+      sqrt(symbol("t")),
+      [
+        [1, 4, 14 / 3],
+        [0, 1, 2 / 3],
+        [4, 0, -16 / 3],
+        [0, -1, NaN],
+        [-1, 1, NaN],
+      ],
+    ],
+    [
+      "1/√t, which runs off at its edge though its integral doesn't",
+      divide(1, sqrt(symbol("t"))),
+      [[0, 4, 4]],
+    ],
+    [
+      "|t|/t, with no antiderivative, numerically across its jump",
+      divide(abs("t"), "t"),
+      [
+        [-1, 2, 1],
+        [2, -1, -1],
+        [1, 2, 1],
+      ],
+    ],
+    ["t² to ∞, which diverges", sq("t"), [[0, Infinity, NaN]]],
+  ])("%s", (_, body, cases) => {
+    const between = integralBetween(body, t, {})!;
+    expect(between).toBeDefined();
+    for (const [a, b, expected] of cases) {
+      const value = between(a, b);
+      if (expected === undefined) expect(value).toBeUndefined();
+      else if (Number.isNaN(expected)) expect(value).toBeNaN();
+      else expect(value! / expected).toBeCloseTo(1, 9);
+    }
   });
 });

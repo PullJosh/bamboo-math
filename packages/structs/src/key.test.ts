@@ -30,6 +30,16 @@ describe("keyOf", () => {
     expect(keyOf(symbol("x", 1))).not.toBe(keyOf(symbol("x", 2)));
   });
 
+  test("a tree whose part was keyed before keys as a fresh one does", () => {
+    const part = add(power(symbol("x"), 2), 1);
+    keyOf(part);
+    expect(keyOf(multiply(part, part))).toBe(
+      keyOf(
+        multiply(add(power(symbol("x"), 2), 1), add(power(symbol("x"), 2), 1)),
+      ),
+    );
+  });
+
   test("style is ignored, as `equals` ignores it", () => {
     expect(keyOf(decimal("0.5"))).toBe(keyOf(fraction(1, 2)));
     expect(keyOf(decimal("0.50"))).toBe(keyOf(decimal("0.5")));

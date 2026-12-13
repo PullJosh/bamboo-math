@@ -72,10 +72,24 @@ interface Search {
  * find none. Definitions must already be written out.
  */
 export function antiderivative(f: Node, x: SymbolNode): Node | undefined {
+  // Evaluating an integral at many points, as a graph of ∫₀ˣ does, asks
+  // for the same antiderivative each time.
+  const key = `${keyOf(x)} ${keyOf(f)}`;
+  if (searched.has(key)) return searched.get(key) ?? undefined;
   const search: Search = { x, memo: new Map(), steps: 0 };
-  const found = find(search, tidied(f), 0);
-  return found && presented(tidied(found));
+  const F = find(search, tidied(f), 0);
+  const result = F && presented(tidied(F));
+  if (searched.size >= maxRemembered) {
+    searched.delete(searched.keys().next().value!);
+  }
+  searched.set(key, result ?? null);
+  return result;
 }
+
+/** Antiderivatives already searched for, by variable and integrand. */
+const searched = new Map<string, Node | null>();
+/** How many searches are remembered, the oldest forgotten first. */
+const maxRemembered = 200;
 
 /** Whether `n` depends on the search's variable. */
 const hasIn = (x: SymbolNode, n: Node) =>
@@ -292,8 +306,9 @@ const table: Method = (search, _f, { num, den }) => {
 function powerRule(x: SymbolNode, u: Node, n: Node): Node | undefined {
   const lin = linearIn(x, u);
   if (!lin || hasIn(x, n)) return undefined;
-  if (isNumber(n, -1n)) return over(lnAbs(u), lin.a);
+  // n + 1 tidied, as n may be written −1 or −(1).
   const up = tidied(sum(n, one()));
+  if (isNumber(up, 0n)) return over(lnAbs(u), lin.a);
   return over(pow(u, up), times(up, lin.a));
 }
 

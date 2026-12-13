@@ -13,6 +13,7 @@
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";
   import { chars } from "./strands";
+  import { tick } from "svelte";
 
   const colors = [
     "#c74440",
@@ -36,6 +37,34 @@
   };
 
   let rows: Row[] = $state.raw([row()]);
+  const rowViews: Record<number, ExpressionRow> = {};
+
+  /** Moves focus to a row once it's on the page. */
+  const focusRow = async (id: number, at?: "start" | "end") => {
+    await tick();
+    rowViews[id]?.focus(at);
+  };
+
+  /** Adds an empty row at `at`, or at the end, and moves focus to it. */
+  const addRow = (at = rows.length) => {
+    const added = row();
+    rows = [...rows.slice(0, at), added, ...rows.slice(at)];
+    focusRow(added.id);
+  };
+
+  /**
+   * Removes a row emptied with Backspace, moving focus to the end of the row
+   * above it, or to the start of the row below if it was the first. The last
+   * row left stays. Returns whether the row was removed.
+   */
+  const removeEmptied = (r: Row): boolean => {
+    if (rows.length === 1) return false;
+    const at = rows.indexOf(r);
+    const next = rows[at - 1] ?? rows[at + 1]!;
+    rows = rows.filter((other) => other !== r);
+    focusRow(next.id, at > 0 ? "end" : "start");
+    return true;
+  };
 
   // Every matrix in a row has a handle in its corner to drag to resize it.
   // With scrubbable decimals on, every number in a row can be dragged left and
@@ -82,6 +111,7 @@
     <ol>
       {#each rows as r, i (r.id)}
         <ExpressionRow
+          bind:this={rowViews[r.id]}
           initial={r.initial}
           color={r.color}
           message={meanings[i]?.message}
@@ -97,12 +127,19 @@
             const added = row(chars(`${name}=1`));
             rows = [...rows.slice(0, at), added, ...rows.slice(at)];
           }}
+          onenter={() => addRow(rows.indexOf(r) + 1)}
+          onbackspaceempty={() => removeEmptied(r)}
+          onleave={(direction) => {
+            // Up goes to the end of the row above, Down to the start of the
+            // row below.
+            const at = rows.indexOf(r) + (direction === "up" ? -1 : 1);
+            const next = rows[at];
+            if (next) focusRow(next.id, direction === "up" ? "end" : "start");
+          }}
         />
       {/each}
     </ol>
-    <button class="add" onclick={() => (rows = [...rows, row()])}>
-      + Add expression
-    </button>
+    <button class="add" onclick={() => addRow()}> + Add expression </button>
   </aside>
   <main class="graph">
     <Graph {regions} {curves} {points} scope={definitions.scope} />
@@ -120,7 +157,7 @@
     max-width: 45%;
     overflow-y: auto;
     border-right: 1px solid #ccc;
-    background: #fff;
+    background: #fafafa;
   }
   .option {
     display: flex;
@@ -128,6 +165,7 @@
     gap: 0.4rem;
     padding: 0.5rem 0.75rem;
     border-bottom: 1px solid #e3e3e3;
+    background: #fff;
     font-size: 0.85rem;
   }
   ol {
@@ -135,16 +173,23 @@
     padding: 0;
     list-style: none;
   }
+  /* The next row to add, the width of the list, as a row would be. */
   .add {
-    margin: 0.75rem;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid #ccc;
-    border-radius: 0.375rem;
-    background: #fafafa;
+    display: block;
+    width: 100%;
+    padding: 0.85rem 0.75rem 0.85rem 3rem;
+    border: none;
+    border-bottom: 1px solid #e3e3e3;
+    background: none;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: start;
+    color: #777;
     cursor: pointer;
   }
   .add:hover {
-    background: #f0f0f0;
+    background: #f6f6f6;
+    color: #333;
   }
   .graph {
     flex: 1;

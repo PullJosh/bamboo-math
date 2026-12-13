@@ -3,11 +3,16 @@ import {
   sign,
   add,
   call,
+  chain,
   constants,
   divide,
   emptySet,
   eq,
   fraction,
+  ge,
+  gt,
+  le,
+  lt,
   multiply,
   ne,
   power,
@@ -160,6 +165,62 @@ describe("solveSet", () => {
       kind: "degree",
       degree: 3,
     });
+  });
+});
+
+describe("solveSet on inequalities", () => {
+  test.each<[string, Node, string]>([
+    ["between the roots", lt(power(x, 2), 4), "(-2, 2)"],
+    ["outside the roots", ge(power(x, 2), 4), "(-∞, -2] ∪ [2, ∞)"],
+    ["a chain", chain(1, "lt", add(multiply(2, x), 3), "le", 7), "(-1, 2]"],
+    ["past a pole", gt(divide(1, x), 0), "(0, ∞)"],
+    [
+      "up to a pole, from a root",
+      le(divide(add(x, 1), subtract(x, 2)), 0),
+      "[-1, 2)",
+    ],
+    [
+      "from the edge of the domain",
+      le(divide(subtract(x, 1), sqrt(x)), 0),
+      "(0, 1]",
+    ],
+    ["one point", le(power(x, 2), 0), "{0}"],
+    ["no points", lt(power(x, 2), 0), "∅"],
+    ["every number", gt(add(power(x, 2), 1), 0), "ℝ"],
+    ["all but one point", ne(x, 3), "(-∞, 3) ∪ (3, ∞)"],
+    [
+      "a double root it doesn't change sign at",
+      ge(multiply(power(subtract(x, 1), 2), add(x, 2)), 0),
+      "[-2, ∞)",
+    ],
+    [
+      "an isolated point beside an interval",
+      ge(multiply(power(x, 2), subtract(x, 1)), 0),
+      "{0} ∪ [1, ∞)",
+    ],
+    ["a jump", ge(sign(x), 0), "[0, ∞)"],
+    ["exact boundaries", lt(power(x, 2), 3), "(-root(3, 2), root(3, 2))"],
+  ])("%s", (_, inequality, expected) => {
+    const solving = solveSet(inequality, "x");
+    expect(solving.problem).toBeUndefined();
+    expect(toDebugString(solving.set!)).toBe(expected);
+    expect(solving.where).toEqual([]);
+  });
+
+  test.each<[string, Node, string]>([
+    [
+      "boundary points that go on forever",
+      lt(sin(x), fraction(1, 2)),
+      "endless",
+    ],
+    [
+      "a boundary that depends on another symbol",
+      lt(multiply(a, x), 1),
+      "otherSymbols",
+    ],
+    ["a boundary that can't be solved for", lt(sin(power(x, 3)), 0), "degree"],
+  ])("%s is a problem", (_, inequality, kind) => {
+    expect(solveSet(inequality, "x").problem?.kind).toBe(kind);
   });
 });
 

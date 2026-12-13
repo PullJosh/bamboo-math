@@ -115,10 +115,20 @@
     send(node);
   }
 
+  // An entry that doesn't parse reads as unfinished while you type, and as
+  // a mistake once you pause on it.
+  const pause = 1500;
+  let paused = $state(false);
+  let pauseTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(pauseTimer));
+
   function update() {
     if (!input) return;
     input.structsContext = context;
     parsed = input.parsed;
+    paused = false;
+    clearTimeout(pauseTimer);
+    pauseTimer = setTimeout(() => (paused = true), pause);
     toAddress(value);
     const node = parsed?.result;
     if (node) analyze(node);
@@ -144,6 +154,12 @@
       parsed.fragments.length > 0,
   );
   const empty = $derived(!parsed || (!parsed.result && !unfinished));
+  /** Unfinished, and left that way: the kinds of issue that stop it parsing. */
+  const stuck = $derived(
+    unfinished && paused
+      ? [...new Set(parsed!.issues.map((issue) => issue.kind))]
+      : undefined,
+  );
 
   // On a wide screen the sections with a plot sit beside the rest, and stay
   // in view as the rest scroll by.
@@ -188,84 +204,99 @@
       onchange={update}
     />
   </div>
-  <div class="examples">
-    <span>Try:</span>
-    {#each examples as example (example.label)}
-      <button
-        onclick={async () => {
-          // Setting the contents isn't an edit, so it isn't reported.
-          value = example.strand;
-          await tick();
-          update();
-          input?.focus();
-        }}>{example.label}</button
-      >
-    {/each}
-  </div>
+  <div class="column">
+    <div class="examples">
+      <span>Try:</span>
+      {#each examples as example (example.label)}
+        <button
+          onclick={async () => {
+            // Setting the contents isn't an edit, so it isn't reported.
+            value = example.strand;
+            await tick();
+            update();
+            input?.focus();
+          }}>{example.label}</button
+        >
+      {/each}
+    </div>
 
-  <!-- An unfinished entry keeps the last entry's sections, dimmed, so the
+    <!-- An unfinished entry keeps the last entry's sections, dimmed, so the
        page doesn't jump on every keystroke that leaves it unfinished. -->
-  <p class="status">
-    {#if empty}Type some math above.{:else if unfinished}Keep typing…{:else if working}Working…{:else if ms !== undefined}Worked
-      out in {ms < 1 ? "under 1" : Math.round(ms)} ms, in your browser.{/if}
-  </p>
-  {#if !empty}
-    <div
-      class="sections"
-      class:split={figures.length > 0}
-      class:stale={working || unfinished}
-    >
-      <div class="details">
-        {#each details as section (section.title)}
-          {@render sectionView(section)}
-        {/each}
-      </div>
-      {#if figures.length > 0}
-        <div class="figures">
-          {#each figures as section (section.title)}
+    <p class="status">
+      {#if empty}Type some math above.{:else if stuck}<span class="stuck"
+          >This doesn't read as math: {#each stuck as kind, i (kind)}{#if i > 0},
+            {/if}<code>{kind}</code>{/each}.</span
+        >{:else if unfinished}Keep typing…{:else if working}Working…{:else if ms !== undefined}Worked
+        out in {ms < 1 ? "under 1" : Math.round(ms)} ms, in your browser.{/if}
+    </p>
+    {#if !empty && !stuck}
+      <div
+        class="sections"
+        class:split={figures.length > 0}
+        class:stale={working || unfinished}
+      >
+        <div class="details">
+          {#each details as section (section.title)}
             {@render sectionView(section)}
           {/each}
         </div>
-      {/if}
-    </div>
-  {/if}
+        {#if figures.length > 0}
+          <div class="figures">
+            {#each figures as section (section.title)}
+              {@render sectionView(section)}
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
   .explorer {
-    max-width: 72rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 4rem;
+    padding-bottom: 4rem;
   }
+  /*
+   * The entry is a band across the page, under its header, and the input is
+   * the whole band: no box around it, and a click anywhere in it lands in
+   * the input. Its padding lines its math up with the column below.
+   */
   .entry {
-    padding: 0.75rem 1rem;
-    border: 1px solid #bbb;
-    border-radius: 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-bottom: 1px solid #ccc;
     background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
   }
   .entry:focus-within {
-    border-color: #2d70b3;
-    box-shadow: 0 0 0 3px rgb(45 112 179 / 0.15);
+    border-bottom-color: #2d70b3;
+    box-shadow: inset 0 -2px 0 #2d70b3;
   }
-  /* The box around it is the field, so the input fills it, unframed. */
   .entry :global(.math) {
     display: flex;
+    align-items: center;
     box-sizing: border-box;
     width: 100%;
-    min-height: 2rem;
-    padding: 0;
+    min-height: 4.5rem;
+    padding: 0.9rem max(1rem, (100% - 70rem) / 2);
     border: none;
+    border-radius: 0;
     outline: none;
     background: transparent;
-    font-size: 1.6rem;
+    font-size: 1.75rem;
+  }
+  .column {
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: 0 1rem;
   }
   .examples {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
-    margin-top: 0.6rem;
+    margin-top: 0.75rem;
     font-size: 0.8rem;
     color: #666;
   }
@@ -328,6 +359,12 @@
   }
   .stale {
     opacity: 0.6;
+  }
+  .stuck {
+    color: #b3261e;
+  }
+  .stuck code {
+    font-size: 0.95em;
   }
   section {
     padding: 0.75rem 1rem;

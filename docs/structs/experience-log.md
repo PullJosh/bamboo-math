@@ -1265,6 +1265,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `evaluateExact` has no exact value for `ln 2` or `arctan 2` (they're `inexact`), so a definite integral works out the parts that are exact and keeps the rest as written, and needed its own rule for `ln e`.
   - Writing an integral back to beads needed nothing new: the integrand is written inline at the level of a sum, since the parselet reads it up to the differential across `+` and `−`, and the integral binds like `sin x`, so a power of one is bracketed. The product writer only had to learn that an `∫` bead can follow a factor with nothing between them, as a letter can.
 
+### 2026-12-05: Graphing integrals quickly
+
+- **Structs**: `keyOf`, `Integral`, `Node` trees as compiled by compute's `compileFloat`
+- **Task**: make every graphable definite integral quick to plot: no antiderivative (`sin(t²)`, `e^(−t²)`), improper ends (`1/√t` at 0, Γ out to ∞, erf from −∞), and outer variables in the integrand (`∫ cos(xy) dy`).
+- **Affordances**:
+  - Trees are never changed once built, so `keyOf` could remember each part's key in a `WeakMap` with no invalidation: keying a limit's point, or a tree built from parts keyed before, became nearly free, and it took caching limits at breaks off the profile.
+  - The breaks of an integrand came out of `solveSet` as exact sets (`{π/2 + kπ | k ∈ ℤ}`) once per integral, so each call only had to list the elements between its bounds in floats.
+- **Friction**:
+  - Nothing says which functions are continuous on their domains, so compute keeps its own list (sin, cos, ln, …) to take a limit at a break as the value there. A property on each function constant would let new functions join without touching compute.
+  - `compileFloat` takes one variable's value per call; an integrand with outer variables needed `compileFloatOf`, taking an array, so that a quadrature calling it hundreds of times per point allocates nothing.
+
 ### 2026-12-12: Writing every example result back to beads
 
 - **Structs**: `Relation`, `System`, `FiniteSet`, `SetBuilder`, `Lambda`, `Derivative`, `FunctionDerivative`, `Limit`, `Approximate`, the `union`/`intersection`/`setDifference`/`factorial` applies, the number-set constants; strands' writers

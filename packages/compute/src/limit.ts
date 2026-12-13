@@ -1,4 +1,5 @@
 import {
+  add,
   apply,
   call,
   children,
@@ -8,6 +9,7 @@ import {
   freeSymbols,
   integer,
   negate,
+  subtract,
   symbol,
   toNode,
   type Limit,
@@ -38,43 +40,43 @@ import { rewriteBottomUp } from "./walk.js";
 // decide is estimated numerically, and comes back approximate.
 
 /**
- * AI-GENERATED DESCRIPTION: Why {@link findLimit} found no limit, told apart
+ * Why {@link findLimit} found no limit, told apart
  * by `kind`.
  */
 export type LimitProblem =
   /**
-   * AI-GENERATED DESCRIPTION: The expression has no values next to the point
+   * The expression has no values next to the point
    * on `side`, as `√x` has none left of `0`. A two-sided limit needs values
    * on both sides, so `√x` has no two-sided limit at `0`. A symbol the scope
    * doesn't give leaves no values on either side.
    */
   | { readonly kind: "noValue"; readonly side: "left" | "right" | "both" }
   /**
-   * AI-GENERATED DESCRIPTION: Each side has a limit, but they differ, as
+   * Each side has a limit, but they differ, as
    * `1/x` goes to `−∞` from the left of `0` and `∞` from the right. `left`
    * and `right` are the two one-sided limits.
    */
   | { readonly kind: "sidesDiffer"; readonly left: Node; readonly right: Node }
   /**
-   * AI-GENERATED DESCRIPTION: The expression stays bounded without
+   * The expression stays bounded without
    * approaching any value, as `sin(1/x)` does near `0`.
    */
   | { readonly kind: "oscillates" }
   /**
-   * AI-GENERATED DESCRIPTION: Neither the rules nor estimating from nearby
+   * Neither the rules nor estimating from nearby
    * values could settle it. Also given when `point` has no value.
    */
   | { readonly kind: "unknown" };
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link findLimit} returns: either the
+ * What {@link findLimit} returns: either the
  * limit's `value`, or the `problem` that kept it from being found. Check
  * `problem` first.
  */
 export type LimitResult =
   | {
       /**
-       * AI-GENERATED DESCRIPTION: The limit. It's exact where the rules
+       * The limit. It's exact where the rules
        * settle it, such as `π/2` or `e`, `∞` or `−∞` for an infinite limit,
        * and an approximate number where it had to be estimated.
        */
@@ -83,20 +85,20 @@ export type LimitResult =
     }
   | {
       readonly value?: undefined;
-      /** AI-GENERATED DESCRIPTION: Why there's no limit. */
+      /** Why there's no limit. */
       readonly problem: LimitProblem;
     };
 
-/** AI-GENERATED DESCRIPTION: Options for {@link findLimit}. */
+/** Options for {@link findLimit}. */
 export interface FindLimitOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Approach the point only from below (`left`) or
+   * Approach the point only from below (`left`) or
    * only from above (`right`). By default the limit is two-sided. A limit at
    * `∞` or `−∞` is always one-sided, and ignores this.
    */
   readonly side?: "left" | "right";
   /**
-   * AI-GENERATED DESCRIPTION: Values and definitions for the expression's
+   * Values and definitions for the expression's
    * other symbols and functions.
    */
   readonly scope?: Scope;
@@ -162,11 +164,16 @@ function limitBy(whole: Node, approach: Approach): Lim {
     return { kind: "finite", node: q ? Q.toRational(q) : simple, value };
   };
 
-  /** Values of `n` approaching the point, nearest last. */
+  /**
+   * Values of `n` approaching the point, nearest last. The steps are small
+   * in themselves, not in proportion to the point, so far out they stay
+   * well within a period of tan or sec; they're never so small that floats
+   * can't tell them from the point.
+   */
   const near = (n: Node): number[] => {
     const f = compileFloat(n, scope, symbolKey(variable));
     const points = Number.isFinite(at)
-      ? [1e-6, 1e-8].map((h) => at + side * h * Math.max(1, Math.abs(at)))
+      ? [1e-6, 1e-8].map((h) => at + side * Math.max(h, 1e-12 * Math.abs(at)))
       : [1e4, 1e6].map((h) => Math.sign(at) * h);
     return points.map(f);
   };
@@ -245,7 +252,8 @@ function limitBy(whole: Node, approach: Approach): Lim {
       case "power":
         return powerLim(a, b, depth);
       case "root": {
-        if (has(b)) return unknown;
+        // A root whose index varies is a power: ⁿ√a = a^(1/n).
+        if (has(b)) return powerLim(a, divide(1, b), depth);
         const exponent = rootExponent(evaluateFloat(b, scope));
         return fixedPower(a, lim(a, depth), exponent, (base) =>
           apply("root", [base, b]),
@@ -474,6 +482,13 @@ function limitBy(whole: Node, approach: Approach): Lim {
       case "arcsin":
       case "arccos":
         if (lu.kind !== "finite" || Math.abs(lu.value) > 1) return none;
+        if (Math.abs(lu.value) === 1) {
+          // At an edge of the domain, only from inside it: arcsin t at 1
+          // from above has no limit.
+          const room = signNear(lu.value > 0 ? subtract(1, u) : add(1, u));
+          if (room === 0) return unknown;
+          if (room < 0) return none;
+        }
         return finite(call(fn, lu.node));
       // The hyperbolic functions are continuous, and keep bounded inputs
       // bounded, except csch and coth at 0.
@@ -627,8 +642,51 @@ function resultOf(l: Lim, side: "left" | "right"): LimitResult {
   }
 }
 
+/** `node` with `scope`'s definitions written in and carried out, ready for the rules. */
+function prepared(
+  node: Node,
+  variable: SymbolNode,
+  scope: Scope,
+): Node | undefined {
+  const written = inline(node, scope, [symbolKey(variable)]);
+  if (!written) return undefined;
+  try {
+    return carryOut(written);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * AI-GENERATED DESCRIPTION: Finds the value an expression approaches as
+ * Whether `node` runs off to ±∞ as `variable` approaches `point` from
+ * `side`, proven by the rules alone. A limit the rules can't settle is no
+ * proof, though values nearby may suggest one: `findLimit` would estimate
+ * it, and this answers false.
+ */
+export function provenInfinite(
+  node: Node,
+  variable: string,
+  point: Node,
+  side: "left" | "right",
+  scope: Scope = {},
+): boolean {
+  const at = evaluateFloat(point, scope);
+  if (!Number.isFinite(at)) return false;
+  const v = symbol(variable);
+  const ready = prepared(node, v, scope);
+  if (!ready) return false;
+  const approach = {
+    variable: v,
+    point,
+    at,
+    side: side === "left" ? -1 : 1,
+    scope,
+  } as const;
+  return limitBy(ready, approach).kind === "infinite";
+}
+
+/**
+ * Finds the value an expression approaches as
  * `variable` approaches `point`, as in `sin x / x → 1` as `x → 0`. The
  * limit is two-sided unless the `side` option says otherwise.
  * `point` can be `∞` or `−∞`, written as `constants.infinity` or its
@@ -665,7 +723,7 @@ export function findLimit(
   options?: FindLimitOptions,
 ): LimitResult;
 /**
- * AI-GENERATED DESCRIPTION: Finds the value of a limit written as a node,
+ * Finds the value of a limit written as a node,
  * such as `lim_{x→0} sin x / x`, using its variable, point and side. A side
  * written in the limit takes the place of the `side` option.
  */
@@ -696,14 +754,8 @@ export function findLimit(
   const at = evaluateFloat(point, scope);
   if (Number.isNaN(at)) return { problem: { kind: "unknown" } };
 
-  const written = inline(node, scope, [symbolKey(variable)]);
-  if (!written) return { problem: { kind: "unknown" } };
-  let ready: Node;
-  try {
-    ready = carryOut(written);
-  } catch {
-    return { problem: { kind: "unknown" } };
-  }
+  const ready = prepared(node, variable, scope);
+  if (!ready) return { problem: { kind: "unknown" } };
   const from = (side: 1 | -1) =>
     oneSide(ready, { variable, point, at, side, scope });
 

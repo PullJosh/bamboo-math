@@ -23,7 +23,8 @@
    * otherwise most of the curves' values, leaving out the far tails near
    * asymptotes, with 0 in view.
    */
-  const yRange = $derived.by((): [number, number] => {
+  const yRange = $derived.by((): readonly [number, number] => {
+    if (plot.y) return plot.y;
     const [x0, x1] = plot.x;
     if (plot.equal) {
       const half = ((x1 - x0) * height) / width / 2;
@@ -103,6 +104,25 @@
   });
 
   /**
+   * The region where an inequality holds, as one path: a rectangle for each
+   * run of cells in each row.
+   */
+  const regionPath = $derived.by(() => {
+    if (!plot.region) return "";
+    const { columns, rows } = plot.region;
+    const w = width / columns;
+    const h = height / rows.length;
+    return rows
+      .flatMap((runs, r) =>
+        runs.map(
+          ([first, end]) =>
+            `M${(first * w).toFixed(1)},${(r * h).toFixed(1)}h${((end - first) * w).toFixed(1)}v${h.toFixed(1)}h${(-(end - first) * w).toFixed(1)}z`,
+        ),
+      )
+      .join("");
+  });
+
+  /**
    * Whether an end dot is where another curve's end is too, as where the
    * halves of a circle meet: those ends are joined, so get no dot.
    */
@@ -125,6 +145,14 @@
           <rect {width} {height} />
         </clipPath>
       </defs>
+      {#if plot.region}
+        <path
+          class="region"
+          d={regionPath}
+          fill={plot.region.color}
+          shape-rendering="crispEdges"
+        />
+      {/if}
       {#each ticks(plot.x, width) as x (x)}
         <line class="grid" x1={sx(x)} x2={sx(x)} y2={height} />
         {#if x !== 0 && sx(x) > 12 && sx(x) < width - 12}
@@ -186,7 +214,13 @@
           {/if}
         {/each}
         {#each plot.marks as mark, i (i)}
-          <circle class="mark" cx={sx(mark.x)} cy={sy(mark.y)} r="4.5">
+          <circle
+            class="mark"
+            class:open={mark.open}
+            cx={sx(mark.x)}
+            cy={sy(mark.y)}
+            r="4.5"
+          >
             <title>{mark.label}</title>
           </circle>
         {/each}
@@ -262,6 +296,14 @@
     fill: #222;
     stroke: #fff;
     stroke-width: 1.5;
+  }
+  .mark.open {
+    fill: #fff;
+    stroke: #222;
+    stroke-width: 2;
+  }
+  .region {
+    opacity: 0.18;
   }
   figcaption {
     display: flex;

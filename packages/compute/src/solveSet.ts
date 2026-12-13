@@ -7,6 +7,7 @@ import {
   finiteSet,
   freeSymbols,
   integer,
+  interval,
   substitute,
   multiply,
   negate,
@@ -16,6 +17,7 @@ import {
   divide,
   equals,
   union,
+  visit,
   type Condition,
   type Node,
   type Relation,
@@ -28,7 +30,7 @@ import { factor } from "./factor/index.js";
 import * as E from "./exactNumber.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { tidyConditions } from "./conditions.js";
-import { holds } from "./holds.js";
+import { holds, relationsOf } from "./holds.js";
 import { tidied } from "./likeTerms.js";
 import { restrictions } from "./restrictions.js";
 import * as Q from "./q.js";
@@ -42,14 +44,14 @@ import { isApply } from "./polynomial.js";
 // `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`.
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link solveSet} returns: either the
+ * What {@link solveSet} returns: either the
  * `set` of solutions, or the `problem` that kept the equation from being
  * solved, and always the conditions in `where`. Check `problem` first.
  */
 export type SetSolving = (
   | {
       /**
-       * AI-GENERATED DESCRIPTION: Every solution, as a set node: a finite
+       * Every solution, as a set node: a finite
        * set, possibly empty, a set-builder over the integers, or a union of
        * these.
        */
@@ -58,12 +60,24 @@ export type SetSolving = (
     }
   | {
       readonly set?: undefined;
-      /** AI-GENERATED DESCRIPTION: Why the equation couldn't be solved. */
-      readonly problem: SolveProblem;
+      /**
+       * Why the equation or inequality couldn't
+       * be solved: a {@link SolveProblem} from solving it, or one of its
+       * boundaries, as an equation, or one of an inequality's own:
+       *
+       * - `endless`: the inequality's boundary points go on forever, as
+       *   `sin x < ½`'s do, so its solutions can't be listed as intervals.
+       * - `otherSymbols`: the inequality has symbols besides the variable,
+       *   as `ax < 1` does, on which its solutions depend.
+       */
+      readonly problem:
+        | SolveProblem
+        | { readonly kind: "endless" }
+        | { readonly kind: "otherSymbols" };
     }
 ) & {
   /**
-   * AI-GENERATED DESCRIPTION: The conditions on symbols other than the
+   * The conditions on symbols other than the
    * variable under which `set` is the equation's solutions. For example
    * `ax = 1` gives `{1/a}` where `a ≠ 0`. Conditions on a set-builder's
    * integer are in the set-builder itself, not here.
@@ -108,10 +122,11 @@ function unionOf(sets: readonly Node[]): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Solves an equation for `variable` and returns
- * all of its solutions as one set, including the endless solutions of a
- * trigonometric equation. For example `x² = 4` gives `{−2, 2}` and
- * `cos x = 0` gives `{π/2 + kπ | k ∈ ℤ}`.
+ * Solves an equation or inequality for `variable`
+ * and returns all of its solutions as one set, including the endless
+ * solutions of a trigonometric equation. For example `x² = 4` gives
+ * `{−2, 2}`, `cos x = 0` gives `{π/2 + kπ | k ∈ ℤ}` and `x² ≥ 4` gives
+ * `(−∞, −2] ∪ [2, ∞)`.
  *
  * It solves what {@link solveFor} solves, giving a finite set, and also:
  *
@@ -136,6 +151,18 @@ function unionOf(sets: readonly Node[]): Node {
  * numbers are in increasing order, with any that aren't real after them. The set-builder's integer is named `k`, or `k₁`, `k₂` and so on when
  * the equation already uses `k`. To list the solutions in a range, pass the
  * set to {@link elementsBetween}.
+ *
+ * An inequality, or a chain with an inequality in it such as
+ * `1 < 2x + 3 ≤ 7`, is solved by where it can change from true to false:
+ * where each link's sides are equal, solved as an equation, where a side's
+ * {@link restrictions} start or stop holding, and where a `sign` jumps.
+ * Between those boundary points it holds everywhere or nowhere, so
+ * {@link holds} is tested at each one and once between each pair, and the
+ * set is the union, in increasing order, of the intervals and lone points
+ * where it holds: `ℝ`, `∅`, intervals with `∞` or `−∞` as an open end, and
+ * finite sets of one point. Its solutions can be listed only when it has
+ * no symbols besides `variable` and finitely many boundary points, so
+ * `ax < 1` and `sin x < ½` are problems.
  *
  * The conditions on the other symbols under which the set is right come
  * back in `where`, as in `ax = 1` giving `{1/a}` where `a ≠ 0`.
@@ -162,9 +189,129 @@ export function solveSet(
   variable: SymbolNode | string,
 ): SetSolving {
   const v = typeof variable === "string" ? symbol(variable) : variable;
+  if (
+    equation.kind === "relation" &&
+    equation.operators.some((operator) => operator !== "eq")
+  ) {
+    return solveInequality(equation, v);
+  }
   const solving = solveAll(equation, v);
   if (!solving.set) return solving;
   return { ...solving, set: ordered(withinDomain(solving.set, equation, v)) };
+}
+
+/** Each link of a chain of relations, made an equation. */
+const linksOf = ({ operands }: Relation): Relation[] =>
+  operands.slice(1).map((operand, i) => eq(operands[i]!, operand));
+
+/** What each `sign` in `node` is the sign of: where it jumps, it's 0. */
+function signsIn(node: Node): Node[] {
+  const found: Node[] = [];
+  visit(node, (n) => {
+    if (isApply(n, "sign")) found.push(n.args[0]!);
+  });
+  return found;
+}
+
+/**
+ * Solves an inequality, or a chain with one in it, for `v`, from its
+ * boundary points, as {@link solveSet} says.
+ */
+function solveInequality(node: Relation, v: SymbolNode): SetSolving {
+  const name = symbolKey(v);
+  if (freeSymbols(node).some((s) => symbolKey(s) !== name)) {
+    return { problem: { kind: "otherSymbols" }, where: [] };
+  }
+  // Where the inequality can change from true to false. Each side is
+  // continuous apart from these, so between them it holds everywhere or
+  // nowhere.
+  const boundaries = [
+    ...linksOf(node),
+    ...node.operands
+      .flatMap((side) => restrictions(side, {}, name))
+      .flatMap(relationsOf)
+      .flatMap(linksOf),
+    ...signsIn(node).map((u) => eq(u, 0)),
+  ];
+  const found: SetElement[] = [];
+  for (const boundary of boundaries) {
+    const solving = solveSet(boundary, v);
+    // Sides that are equal whatever the variable is, as in `x + 1 < x + 2`,
+    // never cross.
+    if (solving.problem?.kind === "noVariable") continue;
+    if (solving.problem) return { problem: solving.problem, where: [] };
+    const elements = elementsBetween(solving.set, {}, -Infinity, Infinity);
+    if (!elements) return { problem: { kind: "endless" }, where: [] };
+    found.push(...elements);
+  }
+  const points = found
+    .sort((a, b) => a.at - b.at)
+    .filter(
+      (p, i, all) =>
+        i === 0 ||
+        Math.abs(p.at - all[i - 1]!.at) > 1e-12 * Math.max(1, Math.abs(p.at)),
+    );
+
+  /** Each stretch between boundary points, and each point, in order. */
+  const infinity = constants.infinity;
+  const at = (value: number | Node) => holds(node, { [name]: value }) === true;
+  const pieces: {
+    included: boolean;
+    lower: Node;
+    upper: Node;
+    point: boolean;
+  }[] = [];
+  points.forEach((p, i) => {
+    const before = points[i - 1];
+    pieces.push({
+      included: at(before ? (before.at + p.at) / 2 : p.at - 1),
+      lower: before?.exact ?? negate(infinity),
+      upper: p.exact,
+      point: false,
+    });
+    pieces.push({
+      included: at(p.exact),
+      lower: p.exact,
+      upper: p.exact,
+      point: true,
+    });
+  });
+  const last = points.at(-1);
+  pieces.push({
+    included: at(last ? last.at + 1 : 0),
+    lower: last?.exact ?? negate(infinity),
+    upper: infinity,
+    point: false,
+  });
+
+  // Each run of pieces where it holds is an interval, or a lone point.
+  const sets: Node[] = [];
+  for (let i = 0; i < pieces.length; i++) {
+    if (!pieces[i]!.included) continue;
+    let j = i;
+    while (pieces[j + 1]?.included) j++;
+    const [first, end] = [pieces[i]!, pieces[j]!];
+    if (i === 0 && j === pieces.length - 1) sets.push(constants.reals);
+    else if (i === j && first.point) sets.push(finiteSet(first.lower));
+    else {
+      sets.push(
+        interval(
+          first.point ? "[" : "(",
+          first.lower,
+          end.upper,
+          end.point ? "]" : ")",
+        ),
+      );
+    }
+    i = j;
+  }
+  const set =
+    sets.length === 0
+      ? emptySet()
+      : sets.length === 1
+        ? sets[0]!
+        : union(...sets);
+  return { set, where: [] };
 }
 
 /**
@@ -230,7 +377,7 @@ function withinDomain(set: Node, equation: Node, v: SymbolNode): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: `solveSet` before solutions outside the domain are
+ * `solveSet` before solutions outside the domain are
  * left out.
  */
 function solveAll(equation: Node, v: SymbolNode): SetSolving {
@@ -368,12 +515,12 @@ function solveAll(equation: Node, v: SymbolNode): SetSolving {
   }
   return unsolved;
 }
-/** AI-GENERATED DESCRIPTION: One element of a set, from {@link elementsBetween}. */
+/** One element of a set, from {@link elementsBetween}. */
 export interface SetElement {
-  /** AI-GENERATED DESCRIPTION: The element's value, as a float. */
+  /** The element's value, as a float. */
   readonly at: number;
   /**
-   * AI-GENERATED DESCRIPTION: The element as a node, with any set-builder
+   * The element as a node, with any set-builder
    * integer replaced by its value. It's written as {@link evaluateExact}
    * writes an exact number when it has an exact value, so `π/2 + kπ` at
    * `k = 1` is `3π/2`. Otherwise the arithmetic is done as far as it goes.
@@ -416,7 +563,7 @@ function familyElement(set: SetBuilder, k: number, scope: Scope): Node {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Lists the elements of a set of numbers that lie
+ * Lists the elements of a set of numbers that lie
  * between `from` and `to`, inclusive, in increasing order and without
  * repeats. The set's symbols are valued by `scope`.
  *

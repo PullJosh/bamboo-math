@@ -3,6 +3,7 @@
 import {
   bead,
   fraction,
+  integral,
   radical,
   type Bead,
   type Strand,
@@ -12,6 +13,11 @@ import { chars, sup } from "../graphing/strands";
 const frac = (numerator: Bead[], denominator: Bead[]): Bead =>
   bead(fraction, {}, { numerator, denominator });
 const sqrt = (radicand: Bead[]): Bead => bead(radical, {}, { radicand });
+/** An integral sign, with bounds or without. */
+const int = (lower?: string, upper?: string): Bead =>
+  lower === undefined || upper === undefined
+    ? bead(integral)
+    : bead(integral, {}, { lower: chars(lower), upper: chars(upper) });
 
 export const examples: { label: string; strand: Strand }[] = [
   { label: "x²−5x+6", strand: [...chars("x"), sup("2"), ...chars("−5x+6")] },
@@ -40,6 +46,10 @@ export const examples: { label: string; strand: Strand }[] = [
   },
   { label: "ax+by=c", strand: chars("ax+by=c") },
   {
+    label: "f(x)=x³−3x",
+    strand: [...chars("f(x)=x"), sup("3"), ...chars("−3x")],
+  },
+  {
     label: "1/3+1/6",
     strand: [
       frac(chars("1"), chars("3")),
@@ -48,4 +58,31 @@ export const examples: { label: string; strand: Strand }[] = [
     ],
   },
   { label: "y<2x+1", strand: chars("y<2x+1") },
+  { label: "x²<4", strand: [...chars("x"), sup("2"), ...chars("<4")] },
+  {
+    label: "x²+y²≤9",
+    strand: [...chars("x"), sup("2"), ...chars("+y"), sup("2"), ...chars("≤9")],
+  },
+  { label: "∫x²dx", strand: [int(), ...chars("x"), sup("2"), ...chars("dx")] },
+  {
+    label: "∫₀² x²−1 dx",
+    strand: [int("0", "2"), ...chars("x"), sup("2"), ...chars("−1dx")],
+  },
+  {
+    label: "∫₀^π sin(x)dx",
+    strand: [int("0", "π"), ...chars("sin(x)dx")],
+  },
+  {
+    label: "∫₁^∞ 1/x² dx",
+    strand: [
+      int("1", "∞"),
+      frac(chars("1"), [...chars("x"), sup("2")]),
+      ...chars("dx"),
+    ],
+  },
+  {
+    label: "∫ x·eˣ dx",
+    strand: [int(), ...chars("xe"), sup("x"), ...chars("dx")],
+  },
+  { label: "∫₀ˣ t dt", strand: [int("0", "x"), ...chars("tdt")] },
 ];

@@ -6,11 +6,12 @@ import {
   type Integral,
   type Limit,
   type Node,
+  type SymbolNode,
   symbolKey,
 } from "@math-libraries/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
-import { integrate } from "./integrate/index.js";
+import { integralBetween, integrate } from "./integrate/index.js";
 import {
   powerExponent,
   realPower,
@@ -78,7 +79,7 @@ const literal = (node: Node): number | undefined =>
     : undefined;
 
 /**
- * AI-GENERATED DESCRIPTION: Turns an expression into a JavaScript function of
+ * Turns an expression into a JavaScript function of
  * one or more variables that evaluates it in floating point. Compile once and
  * call the function many times, as when sampling a graph.
  *
@@ -116,7 +117,7 @@ export function compileFloat(
   variable?: string,
 ): (value: number) => number;
 /**
- * AI-GENERATED DESCRIPTION: Compiles a function of several variables, which
+ * Compiles a function of several variables, which
  * takes their values in the order `variables` lists them.
  */
 export function compileFloat(
@@ -140,6 +141,20 @@ export function compileFloat(
     values[0] = value;
     return compiled(values, noArgs);
   };
+}
+
+/**
+ * {@link compileFloat} for several variables, taking their values in an
+ * array that the caller may fill again for each call, so that a function
+ * called many times, as an integrand is, allocates nothing.
+ */
+export function compileFloatOf(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[],
+): (values: readonly number[]) => number {
+  const compiled = compilerFor(scope, variables)(node, [], new Set());
+  return (values) => compiled(values, noArgs);
 }
 
 /** The compiler for one scope and its variables, with each definition compiled once. */
@@ -240,7 +255,9 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         return compileLimit(node, params);
       case "integral":
         // An indefinite integral is a family of functions, not a number.
-        return node.bounds ? compileIntegral(node, params) : noValue;
+        return node.bounds
+          ? compileIntegral({ ...node, bounds: node.bounds }, params, pending)
+          : noValue;
       case "call": {
         if (node.function.kind === "functionDerivative") {
           return compileDerivative(node, params, pending);
@@ -310,21 +327,36 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
    * call as a limit's is.
    */
   const compileIntegral = (
-    node: Integral,
+    node: Integral & { bounds: NonNullable<Integral["bounds"]> },
     params: readonly string[],
+    pending: ReadonlySet<string>,
   ): Compiled => {
     const outer = [...variables, ...params];
-    const depends = freeSymbols(node).some((s) => outer.includes(symbolKey(s)));
+    const isOuter = (s: SymbolNode) => outer.includes(symbolKey(s));
+    const depends = freeSymbols(node).some(isOuter);
     const valueIn = (values: Scope) => {
       const found = integrate(node, { scope: values });
       return found.value ? evaluateFloat(found.value, values) : NaN;
     };
     if (!depends) return constant(valueIn(scope));
-    return (v, l) => {
+    const slow: Compiled = (v, l) => {
       const values: Record<string, number | Node> = { ...scope };
       variables.forEach((name, i) => (values[name] = v[i]!));
       params.forEach((name, i) => (values[name] = l[i]!));
       return valueIn(values);
+    };
+    // The integral is worked out once as a function of its bounds and of
+    // the outer variables in it, as in ∫₀ˣ t² dt or ∫₀¹ cos(xt) dt, and
+    // integrate is asked only where that can't be trusted.
+    const between = integralBetween(node.body, node.variable, scope, outer);
+    if (!between) return slow;
+    const lower = compile(node.bounds.lower, params, pending);
+    const upper = compile(node.bounds.upper, params, pending);
+    const values: number[] = [];
+    return (v, l) => {
+      values.length = 0;
+      values.push(...v, ...l);
+      return between(lower(v, l), upper(v, l), values) ?? slow(v, l);
     };
   };
 
@@ -365,7 +397,7 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Works out the value of an expression in floating
+ * Works out the value of an expression in floating
  * point, with every symbol valued by `scope`.
  *
  * Returns `NaN` where there's no single real value, for the same reasons as

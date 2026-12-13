@@ -26,6 +26,15 @@
     onparse: (parsed: StructsParseResult | undefined) => void;
     onremove: () => void;
     onaddslider: (name: string) => void;
+    /** Enter, when the input has no use for it: start a new row. */
+    onenter: () => void;
+    /**
+     * Backspace in an empty row. Returns whether it removed the row; if not,
+     * the input gets the key.
+     */
+    onbackspaceempty: () => boolean;
+    /** Up or Down, when the caret can't move that way within the row. */
+    onleave: (direction: "up" | "down") => void;
   }
 
   let {
@@ -39,6 +48,9 @@
     onparse,
     onremove,
     onaddslider,
+    onenter,
+    onbackspaceempty,
+    onleave,
   }: Props = $props();
 
   let input: Input | undefined = $state.raw();
@@ -82,11 +94,68 @@
     held?.commit();
     held = undefined;
   };
+
+  /** Moves focus to the row's input, with the caret at its start or end. */
+  export const focus = (at: "start" | "end" = "end") => {
+    if (!input) return;
+    const root = input.value;
+    input.act((tx) =>
+      tx.select({ path: [], gap: at === "end" ? root.length : 0 }),
+    );
+    input.focus();
+  };
+
+  const modified = (event: KeyboardEvent) =>
+    event.isComposing || event.ctrlKey || event.metaKey || event.altKey;
+  const vertical = (event: KeyboardEvent) =>
+    event.key === "ArrowUp" || event.key === "ArrowDown";
+
+  // The row reacts to keys the input has no use for. The input calls
+  // preventDefault on every key it handles, such as Enter adding a row to a
+  // matrix, but it also takes some keys only to announce that they do
+  // nothing, so those are checked around it, before and after:
+  //
+  // - Backspace in an empty row deletes the row, before the input announces
+  //   that there's nothing to delete.
+  // - Up and Down where the caret can't move, with no column to move in,
+  //   go to the row above or below. The selection from before the key is
+  //   kept, to see whether the input moved it.
+  let before: string | undefined;
+
+  const onkeydowncapture = (event: KeyboardEvent) => {
+    before = undefined;
+    if (modified(event)) return;
+    if (vertical(event) && !event.shiftKey) {
+      before = JSON.stringify(input?.state.selection);
+    } else if (event.key === "Backspace" && input?.value.length === 0) {
+      if (!onbackspaceempty()) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  const onkeydown = (event: KeyboardEvent) => {
+    if (vertical(event) && before !== undefined) {
+      if (before === JSON.stringify(input?.state.selection)) {
+        onleave(event.key === "ArrowUp" ? "up" : "down");
+      }
+    } else if (
+      event.key === "Enter" &&
+      !event.defaultPrevented &&
+      !modified(event)
+    ) {
+      event.preventDefault();
+      onenter();
+    }
+  };
 </script>
 
 <li class="row">
-  <span class="swatch" style:background={color}></span>
-  <div class="body">
+  <div class="gutter">
+    <span class="swatch" style:background={color}></span>
+  </div>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="body" {onkeydown} {onkeydowncapture}>
     <MathInput
       bind:input
       bind:value
@@ -128,31 +197,63 @@
 </li>
 
 <style>
+  /*
+   * A row is a gutter with the row's color, then the input, which fills the
+   * rest of the row: the row is the field, so there's no box around the
+   * input, and a click anywhere in the row's space lands in it.
+   */
   .row {
+    position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    padding: 0.75rem 0.5rem;
+    align-items: stretch;
     border-bottom: 1px solid #e3e3e3;
+    background: #fff;
+  }
+  .gutter {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    width: 2.25rem;
+    padding-top: 1rem;
+    border-right: 1px solid #e3e3e3;
+    background: #f6f6f6;
+    transition: background 0.1s;
+  }
+  .row:focus-within .gutter {
+    background: #2d70b3;
+    border-right-color: #2d70b3;
   }
   .swatch {
-    flex: none;
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-top: 0.45rem;
+    width: 0.8rem;
+    height: 0.8rem;
     border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff;
   }
   .body {
     flex: 1;
     min-width: 0;
   }
   .body :global(.math) {
-    display: block;
-    min-height: 1.6rem;
-    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6rem 2.25rem 0.6rem 0.75rem;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    font-size: 1.25rem;
+  }
+  .message,
+  .slider,
+  .add-slider {
+    margin-inline: 0.75rem 2.25rem;
   }
   .message {
-    margin: 0.25rem 0 0;
+    margin-top: -0.25rem;
+    margin-bottom: 0.6rem;
     font-size: 0.8rem;
     color: #666;
   }
@@ -160,7 +261,8 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin-top: 0.4rem;
+    margin-top: -0.25rem;
+    margin-bottom: 0.6rem;
   }
   .slider input {
     flex: 1;
@@ -173,7 +275,9 @@
     font-variant-numeric: tabular-nums;
   }
   .add-slider {
-    margin-top: 0.35rem;
+    display: block;
+    margin-top: -0.25rem;
+    margin-bottom: 0.6rem;
     padding: 0.15rem 0.5rem;
     border: 1px solid #ccc;
     border-radius: 0.25rem;
@@ -184,15 +288,33 @@
   .add-slider:hover {
     background: #f0f0f0;
   }
+  /* Over the input's right padding, shown while the row is in use. */
   .remove {
-    flex: none;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.35rem;
+    width: 1.75rem;
+    height: 1.75rem;
     border: none;
+    border-radius: 0.25rem;
     background: none;
     font-size: 1.2rem;
     color: #999;
     cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .row:hover .remove,
+  .row:focus-within .remove {
+    opacity: 1;
   }
   .remove:hover {
     color: #333;
+    background: #f0f0f0;
+  }
+  @media (hover: none) {
+    .remove {
+      opacity: 1;
+    }
   }
 </style>

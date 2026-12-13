@@ -7,6 +7,7 @@ import {
   derivative,
   divide,
   fraction,
+  integer,
   limit,
   multiply,
   negate,
@@ -28,6 +29,7 @@ import {
   findLimit,
   type LimitProblem,
 } from "./index.js";
+import { provenInfinite } from "./limit.js";
 import type { Scope } from "./scope.js";
 
 const { sin, cos, ln, exp, arctan, tan, e, infinity } = constants;
@@ -103,6 +105,7 @@ describe("findLimit", () => {
       "left",
       "(noValue)",
     ],
+    ["a root whose index varies, as a power", root(2, "x"), 0, "right", "∞"],
     [
       "a rational function at ∞",
       divide(
@@ -167,7 +170,35 @@ describe("findLimit", () => {
       "left",
       "∞",
     ],
+    [
+      "tan at a pole far out, from the left",
+      call.bare(tan, "x"),
+      divide(multiply(636619773, constants.pi), 2),
+      "left",
+      "∞",
+    ],
+    [
+      "tan at a pole far out, from the right",
+      call.bare(tan, "x"),
+      divide(multiply(636619773, constants.pi), 2),
+      "right",
+      "-∞",
+    ],
     ["an edge, from inside", sqrt("x"), 0, "right", "0"],
+    [
+      "arcsin at its edge, from inside",
+      call.bare(constants.arcsin, "x"),
+      1,
+      "left",
+      "arcsin(1)",
+    ],
+    [
+      "arcsin past its edge",
+      call.bare(constants.arcsin, "x"),
+      1,
+      "right",
+      "(noValue)",
+    ],
     ["e^x at a point", call(exp, "x"), 0, undefined, "1"],
     ["sides that differ", recip("x"), 0, undefined, "(sidesDiffer)"],
     ["a jump", divide(abs("x"), "x"), 0, undefined, "(sidesDiffer)"],
@@ -259,5 +290,23 @@ describe("evaluating a written limit", () => {
 
   test("differentiated, as a constant when it doesn't depend on x", () => {
     expect(evaluateFloat(derivative(add(written, x), "x"))).toBe(1);
+  });
+});
+
+describe("provenInfinite", () => {
+  test("a limit the rules find to be ±∞", () => {
+    expect(provenInfinite(recip("x"), "x", integer(0), "left")).toBe(true);
+    expect(provenInfinite(root(2, "x"), "x", integer(0), "right")).toBe(true);
+  });
+
+  test("a finite limit", () => {
+    expect(provenInfinite(root(2, "x"), "x", integer(0), "left")).toBe(false);
+  });
+
+  test("not a limit the rules can't settle, though values nearby grow", () => {
+    // 1/(eˣ − 1 − x) does run to ∞ at 0, but the rules can't tell the sign
+    // the bottom approaches 0 from.
+    const node = recip(subtract(subtract(power(e, "x"), 1), "x"));
+    expect(provenInfinite(node, "x", integer(0), "right")).toBe(false);
   });
 });

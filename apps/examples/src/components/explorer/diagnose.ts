@@ -9,6 +9,7 @@ import {
   collect,
   combineLikeTerms,
   compileCurve,
+  compileHolds,
   denseBranches,
   differentiate,
   elementsBetween,
@@ -19,6 +20,7 @@ import {
   factor,
   findLimit,
   holds,
+  integrate,
   restrictions,
   simplifyArithmetic,
   solveFor,
@@ -27,26 +29,35 @@ import {
   type Conditional,
   type CurveSample,
   type EvaluationProblem,
+  type IntegralProblem,
   type LimitProblem,
   type Scope,
+  type SetSolving,
   type SolveProblem,
   type SpecialPoint,
 } from "@math-libraries/compute";
 import {
+  and,
+  bindingAt,
+  chain,
   constants,
   defaultFunctions,
   eq,
   equals,
   freeSymbols,
   negate,
+  or,
+  substitute,
   subtract,
   symbol,
   symbolKey,
   toDebugString,
   type Context,
   type Condition,
+  type Integral,
   type Node,
   type Relation,
+  type SymbolNode,
 } from "@math-libraries/structs";
 
 /**
@@ -104,15 +115,33 @@ export interface PlotMark {
   readonly x: number;
   readonly y: number;
   readonly label: string;
+  /** Whether it's drawn hollow: a boundary point that isn't included. */
+  readonly open?: boolean;
+}
+
+/**
+ * Where a condition holds on a plot, tested at the middle of each cell of a
+ * grid over it. Each row, from the top, lists its runs of cells where the
+ * condition holds, as `[first, end)` column pairs. A condition in one
+ * variable has one row, the plot's whole height.
+ */
+export interface PlotRegion {
+  readonly color: string;
+  readonly columns: number;
+  readonly rows: readonly (readonly (readonly [number, number])[])[];
 }
 
 export interface Plot {
   /** The range of x shown. */
   readonly x: readonly [number, number];
+  /** The range of y shown, when it's chosen here and not from the curves. */
+  readonly y?: readonly [number, number];
   /** Whether a unit is the same length along both axes, as for a circle. */
   readonly equal: boolean;
   readonly curves: readonly PlotCurve[];
   readonly marks: readonly PlotMark[];
+  /** Where an inequality holds, shaded under the curves. */
+  readonly region?: PlotRegion;
 }
 
 export interface Section {
@@ -129,6 +158,8 @@ export type Step = () => Section | undefined;
 /** How far either way of 0 to look for roots, special points and so on. */
 const range = 10;
 const colors = ["#2d70b3", "#c74440", "#388c46", "#6042a6"];
+/** A plot's width over its height, as Plot.svelte draws it. */
+const aspect = 2;
 
 /**
  * A node as text, for labels and notes, and for math no writer writes yet.
@@ -166,9 +197,16 @@ function describeProblem(problem: EvaluationProblem): string {
   }
 }
 
-/** A problem from `solveFor`, in words. */
-function describeSolving(problem: SolveProblem, variable: string): string {
+/** A problem from `solveFor` or `solveSet`, in words. */
+function describeSolving(
+  problem: SolveProblem | NonNullable<SetSolving["problem"]>,
+  variable: string,
+): string {
   switch (problem.kind) {
+    case "endless":
+      return "its boundary points go on forever";
+    case "otherSymbols":
+      return `it has symbols besides ${variable}`;
     case "notEquation":
       return "it isn't one equation";
     case "noVariable":
@@ -189,6 +227,20 @@ function describeLimit(problem: LimitProblem): string {
       return `${show(problem.left)} from the left, ${show(problem.right)} from the right`;
     case "oscillates":
       return "oscillates without settling";
+    case "unknown":
+      return "couldn't be found";
+  }
+}
+
+/** A problem from `integrate`, in words. */
+function describeIntegral(problem: IntegralProblem): string {
+  switch (problem.kind) {
+    case "noAntiderivative":
+      return "no antiderivative could be found";
+    case "diverges":
+      return "it diverges: the area runs off to infinity";
+    case "noValue":
+      return "the integrand has no value over part of the interval";
     case "unknown":
       return "couldn't be found";
   }
@@ -263,6 +315,8 @@ function kindOf(node: Node, variables: readonly string[]): string {
       return "a set";
     case "limit":
       return "a limit";
+    case "integral":
+      return node.bounds ? "a definite integral" : "an indefinite integral";
     case "derivative":
     case "functionDerivative":
       return "a derivative";
@@ -273,14 +327,63 @@ function kindOf(node: Node, variables: readonly string[]): string {
 
 /** The section saying how the entry was read. */
 const inputSection =
-  (node: Node, variables: readonly string[]): Step =>
+  (node: Node, kind: string): Step =>
   () => ({
     title: "Input",
     rows: [
       { label: "Read as", value: [math(node)] },
-      { label: "Kind", value: kindOf(node, variables) },
+      { label: "Kind", value: kind },
     ],
   });
+
+/** A function definition, `f(x, y) = body`, taken apart. */
+interface Definition {
+  readonly name: Node;
+  readonly params: readonly SymbolNode[];
+  readonly body: Node;
+}
+
+/**
+ * `node` as a function definition, if structs reads it as one: its first
+ * parameter is bound by the relation itself, as structs binds the
+ * parameters of `f(x, y) = …` in its right side.
+ */
+function definitionOf(node: Node): Definition | undefined {
+  if (node.kind !== "relation") return undefined;
+  if (bindingAt(node, ["operands", 0, "args", 0])?.binder.length !== 0) {
+    return undefined;
+  }
+  const [left, body] = node.operands as [Node, Node];
+  if (left.kind !== "call") return undefined;
+  const params = left.args.filter((arg) => arg.kind === "symbol");
+  return { name: left.function, params, body };
+}
+
+/** What a definition defines, in words. */
+function definitionKind(
+  { name, params }: Definition,
+  others: readonly string[],
+): string {
+  const of = listed(params.map(symbolKey));
+  return (
+    `a definition of ${show(name)}, a function of ${of}` +
+    (others.length > 0 ? `, with ${listed(others)}` : "")
+  );
+}
+
+/**
+ * The sections for a function definition: its body, explored as an
+ * expression in its parameters and anything else it mentions.
+ */
+function definitionSteps(definition: Definition): Step[] {
+  const params = definition.params.map(symbolKey);
+  const inBody = variablesOf(definition.body);
+  const variables = [
+    ...params.filter((p) => inBody.includes(p)),
+    ...inBody.filter((v) => !params.includes(v)),
+  ];
+  return expressionSteps(definition.body, variables);
+}
 
 /**
  * Other ways to write `node`, from each of compute's operations, leaving
@@ -461,26 +564,38 @@ const criticalSection =
 
 const specialNames: Record<SpecialPoint["kind"], string> = {
   hole: "Hole",
-  pole: "Vertical asymptote",
+  pole: "Pole",
   jump: "Jump",
   edge: "Edge of domain",
   isolated: "Isolated point",
 };
 
-/** Where an expression in one variable breaks, starts or stops. */
+/**
+ * Where an expression in one variable breaks, starts or stops. A pole is
+ * called a vertical asymptote only where `compileCurve` lists one, as it
+ * does where the pole's run to ±∞ is proven, not only estimated.
+ */
 const specialSection =
   (node: Node, v: string): Step =>
   () => {
     const { points } = specialPoints(node, {}, v, -range, range);
     if (points.length === 0) return undefined;
+    const asymptotes = points.some((p) => p.kind === "pole")
+      ? compileCurve(node, {}, v)(-range, range, (2 * range) / 400).asymptotes
+      : [];
     return {
       title: "Special points",
       text: `Between −${range} and ${range}.`,
-      rows: points.map((p) => ({
-        label: specialNames[p.kind],
-        value: [`${v} = `, math(p.exact)],
-        detail: `from the left ${decimal(p.left ?? NaN)}, from the right ${decimal(p.right ?? NaN)}${p.value === undefined ? "" : `, value ${decimal(p.value)}`}`,
-      })),
+      rows: points.map((p) => {
+        const proven = p.kind === "pole" && asymptotes.includes(p.at);
+        return {
+          label: specialNames[p.kind],
+          value: [`${v} = `, math(p.exact)],
+          detail:
+            (proven ? "vertical asymptote, " : "") +
+            `from the left ${decimal(p.left ?? NaN)}, from the right ${decimal(p.right ?? NaN)}${p.value === undefined ? "" : `, value ${decimal(p.value)}`}`,
+        };
+      }),
     };
   };
 
@@ -842,64 +957,221 @@ const truthSection =
     return { title: "Truth", rows };
   };
 
+/** Each link of a chain of relations, made an equation. */
+const linksOf = (node: Relation): Relation[] =>
+  node.operators.map((_, i) => eq(node.operands[i]!, node.operands[i + 1]!));
+
+/** Whether `holds` found a boundary point in what it describes, in words. */
+const inclusion = (found: boolean | undefined) =>
+  found === true
+    ? "included"
+    : found === false
+      ? "not included"
+      : "no value there";
+
+/**
+ * The points between −range and range where the sides of an inequality in
+ * one variable are equal, each with whether the inequality holds there, and
+ * the height of the link's sides there.
+ */
+function boundaryPoints(node: Relation, v: string) {
+  return linksOf(node).flatMap((link) => {
+    const found = solutionsIn(link, v);
+    return (found.elements ?? []).map(({ exact, at }) => ({
+      exact,
+      at,
+      y: evaluateFloat(link.operands[0]!, { [v]: exact }),
+      included: holds(node, { [v]: exact }),
+    }));
+  });
+}
+
+/** An inequality in one variable, solved: every value where it holds. */
+const inequalitySolutionsSection =
+  (node: Relation, v: string): Step =>
+  () => {
+    const solving = solveSet(node, v);
+    return {
+      title: "Solutions",
+      rows: [
+        solving.set
+          ? { label: `${v} ∈`, value: [math(solving.set)] }
+          : {
+              label: "Can't solve",
+              value: describeSolving(solving.problem, v),
+            },
+      ],
+    };
+  };
+
 /**
  * An inequality's boundary: each link of the chain made an equation and
- * solved, which is where the inequality can change from true to false.
+ * solved, which is where the inequality can change from true to false. In
+ * one variable, its points, each put back in to see whether it's included.
  */
 const boundarySection =
   (node: Relation, variables: readonly string[]): Step =>
   () => {
+    const links = linksOf(node);
+    const [only] = variables;
     const rows: Row[] = [];
-    node.operators.forEach((_, i) => {
-      const link = eq(node.operands[i]!, node.operands[i + 1]!);
-      for (const v of variables) {
-        const set = solveSet(link, v);
-        if (set.set) {
+    if (variables.length === 1 && only) {
+      for (const link of links) {
+        const found = solutionsIn(link, only);
+        if (found.problem) {
           rows.push({
-            label: `${show(link)}, ${v} ∈`,
-            value: [math(set.set)],
+            label: show(link),
+            value: `can't solve: ${describeSolving(found.problem, only)}`,
+          });
+          continue;
+        }
+        for (const { exact, at } of found.elements ?? []) {
+          const float = decimal(at);
+          rows.push({
+            label: "Boundary point",
+            value: [`${only} = `, math(exact)],
+            detail:
+              (float === show(exact) ? "" : `≈ ${float}, `) +
+              inclusion(holds(node, { [only]: exact })),
           });
         }
       }
-    });
+      return {
+        title: "Boundary",
+        text:
+          `Where the sides are equal, between −${range} and ${range}, each put back into the inequality. ` +
+          "Besides where a side has no value, these are the only places it can change from true to false.",
+        rows:
+          rows.length > 0
+            ? rows
+            : [{ label: "Boundary points", value: "none in this range" }],
+      };
+    }
+    for (const link of links) {
+      const solved = solveSection(link, variables)();
+      for (const row of solved?.rows ?? []) {
+        rows.push(
+          links.length > 1
+            ? { ...row, label: `${show(link)}: ${row.label}` }
+            : row,
+        );
+      }
+    }
     if (rows.length === 0) return undefined;
     return {
       title: "Boundary",
-      text: "Where each side is equal: the inequality can only change from true to false here.",
+      text: "Where the sides are equal, solved: the inequality can only change from true to false here, or where a side has no value.",
       rows,
     };
   };
 
 /**
- * An inequality in x and y (or just one of them), drawn by its boundary:
- * each link of the chain made an equation and drawn as `curvePlot` draws
- * equations, dashed where the link is strict.
+ * Where `node` holds across a plot: tested with compute's `compileHolds` at
+ * the middle of each cell, in x and y when `y` is given, or else in `v`
+ * alone, across x.
  */
-const boundaryPlot =
+function regionOf(
+  node: Node,
+  [x0, x1]: readonly [number, number],
+  y: readonly [number, number] | undefined,
+  v = "x",
+): PlotRegion {
+  const test = compileHolds(node, {}, y ? ["x", "y"] : [v]);
+  const columns = y ? 320 : 640;
+  const count = y ? columns / aspect : 1;
+  const rows = Array.from({ length: count }, (_, r) => {
+    const at = y ? y[1] - ((r + 0.5) * (y[1] - y[0])) / count : 0;
+    const runs: [number, number][] = [];
+    let first: number | undefined;
+    for (let c = 0; c <= columns; c++) {
+      const x = x0 + ((c + 0.5) * (x1 - x0)) / columns;
+      const inside = c < columns && (y ? test(x, at) : test(x)) === true;
+      if (inside && first === undefined) first = c;
+      if (!inside && first !== undefined) {
+        runs.push([first, c]);
+        first = undefined;
+      }
+    }
+    return runs;
+  });
+  return { color: colors[0]!, columns, rows };
+}
+
+/** Whether a link of a chain leaves its boundary out: <, > or ≠. */
+const strict = (operator: string) =>
+  operator === "lt" || operator === "gt" || operator === "ne";
+
+/**
+ * An inequality in x and y (or just one of them), shaded where it holds,
+ * with its boundary: each link of the chain made an equation and drawn as
+ * `curvePlot` draws equations, dashed where the link is strict.
+ */
+const regionPlot =
   (node: Relation): Step =>
   () => {
+    const x = [-range, range] as const;
+    const y = [-range / aspect, range / aspect] as const;
     const curves = node.operators.flatMap((operator, i) => {
       const link = eq(node.operands[i]!, node.operands[i + 1]!);
-      const plot = curvePlot(link)()?.plot;
-      if (!plot) return [];
-      const strict = operator === "lt" || operator === "gt";
-      return plot.curves.map((c) => ({
+      const plot = attempt(() => curvePlot(link)())?.plot;
+      // Labelled by their link, so a boundary in pieces, such as a circle's
+      // halves, is one entry in the legend.
+      return (plot?.curves ?? []).map((c) => ({
         ...c,
-        color: colors[i % colors.length]!,
-        dashed: strict,
+        color: colors[0]!,
+        dashed: strict(operator),
+        label: show(link),
       }));
     });
-    if (curves.length === 0) return undefined;
-    const strict = curves.some((c) => c.dashed);
+    const dashed = curves.some((c) => c.dashed);
     return {
       title: "Plot",
       text:
-        "The boundary, where the sides are equal" +
-        (strict
-          ? "; dashed where the inequality is strict, so the boundary isn't included."
-          : "."),
+        "Shaded where the inequality holds" +
+        (curves.length === 0
+          ? "; its boundary couldn't be solved for, so isn't drawn."
+          : dashed
+            ? "; its boundary is dashed where it isn't included."
+            : ", with its boundary."),
       rows: [],
-      plot: { x: [-range, range], equal: true, curves, marks: [] },
+      plot: {
+        x,
+        y,
+        equal: true,
+        curves,
+        marks: [],
+        region: regionOf(node, x, y),
+      },
+    };
+  };
+
+/**
+ * An inequality in one variable: each side drawn as a curve, shaded across
+ * where the inequality holds, with its boundary points marked, filled where
+ * they're included and hollow where they aren't.
+ */
+const inequalityPlot =
+  (node: Relation, v: string): Step =>
+  () => {
+    const points = boundaryPoints(node, v);
+    const x = windowAround(points.map((p) => p.at));
+    const sides = node.operands;
+    return {
+      title: "Plot",
+      text: `Each side drawn against ${v}, shaded where the inequality holds.`,
+      rows: [],
+      plot: {
+        x,
+        equal: false,
+        curves: sampled(sides, v, sides.map(show), "x", x),
+        marks: points.map(({ at, y, exact, included }) => ({
+          x: at,
+          y,
+          label: `${v} = ${show(exact)}, ${inclusion(included)}`,
+          open: included !== true,
+        })),
+        region: regionOf(node, x, undefined, v),
+      },
     };
   };
 
@@ -918,31 +1190,147 @@ const limitSection =
     };
   };
 
+/** A written integral, integrated: its antiderivative, or its value. */
+const integralSection =
+  (node: Integral): Step =>
+  () => {
+    const found = integrate(node);
+    if (found.problem) {
+      return {
+        title: "Integral",
+        rows: [
+          {
+            label: node.bounds ? "No value" : "No antiderivative",
+            value: describeIntegral(found.problem),
+          },
+        ],
+      };
+    }
+    if (!node.bounds) {
+      const rows: Row[] = [
+        { label: "Antiderivative", value: [math(found.value)] },
+      ];
+      if (found.constant) {
+        rows.push({
+          label: "Constant",
+          value: [math(found.constant), " stands for any number"],
+        });
+      }
+      return { title: "Integral", rows };
+    }
+    const value = found.value;
+    const float = evaluateFloat(value);
+    if (value.kind === "approximate") {
+      return {
+        title: "Integral",
+        text: "No antiderivative could be found, so this is estimated numerically.",
+        rows: [{ label: "Value", value: `≈ ${decimal(float)}` }],
+      };
+    }
+    const close = decimal(float);
+    return {
+      title: "Integral",
+      rows: [
+        Number.isFinite(float) && close !== show(value)
+          ? { label: "Value", value: [math(value)], detail: `≈ ${close}` }
+          : { label: "Value", value: [math(value)] },
+      ],
+    };
+  };
+
+/**
+ * A definite integral with numbers for bounds, drawn as its integrand with
+ * the area between it and the axis shaded across the bounds.
+ */
+const areaPlot =
+  (node: Integral): Step =>
+  () => {
+    if (!node.bounds) return undefined;
+    const v = symbolKey(node.variable);
+    const others = variablesOf(node.body).filter((name) => name !== v);
+    if (others.length > 0) return undefined;
+    const ends = [node.bounds.lower, node.bounds.upper].map((b) =>
+      evaluateFloat(b),
+    );
+    if (ends.some(Number.isNaN)) return undefined;
+    const [low, high] = [Math.min(...ends), Math.max(...ends)];
+    // An infinite bound is shown as far as the plot goes.
+    const a = Number.isFinite(low)
+      ? low
+      : Number.isFinite(high)
+        ? high - range
+        : -range;
+    const b = Number.isFinite(high) ? high : a + 2 * range;
+    const to = (end: number) =>
+      Number.isFinite(end) ? decimal(end) : end > 0 ? "∞" : "−∞";
+    const xSymbol = symbol("x");
+    const body = v === "x" ? node.body : substitute(node.body, v, xSymbol);
+    const x = windowAround([a, b]);
+    // A y range that shows the integrand between the bounds, and the axis.
+    const values = Array.from({ length: 201 }, (_, i) =>
+      evaluateFloat(body, { x: a + ((b - a) * i) / 200 }),
+    ).filter((y) => Number.isFinite(y) && Math.abs(y) < 1e6);
+    const bottom = Math.min(0, ...values);
+    const top = Math.max(0, ...values);
+    const pad = Math.max((top - bottom) * 0.3, 0.5);
+    const y = [bottom - pad, top + pad] as const;
+    const ySymbol = symbol("y");
+    const area = and(
+      chain(a, "le", xSymbol, "le", b),
+      or(
+        chain(0, "le", ySymbol, "le", body),
+        chain(body, "le", ySymbol, "le", 0),
+      ),
+    );
+    return {
+      title: "Plot",
+      text: `The integrand, with the area between it and the axis shaded from ${v} = ${to(low)} to ${to(high)}. Area below the axis counts as negative.`,
+      rows: [],
+      plot: {
+        x,
+        y,
+        equal: false,
+        curves: sampled([body], "x", [show(body)], "x", x),
+        marks: [],
+        region: regionOf(area, x, y),
+      },
+    };
+  };
+
+/** All the sections for an integral. */
+function integralSteps(node: Integral): Step[] {
+  const steps: Step[] = [integralSection(node), areaPlot(node)];
+  // What it works out to, explored as an expression: the antiderivative of
+  // an indefinite integral, or the value of a definite one with variables.
+  const found = attempt(() => integrate(node, { constant: false }));
+  const value = found?.value;
+  if (!value || value.kind === "approximate") return steps;
+  const variables = variablesOf(value);
+  if (variables.length === 0) return steps;
+  return [...steps, ...expressionSteps(value, variables)];
+}
+
 /** All the sections for a relation. */
 function relationSteps(node: Relation, variables: readonly string[]): Step[] {
   if (variables.length === 0) return [truthSection(node)];
   const isEquation = node.operators.join() === "eq";
   const xy = variables.every((v) => v === "x" || v === "y");
   if (!isEquation) {
+    const [only] = variables;
+    // In one variable, each side is drawn against it; in y alone, or in x
+    // and y, the inequality is drawn as a region of the plane.
+    if (variables.length === 1 && only && only !== "y") {
+      return [
+        inequalityPlot(node, only),
+        inequalitySolutionsSection(node, only),
+        boundarySection(node, variables),
+      ];
+    }
     const steps = [boundarySection(node, variables)];
-    if (xy && !node.operators.includes("ne")) steps.unshift(boundaryPlot(node));
+    if (xy) steps.unshift(regionPlot(node));
     return steps;
   }
   const [left, right] = node.operands as [Node, Node];
-  // A definition of a function, `f(x) = …`, is explored as its body.
-  if (
-    left.kind === "call" &&
-    left.function.kind === "symbol" &&
-    left.args.every((arg) => arg.kind === "symbol")
-  ) {
-    const params = left.args.flatMap((a) =>
-      a.kind === "symbol" ? [symbolKey(a)] : [],
-    );
-    return expressionSteps(
-      right,
-      variablesOf(right).filter((v) => params.includes(v)),
-    );
-  }
   const steps: Step[] = [solveSection(node, variables)];
   const [only] = variables;
   if (variables.length === 1 && only) {
@@ -965,9 +1353,24 @@ function relationSteps(node: Relation, variables: readonly string[]): Step[] {
 /** Every section for an entry, in the order to show them. */
 export function stepsFor(node: Node): Step[] {
   const variables = variablesOf(node);
-  const steps: Step[] = [inputSection(node, variables)];
+  // A definition's parameters are bound, so it has no variables of its own:
+  // it's explored as its body.
+  const definition = definitionOf(node);
+  if (definition) {
+    const params = definition.params.map(symbolKey);
+    const others = variablesOf(definition.body).filter(
+      (v) => !params.includes(v),
+    );
+    return [
+      inputSection(node, definitionKind(definition, others)),
+      ...definitionSteps(definition),
+    ];
+  }
+  const steps: Step[] = [inputSection(node, kindOf(node, variables))];
   if (node.kind === "limit") {
     steps.push(limitSection(node));
+  } else if (node.kind === "integral") {
+    steps.push(...integralSteps(node));
   } else if (node.kind === "relation") {
     steps.push(...relationSteps(node, variables));
   } else if (node.kind === "system") {

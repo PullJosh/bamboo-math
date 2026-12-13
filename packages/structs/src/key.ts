@@ -3,7 +3,7 @@ import type { Node, SymbolNode } from "./node.js";
 import { toDebugString } from "./print.js";
 
 /**
- * AI-GENERATED DESCRIPTION: A string that two trees share exactly when they
+ * A string that two trees share exactly when they
  * are {@link equals}. Use it as a `Map` key to memoize or deduplicate trees.
  * Style is left out, and the order of an object's fields doesn't matter.
  *
@@ -15,7 +15,7 @@ export function keyOf(node: Node): string {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A string that two contexts share exactly when
+ * A string that two contexts share exactly when
  * they say the same things, for memoizing work that depends on a
  * {@link Context}. Nodes in the context are keyed as {@link keyOf} keys them,
  * so their style is left out, and the order of fields doesn't matter. The
@@ -34,26 +34,39 @@ export function contextKey(context: Context): string {
  * leaving out every `style` field if `dropStyle`, as for a node.
  */
 function canonical(value: unknown, dropStyle: boolean): string {
+  if (typeof value !== "object" || value === null) return JSON.stringify(value);
+  // Trees are never changed once built, so each part's key is worked out
+  // once: keying a tree whose parts were keyed before is quick.
+  const cache = dropStyle ? nodeKeys : undefined;
+  const known = cache?.get(value);
+  if (known !== undefined) return known;
+  const key = canonicalAnew(value, dropStyle);
+  cache?.set(value, key);
+  return key;
+}
+
+/** The keys of trees and their parts, style left out, as worked out. */
+const nodeKeys = new WeakMap<object, string>();
+
+/** {@link canonical}, for an object or array not keyed before. */
+function canonicalAnew(value: object, dropStyle: boolean): string {
   if (Array.isArray(value)) {
     return `[${value.map((v) => canonical(v, dropStyle)).join(",")}]`;
   }
-  if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    const fields = Object.keys(record)
-      .filter(
-        (key) => !(dropStyle && key === "style") && record[key] !== undefined,
-      )
-      .sort()
-      .map(
-        (key) => `${JSON.stringify(key)}:${canonical(record[key], dropStyle)}`,
-      );
-    return `{${fields.join(",")}}`;
-  }
-  return JSON.stringify(value);
+  const record = value as Record<string, unknown>;
+  const fields = Object.keys(record)
+    .filter(
+      (key) => !(dropStyle && key === "style") && record[key] !== undefined,
+    )
+    .sort()
+    .map(
+      (key) => `${JSON.stringify(key)}:${canonical(record[key], dropStyle)}`,
+    );
+  return `{${fields.join(",")}}`;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A string naming `symbol`, for looking it up in a
+ * A string naming `symbol`, for looking it up in a
  * table such as a parser's scope: its name, followed by an underscore and
  * its subscript if it has one. `x₁` is `"x_1"`.
  */

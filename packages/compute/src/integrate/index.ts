@@ -1,7 +1,9 @@
 import {
+  constants,
   equals,
   freeSymbols,
   integer,
+  keyOf,
   substitute,
   symbol,
   symbolKey,
@@ -12,17 +14,34 @@ import {
   type SymbolNode,
 } from "@math-libraries/structs";
 import { sum } from "../building.js";
+import * as Q from "../q.js";
 import { carryOut } from "../differentiate.js";
 import { evaluateExact, exactlyWritten } from "../exact.js";
-import { approximateOf, compileFloat, evaluateFloat } from "../float.js";
+import {
+  approximateOf,
+  compileFloat,
+  compileFloatOf,
+  evaluateFloat,
+} from "../float.js";
 import { inline } from "../inline.js";
 import { tidied } from "../likeTerms.js";
 import { findLimit } from "../limit.js";
 import { negated } from "../output.js";
 import type { Scope } from "../scope.js";
-import { specialPoints } from "../curve.js";
+import { boundarySets, specialPoints } from "../curve.js";
+import { holds } from "../holds.js";
+import { restrictions } from "../restrictions.js";
+import { elementsBetween, type SetElement } from "../solveSet.js";
 import { rewriteBottomUp } from "../walk.js";
 import { antiderivative } from "./antiderivative.js";
+import { continuousValue } from "./continuity.js";
+import {
+  add,
+  cells,
+  improperQuadrature,
+  quadratureBetween,
+  type Stretch,
+} from "./numeric.js";
 import { presented } from "./present.js";
 
 // Integrating: an antiderivative by the methods of a calculus course, and a
@@ -31,12 +50,12 @@ import { presented } from "./present.js";
 // antiderivative to be found is estimated numerically instead.
 
 /**
- * AI-GENERATED DESCRIPTION: Why {@link integrate} found no value, told apart
+ * Why {@link integrate} found no value, told apart
  * by `kind`.
  */
 export type IntegralProblem =
   /**
-   * AI-GENERATED DESCRIPTION: No antiderivative was found by the methods
+   * No antiderivative was found by the methods
    * `integrate` knows, as for `e^(x²)`, which has none that can be written
    * with the usual functions. Only an indefinite integral, or a definite one
    * with bounds that aren't numbers, has this problem: a definite one with
@@ -44,30 +63,30 @@ export type IntegralProblem =
    */
   | { readonly kind: "noAntiderivative" }
   /**
-   * AI-GENERATED DESCRIPTION: The definite integral runs off to infinity, as
+   * The definite integral runs off to infinity, as
    * `∫₀¹ 1/x dx` does at `0`, or `∫₁^∞ 1/x dx` at `∞`.
    */
   | { readonly kind: "diverges" }
   /**
-   * AI-GENERATED DESCRIPTION: The integrand has no values over part of the
+   * The integrand has no values over part of the
    * interval, as `√x` has none between `−2` and `−1`.
    */
   | { readonly kind: "noValue" }
   /**
-   * AI-GENERATED DESCRIPTION: It couldn't be settled, as when a bound has no
+   * It couldn't be settled, as when a bound has no
    * value or an improper integral has no antiderivative to take limits of.
    */
   | { readonly kind: "unknown" };
 
 /**
- * AI-GENERATED DESCRIPTION: What {@link integrate} returns: either the
+ * What {@link integrate} returns: either the
  * integral's `value`, or the `problem` that kept it from being found. Check
  * `problem` first.
  */
 export type IntegralResult =
   | {
       /**
-       * AI-GENERATED DESCRIPTION: The integral. For an indefinite integral,
+       * The integral. For an indefinite integral,
        * an antiderivative plus its `constant`, as `x³/3 + C`. For a definite
        * one, a number: exact where the antiderivative gives one, such as
        * `1/3` or `ln 2`, and an approximate number where it had to be
@@ -75,7 +94,7 @@ export type IntegralResult =
        */
       readonly value: Node;
       /**
-       * AI-GENERATED DESCRIPTION: The constant of integration added to an
+       * The constant of integration added to an
        * indefinite integral's `value`: `C`, or `C₁`, `C₂` and so on when `C`
        * is already taken by the integrand or the scope. Absent for a
        * definite integral and when the `constant` option is `false`.
@@ -86,35 +105,35 @@ export type IntegralResult =
   | {
       readonly value?: undefined;
       readonly constant?: undefined;
-      /** AI-GENERATED DESCRIPTION: Why there's no value. */
+      /** Why there's no value. */
       readonly problem: IntegralProblem;
     };
 
-/** AI-GENERATED DESCRIPTION: Options for {@link integrate}. */
+/** Options for {@link integrate}. */
 export interface IntegrateOptions {
   /**
-   * AI-GENERATED DESCRIPTION: The lower bound of a definite integral. Give
+   * The lower bound of a definite integral. Give
    * it with `to`. Either may be `∞` or `−∞`. Bounds written in an integral
    * take the place of these.
    */
   readonly from?: NodeLike;
-  /** AI-GENERATED DESCRIPTION: The upper bound of a definite integral. */
+  /** The upper bound of a definite integral. */
   readonly to?: NodeLike;
   /**
-   * AI-GENERATED DESCRIPTION: Whether an indefinite integral's value has a
+   * Whether an indefinite integral's value has a
    * constant of integration added. `true` by default. A definite integral
    * never has one.
    */
   readonly constant?: boolean;
   /**
-   * AI-GENERATED DESCRIPTION: Values and definitions for the integrand's
+   * Values and definitions for the integrand's
    * other symbols and functions.
    */
   readonly scope?: Scope;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Integrates `node` with respect to `variable`.
+ * Integrates `node` with respect to `variable`.
  *
  * Without bounds it's an indefinite integral: an antiderivative, found by
  * the methods of a calculus course (a table of integrals, substitution,
@@ -148,7 +167,7 @@ export function integrate(
   options?: IntegrateOptions,
 ): IntegralResult;
 /**
- * AI-GENERATED DESCRIPTION: Integrates an integral written as a node, such
+ * Integrates an integral written as a node, such
  * as `∫₀¹ x² dx`, using its variable and its bounds, if it has them. Bounds
  * written in the integral take the place of the `from` and `to` options.
  */
@@ -189,7 +208,53 @@ export function integrate(
     const constant = freshConstant([node, F], x, scope);
     return { value: sum(F, constant), constant };
   }
-  return definite(f.node, x, toNode(options.from), toNode(options.to), scope);
+  const [from, to] = [toNode(options.from), toNode(options.to)];
+  const found = definite(f.node, x, from, to, scope);
+  if (!found.problem) return found;
+  // An antiderivative for every value of the parameters may have none at
+  // some, as sin(xy)/x for cos(xy) at x = 0. There, the integrand with the
+  // parameters' values put in may have one.
+  const numbered = withNumbers(f.node, x, scope);
+  if (numbered === f.node) return found;
+  const again = definite(numbered, x, from, to, scope);
+  return again.problem ? found : again;
+}
+
+/**
+ * `node` with each symbol other than `x` that `scope` gives a number put in
+ * as that number, where it's a rational with a small denominator, as the
+ * floats a graph samples usually are. `node` itself when there's none.
+ */
+function withNumbers(node: Node, x: SymbolNode, scope: Scope): Node {
+  let out = node;
+  for (const s of freeSymbols(node)) {
+    if (equals(s, x)) continue;
+    const value = scope[symbolKey(s)];
+    if (typeof value !== "number") continue;
+    const q = smallRational(value);
+    if (q) out = substitute(out, s, Q.toRational(q));
+  }
+  if (out === node) return node;
+  try {
+    return tidied(carryOut(out));
+  } catch {
+    return node;
+  }
+}
+
+/** The largest denominator {@link smallRational} looks for. */
+const largestDenominator = 1000;
+
+/** `value` as a rational with a denominator up to 1000, if it's one. */
+function smallRational(value: number): Q.Q | undefined {
+  if (!Number.isFinite(value)) return undefined;
+  for (let d = 1; d <= largestDenominator; d++) {
+    const n = Math.round(value * d);
+    if (n / d === value && Number.isSafeInteger(n)) {
+      return Q.q(BigInt(n), BigInt(d));
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -235,6 +300,462 @@ function freshConstant(
     const c = symbol("C", integer(n));
     if (free(c)) return c;
   }
+}
+
+/**
+ * For `compileFloat`: the definite integral of `body` in `x` as a function
+ * of its bounds, with the symbolic work done once. The `outer` variables,
+ * those `compileFloat` is given, may be in `body` too, as x is in
+ * ∫ cos(xy) dy; each call gives their values, in that order, after the
+ * bounds. An antiderivative and the integrand are found and compiled once,
+ * with every place either might break, as exact sets over the whole line,
+ * such as `{0}` or `{π/2 + kπ | k ∈ ℤ}`. Each call is `F(b) − F(a)`, added
+ * up piece by piece across breaks with F's limit from inside each piece at
+ * a break, or where there's no antiderivative, numeric quadrature between
+ * the integrand's breaks, which copes with an end where it runs off, as
+ * 1/√t does at 0, and with an infinite bound. Limits at breaks are worked
+ * out once each, by the integrand's value there where it's plainly
+ * continuous. Where the integrand has no outer variables, its integral is
+ * kept in cells, so that a call over a long stretch is quick.
+ *
+ * A call gives `NaN`, no value, where a limit is infinite or has none, or
+ * the integral diverges. It gives `undefined` where it can't be trusted: too
+ * many breaks between the bounds to list, a limit that can't be found, or a
+ * break an outer variable moves to where its limit would have to be found
+ * anew. `integrate` should be asked there. The whole function is
+ * `undefined` when where it might break can't be solved.
+ */
+export function integralBetween(
+  body: Node,
+  x: SymbolNode,
+  scope: Scope,
+  outer: readonly string[] = [],
+):
+  | ((a: number, b: number, values?: readonly number[]) => number | undefined)
+  | undefined {
+  // The outer variables are hidden from the scope, as a compiled function's
+  // are, so a value it gives one isn't written in.
+  const hidden = Object.fromEntries(
+    Object.entries(scope).filter(([key]) => !outer.includes(key)),
+  );
+  const f = prepared(body, x, hidden);
+  if (f === undefined || "problem" in f) return undefined;
+  const F = antiderivative(f.node, x);
+  const name = symbolKey(x);
+  const mentions = (n: Node) => {
+    const names = freeSymbols(n).map(symbolKey);
+    return outer.filter((o) => names.includes(o));
+  };
+  // The outer variables the integrand or its antiderivative depend on, such
+  // as x in ∫ cos(xy) dy: given at each call, after the bounds.
+  const varying = outer.filter((o) =>
+    [f.node, ...(F ? [F] : [])].some((n) => mentions(n).includes(o)),
+  );
+  const scopeWith = (values: readonly number[] | undefined): Scope =>
+    varying.length === 0
+      ? hidden
+      : {
+          ...hidden,
+          ...Object.fromEntries(
+            varying.map((o) => [o, values?.[outer.indexOf(o)] ?? NaN]),
+          ),
+        };
+
+  // Where a restriction starts or stops holding is where each might break,
+  // as special points are found, though some of these may not break at all.
+  // One that only the outer variables are in, as x ≠ 0 in sin(xy)/x, holds
+  // or doesn't at each call.
+  const breaksOf = (n: Node) => {
+    const breaks: ((lo: number, hi: number, here: Scope) => Listed)[] = [];
+    const conditions: Node[] = [];
+    for (const restriction of restrictions(n, hidden, name)) {
+      const inX = freeSymbols(restriction).some((s) => equals(s, x));
+      if (!inX && mentions(restriction).length > 0) {
+        conditions.push(restriction);
+        continue;
+      }
+      const sets = boundarySets(restriction, name);
+      if (sets === undefined) return undefined;
+      breaks.push(
+        ...sets.map(({ set }) =>
+          listedBetween(set, hidden, mentions(set).length > 0),
+        ),
+      );
+    }
+    return { breaks, conditions };
+  };
+  const own = breaksOf(f.node);
+  if (own === undefined) return undefined;
+  const ofF = F && breaksOf(F);
+
+  // A limit at a break, from one side: worked out once for each when the
+  // integrand doesn't vary, and at each call when it does. Where the break
+  // is a number floats hold exactly and the function is continuous there,
+  // its value is its limit, which is quicker to find than by the rules.
+  const remembered = new Map<string, Limit>();
+  const limitOf = (
+    n: Node,
+    at: Node,
+    side: "left" | "right",
+    here: Scope,
+    inside: number,
+    probe: (t: number) => number,
+  ): Limit => {
+    const key = `${n === F ? "F" : "f"} ${side} ${keyOf(at)}`;
+    const known = varying.length === 0 ? remembered.get(key) : undefined;
+    if (known !== undefined) return known;
+    let found: Limit | undefined;
+    const point = heldExactly(at);
+    if (point !== undefined && Number.isFinite(probe(inside))) {
+      found = continuousValue(n, name, point, here);
+    }
+    // The rules take a while, so they're asked only where what they find
+    // is remembered: where the integrand doesn't vary.
+    if (found === undefined && varying.length > 0) return "unknown";
+    if (found === undefined) {
+      const limit = findLimit(n, x, at, { side, scope: here });
+      if (limit.value === undefined) {
+        found = limit.problem.kind === "noValue" ? "none" : "unknown";
+      } else if (isInfinite(limit.value)) found = "infinite";
+      else {
+        const value = evaluateFloat(limit.value, here);
+        found = Number.isFinite(value) ? value : "unknown";
+      }
+    }
+    if (varying.length === 0) remembered.set(key, found);
+    return found;
+  };
+
+  const variables = [name, ...varying];
+  const gOf = compileFloatOf(f.node, hidden, variables);
+  const GOf = F && compileFloatOf(F, hidden, variables);
+  /** `h` as a function of the variable alone, with the others' values. */
+  const alone = (
+    h: (values: readonly number[]) => number,
+    rest: readonly number[],
+  ) => {
+    const values = [0, ...rest];
+    return (t: number) => {
+      values[0] = t;
+      return h(values);
+    };
+  };
+  const given = varying.map((o) => outer.indexOf(o));
+
+  /** The breaks from `lo` to `hi`, in order, or nothing if not all listed. */
+  const pointsIn = (
+    lists: readonly ((lo: number, hi: number, here: Scope) => Listed)[],
+    lo: number,
+    hi: number,
+    here: Scope,
+  ): SetElement[] | undefined => {
+    const found = lists.map((between) => between(lo, hi, here));
+    if (!found.every((listed) => listed.all)) return undefined;
+    return found
+      .flatMap((listed) => listed.elements)
+      .sort((p, q) => p.at - q.at)
+      .filter((p, i, all) => i === 0 || p.at !== all[i - 1]!.at);
+  };
+
+  /**
+   * By the theorem, piece by piece from `lo` to `hi`, either of which may
+   * be infinite: F from inside each piece at its ends, its limit at a break
+   * or an infinite end, and its value at a bound that isn't one. `diverges`
+   * where a limit is infinite.
+   */
+  const theorem = (
+    lo: number,
+    hi: number,
+    here: Scope,
+    G: (t: number) => number,
+  ): Stretch | "diverges" => {
+    const points = pointsIn([...own.breaks, ...ofF!.breaks], lo, hi, here);
+    if (points === undefined) return "unknown";
+    let total = 0;
+    const take = (
+      at: Node,
+      side: "left" | "right",
+      sign: number,
+      inside: number,
+    ) => {
+      const limit = limitOf(F!, at, side, here, inside, G);
+      if (limit === "infinite") return "diverges";
+      if (typeof limit !== "number") return "unknown";
+      total += sign * limit;
+      return undefined;
+    };
+    const ats = [lo, ...points.map((p) => p.at), hi];
+    for (const [i, { at, exact }] of points.entries()) {
+      for (const [side, sign] of [
+        ["left", 1],
+        ["right", -1],
+      ] as const) {
+        if (side === "left" ? at <= lo : at >= hi) continue;
+        const beside = side === "left" ? ats[i]! : ats[i + 2]!;
+        const stop = take(exact, side, sign, between(at, beside));
+        if (stop) return stop;
+      }
+    }
+    const ends = [
+      { at: lo, side: "right", sign: -1, bound: negated(constants.infinity) },
+      { at: hi, side: "left", sign: 1, bound: constants.infinity },
+    ] as const;
+    for (const { at, side, sign, bound } of ends) {
+      if (points.some((p) => p.at === at)) continue;
+      if (Number.isFinite(at)) total += sign * G(at);
+      else {
+        const stop = take(bound, side, sign, NaN);
+        if (stop) return stop;
+      }
+    }
+    return Number.isFinite(total) ? total : "unknown";
+  };
+
+  /**
+   * Numerically from `from` to `to`, either of which may be infinite, piece
+   * by piece between the integrand's own breaks: none where it has no value
+   * inside a piece. Beside a break or out to infinity, it may be
+   * integrable, as 1/√t is at 0, or not, as 1/t isn't, and there's taken to
+   * be none where quadrature can't settle on a value.
+   */
+  const stretch = (
+    from: number,
+    to: number,
+    here: Scope,
+    g: (t: number) => number,
+  ): Stretch => {
+    if (from === to) return 0;
+    const points = pointsIn(own.breaks, from, to, here);
+    if (points === undefined) return "unknown";
+    const ends = [from, ...points.map((p) => p.at), to];
+    let total = 0;
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const [start, stop] = [ends[i]!, ends[i + 1]!];
+      if (start === stop) continue;
+      if (!Number.isFinite(g(between(start, stop)))) return "noValue";
+      const improper =
+        !Number.isFinite(start) ||
+        !Number.isFinite(stop) ||
+        points.some((p) => p.at === start || p.at === stop);
+      const value = improper
+        ? improperQuadrature(g, start, stop)
+        : quadratureBetween(g, start, stop);
+      // `integrate` would find no more.
+      if (value === undefined) return "noValue";
+      total += value;
+    }
+    return total;
+  };
+  // An integrand that doesn't vary is integrated over cells it remembers.
+  const g0 = alone(gOf, []);
+  const fixed =
+    varying.length === 0
+      ? cells((from, to) => stretch(from, to, hidden, g0))
+      : undefined;
+  const numeric = (lo: number, hi: number, here: Scope, g: typeof g0) =>
+    fixed ? fixed(lo, hi) : stretch(lo, hi, here, g);
+
+  // An infinite bound, when the integrand doesn't vary: the integral to a
+  // finite anchor, and from it on, which is found once for each anchor.
+  const tails = new Map<string, Stretch>();
+  const tail = (anchor: number, upward: boolean): Stretch => {
+    const key = `${upward ? "+" : "-"}${anchor}`;
+    let found = tails.get(key);
+    if (found === undefined) {
+      const infinity = upward
+        ? constants.infinity
+        : negated(constants.infinity);
+      const result = upward
+        ? definite(f.node, x, toNode(anchor), infinity, hidden)
+        : definite(f.node, x, infinity, toNode(anchor), hidden);
+      found = result.value
+        ? evaluateFloat(result.value, hidden)
+        : result.problem.kind === "unknown" ||
+            result.problem.kind === "noAntiderivative"
+          ? "unknown"
+          : "noValue";
+      if (typeof found === "number" && !Number.isFinite(found)) {
+        found = "unknown";
+      }
+      if (tails.size > 64) tails.clear();
+      tails.set(key, found);
+    }
+    return found;
+  };
+  /** A tail found from an anchor beyond `from` on its side, if there's one. */
+  const anchored = (from: number, upward: boolean): Stretch => {
+    let best: number | undefined;
+    for (const [key, value] of tails) {
+      if (typeof value !== "number" || (key[0] === "+") !== upward) continue;
+      const at = Number(key.slice(1));
+      const beyond = upward ? at >= from : at <= from;
+      if (
+        beyond &&
+        (best === undefined || Math.abs(at - from) < Math.abs(best - from))
+      ) {
+        best = at;
+      }
+    }
+    if (best === undefined) return tail(from, upward);
+    const near = upward
+      ? numericOrTheorem(from, best, hidden)
+      : numericOrTheorem(best, from, hidden);
+    return add(near, tail(best, upward));
+  };
+
+  /** From `lo` to `hi`: by the theorem where it can, else numerically. */
+  const numericOrTheorem = (
+    lo: number,
+    hi: number,
+    here: Scope,
+    rest: readonly number[] = [],
+  ): Stretch => {
+    const g = rest.length === 0 ? g0 : alone(gOf, rest);
+    const usable = GOf && ofF!.conditions.every((c) => holds(c, here) === true);
+    if (usable) {
+      const G = alone(GOf, rest);
+      const found = theorem(lo, hi, here, G);
+      if (found === "diverges") return "noValue";
+      if (typeof found === "number") return found;
+    }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+      return stretch(lo, hi, here, g);
+    }
+    return numeric(lo, hi, here, g);
+  };
+
+  return (a, b, values) => {
+    if (Number.isNaN(a) || Number.isNaN(b)) return undefined;
+    if (a === b) return Number.isFinite(a) ? 0 : undefined;
+    const [lo, hi] = a <= b ? [a, b] : [b, a];
+    const here = scopeWith(values);
+    for (const condition of own.conditions) {
+      const holding = holds(condition, here);
+      if (holding === false) return NaN;
+      if (holding === undefined) return undefined;
+    }
+    const rest = given.map((i) => values?.[i] ?? NaN);
+    let found: Stretch;
+    if (
+      varying.length === 0 &&
+      (!Number.isFinite(lo) || !Number.isFinite(hi))
+    ) {
+      if (!Number.isFinite(lo) && !Number.isFinite(hi)) return undefined;
+      found = Number.isFinite(lo) ? anchored(lo, true) : anchored(hi, false);
+    } else found = numericOrTheorem(lo, hi, here, rest);
+    if (found === "noValue") return NaN;
+    if (found === "unknown") return undefined;
+    return a <= b ? found : -found;
+  };
+}
+
+/** A limit at a break, from one side, as integrating needs it. */
+type Limit = number | "infinite" | "none" | "unknown";
+
+/** A point strictly between `a` and `b`, either of which may be infinite. */
+function between(a: number, b: number): number {
+  if (Number.isFinite(a) && Number.isFinite(b)) return (a + b) / 2;
+  if (Number.isFinite(a)) return b > a ? a + 1 : a - 1;
+  if (Number.isFinite(b)) return a > b ? b + 1 : b - 1;
+  return 0;
+}
+
+/**
+ * The value of a break written as a number that floats hold exactly, as 0,
+ * −3 or 5/4 are, or nothing for any other, as 1/3 or π/2.
+ */
+function heldExactly(at: Node): number | undefined {
+  const negative = at.kind === "apply" && at.operator === "negate";
+  const n = negative ? at.args[0]! : at;
+  if (n.kind !== "rational") return undefined;
+  const [top, bottom] = [BigInt(n.numerator), BigInt(n.denominator)];
+  const powerOfTwo = (bottom & (bottom - 1n)) === 0n;
+  const safe =
+    top <= BigInt(Number.MAX_SAFE_INTEGER) &&
+    top >= -BigInt(Number.MAX_SAFE_INTEGER);
+  if (!powerOfTwo || !safe) return undefined;
+  const value = Number(top) / Number(bottom);
+  return negative ? -value : value;
+}
+
+/**
+ * A set's elements from `lo` to `hi`, inclusive, in order, and whether
+ * they're all of them. When there are too many to list, the first is
+ * looked for, so where it breaks can still be checked.
+ */
+interface Listed {
+  readonly elements: readonly SetElement[];
+  readonly all: boolean;
+}
+
+/** How many elements of a set between bounds are listed. */
+const listLimit = 16;
+
+/** How many times the search for a first element halves its window. */
+const halvings = 60;
+
+/**
+ * The elements of `set` from `lo` to `hi`, as {@link Listed}, with the
+ * outer variables' values in `here` when it `varies` with them. A finite
+ * set that doesn't has its elements worked out once; any other set is
+ * listed, and when there are too many, the first is found by halving the
+ * window it must be in.
+ */
+function listedBetween(
+  set: Node,
+  scope: Scope,
+  varies: boolean,
+): (lo: number, hi: number, here: Scope) => Listed {
+  const points = varies ? undefined : finiteElements(set, scope);
+  if (points) {
+    return (lo, hi) => ({
+      elements: points.filter(({ at }) => at >= lo && at <= hi),
+      all: true,
+    });
+  }
+  return (lo, hi, here) => {
+    // With a limit of none, any element at all leaves it unlisted.
+    if (elementsBetween(set, here, lo, hi, 0) !== undefined) {
+      return { elements: [], all: true };
+    }
+    const listed = elementsBetween(set, here, lo, hi, listLimit);
+    if (listed) return { elements: listed, all: true };
+    // Too many from `from` to `upper`, and none before `from`: the first
+    // half has the first, or has none and the second half does.
+    let [from, upper] = [lo, hi];
+    for (let i = 0; i < halvings; i++) {
+      const middle = from + (upper - from) / 2;
+      const first = elementsBetween(set, here, from, middle, listLimit);
+      if (first === undefined) upper = middle;
+      else if (first[0]) return { elements: [first[0]], all: false };
+      else from = middle;
+    }
+    return { elements: [], all: false };
+  };
+}
+
+/** Whether `value` is `∞` or `−∞`. */
+function isInfinite(value: Node): boolean {
+  const inner =
+    value.kind === "apply" && value.operator === "negate"
+      ? value.args[0]!
+      : value;
+  return inner.kind === "constant" && inner.name === "infinity";
+}
+
+/** The elements of a finite set, or a union of them, with their floats. */
+function finiteElements(set: Node, scope: Scope): SetElement[] | undefined {
+  if (set.kind === "finiteSet") {
+    return set.elements.map((exact) => ({
+      at: evaluateFloat(exact, scope),
+      exact,
+    }));
+  }
+  if (set.kind === "apply" && set.operator === "union") {
+    const parts = set.args.map((part) => finiteElements(part, scope));
+    return parts.every((p) => p !== undefined) ? parts.flat() : undefined;
+  }
+  return undefined;
 }
 
 /** How far out a search for breaks goes on an infinite interval. */
@@ -283,16 +804,26 @@ function definite(
     .filter((p, i, all) => i === 0 || p.at !== all[i - 1]!.at);
 
   if (F === undefined) {
-    const finite = Number.isFinite(a) && Number.isFinite(b);
-    if (!finite || breaks.some((p) => p.kind === "pole")) {
-      return { problem: { kind: "unknown" } };
-    }
+    // Numerically, piece by piece. A piece beside a pole or out to infinity
+    // may be integrable or not, and quadrature can't settle on a value for
+    // one that isn't.
     const g = compileFloat(f, scope, name);
     const ends = [a, ...breaks.map((p) => p.at), b];
+    const poles = breaks.filter((p) => p.kind === "pole").map((p) => p.at);
     let total = 0;
     for (let i = 0; i + 1 < ends.length; i++) {
-      const piece = simpson(g, ends[i]!, ends[i + 1]!);
-      if (piece === undefined) return { problem: { kind: "noValue" } };
+      const [start, stop] = [ends[i]!, ends[i + 1]!];
+      const improper =
+        !Number.isFinite(start) ||
+        !Number.isFinite(stop) ||
+        poles.includes(start) ||
+        poles.includes(stop);
+      const piece = improper
+        ? improperQuadrature(g, start, stop)
+        : quadratureBetween(g, start, stop);
+      if (piece === undefined) {
+        return { problem: { kind: improper ? "unknown" : "noValue" } };
+      }
       total += piece;
     }
     const value = approximateOf(Number(total.toPrecision(12)));
@@ -332,17 +863,7 @@ function definite(
         };
       }
       const value = limit.value;
-      if (value.kind === "constant" && value.name === "infinity") {
-        return { problem: { kind: "diverges" } };
-      }
-      if (
-        value.kind === "apply" &&
-        value.operator === "negate" &&
-        value.args[0]!.kind === "constant" &&
-        value.args[0]!.name === "infinity"
-      ) {
-        return { problem: { kind: "diverges" } };
-      }
+      if (isInfinite(value)) return { problem: { kind: "diverges" } };
       if (value.kind === "approximate") approximate = true;
       parts.push(sign > 0 ? value : negated(value));
     }
@@ -399,51 +920,4 @@ function negatedValue(value: Node): Node {
     return approximateOf(-evaluateFloat(value)) ?? negated(value);
   }
   return evaluateExact(negated(value)) ?? negated(value);
-}
-
-/**
- * The integral of `g` from `a` to `b` by adaptive Simpson's rule, or nothing
- * where `g` has no value.
- */
-function simpson(
-  g: (t: number) => number,
-  a: number,
-  b: number,
-): number | undefined {
-  // The ends may be breaks, so they're nudged inside.
-  const nudge = (b - a) * 1e-12;
-  const [start, stop] = [a + nudge, b - nudge];
-  const [fa, fm, fb] = [g(start), g((start + stop) / 2), g(stop)];
-  if (![fa, fm, fb].every(Number.isFinite)) return undefined;
-  let failed = false;
-  const step = (
-    lo: number,
-    hi: number,
-    flo: number,
-    fmid: number,
-    fhi: number,
-    whole: number,
-    tolerance: number,
-    depth: number,
-  ): number => {
-    const mid = (lo + hi) / 2;
-    const [l, r] = [g((lo + mid) / 2), g((mid + hi) / 2)];
-    if (!Number.isFinite(l) || !Number.isFinite(r)) {
-      failed = true;
-      return 0;
-    }
-    const left = ((mid - lo) / 6) * (flo + 4 * l + fmid);
-    const right = ((hi - mid) / 6) * (fmid + 4 * r + fhi);
-    const difference = left + right - whole;
-    if (depth <= 0 || Math.abs(difference) <= 15 * tolerance) {
-      return left + right + difference / 15;
-    }
-    return (
-      step(lo, mid, flo, l, fmid, left, tolerance / 2, depth - 1) +
-      step(mid, hi, fmid, r, fhi, right, tolerance / 2, depth - 1)
-    );
-  };
-  const whole = ((stop - start) / 6) * (fa + 4 * fm + fb);
-  const total = step(start, stop, fa, fm, fb, whole, 1e-12, 40);
-  return failed ? undefined : total;
 }

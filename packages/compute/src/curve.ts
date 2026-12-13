@@ -1,7 +1,7 @@
 import { eq, keyOf, type Condition, type Node } from "@math-libraries/structs";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { compileHolds, relationsOf } from "./holds.js";
-import { findLimit } from "./limit.js";
+import { findLimit, provenInfinite } from "./limit.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet, type SetElement } from "./solveSet.js";
@@ -19,13 +19,13 @@ import { limitNear } from "./nearby.js";
 export type Limit = number | undefined;
 
 /**
- * AI-GENERATED DESCRIPTION: A place where a curve breaks, starts or stops,
+ * A place where a curve breaks, starts or stops,
  * from {@link specialPoints}. It lies on the boundary of one of the
  * expression's restrictions.
  */
 export interface SpecialPoint {
   /**
-   * AI-GENERATED DESCRIPTION: What happens to the curve at the point:
+   * What happens to the curve at the point:
    *
    * - `hole`: no value at the point, but the same finite limit from both
    *   sides, as for `x²/x` at `0`.
@@ -37,26 +37,26 @@ export interface SpecialPoint {
    * - `isolated`: a value at the point and none on either side.
    */
   readonly kind: "hole" | "pole" | "jump" | "edge" | "isolated";
-  /** AI-GENERATED DESCRIPTION: The point's position, as a float. */
+  /** The point's position, as a float. */
   readonly at: number;
   /**
-   * AI-GENERATED DESCRIPTION: The point's position, exactly, as solved, such
+   * The point's position, exactly, as solved, such
    * as `π/2`.
    */
   readonly exact: Node;
   /**
-   * AI-GENERATED DESCRIPTION: The curve's value at the point, or `undefined`
+   * The curve's value at the point, or `undefined`
    * when it has none there.
    */
   readonly value: number | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The limit as the variable approaches the point
+   * The limit as the variable approaches the point
    * from below: a number, `±Infinity`, or `undefined` when the curve has no
    * values on that side.
    */
   readonly left: Limit;
   /**
-   * AI-GENERATED DESCRIPTION: The limit as the variable approaches the point
+   * The limit as the variable approaches the point
    * from above, in the same form as `left`.
    */
   readonly right: Limit;
@@ -247,7 +247,36 @@ function refinerFor(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Finds where the curve `y = node` breaks, starts
+ * A test of whether a pole of `node` is an asymptote the graph can draw: a
+ * side whose limit is ±∞ by the rules, not only by values nearby. Remembers
+ * what it finds, as `refinerFor` does.
+ */
+function asymptoteProver(
+  node: Node,
+  scope: Scope,
+  variable: string,
+): (p: SpecialPoint) => boolean {
+  const known = new Map<string, boolean>();
+  return (p) => {
+    const key = keyOf(p.exact);
+    if (!known.has(key)) {
+      const sides = (["left", "right"] as const).filter((side) => {
+        const limit = side === "left" ? p.left : p.right;
+        return limit !== undefined && !Number.isFinite(limit);
+      });
+      known.set(
+        key,
+        sides.some((side) =>
+          provenInfinite(node, variable, p.exact, side, scope),
+        ),
+      );
+    }
+    return known.get(key)!;
+  };
+}
+
+/**
+ * Finds where the curve `y = node` breaks, starts
  * or stops for `variable` between `from` and `to`, such as the pole of `1/x`
  * at `0` or the edge of `√x` at `0`.
  *
@@ -285,24 +314,24 @@ export function specialPoints(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A point of a sampled curve, from
+ * A point of a sampled curve, from
  * {@link compileCurve}.
  */
 export interface CurvePoint {
-  /** AI-GENERATED DESCRIPTION: The value of the curve's variable. */
+  /** The value of the curve's variable. */
   readonly t: number;
   /**
-   * AI-GENERATED DESCRIPTION: The curve's value at `t`. At the end of a piece
+   * The curve's value at `t`. At the end of a piece
    * next to a pole it is `Infinity` or `-Infinity`, in the direction the
    * curve runs off.
    */
   readonly v: number;
 }
 
-/** AI-GENERATED DESCRIPTION: Options for {@link compileCurve}. */
+/** Options for {@link compileCurve}. */
 export interface CurveOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Extra restrictions on the curve, such as
+   * Extra restrictions on the curve, such as
    * `x < 0` to draw it only left of `0`. The curve has no value where any of
    * them fails, and their boundaries are found exactly, like those of its
    * own restrictions. To draw a {@link DenseBranch} only where it's dense,
@@ -312,29 +341,32 @@ export interface CurveOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A curve sampled over a range, ready to draw,
+ * A curve sampled over a range, ready to draw,
  * from the function {@link compileCurve} returns.
  */
 export interface CurveSample {
   /**
-   * AI-GENERATED DESCRIPTION: The unbroken stretches of the curve, in order,
+   * The unbroken stretches of the curve, in order,
    * each to be drawn as one polyline.
    */
   readonly pieces: readonly (readonly CurvePoint[])[];
   /**
-   * AI-GENERATED DESCRIPTION: Points missing from the curve, usually drawn
+   * Points missing from the curve, usually drawn
    * as open circles, such as the hole in `x²/x` at `0`.
    */
   readonly holes: readonly CurvePoint[];
   /**
-   * AI-GENERATED DESCRIPTION: Points where the curve ends with a value, as
+   * Points where the curve ends with a value, as
    * `√x` ends at `(0, 0)`, and points that stand apart from the rest of it.
    * These are usually drawn as filled dots.
    */
   readonly dots: readonly CurvePoint[];
   /**
-   * AI-GENERATED DESCRIPTION: The positions of the curve's vertical
-   * asymptotes in the range, one for each pole.
+   * The positions of the curve's vertical
+   * asymptotes in the range: the poles whose position is solved exactly and
+   * whose run to ±∞ is proven by the rules of limits. A pole found only by
+   * sampling, or one whose limits are only estimated, still breaks the
+   * curve into pieces but isn't listed here.
    */
   readonly asymptotes: readonly number[];
 }
@@ -343,7 +375,7 @@ export interface CurveSample {
 const poleGrowth = 1e6;
 
 /**
- * AI-GENERATED DESCRIPTION: Prepares the curve `y = node` in `variable` for
+ * Prepares the curve `y = node` in `variable` for
  * drawing, and returns a function that samples it over a range. Calling
  * that function with `(from, to, step)` samples the curve at every multiple
  * of `step` between `from` and `to`, and at both ends.
@@ -353,7 +385,7 @@ const poleGrowth = 1e6;
  * there. So `√x` starts at `(0, 0)` however it's sampled, `1/x` runs to ±∞
  * on each side of `0`, and `sin x / sin x` has a hole at every `kπ`. Holes,
  * ends of pieces and lone points are listed so they can be marked, and each
- * pole gives an asymptote. The restrictions' boundaries are solved once,
+ * pole that's proven gives an asymptote. The restrictions' boundaries are solved once,
  * here, and their solutions in each range are listed when sampling.
  *
  * Where a boundary can't be solved, or has too many solutions in the range to
@@ -361,7 +393,8 @@ const poleGrowth = 1e6;
  * samples is followed to where it stops by bisection, and two samples that
  * change sign or sit beside a peak are searched for a pole between them. This
  * finds the poles of `tan(x³)` and `1/sin²(x³)`, but it can miss a hole, or a
- * pole that grows as slowly as a logarithm's.
+ * pole that grows as slowly as a logarithm's. Poles found this way break
+ * the curve but give no asymptote, since their place is only estimated.
  *
  * @example
  * ```ts
@@ -385,6 +418,7 @@ export function compileCurve(
   ]);
   const boundaries = boundariesOf(node, scope, variable, where);
   const refine = refinerFor(node, scope, variable);
+  const proven = asymptoteProver(node, scope, variable);
   const value = (t: number) => {
     const v = f(t);
     return Number.isFinite(v) ? v : NaN;
@@ -442,11 +476,6 @@ export function compileCurve(
     const holes: CurvePoint[] = [];
     const dots: CurvePoint[] = [];
     const asymptotes: number[] = [];
-    const asymptote = (t: number) => {
-      if (!asymptotes.some((u) => Math.abs(u - t) <= step * 1e-6)) {
-        asymptotes.push(t);
-      }
-    };
 
     const inside = pointsBetween(
       f,
@@ -457,7 +486,7 @@ export function compileCurve(
       refine,
     ).points.filter((p) => p.at > from && p.at < to);
     for (const p of inside) {
-      if (p.kind === "pole") asymptotes.push(p.at);
+      if (p.kind === "pole" && proven(p)) asymptotes.push(p.at);
       if (p.value !== undefined) dots.push({ t: p.at, v: p.value });
       if (p.kind === "hole") {
         holes.push({ t: p.at, v: (p.left! + p.right!) / 2 });
@@ -525,7 +554,6 @@ export function compileCurve(
       const breakAt = (t: number, before: number, after: number) => {
         piece.push({ t, v: Math.sign(before) * Infinity });
         finish();
-        asymptote(t);
         piece.push({ t, v: Math.sign(after) * Infinity });
       };
       /** Whether `v` is far past `near`, as a curve is close to a pole. */
@@ -554,7 +582,6 @@ export function compileCurve(
             const last = lastDefined(before.t, here.t);
             if (huge(last.v, before.v)) {
               piece.push({ t: last.t, v: Math.sign(last.v) * Infinity });
-              asymptote(last.t);
             } else piece.push(last);
           }
           finish();
@@ -564,7 +591,6 @@ export function compileCurve(
           const first = lastDefined(here.t, before.t);
           if (huge(first.v, here.v)) {
             piece.push({ t: first.t, v: Math.sign(first.v) * Infinity });
-            asymptote(first.t);
           } else piece.push(first);
         } else if (
           wasDefined &&

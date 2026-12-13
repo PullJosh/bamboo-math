@@ -8,6 +8,7 @@ import {
   evaluateFloat,
   evaluationProblems,
   holds,
+  integrate,
   relationsOf,
   solveFor,
   type EvaluationProblem,
@@ -15,17 +16,23 @@ import {
   type SolveProblem,
 } from "@math-libraries/compute";
 import {
+  and,
   call,
+  chain,
   defaultFunctions,
   eq,
   freeSymbols,
+  integer,
   lambda,
+  or,
   spellRational,
+  substitute,
   symbol,
   symbolKey,
   toDebugString,
   type Condition,
   type Context,
+  type Integral,
   type Node,
   type Relation,
   type SymbolNode,
@@ -443,6 +450,46 @@ function truthOf(node: Relation, scope: Scope): RowMeaning {
   return { message: truth ? "This is true." : "This is false." };
 }
 
+/**
+ * An integral with no x outside it. An indefinite one is a family of curves,
+ * so it shows its antiderivative. A definite one shows its value, and is
+ * drawn as its integrand along x with the area between it and the x axis
+ * shaded across its bounds.
+ */
+function integralMeaning(node: Integral, scope: Scope): RowMeaning {
+  if (!node.bounds) {
+    const found = integrate(node, { scope });
+    if (found.problem) {
+      return { message: "No antiderivative of this could be found." };
+    }
+    return {
+      message: `= ${toDebugString(found.value)}. This is a family of curves, one for each ${toDebugString(found.constant!)}; give it bounds, as ∫₀ˣ, to draw one.`,
+    };
+  }
+  const problem = problemWith(node, scope);
+  if (problem) return problem;
+  const message = valueOf(node, scope);
+  // Drawn along x, with the integrand's variable written as x. One that
+  // needs y, or x for something else, is only a value.
+  const name = symbolKey(node.variable);
+  const x = symbol("x");
+  const body = name === "x" ? node.body : substitute(node.body, name, x);
+  if (name !== "x" && uses(node.body, "x", scope)) return { message };
+  if (problemWith(body, scope, ["x"])) return { message };
+  const { lower, upper } = node.bounds;
+  const y = symbol("y");
+  const zero = integer(0);
+  const area = and(
+    or(chain(lower, "le", x, "le", upper), chain(upper, "le", x, "le", lower)),
+    or(chain(zero, "le", y, "le", body), chain(body, "le", y, "le", zero)),
+  );
+  return {
+    message,
+    curves: [{ along: "x", node: body }],
+    region: { along: "x", boundaries: [body, zero], relation: area },
+  };
+}
+
 /** What a row means, given every row's definitions. */
 export function meaningOf(
   parsed: StructsParseResult | undefined,
@@ -496,6 +543,9 @@ export function meaningOf(
   // as y = …; one with no variables shows its value.
   const pairs = pairsOf(node);
   if (pairs) return points(pairs, scope);
+  if (node.kind === "integral" && !uses(node, "x", scope)) {
+    return integralMeaning(node, scope);
+  }
   if (uses(node, "x", scope)) return curves([node], "x", scope);
   const problem = problemWith(node, scope);
   if (problem) return problem;

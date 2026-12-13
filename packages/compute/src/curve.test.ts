@@ -275,36 +275,39 @@ describe("compileCurve", () => {
   const cubed = power(x, 3);
 
   test.each([0.1, 0.01, 0.003])(
-    "an unsolved pole with a sign change is found numerically, every %s",
+    "an unsolved pole with a sign change breaks the curve, but has no asymptote, every %s",
     (step) => {
       const node = call(constants.tan, cubed);
       const sample = compileCurve(node, {}, "x")(1, 1.3, step);
       expect(sample.pieces).toHaveLength(2);
-      expect(sample.asymptotes).toHaveLength(1);
-      expect(sample.asymptotes[0]).toBeCloseTo(Math.cbrt(Math.PI / 2), 9);
+      expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(
+        Math.cbrt(Math.PI / 2),
+        9,
+      );
+      expect(sample.asymptotes).toEqual([]);
       expect(sample.pieces[0]!.at(-1)!.v).toBe(Infinity);
       expect(sample.pieces[1]![0]!.v).toBe(-Infinity);
     },
   );
 
-  test("an unsolved pole without a sign change is found numerically", () => {
+  test("an unsolved pole without a sign change breaks the curve, but has no asymptote", () => {
     // A pole where x³ = 1/8, at x = 1/2, between samples.
     const shifted = subtract(cubed, fraction(1, 8));
     const node = divide(1, power(call(constants.sin, shifted), 2));
     const sample = compileCurve(node, {}, "x")(-1, 1, 0.3);
     expect(sample.pieces).toHaveLength(2);
-    expect(sample.asymptotes).toHaveLength(1);
-    expect(sample.asymptotes[0]).toBeCloseTo(0.5, 6);
+    expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(0.5, 6);
+    expect(sample.asymptotes).toEqual([]);
     expect(sample.pieces[0]!.at(-1)!.v).toBe(Infinity);
     expect(sample.pieces[1]![0]!.v).toBe(Infinity);
   });
 
-  test("an unsolved pole landing on a sample is found numerically", () => {
+  test("an unsolved pole landing on a sample breaks the curve, but has no asymptote", () => {
     const node = divide(1, power(call(constants.sin, cubed), 2));
     const sample = compileCurve(node, {}, "x")(-1, 1, 0.1);
     expect(sample.pieces).toHaveLength(2);
-    expect(sample.asymptotes).toHaveLength(1);
-    expect(sample.asymptotes[0]).toBeCloseTo(0, 6);
+    expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(0, 6);
+    expect(sample.asymptotes).toEqual([]);
   });
 
   test("an unsolved edge is found numerically", () => {

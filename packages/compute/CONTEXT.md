@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, and inequalities whose boundaries are solved so, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -69,7 +69,7 @@ A condition an expression puts on a variable to have a real value, such as `x �
 _Avoid_: Constraint, domain condition
 
 **Solution set**:
-Every value of a variable that solves an equation, as a set struct, from `solveSet`: a finite set, in increasing order, for what `solveFor` solves or what factors into what it solves, and a set-builder over the integers for the endless solutions of a trigonometric equation, as `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`. Solutions where the equation has no value are left out, from a set-builder by conditions on its integer, as `{kπ | k ∈ ℤ, k ≠ 0}` for `sin x / x = 0`. `elementsBetween` lists the ones in a range.
+Every value of a variable that solves an equation, as a set struct, from `solveSet`: a finite set, in increasing order, for what `solveFor` solves or what factors into what it solves, and a set-builder over the integers for the endless solutions of a trigonometric equation, as `{π/2 + kπ | k ∈ ℤ}` for `cos x = 0`. Solutions where the equation has no value are left out, from a set-builder by conditions on its integer, as `{kπ | k ∈ ℤ, k ≠ 0}` for `sin x / x = 0`. `elementsBetween` lists the ones in a range. An inequality's solution set is a union of intervals and lone points, in increasing order, such as `(−∞, −2] ∪ [2, ∞)` for `x² ≥ 4`, found from its **boundary points**: where a link's sides are equal, where a restriction starts or stops holding, and where a `sign` jumps. Between them it holds everywhere or nowhere.
 _Avoid_: Solutions (that's `solveFor`'s list), general solution
 
 **Special point**:
@@ -83,6 +83,10 @@ _Avoid_: Intercept (says which axis, which depends on the variable), critical po
 **Piece**:
 An unbroken stretch of a sampled curve, drawn as one polyline. Pieces end exactly at special points, at their limits there, and next to a pole with a value of ±∞.
 _Avoid_: Segment, branch
+
+**Asymptote**:
+A pole a graph draws a line at, from `compileCurve`. Only a proven pole is one: its place solved exactly, as a special point, and its run to ±∞ found by the rules of limits, not estimated from values nearby. A pole found by sampling still ends its pieces at ±∞ but gets no line, since where it is, and whether it's a pole at all, is a guess.
+_Avoid_: Pole (any place the curve runs off to ±∞, proven or not)
 
 **Dense branch**:
 A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`, and holds the points where the shared exponent is a fraction in lowest terms with an odd denominator and a numerator of its parity: `2^x` the even ones, `−2^x` the odd. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.
@@ -103,3 +107,11 @@ _Avoid_: Surd (only the roots), symbolic value
 **Conditional result**:
 What an operation that can lose a condition gives with the condition kept: `{ node, where }`, from `cancelWhere`. `solveFor` and `solveSet` always carry the same `where` beside their results, empty for most inputs. `where` lists **Condition**s (relations, systems, and `and`, `or` and `not` of them) under which `node` equals what was given, wherever that had a value: `x²/x` cancels to `x` where `x ≠ 0`, and `xy = 1` solves to `y = 1/x` where `x ≠ 0`. A condition linear in one symbol is solved for it (`x ≠ −1`, not `x + 1 ≠ 0`). `cancel` gives `node` alone. `conditionOf` writes one as a single condition, `y = x ∧ x ≠ 0`.
 _Avoid_: Guarded result, side condition
+
+**Compute client**:
+Compute run in web workers, from `computeClient` in `@math-libraries/compute/client`, with workers that call `serveCompute` from `@math-libraries/compute/worker`. It has every function compute exports, giving promises of their values, and stops a request that runs past its deadline by replacing its worker. See ADR 0001.
+_Avoid_: Worker pool, async compute
+
+**Compiled function**:
+A function a compute function returned, as `compileCurve` returns a sampler, kept in the worker that made it with everything it remembers, and called from the page through the **compute client**, one call or a batch (`each`) at a time.
+_Avoid_: Remote handle, proxy
