@@ -1,3 +1,5 @@
+import { bead, char, strandAt } from "@math-libraries/strands";
+import { defineKeyHandler } from "../../key-handler.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 import { definePlugin } from "../../plugin.js";
 
@@ -17,7 +19,7 @@ function symbol(text: string, value: string, section: string): Shorthand {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthands that turn `inf`, `<=`, `>=`, `!=`
+ * The shorthands that turn `inf`, `<=`, `>=`, `!=`
  * and `->` into ∞, ≤, ≥, ≠ and →.
  *
  * Each is listed on the help screen under "Symbols". `−>`, with the minus
@@ -35,13 +37,63 @@ export const symbolShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the symbol shorthands:
- * `inf` for ∞, `<=` for ≤, and so on.
+ * What each symbol drawn with an extra stroke goes back to on Backspace: the
+ * bar of "or equal to" or the slash of "not" comes off, and an arrow loses
+ * its head, leaving the minus sign `-` types by default.
+ */
+const strokeRemovals: Readonly<Record<string, string>> = {
+  "≤": "<",
+  "≥": ">",
+  "≠": "=",
+  "≢": "≡",
+  "∉": "∈",
+  "⊆": "⊂",
+  "⊇": "⊃",
+  "⊄": "⊂",
+  "→": "−",
+};
+
+/**
+ * The key handler that makes Backspace, with a
+ * caret just after a symbol drawn with an extra stroke, take the stroke off
+ * rather than delete the symbol: ≤ becomes <, ≥ becomes >, ≠ becomes =,
+ * → becomes − (a minus sign), and likewise ≢, ∉, ⊆, ⊇ and ⊄ become ≡, ∈, ⊂,
+ * ⊃ and ⊂.
+ *
+ * It's as if undoing the `<=`, `>=`, `!=` or `->` shorthand, however the
+ * symbol was typed. A second Backspace deletes what's left. Anywhere else it
+ * takes no action, and Backspace does what it always does. Filter it out of
+ * the input's key handlers to have Backspace delete these symbols whole.
+ */
+export const backspaceRemovesStroke = defineKeyHandler({
+  keys: "Backspace",
+  handle: (_press, tx) => {
+    const { range } = tx;
+    if (range.kind !== "strand" || range.start !== range.end) return;
+    const { path, start: gap } = range;
+    const before = strandAt(tx.state.root, path)[gap - 1];
+    if (before?.type !== "char") return;
+    const simpler = strokeRemovals[before.properties.value as string];
+    if (!simpler) return;
+    tx.replaceRange({ path, start: gap - 1, end: gap }, [
+      bead(char, { value: simpler }),
+    ]);
+    // Replacing a bead has no default announcement, so say where the caret
+    // is now, which names the symbol left before it.
+    if (tx.reading) tx.announce(tx.readAloud("position"));
+  },
+});
+
+/**
+ * The plugin that brings the symbol shorthands:
+ * `inf` for ∞, `<=` for ≤, and so on, and {@link backspaceRemovesStroke},
+ * so Backspace after ≤, ≥, ≠ or → leaves <, >, = or −.
  *
  * It only changes what's typed. What ∞ or ≤ means comes from the grammar. It
  * needs the `typing` plugin.
  */
 export const symbols = definePlugin("symbols", () => ({
   shorthands: symbolShorthands,
+  keyHandlers: [backspaceRemovesStroke],
   requires: ["typing"],
 }));

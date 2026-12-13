@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import { createState, type Selection } from "../index.js";
 import { bead, fraction, type Bead } from "@math-libraries/strands";
 import { chars } from "../fixtures/index.js";
@@ -7,6 +7,13 @@ import { at, caret, inSlot } from "../fixtures/scenarios.js";
 import { createInput } from "./index.js";
 import { recordEvents } from "./events.test-helper.js";
 import "./defaults.css";
+
+// The command vitest.config.ts adds for text sent without key presses.
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    insertText: (text: string) => Promise<void>;
+  }
+}
 
 // The hidden textarea that holds the input's focus (ADR 0013): what it holds
 // (ADR 0015), where it sits (ADR 0020), and how moving its caret, as a touch
@@ -300,5 +307,69 @@ describe("rotor swipes", () => {
     await settle();
     expect(input.state.selection).toEqual(caret(2));
     expect(events).not.toHaveBeenCalled();
+  });
+});
+
+describe("text that comes without a key press", () => {
+  test("text the browser inserts, as dictation or a phone's keyboard does, is typed", async () => {
+    const { input, textarea } = mount(chars("ab"), caret(2));
+    input.focus();
+    await commands.insertText("cd");
+    expect(input.value).toEqual(chars("abcd"));
+    expect(textarea.value).toBe(spare);
+  });
+
+  test("a deletion with no key press the input took is Backspace", async () => {
+    const { input, textarea } = mount(chars("ab"), caret(2));
+    input.focus();
+    textarea.dispatchEvent(
+      new InputEvent("input", { inputType: "deleteContentBackward" }),
+    );
+    expect(input.value).toEqual(chars("a"));
+    expect(textarea.value).toBe(spare);
+  });
+
+  test("a composition is left in the textarea until it's finished, then typed once", async () => {
+    const { input, textarea } = mount(chars("ab"), caret(2));
+    input.focus();
+    await settle();
+    textarea.dispatchEvent(new CompositionEvent("compositionstart"));
+    // The key press that starts it is the IME's, not a typed "c".
+    const press = new KeyboardEvent("keydown", { key: "c", bubbles: true });
+    Object.defineProperty(press, "keyCode", { value: 229 });
+    textarea.dispatchEvent(press);
+    textarea.setRangeText("c", 2, 2, "end");
+    textarea.dispatchEvent(
+      new InputEvent("input", {
+        inputType: "insertCompositionText",
+        data: "c",
+        isComposing: true,
+      }),
+    );
+    document.dispatchEvent(new Event("selectionchange"));
+    // Longer than the textarea's selection is polled for.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(input.value).toEqual(chars("ab"));
+    expect(textarea.value).toBe(spare.slice(0, 2) + "c" + spare.slice(2));
+    textarea.dispatchEvent(
+      new CompositionEvent("compositionend", { data: "c" }),
+    );
+    // Firefox fires its last `input` after `compositionend`.
+    textarea.dispatchEvent(
+      new InputEvent("input", {
+        inputType: "insertCompositionText",
+        data: "c",
+      }),
+    );
+    expect(input.value).toEqual(chars("abc"));
+    expect(textarea.value).toBe(spare);
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([2, 2]);
+  });
+
+  test("a key press the input takes isn't typed again", async () => {
+    const { input } = mount(chars("ab"), caret(2));
+    input.focus();
+    await userEvent.keyboard("c");
+    expect(input.value).toEqual(chars("abc"));
   });
 });

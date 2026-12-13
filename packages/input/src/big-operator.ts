@@ -1,5 +1,6 @@
-import type { Strand } from "@math-libraries/strands";
+import { strandAt, type Strand } from "@math-libraries/strands";
 import { stack } from "./drawing.js";
+import { defineKeyHandler, type KeyHandler } from "./key-handler.js";
 import { readSlot, type Speech } from "./reading.js";
 import { h, renderSlot, type ElementDescription } from "./renderer.js";
 
@@ -9,7 +10,7 @@ import { h, renderSlot, type ElementDescription } from "./renderer.js";
 // big operator can be made from them or the same way.
 
 /**
- * AI-GENERATED DESCRIPTION: Spoken names for a bead type's `upper` and `lower`
+ * Spoken names for a bead type's `upper` and `lower`
  * slots, "upper limit" and "lower limit", ready to use as its bead reader's
  * `slots`.
  */
@@ -21,7 +22,7 @@ export const limitSlots = {
 // The `data-char` attribute lets a font stylesheet draw the font's own
 // display-size sign (ADR 0033).
 /**
- * AI-GENERATED DESCRIPTION: Draws a big operator such as a sum: the upper
+ * Draws a big operator such as a sum: the upper
  * limit, the sign and the lower limit stacked, with the sign on the baseline.
  *
  * The whole gets the class `className`, and the parts get it with `-upper`,
@@ -55,7 +56,7 @@ export function bigOperator(
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Reads a sign with optional limits below and above
+ * Reads a sign with optional limits below and above
  * the way MathSpeak reads stacked scripts.
  *
  * The lower limit is read before the upper one. A bead with neither limit is
@@ -81,4 +82,37 @@ export function underOver(
     ...(upper === null ? [] : ["Overscript", readSlot("upper")]),
     "Endscripts",
   ];
+}
+
+/**
+ * Key handlers for Backspace and Delete in an empty
+ * limit of a big operator of the bead type named `type`: they remove just
+ * that limit and keep the sign, so `∫` with an empty lower limit becomes
+ * `∫`, and `∑` with both limits empty loses one at a time. Anywhere else
+ * they take no action, and the `editing` plugin's Backspace and Delete,
+ * which would delete a bead whose slots are all empty, act as usual.
+ *
+ * Each call makes new handlers, since a plugin's key handlers are listed
+ * once.
+ */
+export function emptyLimitKeyHandlers(type: string): KeyHandler[] {
+  return (["Backspace", "Delete"] as const).map((key) =>
+    defineKeyHandler({
+      keys: key,
+      handle(_press, tx) {
+        const { range } = tx;
+        if (range.kind === "slots" || range.start !== range.end) return;
+        const last = range.path.at(-1);
+        if (!last || !("slot" in last)) return;
+        if (last.slot !== "upper" && last.slot !== "lower") return;
+        if (strandAt(tx.state.root, range.path).length > 0) return;
+        const outer = strandAt(tx.state.root, range.path.slice(0, -1));
+        if (outer[last.bead]?.type !== type) return;
+        tx.removeOptionalSlot(
+          range.path,
+          key === "Delete" ? "forward" : "backward",
+        );
+      },
+    }),
+  );
 }

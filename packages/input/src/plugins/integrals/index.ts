@@ -1,7 +1,8 @@
-import { bead, integral } from "@math-libraries/strands";
-import { limitSlots } from "../../big-operator.js";
+import { bead, integral, strandAt } from "@math-libraries/strands";
+import { emptyLimitKeyHandlers, limitSlots } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, stack } from "../../drawing.js";
+import { defineKeyHandler } from "../../key-handler.js";
 import { definePlugin } from "../../plugin.js";
 import { readSlot } from "../../reading.js";
 import { h, renderSlot } from "../../renderer.js";
@@ -80,7 +81,7 @@ export const integralBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthand that turns `int` into an integral
+ * The shorthand that turns `int` into an integral
  * sign with no limits, listed on the help screen as "Integral".
  */
 export const integralShorthands: readonly Shorthand[] = [
@@ -92,8 +93,46 @@ export const integralShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the integral bead type and
- * the `int` shorthand that makes one.
+ * A key handler that gives the integral sign just
+ * before the caret a limit,
+ * as LaTeX writes them: `_` for the lower, `^` for the upper. It adds the
+ * limit if it's missing and puts the caret at its end. Anywhere else it
+ * takes no action, so the press goes on to the `scripts` plugin's `_` and
+ * `^`.
+ */
+function limitKey(key: string, limit: "upper" | "lower") {
+  return defineKeyHandler({
+    keys: key,
+    handle(_press, tx) {
+      const { range } = tx;
+      if (range.kind === "slots" || range.start !== range.end) return;
+      const index = range.start - 1;
+      if (strandAt(tx.state.root, range.path)[index]?.type !== integral.name) {
+        return;
+      }
+      tx.addOptionalSlot([...range.path, { bead: index, slot: limit }]);
+    },
+  });
+}
+
+/**
+ * The key handlers for `^` and `_` typed right
+ * after an integral sign, which give it an upper or lower limit and put the
+ * caret in it, so `∫_0` is typed as LaTeX writes it. Typed anywhere else,
+ * they pass the press on, and `^` and `_` make scripts as usual. Then
+ * Backspace and Delete in an empty limit, which remove just that limit, so
+ * the integral is left indefinite.
+ */
+export const integralLimitKeyHandlers = [
+  limitKey("^", "upper"),
+  limitKey("_", "lower"),
+  ...emptyLimitKeyHandlers(integral.name),
+];
+
+/**
+ * The plugin that brings the integral bead type,
+ * the `int` shorthand that makes one, and the `_` and `^` keys that give it
+ * limits.
  *
  * An integral is drawn with its limits beside the sign, and read with them as
  * scripts: "integral Subscript 0 Superscript 1 Baseline x". The default
@@ -104,4 +143,5 @@ export const integralShorthands: readonly Shorthand[] = [
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],
   shorthands: integralShorthands,
+  keyHandlers: integralLimitKeyHandlers,
 }));

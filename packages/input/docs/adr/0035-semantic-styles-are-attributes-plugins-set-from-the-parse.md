@@ -33,3 +33,7 @@ semanticStyles: ({ parsed }) =>
 ## Amendment (2026-11-27): `binderOf` is internal to structs
 
 `binderOf`, `outsideOf` and the `Binder` type are no longer exported from structs. Nothing outside structs called them: stylers and strands read bound variables through `bindingAt` and `freeSymbols`, which use `binderOf` inside. Teaching structs a new kind of binding still happens in `binderOf`, and every reader of bindings picks it up from there.
+
+## Amendment (2026-12-05): the `spacing` plugin's styles change spacing
+
+The `spacing` plugin's styler tags a sign or an operation (`operator`) and the start of a function's argument (`argument-start`), and its stylesheet spaces them (ADR 0036). Those are the only semantic styles that change spacing, and they never move what's already typed. Every other semantic style still leaves spacing alone.

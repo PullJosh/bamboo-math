@@ -32,6 +32,7 @@ export {
 } from "./plugins/upright-names/index.js";
 export { symbols } from "./plugins/symbols/index.js";
 export { names } from "./plugins/names/index.js";
+export { spacing } from "./plugins/spacing/index.js";
 export { bracketDepth } from "./plugins/bracket-depth/index.js";
 export { fractions, type FractionsOptions } from "./plugins/fractions/index.js";
 export { scripts } from "./plugins/scripts/index.js";

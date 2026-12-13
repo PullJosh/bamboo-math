@@ -563,11 +563,20 @@ export const deletingScenarios = editingGroup("Backspace and Delete", [
       ],
     },
     {
-      name: "Backspace in a sum whose limits are both empty deletes the sum",
+      name: "Backspace in a sum whose limits are both empty removes one limit at a time, keeping the sign",
       expression: "sum_()^() a",
       root: [bead(sum, {}, { upper: [], lower: [] }), ...chars("a")],
       start: caret(0, inSlot(0, "upper")),
-      steps: [press("Backspace", { root: chars("a"), selection: caret(0) })],
+      steps: [
+        press("Backspace", {
+          root: [bead(sum, {}, { lower: [] }), ...chars("a")],
+          selection: caret(0, inSlot(0, "lower")),
+        }),
+        press("Backspace", {
+          root: [bead(sum), ...chars("a")],
+          selection: caret(0),
+        }),
+      ],
     },
     {
       name: "Backspace in an empty index of an empty radical deletes the radical",

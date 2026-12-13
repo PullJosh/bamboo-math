@@ -44,6 +44,10 @@ _Avoid_: Plugin collection, bundle, kit
 A look given to beads because of what they mean as math, such as an upright function name or a parameter's color, set as data attributes on the beads' elements and drawn by CSS. It follows the meaning, so it changes when the parse does. It's named apart from any style a user might one day apply to a range by hand.
 _Avoid_: Syntax highlighting, highlight, decoration
 
+**Spacing class**:
+How a character is spaced, from the character alone: a binary operator, a relation, punctuation or an opening bracket, as TeX classes its symbols. A `+`, `−` or `±` is a sign instead where the parse reads it as one.
+_Avoid_: Atom type, math class
+
 **Styler**:
 A function a plugin gives that reads an input's parsed contents and says which semantic styles go on which beads. It never changes the contents or how a bead is laid out.
 _Avoid_: Highlighter, syntax highlighter, theme

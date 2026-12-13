@@ -1107,6 +1107,30 @@ describe("scrolling", () => {
     expect(caretVisible(element)).toBe(true);
   });
 
+  test("with padding, the caret stays clear of the padding at either end", async () => {
+    const { element, input } = mount();
+    Object.assign(element.style, { width: "4em", padding: "0 16px" });
+    input.focus();
+    await userEvent.keyboard("abcabcabcabcabcabcabc");
+    const box = element.getBoundingClientRect();
+    const caretBox = () =>
+      element.querySelector("[data-caret]")!.getBoundingClientRect();
+    // At the end the input is scrolled all the way, so the right padding
+    // shows, and the caret is inside it.
+    expect(element.scrollLeft).toBeGreaterThanOrEqual(
+      element.scrollWidth - element.clientWidth - 1,
+    );
+    expect(caretBox().right).toBeLessThanOrEqual(
+      box.left + element.clientLeft + element.clientWidth - 16 + 1,
+    );
+    // At the start it's scrolled back to 0, so the left padding shows.
+    await userEvent.keyboard("{Home}");
+    expect(element.scrollLeft).toBe(0);
+    expect(caretBox().left).toBeGreaterThanOrEqual(
+      box.left + element.clientLeft + 16 - 1,
+    );
+  });
+
   test("when the contents shrink, the hidden textarea doesn't hold the scroll area open", async () => {
     const { element, input } = mount();
     element.style.width = "4em";

@@ -67,7 +67,7 @@ import {
 } from "../plugin.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The options {@link createInput} takes, all of them
+ * The options {@link createInput} takes, all of them
  * optional.
  *
  * `Plugins` is the type of the plugin list. The bead type names allowed as
@@ -78,7 +78,7 @@ export interface CreateInputOptions<
 > {
   // ADR 0029.
   /**
-   * AI-GENERATED DESCRIPTION: The complete list of plugins the input is made
+   * The complete list of plugins the input is made
    * of. The input gets their bead types, key handlers, shorthands and run
    * readers, and nothing else, so a list that leaves out `defaults()` has
    * none of the built-in features. Defaults to `[defaults()]`.
@@ -86,14 +86,14 @@ export interface CreateInputOptions<
   plugins?: Plugins;
   // ADR 0031.
   /**
-   * AI-GENERATED DESCRIPTION: The grammar pieces the contents are parsed
+   * The grammar pieces the contents are parsed
    * with, combined the way {@link resolveGrammar} combines them. Plugins
    * don't add to the grammar. Defaults to `[defaultGrammar()]`. With `null`,
    * the contents aren't parsed and {@link Input.parsed} is `undefined`.
    */
   grammar?: readonly GrammarPiece[] | null;
   /**
-   * AI-GENERATED DESCRIPTION: Replacements for how bead types are drawn or
+   * Replacements for how bead types are drawn or
    * read aloud, keyed by bead type name, such as `{ fraction: { read: … } }`.
    * Each one replaces the bead type's whole `render` or `read`, and is
    * applied after any overrides the plugins give. The names must be bead
@@ -101,7 +101,7 @@ export interface CreateInputOptions<
    */
   overrides?: NoInfer<Overrides<Plugins>>;
   /**
-   * AI-GENERATED DESCRIPTION: What symbols mean when the contents are
+   * What symbols mean when the contents are
    * parsed, such as which names are functions. It usually changes from one
    * question to the next, which is why it's given here and not in the
    * grammar. Defaults to an empty context. It has no effect when `grammar` is
@@ -109,19 +109,19 @@ export interface CreateInputOptions<
    */
   structsContext?: Context;
   /**
-   * AI-GENERATED DESCRIPTION: The starting contents, as a root strand, with
+   * The starting contents, as a root strand, with
    * the caret at the end. Give either this or `state`; if both are given,
    * `state` wins. With neither, the input starts empty.
    */
   value?: Strand;
   /**
-   * AI-GENERATED DESCRIPTION: The starting contents, selection and undo
+   * The starting contents, selection and undo
    * history. Takes priority over `value`.
    */
   state?: InputState;
   // Issue #139.
   /**
-   * AI-GENERATED DESCRIPTION: The input's accessible label. Screen readers
+   * The input's accessible label. Screen readers
    * say "math input" after the label, so name what the input is for, such
    * as "Answer to problem 1". A label like "Math" would be heard as "Math,
    * math input".
@@ -129,7 +129,7 @@ export interface CreateInputOptions<
   label?: string;
   // ADR 0015.
   /**
-   * AI-GENERATED DESCRIPTION: The platform key presses come from. It decides
+   * The platform key presses come from. It decides
    * whether `Mod` in a key handler's keys means Cmd or Ctrl, and whether
    * typed characters are announced. Defaults to the platform the input
    * detects from the browser; set it to try another platform's behavior on
@@ -138,7 +138,7 @@ export interface CreateInputOptions<
   platform?: Platform;
   // ADR 0018.
   /**
-   * AI-GENERATED DESCRIPTION: For each user preference, its starting value,
+   * For each user preference, its starting value,
    * the values the user may choose from, and its preference store, each part
    * optional. A preference with no store is kept in localStorage under
    * `math-input:` followed by its name, which every input on the site
@@ -146,7 +146,7 @@ export interface CreateInputOptions<
    */
   preferenceOptions?: PreferenceOptions;
   /**
-   * AI-GENERATED DESCRIPTION: Called with a user preference's name and new
+   * Called with a user preference's name and new
    * value when a key press or {@link Input.act} changes it, after the value
    * is written to the preference store. Changes made to a store from outside
    * the input don't call it.
@@ -157,7 +157,7 @@ export interface CreateInputOptions<
   ) => void;
   // ADR 0021.
   /**
-   * AI-GENERATED DESCRIPTION: Receives the text of each announcement, so that
+   * Receives the text of each announcement, so that
    * announcements can go through an announcer the page already has. When
    * this is given, the input doesn't create its own live region. Only the
    * last message of a burst is passed on, and clearing old messages,
@@ -167,7 +167,7 @@ export interface CreateInputOptions<
   announce?: (message: string) => void;
   // ADR 0022.
   /**
-   * AI-GENERATED DESCRIPTION: Opens the help screen. The input calls it when
+   * Opens the help screen. The input calls it when
    * a key handler calls `tx.showHelp()`, as the help keys Alt+Shift+H
    * (Option+Shift+H on a Mac) and Ctrl+/ do, and when code calls
    * `input.act((tx) => tx.showHelp())`. Defaults to {@link helpScreen}`()`.
@@ -179,7 +179,7 @@ export interface CreateInputOptions<
    */
   showHelp?: (input: Input) => void;
   /**
-   * AI-GENERATED DESCRIPTION: Writes the hint the input gives screen readers
+   * Writes the hint the input gives screen readers
    * as its `aria-description`, from the help key as it's spoken on the
    * platform, such as "Option Shift H". Return `undefined` for no hint. The
    * default hint is "Option Shift H for math commands". No hint is given
@@ -188,7 +188,7 @@ export interface CreateInputOptions<
   helpHint?: (keys: string) => string | undefined;
   // ADR 0033.
   /**
-   * AI-GENERATED DESCRIPTION: The name of the math font to draw the input
+   * The name of the math font to draw the input
    * in, such as `"stix-two"`. This only sets `data-math-font` on the element:
    * the font's stylesheet does the drawing, so import that too, for example
    * `@math-libraries/input/fonts/stix-two.css`. If no stylesheet for the font
@@ -200,7 +200,7 @@ export interface CreateInputOptions<
 
 // ADR 0032 covers held transactions.
 /**
- * AI-GENERATED DESCRIPTION: The events {@link Input.on} listens for, each
+ * The events {@link Input.on} listens for, each
  * mapped to the value its listeners receive.
  *
  * An event is reported after an edit made by a key press or
@@ -213,12 +213,12 @@ export interface CreateInputOptions<
  */
 export interface InputEventMap {
   /**
-   * AI-GENERATED DESCRIPTION: The contents changed, like a text field's
+   * The contents changed, like a text field's
    * `input` event.
    */
   input: InputState;
   /**
-   * AI-GENERATED DESCRIPTION: The selection moved, like a text field's
+   * The selection moved, like a text field's
    * `selectionchange` event, whether or not the contents changed as well.
    * When one edit does both, `selectionchange` comes after `input`.
    */
@@ -226,13 +226,13 @@ export interface InputEventMap {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What a listener added with {@link Input.on} is
+ * What a listener added with {@link Input.on} is
  * told about an edit, along with the new state.
  */
 export interface EditInfo {
   // ADR 0032.
   /**
-   * AI-GENERATED DESCRIPTION: Whether the state was drawn while a
+   * Whether the state was drawn while a
    * transaction is held: on each move of a drag on a pointer target, or on
    * each {@link HeldTransaction.update}. When the transaction is committed or
    * cancelled, the final state is reported with `held: false`, as long as it
@@ -245,7 +245,7 @@ export interface EditInfo {
 
 // ADR 0032.
 /**
- * AI-GENERATED DESCRIPTION: A transaction that code on the page holds open
+ * A transaction that code on the page holds open
  * while something outside the input is dragged, such as a slider's thumb.
  * {@link Input.hold} returns one.
  *
@@ -272,7 +272,7 @@ export interface EditInfo {
  */
 export interface HeldTransaction {
   /**
-   * AI-GENERATED DESCRIPTION: Discards the previous update's edit and runs
+   * Discards the previous update's edit and runs
    * `body` on the state from when the transaction was held, then draws the
    * result and reports it to listeners with `held: true`. If `body` or one of
    * its actions throws, the previous update's edit stays and the error is
@@ -283,19 +283,19 @@ export interface HeldTransaction {
    */
   update(body: (tx: Transaction) => void): void;
   /**
-   * AI-GENERATED DESCRIPTION: Ends the transaction, keeping the last update's
+   * Ends the transaction, keeping the last update's
    * edit as one undo step with one announcement. Does nothing if the
    * transaction has already ended.
    */
   commit(): void;
   /**
-   * AI-GENERATED DESCRIPTION: Ends the transaction and restores the state
+   * Ends the transaction and restores the state
    * from when it was held. Does nothing if the transaction has already
    * ended.
    */
   cancel(): void;
   /**
-   * AI-GENERATED DESCRIPTION: Whether the transaction is still open. Any
+   * Whether the transaction is still open. Any
    * other edit to the input commits it first, and replacing the state or
    * value from code cancels it.
    */
@@ -303,15 +303,15 @@ export interface HeldTransaction {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A math input mounted in an element, as
+ * A math input mounted in an element, as
  * {@link createInput} returns it. Most of its properties can be set at any
  * time to reconfigure the input in place.
  */
 export interface Input {
-  /** AI-GENERATED DESCRIPTION: The element the input is mounted in. */
+  /** The element the input is mounted in. */
   readonly element: HTMLElement;
   /**
-   * AI-GENERATED DESCRIPTION: The input's contents, selection and undo
+   * The input's contents, selection and undo
    * history. Setting it replaces all three and redraws the input without
    * reporting an event. A held transaction ends without being reported.
    *
@@ -320,7 +320,7 @@ export interface Input {
    */
   state: InputState;
   /**
-   * AI-GENERATED DESCRIPTION: The input's root strand. Setting it to the
+   * The input's root strand. Setting it to the
    * strand last reported to an `input` listener does nothing, so a value
    * bound back to the input keeps its selection and undo history. Setting
    * any other strand replaces the contents, puts the caret at the end and
@@ -329,7 +329,7 @@ export interface Input {
   value: Strand;
   // ADR 0032.
   /**
-   * AI-GENERATED DESCRIPTION: The plugins the input is made of. Setting this
+   * The plugins the input is made of. Setting this
    * replaces the whole list and redraws the input, keeping the contents,
    * selection, undo history and overrides, so a plugin's options can change
    * while the input is in use. `false`, `null` and `undefined` entries are
@@ -341,7 +341,7 @@ export interface Input {
    */
   plugins: PluginList;
   /**
-   * AI-GENERATED DESCRIPTION: The input author's overrides of how bead types
+   * The input author's overrides of how bead types
    * are drawn or read aloud, or `undefined` for none. Setting them redraws
    * the input and works out its readings again, keeping the selection.
    *
@@ -350,7 +350,7 @@ export interface Input {
    */
   overrides: UntypedOverrides | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: Sets the plugins and the overrides as one
+   * Sets the plugins and the overrides as one
    * change. The new overrides are checked only against the new plugins, so
    * this works where setting {@link Input.plugins} first would throw because
    * the old overrides name a bead type the new plugins don't have. Leaving
@@ -361,7 +361,7 @@ export interface Input {
    */
   setPlugins(plugins: PluginList, overrides?: UntypedOverrides): void;
   /**
-   * AI-GENERATED DESCRIPTION: The grammar pieces the contents are parsed
+   * The grammar pieces the contents are parsed
    * with, or `null` for none (see {@link CreateInputOptions.grammar}).
    * Setting them parses the contents again and keeps the selection.
    *
@@ -370,36 +370,36 @@ export interface Input {
    */
   grammar: readonly GrammarPiece[] | null;
   /**
-   * AI-GENERATED DESCRIPTION: Everything the input is made of, as one
+   * Everything the input is made of, as one
    * config: its plugins and overrides combined by {@link resolvePlugins},
    * with its grammar.
    */
   readonly config: InputConfig;
   /**
-   * AI-GENERATED DESCRIPTION: What symbols mean when the contents are parsed
+   * What symbols mean when the contents are parsed
    * (see {@link CreateInputOptions.structsContext}). A new context is used
    * the next time the contents are parsed.
    */
   structsContext: Context | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The contents parsed with the grammar and the
+   * The contents parsed with the grammar and the
    * structs context, or `undefined` when the input has no grammar. The
    * contents are parsed when this is read, and the result is reused until
    * the contents, grammar or structs context change.
    */
   readonly parsed: StructsParseResult | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The input's accessible label (see
+   * The input's accessible label (see
    * {@link CreateInputOptions.label}).
    */
   label: string | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The platform key presses come from (see
+   * The platform key presses come from (see
    * {@link CreateInputOptions.platform}).
    */
   platform: Platform;
   /**
-   * AI-GENERATED DESCRIPTION: Each user preference's starting value, allowed
+   * Each user preference's starting value, allowed
    * values and store. A new value takes effect at the next key press or
    * {@link Input.act}.
    *
@@ -408,25 +408,25 @@ export interface Input {
    */
   preferenceOptions: PreferenceOptions;
   /**
-   * AI-GENERATED DESCRIPTION: The function that opens the help screen (see
+   * The function that opens the help screen (see
    * {@link CreateInputOptions.showHelp}). To open help from code, call
    * `input.act((tx) => tx.showHelp())`.
    */
   showHelp: (input: Input) => void;
   /**
-   * AI-GENERATED DESCRIPTION: Writes the screen reader hint for the help key
+   * Writes the screen reader hint for the help key
    * (see {@link CreateInputOptions.helpHint}).
    */
   helpHint: (keys: string) => string | undefined;
   /**
-   * AI-GENERATED DESCRIPTION: The name of the math font the input is drawn
+   * The name of the math font the input is drawn
    * in (see {@link CreateInputOptions.font}). Setting it to `undefined`
    * removes `data-math-font` and goes back to the built-in drawing.
    */
   font: string | undefined;
   // ADR 0019.
   /**
-   * AI-GENERATED DESCRIPTION: Edits the input from code the way a key press
+   * Edits the input from code the way a key press
    * would, by running `body` as a transaction. A button that inserts a
    * fraction would call this.
    *
@@ -451,14 +451,14 @@ export interface Input {
   act(body: (tx: Transaction) => void): void;
   // ADR 0032.
   /**
-   * AI-GENERATED DESCRIPTION: Holds a transaction open for code that edits
+   * Holds a transaction open for code that edits
    * the input while something outside it is dragged, such as a slider's
    * thumb (see {@link HeldTransaction}). Holding another transaction, or
    * making any other edit, commits this one first.
    */
   hold(): HeldTransaction;
   /**
-   * AI-GENERATED DESCRIPTION: Calls `listener` each time the input reports
+   * Calls `listener` each time the input reports
    * `type` (see {@link InputEventMap}), and returns a function that removes
    * the listener. Destroying the input removes it too.
    *
@@ -480,12 +480,12 @@ export interface Input {
     type: K,
     listener: (value: InputEventMap[K], info: EditInfo) => void,
   ): () => void;
-  /** AI-GENERATED DESCRIPTION: Moves focus to the input. */
+  /** Moves focus to the input. */
   focus(): void;
-  /** AI-GENERATED DESCRIPTION: Takes focus away from the input. */
+  /** Takes focus away from the input. */
   blur(): void;
   /**
-   * AI-GENERATED DESCRIPTION: Removes everything the input added to the page
+   * Removes everything the input added to the page
    * and every listener. The element stays, and another input can be mounted
    * in it.
    */
@@ -495,7 +495,7 @@ export interface Input {
 // ADR 0013 (the hidden textarea), ADR 0029 (defaults()) and ADR 0031
 // (defaultGrammar()).
 /**
- * AI-GENERATED DESCRIPTION: Mounts a math input in `target` and returns it.
+ * Mounts a math input in `target` and returns it.
  * `target` is an element, or a selector for the first element that matches.
  *
  * With no options, the input is made of every built-in plugin, `defaults()`,
@@ -599,6 +599,35 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   contents.style.position = "relative";
   const caret = document.createElement("span");
   caret.setAttribute("data-caret", "");
+  /**
+   * Scrolls the caret into view. Inside the input it's kept clear of the
+   * input's padding, as a text field never scrolls its padding out of view:
+   * `scrollIntoView` alone would put the caret right at the edge. Then the
+   * page scrolls, as `scrollIntoView` does, to bring the input into view.
+   */
+  const scrollCaretIntoView = () => {
+    if (!caret.isConnected) return;
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    const at = caret.getBoundingClientRect();
+    const left = box.left + element.clientLeft + parseFloat(style.paddingLeft);
+    const right =
+      box.left +
+      element.clientLeft +
+      element.clientWidth -
+      parseFloat(style.paddingRight);
+    const top = box.top + element.clientTop + parseFloat(style.paddingTop);
+    const bottom =
+      box.top +
+      element.clientTop +
+      element.clientHeight -
+      parseFloat(style.paddingBottom);
+    if (at.left < left) element.scrollLeft -= left - at.left;
+    else if (at.right > right) element.scrollLeft += at.right - right;
+    if (at.top < top) element.scrollTop -= top - at.top;
+    else if (at.bottom > bottom) element.scrollTop += at.bottom - bottom;
+    caret.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
   /** The plugins' overlays, drawn above the contents (ADR 0032). */
   const overlayLayer = new OverlayLayer();
   /** The plugins' semantic styles, set on the drawn beads (ADR 0035). */
@@ -908,13 +937,17 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (!handled) return undefined;
     event?.preventDefault();
     applyEdit(handled);
-    caret.scrollIntoView({ block: "nearest", inline: "nearest" });
+    scrollCaretIntoView();
     return handled;
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     keyAt = performance.now();
-    if (event.isComposing) return;
+    // A key press that's part of a composition, or that a phone's keyboard
+    // doesn't name (key code 229), brings its text in `input` and
+    // `compositionend` instead. Safari also fires the key press that ends a
+    // composition with key code 229, after `compositionend`.
+    if (event.isComposing || event.keyCode === 229) return;
     // During a drag, Escape cancels it, and a modifier moves it again, as
     // Shift does for finer steps. Any other key ends it first.
     if (press?.dragging) {
@@ -983,6 +1016,57 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       textarea.setSelectionRange(centered.start, centered.end);
     }
   };
+  /**
+   * Types text the browser put in the textarea without a key press the input
+   * took, such as dictation, a phone's keyboard, an emoji picker or a
+   * finished composition, one character at a time, as if each were a key
+   * press of that character (ADR 0013).
+   */
+  const typeText = (text: string) => {
+    if (text === "") return;
+    finishGesture();
+    for (const key of text) apply(undefined, { key });
+  };
+  /** Whether an IME composition is under way in the textarea. */
+  let composing = false;
+  const onCompositionStart = () => {
+    composing = true;
+  };
+  // The composition stays in the textarea until it's finished, then its
+  // text is typed and the placeholder put back.
+  const onCompositionEnd = (event: CompositionEvent) => {
+    composing = false;
+    keyAt = performance.now();
+    typeText(event.data);
+    selectPlaceholder();
+  };
+  /**
+   * What the textarea's `input` events do without a key press the input
+   * took, by `inputType`: text is typed, and plain deletions are Backspace
+   * and Delete. A key press the input takes is canceled, so it fires none.
+   */
+  const onTextInput = (event: Event) => {
+    if (composing || (event as InputEvent).isComposing) return;
+    keyAt = performance.now();
+    const { inputType, data, dataTransfer } = event as InputEvent;
+    switch (inputType) {
+      case "insertText":
+      case "insertReplacementText":
+        typeText(data ?? dataTransfer?.getData("text/plain") ?? "");
+        break;
+      case "deleteContentBackward":
+        apply(undefined, { key: "Backspace" });
+        break;
+      case "deleteContentForward":
+        apply(undefined, { key: "Delete" });
+        break;
+      case "insertLineBreak":
+      case "insertParagraph":
+        apply(undefined, { key: "Enter" });
+        break;
+    }
+    selectPlaceholder();
+  };
   // WebKit puts the caret at the start of a textarea after Tab focuses it.
   // That move comes just after focus, so it's never taken as the user's.
   let focusedAt = 0;
@@ -1019,12 +1103,16 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     );
   };
   const onBlur = () => {
+    // Leaving the textarea ends any composition, without a `compositionend`
+    // in some browsers.
+    composing = false;
     clearInterval(polling);
     polling = undefined;
     announcer.empty();
   };
   const onSelectionChange = () => {
-    if (document.activeElement !== textarea) return;
+    // A composition moves the textarea's caret as it goes, and is left alone.
+    if (document.activeElement !== textarea || composing) return;
     const now = performance.now();
     const settled = now - focusedAt > 200 && now - keyAt > 200;
     const { selectionStart: start, selectionEnd: end } = textarea;
@@ -1127,7 +1215,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     }
     preview = next;
     draw(false);
-    caret.scrollIntoView({ block: "nearest", inline: "nearest" });
+    scrollCaretIntoView();
   };
   const onMouseMove = (event: MouseEvent) => {
     if (!gesture) return;
@@ -1438,7 +1526,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   textarea.addEventListener("blur", onBlur);
   textarea.addEventListener("focus", selectPlaceholder);
   textarea.addEventListener("focus", placeTextarea);
-  textarea.addEventListener("input", selectPlaceholder);
+  textarea.addEventListener("input", onTextInput);
+  textarea.addEventListener("compositionstart", onCompositionStart);
+  textarea.addEventListener("compositionend", onCompositionEnd);
   document.addEventListener("selectionchange", onSelectionChange);
   element.addEventListener("mousedown", onMouseDown);
   element.addEventListener("pointerdown", onPointerDown);
@@ -1628,7 +1718,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       onBlur();
       textarea.removeEventListener("focus", selectPlaceholder);
       textarea.removeEventListener("focus", placeTextarea);
-      textarea.removeEventListener("input", selectPlaceholder);
+      textarea.removeEventListener("input", onTextInput);
+      textarea.removeEventListener("compositionstart", onCompositionStart);
+      textarea.removeEventListener("compositionend", onCompositionEnd);
       document.removeEventListener("selectionchange", onSelectionChange);
       element.removeEventListener("mousedown", onMouseDown);
       element.removeEventListener("pointerdown", onPointerDown);

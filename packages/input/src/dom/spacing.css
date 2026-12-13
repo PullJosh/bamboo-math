@@ -1,0 +1,60 @@
+/*
+ * The `spacing` plugin's stylesheet (input ADR 0036): the space around
+ * operators, relations and punctuation, in TeX's amounts.
+ *
+ * A char bead's class comes from its character alone (`data-spacing`), and
+ * its space is padding inside its own box, on both sides, so it's there
+ * before the next bead is typed and nothing already typed moves. The caret
+ * after an operator sits where the next bead will go.
+ *
+ * A `+`, `−`, `±` or `∓` is a sign where the parse says so
+ * (`data-math-operator`). Where the contents don't parse, it's a sign at the
+ * start of its strand, or after an operator, relation, punctuation or
+ * opening bracket.
+ *
+ * Scripts are set snug, as TeX sets them.
+ */
+
+[data-math-input] {
+  /* TeX's thin, medium and thick spaces: 3, 4 and 5 eighteenths of an em. */
+  --math-space-thin: calc(3em / 18);
+  --math-space-medium: calc(4em / 18);
+  --math-space-thick: calc(5em / 18);
+  /* 1 where spacing is set, and 0 in scripts. */
+  --math-space-scale: 1;
+}
+
+[data-math-input] [data-size="script"] {
+  --math-space-scale: 0;
+}
+
+[data-math-input] [data-spacing="binary"] {
+  padding-inline: calc(var(--math-space-medium) * var(--math-space-scale));
+}
+
+[data-math-input] [data-spacing="relation"] {
+  padding-inline: calc(var(--math-space-thick) * var(--math-space-scale));
+}
+
+[data-math-input] [data-spacing="punctuation"] {
+  padding-inline-end: calc(var(--math-space-thin) * var(--math-space-scale));
+}
+
+/* A sign, as far as the bead before it tells, while nothing has parsed. */
+[data-math-input] [data-spacing="binary"]:is(:first-child, [data-spacing] + *) {
+  padding-inline: 0;
+}
+
+/* What the parse says wins over the bead before it. */
+[data-math-input] [data-spacing="binary"][data-math-operator="prefix"] {
+  padding-inline: 0;
+}
+
+[data-math-input] [data-spacing="binary"][data-math-operator="infix"] {
+  padding-inline: calc(var(--math-space-medium) * var(--math-space-scale));
+}
+
+/* A function's argument written without brackets, as the `x` in `sin x`. */
+[data-math-input] [data-math-argument-start] {
+  margin-inline-start: calc(var(--math-space-thin) * var(--math-space-scale));
+}

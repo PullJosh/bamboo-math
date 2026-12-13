@@ -1,5 +1,10 @@
 import { bead, sum } from "@math-libraries/strands";
-import { bigOperator, limitSlots, underOver } from "../../big-operator.js";
+import {
+  bigOperator,
+  emptyLimitKeyHandlers,
+  limitSlots,
+  underOver,
+} from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { definePlugin } from "../../plugin.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
@@ -31,7 +36,7 @@ export const sumBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthand that turns `sum` into a summation
+ * The shorthand that turns `sum` into a summation
  * sign with empty upper and lower limits and the caret in the lower one,
  * listed on the help screen as "Sum".
  */
@@ -45,8 +50,15 @@ export const sumShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the sum bead type and the
- * `sum` shorthand that makes one.
+ * Backspace and Delete in an empty limit of a
+ * sum, which remove just that limit and keep the sign.
+ */
+export const sumLimitKeyHandlers = emptyLimitKeyHandlers(sum.name);
+
+/**
+ * The plugin that brings the sum bead type, the
+ * `sum` shorthand that makes one, and Backspace and Delete that remove an
+ * empty limit and keep the sign.
  *
  * A sum is drawn as ∑ with its limits above and below, and read as MathSpeak
  * does: "sigma summation Underscript n equals 1 Overscript 10 Endscripts".
@@ -56,4 +68,5 @@ export const sumShorthands: readonly Shorthand[] = [
 export const sums = definePlugin("sums", () => ({
   beads: [sumBead],
   shorthands: sumShorthands,
+  keyHandlers: sumLimitKeyHandlers,
 }));

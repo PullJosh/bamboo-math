@@ -13,6 +13,7 @@ import { piecewiseFunctions } from "../plugins/piecewise-functions/index.js";
 import { radicalShorthands, radicals } from "../plugins/radicals/index.js";
 import { screenReader } from "../plugins/screen-reader/index.js";
 import { scripts } from "../plugins/scripts/index.js";
+import { spacing } from "../plugins/spacing/index.js";
 import { sumShorthands, sums } from "../plugins/sums/index.js";
 import { symbols } from "../plugins/symbols/index.js";
 import { systems } from "../plugins/systems/index.js";
@@ -29,7 +30,7 @@ import type { Shorthand } from "../shorthand.js";
 // (`dom/fractions.css`), and `dom/defaults.css` has them all.
 
 /**
- * AI-GENERATED DESCRIPTION: The preset of every built-in plugin, which an
+ * The preset of every built-in plugin, which an
  * input uses when it's given no plugins.
  *
  * Its options take each plugin by name: `false` leaves it out, `true` keeps
@@ -66,6 +67,7 @@ export const defaults = definePreset(
     greek,
     symbols,
     uprightNames,
+    spacing,
     names,
     parameters,
     bracketDepth,
@@ -76,7 +78,7 @@ export const defaults = definePreset(
 );
 
 /**
- * AI-GENERATED DESCRIPTION: The type of the plugin list an input has when
+ * The type of the plugin list an input has when
  * it's given none, `[defaults()]`, from which the bead type names its
  * `overrides` accept are inferred.
  */

@@ -13,3 +13,15 @@ We chose this over making the drawn element focusable with `tabindex="0"` becaus
 - Where the textarea sits and how big it is are set by ADR 0020, because screen reader focus outlines and screen magnifiers follow it.
 - For now, key presses are read from `keydown` alone. Reading text from `input` and composition events, which phones and IMEs need, has a place to go but isn't done yet.
 - Accessibility attributes such as the label go on the textarea, not on the element the input is mounted in.
+
+## Amendment (2026-12-05): text from `input` and composition events
+
+Text that reaches the textarea without a key press the input took is now typed too: dictation, a phone's keyboard, the emoji picker, AltGr characters a key handler didn't take, and IME compositions. Each character becomes a key press of that character alone, with no modifiers, so it goes through the same key handlers and shorthands as typing. A key press the input takes is canceled, so its text never arrives a second time.
+
+- An `input` event of type `insertText` or `insertReplacementText` types its text. `deleteContentBackward` and `deleteContentForward` are Backspace and Delete, and `insertLineBreak` and `insertParagraph` are Enter. Other types are only cleared away.
+- A composition is left in the textarea while it's under way: neither `input` events nor selection changes put the placeholder back until `compositionend`, which types the composed text. Key presses during a composition, and any with key code 229 (Safari's after `compositionend`, and a phone keyboard's unnamed keys), are skipped.
+
+### Consequences
+
+- What's being composed isn't drawn in the input, only in the IME's own window, until it's finished.
+- Not yet tried on real devices: IMEs, dictation, and Android and iOS keyboards.

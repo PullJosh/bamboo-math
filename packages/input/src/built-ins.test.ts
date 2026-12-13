@@ -19,13 +19,14 @@ declare global {
 // bead types are checked the same way in the beads package.
 
 /**
- * AI-GENERATED DESCRIPTION: The core's private helpers that pass the copy test:
+ * The core's private helpers that pass the copy test:
  * made only of public exports.
  */
 const copyable = new Set([
   "bigOperator",
   "underOver",
   "limitSlots",
+  "emptyLimitKeyHandlers",
   "rangeAnchorOf",
   "bracketPairs",
   "nestingDepth",
@@ -43,20 +44,20 @@ const sources = import.meta.glob(
 );
 
 /**
- * AI-GENERATED DESCRIPTION: Whether a module, by its path from here, is a
+ * Whether a module, by its path from here, is a
  * built-in plugin or preset.
  */
 const isBuiltIn = (path: string) => /^\.\/(plugins|presets)\//.test(path);
 
 /**
- * AI-GENERATED DESCRIPTION: Whether a module, by its path from here, holds
+ * Whether a module, by its path from here, holds
  * private copies of strands' helpers: plain code over strands' public data that
  * passes the copy test.
  */
 const isStrandHelpers = (path: string) => path === "./strand-helpers.js";
 
 /**
- * AI-GENERATED DESCRIPTION: The values a module, at `file`, imports from the
+ * The values a module, at `file`, imports from the
  * package's own modules other than the built-ins, by name.
  */
 function importedCoreValues(file: string, source: string): string[] {
@@ -75,7 +76,7 @@ function importedCoreValues(file: string, source: string): string[] {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The path from here of the module `from` imported by
+ * The path from here of the module `from` imported by
  * the one at `file`.
  */
 function fromHere(file: string, from: string): string {

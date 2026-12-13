@@ -103,8 +103,32 @@ function isSlantedLetter(value: string): boolean {
 }
 
 /**
+ * How a character is spaced, as TeX classes its symbols (input ADR 0036): a
+ * binary operator, a relation, punctuation, or an opening bracket. Any other
+ * character is set snug. A character's class never depends on what's around
+ * it, so its spacing doesn't move while the user types.
+ */
+const spacingClasses: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    [..."+-−±∓×⋅·*∗÷∘∙∪∩∖⊕⊖⊗⊙∧∨"].map((c) => [c, "binary"]),
+  ),
+  ...Object.fromEntries(
+    [..."=≠<>≤≥≈≡∼≃≅∝∈∉∋⊂⊃⊆⊇⊄⊊⊋≪≫≺≻→←↔⇒⇐⇔↦:≔∥⊥"].map((c) => [c, "relation"]),
+  ),
+  ",": "punctuation",
+  ";": "punctuation",
+  "(": "opening",
+  "[": "opening",
+  "{": "opening",
+  "⟨": "opening",
+  "⌈": "opening",
+  "⌊": "opening",
+};
+
+/**
  * Draws a character as text, marking a letter drawn italic by default with
- * `data-letter`.
+ * `data-letter`, and an operator, relation, punctuation or opening bracket
+ * with its spacing class in `data-spacing`.
  *
  * Reads a character by its symbol name, with "cap" for capitals.
  */
@@ -116,6 +140,7 @@ export const charBead = defineBead({
       {
         class: "math-char",
         "data-letter": isSlantedLetter(bead.properties.value),
+        "data-spacing": spacingClasses[bead.properties.value],
       },
       bead.properties.value,
     ),
@@ -127,7 +152,7 @@ export const charBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The keys that {@link typing} types as a different
+ * The keys that {@link typing} types as a different
  * character by default: `*` types the multiplication dot `⋅`, and `-` types
  * the minus sign `−`.
  */
@@ -136,10 +161,10 @@ export const defaultKeyMap: Readonly<Record<string, string>> = {
   "-": "−",
 };
 
-/** AI-GENERATED DESCRIPTION: Options for the {@link typing} plugin. */
+/** Options for the {@link typing} plugin. */
 export interface TypingOptions {
   /**
-   * AI-GENERATED DESCRIPTION: Keys that type a different character, each
+   * Keys that type a different character, each
    * mapped to the character it types, such as `{ "/": "÷" }`.
    *
    * The map adds to the defaults, where `*` types `⋅` and `-` types `−`: an
@@ -150,7 +175,7 @@ export interface TypingOptions {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the character bead type and
+ * The plugin that brings the character bead type and
  * lets the user type characters.
  *
  * Its catch-all key handler is tried after every other plugin's key handlers,
@@ -183,7 +208,7 @@ export const typing = definePlugin(
 );
 
 /**
- * AI-GENERATED DESCRIPTION: A key handler for each key in `keyMap` that isn't
+ * A key handler for each key in `keyMap` that isn't
  * `null`, typing its character.
  */
 function keyMapHandlers(keyMap: Readonly<Record<string, string | null>>) {

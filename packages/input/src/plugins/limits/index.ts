@@ -1,5 +1,10 @@
 import { bead, limit } from "@math-libraries/strands";
-import { bigOperator, limitSlots, underOver } from "../../big-operator.js";
+import {
+  bigOperator,
+  emptyLimitKeyHandlers,
+  limitSlots,
+  underOver,
+} from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { definePlugin } from "../../plugin.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
@@ -30,7 +35,7 @@ export const limitBead = defineBead({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: The shorthand that turns `lim` into a limit with
+ * The shorthand that turns `lim` into a limit with
  * the caret in its lower slot, listed on the help screen as "Limit".
  */
 export const limitShorthands: readonly Shorthand[] = [
@@ -43,8 +48,15 @@ export const limitShorthands: readonly Shorthand[] = [
 ];
 
 /**
- * AI-GENERATED DESCRIPTION: The plugin that brings the limit bead type and
- * the `lim` shorthand that makes one.
+ * Backspace and Delete in an empty limit of a
+ * limit, which remove just that limit and keep the sign.
+ */
+export const limitLimitKeyHandlers = emptyLimitKeyHandlers(limit.name);
+
+/**
+ * The plugin that brings the limit bead type, the
+ * `lim` shorthand that makes one, and Backspace and Delete that remove an
+ * empty limit slot and keep the sign.
  *
  * A limit is drawn as "lim" with its approach below it, and read as
  * MathSpeak does: "limit Underscript x right arrow 0 Endscripts". The default
@@ -54,4 +66,5 @@ export const limitShorthands: readonly Shorthand[] = [
 export const limits = definePlugin("limits", () => ({
   beads: [limitBead],
   shorthands: limitShorthands,
+  keyHandlers: limitLimitKeyHandlers,
 }));

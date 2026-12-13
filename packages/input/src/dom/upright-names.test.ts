@@ -219,10 +219,16 @@ describe("the uprightNames plugin", () => {
     ]);
     const boxes = charsOf(element).map((c) => c.getBoundingClientRect());
     // The first bead stays put, and each bead starts where the one before
-    // it ends: only the glyphs changed, never the spacing around them.
+    // it ends: only the glyphs changed, never the spacing around them. The
+    // `x` after the caret now starts `sin`'s argument, so it gets the thin
+    // space before it (ADR 0036).
     expect(boxes[0]!.left).toBeCloseTo(before[0]!, 1);
+    const x = charsOf(element)[3]!;
+    const thin = parseFloat(getComputedStyle(x).marginLeft);
+    expect(thin).toBeCloseTo(parseFloat(getComputedStyle(x).fontSize) / 6, 1);
     for (let i = 1; i < boxes.length; i++) {
-      expect(boxes[i]!.left).toBeCloseTo(boxes[i - 1]!.right, 1);
+      const gap = i === 3 ? thin : 0;
+      expect(boxes[i]!.left).toBeCloseTo(boxes[i - 1]!.right + gap, 1);
     }
   });
 });

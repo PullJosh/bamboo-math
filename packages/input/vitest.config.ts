@@ -35,6 +35,11 @@ export default defineConfig({
                   contrast?: "more" | "no-preference" | null;
                 },
               ) => page.emulateMedia(media),
+              // Sends text with no key presses, as dictation, a phone's
+              // keyboard or an emoji picker does: only `beforeinput` and
+              // `input` events.
+              insertText: ({ page }, text: string) =>
+                page.keyboard.insertText(text),
             },
             instances: [
               { browser: "chromium" },

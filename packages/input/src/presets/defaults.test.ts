@@ -47,18 +47,24 @@ import { scriptKeyHandlers } from "../plugins/scripts/key-handlers.js";
 import { selectAll } from "../plugins/editing/select-all.js";
 import { slashFraction } from "../plugins/fractions/key-handlers.js";
 import { slotArrayKeyHandlers } from "../plugins/editing/slot-arrays.js";
-import { symbolShorthands } from "../plugins/symbols/index.js";
+import {
+  backspaceRemovesStroke,
+  symbolShorthands,
+} from "../plugins/symbols/index.js";
 import { undoKeyHandlers } from "../plugins/editing/undo.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
-import { integralBead } from "../plugins/integrals/index.js";
-import { limitBead } from "../plugins/limits/index.js";
+import {
+  integralBead,
+  integralLimitKeyHandlers,
+} from "../plugins/integrals/index.js";
+import { limitBead, limitLimitKeyHandlers } from "../plugins/limits/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
 import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
 import { radicalBead } from "../plugins/radicals/index.js";
 import { structureShorthands } from "./defaults.js";
 import { subsupBead } from "../plugins/scripts/index.js";
-import { sumBead } from "../plugins/sums/index.js";
+import { sumBead, sumLimitKeyHandlers } from "../plugins/sums/index.js";
 import { systemBead } from "../plugins/systems/index.js";
 import { chars } from "../fixtures/index.js";
 
@@ -111,7 +117,11 @@ describe("defaults()", () => {
       ...slotArrayKeyHandlers,
       slashFraction,
       ...scriptKeyHandlers,
+      ...integralLimitKeyHandlers,
+      ...sumLimitKeyHandlers,
+      ...limitLimitKeyHandlers,
       ...deleteKeyHandlers,
+      backspaceRemovesStroke,
       ...typing().keyHandlers!,
     ]);
     sameItems(config.shorthands, [
