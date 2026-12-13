@@ -143,6 +143,9 @@ const latexChars: Readonly<Record<string, string>> = {
   "∈": "\\in",
   "∪": "\\cup",
   "∩": "\\cap",
+  "∖": "\\setminus",
+  "↦": "\\mapsto",
+  "∂": "\\partial",
   "∞": "\\infty",
   "∅": "\\emptyset",
   "…": "\\ldots",
@@ -162,7 +165,7 @@ const latexChars: Readonly<Record<string, string>> = {
 };
 
 /**
- * AI-GENERATED DESCRIPTION: A bead holding one character, such as a letter,
+ * A bead holding one character, such as a letter,
  * digit, operator or bracket, as its `value` property. Most of what a user
  * types is chars. In plain text a char is written in AsciiMath's spelling
  * (`×` as `*`, `π` as `pi`), and in LaTeX as the command that parse-latex
@@ -188,7 +191,7 @@ export const char = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a fraction, with `numerator` and
+ * A bead for a fraction, with `numerator` and
  * `denominator` slots stacked in a column. It is written as `(a)/(b)` in
  * plain text, with parentheses left off a slot that's closed, and as
  * `\frac{a}{b}` in LaTeX.
@@ -207,7 +210,7 @@ export const fraction = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a superscript, a subscript or both,
+ * A bead for a superscript, a subscript or both,
  * with optional `sup` and `sub` slots. It attaches to the bead before it, as
  * the `2` in `x²` attaches to the `x`. It is read from the bottom, subscript
  * first.
@@ -230,7 +233,7 @@ export const subsup = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a root, with a `radicand` slot and an
+ * A bead for a root, with a `radicand` slot and an
  * optional `index` slot. Without an index it's a square root, written
  * `sqrt(x)` and `\sqrt{x}`; with one it's written `root(3)(x)` and
  * `\sqrt[3]{x}`.
@@ -253,7 +256,7 @@ export const radical = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a matrix, a grid slot array named
+ * A bead for a matrix, a grid slot array named
  * `cells` whose items each hold one `entry` slot. A new matrix bead is
  * 1 × 1. It is written as `[[a,b],[c,d]]` in plain text and with a
  * `bmatrix` environment in LaTeX.
@@ -312,7 +315,7 @@ function bigOperatorSerializers(word: string, command: string) {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a summation sign, with optional
+ * A bead for a summation sign, with optional
  * `upper` and `lower` slots for its limits. The bead holds only the sign
  * and its limits; the summand is the beads that follow it in the strand.
  */
@@ -323,7 +326,7 @@ export const sum = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for an integral sign, with optional
+ * A bead for an integral sign, with optional
  * `upper` and `lower` slots for its bounds. The integrand and the `dx` are
  * the beads that follow it in the strand.
  */
@@ -334,7 +337,7 @@ export const integral = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for "lim", with what the variable
+ * A bead for "lim", with what the variable
  * approaches in its `lower` slot, as in `x → 0`. The expression whose limit
  * is taken is the beads that follow it in the strand. It has the same
  * optional `upper` and `lower` slots as {@link sum} and {@link integral}.
@@ -348,7 +351,7 @@ export const limit = defineBeadType({
 const piecewiseSeparators = [",", ";", "space", "if"] as const;
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a piecewise function: a column slot
+ * A bead for a piecewise function: a column slot
  * array named `cases`, each case a `value` slot and a `condition` slot. Its
  * `separator` property is how each case's value is separated from its
  * condition when it is written: `","`, `";"`, `"space"` or `"if"`.
@@ -390,7 +393,7 @@ export const piecewise = defineBeadType({
 });
 
 /**
- * AI-GENERATED DESCRIPTION: A bead for a system of equations, a column slot
+ * A bead for a system of equations, a column slot
  * array named `equations` with one `equation` slot per line.
  */
 export const system = defineBeadType({

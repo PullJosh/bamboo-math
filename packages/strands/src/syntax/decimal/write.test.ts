@@ -1,5 +1,8 @@
 import {
+  add,
+  approximate,
   decimal,
+  multiply,
   percent,
   rational,
   scientific,
@@ -37,5 +40,18 @@ describe("writing decimals", () => {
     ["−0.50", chars("−0.50")],
   ])("reads back exactly as written: %s", (_, typed) => {
     expectReadsBackExactly(typed);
+  });
+});
+
+// No parselet reads a number as approximate, so these read back as exact
+// decimals, and only what's written is checked.
+describe("writing approximate numbers", () => {
+  test.each<[string, Node, string]>([
+    ["its digits", approximate("1.46265174591"), "1.46265174591"],
+    ["a negative", approximate(-0.5), "−0.5"],
+    ["a negative in a product", multiply(2, approximate(-0.5)), "2(−0.5)"],
+    ["in a sum", add("x", approximate("0.5")), "x+0.5"],
+  ])("%s", (_, node, expected) => {
+    expect(written(node)).toBe(expected);
   });
 });

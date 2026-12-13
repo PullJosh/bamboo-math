@@ -21,6 +21,7 @@ import {
   timesParselet,
 } from "./syntax/infix-operator/parse.js";
 import { integerParselet } from "./syntax/integer/parse.js";
+import { integralWriter } from "./syntax/integral/write.js";
 import { integralParselet } from "./syntax/integral/parse.js";
 import { leadingClosingBracketParselet } from "./syntax/leading-closing-bracket/parse.js";
 import { matrixParselet } from "./syntax/matrix/parse.js";
@@ -38,7 +39,18 @@ import { unaryPlusMinusParselet } from "./syntax/unary-plus-minus/parse.js";
 import { unmatchedClosingBracketParselet } from "./syntax/unmatched-closing-bracket/parse.js";
 import { absoluteValueWriter } from "./syntax/absolute-value/write.js";
 import { tupleWriter } from "./syntax/bracket/write.js";
-import { decimalWriter } from "./syntax/decimal/write.js";
+import { approximateWriter, decimalWriter } from "./syntax/decimal/write.js";
+import {
+  derivativeWriter,
+  functionDerivativeWriter,
+} from "./syntax/derivative/write.js";
+import { factorialWriter } from "./syntax/factorial/write.js";
+import { finiteSetWriter } from "./syntax/finite-set/write.js";
+import { lambdaWriter } from "./syntax/lambda/write.js";
+import { limitWriter } from "./syntax/limit/write.js";
+import { setBuilderWriter } from "./syntax/set-builder/write.js";
+import { setOperatorWriter } from "./syntax/set-operator/write.js";
+import { systemWriter } from "./syntax/system/write.js";
 import { fractionWriter } from "./syntax/fraction/write.js";
 import { infixOperatorWriters } from "./syntax/infix-operator/write.js";
 import { integerWriter } from "./syntax/integer/write.js";
@@ -55,16 +67,16 @@ import { plusMinusWriter } from "./syntax/unary-plus-minus/write.js";
 // wins, and only catch-alls are marked `fallback`.
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for numbers written in
+ * The grammar piece for numbers written in
  * digits: integers, decimals and mixed numbers.
  */
 export const numbersGrammar = defineGrammarPiece("numbers", () => ({
   parselets: [decimalParselet, integerParselet, mixedNumberParselet],
-  writers: [integerWriter, decimalWriter, mixedNumberWriter],
+  writers: [integerWriter, decimalWriter, mixedNumberWriter, approximateWriter],
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for letters, `π` and `∞`:
+ * The grammar piece for letters, `π` and `∞`:
  * symbols, constants and function calls. Each letter is a symbol of its
  * own, and letters side by side multiply. `π` is pi and `∞` is infinity.
  * `e` and `i` are constants unless the structs `Context` says otherwise.
@@ -97,7 +109,7 @@ export const namesGrammar = defineGrammarPiece(
 );
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for operators: a leading `−`
+ * The grammar piece for operators: a leading `−`
  * or `±`; `+`, `−`, `±`, `×`, `·`, `÷`, relations and commas between
  * operands; `!` after an operand; and operands side by side as an implicit
  * product. The implicit product is a fallback, tried after every other
@@ -118,11 +130,18 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
     factorialParselet,
     { ...implicitProductParselet, fallback: true },
   ],
-  writers: [...infixOperatorWriters, negateWriter, plusMinusWriter],
+  writers: [
+    ...infixOperatorWriters,
+    negateWriter,
+    plusMinusWriter,
+    factorialWriter,
+    setOperatorWriter,
+    lambdaWriter,
+  ],
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for brackets and bars:
+ * The grammar piece for brackets and bars:
  * grouping, tuples, intervals, finite sets and absolute values, plus the
  * issues for brackets without a partner. Braces are finite sets. The
  * `roundPair` option says what two values in parentheses, as in `(a, b)`,
@@ -147,12 +166,17 @@ export const bracketsGrammar = defineGrammarPiece(
       leadingClosingBracketParselet,
       unmatchedClosingBracketParselet,
     ],
-    writers: [tupleWriter, absoluteValueWriter],
+    writers: [
+      tupleWriter,
+      absoluteValueWriter,
+      finiteSetWriter,
+      setBuilderWriter,
+    ],
   }),
 );
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for {@link fraction} beads,
+ * The grammar piece for {@link fraction} beads,
  * read as rationals or divisions. It claims the `fraction` bead type.
  */
 export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
@@ -162,7 +186,7 @@ export const fractionsGrammar = defineGrammarPiece("fractions", () => ({
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for {@link subsup} beads:
+ * The grammar piece for {@link subsup} beads:
  * superscripts as powers, and subscripts as part of a symbol. It claims the
  * `subsup` bead type.
  */
@@ -173,7 +197,7 @@ export const scriptsGrammar = defineGrammarPiece("scripts", () => ({
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for {@link radical} beads,
+ * The grammar piece for {@link radical} beads,
  * read as square roots and nth roots. It claims the `radical` bead type.
  */
 export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
@@ -183,7 +207,7 @@ export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for {@link matrix} beads. It
+ * The grammar piece for {@link matrix} beads. It
  * claims the `matrix` bead type.
  */
 export const matricesGrammar = defineGrammarPiece("matrices", () => ({
@@ -192,16 +216,17 @@ export const matricesGrammar = defineGrammarPiece("matrices", () => ({
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for {@link system} beads,
+ * The grammar piece for {@link system} beads,
  * read as systems of equations. It claims the `system` bead type.
  */
 export const systemsGrammar = defineGrammarPiece("systems", () => ({
   beadTypes: ["system"],
   parselets: [systemParselet],
+  writers: [systemWriter],
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar piece for {@link integral} beads,
+ * The grammar piece for {@link integral} beads,
  * read with the integrand and differential after them as integrals:
  * indefinite without bounds, and definite with both. It claims the
  * `integral` bead type.
@@ -222,19 +247,44 @@ export const systemsGrammar = defineGrammarPiece("systems", () => ({
  * An integral with no differential is a `missingDifferential` issue. One
  * with only one bound, or written in a way not read yet, such as
  * `∫∫ dx dy f`, is `unsupported`.
+ *
+ * Its writer writes an integral the same way: the sign with its bounds, the
+ * integrand, bracketed only where it binds looser than a sum, and the
+ * differential, so what it writes reads back as the same integral.
  */
 export const integralsGrammar = defineGrammarPiece("integrals", () => ({
   beadTypes: ["integral"],
   parselets: [integralParselet],
+  writers: [integralWriter],
 }));
 
 /**
- * AI-GENERATED DESCRIPTION: The grammar preset with every built-in grammar
+ * The grammar piece that writes limits as
+ * {@link limit} beads, `lim_{x→0} sin x/x`. It has no parselet yet, so a
+ * limit bead still reads back as `unsupported`, and it claims no bead type.
+ */
+export const limitsGrammar = defineGrammarPiece("limits", () => ({
+  writers: [limitWriter],
+}));
+
+/**
+ * The grammar piece that writes derivatives:
+ * `d/dx x³` and `d²/dx² y` as an operator, `dy/dx` as one fraction, `y′`
+ * with primes, as each one's style records, and the derivative of a
+ * function as `f′`, so that `f′(x)` is its call. It has no parselet yet:
+ * the fractions read back as quotients, and primes aren't read.
+ */
+export const derivativesGrammar = defineGrammarPiece("derivatives", () => ({
+  writers: [derivativeWriter, functionDerivativeWriter],
+}));
+
+/**
+ * The grammar preset with every built-in grammar
  * piece, which an input parses with when it isn't given a grammar. Pass
  * `false` for a piece to leave it out, or an object to configure it.
  *
  * Sum, limit and piecewise beads aren't read by any built-in piece yet, so
- * they are reported as `unsupported`.
+ * they are reported as `unsupported`. The limits piece only writes them.
  *
  * @example
  * ```ts
@@ -256,4 +306,6 @@ export const defaultGrammar = defineGrammarPreset("defaultGrammar", [
   matricesGrammar,
   systemsGrammar,
   integralsGrammar,
+  limitsGrammar,
+  derivativesGrammar,
 ]);

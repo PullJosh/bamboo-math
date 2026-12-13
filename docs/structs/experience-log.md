@@ -1263,3 +1263,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - The differential look-ahead has to know which letters start a multi-letter name, so `∫ dx` isn't read inside `sindx`. Parselets see the context's functions but not a grammar's declared multi-letter symbols or an app's custom infix operators, so a symbol named `dt…` or an operator the look-ahead doesn't know can end an integrand in the wrong place.
   - Built results came out in shapes no student writes (`3(x³/3)`, `−x^(−1)`, `½ · (x − sin 2x/2)`). Compute has `tidied` for like terms and arithmetic, but nothing that writes a rational multiple of a product as a fraction bar, distributes a number into a sum, or writes a negative power as a quotient; `integrate` has its own pass for that. A shared "textbook form" pass would serve `differentiate` too.
   - `evaluateExact` has no exact value for `ln 2` or `arctan 2` (they're `inexact`), so a definite integral works out the parts that are exact and keeps the rest as written, and needed its own rule for `ln e`.
+  - Writing an integral back to beads needed nothing new: the integrand is written inline at the level of a sum, since the parselet reads it up to the differential across `+` and `−`, and the integral binds like `sin x`, so a power of one is bracketed. The product writer only had to learn that an `∫` bead can follow a factor with nothing between them, as a letter can.
+
+### 2026-12-12: Writing every example result back to beads
+
+- **Structs**: `Relation`, `System`, `FiniteSet`, `SetBuilder`, `Lambda`, `Derivative`, `FunctionDerivative`, `Limit`, `Approximate`, the `union`/`intersection`/`setDifference`/`factorial` applies, the number-set constants; strands' writers
+- **Task**: give strands a writer for every kind the reference examples return, so none is shown as `toDebugString` text.
+- **Affordances**:
+  - Each writer is a few lines: the core brackets children by binding power, so a relation, a factorial or a set operator only says how tightly it binds and where its operands go. `(n!)!`, `(x↦x²)+3` and `A∩(B∪C)` came out right with no special cases.
+  - `Relation` holds a chain's operators beside its operands, so `1 < x ≤ 3` is written as one chain, as typed, not two relations joined by `and`.
+  - A derivative's `style.notation` says how it was typed, so `dy/dx` stays one fraction inside `2y · dy/dx`, and `d²/dx² x³` stays an operator.
+- **Friction**:
+  - Writers came before parselets for limits, derivatives, primes, set-builders, lambdas, set operators, the number sets and approximate numbers (ADR 0005 allows this). What they write reads back as something else, or as `unsupported`: `dy/dx` as a quotient, `{x | x > 0}` as nothing, `0.333` as an exact decimal. These need parselets before a result can be pasted back into an input.
+  - `n!!` reads as a double factorial in most textbooks, so the factorial of a factorial is bracketed. Structs has no double factorial.
+  - The LaTeX serializer can't tell a set-builder's bar from an absolute-value bar, both being the char `|`, so the bar is written `|` and not `\mid`, and KaTeX sets it without space.
+  - Still unwritten: intervals, matrices and vectors, `and`/`or`/`not`, `mod`, `choose`, the dot notation for derivatives (written with primes), and scientific notation for approximate numbers (written as plain decimals). None of the current examples returns them.

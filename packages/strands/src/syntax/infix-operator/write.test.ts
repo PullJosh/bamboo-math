@@ -1,6 +1,9 @@
 import {
   add,
+  chain,
   constants,
+  eq,
+  gt,
   decimal,
   divide,
   fraction as fractionOf,
@@ -16,6 +19,8 @@ import {
   type Node,
 } from "@math-libraries/structs";
 import { describe, expect, test } from "vitest";
+import { bead } from "../../bead-type.js";
+import { subsup } from "../../bead-types.js";
 import { chars } from "../../chars.js";
 import type { Strand } from "../../strand.js";
 import { written, expectReadsBackExactly } from "../../fixtures/written.js";
@@ -82,6 +87,27 @@ describe("writing infix operators", () => {
     ["a−(b+c)", chars("a−(b+c)")],
     ["(a+b)−c", chars("(a+b)−c")],
   ])("reads back exactly as written: %s", (_, typed) => {
+    expectReadsBackExactly(typed);
+  });
+
+  test.each<[string, Node, string]>([
+    ["an equation", eq(add(x, 1), 3), "x+1=3"],
+    ["each sign", chain(1, "lt", x, "le", 3), "1<x≤3"],
+    ["not equal, at least", chain(x, "ne", 0, "ge", a), "x≠0≥a"],
+    ["a greater-than", gt(x, 0), "x>0"],
+    ["a relation in a relation", eq(eq(x, 1), a), "(x=1)=a"],
+    ["a list in a relation", eq(tuple.bare(1, 2), a), "(1,2)=a"],
+  ])("relations: %s", (_, node, expected) => {
+    expect(written(node)).toBe(expected);
+  });
+
+  test.each<[string, Strand]>([
+    ["x+1=3", chars("x+1=3")],
+    ["1<x≤3", chars("1<x≤3")],
+    ["2x≠0", chars("2x≠0")],
+    ["y≥x^2", [...chars("y≥x"), bead(subsup, {}, { sup: chars("2") })]],
+    ["(x=1)=a", chars("(x=1)=a")],
+  ])("relations read back exactly as written: %s", (_, typed) => {
     expectReadsBackExactly(typed);
   });
 });

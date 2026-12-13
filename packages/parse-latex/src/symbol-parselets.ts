@@ -47,6 +47,9 @@ export const defaultSymbols: Readonly<Record<string, string>> = {
   "\\in": "∈",
   "\\cup": "∪",
   "\\cap": "∩",
+  "\\setminus": "∖",
+  "\\mapsto": "↦",
+  "\\partial": "∂",
   "\\prime": "′",
   "\\sim": "~",
   // LaTeX syntax, escaped

@@ -62,6 +62,9 @@ describe("LaTeX written from beads reads back as them", () => {
     ["a command before a letter", strand("πr")],
     ["LaTeX syntax", strand("{50%}")],
     ["an arrow and infinity", strand("x→∞")],
+    ["set operators", strand("k∈A∪B∩C∖D")],
+    ["a lambda's arrow", strand("x↦x+1")],
+    ["a partial derivative's ∂", strand("∂x∂y")],
     [
       "a fraction",
       strand(

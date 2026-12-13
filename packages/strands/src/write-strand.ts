@@ -15,7 +15,7 @@ import type { Strand } from "./strand.js";
 // binds.
 
 /**
- * AI-GENERATED DESCRIPTION: Writes one kind of struct as beads, the mirror
+ * Writes one kind of struct as beads, the mirror
  * of a parselet: a grammar piece carries writers for the structs its
  * parselets read, and {@link writeStrand} runs them.
  *
@@ -51,7 +51,7 @@ import type { Strand } from "./strand.js";
  */
 export interface StructsWriter {
   /**
-   * AI-GENERATED DESCRIPTION: How tightly what the writer writes binds, on
+   * How tightly what the writer writes binds, on
    * the scale of `bindingPowers`, or a function that works it out for the
    * node written. A node is bracketed where it's placed inline at a higher
    * minimum than this. Left out, the writer's result is an atom, which binds
@@ -67,36 +67,36 @@ export interface StructsWriter {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: What a {@link StructsWriter} writes its node's
+ * What a {@link StructsWriter} writes its node's
  * children with. Each child is written by whichever writer writes it, with
  * its `style.grouped` brackets as recorded.
  */
 export interface StructsWriteHelpers {
   /**
-   * AI-GENERATED DESCRIPTION: `child` written inline, in parentheses when it
+   * `child` written inline, in parentheses when it
    * binds looser than `minimum` and no recorded bracket already holds it.
    */
   inline(child: Node, minimum: number): Strand;
   /**
-   * AI-GENERATED DESCRIPTION: `child` written as the whole contents of a
+   * `child` written as the whole contents of a
    * slot, such as a fraction's numerator, which never needs parentheses.
    */
   slot(child: Node): Strand;
   /**
-   * AI-GENERATED DESCRIPTION: How tightly `child` binds as it's written:
+   * How tightly `child` binds as it's written:
    * `Infinity` for an atom, or for a child in recorded brackets.
    */
   bindingPowerOf(child: Node): number;
 }
 
 /**
- * AI-GENERATED DESCRIPTION: A part of a struct that no writer writes,
+ * A part of a struct that no writer writes,
  * from {@link writeStrand}.
  */
 export interface StrandWriteIssue {
   readonly kind: "unwritable";
   /**
-   * AI-GENERATED DESCRIPTION: Where the part is in the struct written, as
+   * Where the part is in the struct written, as
    * `nodeAt` from `@math-libraries/structs` reads a path. A part a writer
    * made for itself, rather than one of its node's children, has the path
    * of the node it was made from.
@@ -105,15 +105,15 @@ export interface StrandWriteIssue {
   readonly node: Node;
 }
 
-/** AI-GENERATED DESCRIPTION: What {@link writeStrand} returns. */
+/** What {@link writeStrand} returns. */
 export interface StrandWriteResult {
   /**
-   * AI-GENERATED DESCRIPTION: The beads for the struct, with each part no
+   * The beads for the struct, with each part no
    * writer writes left out.
    */
   readonly result: Strand;
   /**
-   * AI-GENERATED DESCRIPTION: The parts no writer writes. Empty when the
+   * The parts no writer writes. Empty when the
    * whole struct was written.
    */
   readonly issues: readonly StrandWriteIssue[];
@@ -142,7 +142,7 @@ interface Written {
 }
 
 /**
- * AI-GENERATED DESCRIPTION: Writes `root` as the beads someone would type
+ * Writes `root` as the beads someone would type
  * for it, so an input can show a struct, the mirror of `parseStructs`. Each
  * node is written by the first of `writers` that writes it, as
  * `resolveGrammar` puts them in order: pass `grammar.writers`. Parsing the
@@ -157,9 +157,13 @@ interface Written {
  *
  * A part no writer writes is left out, and `issues` says where it was.
  *
- * With the default grammar, it writes numbers, symbols, `π`, `e` and `∞`,
- * sums and differences, negatives, `±`, products, quotients, powers, roots,
- * absolute values, function calls and tuples.
+ * With the default grammar, it writes numbers, approximate numbers,
+ * symbols, `π`, `e`, `i`, `∞` and the number sets, sums and differences,
+ * negatives, `±`, products, quotients, powers, roots, absolute values,
+ * factorials, function calls, tuples, relations, systems, finite sets,
+ * set-builders, unions, intersections and differences of sets, lambdas,
+ * integrals, limits and derivatives. Not all of these read back: a piece's
+ * doc says which it doesn't parse.
  *
  * @example
  * ```ts

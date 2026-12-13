@@ -4,7 +4,11 @@ import { subsup } from "../../bead-types.js";
 import { chars } from "../../chars.js";
 import type { StructsWriter } from "../../write-strand.js";
 import { bindingPowers } from "../shared.js";
-import { numberBindingPower } from "../write-shared.js";
+import {
+  atomBindingPower,
+  negativeBindingPower,
+  numberBindingPower,
+} from "../write-shared.js";
 
 /**
  * A rational written in digits with a point, as its style records: a
@@ -39,5 +43,26 @@ export const decimalWriter: StructsWriter = {
       default:
         return undefined;
     }
+  },
+};
+
+/**
+ * An approximate number, as the digits it holds, as in `1.4142`. It's
+ * written as a plain decimal even where its style records scientific
+ * notation, which no parselet reads yet. What it writes reads back as the
+ * exact decimal, since no parselet reads a number as approximate.
+ */
+export const approximateWriter: StructsWriter = {
+  bindingPower: (node) =>
+    node.kind === "approximate" && node.value.startsWith("-")
+      ? negativeBindingPower
+      : atomBindingPower,
+  write(node) {
+    if (node.kind !== "approximate") return undefined;
+    const negative = node.value.startsWith("-");
+    return [
+      ...(negative ? chars("−") : []),
+      ...chars(negative ? node.value.slice(1) : node.value),
+    ];
   },
 };

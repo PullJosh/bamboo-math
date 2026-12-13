@@ -22,8 +22,10 @@ export {
 export {
   bracketsGrammar,
   defaultGrammar,
+  derivativesGrammar,
   fractionsGrammar,
   integralsGrammar,
+  limitsGrammar,
   matricesGrammar,
   namesGrammar,
   numbersGrammar,

@@ -11,11 +11,20 @@ import {
   joined,
 } from "../write-shared.js";
 
-/** The characters constants are written with. */
+/**
+ * The characters constants are written with. No parselet reads the number
+ * sets yet, so they read back as `unsupported`.
+ */
 const constantText: Partial<Record<string, string>> = {
   pi: "π",
   e: "e",
+  i: "i",
   infinity: "∞",
+  reals: "ℝ",
+  complexes: "ℂ",
+  rationals: "ℚ",
+  integers: "ℤ",
+  naturals: "ℕ",
 };
 
 /** A symbol, with its subscript, as `a₁`. */
@@ -30,7 +39,10 @@ const symbolWriter: StructsWriter = {
   },
 };
 
-/** `π`, `e`, `∞`, and the name of a known function, as `sin`. */
+/**
+ * `π`, `e`, `i`, `∞`, the number sets, as `ℝ`, and the name of a known
+ * function, as `sin`.
+ */
 const constantWriter: StructsWriter = {
   write(node) {
     if (node.kind !== "constant") return undefined;
@@ -54,7 +66,8 @@ const callWriter: StructsWriter = {
   write(node, w) {
     if (node.kind !== "call") return undefined;
     const base = logBase(node);
-    const fn = w.slot(node.function);
+    // A function that isn't a name, such as a lambda, is bracketed.
+    const fn = w.inline(node.function, atomBindingPower);
     const name = base ? [...fn, bead(subsup, {}, { sub: w.slot(base) })] : fn;
     const args = (base ? [node.args[0]!] : node.args).map((arg) => w.slot(arg));
     if (isBareCall(node, w)) return [...name, ...args[0]!];

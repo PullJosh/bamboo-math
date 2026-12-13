@@ -1,4 +1,8 @@
-import { spellSumTerm, type Node } from "@math-libraries/structs";
+import {
+  spellSumTerm,
+  type Node,
+  type RelationOperator,
+} from "@math-libraries/structs";
 import { chars } from "../../chars.js";
 import type { StructsWriteHelpers, StructsWriter } from "../../write-strand.js";
 import { bindingPowers } from "../shared.js";
@@ -94,10 +98,36 @@ const listWriter: StructsWriter = {
   },
 };
 
+/** The signs relations are written with, as the relation parselet reads them. */
+const relationText: Record<RelationOperator, string> = {
+  eq: "=",
+  ne: "≠",
+  lt: "<",
+  le: "≤",
+  gt: ">",
+  ge: "≥",
+};
+
+/**
+ * An equation, inequality or chain of them, as `1<x≤3`. A relation as an
+ * operand of another is bracketed, so it isn't read as part of the chain.
+ */
+const relationWriter: StructsWriter = {
+  bindingPower: bindingPowers.relation,
+  write(node, w) {
+    if (node.kind !== "relation") return undefined;
+    return node.operands.flatMap((operand, i) => [
+      ...(i === 0 ? [] : chars(relationText[node.operators[i - 1]!])),
+      ...w.inline(operand, bindingPowers.relation + 1),
+    ]);
+  },
+};
+
 /** The infix operators' writers. */
 export const infixOperatorWriters: readonly StructsWriter[] = [
   sumWriter,
   productWriter,
   obelusWriter,
   listWriter,
+  relationWriter,
 ];

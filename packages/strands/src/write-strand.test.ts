@@ -44,6 +44,8 @@ import { parse, text, write, written } from "./fixtures/written.js";
 const x = symbol("x");
 const a = symbol("a");
 const pi = constants.pi;
+// An operator no built-in writer writes.
+const unwritable = apply("mod", [x, 2]);
 
 describe("writeStrand", () => {
   test.each<[string, Strand]>([
@@ -113,7 +115,7 @@ describe("writeStrand", () => {
   });
 
   test("a part no writer writes is left out, with an issue at its path", () => {
-    const node = add(x, multiply(2, constants.integers));
+    const node = add(x, multiply(2, unwritable));
     const { result, issues } = write(node);
     // The product's dot stays, before where the missing factor was.
     expect(text(result)).toBe("x+2·");
@@ -121,16 +123,16 @@ describe("writeStrand", () => {
       {
         kind: "unwritable",
         path: ["args", 1, "args", 1],
-        node: constants.integers,
+        node: unwritable,
       },
     ]);
-    expect(nodeAt(node, issues[0]!.path)).toBe(constants.integers);
+    expect(nodeAt(node, issues[0]!.path)).toBe(unwritable);
   });
 
   test("a whole struct no writer writes is an empty strand", () => {
-    expect(write(constants.reals)).toEqual({
+    expect(write(unwritable)).toEqual({
       result: [],
-      issues: [{ kind: "unwritable", path: [], node: constants.reals }],
+      issues: [{ kind: "unwritable", path: [], node: unwritable }],
     });
   });
 
@@ -139,10 +141,13 @@ describe("writeStrand", () => {
   });
 
   test("a writer that declines takes back the issues its children added", () => {
-    // Writes the integers, then declines, so the next writer is tried.
+    // Writes a part no writer writes, then declines, so the next writer is
+    // tried.
     const tryingWriter: StructsWriter = {
       write: (node, w) => {
-        if (node.kind === "apply") w.slot(constants.integers);
+        if (node.kind === "apply" && node.operator === "add") {
+          w.slot(unwritable);
+        }
         return undefined;
       },
     };

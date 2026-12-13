@@ -15,7 +15,10 @@ import { writeStrand } from "../write-strand.js";
 
 const grammar = resolveGrammar([defaultGrammar()]);
 
-/** A strand as text: `[n/d]` for a fraction, `^{…}` and `_{…}` for scripts. */
+/**
+ * A strand as text: `[n/d]` for a fraction, `^{…}` and `_{…}` for scripts,
+ * `lim_{…}` for a limit and `{…;…}` for a system's lines.
+ */
 export function text(strand: Strand): string {
   return strand
     .map((b) => {
@@ -34,6 +37,16 @@ export function text(strand: Strand): string {
           return b.slots.index
             ? `root{${slot("index")}}{${slot("radicand")}}`
             : `√{${slot("radicand")}}`;
+        case "integral":
+          return b.slots.lower
+            ? `∫_{${slot("lower")}}^{${slot("upper")}}`
+            : "∫";
+        case "limit":
+          return `lim_{${slot("lower")}}`;
+        case "system": {
+          const lines = b.slots.equations as { equation: Strand }[];
+          return `{${lines.map(({ equation }) => text(equation)).join(";")}}`;
+        }
         default:
           return `<${b.type}>`;
       }

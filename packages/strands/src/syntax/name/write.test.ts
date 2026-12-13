@@ -72,3 +72,20 @@ describe("writing names and calls", () => {
     expectReadsBackExactly(typed);
   });
 });
+
+describe("writing constants", () => {
+  test.each<[string, Node, string]>([
+    ["i", multiply(2, constants.i), "2i"],
+    ["the reals", constants.reals, "ℝ"],
+    ["the complex numbers", constants.complexes, "ℂ"],
+    ["the rationals", constants.rationals, "ℚ"],
+    ["the integers", constants.integers, "ℤ"],
+    ["the naturals", constants.naturals, "ℕ"],
+  ])("%s", (_, node, expected) => {
+    expect(written(node)).toBe(expected);
+  });
+
+  test("i reads back exactly as written", () => {
+    expectReadsBackExactly(chars("3+2i"));
+  });
+});
