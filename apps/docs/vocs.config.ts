@@ -2,6 +2,7 @@ import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
 import { defineConfig } from "vocs/config";
 
+import { codeLinks } from "./code-links";
 import remarkDisplayMath from "./remark-display-math";
 import { packageTypesCache } from "./twoslash-cache";
 // The API reference's sidebar, which scripts/reference writes along with its
@@ -17,6 +18,11 @@ export default defineConfig({
   markdown: {
     remarkPlugins: [remarkMath, remarkDisplayMath],
     rehypePlugins: [rehypeKatex],
+  },
+  // Links the package exports named in the reference examples' code to
+  // their pages. See code-links.ts.
+  codeHighlight: {
+    transformers: [codeLinks()],
   },
   // Typechecks code blocks marked `twoslash` and adds type hovers to them.
   // Vocs leaves it off unless this key is set, despite its docs.

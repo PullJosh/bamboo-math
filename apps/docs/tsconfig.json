@@ -14,5 +14,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "scripts", "vocs.config.ts"]
+  "include": ["src", "scripts", "vocs.config.ts", "code-links.ts"]
 }

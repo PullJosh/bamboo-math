@@ -1,12 +1,11 @@
 // Renders the reference's pages as MDX.
 
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   type Comment,
   type DeclarationReflection,
-  makeRecursiveVisitor,
   type ParameterReflection,
-  type Reflection,
   ReflectionKind,
   type SignatureReflection,
   type SomeType,
@@ -20,19 +19,21 @@ import {
   parameterName,
   renderSignature,
 } from "./declarations.ts";
+import { type Checked, fieldsOf, reportProblems, shownType } from "./expand.ts";
 import {
-  type Checked,
-  fieldsOf,
-  reportProblems,
-  shownType,
-  unexportedDeclaration,
-} from "./expand.ts";
+  type Demonstration,
+  demonstrations,
+  examplesIndexFor,
+  findExamples,
+  renderExamples,
+  scopeFor,
+  strandsWriter,
+} from "./examples.ts";
 import { svelteComponentProps } from "./extract.ts";
 import { groupByKind, kindName } from "./kinds.ts";
 import {
   escapeText,
   inlineCode,
-  isAiWritten,
   renderBrief,
   renderSummary,
   renderTag,
@@ -42,16 +43,6 @@ import { referenceRoot } from "./model.ts";
 import { repoRoot } from "./packages.ts";
 
 const repositoryUrl = "https://github.com/PullJosh/math-libraries";
-
-const aiNotice = callout(
-  "note",
-  "**AI-generated description.** An AI wrote this description, and a person hasn't rewritten it yet.",
-);
-const aiSomeNotice = callout(
-  "note",
-  "Some descriptions on this page were written by an AI, and a person hasn't rewritten them yet. They're marked <Badge variant=\"warning\">AI-generated</Badge>.",
-);
-const aiBadge = '<Badge variant="warning">AI-generated</Badge>';
 
 /** A Vocs callout. Its content is Markdown. */
 function callout(variant: "note" | "warning", content: string): string {
@@ -68,15 +59,47 @@ export async function renderSite(site: Site): Promise<RenderedPage[]> {
   const pages: RenderedPage[] = [
     { content: renderIndex(site), file: `${referenceRoot.slice(1)}/index.mdx` },
   ];
+  const writer = await strandsWriter();
   for (const sitePackage of site.packages) {
+    const examples = findExamples(sitePackage.pkg);
+    // The Examples pages each of the package's own exports is shown on.
+    const shownOn = new Map<string, Demonstration[]>();
+    let examplesIndex: string | undefined;
+    if (examples) {
+      const url = examplesUrl(sitePackage);
+      const scope = await scopeFor(sitePackage.pkg);
+      const rendered = renderExamples(examples, url, scope, writer);
+      for (const { content, path: subpath } of rendered) {
+        pages.push({
+          content,
+          file: `${url.slice(1)}/${subpath || "index"}.mdx`,
+        });
+      }
+      for (const demonstration of demonstrations(examples, url, scope)) {
+        for (const name of demonstration.names) {
+          shownOn.set(name, [...(shownOn.get(name) ?? []), demonstration]);
+        }
+      }
+      examplesIndex = examplesIndexFor(examples, url);
+    }
     for (const siteEntryPoint of sitePackage.entryPoints) {
+      const main = siteEntryPoint.entryPoint.subpath === ".";
       pages.push({
-        content: renderEntryPoint(site, sitePackage, siteEntryPoint),
+        content: renderEntryPoint(
+          site,
+          sitePackage,
+          siteEntryPoint,
+          main ? examplesIndex : undefined,
+        ),
         file: `${siteEntryPoint.url.slice(1)}/index.mdx`,
       });
       for (const page of siteEntryPoint.pages) {
         pages.push({
-          content: await renderExport(site, page),
+          content: await renderExport(
+            site,
+            page,
+            (main && shownOn.get(page.name)) || [],
+          ),
           file: `${page.route}.mdx`,
         });
       }
@@ -84,6 +107,29 @@ export async function renderSite(site: Site): Promise<RenderedPage[]> {
   }
   reportProblems();
   return pages;
+}
+
+/** Where a package's Examples index is, if it has an `examples.md`. */
+export function examplesUrl(sitePackage: SitePackage): string {
+  return `${referenceRoot}/${sitePackage.pkg.dirName}/examples`;
+}
+
+/**
+ * The page of every export, by the path it's imported from and its name.
+ * The docs' code blocks link the exports they import with it.
+ */
+export function exportLinks(
+  site: Site,
+): Record<string, Record<string, string>> {
+  const links: Record<string, Record<string, string>> = {};
+  for (const { entryPoints } of site.packages) {
+    for (const { entryPoint, pages, reexports } of entryPoints) {
+      const names = (links[entryPoint.importPath] ??= {});
+      for (const page of pages) names[page.name] = page.url;
+      for (const { name, page } of reexports) names[name] = page.url;
+    }
+  }
+  return links;
 }
 
 function renderIndex(site: Site): string {
@@ -106,13 +152,22 @@ function renderIndex(site: Site): string {
   ].join("\n");
 }
 
+/**
+ * An entry point's page. The package's main one ends its introduction with
+ * links to the package's Examples pages, when it has them.
+ */
 function renderEntryPoint(
   site: Site,
   sitePackage: SitePackage,
   siteEntryPoint: SiteEntryPoint,
+  examplesIndex: string | undefined,
 ): string {
   const { entryPoint } = siteEntryPoint;
-  const lines = [`# ${entryPoint.importPath}`, ""];
+  const lines = [
+    ...(examplesIndex ? ['import { Link } from "vocs";', ""] : []),
+    `# ${entryPoint.importPath}`,
+    "",
+  ];
   if (entryPoint.subpath === "." && sitePackage.pkg.description) {
     lines.push(escapeText(sitePackage.pkg.description), "");
   }
@@ -121,6 +176,7 @@ function renderEntryPoint(
       `- [${inlineCode(thisEntryPoint.entryPoint.importPath)}](${thisEntryPoint.url})`,
   );
   lines.push(`Entry points:\n${links.join("\n")}`, "");
+  if (examplesIndex) lines.push("## Examples", "", examplesIndex, "");
 
   for (const { items, kind } of groupByKind(
     siteEntryPoint.pages,
@@ -175,7 +231,15 @@ function renderEntryPoint(
   return lines.join("\n");
 }
 
-async function renderExport(site: Site, page: ExportPage): Promise<string> {
+/**
+ * An export's page. `shownOn` are the Examples pages that demonstrate it,
+ * linked below its summary.
+ */
+async function renderExport(
+  site: Site,
+  page: ExportPage,
+  shownOn: Demonstration[],
+): Promise<string> {
   const { reflection } = page;
   const kind = kindName(reflection);
   const comment = commentOf(reflection);
@@ -194,9 +258,6 @@ async function renderExport(site: Site, page: ExportPage): Promise<string> {
   ];
   sections.push(badges.join(" "));
 
-  if (isAiWritten(comment)) sections.push(aiNotice);
-  else if (hasAiWrittenParts(site, reflection)) sections.push(aiSomeNotice);
-
   const deprecated = comment?.getTag("@deprecated");
   if (deprecated) {
     const reason = renderTag(site, deprecated);
@@ -207,7 +268,14 @@ async function renderExport(site: Site, page: ExportPage): Promise<string> {
 
   const summary = renderSummary(site, comment);
   if (summary) sections.push(summary);
+  if (shownOn.length > 0) {
+    const links = shownOn.map(
+      ({ title, url }) => `[${escapeText(title)}](${url})`,
+    );
+    sections.push(`See examples: ${links.join(", ")}.`);
+  }
 
+  const scope = linkScope(site, page);
   const typeOnly =
     reflection.kindOf(ReflectionKind.Interface) ||
     reflection.kindOf(ReflectionKind.TypeAlias);
@@ -225,7 +293,7 @@ async function renderExport(site: Site, page: ExportPage): Promise<string> {
   if ((reflection.signatures?.length ?? 0) <= 1 && !props) {
     sections.push(
       [
-        "```ts",
+        `\`\`\`ts ${linksFrom(scope)}`,
         await formatDeclaration(declarationSource(reflection, page.name)),
         "```",
       ].join("\n"),
@@ -239,7 +307,7 @@ async function renderExport(site: Site, page: ExportPage): Promise<string> {
     } else {
       for (const [i, signature] of signatures.entries()) {
         sections.push(`## Overload ${i + 1}`);
-        sections.push(await signatureBlock(page.name, signature));
+        sections.push(await signatureBlock(page.name, signature, scope));
         // Overloads often share one comment, which the page already shows.
         const signatureSummary = renderSummary(site, signature.comment);
         if (signatureSummary && signatureSummary !== summary) {
@@ -260,7 +328,7 @@ async function renderExport(site: Site, page: ExportPage): Promise<string> {
   if (reflection.kindOf(ReflectionKind.Enum)) {
     sections.push(renderEnumMembers(site, members));
   } else if (members.length > 0) {
-    sections.push(await renderMembers(site, reflection, members));
+    sections.push(await renderMembers(site, reflection, members, scope));
   }
 
   sections.push(...renderBlockTags(site, comment, 2));
@@ -330,7 +398,6 @@ function renderParameter(
   if (parameter.defaultValue && parameter.defaultValue !== "...") {
     facts.push(`Default: ${inlineCode(parameter.defaultValue)}`);
   }
-  if (isAiWritten(parameter.comment)) facts.push(aiBadge);
   const parts = [`${"#".repeat(level)} ${inlineCode(name)}`, facts.join(" · ")];
   const summary = renderSummary(site, parameter.comment);
   if (summary) parts.push(summary);
@@ -369,7 +436,6 @@ function propertyFacts(
   if (defaultTag)
     facts.push(`Default: ${renderTag(site, defaultTag).replace(/\n/g, " ")}`);
   facts.push(...inheritance(site, member), ...modifierBadges(comment));
-  if (isAiWritten(comment)) facts.push(aiBadge);
   return facts;
 }
 
@@ -433,7 +499,6 @@ function renderTypeParameters(
       facts.push(`Extends ${renderType(site, parameter.type)}`);
     if (parameter.default)
       facts.push(`Default: ${renderType(site, parameter.default)}`);
-    if (isAiWritten(parameter.comment)) facts.push(aiBadge);
     parts.push(`${heading}# ${inlineCode(parameter.name)}`);
     if (facts.length > 0) parts.push(facts.join(" · "));
     const summary = renderSummary(site, parameter.comment);
@@ -446,6 +511,7 @@ async function renderMembers(
   site: Site,
   owner: DeclarationReflection,
   members: DeclarationReflection[],
+  from: string[],
 ): Promise<string> {
   const groups: [string, DeclarationReflection[]][] = [
     [
@@ -474,7 +540,7 @@ async function renderMembers(
         member.kindOf(ReflectionKind.Property) ||
           member.kindOf(ReflectionKind.Accessor)
           ? renderProperty(site, member, 3)
-          : await renderMethod(site, owner, member),
+          : await renderMethod(site, owner, member, from),
       );
     }
   }
@@ -525,6 +591,7 @@ async function renderMethod(
   site: Site,
   owner: DeclarationReflection,
   member: DeclarationReflection,
+  from: string[],
 ): Promise<string> {
   const parts: string[] = [];
   const name = member.kindOf(ReflectionKind.Constructor)
@@ -538,8 +605,7 @@ async function renderMethod(
     ];
     if (member.flags.isStatic) facts.unshift("Static");
     if (member.flags.isOptional) facts.unshift("Optional");
-    if (isAiWritten(signature.comment)) facts.push(aiBadge);
-    parts.push(await signatureBlock(member.name, signature));
+    parts.push(await signatureBlock(member.name, signature, from));
     if (facts.length > 0) parts.push(facts.join(" · "));
     const summary = renderSummary(site, signature.comment);
     if (summary) parts.push(summary);
@@ -555,7 +621,7 @@ function renderEnumMembers(
 ): string {
   const rows = members.map(
     (member) =>
-      `| ${inlineCode(member.name)} | ${member.type ? inlineCode(member.type.toString()) : ""} | ${renderBrief(site, member.comment)}${isAiWritten(member.comment) ? ` ${aiBadge}` : ""} |`,
+      `| ${inlineCode(member.name)} | ${member.type ? inlineCode(member.type.toString()) : ""} | ${renderBrief(site, member.comment)} |`,
   );
   return [
     "## Members",
@@ -677,55 +743,45 @@ function membersOf(reflection: DeclarationReflection): DeclarationReflection[] {
 }
 
 /**
- * Whether any description on the page is AI-written, including those of the
- * unexported types the page expands.
+ * The entry points whose exports a page's declarations link to: its own,
+ * then the main entry of each math package its package depends on, whose
+ * types (structs' `Node`, say) its declarations use.
  */
-function hasAiWrittenParts(
-  site: Site,
-  reflection: DeclarationReflection,
-): boolean {
-  let found = false;
-  const expanded = new Set<Reflection>();
-  const visitor = makeRecursiveVisitor({
-    reference(type) {
-      const target = unexportedDeclaration(site, type);
-      if (target && !expanded.has(target)) {
-        expanded.add(target);
-        if (isAiWritten(target.comment)) found = true;
-        target.traverse(visit);
-        target.type?.visit(visitor);
-      }
-    },
-    reflection(type) {
-      type.declaration.traverse(visit);
-    },
-  });
-  function visit(child: Reflection): boolean {
-    if (found) return false;
-    if (isAiWritten(child.comment)) {
-      found = true;
-      return false;
-    }
-    if (child.isDeclaration() || child.isParameter())
-      child.type?.visit(visitor);
-    if (child.isSignature()) child.type?.visit(visitor);
-    child.traverse(visit);
-    return true;
-  }
-  reflection.traverse(visit);
-  return found;
+function linkScope(site: Site, page: ExportPage): string[] {
+  const own = site.packages.find(
+    ({ pkg }) => pkg.name === page.entryPoint.packageName,
+  );
+  const json = own
+    ? (JSON.parse(
+        readFileSync(path.join(own.pkg.root, "package.json"), "utf8"),
+      ) as { dependencies?: Record<string, string> })
+    : {};
+  const dependencies = Object.keys(json.dependencies ?? {}).filter((name) =>
+    name.startsWith("@math-libraries/"),
+  );
+  return [page.entryPoint.importPath, ...dependencies];
+}
+
+/**
+ * A code block's meta that links every export of these entry points, as
+ * though the block imported them all (code-links.ts), so a declaration's
+ * types link to their pages. Where two export one name, the first wins.
+ */
+function linksFrom(scope: string[]): string {
+  return `links-from="${scope.join(" ")}"`;
 }
 
 /** A signature as TypeScript, formatted, named `name`. */
 async function signatureBlock(
   name: string,
   signature: SignatureReflection,
+  from: string[],
 ): Promise<string> {
   const source = await formatDeclaration(
     `declare function ${name}${renderSignature(signature, ":")};`,
   );
   return [
-    "```ts",
+    `\`\`\`ts ${linksFrom(from)}`,
     source.replace(/^function /gm, "").replace(/;$/, ""),
     "```",
   ].join("\n");

@@ -13,37 +13,12 @@ import {
 
 import type { Site } from "./model.ts";
 
-/**
- * The prefix an AI-written doc comment starts with. See
- * docs/adr/0002-generated-reference-and-marked-ai-doc-comments.md.
- */
-export const aiPrefix = "AI-GENERATED DESCRIPTION:";
-
-/** Whether an AI wrote the comment and no person has rewritten it yet. */
-export function isAiWritten(comment: Comment | undefined): boolean {
-  const first = comment?.summary[0];
-  return first?.kind === "text" && first.text.trimStart().startsWith(aiPrefix);
-}
-
-/** The parts of a comment's summary, without the AI prefix. */
-export function summaryParts(
-  comment: Comment | undefined,
-): CommentDisplayPart[] {
-  if (!comment) return [];
-  if (!isAiWritten(comment)) return comment.summary;
-  const [first, ...rest] = comment.summary;
-  const text = (first as { text: string }).text
-    .trimStart()
-    .slice(aiPrefix.length);
-  return [{ kind: "text", text: text.trimStart() }, ...rest];
-}
-
 /** A comment's summary as MDX. */
 export function renderSummary(
   site: Site,
   comment: Comment | undefined,
 ): string {
-  return renderParts(site, summaryParts(comment));
+  return renderParts(site, comment?.summary ?? []);
 }
 
 /** The first sentence of a comment's summary, for overview tables. */

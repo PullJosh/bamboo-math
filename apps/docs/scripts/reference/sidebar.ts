@@ -1,10 +1,12 @@
 // Builds the reference's sidebar: each package, its entry points, and their
 // exports grouped by kind.
 
-import type { Site, SiteEntryPoint } from "./model.ts";
+import type { Site, SiteEntryPoint, SitePackage } from "./model.ts";
 
 import { groupByKind } from "./kinds.ts";
+import { examplesSections, findExamples } from "./examples.ts";
 import { referenceRoot } from "./model.ts";
+import { examplesUrl } from "./pages.ts";
 
 /** The shape of a Vocs sidebar item, which Vocs doesn't export a type for. */
 export interface SidebarItem {
@@ -17,11 +19,13 @@ export interface SidebarItem {
 export function buildSidebar(site: Site): SidebarItem[] {
   return [
     { link: referenceRoot, text: "Overview" },
-    ...site.packages.map(({ entryPoints, pkg }): SidebarItem => {
+    ...site.packages.map((sitePackage): SidebarItem => {
+      const { entryPoints, pkg } = sitePackage;
       const [main, ...others] = entryPoints;
       return {
         collapsed: true,
         items: [
+          ...examplesGroup(sitePackage),
           ...kindGroups(main!),
           ...others.map((other): SidebarItem => ({
             collapsed: true,
@@ -34,6 +38,24 @@ export function buildSidebar(site: Site): SidebarItem[] {
         text: pkg.name,
       };
     }),
+  ];
+}
+
+/** The package's Examples index, with a page for each section under it. */
+function examplesGroup(sitePackage: SitePackage): SidebarItem[] {
+  const examples = findExamples(sitePackage.pkg);
+  if (!examples) return [];
+  const url = examplesUrl(sitePackage);
+  return [
+    {
+      collapsed: true,
+      items: examplesSections(examples.source).map(({ slug, title }) => ({
+        link: `${url}/${slug}`,
+        text: title,
+      })),
+      link: url,
+      text: "Examples",
+    },
   ];
 }
 

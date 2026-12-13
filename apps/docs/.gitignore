@@ -17,5 +17,6 @@ Thumbs.db
 # The API reference, which scripts/reference generates from the packages.
 src/pages/reference/
 src/reference-sidebar.gen.json
+src/reference-links.gen.json
 # Waku's list of routes, which Vocs rewrites as pages come and go.
 src/pages.gen.ts

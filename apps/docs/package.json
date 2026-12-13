@@ -10,6 +10,7 @@
     "preview": "vocs preview",
     "reference": "node scripts/reference/main.ts",
     "reference:watch": "node scripts/reference/main.ts --watch",
+    "test": "node --test scripts/reference/examples.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

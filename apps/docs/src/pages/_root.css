@@ -1,1 +1,4 @@
 @import "katex/dist/katex.min.css";
+
+/* The cards on the reference's Examples pages. */
+@import "../components/example.css";

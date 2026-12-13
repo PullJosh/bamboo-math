@@ -1,6 +1,5 @@
 // The packages the playground shows and their tabs. Each tab is a page at
-// `/<package>/<tab>`, and a part of a tab is a fragment on it:
-// `/structs/examples#sets` is the structs examples, scrolled to sets.
+// `/<package>/<tab>`, and a part of a tab is a fragment on it.
 
 export interface Tab {
   id: string;
@@ -32,17 +31,9 @@ export const packages: Package[] = [
     ],
   },
   {
-    id: "structs",
-    name: "@math-libraries/structs",
-    tabs: [{ id: "examples", label: "Examples", flush: true }],
-  },
-  {
     id: "compute",
     name: "@math-libraries/compute",
-    tabs: [
-      { id: "examples", label: "Examples", flush: true },
-      { id: "editor", label: "Editor", flush: true },
-    ],
+    tabs: [{ id: "editor", label: "Editor", flush: true }],
   },
 ];
 

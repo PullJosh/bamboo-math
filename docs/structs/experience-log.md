@@ -1276,6 +1276,18 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - Nothing says which functions are continuous on their domains, so compute keeps its own list (sin, cos, ln, …) to take a limit at a break as the value there. A property on each function constant would let new functions join without touching compute.
   - `compileFloat` takes one variable's value per call; an integrand with outer variables needed `compileFloatOf`, taking an array, so that a quadrature calling it hundreds of times per point allocates nothing.
 
+### 2026-12-12: Showing every example's result in the reference docs
+
+- **Structs**: `toDebugString`, `visit`, every node kind as JSON; strands' `writeStrand` and `serializeLatex`
+- **Task**: run the structs and compute examples (now `packages/*/examples.md`) when the docs build, and show each result as math, or as `toDebugString` and JSON.
+- **Affordances**:
+  - Structs are plain JSON, so a result can be printed whole with `JSON.stringify` and still be exactly what the package returned. Nothing had to be adapted to show it.
+  - `writeStrand` returns what it could write together with the parts it couldn't, so a page can tell the reader which kind (`relation`, `derivative`, …) has no writer yet, without guessing.
+- **Friction**:
+  - Structs has no `isNode`. A page has to tell a struct (drawn as math) apart from other values, but plenty of values have a `kind` too: compute's problem records (`diverges`, `noValue`), and an example's own rows such as `{ path, kind: node.kind }`. The docs keep their own list of node kinds, as the playground did. That list goes stale whenever a kind is added. An exported `isNode(value)`, or a `nodeKinds` set, would keep it in step.
+  - `toDebugString` throws (a `TypeError` from deep inside) when the value only looks like a node: an object with a node's `kind` but none of its fields. A debug printer could say what it got instead.
+  - Of the 569 nodes the examples produce, `writeStrand` wrote 399 in full. It has no writer for relations, derivatives, limits, intervals, set-builder sets, finite sets, approximate numbers, matrices, vectors, systems, lambdas, set operations, logic, `mod`, `choose`, factorial, or the constant `i` and the number sets. It also writes `x − 3 − (−y)` as `x-3--y`. So the compute page shows about 50 results as `toDebugString` for now.
+
 ### 2026-12-12: Writing every example result back to beads
 
 - **Structs**: `Relation`, `System`, `FiniteSet`, `SetBuilder`, `Lambda`, `Derivative`, `FunctionDerivative`, `Limit`, `Approximate`, the `union`/`intersection`/`setDifference`/`factorial` applies, the number-set constants; strands' writers

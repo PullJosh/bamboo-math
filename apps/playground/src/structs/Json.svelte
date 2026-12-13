@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatJson } from "./evaluate.js";
+  import { formatJson } from "./format-json.js";
 
   let {
     value,

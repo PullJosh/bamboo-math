@@ -4,8 +4,6 @@
   // shows it. Code runs in a worker, so code that never finishes is stopped
   // after a moment rather than freezing the page.
   import { onDestroy, onMount } from "svelte";
-  import { pageHref } from "../packages.js";
-  import { sections } from "./examples.js";
   import {
     draftIn,
     editorHref,
@@ -23,11 +21,12 @@
   /** How long typing must pause before the code runs again. */
   const pause = 150;
 
-  const first = sections[0]!.examples[0]!;
-  let draft: Draft = $state(
-    draftIn(location.search) ??
-      savedDraft() ?? { input: first.input, code: first.code },
-  );
+  /** The draft the editor first opens on. */
+  const first: Draft = {
+    input: `add(multiply(2, 3), multiply("x", 1), 0, negate(negate("a")))`,
+    code: "simplifyArithmetic(input)",
+  };
+  let draft: Draft = $state(draftIn(location.search) ?? savedDraft() ?? first);
 
   let reply: RunReply | undefined = $state();
   let running = $state(false);
@@ -130,9 +129,8 @@
     <p class="editor-intro">
       Every export of structs and compute is in scope. The input is built first,
       and is <code>input</code> in the code. A single expression is its own
-      result; write <code>return</code> to give one from several lines.
-      <a href={pageHref("compute", "examples")}>Browse the examples</a> and open any
-      of them here.
+      result; write <code>return</code> to give one from several lines. The docs'
+      reference has examples of every compute function to try here.
     </p>
 
     <label class="editor-field">
