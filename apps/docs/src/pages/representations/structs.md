@@ -1,5 +1,9 @@
 # Structs
 
+:::tip
+Check the [examples page](/reference/structs/examples) for specific examples of how structs represents each math concept.
+:::
+
 A "struct" is an object that represents some mathematical meaning. Here are some examples of math and the corresponding structs helper code:
 
 | Math                                              | Structs Code                                                         |
@@ -22,10 +26,10 @@ The helper functions shown above return plain javascript objects representing th
 
 The structs package is designed to include everything you need to represent any K-12 math expression, equation, or concept.
 
-Structs are used to represent complete, correct math. To represent in-progress typing, use [strands](../strands.mdx) instead.
+Structs are used to represent complete, correct math. To represent in-progress typing, use [strands](strands.mdx) instead.
 
 ## Structs are ready for computation
 
-Alongside the `structs` package, we have a [compute](../../computation/compute.md) package that can manipulate structs. It performs Computer Algebra System (CAS) operations like evaluating, simplifying, solving, and much more.
+Alongside the `structs` package, we have a [compute](../computation/compute.md) package that can manipulate structs. It performs Computer Algebra System (CAS) operations like evaluating, simplifying, solving, and much more.
 
 Additionally, since all structs are just plain javascript objects, you can write your own code to manipulate them in any way you wish.
