@@ -1,10 +1,7 @@
 /* The bamboo stand in the bottom-right corner (CornerBamboo.tsx, which
    sets its size and slides it past the right edge to fit the room beside
-   the page's text). It fades out as it
-   grows away from the corner, so it has no edge of its own, and its two
-   tallest stalks fade off toward the top of the screen. Clicks pass through
-   it, and it's faint enough that the page's content stays what the eye goes
-   to. */
+   the page's text). Clicks pass through it, and it's faint enough that
+   the page's content stays what the eye goes to. */
 .bamboo {
   position: fixed;
   right: 0;
@@ -14,11 +11,6 @@
   aspect-ratio: 400 / 720;
   pointer-events: none;
   opacity: 0.5;
-  mask-image: radial-gradient(
-    ellipse 100% 100% at 100% 100%,
-    #000 40%,
-    transparent 100%
-  );
 }
 
 @media print {

@@ -5,9 +5,8 @@ import { DARK, LIGHT, type Stand } from "./Bamboo.tsx";
 
 // Most stalks rise from below the bottom edge, and a couple lean in from
 // just past the corner, crossing them. Two run much taller than the rest, up
-// toward the top of the screen, and fade out on the way (bamboo.css), so the
-// stand reads as the edge of a grove that carries on past the screen rather
-// than a picture set in the corner.
+// toward the top of the screen, so the stand reads as the edge of a grove
+// rather than a picture set in the corner.
 export const cornerStand: Stand = {
   width: 400,
   height: 720,
