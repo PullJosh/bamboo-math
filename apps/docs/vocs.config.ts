@@ -12,6 +12,16 @@ import referenceSidebar from "./src/reference-sidebar.gen.json" with { type: "js
 
 export default defineConfig({
   title: "math-libraries",
+  // The logo and wordmark, shown in the top left in place of the title and
+  // served from public/. The lettering is custom: Fuzzy Bubbles Bold (SIL
+  // Open Font License) eroded to look like chalk, as outlines, so no font is
+  // loaded. The two files differ only in the lettering's colour.
+  logoUrl: {
+    light: "/bamboo-wordmark-light.svg",
+    dark: "/bamboo-wordmark-dark.svg",
+  },
+  // The tab icon: the logo without the wordmark, whose greens suit both themes.
+  iconUrl: "/bamboo-logo.svg",
   // Renders `$…$` and `$$…$$` math with KaTeX. Its stylesheet is imported in
   // src/pages/_root.css. Keep the `katex` dependency on the same version that
   // rehype-katex renders with, or the stylesheet's class names won't match.
