@@ -3,6 +3,8 @@ node_modules
 # Output
 /dist
 /.vocs
+# Vercel's project link and build output
+/.vercel
 
 # OS
 .DS_Store

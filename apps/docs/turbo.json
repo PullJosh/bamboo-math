@@ -17,7 +17,12 @@
       "persistent": true
     },
     "build": {
-      "dependsOn": ["$TURBO_EXTENDS$", "reference"]
+      "dependsOn": ["$TURBO_EXTENDS$", "reference"],
+      // On Vercel (which sets VERCEL), Vocs builds in Vercel's output format
+      // into .vercel/output. VERCEL is in the hash so a Vercel build never
+      // restores a local one from cache, and the output is cached with it.
+      "env": ["$TURBO_EXTENDS$", "VERCEL"],
+      "outputs": ["$TURBO_EXTENDS$", ".vercel/output/**"]
     },
     "typecheck": {
       "dependsOn": ["$TURBO_EXTENDS$", "reference"]
