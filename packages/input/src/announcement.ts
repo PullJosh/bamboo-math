@@ -1,4 +1,4 @@
-import type { Context } from "@math-libraries/structs";
+import type { Context } from "@bamboo-math/structs";
 import type { NavigationConfig, Platform, ReadingConfig } from "./config.js";
 import {
   samePath,
@@ -8,7 +8,7 @@ import {
   type Bead,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { sameAddress, samePosition, sharedDepth } from "./strand-helpers.js";
 import {
   arrayItemName,

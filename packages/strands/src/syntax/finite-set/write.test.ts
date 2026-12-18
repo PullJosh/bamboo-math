@@ -6,7 +6,7 @@ import {
   symbol,
   tuple,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { chars } from "../../chars.js";
 import { expectReadsBackExactly, written } from "../../fixtures/written.js";

@@ -1,4 +1,4 @@
-import { parseLatex } from "@math-libraries/parse-latex";
+import { parseLatex } from "@bamboo-math/parse-latex";
 import {
   bead,
   char,
@@ -11,9 +11,9 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { fillSlots, findArray, slotStrand } from "./strand-helpers.js";
-import { functionsOf, type Context } from "@math-libraries/structs";
+import { functionsOf, type Context } from "@bamboo-math/structs";
 import type { InputConfig, NavigationConfig } from "./config.js";
 import { insert, setSlot, updateBead } from "./edit.js";
 import { beadType } from "./nav-tree.js";

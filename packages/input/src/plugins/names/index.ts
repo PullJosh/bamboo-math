@@ -1,5 +1,5 @@
-import { isKnownFunction, symbolKey } from "@math-libraries/structs";
-import type { LocatedNode } from "@math-libraries/strands";
+import { isKnownFunction, symbolKey } from "@bamboo-math/structs";
+import type { LocatedNode } from "@bamboo-math/strands";
 import type { SemanticStyle } from "../../semantic-style.js";
 import { rangeAnchorOf } from "../../view.js";
 import { definePlugin } from "../../plugin.js";

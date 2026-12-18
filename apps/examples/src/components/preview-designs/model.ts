@@ -2,8 +2,8 @@
 // node has a short label (`x`, `+`, `fraction`), what kind of thing it is,
 // any other details, and groups of children: a bead's slots, or a struct's
 // fields that hold nodes.
-import type { Bead, Strand } from "@math-libraries/strands";
-import type { Node } from "@math-libraries/structs";
+import type { Bead, Strand } from "@bamboo-math/strands";
+import type { Node } from "@bamboo-math/structs";
 import type { Inspected } from "../shared/inspect.svelte";
 
 export interface TreeNode {

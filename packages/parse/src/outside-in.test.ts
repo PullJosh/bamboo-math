@@ -12,7 +12,7 @@ import {
   type Reader,
   type Scope,
   type SourceMapEntry,
-} from "@math-libraries/parse";
+} from "@bamboo-math/parse";
 
 // The outside-in test of the parselet extension point (root ADR 0004): a
 // small language over characters, written the way a third-party author would,

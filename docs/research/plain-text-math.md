@@ -1,6 +1,6 @@
 # Research: how people write math as plain text
 
-Ticket: [#92](https://github.com/PullJosh/math-libraries/issues/92), on the map [#89](https://github.com/PullJosh/math-libraries/issues/89). Feeds [#98](https://github.com/PullJosh/math-libraries/issues/98), "Decide: what the plain text format is".
+Ticket: [#92](https://github.com/PullJosh/bamboo-math/issues/92), on the map [#89](https://github.com/PullJosh/bamboo-math/issues/89). Feeds [#98](https://github.com/PullJosh/bamboo-math/issues/98), "Decide: what the plain text format is".
 
 Researched 2026-10-17. Each claim is marked **Confirmed** (read in a primary source, cited) or **Inference** (our reasoning, not stated by a source). **Reported** marks a claim only found in a secondary source.
 

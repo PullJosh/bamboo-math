@@ -4,7 +4,7 @@ import {
   type Node,
   type SymbolNode,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { integrate } from "./integrate/index.js";
@@ -94,8 +94,8 @@ export interface EvaluationProblemsOptions {
  *
  * @example
  * ```ts
- * import { evaluationProblems } from "@math-libraries/compute";
- * import { add } from "@math-libraries/structs";
+ * import { evaluationProblems } from "@bamboo-math/compute";
+ * import { add } from "@bamboo-math/structs";
  *
  * evaluationProblems(add("x", "y"), { x: 1 });
  * // → [{ kind: "unknown", symbol: y }]

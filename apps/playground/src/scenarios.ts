@@ -1,5 +1,5 @@
-import type { Platform, Preferences, Selection } from "@math-libraries/input";
-import type { Strand } from "@math-libraries/strands";
+import type { Platform, Preferences, Selection } from "@bamboo-math/input";
+import type { Strand } from "@bamboo-math/strands";
 import {
   editingScenarios,
   scenarios as movementScenarios,

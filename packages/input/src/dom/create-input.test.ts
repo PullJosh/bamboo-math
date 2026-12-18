@@ -1,6 +1,6 @@
 import { testSerializers } from "../fixtures/bead-types.js";
 import { afterEach, describe, expect, test } from "vitest";
-import { fraction as fractionStruct } from "@math-libraries/structs";
+import { fraction as fractionStruct } from "@bamboo-math/structs";
 import { userEvent } from "vitest/browser";
 import {
   createState,
@@ -29,7 +29,7 @@ import {
   row,
   rowArray,
   slot as layoutSlot,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { backspace } from "../plugins/editing/delete.js";
 import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";

@@ -15,7 +15,7 @@ import {
   type Condition,
   type Node,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { exactlyWritten } from "./exact.js";
 import { compileHolds } from "./holds.js";
 import { evaluateFloat } from "./float.js";
@@ -130,8 +130,8 @@ export type DenseBranches =
  *
  * @example
  * ```ts
- * import { denseBranches } from "@math-libraries/compute";
- * import { power } from "@math-libraries/structs";
+ * import { denseBranches } from "@bamboo-math/compute";
+ * import { power } from "@bamboo-math/structs";
  *
  * const found = denseBranches(power(-2, "x"));
  * if (found && !("problem" in found)) found.branches.map((b) => b.node);
@@ -242,8 +242,8 @@ function contains(outer: Node, inner: Node): boolean {
  *
  * @example
  * ```ts
- * import { compileDenseShare } from "@math-libraries/compute";
- * import { lt, power } from "@math-libraries/structs";
+ * import { compileDenseShare } from "@bamboo-math/compute";
+ * import { lt, power } from "@bamboo-math/structs";
  *
  * const share = compileDenseShare(lt("y", power(-1, "x")), {}, ["x", "y"]);
  * share(0.5, -2); // → 0.6666666666666666

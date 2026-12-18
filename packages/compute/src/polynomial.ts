@@ -4,7 +4,7 @@ import {
   type Node,
   type Rational,
   keyOf,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import * as Q from "./q.js";
 
 // The polynomial view: terms, monomials and polynomials read off nodes. A

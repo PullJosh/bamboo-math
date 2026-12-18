@@ -3,7 +3,7 @@ import {
   type Apply,
   type Node,
   type Rational,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { negated, product, styledRational, sumOf } from "./output.js";
 import {
   isApply,
@@ -232,8 +232,8 @@ function simplifyAt(node: Node): Node {
  *
  * @example
  * ```ts
- * import { simplifyArithmetic } from "@math-libraries/compute";
- * import { add, multiply } from "@math-libraries/structs";
+ * import { simplifyArithmetic } from "@bamboo-math/compute";
+ * import { add, multiply } from "@bamboo-math/structs";
  *
  * simplifyArithmetic(add(multiply(2, 3), "x", 0)); // → 6 + x
  * ```

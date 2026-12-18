@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Preferences } from "@math-libraries/input";
+  import type { Preferences } from "@bamboo-math/input";
   import type {
     ChosenOption,
     Choices,

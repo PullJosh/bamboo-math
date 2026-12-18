@@ -1,4 +1,4 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
 import { monomialTerm, sumOf } from "./output.js";
 import {
@@ -78,8 +78,8 @@ function combineSum(node: Node): Node {
  *
  * @example
  * ```ts
- * import { combineLikeTerms } from "@math-libraries/compute";
- * import { add, multiply } from "@math-libraries/structs";
+ * import { combineLikeTerms } from "@bamboo-math/compute";
+ * import { add, multiply } from "@bamboo-math/structs";
  *
  * combineLikeTerms(add(multiply(3, "x"), 5, multiply(2, "x"))); // → 5x + 5
  * ```

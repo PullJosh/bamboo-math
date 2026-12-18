@@ -15,7 +15,7 @@ import {
 } from "./index.js";
 import { type KeyPress } from "./key-press.js";
 import { type PluginContents } from "./plugin.js";
-import { bead, char, fraction, system } from "@math-libraries/strands";
+import { bead, char, fraction, system } from "@bamboo-math/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { chars } from "./fixtures/index.js";

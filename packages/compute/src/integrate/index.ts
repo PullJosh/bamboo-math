@@ -12,7 +12,7 @@ import {
   type Node,
   type NodeLike,
   type SymbolNode,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { sum } from "../building.js";
 import * as Q from "../q.js";
 import { carryOut } from "../differentiate.js";
@@ -152,8 +152,8 @@ export interface IntegrateOptions {
  *
  * @example
  * ```ts
- * import { integrate } from "@math-libraries/compute";
- * import { power } from "@math-libraries/structs";
+ * import { integrate } from "@bamboo-math/compute";
+ * import { power } from "@bamboo-math/structs";
  *
  * integrate(power("x", 2), "x");
  * // → { value: x³/3 + C, constant: C }

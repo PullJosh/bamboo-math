@@ -1,11 +1,11 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 
 /**
  * The values of the symbols and functions in an
  * expression, for the functions that evaluate one, such as
  * {@link evaluateFloat} and {@link evaluateExact}.
  *
- * Each key is a symbol's key from `symbolKey` in `@math-libraries/structs`,
+ * Each key is a symbol's key from `symbolKey` in `@bamboo-math/structs`,
  * which is its name, with `_` and the subscript after it for a subscripted
  * symbol: `x₁` is `"x_1"`. Each value is a number, or a node that is itself
  * evaluated in the same scope. A node can be an expression for a symbol, so
@@ -14,8 +14,8 @@ import type { Node } from "@math-libraries/structs";
  *
  * @example
  * ```ts
- * import { evaluateFloat, type Scope } from "@math-libraries/compute";
- * import { add, call, lambda, multiply, power } from "@math-libraries/structs";
+ * import { evaluateFloat, type Scope } from "@bamboo-math/compute";
+ * import { add, call, lambda, multiply, power } from "@bamboo-math/structs";
  *
  * const scope: Scope = { a: multiply(2, "b"), b: 3, f: lambda(["x"], power("x", 2)) };
  * evaluateFloat(add("a", call("f", 2)), scope); // → 10

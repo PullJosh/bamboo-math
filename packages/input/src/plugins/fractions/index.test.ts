@@ -11,7 +11,7 @@ import {
   type Verbosity,
 } from "../../index.js";
 import { readAloud } from "../../reading.js";
-import { bead, fraction, type Strand } from "@math-libraries/strands";
+import { bead, fraction, type Strand } from "@bamboo-math/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
 

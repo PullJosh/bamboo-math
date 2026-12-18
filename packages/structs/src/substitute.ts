@@ -51,7 +51,7 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
  *
  * @example
  * ```ts
- * import { add, lambda, substituteAll, symbol } from "@math-libraries/structs";
+ * import { add, lambda, substituteAll, symbol } from "@bamboo-math/structs";
  *
  * substituteAll(lambda(["x"], add("x", "a")), [[symbol("a"), symbol("x")]]);
  * // x₁ ↦ x₁ + x
@@ -162,7 +162,7 @@ export function substituteAll(
  *
  * @example
  * ```ts
- * import { add, power, substitute } from "@math-libraries/structs";
+ * import { add, power, substitute } from "@bamboo-math/structs";
  *
  * substitute(add(power("x", 2), "x"), "x", 3); // 3² + 3
  * ```

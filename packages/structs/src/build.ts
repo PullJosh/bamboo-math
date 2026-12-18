@@ -86,7 +86,7 @@ export function toNode(value: NodeLike): Node {
  *
  * @example
  * ```ts
- * import { derivative, withStyle } from "@math-libraries/structs";
+ * import { derivative, withStyle } from "@bamboo-math/structs";
  *
  * withStyle(derivative("y", "x"), { notation: "fraction" }); // dy/dx
  * ```
@@ -167,7 +167,7 @@ const extraPlaces = (written: number, needed: number | undefined) =>
  *
  * @example
  * ```ts
- * import { decimal, equals, fraction } from "@math-libraries/structs";
+ * import { decimal, equals, fraction } from "@bamboo-math/structs";
  *
  * decimal("0.50"); // ½, with places: 2
  * equals(decimal("0.50"), fraction(1, 2)); // → true
@@ -603,7 +603,7 @@ export const setDifference = (
  *
  * @example
  * ```ts
- * import { add, grouped } from "@math-libraries/structs";
+ * import { add, grouped } from "@bamboo-math/structs";
  *
  * grouped(add("x", 1), "square"); // [x + 1]
  * add("a", grouped(add("b", "c"))); // a + (b + c), with two terms
@@ -723,7 +723,7 @@ export function interval(
  *
  * @example
  * ```ts
- * import { constants, gt, multiply, setBuilder } from "@math-libraries/structs";
+ * import { constants, gt, multiply, setBuilder } from "@bamboo-math/structs";
  *
  * setBuilder(multiply(2, "k"), [["k", constants.integers]]); // {2k | k ∈ ℤ}
  * setBuilder("x", ["x"], [gt("x", 0)]); // {x | x > 0}

@@ -1,5 +1,5 @@
-import type { Parselet, Reader } from "@math-libraries/parse";
-import type { Bracket, Context, Node } from "@math-libraries/structs";
+import type { Parselet, Reader } from "@bamboo-math/parse";
+import type { Bracket, Context, Node } from "@bamboo-math/structs";
 import type { BeadOf, BeadType } from "../bead-type.js";
 import { slotStrand, type PathStep, type SlotAddress } from "../position.js";
 import type { Bead, Strand } from "../strand.js";
@@ -36,13 +36,13 @@ export type StructsParselet = Parselet<Bead, Node, Context>;
  *
  * @example
  * ```ts
- * import { defineInfixParselet } from "@math-libraries/parse";
- * import { apply } from "@math-libraries/structs";
+ * import { defineInfixParselet } from "@bamboo-math/parse";
+ * import { apply } from "@bamboo-math/structs";
  * import {
  *   bindingPowers,
  *   isChar,
  *   type StructsParselet,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * // `%` as an operator between sums and products.
  * const modParselet: StructsParselet = defineInfixParselet({
@@ -81,9 +81,9 @@ export function charOf(bead: Bead | undefined): string | undefined {
  *
  * @example
  * ```ts
- * import { defineLeafParselet } from "@math-libraries/parse";
- * import { symbol } from "@math-libraries/structs";
- * import { isChar, type StructsParselet } from "@math-libraries/strands";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { symbol } from "@bamboo-math/structs";
+ * import { isChar, type StructsParselet } from "@bamboo-math/strands";
  *
  * // `?` is a symbol named "unknown".
  * const unknownParselet: StructsParselet = defineLeafParselet({
@@ -104,14 +104,14 @@ export function isChar(...values: string[]): (bead: Bead) => boolean {
  *
  * @example
  * ```ts
- * import { defineLeafParselet } from "@math-libraries/parse";
- * import { sqrt } from "@math-libraries/structs";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { sqrt } from "@bamboo-math/structs";
  * import {
  *   isBead,
  *   parseSlot,
  *   radical,
  *   type StructsParselet,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const squareRootParselet: StructsParselet = defineLeafParselet({
  *   parse(reader) {
@@ -166,14 +166,14 @@ type SlotAddressIn<Slots> = [KnownNames<Slots>] extends [never]
  *
  * @example
  * ```ts
- * import { defineLeafParselet } from "@math-libraries/parse";
- * import { divide } from "@math-libraries/structs";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { divide } from "@bamboo-math/structs";
  * import {
  *   fraction,
  *   isBead,
  *   parseSlot,
  *   type StructsParselet,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const divisionParselet: StructsParselet = defineLeafParselet({
  *   parse(reader) {

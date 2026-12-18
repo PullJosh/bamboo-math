@@ -1,6 +1,6 @@
-import * as compute from "@math-libraries/compute";
-import * as structs from "@math-libraries/structs";
-import type { Node } from "@math-libraries/structs";
+import * as compute from "@bamboo-math/compute";
+import * as structs from "@bamboo-math/structs";
+import type { Node } from "@bamboo-math/structs";
 
 // Example code is run here with every structs and compute export in scope,
 // plus `input` for the card's input node, so the code a card shows is exactly

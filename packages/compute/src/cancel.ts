@@ -1,4 +1,4 @@
-import { ne, type Apply, type Node } from "@math-libraries/structs";
+import { ne, type Apply, type Node } from "@bamboo-math/structs";
 import { tidyConditions, type Conditional } from "./conditions.js";
 import { factor } from "./factor/index.js";
 import { negated, powerNode, product } from "./output.js";
@@ -169,8 +169,8 @@ function cancelFraction(fraction: Apply, lost: Node[] = []): Node {
  *
  * @example
  * ```ts
- * import { cancel } from "@math-libraries/compute";
- * import { divide, power, subtract } from "@math-libraries/structs";
+ * import { cancel } from "@bamboo-math/compute";
+ * import { divide, power, subtract } from "@bamboo-math/structs";
  *
  * cancel(divide(subtract(power("x", 2), 1), subtract("x", 1))); // → x + 1
  * ```

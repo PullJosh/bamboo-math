@@ -4,7 +4,7 @@ import {
   type SymbolNode,
   keyOf,
   validate,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { evaluate, values } from "./evaluate.js";
 
 // Checks for compute's tests: an operation's result must have the same value

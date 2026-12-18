@@ -5,7 +5,7 @@
 - **Amended by:** ADR 0005: grammar pieces write what they parse, so structs are written back out as beads by the strands grammar's own writers
 - **Date:** 2026-10-31
 
-Turning an input's beads into structs and turning plain text or LaTeX into beads are both done by one Pratt parser core, `@math-libraries/parse`. It is generic over what it reads (beads, or text as a list of characters) and what it builds, and it ships no parselets. The parselets live with the way of writing math they read, in one package for each: `beads` (beads → structs), `plaintext` and `latex` (text → beads). Each of these packages will also write its own form back out. Text never parses straight to structs: it goes through beads, so one set of parselets decides what math means.
+Turning an input's beads into structs and turning plain text or LaTeX into beads are both done by one Pratt parser core, `@bamboo-math/parse`. It is generic over what it reads (beads, or text as a list of characters) and what it builds, and it ships no parselets. The parselets live with the way of writing math they read, in one package for each: `beads` (beads → structs), `plaintext` and `latex` (text → beads). Each of these packages will also write its own form back out. Text never parses straight to structs: it goes through beads, so one set of parselets decides what math means.
 
 To make that work, the bead model (strands, beads, bead types, layouts, positions and the built-in bead types) moves out of `input` into `beads`. It already imported nothing from the editing code. `input` depends on `beads`, `parse` and `structs`, re-exports `beads` so app authors still import from one place, and may import `plaintext` and `latex` for defaults such as paste.
 

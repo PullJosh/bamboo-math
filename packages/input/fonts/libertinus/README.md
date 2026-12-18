@@ -1,6 +1,6 @@
 # Libertinus Math
 
-The math font behind `@math-libraries/input/fonts/libertinus.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
+The math font behind `@bamboo-math/input/fonts/libertinus.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
 
 - **Source:** the Libertinus Project, https://github.com/alerque/libertinus, the release `v7.051`, its latest. The files are its `Libertinus-7.051.zip`'s own: `static/OTF/LibertinusMath-Regular.otf` and `OFL.txt`.
 - **Version:** `Version 7.051;RELEASE`, as the OTF's `name` table gives it.

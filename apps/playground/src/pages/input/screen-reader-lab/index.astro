@@ -9,7 +9,7 @@
 // The page scrolls as one plain document, with no scrolling panes inside it,
 // so screen readers and magnifiers never have to track nested scrolling.
 import Layout from "../../../layouts/Layout.astro";
-import "@math-libraries/input/dom/defaults.css";
+import "@bamboo-math/input/dom/defaults.css";
 import "../../../fixtures.css";
 
 const screenReaders = [
@@ -316,8 +316,8 @@ const browsers = ["Safari", "Chrome", "Firefox", "Edge", "Other"];
   }
 </style>
 <script>
-  import type { Platform } from "@math-libraries/input";
-  import { createInput } from "@math-libraries/input/dom";
+  import type { Platform } from "@bamboo-math/input";
+  import { createInput } from "@bamboo-math/input/dom";
   import { detectPlatform } from "../../../input-source.js";
   import { fixtureOverrides } from "../../../input-source.js";
   import { plugins } from "../../../plugins.js";

@@ -315,7 +315,7 @@ export const doubleVerticalBarShape: MarkShape = {
  *
  * @example
  * ```ts
- * import { barShape, mark, renderSlot, stack } from "@math-libraries/input";
+ * import { barShape, mark, renderSlot, stack } from "@bamboo-math/input";
  *
  * stack([mark(barShape), renderSlot("body")], {
  *   baseline: { index: 1, at: "baseline" },
@@ -369,7 +369,7 @@ const builtInMarks: ReadonlyMap<string, { shape: MarkShape; side: Side }> =
  *
  * @example
  * ```ts
- * import { beside, mark, renderSlot } from "@math-libraries/input";
+ * import { beside, mark, renderSlot } from "@bamboo-math/input";
  *
  * beside([mark("|"), renderSlot("body"), mark("|")]);
  * ```
@@ -386,7 +386,7 @@ export function mark(
  *
  * @example
  * ```ts
- * import { mark, type MarkShape } from "@math-libraries/input";
+ * import { mark, type MarkShape } from "@bamboo-math/input";
  *
  * const bar: MarkShape = {
  *   name: "bar",
@@ -446,7 +446,7 @@ function charOf(shape: MarkShape, side: Side): string | undefined {
  *
  * @example
  * ```ts
- * import { mark, renderSlot, stack } from "@math-libraries/input";
+ * import { mark, renderSlot, stack } from "@bamboo-math/input";
  *
  * stack(
  *   [

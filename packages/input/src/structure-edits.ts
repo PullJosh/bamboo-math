@@ -8,7 +8,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   findSlotNode,
   locateSlot,

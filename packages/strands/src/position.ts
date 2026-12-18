@@ -10,7 +10,7 @@ import type { Bead, Strand } from "./strand.js";
  *
  * @example
  * ```ts
- * import type { PathStep } from "@math-libraries/strands";
+ * import type { PathStep } from "@bamboo-math/strands";
  *
  * // Into the denominator of the fraction at index 2.
  * const intoDenominator: PathStep = { bead: 2, slot: "denominator" };

@@ -1,7 +1,7 @@
 ---
-import "@math-libraries/input/dom/defaults.css";
-import "@math-libraries/input/dom/matrix-resizing.css";
-import "@math-libraries/input/dom/scrubbable-decimals.css";
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/input/dom/matrix-resizing.css";
+import "@bamboo-math/input/dom/scrubbable-decimals.css";
 ---
 
 <a href="/">Back to Examples</a>
@@ -32,9 +32,9 @@ import "@math-libraries/input/dom/scrubbable-decimals.css";
     defaults,
     matrixResizing,
     scrubbableDecimals,
-  } from "@math-libraries/input";
-  import { bead, char, matrix, type Bead } from "@math-libraries/strands";
-  import { createInput } from "@math-libraries/input/dom";
+  } from "@bamboo-math/input";
+  import { bead, char, matrix, type Bead } from "@bamboo-math/strands";
+  import { createInput } from "@bamboo-math/input/dom";
 
   const chars = (text: string): Bead[] =>
     [...text].map((value) => bead(char, { value }));

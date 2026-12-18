@@ -122,14 +122,14 @@ import Layout from "../../layouts/Layout.astro";
 </style>
 
 <script>
-  import "@math-libraries/input/dom/defaults.css";
+  import "@bamboo-math/input/dom/defaults.css";
   import "../../fixtures.css";
   import "katex/dist/katex.min.css";
   import katex from "katex";
-  import { bead, type Strand } from "@math-libraries/strands";
-  import { fraction, integral, radical, subsup } from "@math-libraries/strands";
+  import { bead, type Strand } from "@bamboo-math/strands";
+  import { fraction, integral, radical, subsup } from "@bamboo-math/strands";
   import { chars, examples } from "../../input-source.js";
-  import { createInput } from "@math-libraries/input/dom";
+  import { createInput } from "@bamboo-math/input/dom";
   import { plugins } from "../../plugins.js";
 
   interface Case {

@@ -1,4 +1,4 @@
-import { keyOf, power, sqrt, type Node } from "@math-libraries/structs";
+import { keyOf, power, sqrt, type Node } from "@bamboo-math/structs";
 import { over, pow, scaledBy, sum, times } from "../building.js";
 import { sumOf } from "../output.js";
 import { isApply, isRational, termsOf } from "../polynomial.js";

@@ -53,7 +53,7 @@ function write(key: string, value: string): void {
  *
  * @example
  * ```ts
- * import { createInput, localStoragePreferenceStore } from "@math-libraries/input/dom";
+ * import { createInput, localStoragePreferenceStore } from "@bamboo-math/input/dom";
  *
  * createInput("#answer", {
  *   preferenceOptions: {

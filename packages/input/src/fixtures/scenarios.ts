@@ -10,7 +10,7 @@ import {
   type PathStep,
   type Position,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import type { Preferences } from "../preferences.js";
 import type {
   Range,

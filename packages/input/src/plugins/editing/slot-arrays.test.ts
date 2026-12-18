@@ -22,7 +22,7 @@ import {
   slot,
   piecewise,
   system,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chunkKeyHandlers } from "./chunk.js";
 import { clipboardKeyHandlers } from "./clipboard.js";
 import { deleteKeyHandlers } from "./delete.js";

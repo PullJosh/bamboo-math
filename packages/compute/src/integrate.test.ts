@@ -16,7 +16,7 @@ import {
   toDebugString,
   type Node,
   type NodeLike,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import {
   compileFloat,

@@ -2,9 +2,9 @@
   // One box: its header (the drag handle), the call it makes, what it holds,
   // and a preview of its output. Its ports are found by the canvas through
   // their data attributes.
-  import { MathInput } from "@math-libraries/input-svelte";
-  import { toDebugString, type Node } from "@math-libraries/structs";
-  import type { Strand } from "@math-libraries/strands";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import { toDebugString, type Node } from "@bamboo-math/structs";
+  import type { Strand } from "@bamboo-math/strands";
   import {
     strandsJsonLanguage,
     strandsLanguage,

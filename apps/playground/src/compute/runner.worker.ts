@@ -1,4 +1,4 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 import { run, type Outcome } from "./run.js";
 import type { Shown } from "./values.js";
 

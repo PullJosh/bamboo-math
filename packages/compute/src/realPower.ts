@@ -1,4 +1,4 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 
 // The real domain of powers and roots, in one place. `ⁿ√a` is `a^(1/n)`
 // except for one rule (structs ADR 0001): an odd root of a negative is real,

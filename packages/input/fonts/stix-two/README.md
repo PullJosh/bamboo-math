@@ -1,6 +1,6 @@
 # STIX Two Math
 
-The math font behind `@math-libraries/input/fonts/stix-two.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
+The math font behind `@bamboo-math/input/fonts/stix-two.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
 
 - **Source:** the STIX Fonts Project, https://github.com/stipub/stixfonts, at the tag `v2.13b171`, its latest release. The release has no attached files, so the fonts are the tag's own: `fonts/static_otf/STIXTwoMath-Regular.otf`, `fonts/static_otf_woff2/STIXTwoMath-Regular.woff2` and `OFL.txt`.
 - **Version:** `Version 2.13 b171`, as both files' `name` tables give it.

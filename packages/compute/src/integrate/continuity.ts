@@ -1,4 +1,4 @@
-import { logBase, symbolKey, type Node } from "@math-libraries/structs";
+import { logBase, symbolKey, type Node } from "@bamboo-math/structs";
 import { powerExponent, realPower, rootExponent } from "../realPower.js";
 import type { Scope } from "../scope.js";
 

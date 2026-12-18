@@ -1,7 +1,7 @@
-import { type Bead } from "@math-libraries/strands";
+import { type Bead } from "@bamboo-math/strands";
 import { charOf, longestNameAt } from "../../strand-helpers.js";
-import { type KnownFunction } from "@math-libraries/structs";
-import { functionsOf } from "@math-libraries/structs";
+import { type KnownFunction } from "@bamboo-math/structs";
+import { functionsOf } from "@bamboo-math/structs";
 import { readRunBead, type RunReader } from "../../reading.js";
 
 // The screen reader's run readers. Each reads a run of char beads as one; a

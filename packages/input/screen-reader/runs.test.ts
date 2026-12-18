@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bead, fraction } from "@math-libraries/strands";
+import { bead, fraction } from "@bamboo-math/strands";
 import {
   accent,
   chars,

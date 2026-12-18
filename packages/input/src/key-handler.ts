@@ -67,8 +67,8 @@ function isEntryList(
  *
  * @example
  * ```ts
- * import { defineKeyHandler } from "@math-libraries/input";
- * import { bead, char } from "@math-libraries/strands";
+ * import { defineKeyHandler } from "@bamboo-math/input";
+ * import { bead, char } from "@bamboo-math/strands";
  *
  * const insertPi = defineKeyHandler({
  *   keys: "Alt+p",

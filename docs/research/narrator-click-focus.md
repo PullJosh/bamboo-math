@@ -1,6 +1,6 @@
 # Why Narrator in Firefox doesn't follow a click into the input
 
-Research for [#83](https://github.com/PullJosh/math-libraries/issues/83), on the map [#64](https://github.com/PullJosh/math-libraries/issues/64). Symptom seen in [#72](https://github.com/PullJosh/math-libraries/issues/72): in Narrator with Firefox, after clicking a radio button in the lab's method switch and then clicking the input, the browser focus moves to the input, but Narrator keeps reading the radio button, and typing does nothing until Narrator's own focus is moved there by hand.
+Research for [#83](https://github.com/PullJosh/bamboo-math/issues/83), on the map [#64](https://github.com/PullJosh/bamboo-math/issues/64). Symptom seen in [#72](https://github.com/PullJosh/bamboo-math/issues/72): in Narrator with Firefox, after clicking a radio button in the lab's method switch and then clicking the input, the browser focus moves to the input, but Narrator keeps reading the radio button, and typing does nothing until Narrator's own focus is moved there by hand.
 
 Researched 2026-10-11 against Gecko's source on `main`, Mozilla's bug tracker, Microsoft's Narrator and UI Automation (UIA) docs. Nothing here was run on a Windows machine; every "likely" below needs the hand checks at the end.
 
@@ -65,7 +65,7 @@ UIA's own definition: `IsOffscreen` means "entirely scrolled out of view ... or 
 
 ## Steps to verify by hand
 
-Use the rough screen reader lab (`/input/screen-reader-lab`, from the branch of [#81](https://github.com/PullJosh/math-libraries/issues/81)) on the Windows PC. Record the Firefox and Windows versions this time.
+Use the rough screen reader lab (`/input/screen-reader-lab`, from the branch of [#81](https://github.com/PullJosh/bamboo-math/issues/81)) on the Windows PC. Record the Firefox and Windows versions this time.
 
 1. **Which path Narrator uses.** In Firefox, open `about:config` and note `accessibility.uia.enable` (expect `2`, meaning native UIA unless NVDA or JAWS is running). Quit NVDA and JAWS completely first; if either is running, Firefox turns UIA off.
 2. **Reproduce, and widen.** With Narrator on: click a radio button in the method switch, then click the input, then type `a`. Note what Narrator says and whether `a` appears. Repeat starting from (a) a click on plain page text, (b) Tab into the input from the method switch with no mouse, (c) a click on the input with no prior click. This tells whether it is click-only and whether the radio button matters.

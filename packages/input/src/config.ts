@@ -1,8 +1,8 @@
-import { type BeadType, type Grammar } from "@math-libraries/strands";
+import { type BeadType, type Grammar } from "@bamboo-math/strands";
 import { checkKnownBeadTypes } from "./strand-helpers.js";
 import type { OverlaySource } from "./overlay.js";
 import type { SemanticStyleSource } from "./semantic-style.js";
-import type { Context } from "@math-libraries/structs";
+import type { Context } from "@bamboo-math/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
 import type { AnyBeadDefinition } from "./plugin.js";

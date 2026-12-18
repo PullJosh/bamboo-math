@@ -7,8 +7,8 @@ import type {
   Node,
   Rational,
   RelationOperator,
-} from "@math-libraries/structs";
-import { logBase, spellRational, spellSumTerm } from "@math-libraries/structs";
+} from "@bamboo-math/structs";
+import { logBase, spellRational, spellSumTerm } from "@bamboo-math/structs";
 
 // A LaTeX printer for showing compute's results. It follows each node's
 // style and adds only the parentheses the math needs. Private to the

@@ -21,7 +21,7 @@ import {
   symbol,
   tuple,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { compileFloat, evaluateFloat } from "./float.js";
 import type { Scope } from "./scope.js";

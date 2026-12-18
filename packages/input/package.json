@@ -1,5 +1,5 @@
 {
-  "name": "@math-libraries/input",
+  "name": "@bamboo-math/input",
   "version": "0.0.1",
   "license": "MIT AND OFL-1.1 AND LPPL-1.3c",
   "description": "Customizable math inputs for the browser.",
@@ -44,7 +44,7 @@
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.fonts.build.json && pnpm copy-css",
     "dev": "pnpm copy-css && tsc -p tsconfig.build.json --watch",
     "copy-css": "mkdir -p dist/dom && cp src/dom/*.css dist/dom/",
-    "generate-fonts": "pnpm --filter \"@math-libraries/input...\" build && node scripts/generate-fonts.js",
+    "generate-fonts": "pnpm --filter \"@bamboo-math/input...\" build && node scripts/generate-fonts.js",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.fonts.json && tsc --noEmit -p screen-reader",
     "clean": "rm -rf dist",
     "test": "vitest run",
@@ -64,10 +64,10 @@
     "zod": "^4.6.5"
   },
   "dependencies": {
-    "@math-libraries/parse": "workspace:*",
-    "@math-libraries/parse-latex": "workspace:*",
-    "@math-libraries/strands": "workspace:*",
-    "@math-libraries/structs": "workspace:*",
+    "@bamboo-math/parse": "workspace:*",
+    "@bamboo-math/parse-latex": "workspace:*",
+    "@bamboo-math/strands": "workspace:*",
+    "@bamboo-math/structs": "workspace:*",
     "@standard-schema/spec": "^1.1.0",
     "fontkitten": "^1.0.3"
   },

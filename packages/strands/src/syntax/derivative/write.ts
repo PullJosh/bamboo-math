@@ -1,4 +1,4 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 import { bead } from "../../bead-type.js";
 import { fraction, subsup } from "../../bead-types.js";
 import { chars } from "../../chars.js";

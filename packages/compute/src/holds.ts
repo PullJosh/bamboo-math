@@ -3,7 +3,7 @@ import {
   type Node,
   type Relation,
   type RelationOperator,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { exactNumber } from "./exact.js";
 import * as E from "./exactNumber.js";
 import { compileFloat, evaluateFloat } from "./float.js";
@@ -137,8 +137,8 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
  *
  * @example
  * ```ts
- * import { holds } from "@math-libraries/compute";
- * import { lt, power } from "@math-libraries/structs";
+ * import { holds } from "@bamboo-math/compute";
+ * import { lt, power } from "@bamboo-math/structs";
  *
  * holds(lt(power("x", 2), 5), { x: 2 }); // → true
  * holds(lt(power("x", 2), 5), {}); // → undefined
@@ -182,8 +182,8 @@ export function holds(node: Node, scope: Scope = {}): boolean | undefined {
  *
  * @example
  * ```ts
- * import { compileHolds } from "@math-libraries/compute";
- * import { gt, power } from "@math-libraries/structs";
+ * import { compileHolds } from "@bamboo-math/compute";
+ * import { gt, power } from "@bamboo-math/structs";
  *
  * const above = compileHolds(gt("y", power("x", 2)), {}, ["x", "y"]);
  * above(1, 2); // → true

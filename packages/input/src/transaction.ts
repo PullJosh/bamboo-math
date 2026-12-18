@@ -1,7 +1,7 @@
 import type {
   Context,
   PathStep as StructsPathStep,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { replaceNode, type ReplaceNodeOptions } from "./replace-node.js";
 import { addOptionalSlot } from "./add-optional-slot.js";
 import {
@@ -25,7 +25,7 @@ import {
   type Bead,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { checkPosition, samePosition } from "./strand-helpers.js";
 import { parseContents } from "./parsing.js";
 import {

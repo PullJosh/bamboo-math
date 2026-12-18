@@ -1,4 +1,4 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 
 // Telling what a value is, to show it: a struct is drawn as math, a list of
 // them as math in a row, and anything else as a value in one line.

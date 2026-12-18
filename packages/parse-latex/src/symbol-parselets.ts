@@ -1,5 +1,5 @@
-import { defineLeafParselet } from "@math-libraries/parse";
-import { knownFunctions } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { knownFunctions } from "@bamboo-math/structs";
 import {
   awaitedCloser,
   charBeads,

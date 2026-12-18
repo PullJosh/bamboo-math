@@ -7,12 +7,7 @@ import {
   type Verbosity,
 } from "../../index.js";
 import { readAloud } from "../../reading.js";
-import {
-  bead,
-  fraction,
-  type Bead,
-  type Strand,
-} from "@math-libraries/strands";
+import { bead, fraction, type Bead, type Strand } from "@bamboo-math/strands";
 import { negativeReader, numberReader } from "./run-readers.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";

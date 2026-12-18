@@ -1,5 +1,5 @@
 /*
- * Styles for the `scrubbableDecimals` plugin from `@math-libraries/input`, which
+ * Styles for the `scrubbableDecimals` plugin from `@bamboo-math/input`, which
  * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
  *
  * Each number written in digits has a box over it, `.math-scrubbable-decimal`, that

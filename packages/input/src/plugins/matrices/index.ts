@@ -1,4 +1,4 @@
-import { bead, matrix } from "@math-libraries/strands";
+import { bead, matrix } from "@bamboo-math/strands";
 import { type SlotAddressOf } from "../../strand-helpers.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, cells, mark } from "../../drawing.js";
@@ -124,7 +124,7 @@ export const matrixShorthands: readonly Shorthand[] = [
  * A matrix is drawn as a grid between square brackets, and read as MathSpeak
  * does, naming every row and column: "Start 2 By 2 Matrix 1st Row 1st Column
  * a 2nd Column b …". Its styles are in
- * `@math-libraries/input/dom/matrices.css`. To resize a matrix by dragging,
+ * `@bamboo-math/input/dom/matrices.css`. To resize a matrix by dragging,
  * add {@link matrixResizing} too.
  */
 export const matrices = definePlugin("matrices", () => ({

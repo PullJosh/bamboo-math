@@ -7,7 +7,7 @@ import {
   negate,
   symbol,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { parseStructs } from "../../index.js";
 import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";

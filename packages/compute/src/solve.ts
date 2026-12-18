@@ -16,7 +16,7 @@ import {
   type SymbolNode,
   keyOf,
   type Condition,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { tidyConditions } from "./conditions.js";
 import { monomialNode, polynomialNode } from "./output.js";
 import {
@@ -299,8 +299,8 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
  *
  * @example
  * ```ts
- * import { solveFor } from "@math-libraries/compute";
- * import { eq, multiply } from "@math-libraries/structs";
+ * import { solveFor } from "@bamboo-math/compute";
+ * import { eq, multiply } from "@bamboo-math/structs";
  *
  * const result = solveFor(eq(multiply(2, "x"), 3), "x");
  * if (!result.problem) result.solutions; // → [3/2]

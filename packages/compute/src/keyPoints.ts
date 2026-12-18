@@ -5,7 +5,7 @@ import {
   substitute,
   union,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { differentiate } from "./differentiate.js";
 import { exactlyWritten } from "./exact.js";
 import { compileFloat } from "./float.js";
@@ -87,8 +87,8 @@ const iterations = 100;
  *
  * @example
  * ```ts
- * import { compileKeyPoints } from "@math-libraries/compute";
- * import { power, subtract } from "@math-libraries/structs";
+ * import { compileKeyPoints } from "@bamboo-math/compute";
+ * import { power, subtract } from "@bamboo-math/structs";
  *
  * const keyPoints = compileKeyPoints(subtract(power("x", 2), 4), {}, "x");
  * keyPoints(-5, 5, 0.1).map((p) => [p.kinds, p.t]);

@@ -1,4 +1,4 @@
-import { root, sqrt, symbol, type Node } from "@math-libraries/structs";
+import { root, sqrt, symbol, type Node } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { chars } from "../../chars.js";
 import { bead } from "../../bead-type.js";

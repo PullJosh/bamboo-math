@@ -6,14 +6,14 @@ import {
   type Bead,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { charOf, samePosition } from "./strand-helpers.js";
 import {
   equals,
   replaceAt,
   type Node,
   type PathStep as StructsPathStep,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { replaceRange } from "./edit.js";
 import type { Snapshot } from "./state.js";
 

@@ -2,9 +2,9 @@
 // (from code, a math input or text), a conversion is one package function
 // with its input wired in and its output wired on, and a preview shows what
 // is wired into it. Everything here uses the defaults the packages ship.
-import type { Strand } from "@math-libraries/strands";
+import type { Strand } from "@bamboo-math/strands";
 import type { CodeData } from "../shared/code";
-import { toDebugString, type Node } from "@math-libraries/structs";
+import { toDebugString, type Node } from "@bamboo-math/structs";
 import {
   parseStrand,
   readLatex,

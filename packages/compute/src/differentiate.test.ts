@@ -20,7 +20,7 @@ import {
   symbol,
   toDebugString,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { compileFloat } from "./float.js";
 import {

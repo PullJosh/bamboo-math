@@ -13,7 +13,7 @@ import {
   symbol,
   toDebugString,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { compileCurve } from "./curve.js";
 import { compileDenseShare, denseBranches } from "./dense.js";

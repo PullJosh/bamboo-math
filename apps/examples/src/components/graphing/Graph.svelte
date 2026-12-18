@@ -12,9 +12,9 @@
   // drawn at a time, with the latest asked for next, so the page never waits
   // on the math, and math that runs on too long is stopped: what it was for
   // isn't drawn.
-  import type { CurveSample, Scope } from "@math-libraries/compute";
-  import type { ComputeClient } from "@math-libraries/compute/client";
-  import type { Node } from "@math-libraries/structs";
+  import type { CurveSample, Scope } from "@bamboo-math/compute";
+  import type { ComputeClient } from "@bamboo-math/compute/client";
+  import type { Node } from "@bamboo-math/structs";
   import { onDestroy, untrack } from "svelte";
   import {
     fitCanvas,

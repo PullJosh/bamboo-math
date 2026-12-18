@@ -1,6 +1,6 @@
 # Latin Modern Math
 
-The math font behind `@math-libraries/input/fonts/latin-modern.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
+The math font behind `@bamboo-math/input/fonts/latin-modern.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
 
 - **Source:** GUST e-foundry, https://www.gust.org.pl/projects/e-foundry/lm-math, the archive `latinmodern-math-1959.zip`, its latest release. The files are the archive's own: `otf/latinmodern-math.otf`, and `doc/GUST-FONT-LICENSE.txt`, `doc/MANIFEST-Latin-Modern-Math.txt`, `doc/README-Latin-Modern-Math.txt` and `doc/INSTALL.txt`. The font is also on CTAN, in https://ctan.org/pkg/lm-math.
 - **Version:** `Version 1.959`, as the OTF's `name` table gives it.

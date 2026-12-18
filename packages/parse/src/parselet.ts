@@ -166,7 +166,7 @@ export interface JuxtapositionParselet<Item, Result, Context> {
  *
  * @example
  * ```ts
- * import { defineLeafParselet, parse } from "@math-libraries/parse";
+ * import { defineLeafParselet, parse } from "@bamboo-math/parse";
  *
  * const digit = defineLeafParselet<string, number, null>({
  *   parse: (reader) => {
@@ -209,7 +209,7 @@ export function definePrefixParselet<Item, Result, Context>(
  *   defineInfixParselet,
  *   defineLeafParselet,
  *   parse,
- * } from "@math-libraries/parse";
+ * } from "@bamboo-math/parse";
  *
  * const digit = defineLeafParselet<string, number, null>({
  *   parse: (reader) => {

@@ -8,13 +8,13 @@ import {
   type Position,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   checkKnownBeadTypes,
   checkPosition,
   samePosition,
 } from "../strand-helpers.js";
-import type { Context } from "@math-libraries/structs";
+import type { Context } from "@bamboo-math/structs";
 import { beadsMimeType, latexMimeType } from "../clipboard.js";
 import {
   detectPlatform,
@@ -191,7 +191,7 @@ export interface CreateInputOptions<
    * The name of the math font to draw the input
    * in, such as `"stix-two"`. This only sets `data-math-font` on the element:
    * the font's stylesheet does the drawing, so import that too, for example
-   * `@math-libraries/input/fonts/stix-two.css`. If no stylesheet for the font
+   * `@bamboo-math/input/fonts/stix-two.css`. If no stylesheet for the font
    * has loaded by the time the page has, a warning is logged to the console.
    * Without a font, the input uses its built-in drawing.
    */
@@ -255,8 +255,8 @@ export interface EditInfo {
  *
  * @example
  * ```ts
- * import { bead, char } from "@math-libraries/strands";
- * import { createInput, type HeldTransaction } from "@math-libraries/input/dom";
+ * import { bead, char } from "@bamboo-math/strands";
+ * import { createInput, type HeldTransaction } from "@bamboo-math/input/dom";
  *
  * const input = createInput("#answer");
  * const slider = document.querySelector<HTMLInputElement>("#slider")!;
@@ -439,8 +439,8 @@ export interface Input {
    *
    * @example
    * ```ts
-   * import { bead, fraction } from "@math-libraries/strands";
-   * import { createInput } from "@math-libraries/input/dom";
+   * import { bead, fraction } from "@bamboo-math/strands";
+   * import { createInput } from "@bamboo-math/input/dom";
    *
    * const input = createInput("#answer");
    * document.querySelector("#insert-fraction")?.addEventListener("click", () => {
@@ -468,7 +468,7 @@ export interface Input {
    *
    * @example
    * ```ts
-   * import { createInput } from "@math-libraries/input/dom";
+   * import { createInput } from "@bamboo-math/input/dom";
    *
    * const input = createInput("#answer");
    * const stop = input.on("input", (state, { held }) => {
@@ -511,7 +511,7 @@ export interface Input {
  *
  * @example
  * ```ts
- * import { createInput } from "@math-libraries/input/dom";
+ * import { createInput } from "@bamboo-math/input/dom";
  *
  * const input = createInput("#answer", { label: "Answer to problem 1" });
  * ```
@@ -1494,7 +1494,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (loaded === font) return;
     warnedFonts.add(font);
     console.warn(
-      `No stylesheet for the math font "${font}" is loaded; import "@math-libraries/input/fonts/${font}.css", or the stylesheet the math-font command wrote for it`,
+      `No stylesheet for the math font "${font}" is loaded; import "@bamboo-math/input/fonts/${font}.css", or the stylesheet the math-font command wrote for it`,
     );
   };
   /** Marks the element with its math font, or unmarks it. */

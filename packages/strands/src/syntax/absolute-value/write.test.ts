@@ -1,4 +1,4 @@
-import { abs, symbol, type Node } from "@math-libraries/structs";
+import { abs, symbol, type Node } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { written } from "../../fixtures/written.js";
 

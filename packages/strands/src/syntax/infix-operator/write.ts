@@ -2,7 +2,7 @@ import {
   spellSumTerm,
   type Node,
   type RelationOperator,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { chars } from "../../chars.js";
 import type { StructsWriteHelpers, StructsWriter } from "../../write-strand.js";
 import { bindingPowers } from "../shared.js";

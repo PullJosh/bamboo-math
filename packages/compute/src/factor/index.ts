@@ -1,4 +1,4 @@
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 import { negated, powerNode, product } from "../output.js";
 import { isSum, smallExponent } from "../polynomial.js";
 import { rewriteBottomUp, type OperationOptions } from "../walk.js";
@@ -96,8 +96,8 @@ function factorCompletely(
  *
  * @example
  * ```ts
- * import { factor } from "@math-libraries/compute";
- * import { multiply, power, subtract } from "@math-libraries/structs";
+ * import { factor } from "@bamboo-math/compute";
+ * import { multiply, power, subtract } from "@bamboo-math/structs";
  *
  * factor(subtract(multiply(2, power("x", 2)), 18)); // → 2(x − 3)(x + 3)
  * ```

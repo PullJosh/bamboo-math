@@ -1,4 +1,4 @@
-import type { BeadGroup } from "@math-libraries/strands";
+import type { BeadGroup } from "@bamboo-math/strands";
 import type { BeadRun, PluginView } from "./view.js";
 
 // Semantic styles (ADR 0035): what a plugin's styler says beads are, as

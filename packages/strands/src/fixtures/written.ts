@@ -3,7 +3,7 @@ import {
   toDebugString,
   validate,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { expect } from "vitest";
 import { defaultGrammar } from "../default-grammar.js";
 import { resolveGrammar } from "../grammar.js";

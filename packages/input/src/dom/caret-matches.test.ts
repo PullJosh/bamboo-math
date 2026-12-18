@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { defaultFunctions } from "@math-libraries/structs";
+import { defaultFunctions } from "@bamboo-math/structs";
 import { bindersGrammar } from "../binders.test-helper.js";
 import { defaults, type PluginList } from "../index.js";
-import { bead, defaultGrammar, type Bead } from "@math-libraries/strands";
+import { bead, defaultGrammar, type Bead } from "@bamboo-math/strands";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";

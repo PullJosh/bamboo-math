@@ -10,8 +10,8 @@
     type PositionRange,
     type Strand,
     type StructsParseResult,
-  } from "@math-libraries/strands";
-  import { toDebugString, type Node } from "@math-libraries/structs";
+  } from "@bamboo-math/strands";
+  import { toDebugString, type Node } from "@bamboo-math/structs";
   import { toLatex } from "./compute/latex.js";
   import { contents } from "./examples-store.js";
   import Json from "./structs/Json.svelte";

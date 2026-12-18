@@ -2,8 +2,8 @@
 // it pins the popover open. An `Inspector` holds what's hovered and what's
 // pinned; `InspectArea` provides one, and the previews mark their pieces
 // with the attachment `useInspect()` returns.
-import type { Bead, Strand } from "@math-libraries/strands";
-import type { Node } from "@math-libraries/structs";
+import type { Bead, Strand } from "@bamboo-math/strands";
+import type { Node } from "@bamboo-math/structs";
 import { getContext, setContext } from "svelte";
 import type { Attachment } from "svelte/attachments";
 

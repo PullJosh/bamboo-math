@@ -1,4 +1,4 @@
-import type { Node, Rational } from "@math-libraries/structs";
+import type { Node, Rational } from "@bamboo-math/structs";
 import { polynomialNode } from "./output.js";
 import {
   isPolynomialOperation,
@@ -85,8 +85,8 @@ function expandIn(node: Node, combine: boolean): Node {
  *
  * @example
  * ```ts
- * import { expand } from "@math-libraries/compute";
- * import { add, multiply, subtract } from "@math-libraries/structs";
+ * import { expand } from "@bamboo-math/compute";
+ * import { add, multiply, subtract } from "@bamboo-math/structs";
  *
  * expand(multiply(add("x", 2), subtract("x", 3))); // → x² − x − 6
  * ```

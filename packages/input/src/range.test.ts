@@ -10,7 +10,7 @@ import {
   piecewise,
   radical,
   subsup,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars, longDivision, prescript, tuple } from "./fixtures/index.js";
 import {
   at,

@@ -5,7 +5,7 @@ Unlike plain text, math has a nested structure. For example, $y=\frac{x+1}{x}$ i
 A strand is _mostly_ just an array of characters or typed items. For example:
 
 ```ts
-import { bead, char } from "@math-libraries/strands";
+import { bead, char } from "@bamboo-math/strands";
 
 const strand = [
   bead(char, { value: "F" }),
@@ -20,7 +20,7 @@ We call the items of the strand "beads". Beads are like the characters in a stri
 However, we also have other bead types, like `fraction`:
 
 ```ts
-import { bead, char, fraction } from "@math-libraries/strands";
+import { bead, char, fraction } from "@bamboo-math/strands";
 
 // a = F/m
 const strand = [

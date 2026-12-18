@@ -17,7 +17,7 @@ function objectSchema<T extends Record<string, unknown>>(checks: {
   return {
     "~standard": {
       version: 1,
-      vendor: "@math-libraries/input",
+      vendor: "@bamboo-math/input",
       validate(value) {
         if (typeof value !== "object" || value === null) {
           return { issues: [{ message: "Expected an object" }] };
@@ -173,7 +173,7 @@ const latexChars: Readonly<Record<string, string>> = {
  *
  * @example
  * ```ts
- * import { bead, char } from "@math-libraries/strands";
+ * import { bead, char } from "@bamboo-math/strands";
  *
  * const x = bead(char, { value: "x" });
  * ```

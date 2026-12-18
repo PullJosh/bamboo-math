@@ -18,7 +18,7 @@ import {
   type Node,
   type SymbolNode,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { cancel } from "./cancel.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
@@ -348,8 +348,8 @@ const sameOr = (before: Node, after: Node) =>
  *
  * @example
  * ```ts
- * import { differentiate } from "@math-libraries/compute";
- * import { add, eq, power } from "@math-libraries/structs";
+ * import { differentiate } from "@bamboo-math/compute";
+ * import { add, eq, power } from "@bamboo-math/structs";
  *
  * differentiate(power("x", 3), "x"); // → 3x²
  * differentiate(eq(add(power("x", 2), power("y", 2)), 1), "x", {

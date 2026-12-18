@@ -8,8 +8,8 @@
 // key order not mattering. A node no helper rebuilds is written as an object
 // literal, with its children still written with helpers. So the TypeScript
 // always builds exactly the value it was printed from.
-import type { Bead, Strand } from "@math-libraries/strands";
-import type { Node } from "@math-libraries/structs";
+import type { Bead, Strand } from "@bamboo-math/strands";
+import type { Node } from "@bamboo-math/structs";
 import { strandsLanguage, structsLanguage, type CodeLanguage } from "./code";
 import type { Inspected } from "./inspect.svelte";
 

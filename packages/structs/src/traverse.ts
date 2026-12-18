@@ -352,7 +352,7 @@ export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
  *
  * @example
  * ```ts
- * import { add, freeSymbols, lambda } from "@math-libraries/structs";
+ * import { add, freeSymbols, lambda } from "@bamboo-math/structs";
  *
  * freeSymbols(lambda(["x"], add("x", "y"))); // → [y]
  * ```
@@ -412,7 +412,7 @@ export interface Binding {
  *
  * @example
  * ```ts
- * import { add, bindingAt, lambda } from "@math-libraries/structs";
+ * import { add, bindingAt, lambda } from "@bamboo-math/structs";
  *
  * bindingAt(lambda(["x"], add("x", 1)), ["body", "args", 0]);
  * // → { binder: [], index: 0 }

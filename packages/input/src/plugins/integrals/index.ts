@@ -1,4 +1,4 @@
-import { bead, integral, strandAt } from "@math-libraries/strands";
+import { bead, integral, strandAt } from "@bamboo-math/strands";
 import { emptyLimitKeyHandlers, limitSlots } from "../../big-operator.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, stack } from "../../drawing.js";
@@ -138,7 +138,7 @@ export const integralLimitKeyHandlers = [
  * scripts: "integral Subscript 0 Superscript 1 Baseline x". The default
  * grammar's `integralsGrammar` reads it, with the integrand and `dx` after
  * it, as an integral. Its styles are in
- * `@math-libraries/input/dom/integrals.css`.
+ * `@bamboo-math/input/dom/integrals.css`.
  */
 export const integrals = definePlugin("integrals", () => ({
   beads: [integralBead],

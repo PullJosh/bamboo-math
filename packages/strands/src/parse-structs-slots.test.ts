@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { visit } from "@math-libraries/structs";
+import { visit } from "@bamboo-math/structs";
 import {
   bead,
   fraction,

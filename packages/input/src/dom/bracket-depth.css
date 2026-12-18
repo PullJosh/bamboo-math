@@ -1,5 +1,5 @@
 /*
- * Styles for the `bracketDepth` plugin from `@math-libraries/input`, which
+ * Styles for the `bracketDepth` plugin from `@bamboo-math/input`, which
  * `defaults()` has turned off: `defaults({ bracketDepth: true })` turns it on.
  * defaults.css has this, and it draws nothing until the plugin is on.
  * Scoped to `[data-math-input]`.

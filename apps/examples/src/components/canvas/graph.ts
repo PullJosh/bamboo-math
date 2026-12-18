@@ -172,7 +172,7 @@ export function starterGraph(): Graph {
   };
 }
 
-const storageKey = "math-libraries:canvas";
+const storageKey = "bamboo-math:canvas";
 
 export function loadGraph(): (Graph & { view?: View }) | undefined {
   try {

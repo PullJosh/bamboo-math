@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import * as strands from "@math-libraries/strands";
+import * as strands from "@bamboo-math/strands";
 import * as api from "./index.js";
 
 declare global {

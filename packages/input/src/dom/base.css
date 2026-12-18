@@ -1,5 +1,5 @@
 /*
- * The base styles for inputs from `@math-libraries/input/dom`: the caret,
+ * The base styles for inputs from `@bamboo-math/input/dom`: the caret,
  * placeholders for empty slots, the range, and the focus ring. Everything is
  * scoped to `[data-math-input]`, and only the input's own data attributes are
  * used.

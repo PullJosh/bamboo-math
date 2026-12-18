@@ -17,7 +17,7 @@
     "types": [],
     // The outside-in tests import the package by its own name (root ADR
     // 0004), read from the source so they need no build first.
-    "paths": { "@math-libraries/strands": ["./src/index.ts"] }
+    "paths": { "@bamboo-math/strands": ["./src/index.ts"] }
   },
   "include": ["src"]
 }

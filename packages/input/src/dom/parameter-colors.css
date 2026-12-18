@@ -1,5 +1,5 @@
 /*
- * Parameter colors, from `@math-libraries/input`: colors for the bound
+ * Parameter colors, from `@bamboo-math/input`: colors for the bound
  * parameters the `parameters` plugin in `defaults()` tags. It isn't part of
  * defaults.css, so parameters are drawn like any other letter unless the
  * input author imports this beside it.

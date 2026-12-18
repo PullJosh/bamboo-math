@@ -9,8 +9,8 @@ import {
   power,
   symbol,
   type Node,
-} from "@math-libraries/structs";
-import { definePostfixParselet } from "@math-libraries/parse";
+} from "@bamboo-math/structs";
+import { definePostfixParselet } from "@bamboo-math/parse";
 import {
   bead,
   fraction,

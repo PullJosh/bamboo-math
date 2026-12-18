@@ -2,7 +2,7 @@
   // The beads laid out roughly as the math is: a fraction's slots stacked,
   // a script raised, a radical over its radicand. Each slot is a dashed
   // outline, so the strands inside stay visible. Hover a bead for its type.
-  import type { Bead, Strand } from "@math-libraries/strands";
+  import type { Bead, Strand } from "@bamboo-math/strands";
   import Self from "./MathShaped.svelte";
 
   let { strand }: { strand: Strand } = $props();

@@ -128,7 +128,7 @@ export async function scopeFor(pkg: Package): Promise<Scope> {
   ) as { dependencies?: Record<string, string> };
   const names = [
     ...Object.keys(json.dependencies ?? {}).filter((name) =>
-      name.startsWith("@math-libraries/"),
+      name.startsWith("@bamboo-math/"),
     ),
     pkg.name,
   ];

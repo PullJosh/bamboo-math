@@ -6,7 +6,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { sameAddress, slotStrand } from "./strand-helpers.js";
 import { rangeOf, type Range } from "./range.js";
 import type { Selection } from "./selection.js";

@@ -9,7 +9,7 @@ import {
   symbol,
   type Context,
   type FunctionDeclaration,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   defaults,
   definePlugin,
@@ -26,7 +26,7 @@ import {
   type Grammar,
   type GrammarPiece,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { defaultNameReader, defineNameReader } from "./run-readers.js";
 import { replace } from "../../compose.js";
 import { charBead } from "../typing/index.js";

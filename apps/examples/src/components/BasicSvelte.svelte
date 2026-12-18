@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { MathInput } from "@math-libraries/input-svelte";
-  import { typing } from "@math-libraries/input";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import { typing } from "@bamboo-math/input";
 </script>
 
 <MathInput plugins={[typing({ keyMap: { "/": "÷" } })]} />

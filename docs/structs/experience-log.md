@@ -1146,7 +1146,7 @@ These were chosen during the initial design discussion, with known doubts. Revis
 ### 2026-11-28: Deciding structs' public surface (Wayfinder: a smaller public API)
 
 - **Structs**: every export; the `…Style` types, `constant`/`constants`, `rationalFromBigInts`/`rational`, `isKind`, `divide.fraction`, `canonicalShape`/`mapNodes`
-- **Task**: decide which of structs' 162 exports stay public under ADR 0004 ([Structs' target surface](https://github.com/PullJosh/math-libraries/issues/223)). 121 stay.
+- **Task**: decide which of structs' 162 exports stay public under ADR 0004 ([Structs' target surface](https://github.com/PullJosh/bamboo-math/issues/223)). 121 stay.
 - **Affordances**:
   - Discriminated `kind` fields make most narrowing helpers unnecessary: `isKind(n, "symbol")` adds nothing over `n.kind === "symbol"`.
   - Styles live on the node, so `Apply<"multiply">["style"]` names any style type without exporting it. 25 style types could go private with no loss.

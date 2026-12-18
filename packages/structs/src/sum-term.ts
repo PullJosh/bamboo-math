@@ -35,7 +35,7 @@ export interface SumTermSpelling {
  *
  * @example
  * ```ts
- * import { negate, spellSumTerm } from "@math-libraries/structs";
+ * import { negate, spellSumTerm } from "@bamboo-math/structs";
  *
  * spellSumTerm(negate("b"));
  * // → { joiner: "minus", term: { kind: "symbol", name: "b" } }

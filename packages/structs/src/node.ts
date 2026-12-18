@@ -81,7 +81,7 @@ export type Bracket = "round" | "square" | "curly";
  *
  * @example
  * ```ts
- * import { decimal } from "@math-libraries/structs";
+ * import { decimal } from "@bamboo-math/structs";
  *
  * decimal("-0.50");
  * // → { kind: "rational", numerator: "-1", denominator: "2",

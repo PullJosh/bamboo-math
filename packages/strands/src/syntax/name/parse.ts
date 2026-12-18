@@ -1,4 +1,4 @@
-import { defineLeafParselet, type Reader } from "@math-libraries/parse";
+import { defineLeafParselet, type Reader } from "@bamboo-math/parse";
 import {
   call,
   constants,
@@ -12,7 +12,7 @@ import {
   type Context,
   type FunctionDeclaration,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { subsup } from "../../bead-types.js";
 import { longestNameAt } from "../../function-names.js";
 import type { Bead } from "../../strand.js";
@@ -82,8 +82,8 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
- * } from "@math-libraries/strands";
- * import { defaultFunctions } from "@math-libraries/structs";
+ * } from "@bamboo-math/strands";
+ * import { defaultFunctions } from "@bamboo-math/structs";
  *
  * // The default grammar's names piece passes `symbols` on to this.
  * const { parselets } = resolveGrammar([

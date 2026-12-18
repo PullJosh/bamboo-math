@@ -4,7 +4,7 @@ import {
   type BeadType,
   type LayoutNode,
   type RowNode,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   type ArrayNamesOf,
   type PropertiesSchema,
@@ -89,8 +89,8 @@ export interface BeadDefinition<
  *
  * @example
  * ```ts
- * import { defineBead, h, readSlot, renderSlot } from "@math-libraries/input";
- * import { row, slot } from "@math-libraries/strands";
+ * import { defineBead, h, readSlot, renderSlot } from "@bamboo-math/input";
+ * import { row, slot } from "@bamboo-math/strands";
  *
  * const overline = defineBead({
  *   name: "overline",

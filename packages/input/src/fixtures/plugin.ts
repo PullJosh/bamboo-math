@@ -1,4 +1,4 @@
-import { defaultGrammar, resolveGrammar } from "@math-libraries/strands";
+import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
 import { defaults } from "../presets/defaults.js";
 import type { InputConfig } from "../config.js";
 import { defineBead } from "../define-bead.js";

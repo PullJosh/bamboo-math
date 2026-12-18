@@ -40,7 +40,7 @@ export const initialState: PipelineState = {
   structsSettings: defaultStructsSettings,
 };
 
-const storageKey = "math-libraries:pipeline";
+const storageKey = "bamboo-math:pipeline";
 
 export function loadState(): PipelineState {
   try {

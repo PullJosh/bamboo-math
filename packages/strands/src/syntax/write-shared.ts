@@ -3,7 +3,7 @@ import {
   spellRational,
   type Bracket,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { bead } from "../bead-type.js";
 import { fraction } from "../bead-types.js";
 import { chars } from "../chars.js";

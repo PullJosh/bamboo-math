@@ -1,6 +1,6 @@
 import { joinOperation } from "../infix-operator/parse.js";
-import { defineJuxtapositionParselet } from "@math-libraries/parse";
-import { multiply } from "@math-libraries/structs";
+import { defineJuxtapositionParselet } from "@bamboo-math/parse";
+import { multiply } from "@bamboo-math/structs";
 import { bindingPowers, type StructsParselet } from "../shared.js";
 
 /**

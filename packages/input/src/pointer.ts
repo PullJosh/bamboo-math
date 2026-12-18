@@ -1,4 +1,4 @@
-import type { Context } from "@math-libraries/structs";
+import type { Context } from "@bamboo-math/structs";
 import { chunkBoundary, type ChunkConfig } from "./run-readers.js";
 import {
   samePath,
@@ -6,13 +6,13 @@ import {
   type PathStep,
   type Position,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { sharedDepth } from "./strand-helpers.js";
 import { compare } from "./range.js";
 import type { Selection } from "./selection.js";
 
 // What pointer gestures do to the selection, given positions already found on
-// the drawn page (ADR 0024). Finding them is left to `@math-libraries/input/dom`.
+// the drawn page (ADR 0024). Finding them is left to `@bamboo-math/input/dom`.
 
 /**
  * The selection a drag or Shift+click from `anchor` to `hit` makes. Where

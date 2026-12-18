@@ -10,7 +10,7 @@ import {
   resolvePlugins,
   stack,
   type InputConfig,
-} from "@math-libraries/input";
+} from "@bamboo-math/input";
 import {
   accent,
   longDivision,

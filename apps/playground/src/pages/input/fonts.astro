@@ -1,7 +1,7 @@
 ---
 // Math fonts: each row is the same math in two real inputs, one with the
 // input's own drawing and one fitted to STIX Two Math through its font
-// stylesheet, `@math-libraries/input/fonts/stix-two.css` (ADR 0033), and
+// stylesheet, `@bamboo-math/input/fonts/stix-two.css` (ADR 0033), and
 // the `font` option. Both are editable, so marks can be grown by typing.
 import Layout from "../../layouts/Layout.astro";
 ---
@@ -75,13 +75,13 @@ import Layout from "../../layouts/Layout.astro";
 </style>
 
 <script>
-  import "@math-libraries/input/dom/defaults.css";
-  import "@math-libraries/input/fonts/stix-two.css";
+  import "@bamboo-math/input/dom/defaults.css";
+  import "@bamboo-math/input/fonts/stix-two.css";
   import "../../fixtures.css";
-  import { bead, type Strand } from "@math-libraries/strands";
-  import { fraction, integral, radical, subsup } from "@math-libraries/strands";
+  import { bead, type Strand } from "@bamboo-math/strands";
+  import { fraction, integral, radical, subsup } from "@bamboo-math/strands";
   import { chars, examples, tuple } from "../../input-source.js";
-  import { createInput } from "@math-libraries/input/dom";
+  import { createInput } from "@bamboo-math/input/dom";
   import { plugins } from "../../plugins.js";
 
   const frac = (numerator: Strand, denominator: Strand) =>

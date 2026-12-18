@@ -1,5 +1,5 @@
-import { defineLeafParselet } from "@math-libraries/parse";
-import { integer } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { integer } from "@bamboo-math/structs";
 import { consumeDigits, type StructsParselet } from "../shared.js";
 
 /**

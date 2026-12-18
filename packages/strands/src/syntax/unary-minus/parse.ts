@@ -1,5 +1,5 @@
-import { definePrefixParselet } from "@math-libraries/parse";
-import { negate } from "@math-libraries/structs";
+import { definePrefixParselet } from "@bamboo-math/parse";
+import { negate } from "@bamboo-math/structs";
 import {
   bindingPowers,
   isChar,

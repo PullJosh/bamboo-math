@@ -97,14 +97,14 @@ export type GrammarPieceFactory<
  *
  * @example
  * ```ts
- * import { defineLeafParselet } from "@math-libraries/parse";
- * import { symbol } from "@math-libraries/structs";
+ * import { defineLeafParselet } from "@bamboo-math/parse";
+ * import { symbol } from "@bamboo-math/structs";
  * import {
  *   defineGrammarPiece,
  *   defaultGrammar,
  *   isChar,
  *   resolveGrammar,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * // `?` is a symbol named "unknown".
  * const unknowns = defineGrammarPiece("unknowns", () => ({
@@ -146,7 +146,7 @@ export function defineGrammarPiece<
  *   defineGrammarPreset,
  *   namesGrammar,
  *   numbersGrammar,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const basicGrammar = defineGrammarPreset("basic", [
  *   numbersGrammar,
@@ -222,7 +222,7 @@ export interface Grammar {
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const grammar = resolveGrammar([defaultGrammar()]);
  * const result = parseStructs(chars("2x+1"), grammar.parselets, {});

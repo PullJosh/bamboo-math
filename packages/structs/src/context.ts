@@ -105,7 +105,7 @@ const defaultLetterConstants: readonly LetterConstant[] = ["e", "i"];
  *
  * @example
  * ```ts
- * import { isLetterConstant, symbol } from "@math-libraries/structs";
+ * import { isLetterConstant, symbol } from "@bamboo-math/structs";
  *
  * isLetterConstant("e"); // → true
  * isLetterConstant("e", { variables: [{ symbol: symbol("e") }] }); // → false

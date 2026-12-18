@@ -1,4 +1,4 @@
-import { definePostfixParselet } from "@math-libraries/parse";
+import { definePostfixParselet } from "@bamboo-math/parse";
 import { closingBrackets, isChar, type StructsParselet } from "../shared.js";
 
 /**

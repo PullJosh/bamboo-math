@@ -1,4 +1,4 @@
-import { row, slot } from "@math-libraries/strands";
+import { row, slot } from "@bamboo-math/strands";
 import { testSerializers } from "../fixtures/bead-types.js";
 import { commands, page, server } from "vitest/browser";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
@@ -21,7 +21,7 @@ import {
   radical,
   sum,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { examples } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 

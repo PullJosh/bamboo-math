@@ -18,7 +18,7 @@ import {
   type BeadType,
   type SlotAddress,
   type GridNode,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars } from "./fixtures/index.js";
 import { fixtureConfig } from "./fixtures/plugin.js";
 

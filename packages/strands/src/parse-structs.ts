@@ -4,7 +4,7 @@ import {
   type IssueKind,
   type SourceMapEntry,
   type SourceRange,
-} from "@math-libraries/parse";
+} from "@bamboo-math/parse";
 import {
   bindingAt,
   children,
@@ -13,7 +13,7 @@ import {
   type NodeKind,
   type NodeOf,
   type PathStep as StructsPathStep,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import type { StructsParselet } from "./syntax/shared.js";
 import {
   checkPosition,
@@ -241,7 +241,7 @@ export interface StructsParseResult {
    *   defaultGrammar,
    *   parseStructs,
    *   resolveGrammar,
-   * } from "@math-libraries/strands";
+   * } from "@bamboo-math/strands";
    *
    * const { parselets } = resolveGrammar([defaultGrammar()]);
    * const parsed = parseStructs(chars("x+y"), parselets, {});
@@ -266,7 +266,7 @@ export interface StructsParseResult {
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const { parselets } = resolveGrammar([defaultGrammar()]);
  *

@@ -1,4 +1,4 @@
-import { bead, fraction, strandAt, type Strand } from "@math-libraries/strands";
+import { bead, fraction, strandAt, type Strand } from "@bamboo-math/strands";
 import { defineKeyHandler } from "../../key-handler.js";
 import type { StrandRange } from "../../range.js";
 

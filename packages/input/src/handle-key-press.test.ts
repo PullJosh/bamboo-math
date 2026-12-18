@@ -15,7 +15,7 @@ import {
 import { type InputContext } from "./config.js";
 import { type KeyEntry } from "./key-press.js";
 import { type PluginContents } from "./plugin.js";
-import { bead, fraction } from "@math-libraries/strands";
+import { bead, fraction } from "@bamboo-math/strands";
 import { moveRight } from "./plugins/editing/move.js";
 import { undo } from "./plugins/editing/undo.js";
 import { fractionBead } from "./plugins/fractions/index.js";

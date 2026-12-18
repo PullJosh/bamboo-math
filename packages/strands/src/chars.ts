@@ -8,7 +8,7 @@ import type { Strand } from "./strand.js";
  *
  * @example
  * ```ts
- * import { chars } from "@math-libraries/strands";
+ * import { chars } from "@bamboo-math/strands";
  *
  * const strand = chars("2x+1"); // four char beads
  * ```

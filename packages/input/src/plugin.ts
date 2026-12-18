@@ -216,7 +216,7 @@ export type BeadsIn<T> = T extends AnyBeadDefinition
  *
  * @example
  * ```ts
- * import { defaults, type Overrides } from "@math-libraries/input";
+ * import { defaults, type Overrides } from "@bamboo-math/input";
  *
  * const overrides = {
  *   fraction: {
@@ -271,8 +271,8 @@ export interface PluginFactory<
  *
  * @example
  * ```ts
- * import { defineKeyHandler, definePlugin } from "@math-libraries/input";
- * import { bead, char } from "@math-libraries/strands";
+ * import { defineKeyHandler, definePlugin } from "@bamboo-math/input";
+ * import { bead, char } from "@bamboo-math/strands";
  *
  * export const star = definePlugin("acme/star", () => ({
  *   keyHandlers: [
@@ -329,7 +329,7 @@ export type PresetPlugins<Factories extends readonly AnyPluginFactory[]> = {
  *
  * @example
  * ```ts
- * import { definePlugin, definePreset } from "@math-libraries/input";
+ * import { definePlugin, definePreset } from "@bamboo-math/input";
  *
  * const a = definePlugin("a", () => ({}));
  * const b = definePlugin("b", () => ({}));
@@ -403,7 +403,7 @@ export type PluginList = readonly (MathPlugin | false | null | undefined)[];
  *
  * @example
  * ```ts
- * import { defaults, resolvePlugins } from "@math-libraries/input";
+ * import { defaults, resolvePlugins } from "@bamboo-math/input";
  *
  * const config = resolvePlugins([defaults({ greek: false })]);
  * ```

@@ -16,7 +16,7 @@ import {
   subsup,
   type Bead,
   type SlotArrayItem,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
 import { charOf } from "../strand-helpers.js";

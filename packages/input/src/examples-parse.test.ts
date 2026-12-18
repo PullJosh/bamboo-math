@@ -22,7 +22,7 @@ import {
   validate,
   type Context,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   defaultGrammar,
   parseStructs,
@@ -30,7 +30,7 @@ import {
   type PathStep,
   type StructsFragment,
   type StructsIssue,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { examples } from "./fixtures/index.js";
 
 // Every example strand parses (#161): the realistic strands in the example

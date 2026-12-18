@@ -1,4 +1,4 @@
-import { spellRational } from "@math-libraries/structs";
+import { spellRational } from "@bamboo-math/structs";
 import { bead } from "../../bead-type.js";
 import { fraction } from "../../bead-types.js";
 import { chars } from "../../chars.js";

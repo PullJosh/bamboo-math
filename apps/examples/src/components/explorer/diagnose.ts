@@ -35,7 +35,7 @@ import {
   type SetSolving,
   type SolveProblem,
   type SpecialPoint,
-} from "@math-libraries/compute";
+} from "@bamboo-math/compute";
 import {
   and,
   bindingAt,
@@ -58,7 +58,7 @@ import {
   type Node,
   type Relation,
   type SymbolNode,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 
 /**
  * What symbols mean in the input: `f`, `g` and `h` name functions, called

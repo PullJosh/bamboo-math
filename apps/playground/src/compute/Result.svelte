@@ -2,7 +2,7 @@
   // What a piece of compute code gave: the input and the value drawn as math
   // where they're structs, and as JSON besides, or the error it threw. The
   // cards and the editor show results the same way.
-  import type { Node } from "@math-libraries/structs";
+  import type { Node } from "@bamboo-math/structs";
   import Json from "../structs/Json.svelte";
   import Math from "./Math.svelte";
   import { hasNode, isNode, shown, type Shown } from "./values.js";

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Node } from "@math-libraries/structs";
+  import type { Node } from "@bamboo-math/structs";
   import katex from "katex";
   import "katex/dist/katex.min.css";
   import { toLatex } from "./latex.js";

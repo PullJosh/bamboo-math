@@ -4,11 +4,8 @@
     defaults,
     matrixResizing,
     scrubbableDecimals,
-  } from "@math-libraries/input";
-  import {
-    type Strand,
-    type StructsParseResult,
-  } from "@math-libraries/strands";
+  } from "@bamboo-math/input";
+  import { type Strand, type StructsParseResult } from "@bamboo-math/strands";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import { context, meaningOf, scopeOf } from "./interpret";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import * as strands from "@math-libraries/strands";
+import * as strands from "@bamboo-math/strands";
 import {
   add,
   constants,
@@ -8,7 +8,7 @@ import {
   le,
   multiply,
   symbol,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   createState,
   defaults,
@@ -29,7 +29,7 @@ import {
   sum,
   type BeadType,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { checkKnownBeadTypes } from "../strand-helpers.js";
 import {
   defaultNameReader,

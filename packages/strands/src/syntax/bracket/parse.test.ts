@@ -11,7 +11,7 @@ import {
   tuple,
   withStyle,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { parseStructs, type PathStep } from "../../index.js";
 import { defaultBracketParselet, defineBracketParselet } from "./parse.js";
 import { chars } from "../../chars.js";

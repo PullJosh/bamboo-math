@@ -7,7 +7,7 @@ import {
   radical,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars, sup } from "../graphing/strands";
 
 const frac = (numerator: Bead[], denominator: Bead[]): Bead =>

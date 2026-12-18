@@ -1,7 +1,7 @@
 // The packages' conversions between LaTeX, strands and structs, as the
 // example apps call them: each with its options, and the code that call is.
 // With no options, each is what the packages ship.
-import { parseLatex } from "@math-libraries/parse-latex";
+import { parseLatex } from "@bamboo-math/parse-latex";
 import {
   char,
   defaultGrammar,
@@ -20,14 +20,14 @@ import {
   system,
   type BeadType,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   defaultFunctions,
   functionsOf,
   type Context,
   type LetterConstant,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 
 /**
  * The strands package's built-in bead types. Strands has no list of them, so

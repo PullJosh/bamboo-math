@@ -17,7 +17,7 @@ import {
   resolveGrammar,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   mixedNumberReader,
   numberReader,

@@ -11,7 +11,7 @@ import { packageTypesCache } from "./twoslash-cache";
 import referenceSidebar from "./src/reference-sidebar.gen.json" with { type: "json" };
 
 export default defineConfig({
-  title: "math-libraries",
+  title: "Bamboo",
   // The logo and wordmark, shown in the top left in place of the title and
   // served from public/. The lettering is custom: Fuzzy Bubbles Bold (SIL
   // Open Font License) eroded to look like chalk, as outlines, so no font is

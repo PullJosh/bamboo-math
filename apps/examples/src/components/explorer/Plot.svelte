@@ -3,7 +3,7 @@
   // cut each into pieces and found its holes, ends and asymptotes, so this
   // only chooses a window and draws. Curves the graph is only dense on
   // shimmer on a canvas over the plot, as in the graphing calculator.
-  import type { CurvePoint } from "@math-libraries/compute";
+  import type { CurvePoint } from "@bamboo-math/compute";
   import { shimmer, type ShimmerLine } from "../shimmer";
   import type { Plot } from "./diagnose";
 

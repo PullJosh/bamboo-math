@@ -1,9 +1,9 @@
 <script lang="ts">
   // The Examples tab's input, mounted with the Svelte adapter, as a Svelte
   // app would. It reads and writes the contents the other islands share.
-  import "@math-libraries/input/dom/defaults.css";
-  import type { Strand } from "@math-libraries/strands";
-  import { MathInput } from "@math-libraries/input-svelte";
+  import "@bamboo-math/input/dom/defaults.css";
+  import type { Strand } from "@bamboo-math/strands";
+  import { MathInput } from "@bamboo-math/input-svelte";
   import { contents, editingOptions, startOver } from "./examples-store.js";
   import "./fixtures.css";
   import { plugins } from "./plugins.js";

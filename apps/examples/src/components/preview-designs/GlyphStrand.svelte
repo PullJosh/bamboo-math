@@ -2,7 +2,7 @@
   // Chars as their characters, each a tile; only beads with slots get a
   // container, named by a small tag, with their slots inside. A strand is
   // underlined, so where each strand starts and ends stays visible.
-  import type { Bead, Strand } from "@math-libraries/strands";
+  import type { Bead, Strand } from "@bamboo-math/strands";
   import Self from "./GlyphStrand.svelte";
 
   let { strand }: { strand: Strand } = $props();

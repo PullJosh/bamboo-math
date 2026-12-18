@@ -7,7 +7,7 @@ import {
   piecewise,
   subsup,
   type Bead,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars } from "../fixtures/index.js";
 import { at, caret, inSlot, select } from "../fixtures/scenarios.js";
 import { createInput } from "./index.js";

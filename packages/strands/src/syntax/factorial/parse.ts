@@ -1,5 +1,5 @@
-import { definePostfixParselet } from "@math-libraries/parse";
-import { factorial } from "@math-libraries/structs";
+import { definePostfixParselet } from "@bamboo-math/parse";
+import { factorial } from "@bamboo-math/structs";
 import { bindingPowers, isChar, type StructsParselet } from "../shared.js";
 
 /**

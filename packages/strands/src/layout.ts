@@ -225,7 +225,7 @@ export interface ColOptions {
  *
  * @example
  * ```ts
- * import { optional, row, slot } from "@math-libraries/strands";
+ * import { optional, row, slot } from "@bamboo-math/strands";
  *
  * // A root's index, then its radicand.
  * const layout = row(optional("index"), slot("radicand"));
@@ -250,7 +250,7 @@ export function row(...args: unknown[]): RowNode {
  *
  * @example
  * ```ts
- * import { col, optional } from "@math-libraries/strands";
+ * import { col, optional } from "@bamboo-math/strands";
  *
  * // Limits above and below a big operator, read lower limit first.
  * const layout = col({ readFrom: "bottom" }, optional("upper"), optional("lower"));
@@ -339,7 +339,7 @@ export interface GridOptions extends GridLimits {
  *
  * @example
  * ```ts
- * import { rowArray, slot } from "@math-libraries/strands";
+ * import { rowArray, slot } from "@bamboo-math/strands";
  *
  * // A list of two to five entries side by side.
  * const layout = rowArray("entries", slot("entry"), { min: 2, max: 5 });
@@ -370,7 +370,7 @@ export function rowArray<
  *
  * @example
  * ```ts
- * import { colArray, row, slot } from "@math-libraries/strands";
+ * import { colArray, row, slot } from "@bamboo-math/strands";
  *
  * // The cases of a piecewise function, each a value and a condition.
  * const layout = colArray("cases", row(slot("value"), slot("condition")));
@@ -402,7 +402,7 @@ export function colArray<
  *
  * @example
  * ```ts
- * import { grid, slot } from "@math-libraries/strands";
+ * import { grid, slot } from "@bamboo-math/strands";
  *
  * const layout = grid("cells", slot("entry"), { maxRows: 10, maxCols: 10 });
  * ```

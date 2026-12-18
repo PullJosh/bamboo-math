@@ -42,7 +42,7 @@ import {
 import { referenceRoot } from "./model.ts";
 import { repoRoot } from "./packages.ts";
 
-const repositoryUrl = "https://github.com/PullJosh/math-libraries";
+const repositoryUrl = "https://github.com/PullJosh/bamboo-math";
 
 /** A Vocs callout. Its content is Markdown. */
 function callout(variant: "note" | "warning", content: string): string {
@@ -757,7 +757,7 @@ function linkScope(site: Site, page: ExportPage): string[] {
       ) as { dependencies?: Record<string, string> })
     : {};
   const dependencies = Object.keys(json.dependencies ?? {}).filter((name) =>
-    name.startsWith("@math-libraries/"),
+    name.startsWith("@bamboo-math/"),
   );
   return [page.entryPoint.importPath, ...dependencies];
 }

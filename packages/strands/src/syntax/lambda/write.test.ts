@@ -1,4 +1,4 @@
-import { add, call, lambda, power, type Node } from "@math-libraries/structs";
+import { add, call, lambda, power, type Node } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { written } from "../../fixtures/written.js";
 

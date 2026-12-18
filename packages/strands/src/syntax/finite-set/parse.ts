@@ -1,5 +1,5 @@
-import { defineLeafParselet } from "@math-libraries/parse";
-import { finiteSet } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { finiteSet } from "@bamboo-math/structs";
 import { isBareTuple, isChar, type StructsParselet } from "../shared.js";
 
 /**

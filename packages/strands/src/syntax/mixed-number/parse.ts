@@ -1,5 +1,5 @@
-import { defineJuxtapositionParselet } from "@math-libraries/parse";
-import { mixed, spellRational } from "@math-libraries/structs";
+import { defineJuxtapositionParselet } from "@bamboo-math/parse";
+import { mixed, spellRational } from "@bamboo-math/structs";
 import {
   bindingPowers,
   isPlainInteger,

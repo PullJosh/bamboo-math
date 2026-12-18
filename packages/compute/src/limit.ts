@@ -18,7 +18,7 @@ import {
   type SymbolNode,
   symbolKey,
   keyOf,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { cancel } from "./cancel.js";
 import { carryOut, differentiate } from "./differentiate.js";
 import { exactNumber } from "./exact.js";
@@ -708,8 +708,8 @@ export function provenInfinite(
  *
  * @example
  * ```ts
- * import { findLimit } from "@math-libraries/compute";
- * import { call, constants, divide } from "@math-libraries/structs";
+ * import { findLimit } from "@bamboo-math/compute";
+ * import { call, constants, divide } from "@bamboo-math/structs";
  *
  * findLimit(divide(call(constants.sin, "x"), "x"), "x", 0); // → { value: 1 }
  * findLimit(divide(1, "x"), "x", 0);

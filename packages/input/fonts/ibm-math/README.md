@@ -1,6 +1,6 @@
 # IBM Plex Math
 
-The math font behind `@math-libraries/input/fonts/ibm-math.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
+The math font behind `@bamboo-math/input/fonts/ibm-math.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
 
 - **Source:** IBM, https://github.com/IBM/plex, the release `@ibm/plex-math@1.1.0`, its latest. The files are its `ibm-plex-math.zip`'s own: `fonts/complete/otf/IBMPlexMath-Regular.otf`, `fonts/complete/woff2/IBMPlexMath-Regular.woff2` and `fonts/complete/woff2/license.txt`, here `OFL.txt` (the same bytes as `fonts/complete/otf/license.txt`). Not the `@ibm/plex-math` npm package, which runs a telemetry script when installed.
 - **Version:** `Version 1.000`, as both files' `name` tables give it.

@@ -13,7 +13,7 @@ import {
   type RunReader,
 } from "./index.js";
 import { readAloud } from "./reading.js";
-import { bead } from "@math-libraries/strands";
+import { bead } from "@bamboo-math/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { matrixBead } from "./plugins/matrices/index.js";

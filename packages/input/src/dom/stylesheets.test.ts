@@ -12,7 +12,7 @@ import {
   typing,
   type MathPlugin,
 } from "../index.js";
-import { bead, type Bead } from "@math-libraries/strands";
+import { bead, type Bead } from "@bamboo-math/strands";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { integralBead } from "../plugins/integrals/index.js";
 import { limitBead } from "../plugins/limits/index.js";
@@ -27,7 +27,7 @@ import { createInput } from "./index.js";
 
 // Each built-in plugin that draws its beads with classes has its own
 // stylesheet in `dom/`, named for the plugin, for the input author to import
-// as `@math-libraries/input/dom/fractions.css` (ADR 0029); renderers.css has
+// as `@bamboo-math/input/dom/fractions.css` (ADR 0029); renderers.css has
 // them all, and defaults.css has it and base.css.
 
 const cleanups: (() => void)[] = [];

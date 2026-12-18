@@ -6,7 +6,7 @@ import {
   type PathStep,
   type SlotArrayItem,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import type { NavigationConfig } from "../../config.js";
 import type { Overlay } from "../../overlay.js";
 import { definePlugin } from "../../plugin.js";
@@ -76,12 +76,12 @@ interface FoundMatrix {
  * empty row or column removes it.
  *
  * It isn't in {@link defaults}, and it needs the `matrices` plugin. Its styles
- * are in `@math-libraries/input/dom/matrix-resizing.css`, which
+ * are in `@bamboo-math/input/dom/matrix-resizing.css`, which
  * `defaults.css` doesn't include.
  *
  * @example
  * ```ts
- * import { defaults, matrixResizing } from "@math-libraries/input";
+ * import { defaults, matrixResizing } from "@bamboo-math/input";
  *
  * const plugins = [
  *   defaults(),

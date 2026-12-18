@@ -26,7 +26,7 @@ Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace 
 
 ### Math fonts
 
-Adding or updating a font shipped in `@math-libraries/input` follows the licensing checklist in `packages/input/docs/adding-a-font.md`.
+Adding or updating a font shipped in `@bamboo-math/input` follows the licensing checklist in `packages/input/docs/adding-a-font.md`.
 
 ### Example apps
 

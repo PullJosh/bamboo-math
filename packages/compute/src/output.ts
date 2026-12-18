@@ -8,7 +8,7 @@ import {
   type Apply,
   type Node,
   type Rational,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { isApply, isRational, type Monomial, type Term } from "./polynomial.js";
 import * as Q from "./q.js";
 

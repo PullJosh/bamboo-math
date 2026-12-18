@@ -23,7 +23,7 @@ The biggest single improvement would be a smaller public surface. Many exports e
 - **input:** about 40 key handler exports, plus a group array per file, exist so an author can drop one handler. Of the ~17 plugin exports, 8 are type plumbing (`AnyPlugin`, `UntypedOverrides`, `BeadsIn`, …). Pure edit helpers duplicate the `Transaction` actions.
 - **strands:** about 25 built-in parselets are exported one by one, as are 9 binding-power constants and 8 position helpers.
 - **structs:** `RuleSite`, `rationalFromBigInts`, `isKind` and `divide.fraction` add little.
-- **Both fixtures entry points** (`@math-libraries/input/fixtures`, `@math-libraries/strands/fixtures`) put test data in the public reference.
+- **Both fixtures entry points** (`@bamboo-math/input/fixtures`, `@bamboo-math/strands/fixtures`) put test data in the public reference.
 
 A few patterns would let most of these go:
 
@@ -87,7 +87,7 @@ The same concept is represented in more than one way:
 
 The sections below are the notes as written for each area during the pass.
 
-### API notes: @math-libraries/structs
+### API notes: @bamboo-math/structs
 
 Written while rewriting every public doc comment in `packages/structs/src`.
 
@@ -248,7 +248,7 @@ It's a small structs-tree helper (walks `and`/`or`/`not`/systems) living in comp
 
 `Composable`, `ComposableFactory`, `AnyComposableFactory`, `PresetOptions`, `WithFallback`, `nameFactory`, `presetParts`, `replace`, `rename`, `flattenParts`, `inPriorityOrder`, `PartsOf`, `FlattenedParts` and `didYouMean` make up 14 of parse's 39 exports, and none of them parse anything. They're the shared machinery behind input plugins and grammar pieces. Someone reading the parse reference to learn how to write a parselet has to skip past them.
 
-Proposal: move them to a subpath (`@math-libraries/parse/compose`) or a small internal package. Keep `replace` and `rename` re-exported from `input` and `strands`, where app authors meet them. `flattenParts`, `inPriorityOrder`, `presetParts`, `nameFactory`, `PartsOf` and `FlattenedParts` are for people building a composition system, which today is only this repo.
+Proposal: move them to a subpath (`@bamboo-math/parse/compose`) or a small internal package. Keep `replace` and `rename` re-exported from `input` and `strands`, where app authors meet them. `flattenParts`, `inPriorityOrder`, `presetParts`, `nameFactory`, `PartsOf` and `FlattenedParts` are for people building a composition system, which today is only this repo.
 
 ##### `presetParts` is untyped
 
@@ -332,7 +332,7 @@ Whether the input has its own live region is decided at mount, so adding or remo
 
 ##### `Input` isn't exported from the component packages
 
-The `ref` (React) and `input` (Svelte) props are typed `Input`, from `@math-libraries/input/dom`. A `{@link Input}` in their comments can't resolve within the component package's reference. Re-exporting `type Input`, `type InputState` and `type EditInfo` from both component packages would let apps type their handlers without a second import, and would let the reference link them.
+The `ref` (React) and `input` (Svelte) props are typed `Input`, from `@bamboo-math/input/dom`. A `{@link Input}` in their comments can't resolve within the component package's reference. Re-exporting `type Input`, `type InputState` and `type EditInfo` from both component packages would let apps type their handlers without a second import, and would let the reference link them.
 
 ##### Svelte has no exported props type
 
@@ -360,7 +360,7 @@ Keep the parselet-list form for tests if needed, but the reference examples all 
 
 #### There's no public way to turn text into a strand
 
-Every example that needs a strand imports `chars` from `@math-libraries/strands/fixtures`, a test-fixtures entry point. `writeStrand` has its own private `chars`. A real export such as `strandFromText("2x+1")` (char beads only) would let docs and apps stop importing test fixtures. Related: `@math-libraries/strands/fixtures` (`chars`, `testSerializers`, `bindersGrammar`) is a public entry point that only tests use. Either promote `chars` and hide the rest, or keep fixtures out of `exports`.
+Every example that needs a strand imports `chars` from `@bamboo-math/strands/fixtures`, a test-fixtures entry point. `writeStrand` has its own private `chars`. A real export such as `strandFromText("2x+1")` (char beads only) would let docs and apps stop importing test fixtures. Related: `@bamboo-math/strands/fixtures` (`chars`, `testSerializers`, `bindersGrammar`) is a public entry point that only tests use. Either promote `chars` and hide the rest, or keep fixtures out of `exports`.
 
 #### `GrammarNames` is a wrapper around one field
 
@@ -482,7 +482,7 @@ Relations, sets, intervals, matrices and systems can't be written, and `undefine
 
 - `BeadOverride` says "each entry replaces the original whole; spread the original to change part of it", but the built-in bead definitions (`fractionBead`, `radicalBead`, …) aren't exported from the package, so an input author can't spread them. Either export the built-in definitions, or let `read` overrides merge (`{ fraction: { read: { name: "ratio" } } }` keeping the original slots and speech).
 - There are many "Any…" and "Untyped…" exports (`AnyBeadDefinition`, `AnyPlugin`, `AnyPluginFactory`, `UntypedBeadOverride`, `UntypedOverrides`) plus type-level helpers (`PluginBeads`, `BeadsIn`, `PresetPlugins`). They exist to make `Overrides<typeof defaults>` infer. For a reader of the reference they're noise: 8 of the ~17 plugin exports are type plumbing. Consider exporting only `MathPlugin`, `PluginFactory`, `PluginList`, `Overrides`, `definePlugin`, `definePreset`, `resolvePlugins`, and keeping the rest internal (TypeScript will still show them in hovers).
-- `MathPlugin.replaces` is a field set by `replace(…)` (from `@math-libraries/parse`) and read by `resolvePlugins`. It's an implementation flag on a public type; a plugin author never sets it. Same for `plugins` (only presets).
+- `MathPlugin.replaces` is a field set by `replace(…)` (from `@bamboo-math/parse`) and read by `resolvePlugins`. It's an implementation flag on a public type; a plugin author never sets it. Same for `plugins` (only presets).
 - `PluginContents.overrides` is typed `UntypedOverrides` and the comment says to add `satisfies Overrides<…>` yourself. `definePlugin` could type it from the plugin's own `Beads` by default, so a plugin's overrides of its own bead types are checked without the extra step.
 - `resolvePlugins(list, overrides)` returns a config without a grammar, and every caller then spreads `{ ...resolvePlugins(…), grammar: resolveGrammar(…) }`. A `grammar` option on `resolvePlugins` (or a single `createConfig({ plugins, grammar, overrides })`) would make the common case one call.
 - `checkConfig` runs in `resolvePlugins` and again (cached) in `handleKeyPress` and `act`. That's fine, but it means an `InputConfig` object literal built by hand is "valid until first key press". If configs only came from `resolvePlugins`, `InputConfig` could be an opaque type and the re-check would go.
@@ -491,7 +491,7 @@ Relations, sets, intervals, matrices and systems can't be written, and `undefine
 
 #### Preferences and ranges
 
-- Preferences take five exports to explain one idea (`PreferenceOption`, `PreferenceOptions`, `PreferenceChoices`, `resolvePreference`, `effectivePreference`, plus `preferenceValues` and `defaultPreferences`). `resolvePreference` and `effectivePreference` are only needed by whoever builds a help screen or DOM layer, i.e. this package's own `dom` entry. Consider moving them (and `PreferenceChoices`) to `@math-libraries/input/dom` or keeping them internal, so the main entry shows only what an input author configures: `PreferenceOptions`, `PreferenceStore`, `memoryPreferenceStore`.
+- Preferences take five exports to explain one idea (`PreferenceOption`, `PreferenceOptions`, `PreferenceChoices`, `resolvePreference`, `effectivePreference`, plus `preferenceValues` and `defaultPreferences`). `resolvePreference` and `effectivePreference` are only needed by whoever builds a help screen or DOM layer, i.e. this package's own `dom` entry. Consider moving them (and `PreferenceChoices`) to `@bamboo-math/input/dom` or keeping them internal, so the main entry shows only what an input author configures: `PreferenceOptions`, `PreferenceStore`, `memoryPreferenceStore`.
 - `defaultPreferences` and `preferenceValues` both encode the default (the latter by putting it first). One source would do: `preferenceValues` alone, with the default being `[0]`, or a single `{ verbosity: { values, default } }` table.
 - `PreferenceStore.get()` returns `unknown` while `set` takes `T`. The comment has to explain why. That's honest (stores can hold stale data), but `effectivePreference` exists to clean it up; a store could take a validator instead.
 - The `SlotRange` comment in the source said "the block doesn't cover all of it", which contradicts CONTEXT.md and the code (a slot range can cover every slot). I followed CONTEXT.md; the old wording should not come back.
@@ -500,7 +500,7 @@ Relations, sets, intervals, matrices and systems can't be written, and `undefine
 
 #### Edit helpers, review readings, state
 
-- The edit helpers come in two copies: pure functions (`insert`, `deleteRange`, `wrap`, `unwrap`, `addSlotArrayItem`, `resizeGrid`, …) and the same names as `Transaction` actions. Plugin authors only ever need the actions; the pure functions are for code that edits a state outside a transaction. Their signatures differ in ways that are easy to trip on: the pure ones take `config` as a trailing argument and return `S | undefined`, the actions return `boolean`. Consider exporting the pure helpers from a separate entry (`@math-libraries/input/edits`) so the main reference shows one way to edit.
+- The edit helpers come in two copies: pure functions (`insert`, `deleteRange`, `wrap`, `unwrap`, `addSlotArrayItem`, `resizeGrid`, …) and the same names as `Transaction` actions. Plugin authors only ever need the actions; the pure functions are for code that edits a state outside a transaction. Their signatures differ in ways that are easy to trip on: the pure ones take `config` as a trailing argument and return `S | undefined`, the actions return `boolean`. Consider exporting the pure helpers from a separate entry (`@bamboo-math/input/edits`) so the main reference shows one way to edit.
 - Several helpers take the "slot path" convention (`slotPath`: path to the strand, then one step naming the bead and slot) while others take `(path, index)` (`unwrap`), `{ path, bead, array }` (`GridLocation`), `{ path, start, end }` (`replaceRange`), or `BeadAnchor { path, index }`. That's five ways to point at a bead or slot. Standardising on `BeadAnchor` for "this bead" and a `SlotPath` type for "this slot" would make the helpers read alike.
 - `SlotArrayRemoval` is an alias of `SlotArrayGrowth`. One name (`SlotArrayPart = "item" | "row" | "col"`) would do.
 - `inSameItem(address, other, removal)` is a small predicate used by removal logic; the name reads as "same item" but it also means "same row" or "same column" depending on the third argument. Probably shouldn't be public.
@@ -514,7 +514,7 @@ Relations, sets, intervals, matrices and systems can't be written, and `undefine
 - `act(state, config, context, body)` and `handleKeyPress(state, press, config, context)` order their arguments differently (`press` second vs `body` last). Matching orders would make the pair easier to remember.
 - `ordinal`, `limitSlots` and the section-name constants (`reviewSection` etc.) are strings and helpers built-ins share. The section names are useful to plugin authors; `ordinal` isn't math-input-specific at all.
 
-### API notes: `@math-libraries/input` plugins and presets
+### API notes: `@bamboo-math/input` plugins and presets
 
 Area: `packages/input/src/plugins/**`, `packages/input/src/presets/**`.
 
@@ -596,7 +596,7 @@ matrixResizing({
 - `names` uses `symbolKey(node)` to get `v_max` for a subscripted symbol, which matches what a user would write in CSS. Easy.
 - `uprightNames` reads `context.indexed` to decide whether a subscript is an index or part of a name. That one field carries a lot of meaning; a helper like `isIndexed(context, name)` would make call sites clearer.
 
-### API notes: `@math-libraries/input/dom` and `@math-libraries/input/fixtures`
+### API notes: `@bamboo-math/input/dom` and `@bamboo-math/input/fixtures`
 
 #### `input/dom`
 
@@ -670,7 +670,7 @@ Proposal: keep it, but name it in the API so it's visible: `preferenceOptions: {
 
 ##### 8. `font` is half of a two-step setup
 
-`font: "stix-two"` only sets an attribute; the app must also import `@math-libraries/input/fonts/stix-two.css`, and only a console warning catches the mismatch. That's fine for bundlers, but the option name doesn't hint at it. Consider `fontStylesheet`-style naming, or have the font CSS register itself (a custom property the input reads) so the option isn't needed at all when only one font is loaded.
+`font: "stix-two"` only sets an attribute; the app must also import `@bamboo-math/input/fonts/stix-two.css`, and only a console warning catches the mismatch. That's fine for bundlers, but the option name doesn't hint at it. Consider `fontStylesheet`-style naming, or have the font CSS register itself (a custom property the input reads) so the option isn't needed at all when only one font is loaded.
 
 ##### 9. Small things
 
@@ -682,9 +682,9 @@ Proposal: keep it, but name it in the API so it's visible: `preferenceOptions: {
 
 ##### 10. The fixtures entry point is test data in the public reference
 
-`@math-libraries/input/fixtures` exposes 4,000+ lines of scenarios, test bead types and helper types (`Scenario`, `EditingScenario`, `ExpectedAnnouncement`, …). Its only users are the playground and tests, but the reference generator lists it beside the real API, so readers see `accent`, `longDivision` and `fixtureOverrides` next to `createInput`. The same applies to `@math-libraries/strands/fixtures`.
+`@bamboo-math/input/fixtures` exposes 4,000+ lines of scenarios, test bead types and helper types (`Scenario`, `EditingScenario`, `ExpectedAnnouncement`, …). Its only users are the playground and tests, but the reference generator lists it beside the real API, so readers see `accent`, `longDivision` and `fixtureOverrides` next to `createInput`. The same applies to `@bamboo-math/strands/fixtures`.
 
-Proposal: either mark the subpath as internal so the generator skips it (an `@internal` module comment, or a list in `apps/docs/scripts/reference/packages.ts`), or move these into a private workspace package (`@math-libraries/test-fixtures`) that the playground depends on.
+Proposal: either mark the subpath as internal so the generator skips it (an `@internal` module comment, or a list in `apps/docs/scripts/reference/packages.ts`), or move these into a private workspace package (`@bamboo-math/test-fixtures`) that the playground depends on.
 
 ##### 11. The test bead types ship without a plugin, so the playground writes its own
 

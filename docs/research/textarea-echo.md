@@ -1,6 +1,6 @@
 # What screen readers say on their own in a textarea whose keys the page handles
 
-Research for [#65](https://github.com/PullJosh/math-libraries/issues/65), feeding [#73](https://github.com/PullJosh/math-libraries/issues/73) ("Decide: what the hidden textarea holds and how announcements are delivered"). Throwaway branch, never merged.
+Research for [#65](https://github.com/PullJosh/bamboo-math/issues/65), feeding [#73](https://github.com/PullJosh/bamboo-math/issues/73) ("Decide: what the hidden textarea holds and how announcements are delivered"). Throwaway branch, never merged.
 
 ## The setup being asked about
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { defaultFunctions } from "@math-libraries/structs";
+import { defaultFunctions } from "@bamboo-math/structs";
 import { defaults, type PluginList } from "../index.js";
 import {
   bead,
@@ -7,7 +7,7 @@ import {
   fraction,
   subsup,
   type Bead,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 import { type CreateInputOptions } from "./create-input.js";

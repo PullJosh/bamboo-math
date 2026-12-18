@@ -17,8 +17,8 @@
   } from "./code";
   import CodeEditor from "./CodeEditor.svelte";
   import { printStrand, printStruct } from "./print-code";
-  import type { Strand } from "@math-libraries/strands";
-  import type { Node } from "@math-libraries/structs";
+  import type { Strand } from "@bamboo-math/strands";
+  import type { Node } from "@bamboo-math/structs";
 
   interface Props {
     kind: "strand" | "struct";

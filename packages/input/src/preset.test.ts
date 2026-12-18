@@ -1,6 +1,6 @@
 import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, expectTypeOf, test } from "vitest";
-import { symbol } from "@math-libraries/structs";
+import { symbol } from "@bamboo-math/structs";
 import {
   defineBead,
   defineKeyHandler,
@@ -12,7 +12,7 @@ import {
   resolvePlugins,
 } from "./index.js";
 import { type PluginBeads } from "./plugin.js";
-import { bead, row, slot } from "@math-libraries/strands";
+import { bead, row, slot } from "@bamboo-math/strands";
 import { rename, replace } from "./compose.js";
 
 // Presets, replace and rename (ADR 0029), through the core entry point. Each

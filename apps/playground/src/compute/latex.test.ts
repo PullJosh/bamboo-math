@@ -39,7 +39,7 @@ import {
   vector,
   withStyle,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { toLatex } from "./latex.js";
 

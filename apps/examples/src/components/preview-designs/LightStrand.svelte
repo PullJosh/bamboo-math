@@ -1,7 +1,7 @@
 <script lang="ts">
   // A whole strand in design B: its beads in a dotted box, which shows the
   // strand's code on hover as its beads' boxes show theirs.
-  import type { Strand } from "@math-libraries/strands";
+  import type { Strand } from "@bamboo-math/strands";
   import { useInspect } from "../shared/inspect.svelte";
   import LightNest from "./LightNest.svelte";
   import type { TreeNode } from "./model";

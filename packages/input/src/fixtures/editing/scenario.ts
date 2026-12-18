@@ -3,7 +3,7 @@ import type { KeyPress } from "../../key-press.js";
 import type { Preferences } from "../../preferences.js";
 import type { Selection } from "../../selection.js";
 import type { ExpectedAnnouncement } from "../scenarios.js";
-import type { Strand } from "@math-libraries/strands";
+import type { Strand } from "@bamboo-math/strands";
 
 /**
  * A key press as an editing scenario writes it,

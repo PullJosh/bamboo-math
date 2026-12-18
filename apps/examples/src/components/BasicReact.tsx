@@ -1,4 +1,4 @@
-import { MathInput } from "@math-libraries/input-react";
+import { MathInput } from "@bamboo-math/input-react";
 
 export default function BasicReact() {
   return <MathInput />;

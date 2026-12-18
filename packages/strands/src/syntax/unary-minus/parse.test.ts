@@ -11,7 +11,7 @@ import {
   power,
   symbol,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bead,
   fraction,

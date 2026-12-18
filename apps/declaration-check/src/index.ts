@@ -3,8 +3,8 @@
 // isn't on a package's entry, `tsc` reports TS2883 (root ADR 0004's
 // amendment).
 
-import { defineLeafParselet } from "@math-libraries/parse";
-import { apply } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { apply } from "@bamboo-math/structs";
 import {
   bead,
   bracketsGrammar,
@@ -30,7 +30,7 @@ import {
   systemsGrammar,
   type StructsParselet,
   type StructsWriter,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   beside,
   bracketDepth,
@@ -62,7 +62,7 @@ import {
   systems,
   typing,
   uprightNames,
-} from "@math-libraries/input";
+} from "@bamboo-math/input";
 
 // Bead types, with each kind of layout.
 

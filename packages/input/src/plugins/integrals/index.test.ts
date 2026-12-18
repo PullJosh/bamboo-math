@@ -9,7 +9,7 @@ import {
   type Verbosity,
 } from "../../index.js";
 import { readAloud } from "../../reading.js";
-import { bead, integral, type Strand } from "@math-libraries/strands";
+import { bead, integral, type Strand } from "@bamboo-math/strands";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 

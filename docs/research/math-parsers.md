@@ -1,6 +1,6 @@
 # How math parsers are built and extended
 
-Research for [#90](https://github.com/PullJosh/math-libraries/issues/90), on the map [Wayfinder: flat formats for the input](https://github.com/PullJosh/math-libraries/issues/89). Feeds [Decide: where flat formats live and how the parser core is shaped](https://github.com/PullJosh/math-libraries/issues/94).
+Research for [#90](https://github.com/PullJosh/bamboo-math/issues/90), on the map [Wayfinder: flat formats for the input](https://github.com/PullJosh/bamboo-math/issues/89). Feeds [Decide: where flat formats live and how the parser core is shaped](https://github.com/PullJosh/bamboo-math/issues/94).
 
 For each parser: how a new command or construct is added, how precedence and implicit grouping are expressed, how it recovers from text that doesn't parse, and whether it tracks source positions.
 
@@ -166,7 +166,7 @@ Juxtaposition is the kind the other parsers lack. It handles adjacency rules wit
 
 ## What this means for the input
 
-These are observations for [#94](https://github.com/PullJosh/math-libraries/issues/94), not decisions.
+These are observations for [#94](https://github.com/PullJosh/bamboo-math/issues/94), not decisions.
 
 - **Two models of "adding a command".** KaTeX, MathLive and AsciiMath use a **declarative spec** read by a generic parser (name, argument count and types, a handler that builds the result); the command never sees the token stream. MathQuill and Pratt/Nystrom give each command a **parselet** that pulls its own arguments. KaTeX and MathLive have both: a declarative default, plus an escape hatch (`parse(parser)` in MathLive, special cases in KaTeX's parser) for environments. A parselet API with declarative helpers on top ("a prefix command with two required groups") covers both.
 - **Only Pratt-style parsers have real precedence.** The LaTeX parsers lean on braces, with one hard-coded infix rule per group (`\over`); AsciiMath freezes precedence into grammar levels; Typst uses a small Pratt operator table. For plain text (`x^2`, `1/2`) and braille, the Typst table and its implicit-grouping rules (chaining `^`/`_`, removing one pair of parens from fraction and script operands, adjacency) are the closest model. A registry of infix parselets with binding powers (Kladov's pairs, or Nystrom's single precedence plus associativity) makes those rules replaceable, which no surveyed math parser allows.

@@ -1,4 +1,4 @@
-import { spellRational } from "@math-libraries/structs";
+import { spellRational } from "@bamboo-math/structs";
 import { chars } from "../../chars.js";
 import type { StructsWriter } from "../../write-strand.js";
 import { numberBindingPower } from "../write-shared.js";

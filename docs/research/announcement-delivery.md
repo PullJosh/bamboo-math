@@ -1,6 +1,6 @@
 # How reliably ariaNotify and live regions reach each screen reader
 
-Research for [#66](https://github.com/PullJosh/math-libraries/issues/66), feeding [#73](https://github.com/PullJosh/math-libraries/issues/73) ("Decide: what the hidden textarea holds and how announcements are delivered"). Researched 2026-10-11. Throwaway branch, never merged.
+Research for [#66](https://github.com/PullJosh/bamboo-math/issues/66), feeding [#73](https://github.com/PullJosh/bamboo-math/issues/73) ("Decide: what the hidden textarea holds and how announcements are delivered"). Researched 2026-10-11. Throwaway branch, never merged.
 
 **Question.** How reliably do `element.ariaNotify()` and ARIA live regions reach NVDA, JAWS, VoiceOver on macOS and ChromeVox (first class), and VoiceOver on iOS and TalkBack (second tier), in current browsers, while focus is in a textarea and the user is typing quickly?
 

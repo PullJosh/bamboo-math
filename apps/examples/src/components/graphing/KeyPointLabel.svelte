@@ -7,15 +7,15 @@
   // be focused, clicked or typed in. The wrapper gives the coordinates as
   // text to screen readers in its place, since inert content is hidden from
   // them too.
-  import { MathInput } from "@math-libraries/input-svelte";
-  import "@math-libraries/input/fonts/stix-two.css";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/fonts/stix-two.css";
   import {
     defaultGrammar,
     resolveGrammar,
     writeStrand,
     type Strand,
-  } from "@math-libraries/strands";
-  import type { Node } from "@math-libraries/structs";
+  } from "@bamboo-math/strands";
+  import type { Node } from "@bamboo-math/structs";
   import { context } from "./interpret";
   import { chars } from "./strands";
 

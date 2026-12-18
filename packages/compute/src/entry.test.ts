@@ -1,4 +1,4 @@
-import { eq, multiply, power, subtract } from "@math-libraries/structs";
+import { eq, multiply, power, subtract } from "@bamboo-math/structs";
 import { expect, test } from "vitest";
 import * as compute from "./index.js";
 import { factor, solveFor, solveSet } from "./index.js";

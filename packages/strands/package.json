@@ -1,5 +1,5 @@
 {
-  "name": "@math-libraries/strands",
+  "name": "@bamboo-math/strands",
   "version": "0.0.1",
   "license": "MIT",
   "description": "An input's contents as plain data: strands, beads and bead types.",
@@ -23,8 +23,8 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
-    "@math-libraries/parse": "workspace:*",
-    "@math-libraries/structs": "workspace:*",
+    "@bamboo-math/parse": "workspace:*",
+    "@bamboo-math/structs": "workspace:*",
     "@standard-schema/spec": "^1.1.0"
   },
   "devDependencies": {

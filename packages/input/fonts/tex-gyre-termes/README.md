@@ -1,6 +1,6 @@
 # TeX Gyre Termes Math
 
-The math font behind `@math-libraries/input/fonts/tex-gyre-termes.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
+The math font behind `@bamboo-math/input/fonts/tex-gyre-termes.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
 
 - **Source:** GUST e-foundry, https://www.gust.org.pl/projects/e-foundry/tg-math, the archive `texgyretermes-math-1543.zip`, its latest release. The files are the archive's own: `opentype/texgyretermes-math.otf`, and `doc/GUST-FONT-LICENSE.txt`, `doc/MANIFEST-TeX-Gyre-Termes-Math.txt`, `doc/README-TeX-Gyre-Termes-Math.txt` and `doc/INSTALL.txt`. The font is also on CTAN, in https://ctan.org/pkg/tex-gyre-math.
 - **Version:** `Version 1.543`, as the OTF's `name` table gives it.

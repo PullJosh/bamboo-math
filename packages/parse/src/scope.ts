@@ -39,7 +39,7 @@ export interface ScopeOptions {
  *
  * @example
  * ```ts
- * import { defineScope } from "@math-libraries/parse";
+ * import { defineScope } from "@bamboo-math/parse";
  *
  * const openBars = defineScope(0, { reachesNestedSources: false });
  * ```

@@ -2,8 +2,8 @@ import {
   parse,
   type ParseResult,
   type SourceMapEntry,
-} from "@math-libraries/parse";
-import type { Strand } from "@math-libraries/strands";
+} from "@bamboo-math/parse";
+import type { Strand } from "@bamboo-math/strands";
 import { latexParselets } from "./latex-parselets.js";
 import { textRangeOf, tokenizeLatex, type LatexToken } from "./tokens.js";
 
@@ -11,7 +11,7 @@ import { textRangeOf, tokenizeLatex, type LatexToken } from "./tokens.js";
  * Reads LaTeX math into a strand of beads: the
  * beads a math input would hold had someone typed the same math. The strand
  * can go into an input as its value, or to `parseStructs` from
- * `@math-libraries/strands` to get structs.
+ * `@bamboo-math/strands` to get structs.
  *
  * Every range in the result (each issue's, each fragment's and each source
  * map entry's) counts characters of `text`, with an empty `path`, so
@@ -29,12 +29,12 @@ import { textRangeOf, tokenizeLatex, type LatexToken } from "./tokens.js";
  *
  * @example
  * ```ts
- * import { parseLatex } from "@math-libraries/parse-latex";
+ * import { parseLatex } from "@bamboo-math/parse-latex";
  * import {
  *   defaultGrammar,
  *   parseStructs,
  *   resolveGrammar,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const { result: strand, issues } = parseLatex("90\\degree + \\frac{1}{2}x", {
  *   symbols: { "\\degree": "°" },

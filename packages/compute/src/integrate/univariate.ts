@@ -1,4 +1,4 @@
-import { keyOf, type Node, type SymbolNode } from "@math-libraries/structs";
+import { keyOf, type Node, type SymbolNode } from "@bamboo-math/structs";
 import { pow, scaledBy, sum, zero } from "../building.js";
 import { polynomialOf } from "../polynomial.js";
 import * as Q from "../q.js";

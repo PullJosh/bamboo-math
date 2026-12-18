@@ -1,7 +1,7 @@
 // A Shiki transformer that links the package exports a code block imports to
 // their pages in the reference. In
 //
-//   import { add, negate } from "@math-libraries/structs";
+//   import { add, negate } from "@bamboo-math/structs";
 //   add(1, negate("x"));
 //
 // `add` and `negate` link to /reference/structs/add and …/negate, in the
@@ -10,7 +10,7 @@
 // links under its new name.
 //
 // A block can also name entry points in its meta, ```ts
-// links-from="@math-libraries/compute @math-libraries/structs"```, to link
+// links-from="@bamboo-math/compute @bamboo-math/structs"```, to link
 // every export of them, as the reference's declarations do so that their
 // types link.
 //
@@ -45,7 +45,7 @@ const linksFile = path.join(
 
 export function codeLinks() {
   return {
-    name: "math-libraries:code-links",
+    name: "bamboo-math:code-links",
     // The finished tree, after every other transformer: Twoslash finds its
     // hovers by the tokens' spans, so these are left as they are until then.
     root(this: Context, root: { children: unknown[] }) {

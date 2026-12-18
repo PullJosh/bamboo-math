@@ -1,6 +1,6 @@
 # Research: how Desmos puts math on braille displays, and whether Abraham fits us
 
-Ticket: [#67](https://github.com/PullJosh/math-libraries/issues/67), on the map [#64](https://github.com/PullJosh/math-libraries/issues/64). Feeds [#78](https://github.com/PullJosh/math-libraries/issues/78), "Decide: how braille display users read and move through the input".
+Ticket: [#67](https://github.com/PullJosh/bamboo-math/issues/67), on the map [#64](https://github.com/PullJosh/bamboo-math/issues/64). Feeds [#78](https://github.com/PullJosh/bamboo-math/issues/78), "Decide: how braille display users read and move through the input".
 
 Researched 2026-10-11. Each claim is marked **Confirmed** (read in a primary source, cited) or **Inference** (our reasoning, not stated by a source). Desmos's calculator code is minified and closed source, so facts drawn from it are labeled "Confirmed (bundle)": I read them in the shipped `calculator.js`, but Desmos could change them at any time.
 

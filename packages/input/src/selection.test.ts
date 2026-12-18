@@ -11,7 +11,7 @@ import {
   type PathStep,
   type Position,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { samePosition } from "./strand-helpers.js";
 import { rangeOf, sameCoverage } from "./range.js";
 import { moveSelection, type Selection } from "./selection.js";

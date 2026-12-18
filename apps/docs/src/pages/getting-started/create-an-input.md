@@ -1,23 +1,23 @@
 # Create an Input
 
-Install the `@math-libraries/input` package from npm:
+Install the `@bamboo-math/input` package from npm:
 
 :::code-group
 
 ```bash [npm]
-npm i @math-libraries/input
+npm i @bamboo-math/input
 ```
 
 ```bash [pnpm]
-pnpm add @math-libraries/input
+pnpm add @bamboo-math/input
 ```
 
 ```bash [yarn]
-yarn add @math-libraries/input
+yarn add @bamboo-math/input
 ```
 
 ```bash [bun]
-bun add @math-libraries/input
+bun add @bamboo-math/input
 ```
 
 :::
@@ -30,16 +30,16 @@ bun add @math-libraries/input
 <span id="math-input"></span>
 
 <script type="module">
-  import { createInput } from "@math-libraries/input/dom";
-  import "@math-libraries/input/dom/defaults.css";
+  import { createInput } from "@bamboo-math/input/dom";
+  import "@bamboo-math/input/dom/defaults.css";
 
   createInput("#math-input");
 </script>
 ```
 
 ```tsx twoslash [React]
-import { MathInput } from "@math-libraries/input-react";
-import "@math-libraries/input/dom/defaults.css";
+import { MathInput } from "@bamboo-math/input-react";
+import "@bamboo-math/input/dom/defaults.css";
 
 export default function App() {
   return <MathInput />;
@@ -48,8 +48,8 @@ export default function App() {
 
 ```svelte [Svelte]
 <script lang="ts">
-  import { MathInput } from "@math-libraries/input-svelte";
-  import "@math-libraries/input/dom/defaults.css";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/dom/defaults.css";
 </script>
 
 <MathInput />

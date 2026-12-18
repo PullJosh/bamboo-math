@@ -16,7 +16,7 @@ import {
   stack,
   type InputState,
 } from "./index.js";
-import { bead, optional, row, rowArray, slot } from "@math-libraries/strands";
+import { bead, optional, row, rowArray, slot } from "@bamboo-math/strands";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";
 import { defaultsWith } from "./fixtures/plugin.js";

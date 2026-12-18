@@ -15,7 +15,7 @@ import type { Port, Reply, Request } from "./protocol.js";
  * @example
  * ```ts
  * // compute.worker.ts
- * import { serveCompute } from "@math-libraries/compute/worker";
+ * import { serveCompute } from "@bamboo-math/compute/worker";
  * serveCompute();
  * ```
  */

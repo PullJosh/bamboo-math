@@ -4,7 +4,7 @@ import {
   type Context,
   type Node,
   type PathStep,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { chars } from "./chars.js";
 import type { Strand } from "./strand.js";
 
@@ -31,7 +31,7 @@ import type { Strand } from "./strand.js";
  *   bindingPowers,
  *   chars,
  *   type StructsWriter,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * // `%` as an operator between sums and products, as its parselet reads it.
  * const modPower = (bindingPowers.sum + bindingPowers.product) / 2;
@@ -97,7 +97,7 @@ export interface StrandWriteIssue {
   readonly kind: "unwritable";
   /**
    * Where the part is in the struct written, as
-   * `nodeAt` from `@math-libraries/structs` reads a path. A part a writer
+   * `nodeAt` from `@bamboo-math/structs` reads a path. A part a writer
    * made for itself, rather than one of its node's children, has the path
    * of the node it was made from.
    */
@@ -167,12 +167,12 @@ interface Written {
  *
  * @example
  * ```ts
- * import { add, integer, multiply } from "@math-libraries/structs";
+ * import { add, integer, multiply } from "@bamboo-math/structs";
  * import {
  *   defaultGrammar,
  *   resolveGrammar,
  *   writeStrand,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const grammar = resolveGrammar([defaultGrammar()]);
  * const { result } = writeStrand(

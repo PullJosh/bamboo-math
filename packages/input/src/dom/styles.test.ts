@@ -5,7 +5,7 @@ import {
   fraction,
   matrix,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { createInput, type Input } from "./index.js";
 import { commands } from "vitest/browser";
 

@@ -5,7 +5,7 @@ import {
   matrix,
   type Position,
   type SlotArrayItem,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { charOf } from "./strand-helpers.js";
 import { chars } from "./fixtures/index.js";
 import { at, caret, inCell, inSlot, select } from "./fixtures/scenarios.js";

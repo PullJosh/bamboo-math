@@ -5,7 +5,7 @@ import {
   replaceAt,
   type Node,
   type PathStep,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 
 // Walking a tree to rewrite it. Every operation acts on each subexpression of
 // the node it is given, or only inside the subtree at `at`, and gives back the

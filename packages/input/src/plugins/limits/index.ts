@@ -1,4 +1,4 @@
-import { bead, limit } from "@math-libraries/strands";
+import { bead, limit } from "@bamboo-math/strands";
 import {
   bigOperator,
   emptyLimitKeyHandlers,
@@ -61,7 +61,7 @@ export const limitLimitKeyHandlers = emptyLimitKeyHandlers(limit.name);
  * A limit is drawn as "lim" with its approach below it, and read as
  * MathSpeak does: "limit Underscript x right arrow 0 Endscripts". The default
  * grammar doesn't parse limits yet, so they have no meaning in the parsed
- * contents. Its styles are in `@math-libraries/input/dom/limits.css`.
+ * contents. Its styles are in `@bamboo-math/input/dom/limits.css`.
  */
 export const limits = definePlugin("limits", () => ({
   beads: [limitBead],

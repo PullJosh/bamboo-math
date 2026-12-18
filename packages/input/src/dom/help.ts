@@ -78,7 +78,7 @@ export interface ShowHelpOptions {
    *
    * @example
    * ```ts
-   * import { helpScreen } from "@math-libraries/input/dom";
+   * import { helpScreen } from "@bamboo-math/input/dom";
    *
    * const showHelp = helpScreen({
    *   sections: (sections) => sections.filter((s) => s.heading !== "Review"),
@@ -173,7 +173,7 @@ let ids = 0;
  *
  * @example
  * ```ts
- * import { createInput, helpScreen } from "@math-libraries/input/dom";
+ * import { createInput, helpScreen } from "@bamboo-math/input/dom";
  *
  * createInput("#answer", {
  *   showHelp: helpScreen({ title: "Keyboard help", preferences: false }),

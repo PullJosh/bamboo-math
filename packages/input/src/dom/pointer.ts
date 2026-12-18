@@ -1,4 +1,4 @@
-import type { PathStep, Position } from "@math-libraries/strands";
+import type { PathStep, Position } from "@bamboo-math/strands";
 import { sharedDepth } from "../strand-helpers.js";
 import type { DrawnStrand } from "./draw.js";
 

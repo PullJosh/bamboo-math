@@ -1,6 +1,6 @@
 # MathSpeak rules for the input's built-in bead types
 
-Research for [#68](https://github.com/PullJosh/math-libraries/issues/68) (map: [#64](https://github.com/PullJosh/math-libraries/issues/64)). This branch is throwaway and will not be merged.
+Research for [#68](https://github.com/PullJosh/bamboo-math/issues/68) (map: [#64](https://github.com/PullJosh/bamboo-math/issues/64)). This branch is throwaway and will not be merged.
 
 **Question.** What are the MathSpeak rules (verbose, brief and anything else that matters) for each construct the built-in bead types cover, and which of them can be produced from the beads alone, with no parsing? Where do ClearSpeak and SimpleSpeak differ (for the later write-up of features that wait for parsing)?
 

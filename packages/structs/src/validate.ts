@@ -132,7 +132,7 @@ type Rules = { readonly [K in NodeKind]?: readonly Rule<K>[] };
  *
  * @example
  * ```ts
- * import { apply, validate } from "@math-libraries/structs";
+ * import { apply, validate } from "@bamboo-math/structs";
  *
  * validate(apply("negate", [2]));
  * // → [{ kind: "negatedLiteral", path: [], message: "…" }]

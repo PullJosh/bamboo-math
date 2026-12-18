@@ -1,4 +1,4 @@
-// `@math-libraries/input/dom`: everything that touches the DOM. The main
+// `@bamboo-math/input/dom`: everything that touches the DOM. The main
 // entry point never imports or re-exports it. The bead renderer helpers
 // return plain data, so they're in the main entry point (ADR 0029).
 

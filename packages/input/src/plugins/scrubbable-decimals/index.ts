@@ -6,9 +6,9 @@ import {
   type Bead,
   type LocatedNode,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { charOf } from "../../strand-helpers.js";
-import type { Rational } from "@math-libraries/structs";
+import type { Rational } from "@bamboo-math/structs";
 import type { Overlay } from "../../overlay.js";
 import { rangeAnchorOf, type BeadRun } from "../../view.js";
 import { definePlugin } from "../../plugin.js";
@@ -55,7 +55,7 @@ interface WrittenNumber {
  *
  * Numbers are found in the parsed contents, so nothing is draggable without a
  * grammar. It isn't in {@link defaults}. Its styles are in
- * `@math-libraries/input/dom/scrubbable-decimals.css`.
+ * `@bamboo-math/input/dom/scrubbable-decimals.css`.
  */
 export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
   return {

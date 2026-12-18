@@ -7,9 +7,9 @@ import {
   screenReader,
   typing,
   type InputState,
-} from "@math-libraries/input";
-import { chars, type Strand } from "@math-libraries/strands";
-import { helpScreen, type Input } from "@math-libraries/input/dom";
+} from "@bamboo-math/input";
+import { chars, type Strand } from "@bamboo-math/strands";
+import { helpScreen, type Input } from "@bamboo-math/input/dom";
 import { act, createRef, StrictMode, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, test, vi } from "vitest";

@@ -1,5 +1,5 @@
-import type { Bead } from "@math-libraries/strands";
-import type { Context } from "@math-libraries/structs";
+import type { Bead } from "@bamboo-math/strands";
+import type { Context } from "@bamboo-math/structs";
 import type { ReadingConfig } from "./config.js";
 import type { EditDirection } from "./structure-edits.js";
 

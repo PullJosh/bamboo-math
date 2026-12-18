@@ -1,4 +1,4 @@
-import { char } from "@math-libraries/strands";
+import { char } from "@bamboo-math/strands";
 import { defineBead } from "../../define-bead.js";
 import { typeCharacter, typeKey } from "./key-handlers.js";
 import { definePlugin } from "../../plugin.js";
@@ -186,7 +186,7 @@ export interface TypingOptions {
  *
  * @example
  * ```ts
- * import { defaults } from "@math-libraries/input";
+ * import { defaults } from "@bamboo-math/input";
  *
  * // Type × for `*`, and let `-` type a hyphen.
  * const plugins = [

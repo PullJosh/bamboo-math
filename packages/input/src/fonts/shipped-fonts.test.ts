@@ -84,9 +84,9 @@ describe.each(fonts)(
       expect(gzipSync(css).byteLength).toBeLessThan(gzipped * 1000);
     });
 
-    test(`@math-libraries/input/fonts/${name}.css resolves to it`, () => {
+    test(`@bamboo-math/input/fonts/${name}.css resolves to it`, () => {
       const require = createRequire(import.meta.url);
-      expect(require.resolve(`@math-libraries/input/fonts/${name}.css`)).toBe(
+      expect(require.resolve(`@bamboo-math/input/fonts/${name}.css`)).toBe(
         new URL(`${name}.css`, folder).pathname,
       );
     });

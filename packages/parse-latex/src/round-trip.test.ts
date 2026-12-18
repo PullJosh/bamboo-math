@@ -15,7 +15,7 @@ import {
   system,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { parseLatex } from "./index.js";
 
 // Beads written as LaTeX by the bead types' serializers read back into the

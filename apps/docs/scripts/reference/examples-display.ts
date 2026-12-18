@@ -30,8 +30,8 @@ export interface Writer {
  * types and the names the input copies LaTeX with.
  */
 export async function strandsWriter(): Promise<Writer> {
-  const strands = await import("@math-libraries/strands");
-  const structs = await import("@math-libraries/structs");
+  const strands = await import("@bamboo-math/strands");
+  const structs = await import("@bamboo-math/structs");
   const grammar = strands.resolveGrammar([strands.defaultGrammar()]);
   // Strands has no list of its bead types, so this one is written out here,
   // as the example apps' is.

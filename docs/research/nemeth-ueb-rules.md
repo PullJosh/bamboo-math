@@ -1,6 +1,6 @@
 # Research: Nemeth and UEB rules for the built-in bead types
 
-Ticket: [#80](https://github.com/PullJosh/math-libraries/issues/80), on the map [#64](https://github.com/PullJosh/math-libraries/issues/64). Feeds [#78](https://github.com/PullJosh/math-libraries/issues/78), "Decide: how braille display users read and move through the input". Follows [#67](https://github.com/PullJosh/math-libraries/issues/67) (findings on `research/braille-output`), which concluded we likely need our own translator from beads to braille, with a two-way map between positions and cells.
+Ticket: [#80](https://github.com/PullJosh/bamboo-math/issues/80), on the map [#64](https://github.com/PullJosh/bamboo-math/issues/64). Feeds [#78](https://github.com/PullJosh/bamboo-math/issues/78), "Decide: how braille display users read and move through the input". Follows [#67](https://github.com/PullJosh/bamboo-math/issues/67) (findings on `research/braille-output`), which concluded we likely need our own translator from beads to braille, with a two-way map between positions and cells.
 
 Researched 2026-10-11. Each claim is marked **Confirmed** (read in a primary source, cited) or **Inference** (our reasoning, not stated by a source).
 

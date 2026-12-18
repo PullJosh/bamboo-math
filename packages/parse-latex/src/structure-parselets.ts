@@ -1,7 +1,7 @@
 import {
   defineJuxtapositionParselet,
   defineLeafParselet,
-} from "@math-libraries/parse";
+} from "@bamboo-math/parse";
 import {
   bead,
   fraction,
@@ -14,7 +14,7 @@ import {
   sum,
   system,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   awaitedCloser,
   declineUnclosed,

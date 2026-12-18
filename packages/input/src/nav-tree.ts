@@ -5,7 +5,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { sameAddress } from "./strand-helpers.js";
 /** A bead's bead type in the config. Throws if the config has none. */
 export function beadType<T extends BeadType>(

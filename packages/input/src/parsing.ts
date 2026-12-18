@@ -3,8 +3,8 @@ import {
   type Strand,
   type StructsParselet,
   type StructsParseResult,
-} from "@math-libraries/strands";
-import { contextKey, type Context } from "@math-libraries/structs";
+} from "@bamboo-math/strands";
+import { contextKey, type Context } from "@bamboo-math/structs";
 import type { InputConfig } from "./config.js";
 
 // Parsing an input's contents into structs (#154) with its grammar, only

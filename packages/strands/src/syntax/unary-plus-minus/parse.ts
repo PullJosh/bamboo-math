@@ -1,5 +1,5 @@
-import { definePrefixParselet } from "@math-libraries/parse";
-import { plusMinus } from "@math-libraries/structs";
+import { definePrefixParselet } from "@bamboo-math/parse";
+import { plusMinus } from "@bamboo-math/structs";
 import { bindingPowers, isChar, type StructsParselet } from "../shared.js";
 
 /**

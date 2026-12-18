@@ -1,6 +1,6 @@
 import type { NavigationConfig } from "./config.js";
 import { caretAt, setSlot, updateBead } from "./edit.js";
-import { type PathStep } from "@math-libraries/strands";
+import { type PathStep } from "@bamboo-math/strands";
 import { findSlotNode, locateSlot, slotStrand } from "./strand-helpers.js";
 import { beadType } from "./nav-tree.js";
 import type { Snapshot } from "./state.js";

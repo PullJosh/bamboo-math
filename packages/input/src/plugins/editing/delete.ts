@@ -1,5 +1,5 @@
 import { defineKeyHandler } from "../../key-handler.js";
-import { strandAt, type PathStep } from "@math-libraries/strands";
+import { strandAt, type PathStep } from "@bamboo-math/strands";
 import { locateSlot, sameAddress } from "../../strand-helpers.js";
 import { inSameItem } from "../../slot-arrays.js";
 import { presentSlots, type PresentSlot } from "../../structure-edits.js";

@@ -1,18 +1,18 @@
 <script lang="ts">
   // A math explorer: one input, and everything the packages can say about
   // what's typed in it, worked out in a worker as you type.
-  import { parseLatex } from "@math-libraries/parse-latex";
+  import { parseLatex } from "@bamboo-math/parse-latex";
   import {
     defaultGrammar,
     resolveGrammar,
     serializeLatex,
     type Strand,
     type StructsParseResult,
-  } from "@math-libraries/strands";
-  import { MathInput } from "@math-libraries/input-svelte";
-  import "@math-libraries/input/fonts/stix-two.css";
-  import type { Input } from "@math-libraries/input/dom";
-  import { functionsOf, type Node } from "@math-libraries/structs";
+  } from "@bamboo-math/strands";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/fonts/stix-two.css";
+  import type { Input } from "@bamboo-math/input/dom";
+  import { functionsOf, type Node } from "@bamboo-math/structs";
   import { beadTypes } from "../shared/conversions";
   import { onDestroy, tick, untrack } from "svelte";
   import { context, type Section } from "./diagnose";

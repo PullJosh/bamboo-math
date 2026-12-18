@@ -8,7 +8,7 @@ import {
   power,
   sqrt,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import * as Q from "./q.js";
 
 // Exact numbers beyond the rationals: sums of terms q · πᵏ · √r, with q

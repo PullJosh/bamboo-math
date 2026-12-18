@@ -109,7 +109,7 @@ What an operation that can lose a condition gives with the condition kept: `{ no
 _Avoid_: Guarded result, side condition
 
 **Compute client**:
-Compute run in web workers, from `computeClient` in `@math-libraries/compute/client`, with workers that call `serveCompute` from `@math-libraries/compute/worker`. It has every function compute exports, giving promises of their values, and stops a request that runs past its deadline by replacing its worker. See ADR 0001.
+Compute run in web workers, from `computeClient` in `@bamboo-math/compute/client`, with workers that call `serveCompute` from `@bamboo-math/compute/worker`. It has every function compute exports, giving promises of their values, and stops a request that runs past its deadline by replacing its worker. See ADR 0001.
 _Avoid_: Worker pool, async compute
 
 **Compiled function**:

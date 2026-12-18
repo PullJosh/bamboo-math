@@ -1,4 +1,4 @@
-import { substituteAll, type Node, symbolKey } from "@math-libraries/structs";
+import { substituteAll, type Node, symbolKey } from "@bamboo-math/structs";
 import { carryOut } from "./differentiate.js";
 import type { Scope } from "./scope.js";
 import { mapChildren } from "./walk.js";

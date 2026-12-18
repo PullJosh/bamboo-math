@@ -1,4 +1,4 @@
-import { eq, keyOf, type Condition, type Node } from "@math-libraries/structs";
+import { eq, keyOf, type Condition, type Node } from "@bamboo-math/structs";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { compileHolds, relationsOf } from "./holds.js";
 import { findLimit, provenInfinite } from "./limit.js";
@@ -293,8 +293,8 @@ function asymptoteProver(
  *
  * @example
  * ```ts
- * import { specialPoints } from "@math-libraries/compute";
- * import { divide } from "@math-libraries/structs";
+ * import { specialPoints } from "@bamboo-math/compute";
+ * import { divide } from "@bamboo-math/structs";
  *
  * specialPoints(divide(1, "x"), {}, "x", -5, 5).points;
  * // → [{ kind: "pole", at: 0, left: -Infinity, right: Infinity, … }]
@@ -398,8 +398,8 @@ const poleGrowth = 1e6;
  *
  * @example
  * ```ts
- * import { compileCurve } from "@math-libraries/compute";
- * import { divide } from "@math-libraries/structs";
+ * import { compileCurve } from "@bamboo-math/compute";
+ * import { divide } from "@bamboo-math/structs";
  *
  * const sample = compileCurve(divide(1, "x"), {}, "x");
  * const { pieces, asymptotes } = sample(-2, 2, 1);

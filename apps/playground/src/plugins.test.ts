@@ -1,4 +1,4 @@
-import { resolvePlugins } from "@math-libraries/input";
+import { resolvePlugins } from "@bamboo-math/input";
 import type { BeadDefinition } from "./input-source.js";
 import { fixtureOverrides } from "./input-source.js";
 import { describe, expect, test } from "vitest";

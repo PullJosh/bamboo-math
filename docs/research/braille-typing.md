@@ -1,6 +1,6 @@
 # Research: how braille users type math into a web text field
 
-Ticket: [#91](https://github.com/PullJosh/math-libraries/issues/91), on the map [#89](https://github.com/PullJosh/math-libraries/issues/89). Feeds [#100](https://github.com/PullJosh/math-libraries/issues/100), "Prototype: a braille flat editing mode in the lab". Builds on [`research/braille-output`](https://github.com/PullJosh/math-libraries/blob/research/braille-output/docs/research/braille-output.md) (#67) and the closing comment on [#78](https://github.com/PullJosh/math-libraries/issues/78).
+Ticket: [#91](https://github.com/PullJosh/bamboo-math/issues/91), on the map [#89](https://github.com/PullJosh/bamboo-math/issues/89). Feeds [#100](https://github.com/PullJosh/bamboo-math/issues/100), "Prototype: a braille flat editing mode in the lab". Builds on [`research/braille-output`](https://github.com/PullJosh/bamboo-math/blob/research/braille-output/docs/research/braille-output.md) (#67) and the closing comment on [#78](https://github.com/PullJosh/bamboo-math/issues/78).
 
 Researched 2026-10-17. Each claim is marked **Confirmed** (read in a primary source, cited) or **Inference** (our reasoning, not stated by a source). Nothing here was tried with a real display; every "Inference" is something #100 should check in NVDA's Braille Viewer or VoiceOver's braille panel.
 

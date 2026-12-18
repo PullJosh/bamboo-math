@@ -1,6 +1,6 @@
 # Research: automated testing with real and simulated screen readers in free CI
 
-Ticket: [#70](https://github.com/PullJosh/math-libraries/issues/70) (map [#64](https://github.com/PullJosh/math-libraries/issues/64)), feeding [#79](https://github.com/PullJosh/math-libraries/issues/79) "Decide: the automated testing strategy for screen reader support".
+Ticket: [#70](https://github.com/PullJosh/bamboo-math/issues/70) (map [#64](https://github.com/PullJosh/bamboo-math/issues/64)), feeding [#79](https://github.com/PullJosh/bamboo-math/issues/79) "Decide: the automated testing strategy for screen reader support".
 
 Researched 2026-10-11. Labels used throughout:
 

@@ -1,8 +1,8 @@
 <script lang="ts">
   // A strand or struct shown two ways, read-only: as TypeScript with the
   // package's helpers, and as JSON. The tabs match the editor's.
-  import type { Strand } from "@math-libraries/strands";
-  import type { Node } from "@math-libraries/structs";
+  import type { Strand } from "@bamboo-math/strands";
+  import type { Node } from "@bamboo-math/structs";
   import {
     strandsJsonLanguage,
     strandsLanguage,

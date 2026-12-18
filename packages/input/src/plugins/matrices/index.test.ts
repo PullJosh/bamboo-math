@@ -6,7 +6,7 @@ import {
   type Verbosity,
 } from "../../index.js";
 import { readAloud } from "../../reading.js";
-import { bead, matrix, subsup, type Strand } from "@math-libraries/strands";
+import { bead, matrix, subsup, type Strand } from "@bamboo-math/strands";
 import { chars } from "../../fixtures/index.js";
 
 // The `matrices` plugin's bead reading, read through `readAloud` with the

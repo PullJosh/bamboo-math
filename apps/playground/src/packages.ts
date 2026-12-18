@@ -17,7 +17,7 @@ export interface Package {
 export const packages: Package[] = [
   {
     id: "input",
-    name: "@math-libraries/input",
+    name: "@bamboo-math/input",
     tabs: [
       { id: "examples", label: "Examples", flush: true },
       { id: "review", label: "Review scenarios", flush: false },
@@ -32,7 +32,7 @@ export const packages: Package[] = [
   },
   {
     id: "compute",
-    name: "@math-libraries/compute",
+    name: "@bamboo-math/compute",
     tabs: [{ id: "editor", label: "Editor", flush: true }],
   },
 ];

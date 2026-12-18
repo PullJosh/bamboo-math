@@ -3,7 +3,7 @@ import {
   type Call,
   type Node,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { approximateOf, evaluateFloat } from "./float.js";
 import { carriedOut } from "./differentiate.js";
 import * as E from "./exactNumber.js";
@@ -438,8 +438,8 @@ export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
  *
  * @example
  * ```ts
- * import { evaluateExact } from "@math-libraries/compute";
- * import { call, constants, divide, sqrt } from "@math-libraries/structs";
+ * import { evaluateExact } from "@bamboo-math/compute";
+ * import { call, constants, divide, sqrt } from "@bamboo-math/structs";
  *
  * evaluateExact(sqrt(8)); // → 2√2
  * evaluateExact(call(constants.sin, divide(constants.pi, 4))); // → √2/2

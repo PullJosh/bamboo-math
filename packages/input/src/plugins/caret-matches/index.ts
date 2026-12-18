@@ -6,7 +6,7 @@ import {
   type PositionRange,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { charOf } from "../../strand-helpers.js";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
@@ -43,7 +43,7 @@ const closing = new Set([")", "]", "}", "|"]);
  * the same binder, such as every `x` in `f(x) = x²`; for a free one, every
  * free symbol with its name. A variable that occurs only once isn't tagged.
  *
- * Its styles are in `@math-libraries/input/dom/caret-matches.css`, which
+ * Its styles are in `@bamboo-math/input/dom/caret-matches.css`, which
  * `defaults.css` includes.
  */
 export const caretMatches = definePlugin("caretMatches", () => ({

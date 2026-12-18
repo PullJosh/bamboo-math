@@ -1,9 +1,6 @@
 // The graph's math runs in web workers, so a slow curve never freezes the
 // page, and one that runs on too long is stopped.
-import {
-  computeClient,
-  type ComputeClient,
-} from "@math-libraries/compute/client";
+import { computeClient, type ComputeClient } from "@bamboo-math/compute/client";
 
 let client: ComputeClient | undefined;
 

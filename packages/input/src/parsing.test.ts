@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { add, call, integer, symbol } from "@math-libraries/structs";
+import { add, call, integer, symbol } from "@bamboo-math/structs";
 import {
   createState,
   defaults,
@@ -14,7 +14,7 @@ import {
   resolveGrammar,
   type Bead,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { charBead } from "./plugins/typing/index.js";
 import { chars } from "./fixtures/index.js";
 import { caret } from "./fixtures/scenarios.js";

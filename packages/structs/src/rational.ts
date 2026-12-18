@@ -303,7 +303,7 @@ export type RationalSpelling =
  *
  * @example
  * ```ts
- * import { decimal, spellRational } from "@math-libraries/structs";
+ * import { decimal, spellRational } from "@bamboo-math/structs";
  *
  * spellRational(decimal("-0.50"));
  * // → { notation: "decimal", negative: true, digits: "0.50" }

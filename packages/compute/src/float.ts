@@ -8,7 +8,7 @@ import {
   type Node,
   type SymbolNode,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { integralBetween, integrate } from "./integrate/index.js";
@@ -101,8 +101,8 @@ const literal = (node: Node): number | undefined =>
  *
  * @example
  * ```ts
- * import { compileFloat } from "@math-libraries/compute";
- * import { add, multiply, power } from "@math-libraries/structs";
+ * import { compileFloat } from "@bamboo-math/compute";
+ * import { add, multiply, power } from "@bamboo-math/structs";
  *
  * const f = compileFloat(power("x", 2));
  * f(3); // → 9
@@ -407,8 +407,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
  *
  * @example
  * ```ts
- * import { evaluateFloat } from "@math-libraries/compute";
- * import { add, divide } from "@math-libraries/structs";
+ * import { evaluateFloat } from "@bamboo-math/compute";
+ * import { add, divide } from "@bamboo-math/structs";
  *
  * evaluateFloat(add("x", 1), { x: 2 }); // → 3
  * evaluateFloat(divide(1, 0)); // → NaN

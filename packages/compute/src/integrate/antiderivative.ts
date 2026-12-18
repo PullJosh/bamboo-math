@@ -14,7 +14,7 @@ import {
   type Call,
   type Node,
   type SymbolNode,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   isNumber,
   one,

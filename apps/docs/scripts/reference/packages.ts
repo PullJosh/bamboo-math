@@ -15,7 +15,7 @@ export interface Package {
   /** The package's directory name, such as `input`. */
   dirName: string;
   entryPoints: EntryPoint[];
-  /** The package's name, such as `@math-libraries/input`. */
+  /** The package's name, such as `@bamboo-math/input`. */
   name: string;
   /** The absolute path to the package's directory. */
   root: string;
@@ -26,7 +26,7 @@ export interface Package {
 export interface EntryPoint {
   /** The absolute path to the file TypeDoc reads. */
   file: string;
-  /** What an app imports, such as `@math-libraries/input/dom`. */
+  /** What an app imports, such as `@bamboo-math/input/dom`. */
   importPath: string;
   packageName: string;
   /** The `exports` subpath, such as `.` or `./dom`. */

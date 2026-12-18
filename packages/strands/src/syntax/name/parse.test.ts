@@ -18,7 +18,7 @@ import {
   type Context,
   type FunctionDeclaration,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bead,
   parseStructs,

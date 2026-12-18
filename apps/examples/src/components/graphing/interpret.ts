@@ -14,7 +14,7 @@ import {
   type EvaluationProblem,
   type Scope,
   type SolveProblem,
-} from "@math-libraries/compute";
+} from "@bamboo-math/compute";
 import {
   and,
   call,
@@ -36,8 +36,8 @@ import {
   type Node,
   type Relation,
   type SymbolNode,
-} from "@math-libraries/structs";
-import type { StructsParseResult } from "@math-libraries/strands";
+} from "@bamboo-math/structs";
+import type { StructsParseResult } from "@bamboo-math/strands";
 
 /**
  * What symbols mean in every row: `f`, `g` and `h` name functions, called

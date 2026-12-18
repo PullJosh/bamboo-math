@@ -1,6 +1,6 @@
 # Euler Math
 
-The math font behind `@math-libraries/input/fonts/euler.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
+The math font behind `@bamboo-math/input/fonts/euler.css`, shipped as its authors publish it (see `packages/input/docs/adding-a-font.md`).
 
 - **Source:** CTAN, https://ctan.org/pkg/euler-math (maintained by Daniel Flipo), version 0.77, its latest. The font is the package's own `Euler-Math.otf`. The package publishes no separate licence file: its `README.md` says the font is under the SIL Open Font License 1.1.
 - **Version:** `Version 0.77`, as the OTF's `name` table gives it.

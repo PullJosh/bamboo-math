@@ -1,4 +1,4 @@
-import { fraction, type Bead, type Strand } from "@math-libraries/strands";
+import { fraction, type Bead, type Strand } from "@bamboo-math/strands";
 import { defineBead } from "../../define-bead.js";
 import { barShape, mark, stack } from "../../drawing.js";
 import {
@@ -206,11 +206,11 @@ export interface FractionsOptions {
  * Over x EndFraction". A small fraction of digits, a numerator from 1 to 9
  * over a denominator from 2 to 99, is read with an ordinal instead, such as
  * "three fifths". Its styles are in
- * `@math-libraries/input/dom/fractions.css`.
+ * `@bamboo-math/input/dom/fractions.css`.
  *
  * @example
  * ```ts
- * import { defaults } from "@math-libraries/input";
+ * import { defaults } from "@bamboo-math/input";
  *
  * // Keep fractions, but let `/` type a slash.
  * const plugins = [defaults({ fractions: { slashKey: false } })];

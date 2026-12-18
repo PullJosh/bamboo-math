@@ -1,5 +1,5 @@
 {
-  "name": "@math-libraries/compute",
+  "name": "@bamboo-math/compute",
   "version": "0.0.1",
   "license": "MIT",
   "description": "Functions that manipulate structs: simplifying, expanding, factoring, solving and evaluating.",
@@ -31,7 +31,7 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
-    "@math-libraries/structs": "workspace:*"
+    "@bamboo-math/structs": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

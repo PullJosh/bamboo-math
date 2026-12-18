@@ -214,7 +214,7 @@ function plainTextOf(strand: Strand, lookup: Lookup): PlainText {
  *   chars,
  *   fraction,
  *   serializePlainText,
- * } from "@math-libraries/strands";
+ * } from "@bamboo-math/strands";
  *
  * const strand = [
  *   bead(fraction, {}, { numerator: chars("x+1"), denominator: chars("2") }),
@@ -315,7 +315,7 @@ function latexOf(
  *
  * @example
  * ```ts
- * import { char, chars, serializeLatex } from "@math-libraries/strands";
+ * import { char, chars, serializeLatex } from "@bamboo-math/strands";
  *
  * serializeLatex(chars("sinx"), [char]); // → "sinx"
  * serializeLatex(chars("sinx"), [char], {

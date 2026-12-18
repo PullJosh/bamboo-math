@@ -8,7 +8,7 @@ import {
   type SlotContents,
   type PathStep,
   type SlotAddress,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   fillSlots,
   findArray,

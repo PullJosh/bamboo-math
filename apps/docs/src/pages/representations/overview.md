@@ -1,6 +1,6 @@
 # Representations Overview
 
-There are many ways to represent math. math-libraries provides **two core representations**, plus some import/export options like [plain text](/representations/plain-text) and [LaTeX](/representations/latex).
+There are many ways to represent math. Bamboo provides **two core representations**, plus some import/export options like [plain text](/representations/plain-text) and [LaTeX](/representations/latex).
 
 ## Two core representations
 
@@ -16,7 +16,7 @@ Strands are different from plain text strings because beads in the strand can co
 
 ## Working with the representations
 
-math-libraries has first-class support for working with representations in the following ways.
+Bamboo has first-class support for working with representations in the following ways.
 
 ### Parsing
 
@@ -31,7 +31,7 @@ All parsing is built on a common foundation. That common parser makes a few thin
 
 ### Computation
 
-math-libraries provides a `compute` package with tons of helper functions for working with structs. You can evaluate, simplify, solve, differentiate, integrate, factor, and much more. These computer algebra system (CAS) features are plain functions, so you can also write your own functions to create custom algorithms.
+Bamboo provides a `compute` package with tons of helper functions for working with structs. You can evaluate, simplify, solve, differentiate, integrate, factor, and much more. These computer algebra system (CAS) features are plain functions, so you can also write your own functions to create custom algorithms.
 
 ### Writing
 

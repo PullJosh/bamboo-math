@@ -11,8 +11,8 @@ import {
   subtract,
   symbol,
   visit,
-} from "@math-libraries/structs";
-import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
+} from "@bamboo-math/structs";
+import { defineInfixParselet, defineLeafParselet } from "@bamboo-math/parse";
 import {
   bead,
   defaultGrammar,

@@ -21,7 +21,7 @@ import {
   radical,
   subsup,
   type Bead,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { typeCharacter } from "./plugins/typing/key-handlers.js";
 import { charBead } from "./plugins/typing/index.js";
 import { chars } from "./fixtures/index.js";

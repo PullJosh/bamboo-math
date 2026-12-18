@@ -3,7 +3,7 @@ import {
   type Node,
   type SymbolNode,
   keyOf,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { monomialTerm, powerNode, product, sumOf } from "./output.js";
 import {
   isSum,
@@ -87,8 +87,8 @@ function collectSum(node: Node, variable: SymbolNode): Node {
  *
  * @example
  * ```ts
- * import { collect } from "@math-libraries/compute";
- * import { add, multiply } from "@math-libraries/structs";
+ * import { collect } from "@bamboo-math/compute";
+ * import { add, multiply } from "@bamboo-math/structs";
  *
  * collect(add(multiply("a", "x"), multiply("b", "x"), "c"), "x");
  * // → (a + b)x + c

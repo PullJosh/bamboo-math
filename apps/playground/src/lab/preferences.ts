@@ -3,7 +3,7 @@
 // only to clear them; testers change them through the input's help screen
 // and Alt/Option+Shift+V, which is what the lab is for (#109).
 
-import { type PreferenceName, type Preferences } from "@math-libraries/input";
+import { type PreferenceName, type Preferences } from "@bamboo-math/input";
 import {
   defaultPreferences,
   defaultPreferenceStore,

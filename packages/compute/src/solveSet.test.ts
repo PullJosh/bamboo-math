@@ -23,7 +23,7 @@ import {
   symbol,
   toDebugString,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet } from "./solveSet.js";

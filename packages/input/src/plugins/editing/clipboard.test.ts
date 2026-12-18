@@ -21,7 +21,7 @@ import {
   slot,
   subsup,
   type Bead,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { beadsMimeType, latexMimeType } from "../../clipboard.js";
 import { chars, testSerializers } from "../../fixtures/index.js";
 import { at, caret, inCell, inSlot, select } from "../../fixtures/scenarios.js";

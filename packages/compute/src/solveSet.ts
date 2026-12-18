@@ -24,7 +24,7 @@ import {
   type SetBuilder,
   type SymbolNode,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { exactlyKnown, exactlyWritten } from "./exact.js";
 import { factor } from "./factor/index.js";
 import * as E from "./exactNumber.js";
@@ -175,8 +175,8 @@ function unionOf(sets: readonly Node[]): Node {
  *
  * @example
  * ```ts
- * import { elementsBetween, solveSet } from "@math-libraries/compute";
- * import { call, constants, eq } from "@math-libraries/structs";
+ * import { elementsBetween, solveSet } from "@bamboo-math/compute";
+ * import { call, constants, eq } from "@bamboo-math/structs";
  *
  * const { set } = solveSet(eq(call(constants.cos, "x"), 0), "x");
  * // set → {π/2 + kπ | k ∈ ℤ}

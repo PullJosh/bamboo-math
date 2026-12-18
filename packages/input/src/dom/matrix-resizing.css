@@ -1,5 +1,5 @@
 /*
- * Styles for the `matrixResizing` plugin from `@math-libraries/input`, which
+ * Styles for the `matrixResizing` plugin from `@bamboo-math/input`, which
  * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
  *
  * Each matrix has a box over it, `.math-matrix-resize-zone`, holding the

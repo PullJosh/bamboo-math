@@ -18,7 +18,7 @@ import type { SemanticStyle } from "../../semantic-style.js";
  * elsewhere has the same name.
  *
  * `defaults.css` doesn't draw the tag. Import
- * `@math-libraries/input/dom/parameter-colors.css` to color parameters by
+ * `@bamboo-math/input/dom/parameter-colors.css` to color parameters by
  * index.
  */
 export const parameters = definePlugin("parameters", () => ({

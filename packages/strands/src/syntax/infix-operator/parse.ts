@@ -1,4 +1,4 @@
-import { defineInfixParselet, type InfixParselet } from "@math-libraries/parse";
+import { defineInfixParselet, type InfixParselet } from "@bamboo-math/parse";
 import {
   add,
   apply,
@@ -14,7 +14,7 @@ import {
   type Context,
   type Node,
   type RelationOperator,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import type { Bead } from "../../strand.js";
 import {
   bindingPowers,

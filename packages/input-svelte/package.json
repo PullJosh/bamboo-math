@@ -1,8 +1,8 @@
 {
-  "name": "@math-libraries/input-svelte",
+  "name": "@bamboo-math/input-svelte",
   "version": "0.0.1",
   "license": "MIT",
-  "description": "A Svelte component for math inputs from @math-libraries/input.",
+  "description": "A Svelte component for math inputs from @bamboo-math/input.",
   "type": "module",
   "svelte": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,13 +24,13 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@math-libraries/input": "workspace:^",
-    "@math-libraries/strands": "workspace:^",
+    "@bamboo-math/input": "workspace:^",
+    "@bamboo-math/strands": "workspace:^",
     "svelte": "^5.0.0"
   },
   "devDependencies": {
-    "@math-libraries/input": "workspace:*",
-    "@math-libraries/strands": "workspace:*",
+    "@bamboo-math/input": "workspace:*",
+    "@bamboo-math/strands": "workspace:*",
     "@sveltejs/package": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@vitest/browser-playwright": "5.0.3",

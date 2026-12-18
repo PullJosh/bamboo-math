@@ -6,7 +6,7 @@ import {
   power,
   subtract,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import {
   combineLikeTerms,

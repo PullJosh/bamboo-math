@@ -108,7 +108,7 @@ export interface BeadSerializers<
  *
  * @example
  * ```ts
- * import { defineBeadType, row, slot } from "@math-libraries/strands";
+ * import { defineBeadType, row, slot } from "@bamboo-math/strands";
  *
  * const absoluteValue = defineBeadType({
  *   name: "absoluteValue",
@@ -151,7 +151,7 @@ export function defineBeadType<
  *
  * @example
  * ```ts
- * import { fraction, type BeadOf } from "@math-libraries/strands";
+ * import { fraction, type BeadOf } from "@bamboo-math/strands";
  *
  * type FractionBead = BeadOf<typeof fraction>;
  * ```
@@ -178,7 +178,7 @@ export type BeadOf<T extends BeadShape> = {
  *
  * @example
  * ```ts
- * import { bead, char, fraction } from "@math-libraries/strands";
+ * import { bead, char, fraction } from "@bamboo-math/strands";
  *
  * const half = bead(fraction, {}, {
  *   numerator: [bead(char, { value: "1" })],

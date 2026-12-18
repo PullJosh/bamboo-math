@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { bead, subsup, type Bead } from "@math-libraries/strands";
+import { bead, subsup, type Bead } from "@bamboo-math/strands";
 import { type PluginList } from "../index.js";
 import { chars } from "../fixtures/index.js";
 import { createInput } from "./index.js";

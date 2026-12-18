@@ -8,7 +8,7 @@ import {
   type PluginView,
   type SemanticStyle,
 } from "../index.js";
-import { type Bead, type LocatedNode } from "@math-libraries/strands";
+import { type Bead, type LocatedNode } from "@bamboo-math/strands";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
 import { createInput } from "./index.js";

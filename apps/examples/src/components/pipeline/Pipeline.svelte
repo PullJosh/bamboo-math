@@ -3,8 +3,8 @@
   // run of them: the first is typed, and each after it is parsed from the
   // one above. Every level shows its code on the left and a preview on the
   // right.
-  import type { Strand } from "@math-libraries/strands";
-  import { toDebugString, type Node } from "@math-libraries/structs";
+  import type { Strand } from "@bamboo-math/strands";
+  import { toDebugString, type Node } from "@bamboo-math/structs";
   import { valueProblem, type CodeData, type CodeResult } from "../shared/code";
   import { printStrand, printStruct } from "../shared/print-code";
   import ValueEditor from "../shared/ValueEditor.svelte";

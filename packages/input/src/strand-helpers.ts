@@ -17,7 +17,7 @@ import {
   type SlotContents,
   type SlotNode,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 
 // Private copies of helpers strands keeps private (root ADR 0004): plain code
 // over strands' public data, which any plugin author could write. Strands has

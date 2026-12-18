@@ -1,4 +1,4 @@
-// A math input, mounted with `createInput` from `@math-libraries/input/dom`.
+// A math input, mounted with `createInput` from `@bamboo-math/input/dom`.
 // This only connects props, the ref and attributes to the core input; the
 // core does all the editing.
 import {
@@ -12,18 +12,18 @@ import {
   type PreferenceOptions,
   type Preferences,
   type PreferenceStore,
-} from "@math-libraries/input";
+} from "@bamboo-math/input";
 import {
   defaultGrammar,
   type GrammarPiece,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   createInput,
   helpScreen,
   type EditInfo,
   type Input,
-} from "@math-libraries/input/dom";
+} from "@bamboo-math/input/dom";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -170,7 +170,7 @@ export interface MathInputProps<
   /**
    * Opens the help screen, when the user presses
    * the help key or code calls `input.act((tx) => tx.showHelp())`. Defaults
-   * to `helpScreen()` from `@math-libraries/input/dom`, and
+   * to `helpScreen()` from `@bamboo-math/input/dom`, and
    * `helpScreen(options)` makes a configured one.
    */
   showHelp?: (input: Input) => void;
@@ -185,7 +185,7 @@ export interface MathInputProps<
   /**
    * The name of the math font to draw the input
    * in, such as `"stix-two"`. Also import the font's stylesheet, such as
-   * `@math-libraries/input/fonts/stix-two.css`. Without a font, the input uses
+   * `@bamboo-math/input/fonts/stix-two.css`. Without a font, the input uses
    * its built-in drawing.
    */
   font?: string;
@@ -212,8 +212,8 @@ export interface MathInputProps<
  *
  * @example
  * ```tsx
- * import { MathInput } from "@math-libraries/input-react";
- * import type { Strand } from "@math-libraries/strands";
+ * import { MathInput } from "@bamboo-math/input-react";
+ * import type { Strand } from "@bamboo-math/strands";
  * import { useState } from "react";
  *
  * function Answer() {

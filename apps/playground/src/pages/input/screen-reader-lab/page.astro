@@ -7,7 +7,7 @@
 // playground's header, so its landmarks are the only ones. `?platform=`
 // sets the platform the inputs are told they're on, as in the lab.
 import "../../../style.css";
-import "@math-libraries/input/dom/defaults.css";
+import "@bamboo-math/input/dom/defaults.css";
 ---
 
 <!doctype html>
@@ -189,7 +189,7 @@ import "@math-libraries/input/dom/defaults.css";
   }
 </style>
 <script>
-  import { createInput } from "@math-libraries/input/dom";
+  import { createInput } from "@bamboo-math/input/dom";
   import { labSearch, readLabUrl } from "../../../lab/lab-url.js";
 
   const { platform } = readLabUrl(location.search);

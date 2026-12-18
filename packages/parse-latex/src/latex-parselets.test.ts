@@ -15,7 +15,7 @@ import {
   sum,
   system,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   abs,
   add,
@@ -36,7 +36,7 @@ import {
   negate,
   symbol,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { parseLatex } from "./index.js";
 
 const parsed = (latex: string) => parseLatex(latex);

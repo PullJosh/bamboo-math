@@ -6,7 +6,7 @@ import type { SlotContents } from "./layout.js";
  *
  * @example
  * ```ts
- * import { bead, char, fraction, type Strand } from "@math-libraries/strands";
+ * import { bead, char, fraction, type Strand } from "@bamboo-math/strands";
  *
  * // x + 1/2
  * const strand: Strand = [

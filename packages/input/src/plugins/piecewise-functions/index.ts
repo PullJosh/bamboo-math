@@ -1,4 +1,4 @@
-import { piecewise } from "@math-libraries/strands";
+import { piecewise } from "@bamboo-math/strands";
 import { type SlotAddressOf } from "../../strand-helpers.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, cells, mark } from "../../drawing.js";
@@ -96,7 +96,7 @@ export const piecewiseBead = defineBead({
  * piecewise function only gets into the contents from code or a paste; once
  * there, Enter adds a case. The default grammar doesn't parse piecewise
  * functions yet. Its styles are in
- * `@math-libraries/input/dom/piecewise-functions.css`.
+ * `@bamboo-math/input/dom/piecewise-functions.css`.
  */
 export const piecewiseFunctions = definePlugin("piecewiseFunctions", () => ({
   beads: [piecewiseBead],

@@ -1,6 +1,6 @@
 # Research: which LaTeX math is common in practice
 
-Ticket: [#93](https://github.com/PullJosh/math-libraries/issues/93), on the map [#89](https://github.com/PullJosh/math-libraries/issues/89). Feeds [#99](https://github.com/PullJosh/math-libraries/issues/99), "Decide: which LaTeX subset is read and written".
+Ticket: [#93](https://github.com/PullJosh/bamboo-math/issues/93), on the map [#89](https://github.com/PullJosh/bamboo-math/issues/89). Feeds [#99](https://github.com/PullJosh/bamboo-math/issues/99), "Decide: which LaTeX subset is read and written".
 
 Researched 2026-10-17. Each claim is marked **Confirmed** (read in a primary source, cited) or **Inference** (our reasoning, not stated by a source). **Unverified** marks something the sources don't settle and a manual check should.
 

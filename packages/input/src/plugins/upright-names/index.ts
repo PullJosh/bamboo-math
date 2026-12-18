@@ -1,10 +1,10 @@
-import type { StructsParseResult } from "@math-libraries/strands";
+import type { StructsParseResult } from "@bamboo-math/strands";
 import {
   functionsOf,
   type Context,
   type Node,
   type PathStep,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
 

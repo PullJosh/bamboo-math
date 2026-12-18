@@ -150,7 +150,7 @@ export interface PreferenceOption<T> {
  *
  * @example
  * ```ts
- * import type { PreferenceOptions } from "@math-libraries/input";
+ * import type { PreferenceOptions } from "@bamboo-math/input";
  *
  * const preferences: PreferenceOptions = {
  *   verbosity: { start: "brief" },

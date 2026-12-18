@@ -93,7 +93,7 @@ export const numbersGrammar = defineGrammarPiece("numbers", () => ({
  *
  * @example
  * ```ts
- * import { namesGrammar, resolveGrammar } from "@math-libraries/strands";
+ * import { namesGrammar, resolveGrammar } from "@bamboo-math/strands";
  *
  * const grammar = resolveGrammar([namesGrammar({ symbols: ["cost"] })]);
  * grammar.names.symbols; // → ["cost"]
@@ -149,7 +149,7 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
  *
  * @example
  * ```ts
- * import { defaultGrammar } from "@math-libraries/strands";
+ * import { defaultGrammar } from "@bamboo-math/strands";
  *
  * // Read `(a, b)` as an open interval rather than a point.
  * defaultGrammar({ brackets: { roundPair: "interval" } });
@@ -288,7 +288,7 @@ export const derivativesGrammar = defineGrammarPiece("derivatives", () => ({
  *
  * @example
  * ```ts
- * import { defaultGrammar, resolveGrammar } from "@math-libraries/strands";
+ * import { defaultGrammar, resolveGrammar } from "@bamboo-math/strands";
  *
  * const grammar = resolveGrammar([
  *   defaultGrammar({ matrices: false, names: { symbols: ["cost"] } }),

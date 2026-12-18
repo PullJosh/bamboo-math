@@ -7,8 +7,8 @@ import {
   type Preferences,
   type Selection,
   type Verbosity,
-} from "@math-libraries/input";
-import { type Strand } from "@math-libraries/strands";
+} from "@bamboo-math/input";
+import { type Strand } from "@bamboo-math/strands";
 import {
   editingScenarios,
   expectedOn,

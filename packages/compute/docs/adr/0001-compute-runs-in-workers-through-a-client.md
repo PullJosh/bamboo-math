@@ -7,8 +7,8 @@ Some math takes a long time: an integral with millions of waves, a curve whose s
 
 So compute has two more entry points:
 
-- `@math-libraries/compute/worker` gives `serveCompute()`, which a worker's module calls once to serve compute to the page.
-- `@math-libraries/compute/client` gives `computeClient(create, { workers, deadline })`. It has every function compute exports, with the same name and arguments, each giving a promise of its usual value. Where a function returns a function, as `compileCurve` returns a sampler, the returned function is kept in the worker, with everything it remembers, and the client gives a `Compiled` function that calls it there. `each` calls it for many lists of arguments in one message, for work done at every pixel.
+- `@bamboo-math/compute/worker` gives `serveCompute()`, which a worker's module calls once to serve compute to the page.
+- `@bamboo-math/compute/client` gives `computeClient(create, { workers, deadline })`. It has every function compute exports, with the same name and arguments, each giving a promise of its usual value. Where a function returns a function, as `compileCurve` returns a sampler, the returned function is kept in the worker, with everything it remembers, and the client gives a `Compiled` function that calls it there. `each` calls it for many lists of arguments in one message, for work done at every pixel.
 
 Each worker runs one request at a time, so a request's time is timed from when it starts. One that runs past the deadline has its worker terminated, which is the only way to stop JavaScript that's running, and fails with a `ComputeWorkerError` of kind `timedOut`. `create` makes a new worker in its place, and the functions the old one kept are made again, from the calls that made them, the next time they're called. Work is shared between up to `workers` workers. A compiled function stays with the worker that made it.
 

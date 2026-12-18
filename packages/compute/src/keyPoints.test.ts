@@ -13,7 +13,7 @@ import {
   symbol,
   toDebugString,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { compileKeyPoints, type KeyPoint } from "./keyPoints.js";
 import type { Scope } from "./scope.js";

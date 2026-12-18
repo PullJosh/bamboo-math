@@ -5,7 +5,7 @@ import {
   integral,
   power,
   symbol,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { afterEach, describe, expect, test } from "vitest";
 import {
   computeClient,

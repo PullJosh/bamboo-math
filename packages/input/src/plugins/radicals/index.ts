@@ -1,4 +1,4 @@
-import { bead, char, radical } from "@math-libraries/strands";
+import { bead, char, radical } from "@bamboo-math/strands";
 import { type SlotAddressOf } from "../../strand-helpers.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, mark } from "../../drawing.js";
@@ -113,7 +113,7 @@ export const radicalShorthands: readonly Shorthand[] = [
  * A root is read as MathSpeak does, "StartRoot x EndRoot", and with an index
  * "RootIndex 3 StartRoot x EndRoot", never "cube root". The index of a root
  * made with `cbrt` is an ordinary 3 the user can edit. Its styles are in
- * `@math-libraries/input/dom/radicals.css`. It needs the `typing` plugin.
+ * `@bamboo-math/input/dom/radicals.css`. It needs the `typing` plugin.
  */
 export const radicals = definePlugin("radicals", () => ({
   beads: [radicalBead],

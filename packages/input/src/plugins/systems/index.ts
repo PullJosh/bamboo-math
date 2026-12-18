@@ -1,4 +1,4 @@
-import { system } from "@math-libraries/strands";
+import { system } from "@bamboo-math/strands";
 import { type SlotAddressOf } from "../../strand-helpers.js";
 import { defineBead } from "../../define-bead.js";
 import { beside, cells, mark } from "../../drawing.js";
@@ -78,7 +78,7 @@ export const systemBead = defineBead({
  * Enlarged left brace 1st Row x plus y equals 7 2nd Row … EndLayout". It
  * brings no shorthand or key to make one, so a system only gets into the
  * contents from code or a paste; once there, Enter adds an equation. Its
- * styles are in `@math-libraries/input/dom/systems.css`.
+ * styles are in `@bamboo-math/input/dom/systems.css`.
  */
 export const systems = definePlugin("systems", () => ({
   beads: [systemBead],

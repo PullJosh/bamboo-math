@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
-import { add, apply, integer, multiply, symbol } from "@math-libraries/structs";
+import { defineInfixParselet, defineLeafParselet } from "@bamboo-math/parse";
+import { add, apply, integer, multiply, symbol } from "@bamboo-math/structs";
 import {
   bead,
   bindingPowers,
@@ -22,7 +22,7 @@ import {
   strandAt,
   type Strand,
   type StructsParselet,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 
 // The outside-in tests of strands' extension points (root ADR 0004): a bead
 // type and a grammar piece of an author's own, written importing only from

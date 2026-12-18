@@ -1,5 +1,5 @@
 import type { AnnouncementInput, Words } from "./announcement.js";
-import { samePath, strandAt, type SlotAddress } from "@math-libraries/strands";
+import { samePath, strandAt, type SlotAddress } from "@bamboo-math/strands";
 import { sameAddress, samePosition } from "./strand-helpers.js";
 import {
   rangeOf,

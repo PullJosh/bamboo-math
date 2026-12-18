@@ -1,4 +1,4 @@
-import { integer, power, type Node } from "@math-libraries/structs";
+import { integer, power, type Node } from "@bamboo-math/structs";
 import { sumOf, monomialTerm, product } from "../output.js";
 import {
   likeKey,

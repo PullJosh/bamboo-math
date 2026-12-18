@@ -1,4 +1,4 @@
-import type { Context } from "@math-libraries/structs";
+import type { Context } from "@bamboo-math/structs";
 import type { ReadingConfig } from "./config.js";
 import {
   strandAt,
@@ -6,7 +6,7 @@ import {
   type Bead,
   type Strand,
   type StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { findArray, samePosition, slotStrand } from "./strand-helpers.js";
 import { beadType } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";

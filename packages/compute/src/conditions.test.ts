@@ -11,7 +11,7 @@ import {
   toDebugString,
   type Condition,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import {
   cancel,

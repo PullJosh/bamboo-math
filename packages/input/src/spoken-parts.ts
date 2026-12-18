@@ -4,7 +4,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { findArray } from "./strand-helpers.js";
 import { beadType } from "./nav-tree.js";
 import {

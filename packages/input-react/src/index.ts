@@ -1,4 +1,4 @@
-// `@math-libraries/input-react`: math inputs from `@math-libraries/input` as
+// `@bamboo-math/input-react`: math inputs from `@bamboo-math/input` as
 // a React component.
 
 export { MathInput, type MathInputProps } from "./MathInput.js";

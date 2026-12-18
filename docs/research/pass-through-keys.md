@@ -1,6 +1,6 @@
 # Which keys reach the page while a screen reader is in typing mode
 
-Research for [#69](https://github.com/PullJosh/math-libraries/issues/69) (map [#64](https://github.com/PullJosh/math-libraries/issues/64)). Gathered 2026-10-11. Throwaway branch, never merged.
+Research for [#69](https://github.com/PullJosh/bamboo-math/issues/69) (map [#64](https://github.com/PullJosh/bamboo-math/issues/64)). Gathered 2026-10-11. Throwaway branch, never merged.
 
 **Question.** With a textarea focused, which key combinations reach the page under NVDA (focus mode), JAWS (forms mode), VoiceOver on macOS and ChromeVox? Which combinations are taken by screen readers, browsers and OSes? What did Desmos, MathLive and MathCAT choose, and how does each screen reader pass one key through?
 

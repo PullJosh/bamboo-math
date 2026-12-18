@@ -1,7 +1,7 @@
 <script lang="ts">
-  import "@math-libraries/input/dom/defaults.css";
+  import "@bamboo-math/input/dom/defaults.css";
   import { defaultPreferences, rangeOf, sameRange } from "./input-source.js";
-  import { MathInput } from "@math-libraries/input-svelte";
+  import { MathInput } from "@bamboo-math/input-svelte";
   import EditingOptions from "./EditingOptions.svelte";
   import { keyGlyph, platform } from "./keys.js";
   import { expectedText } from "./lab/checks.js";

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import * as beads from "../index.js";
-import { defineLeafParselet, type Reader } from "@math-libraries/parse";
+import { defineLeafParselet, type Reader } from "@bamboo-math/parse";
 import {
   add,
   apply,
@@ -8,7 +8,7 @@ import {
   symbol,
   type Context,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bead,
   chars,

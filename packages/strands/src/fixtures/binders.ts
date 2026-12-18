@@ -1,11 +1,11 @@
-import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
+import { defineInfixParselet, defineLeafParselet } from "@bamboo-math/parse";
 import {
   lambda,
   limit as limitOf,
   setBuilder,
   type Node,
   type SymbolNode,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { limit } from "../bead-types.js";
 import { defineGrammarPiece } from "../grammar.js";
 import {

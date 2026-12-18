@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { defaultFunctions } from "@math-libraries/structs";
+import { defaultFunctions } from "@bamboo-math/structs";
 import {
   createState,
   defaults,
@@ -13,7 +13,7 @@ import {
 } from "../../index.js";
 import { type InputContext } from "../../config.js";
 import { type KeyPress } from "../../key-press.js";
-import { bead, fraction } from "@math-libraries/strands";
+import { bead, fraction } from "@bamboo-math/strands";
 import { chunkKeyHandlers, moveByChunk } from "./chunk.js";
 import { clipboardKeyHandlers } from "./clipboard.js";
 import { deleteKeyHandlers } from "./delete.js";

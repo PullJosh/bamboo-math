@@ -1,4 +1,4 @@
-import type { LocatedNode } from "@math-libraries/strands";
+import type { LocatedNode } from "@bamboo-math/strands";
 import type { SemanticStyle } from "../../semantic-style.js";
 import { definePlugin } from "../../plugin.js";
 import { bracketPairs } from "../../view.js";
@@ -20,7 +20,7 @@ import { bracketPairs } from "../../view.js";
  *
  * `defaults()` includes it turned off; turn it on with
  * `defaults({ bracketDepth: true })`. The colors come from
- * `@math-libraries/input/dom/bracket-depth.css`, which `defaults.css`
+ * `@bamboo-math/input/dom/bracket-depth.css`, which `defaults.css`
  * includes.
  */
 export const bracketDepth = definePlugin("bracketDepth", () => ({

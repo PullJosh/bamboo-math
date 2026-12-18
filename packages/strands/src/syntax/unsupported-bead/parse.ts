@@ -1,4 +1,4 @@
-import { defineLeafParselet } from "@math-libraries/parse";
+import { defineLeafParselet } from "@bamboo-math/parse";
 import { type StructsParselet } from "../shared.js";
 
 /**

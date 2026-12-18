@@ -1,11 +1,11 @@
-import { defineInfixParselet, defineLeafParselet } from "@math-libraries/parse";
+import { defineInfixParselet, defineLeafParselet } from "@bamboo-math/parse";
 import {
   lambda,
   limit as limitOf,
   setBuilder,
   type Node,
   type SymbolNode,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bindingPowers,
   defineGrammarPiece,
@@ -14,7 +14,7 @@ import {
   limit,
   parseSlot,
   type StructsParselet,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 
 // A copy of strands' test grammar for binders, made from strands' entry.
 // The default grammar writes no lambdas, limits or set-builders, so tests of

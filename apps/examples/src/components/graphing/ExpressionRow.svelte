@@ -2,13 +2,13 @@
   // One row of the expression list: a math input, its color, and a message
   // saying what the row means (or why it can't be graphed). A row defining a
   // name as a number has a slider that rewrites the number.
-  import type { PluginList, Transaction } from "@math-libraries/input";
-  import type { StructsParseResult } from "@math-libraries/strands";
-  import type { Context } from "@math-libraries/structs";
-  import { MathInput } from "@math-libraries/input-svelte";
-  import "@math-libraries/input/fonts/stix-two.css";
-  import type { HeldTransaction, Input } from "@math-libraries/input/dom";
-  import type { Strand } from "@math-libraries/strands";
+  import type { PluginList, Transaction } from "@bamboo-math/input";
+  import type { StructsParseResult } from "@bamboo-math/strands";
+  import type { Context } from "@bamboo-math/structs";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/fonts/stix-two.css";
+  import type { HeldTransaction, Input } from "@bamboo-math/input/dom";
+  import type { Strand } from "@bamboo-math/strands";
   import { untrack } from "svelte";
   import { chars } from "./strands";
 

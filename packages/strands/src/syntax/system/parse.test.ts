@@ -7,7 +7,7 @@ import {
   multiply,
   symbol,
   system,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bead,
   parseStructs,

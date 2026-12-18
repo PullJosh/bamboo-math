@@ -1,4 +1,4 @@
-import type { Selection } from "@math-libraries/input";
+import type { Selection } from "@bamboo-math/input";
 import type { Range } from "./input-source.js";
 import type {
   Bead,
@@ -6,7 +6,7 @@ import type {
   Position,
   SlotArrayItem,
   Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 
 // Contents, selections and ranges written out as text, the way the fixtures
 // write them, for describing scenarios and their steps.

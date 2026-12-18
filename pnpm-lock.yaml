@@ -41,16 +41,16 @@ importers:
 
   apps/declaration-check:
     devDependencies:
-      '@math-libraries/input':
+      '@bamboo-math/input':
         specifier: workspace:*
         version: link:../../packages/input
-      '@math-libraries/parse':
+      '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../../packages/strands
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
       typescript:
@@ -59,28 +59,28 @@ importers:
 
   apps/docs:
     devDependencies:
-      '@math-libraries/compute':
+      '@bamboo-math/compute':
         specifier: workspace:*
         version: link:../../packages/compute
-      '@math-libraries/input':
+      '@bamboo-math/input':
         specifier: workspace:*
         version: link:../../packages/input
-      '@math-libraries/input-react':
+      '@bamboo-math/input-react':
         specifier: workspace:*
         version: link:../../packages/input-react
-      '@math-libraries/input-svelte':
+      '@bamboo-math/input-svelte':
         specifier: workspace:*
         version: link:../../packages/input-svelte
-      '@math-libraries/parse':
+      '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
-      '@math-libraries/parse-latex':
+      '@bamboo-math/parse-latex':
         specifier: workspace:*
         version: link:../../packages/parse-latex
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../../packages/strands
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
       '@types/node':
@@ -137,6 +137,30 @@ importers:
       '@astrojs/svelte':
         specifier: ^9.0.1
         version: 9.0.1(@types/node@24.19.2)(astro@7.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
+      '@bamboo-math/compute':
+        specifier: workspace:*
+        version: link:../../packages/compute
+      '@bamboo-math/input':
+        specifier: workspace:*
+        version: link:../../packages/input
+      '@bamboo-math/input-react':
+        specifier: workspace:*
+        version: link:../../packages/input-react
+      '@bamboo-math/input-svelte':
+        specifier: workspace:*
+        version: link:../../packages/input-svelte
+      '@bamboo-math/parse':
+        specifier: workspace:*
+        version: link:../../packages/parse
+      '@bamboo-math/parse-latex':
+        specifier: workspace:*
+        version: link:../../packages/parse-latex
+      '@bamboo-math/strands':
+        specifier: workspace:*
+        version: link:../../packages/strands
+      '@bamboo-math/structs':
+        specifier: workspace:*
+        version: link:../../packages/structs
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
@@ -161,30 +185,6 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
-      '@math-libraries/compute':
-        specifier: workspace:*
-        version: link:../../packages/compute
-      '@math-libraries/input':
-        specifier: workspace:*
-        version: link:../../packages/input
-      '@math-libraries/input-react':
-        specifier: workspace:*
-        version: link:../../packages/input-react
-      '@math-libraries/input-svelte':
-        specifier: workspace:*
-        version: link:../../packages/input-svelte
-      '@math-libraries/parse':
-        specifier: workspace:*
-        version: link:../../packages/parse
-      '@math-libraries/parse-latex':
-        specifier: workspace:*
-        version: link:../../packages/parse-latex
-      '@math-libraries/strands':
-        specifier: workspace:*
-        version: link:../../packages/strands
-      '@math-libraries/structs':
-        specifier: workspace:*
-        version: link:../../packages/structs
       astro:
         specifier: ^7.4.4
         version: 7.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
@@ -225,22 +225,22 @@ importers:
       '@astrojs/svelte':
         specifier: ^9.0.1
         version: 9.0.1(@types/node@24.19.2)(astro@7.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
-      '@math-libraries/compute':
+      '@bamboo-math/compute':
         specifier: workspace:*
         version: link:../../packages/compute
-      '@math-libraries/input':
+      '@bamboo-math/input':
         specifier: workspace:*
         version: link:../../packages/input
-      '@math-libraries/input-react':
+      '@bamboo-math/input-react':
         specifier: workspace:*
         version: link:../../packages/input-react
-      '@math-libraries/input-svelte':
+      '@bamboo-math/input-svelte':
         specifier: workspace:*
         version: link:../../packages/input-svelte
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../../packages/strands
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
       '@nanostores/persistent':
@@ -289,7 +289,7 @@ importers:
 
   packages/compute:
     dependencies:
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../structs
     devDependencies:
@@ -302,16 +302,16 @@ importers:
 
   packages/input:
     dependencies:
-      '@math-libraries/parse':
+      '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../parse
-      '@math-libraries/parse-latex':
+      '@bamboo-math/parse-latex':
         specifier: workspace:*
         version: link:../parse-latex
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../strands
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../structs
       '@standard-schema/spec':
@@ -357,10 +357,10 @@ importers:
 
   packages/input-react:
     devDependencies:
-      '@math-libraries/input':
+      '@bamboo-math/input':
         specifier: workspace:*
         version: link:../input
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../strands
       '@types/react':
@@ -390,10 +390,10 @@ importers:
 
   packages/input-svelte:
     devDependencies:
-      '@math-libraries/input':
+      '@bamboo-math/input':
         specifier: workspace:*
         version: link:../input
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../strands
       '@sveltejs/package':
@@ -432,14 +432,14 @@ importers:
 
   packages/parse-latex:
     dependencies:
-      '@math-libraries/parse':
+      '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../parse
-      '@math-libraries/strands':
+      '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../strands
     devDependencies:
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../structs
       typescript:
@@ -451,10 +451,10 @@ importers:
 
   packages/strands:
     dependencies:
-      '@math-libraries/parse':
+      '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../parse
-      '@math-libraries/structs':
+      '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../structs
       '@standard-schema/spec':

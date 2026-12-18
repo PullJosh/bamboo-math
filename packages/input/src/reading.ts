@@ -5,7 +5,7 @@ import {
   type SlotAddress,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   findArray,
   slotStrand,
@@ -13,8 +13,8 @@ import {
   type SlotAddressOf,
   type SlotNamesOf,
 } from "./strand-helpers.js";
-import type { Grammar, StructsParseResult } from "@math-libraries/strands";
-import type { Context } from "@math-libraries/structs";
+import type { Grammar, StructsParseResult } from "@bamboo-math/strands";
+import type { Context } from "@bamboo-math/structs";
 import type { NavigationConfig, ReadingConfig } from "./config.js";
 import { beadType, navTree, readingOrder } from "./nav-tree.js";
 import type { Verbosity } from "./preferences.js";
@@ -249,7 +249,7 @@ export interface RunReader {
  *
  * @example
  * ```ts
- * import { readSlot } from "@math-libraries/input";
+ * import { readSlot } from "@bamboo-math/input";
  *
  * const speech = [
  *   "StartFraction",

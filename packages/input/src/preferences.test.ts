@@ -10,7 +10,7 @@ import {
   type Transaction,
 } from "./index.js";
 import { effectivePreference, resolvePreference } from "./preferences.js";
-import { bead, fraction } from "@math-libraries/strands";
+import { bead, fraction } from "@bamboo-math/strands";
 import { chars } from "./fixtures/index.js";
 import { at, caret, inSlot, select } from "./fixtures/scenarios.js";
 import { defaultsWith } from "./fixtures/plugin.js";

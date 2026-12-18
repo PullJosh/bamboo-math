@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { integer, type Node } from "@math-libraries/structs";
+import { integer, type Node } from "@bamboo-math/structs";
 import { parseStructs } from "../../index.js";
 import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";

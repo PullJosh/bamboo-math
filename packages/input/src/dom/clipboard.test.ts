@@ -7,7 +7,7 @@ import {
   definePlugin,
   type Selection,
 } from "../index.js";
-import { bead, fraction, type Bead } from "@math-libraries/strands";
+import { bead, fraction, type Bead } from "@bamboo-math/strands";
 import { beadsMimeType } from "../clipboard.js";
 import { chars } from "../fixtures/index.js";
 import { at, caret, inSlot, select } from "../fixtures/scenarios.js";

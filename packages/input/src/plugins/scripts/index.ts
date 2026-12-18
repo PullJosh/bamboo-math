@@ -1,4 +1,4 @@
-import { subsup, type Strand } from "@math-libraries/strands";
+import { subsup, type Strand } from "@bamboo-math/strands";
 import { defineBead } from "../../define-bead.js";
 import { stack } from "../../drawing.js";
 import { scriptKeyHandlers } from "./key-handlers.js";
@@ -105,7 +105,7 @@ export const subsupBead = defineBead({
  * are read with their script level, subscript first: "cap T Subscript n
  * Superscript 2". A superscript of just 2 or 3, with no subscript, is read
  * "squared" or "cubed". Its styles are in
- * `@math-libraries/input/dom/scripts.css`.
+ * `@bamboo-math/input/dom/scripts.css`.
  */
 export const scripts = definePlugin("scripts", () => ({
   beads: [subsupBead],

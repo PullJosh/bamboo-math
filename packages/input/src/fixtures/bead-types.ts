@@ -8,7 +8,7 @@ import {
   rowArray,
   slot,
   type BeadSerializers,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { grouped } from "../strand-helpers.js";
 
 // Custom bead types for the playground and tests, mixed with the built-ins
@@ -143,7 +143,7 @@ export const customBeadTypes = [
   longDivision,
 ];
 
-export { chars } from "@math-libraries/strands";
+export { chars } from "@bamboo-math/strands";
 
 /**
  * Bead serializers for bead types made in tests,

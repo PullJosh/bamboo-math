@@ -1,4 +1,4 @@
-import { mixed, type Node } from "@math-libraries/structs";
+import { mixed, type Node } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { chars } from "../../chars.js";
 import { bead } from "../../bead-type.js";

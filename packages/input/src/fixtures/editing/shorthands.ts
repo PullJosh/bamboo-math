@@ -6,7 +6,7 @@ import {
   radical,
   sum,
   type Bead,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { defaultKeyMap } from "../../plugins/typing/index.js";
 import { chars } from "../bead-types.js";
 import { caret, inCell, inSlot } from "../scenarios.js";

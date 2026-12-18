@@ -1,7 +1,7 @@
 import { caretAt, updateStrand } from "./edit.js";
 import type { StrandRange } from "./range.js";
 import type { Snapshot } from "./state.js";
-import type { Bead } from "@math-libraries/strands";
+import type { Bead } from "@bamboo-math/strands";
 
 /**
  * Wraps the beads a strand range covers in a new

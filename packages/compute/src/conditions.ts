@@ -13,7 +13,7 @@ import {
   type Relation,
   type RelationOperator,
   type SymbolNode,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { simplifyArithmetic } from "./arithmetic.js";
 import * as E from "./exactNumber.js";
 import { exactlyKnown, exactlyWritten } from "./exact.js";
@@ -54,8 +54,8 @@ export interface Conditional {
  *
  * @example
  * ```ts
- * import { cancelWhere, conditionOf } from "@math-libraries/compute";
- * import { divide, power } from "@math-libraries/structs";
+ * import { cancelWhere, conditionOf } from "@bamboo-math/compute";
+ * import { divide, power } from "@bamboo-math/structs";
  *
  * conditionOf("y", cancelWhere(divide(power("x", 2), "x")));
  * // → y = x ∧ x ≠ 0

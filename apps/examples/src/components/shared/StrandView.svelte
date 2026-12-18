@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { Bead, SlotArrayItem, Strand } from "@math-libraries/strands";
+  import type { Bead, SlotArrayItem, Strand } from "@bamboo-math/strands";
 
   const isBead = (value: unknown): value is Bead =>
     typeof value === "object" &&

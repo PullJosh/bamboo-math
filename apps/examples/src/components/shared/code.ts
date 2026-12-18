@@ -2,8 +2,8 @@
 // scope, and the type its value should have. The code is a TypeScript
 // expression; the worker type-checks it and compiles it to JavaScript, and
 // it runs here with the package's exports as its free names.
-import * as strands from "@math-libraries/strands";
-import * as structs from "@math-libraries/structs";
+import * as strands from "@bamboo-math/strands";
+import * as structs from "@bamboo-math/structs";
 import { typescript, type CodeScope } from "./typescript/client";
 
 export interface CodeLanguage {
@@ -33,13 +33,13 @@ function languageOf(
 }
 
 export const structsLanguage = languageOf(
-  "@math-libraries/structs",
+  "@bamboo-math/structs",
   { ...structs },
   { imports: ["Node"], valueType: "Node" },
 );
 
 export const strandsLanguage = languageOf(
-  "@math-libraries/strands",
+  "@bamboo-math/strands",
   { ...strands },
   { imports: ["Bead", "Strand"], valueType: "Strand" },
 );
@@ -60,11 +60,11 @@ function jsonLanguageOf(module: string, valueType: string): CodeLanguage {
 }
 
 export const structsJsonLanguage = jsonLanguageOf(
-  "@math-libraries/structs",
+  "@bamboo-math/structs",
   "Node",
 );
 export const strandsJsonLanguage = jsonLanguageOf(
-  "@math-libraries/strands",
+  "@bamboo-math/strands",
   "Strand",
 );
 

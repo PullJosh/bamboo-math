@@ -1,4 +1,4 @@
-import { bead, subsup, strandAt } from "@math-libraries/strands";
+import { bead, subsup, strandAt } from "@bamboo-math/strands";
 import { defineKeyHandler } from "../../key-handler.js";
 
 /**

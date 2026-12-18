@@ -1,4 +1,4 @@
-import { bead, char } from "@math-libraries/strands";
+import { bead, char } from "@bamboo-math/strands";
 import { defineKeyHandler } from "../../key-handler.js";
 import type { Transaction } from "../../transaction.js";
 

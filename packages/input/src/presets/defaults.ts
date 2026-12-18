@@ -40,11 +40,11 @@ import type { Shorthand } from "../shorthand.js";
  *
  * The help screen lists the plugins' shortcuts in this order: structures,
  * then Greek letters, then symbols. Its stylesheet is
- * `@math-libraries/input/dom/defaults.css`.
+ * `@bamboo-math/input/dom/defaults.css`.
  *
  * @example
  * ```ts
- * import { defaults } from "@math-libraries/input";
+ * import { defaults } from "@bamboo-math/input";
  *
  * const plugins = [defaults({ greek: false, bracketDepth: true })];
  * ```

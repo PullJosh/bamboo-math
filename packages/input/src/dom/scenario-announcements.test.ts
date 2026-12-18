@@ -11,7 +11,7 @@ import {
 } from "../index.js";
 import { preferenceValues } from "../preferences.js";
 import { type KeyPress } from "../key-press.js";
-import { type Strand } from "@math-libraries/strands";
+import { type Strand } from "@bamboo-math/strands";
 import {
   editingScenarios,
   keyPressOn,

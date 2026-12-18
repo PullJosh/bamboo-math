@@ -9,10 +9,10 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "@math-libraries/input": "workspace:*",
-    "@math-libraries/parse": "workspace:*",
-    "@math-libraries/strands": "workspace:*",
-    "@math-libraries/structs": "workspace:*",
+    "@bamboo-math/input": "workspace:*",
+    "@bamboo-math/parse": "workspace:*",
+    "@bamboo-math/strands": "workspace:*",
+    "@bamboo-math/structs": "workspace:*",
     "typescript": "^6.0.3"
   }
 }

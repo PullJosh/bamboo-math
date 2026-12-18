@@ -35,13 +35,13 @@ for (const [key, text] of Object.entries(libFiles)) {
 }
 for (const [key, text] of Object.entries(packageFiles)) {
   const [, name, rest] = /packages\/([^/]+)\/dist\/(.*)$/.exec(key)!;
-  staticFiles.set(`/node_modules/@math-libraries/${name}/dist/${rest}`, text);
+  staticFiles.set(`/node_modules/@bamboo-math/${name}/dist/${rest}`, text);
 }
 for (const name of ["structs", "strands", "parse"]) {
   staticFiles.set(
-    `/node_modules/@math-libraries/${name}/package.json`,
+    `/node_modules/@bamboo-math/${name}/package.json`,
     JSON.stringify({
-      name: `@math-libraries/${name}`,
+      name: `@bamboo-math/${name}`,
       types: "./dist/index.d.ts",
     }),
   );

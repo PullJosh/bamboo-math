@@ -4,7 +4,7 @@ import {
   type Node,
   type SymbolNode,
   keyOf,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { realFactorial, realFunctions } from "./float.js";
 import { powerExponent, realPower, realRoot } from "./realPower.js";
 

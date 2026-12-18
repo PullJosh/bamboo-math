@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { integer, matrix, symbol, validate } from "@math-libraries/structs";
+import { integer, matrix, symbol, validate } from "@bamboo-math/structs";
 import {
   bead,
   matrix as matrixBead,

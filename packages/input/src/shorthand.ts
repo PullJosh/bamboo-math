@@ -6,7 +6,7 @@ import {
   type Position,
   type Bead,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { samePosition } from "./strand-helpers.js";
 import { caretAt, updateStrand } from "./edit.js";
 import type { Snapshot } from "./state.js";
@@ -99,8 +99,8 @@ export interface ShorthandHelp {
  *
  * @example
  * ```ts
- * import { defineShorthand } from "@math-libraries/input";
- * import { bead, radical } from "@math-libraries/strands";
+ * import { defineShorthand } from "@bamboo-math/input";
+ * import { bead, radical } from "@bamboo-math/strands";
  *
  * const sqrt = defineShorthand({
  *   match: "sqrt",

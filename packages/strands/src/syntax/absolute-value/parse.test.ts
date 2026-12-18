@@ -9,11 +9,11 @@ import {
   subtract,
   symbol,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { parseStructs } from "../../index.js";
 import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
-import { divide, sqrt } from "@math-libraries/structs";
+import { divide, sqrt } from "@bamboo-math/structs";
 import { bead, fraction, radical, type Strand } from "../../index.js";
 
 // Absolute value bars (#159), through `parseStructs`. Expected structs are

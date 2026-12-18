@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bead, chars, fraction } from "@math-libraries/strands";
+import { bead, chars, fraction } from "@bamboo-math/strands";
 import { parseLatex } from "./index.js";
 
 describe("parseLatex", () => {

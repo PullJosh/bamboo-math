@@ -133,7 +133,7 @@ const timers = globalThis as unknown as {
 /**
  * Compute, run in web workers, so that slow math
  * never holds up the page, and math that runs on too long is stopped.
- * `create` makes a worker whose module calls `serveCompute` from `@math-libraries/compute/worker`; it's
+ * `create` makes a worker whose module calls `serveCompute` from `@bamboo-math/compute/worker`; it's
  * called again whenever a worker has to be replaced.
  *
  * Each worker answers one request at a time, and a request that runs past
@@ -146,8 +146,8 @@ const timers = globalThis as unknown as {
  *
  * @example
  * ```ts
- * import { computeClient } from "@math-libraries/compute/client";
- * import { power } from "@math-libraries/structs";
+ * import { computeClient } from "@bamboo-math/compute/client";
+ * import { power } from "@bamboo-math/structs";
  *
  * const compute = computeClient(
  *   () => new Worker(new URL("./compute.worker.ts", import.meta.url), { type: "module" }),

@@ -1,5 +1,5 @@
-import { defineLeafParselet } from "@math-libraries/parse";
-import { system, type Relation } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { system, type Relation } from "@bamboo-math/structs";
 import { system as systemBead } from "../../bead-types.js";
 import { isBead, parseSlot, type StructsParselet } from "../shared.js";
 

@@ -22,7 +22,7 @@ On a Mac, the suite drives VoiceOver itself: it turns VoiceOver on, moves its cu
 1. **Once per machine**, let Guidepup control the screen reader. This changes system settings (on macOS: VoiceOver's "Allow VoiceOver to be controlled with AppleScript", and privacy permissions for your terminal), so read Guidepup's [environment setup guide](https://www.guidepup.dev/docs/guides/automated-environment-setup) first:
 
    ```sh
-   pnpm --filter @math-libraries/input exec guidepup setup
+   pnpm --filter @bamboo-math/input exec guidepup setup
    ```
 
    On macOS you may need to finish some steps by hand: Guidepup's [manual VoiceOver setup](https://www.guidepup.dev/docs/guides/manual-voiceover-setup).
@@ -30,14 +30,14 @@ On a Mac, the suite drives VoiceOver itself: it turns VoiceOver on, moves its cu
 2. **Once per Guidepup version**, install the screen reader assets (NVDA itself on Windows):
 
    ```sh
-   pnpm --filter @math-libraries/input exec guidepup install
-   pnpm --filter @math-libraries/input exec playwright install chromium
+   pnpm --filter @bamboo-math/input exec guidepup install
+   pnpm --filter @bamboo-math/input exec playwright install chromium
    ```
 
 3. **Run the suite:**
 
    ```sh
-   pnpm --filter @math-libraries/input test:screen-reader
+   pnpm --filter @bamboo-math/input test:screen-reader
    ```
 
    Playwright's options go at the end, such as `-g "Tab"` to run only matching Scenarios, or `--list` to see which would run without starting a screen reader.
@@ -45,7 +45,7 @@ On a Mac, the suite drives VoiceOver itself: it turns VoiceOver on, moves its cu
 To try the runs by hand with any screen reader, serve the page and open the link it prints:
 
 ```sh
-pnpm --filter @math-libraries/input exec vite screen-reader
+pnpm --filter @bamboo-math/input exec vite screen-reader
 ```
 
 Without a `scenario` in the URL it lists every run; add `?platform=windows` for the runs NVDA gets.

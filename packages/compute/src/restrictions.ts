@@ -10,7 +10,7 @@ import {
   type Node,
   type Relation,
   symbolKey,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { carryOut } from "./differentiate.js";
 import { numberValue } from "./exact.js";
 import { inline } from "./inline.js";
@@ -59,8 +59,8 @@ import type { Scope } from "./scope.js";
  *
  * @example
  * ```ts
- * import { restrictions } from "@math-libraries/compute";
- * import { add, divide, sqrt } from "@math-libraries/structs";
+ * import { restrictions } from "@bamboo-math/compute";
+ * import { add, divide, sqrt } from "@bamboo-math/structs";
  *
  * restrictions(add(sqrt("x"), divide(1, "x"))); // → [x ≥ 0, x ≠ 0]
  * ```

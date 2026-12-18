@@ -1,4 +1,4 @@
-import { apply, integer, type Node } from "@math-libraries/structs";
+import { apply, integer, type Node } from "@bamboo-math/structs";
 import { negated, product, sumOf } from "./output.js";
 import { isApply, isRational, isSum, termsOf } from "./polynomial.js";
 import * as Q from "./q.js";

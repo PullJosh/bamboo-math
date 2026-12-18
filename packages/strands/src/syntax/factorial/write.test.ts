@@ -1,13 +1,7 @@
-import {
-  add,
-  factorial,
-  integer,
-  power,
-  symbol,
-} from "@math-libraries/structs";
+import { add, factorial, integer, power, symbol } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { chars } from "../../chars.js";
-import type { Node } from "@math-libraries/structs";
+import type { Node } from "@bamboo-math/structs";
 import { expectReadsBackExactly, written } from "../../fixtures/written.js";
 
 const n = symbol("n");

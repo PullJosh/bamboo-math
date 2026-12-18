@@ -1,10 +1,10 @@
-import type { Context } from "@math-libraries/structs";
+import type { Context } from "@bamboo-math/structs";
 import type {
   LocatedNode,
   PathStep,
   PositionRange,
   StructsParseResult,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import type { InputConfig } from "./config.js";
 import type { OverlayDrag } from "./overlay.js";
 import type { Preferences } from "./preferences.js";

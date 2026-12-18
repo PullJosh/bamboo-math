@@ -4,7 +4,7 @@ import {
   power,
   symbol,
   toDebugString,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bead,
   fraction,

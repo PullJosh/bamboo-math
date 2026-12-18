@@ -1,6 +1,6 @@
 ---
-import "@math-libraries/input/dom/defaults.css";
-import "@math-libraries/input/dom/matrix-resizing.css";
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/input/dom/matrix-resizing.css";
 ---
 
 <a href="/">Back to Examples</a>
@@ -51,9 +51,9 @@ import "@math-libraries/input/dom/matrix-resizing.css";
 </p>
 
 <script>
-  import { defaults, matrixResizing } from "@math-libraries/input";
-  import { bead, char, matrix, type Bead } from "@math-libraries/strands";
-  import { createInput } from "@math-libraries/input/dom";
+  import { defaults, matrixResizing } from "@bamboo-math/input";
+  import { bead, char, matrix, type Bead } from "@bamboo-math/strands";
+  import { createInput } from "@bamboo-math/input/dom";
 
   const chars = (text: string): Bead[] =>
     [...text].map((value) => bead(char, { value }));

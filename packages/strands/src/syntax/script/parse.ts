@@ -1,5 +1,5 @@
-import { definePostfixParselet } from "@math-libraries/parse";
-import { power, symbol } from "@math-libraries/structs";
+import { definePostfixParselet } from "@bamboo-math/parse";
+import { power, symbol } from "@bamboo-math/structs";
 import { subsup } from "../../bead-types.js";
 import {
   bindingPowers,

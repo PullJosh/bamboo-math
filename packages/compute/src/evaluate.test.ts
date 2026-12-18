@@ -1,4 +1,4 @@
-import { call, constants, type Node } from "@math-libraries/structs";
+import { call, constants, type Node } from "@bamboo-math/structs";
 import { expect, test } from "vitest";
 import { evaluate } from "./evaluate.js";
 

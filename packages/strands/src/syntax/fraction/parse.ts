@@ -1,5 +1,5 @@
-import { defineLeafParselet } from "@math-libraries/parse";
-import { divide, fraction } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { divide, fraction } from "@bamboo-math/structs";
 import { fraction as fractionBead } from "../../bead-types.js";
 import {
   isBead,

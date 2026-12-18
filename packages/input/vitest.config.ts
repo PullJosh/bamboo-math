@@ -2,7 +2,7 @@ import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 // Two projects: the headless tests run in Node, and the tests of
-// `@math-libraries/input/dom` run in real browsers, since focus, the
+// `@bamboo-math/input/dom` run in real browsers, since focus, the
 // clipboard and layout differ between engines.
 export default defineConfig({
   test: {

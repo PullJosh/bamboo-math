@@ -1,4 +1,4 @@
-import type { SourceRange } from "@math-libraries/parse";
+import type { SourceRange } from "@bamboo-math/parse";
 
 /**
  * One token of LaTeX math, as made by

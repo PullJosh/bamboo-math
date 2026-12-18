@@ -1,5 +1,5 @@
-import { defineLeafParselet } from "@math-libraries/parse";
-import { grouped, interval, tuple, type Node } from "@math-libraries/structs";
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { grouped, interval, tuple, type Node } from "@bamboo-math/structs";
 import {
   brackets,
   charOf,

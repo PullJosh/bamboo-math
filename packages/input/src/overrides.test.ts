@@ -12,7 +12,7 @@ import {
 } from "./index.js";
 import { type UntypedOverrides } from "./plugin.js";
 import { type AnyBeadDefinition } from "./plugin.js";
-import { row, slot } from "@math-libraries/strands";
+import { row, slot } from "@bamboo-math/strands";
 
 // Overrides of a bead type's render, read and serializers (ADR 0029), through the core
 // entry point.

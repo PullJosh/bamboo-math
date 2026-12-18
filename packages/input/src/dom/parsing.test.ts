@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { add, integer, symbol, type Context } from "@math-libraries/structs";
+import { add, integer, symbol, type Context } from "@bamboo-math/structs";
 import { typing } from "../index.js";
 import {
   defaultGrammar,
   defineGrammarPiece,
   type StructsParselet,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import { chars } from "../fixtures/index.js";
 import { createInput } from "./index.js";
 import { type CreateInputOptions } from "./create-input.js";

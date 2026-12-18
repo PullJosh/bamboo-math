@@ -14,7 +14,7 @@ import {
   validate,
   withStyle,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { parseStructs } from "../../index.js";
 import { chars } from "../../chars.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
@@ -28,7 +28,7 @@ import {
   lt,
   ne,
   tuple,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 
 // Infix operators, commas and relations (#155, #158), through `parseStructs`.
 // Expected structs are written by hand from #150's mappings.

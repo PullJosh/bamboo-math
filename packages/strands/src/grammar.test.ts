@@ -7,7 +7,7 @@ import {
   interval,
   symbol,
   tuple,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import {
   bead,
   defaultGrammar,

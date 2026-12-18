@@ -2,8 +2,8 @@ import {
   defineLeafParselet,
   defineScope,
   type Reader,
-} from "@math-libraries/parse";
-import { abs, type Context, type Node } from "@math-libraries/structs";
+} from "@bamboo-math/parse";
+import { abs, type Context, type Node } from "@bamboo-math/structs";
 import type { Bead } from "../../strand.js";
 import { declineUnclosed, isChar, type StructsParselet } from "../shared.js";
 

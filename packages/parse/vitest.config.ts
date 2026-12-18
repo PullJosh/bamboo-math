@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@math-libraries/parse": fileURLToPath(
+      "@bamboo-math/parse": fileURLToPath(
         new URL("./src/index.ts", import.meta.url),
       ),
     },

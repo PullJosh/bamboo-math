@@ -1,4 +1,4 @@
-import { strandAt, type Strand } from "@math-libraries/strands";
+import { strandAt, type Strand } from "@bamboo-math/strands";
 import { stack } from "./drawing.js";
 import { defineKeyHandler, type KeyHandler } from "./key-handler.js";
 import { readSlot, type Speech } from "./reading.js";
@@ -64,7 +64,7 @@ export function bigOperator(
  *
  * @example
  * ```ts
- * import { underOver } from "@math-libraries/input";
+ * import { underOver } from "@bamboo-math/input";
  *
  * underOver("sigma summation", { slots: { upper: null, lower: [] } });
  * // → ["sigma summation", "Underscript", readSlot("lower"), "Endscripts"]

@@ -1,14 +1,14 @@
 ---
-import "@math-libraries/input/dom/defaults.css";
-import "@math-libraries/input/fonts/stix-two.css";
-import "@math-libraries/input/fonts/latin-modern.css";
-import "@math-libraries/input/fonts/tex-gyre-termes.css";
-import "@math-libraries/input/fonts/tex-gyre-pagella.css";
-import "@math-libraries/input/fonts/libertinus.css";
-import "@math-libraries/input/fonts/ibm-math.css";
-import "@math-libraries/input/fonts/euler.css";
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/input/fonts/stix-two.css";
+import "@bamboo-math/input/fonts/latin-modern.css";
+import "@bamboo-math/input/fonts/tex-gyre-termes.css";
+import "@bamboo-math/input/fonts/tex-gyre-pagella.css";
+import "@bamboo-math/input/fonts/libertinus.css";
+import "@bamboo-math/input/fonts/ibm-math.css";
+import "@bamboo-math/input/fonts/euler.css";
 
-// The fonts `@math-libraries/input` ships, each with its stylesheet imported
+// The fonts `@bamboo-math/input` ships, each with its stylesheet imported
 // above, by the name `createInput({ font })` takes.
 const fonts = [
   { name: "stix-two", title: "STIX Two Math" },
@@ -52,9 +52,9 @@ const fonts = [
 </style>
 
 <script>
-  import { defaults } from "@math-libraries/input";
-  import { createInput } from "@math-libraries/input/dom";
-  import { parseLatex } from "@math-libraries/parse-latex";
+  import { defaults } from "@bamboo-math/input";
+  import { createInput } from "@bamboo-math/input/dom";
+  import { parseLatex } from "@bamboo-math/parse-latex";
 
   const select = document.querySelector<HTMLSelectElement>("#font")!;
   const code = document.querySelector("#code")!;

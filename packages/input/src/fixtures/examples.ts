@@ -10,7 +10,7 @@ import {
   sum,
   system,
   type Strand,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import {
   accent,
   chars,

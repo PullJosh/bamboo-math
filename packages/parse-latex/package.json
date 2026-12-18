@@ -1,5 +1,5 @@
 {
-  "name": "@math-libraries/parse-latex",
+  "name": "@bamboo-math/parse-latex",
   "version": "0.0.1",
   "license": "MIT",
   "description": "Reads LaTeX math into beads.",
@@ -23,11 +23,11 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
-    "@math-libraries/strands": "workspace:*",
-    "@math-libraries/parse": "workspace:*"
+    "@bamboo-math/strands": "workspace:*",
+    "@bamboo-math/parse": "workspace:*"
   },
   "devDependencies": {
-    "@math-libraries/structs": "workspace:*",
+    "@bamboo-math/structs": "workspace:*",
     "typescript": "^6.0.3",
     "vitest": "^5.0.3"
   }

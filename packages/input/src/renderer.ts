@@ -7,7 +7,7 @@ import type {
   RowArrayNode,
   RowNode,
   SlotNode,
-} from "@math-libraries/strands";
+} from "@bamboo-math/strands";
 import type { PropertiesSchema } from "./strand-helpers.js";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
@@ -131,7 +131,7 @@ export interface RenderedBead<T extends BeadType = BeadType> {
  *
  * @example
  * ```ts
- * import { h, renderSlot } from "@math-libraries/input";
+ * import { h, renderSlot } from "@bamboo-math/input";
  *
  * h("span", { class: "math-overline" }, renderSlot("body"));
  * ```

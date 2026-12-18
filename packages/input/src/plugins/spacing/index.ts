@@ -2,8 +2,8 @@ import {
   strandAt,
   type LocatedNode,
   type StructsParseResult,
-} from "@math-libraries/strands";
-import type { Strand } from "@math-libraries/strands";
+} from "@bamboo-math/strands";
+import type { Strand } from "@bamboo-math/strands";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
 import type { BeadAnchor } from "../../view.js";
@@ -35,7 +35,7 @@ const signs = new Set(["+", "-", "−", "±", "∓"]);
  *   the `x` in `sin x`, gets `data-math-argument-start`, and a thin space
  *   before it.
  *
- * Its stylesheet is `@math-libraries/input/dom/spacing.css`.
+ * Its stylesheet is `@bamboo-math/input/dom/spacing.css`.
  */
 export const spacing = definePlugin("spacing", () => ({
   semanticStyles: ({ parsed, state }) =>

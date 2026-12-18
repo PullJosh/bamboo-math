@@ -10,14 +10,14 @@
   // The input has no read-only mode yet, so this one is made inert, as the
   // graphing calculator's key-point labels are; the wrapper gives the math
   // as text to screen readers in its place.
-  import { MathInput } from "@math-libraries/input-svelte";
-  import "@math-libraries/input/fonts/stix-two.css";
+  import { MathInput } from "@bamboo-math/input-svelte";
+  import "@bamboo-math/input/fonts/stix-two.css";
   import {
     defaultGrammar,
     resolveGrammar,
     writeStrand,
-  } from "@math-libraries/strands";
-  import type { Node } from "@math-libraries/structs";
+  } from "@bamboo-math/strands";
+  import type { Node } from "@bamboo-math/structs";
   import { context, show } from "./diagnose";
 
   let { node }: { node: Node } = $props();

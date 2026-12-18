@@ -69,7 +69,7 @@ describe("the missing stylesheet warning", () => {
     mount({ font: "missing-font" });
     expect(warn.mock.calls).toEqual([
       [
-        'No stylesheet for the math font "missing-font" is loaded; import "@math-libraries/input/fonts/missing-font.css", or the stylesheet the math-font command wrote for it',
+        'No stylesheet for the math font "missing-font" is loaded; import "@bamboo-math/input/fonts/missing-font.css", or the stylesheet the math-font command wrote for it',
       ],
     ]);
   });
@@ -116,8 +116,8 @@ describe("the missing stylesheet warning", () => {
     input.font = "missing-font";
     input.font = "other-missing-font";
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      'No stylesheet for the math font "missing-font" is loaded; import "@math-libraries/input/fonts/missing-font.css", or the stylesheet the math-font command wrote for it',
-      'No stylesheet for the math font "other-missing-font" is loaded; import "@math-libraries/input/fonts/other-missing-font.css", or the stylesheet the math-font command wrote for it',
+      'No stylesheet for the math font "missing-font" is loaded; import "@bamboo-math/input/fonts/missing-font.css", or the stylesheet the math-font command wrote for it',
+      'No stylesheet for the math font "other-missing-font" is loaded; import "@bamboo-math/input/fonts/other-missing-font.css", or the stylesheet the math-font command wrote for it',
     ]);
   });
 });

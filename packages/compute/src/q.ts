@@ -1,8 +1,4 @@
-import {
-  rational,
-  rationalParts,
-  type Rational,
-} from "@math-libraries/structs";
+import { rational, rationalParts, type Rational } from "@bamboo-math/structs";
 
 // Exact rational arithmetic on bigint pairs. Nodes store rationals as strings,
 // so values are read with `rationalParts` and written back with

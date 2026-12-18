@@ -2,9 +2,9 @@ import {
   createState,
   handleKeyPress,
   type InputState,
-} from "@math-libraries/input";
+} from "@bamboo-math/input";
 import type { KeyPress } from "./input-source.js";
-import type { Input } from "@math-libraries/input/dom";
+import type { Input } from "@bamboo-math/input/dom";
 import { config } from "./plugins.js";
 import { platform } from "./keys.js";
 import { scenarios, type ReviewScenario as Scenario } from "./scenarios.js";

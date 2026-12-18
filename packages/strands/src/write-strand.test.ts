@@ -1,4 +1,4 @@
-import { defineInfixParselet } from "@math-libraries/parse";
+import { defineInfixParselet } from "@bamboo-math/parse";
 import {
   add,
   apply,
@@ -18,7 +18,7 @@ import {
   validate,
   withStyle,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import {
   bead,

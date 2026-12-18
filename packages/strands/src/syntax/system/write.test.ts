@@ -6,7 +6,7 @@ import {
   symbol,
   system,
   type Node,
-} from "@math-libraries/structs";
+} from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { bead } from "../../bead-type.js";
 import { system as systemBead } from "../../bead-types.js";

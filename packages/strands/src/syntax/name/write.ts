@@ -1,4 +1,4 @@
-import { isKnownFunction, logBase } from "@math-libraries/structs";
+import { isKnownFunction, logBase } from "@bamboo-math/structs";
 import { bead } from "../../bead-type.js";
 import { subsup } from "../../bead-types.js";
 import { chars } from "../../chars.js";
