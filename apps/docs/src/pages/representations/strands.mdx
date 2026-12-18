@@ -47,8 +47,8 @@ Even though we allow strands to have a nested structure, they are still very fla
 
 Consider $x^2$:
 
-- As a struct, it is `power("x", 2)`, one unit containing both the base and exponent
-- As a strand, it is `["x", sup("2")]` (pseudocode), listed flat like characters in a string
+- As a struct, it is `power(x, 2)`, one unit containing both the base and exponent
+- As a strand, it is `[x, sup([2])]` (pseudocode), listed flat like characters in a string
 
 import xSquaredStrandVsStruct from "./x-squared-strand-vs-struct.svg";
 
@@ -59,13 +59,13 @@ import xSquaredStrandVsStruct from "./x-squared-strand-vs-struct.svg";
 />
 
 ```ts
-// x^2 as a strand is ["x", sup("2")]
+// x^2 as a strand is [x, sup([2])]
 const strand = [
   bead(char, { value: "x" }),
   bead(subsup, {}, { sup: [bead(char, { value: "2" })] }),
 ];
 
-// x^2 as a struct is power("x", 2)
+// x^2 as a struct is power(x, 2)
 const struct = power("x", 2);
 ```
 
