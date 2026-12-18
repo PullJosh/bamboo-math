@@ -13,6 +13,13 @@
 // little along its length, trailing the tilt, so it doesn't move like a
 // rod. The wind and the pointer push on both. The breeze reaches each stalk
 // by where it stands on the page, so a gust crosses from left to right.
+//
+// The stand rides on the screen, so scrolling carries it through the page
+// like a lift: as the page starts to scroll down it drops, and its weight
+// eases for a moment, and as it stops it grows heavier. A heavier stand
+// sags further the way it already leans and its leaves droop; a lighter one
+// rises toward upright and its leaves lift. Only a change of speed does
+// this, never a steady scroll, as in a lift.
 
 import { type CSSProperties, useEffect, useRef } from "react";
 
@@ -83,11 +90,29 @@ function leafTransform(leaf: Leaf, stalkAngle: number, bend: number): string {
 
 const DEGREES = 180 / Math.PI;
 
-// The springs: how stiff each is, and how quickly it stops swinging.
-const TILT_STIFFNESS = 34;
-const TILT_DAMPING = 4.4;
-const BOW_STIFFNESS = 105;
-const BOW_DAMPING = 6.5;
+// The springs: how stiff each is, and how quickly it stops swinging. A
+// stalk swings back and forth about once every second and a half, and a
+// leaf a little quicker. Every push below is the angle it would hold the
+// spring at, so a softer spring swings slower but no further; keep each
+// damping at the same share of its stiffness's square root, or the swings
+// die away sooner or later.
+const TILT_STIFFNESS = 17;
+const TILT_DAMPING = 3.1;
+const BOW_STIFFNESS = 52;
+const BOW_DAMPING = 4.6;
+const LEAF_STIFFNESS = 30;
+const LEAF_DAMPING = 3.5;
+
+// Gravity, in CSS pixels per second squared, taking a CSS pixel as the
+// quarter-millimetre it is meant to be. A quick flick of the page
+// accelerates it about this much, so it can about double the stand's weight
+// or take it all away.
+const GRAVITY = 37_000;
+// How much further the stand bends with twice its weight: the radians a
+// stalk lying flat would tilt and bow, and a level leaf droop.
+const SAG_TILT = 0.2;
+const SAG_BOW = 0.14;
+const SAG_LEAF = 0.2;
 
 export function Bamboo({
   stand,
@@ -134,6 +159,11 @@ export function Bamboo({
     };
     measure();
     let lastMove = 0;
+
+    // The page's scroll, its smoothed speed and acceleration in CSS pixels
+    // per second (and per second squared), and the weight the stand gains
+    // from it: 0 at rest, 1 for twice its weight, -1 for none.
+    const scroll = { y: window.scrollY, speed: 0, accel: 0, weight: 0 };
 
     const onMove = (event: PointerEvent) => {
       const x = (event.clientX - screen.left) / screen.scale;
@@ -233,9 +263,13 @@ export function Bamboo({
           bowPush += push * height * height;
         }
 
+        // The weight the scroll adds pulls the stalk further the way it
+        // already leans, more the further it leans.
+        const sag = scroll.weight * Math.sin(angle);
+
         // In radians, the angle each push would hold the stalk at.
-        const tiltTarget = wind + tiltPush * 0.045;
-        const bowTarget = 0.6 * wind + bowPush * 0.032;
+        const tiltTarget = wind + tiltPush * 0.045 + sag * SAG_TILT;
+        const bowTarget = 0.6 * wind + bowPush * 0.032 + sag * SAG_BOW;
 
         const tiltAccel =
           TILT_STIFFNESS * (tiltTarget - state.tilt) -
@@ -256,12 +290,16 @@ export function Bamboo({
           // Leaves are lighter than the stalk: they flick against its
           // swing and flutter a little on their own.
           const spin = state.tiltSpeed + (state.bowSpeed * (leaf.node + 1)) / n;
-          const flutter = 0.25 * Math.sin(2.7 * time + l * 2 + s);
+          const flutter = 0.004 * Math.sin(2.7 * time + l * 2 + s);
+          // Weight pulls hardest on a leaf held level.
+          const droop =
+            SAG_LEAF *
+            scroll.weight *
+            Math.cos((leaf.droop + state.leafBend[l]! * DEGREES) / DEGREES);
+          const target = droop - 0.1 * leaf.side * spin + flutter;
           const accel =
-            -60 * state.leafBend[l]! -
-            5 * state.leafSpeed[l]! -
-            6 * leaf.side * spin +
-            flutter;
+            LEAF_STIFFNESS * (target - state.leafBend[l]!) -
+            LEAF_DAMPING * state.leafSpeed[l]!;
           state.leafSpeed[l]! += accel * dt;
           state.leafBend[l]! += state.leafSpeed[l]! * dt;
         });
@@ -306,11 +344,30 @@ export function Bamboo({
       });
     };
 
+    // Reads how the page's scroll has changed since the last frame.
+    const followScroll = (dt: number) => {
+      const y = window.scrollY;
+      const moved = y - scroll.y;
+      scroll.y = y;
+      // A jump of more than a screen in one frame is a link or a new page,
+      // not a scroll: nothing carried the stand there.
+      const speed =
+        Math.abs(moved) > window.innerHeight ? scroll.speed : moved / dt;
+      // Scroll events come in steps, so both are smoothed over a few frames.
+      const blend = Math.min(dt * 25, 1);
+      const before = scroll.speed;
+      scroll.speed += (speed - scroll.speed) * blend;
+      scroll.accel += ((scroll.speed - before) / dt - scroll.accel) * blend;
+      // Dropping, as the page starts down, makes it lighter.
+      scroll.weight = Math.max(-1.5, Math.min(-scroll.accel / GRAVITY, 1.5));
+    };
+
     const tick = (now: number) => {
       // After a hidden tab or a slow frame, pick up where it left off
       // rather than catching up.
       let elapsed = Math.min((now - last) / 1000, 0.1);
       last = now;
+      if (elapsed > 0) followScroll(elapsed);
       while (elapsed > 0) {
         const dt = Math.min(elapsed, STEP);
         step(dt);
