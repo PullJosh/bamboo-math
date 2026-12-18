@@ -2,3 +2,6 @@
 
 /* The cards on the reference's Examples pages. */
 @import "../components/example.css";
+
+/* The bamboo in the corner of every page. */
+@import "../components/bamboo.css";
