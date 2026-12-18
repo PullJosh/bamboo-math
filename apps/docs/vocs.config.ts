@@ -66,6 +66,10 @@ export default defineConfig({
       match: (path) => !path?.startsWith("/reference"),
     },
     { text: "Reference", link: "/reference", match: "/reference" },
+    // Vocs's `socials` have no Tangled icon, and its `editLink` would point
+    // the generated reference pages at files that aren't committed, so the
+    // source gets a top nav link of its own.
+    { text: "Source", link: "https://tangled.org/pulljosh.com/bamboo-math" },
   ],
   sidebar: {
     "/reference": referenceSidebar,

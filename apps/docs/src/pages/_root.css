@@ -5,3 +5,18 @@
 
 /* The bamboo in the corner of every page. */
 @import "../components/bamboo.css";
+
+/* Tangled's mark, Dolly, before the top nav's Source link. Vocs's top nav
+   items take only text, so it's drawn here. The SVG is Tangled's own
+   (tangled.org/logos/dolly.svg), whose brand guidelines (tangled.org/brand)
+   allow the mark alone as a small icon, recoloured: as a mask it takes the
+   link's colour. */
+a[href="https://tangled.org/pulljosh.com/bamboo-math"]::before {
+  content: "";
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.375em;
+  background-color: currentColor;
+  mask: url("/tangled-dolly.svg") center / contain no-repeat;
+}
