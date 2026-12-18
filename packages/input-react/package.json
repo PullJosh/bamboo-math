@@ -1,8 +1,19 @@
 {
   "name": "@bamboo-math/input-react",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "A React component for math inputs from @bamboo-math/input.",
+  "keywords": [
+    "math",
+    "experimental"
+  ],
+  "homepage": "https://bamboomath.dev/reference/input-react",
+  "bugs": "https://tangled.org/pulljosh.com/bamboo-math/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://tangled.org/pulljosh.com/bamboo-math",
+    "directory": "packages/input-react"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,7 +24,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

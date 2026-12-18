@@ -1,8 +1,19 @@
 {
   "name": "@bamboo-math/input",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "license": "MIT AND OFL-1.1 AND LPPL-1.3c",
   "description": "Customizable math inputs for the browser.",
+  "keywords": [
+    "math",
+    "experimental"
+  ],
+  "homepage": "https://bamboomath.dev/reference/input",
+  "bugs": "https://tangled.org/pulljosh.com/bamboo-math/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://tangled.org/pulljosh.com/bamboo-math",
+    "directory": "packages/input"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -38,7 +49,8 @@
     "fonts/libertinus/*.otf",
     "fonts/euler/*.otf",
     "fonts/*/*.txt",
-    "fonts/*/README.md"
+    "fonts/*/README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.fonts.build.json && pnpm copy-css",

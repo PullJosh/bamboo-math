@@ -1,8 +1,19 @@
 {
   "name": "@bamboo-math/input-svelte",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "A Svelte component for math inputs from @bamboo-math/input.",
+  "keywords": [
+    "math",
+    "experimental"
+  ],
+  "homepage": "https://bamboomath.dev/reference/input-svelte",
+  "bugs": "https://tangled.org/pulljosh.com/bamboo-math/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://tangled.org/pulljosh.com/bamboo-math",
+    "directory": "packages/input-svelte"
+  },
   "type": "module",
   "svelte": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -14,7 +25,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "svelte-package -i src",
