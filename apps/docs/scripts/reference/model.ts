@@ -129,7 +129,15 @@ export function buildSite(extracted: ExtractedPackage[]): Site {
   for (const occurrence of occurrences) {
     const page = pageByKey.get(occurrence.key)!;
     pageByReflection.set(occurrence.reflection, page);
-    if (canonical.get(occurrence.key) === occurrence) continue;
+    const owner = canonical.get(occurrence.key)!;
+    if (owner === occurrence) continue;
+    // A value and a type merged under one name are one export, on one page.
+    if (
+      owner.entryPoint === occurrence.entryPoint &&
+      owner.name === occurrence.name
+    ) {
+      continue;
+    }
     const siteEntryPoint = sitePackages
       .flatMap((sitePackage) => sitePackage.entryPoints)
       .find((candidate) => candidate.entryPoint === occurrence.entryPoint)!;
