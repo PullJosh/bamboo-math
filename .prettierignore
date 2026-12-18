@@ -3,6 +3,7 @@ pnpm-lock.yaml
 .vocs/
 .astro/
 .turbo/
+.vercel/
 build/
 dist/
 coverage/

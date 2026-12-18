@@ -6,6 +6,10 @@ Before changing `turbo.json` or turbo commands, read the docs bundled with the i
 
 All files are formatted with Prettier using the root `.prettierrc.json`. After editing files, run `pnpm exec prettier --write <files>` (or `pnpm format` for the whole repo). `pnpm format:check` and `pnpm lint` must pass.
 
+# Changesets
+
+The `@bamboo-math/*` packages release together through Changesets, all at one 0.x version. A change that users of a package would notice ships with a changeset: write `.changeset/<short-name>.md` by hand (`pnpm changeset` is interactive), marked `minor` if it breaks anything and `patch` otherwise, with a line or two written for the package's users.
+
 ## Agent skills
 
 ### Issue tracker
