@@ -1,4 +1,4 @@
-# Representations
+# Representations Overview
 
 There are many ways to represent math. math-libraries provides **two core representations**, plus some import/export options like [plain text](/representations/plain-text) and [LaTeX](/representations/latex).
 

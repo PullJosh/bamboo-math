@@ -74,8 +74,8 @@ export default defineConfig({
       { text: "About These Docs", link: "/about-these-docs" },
       {
         text: "Representations",
-        link: "/representations",
         items: [
+          { text: "Overview", link: "/representations/overview" },
           { text: "Plain Text", link: "/representations/plain-text" },
           { text: "LaTeX", link: "/representations/latex" },
           { text: "Strands", link: "/representations/strands" },

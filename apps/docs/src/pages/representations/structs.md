@@ -1,7 +1,7 @@
 # Structs
 
 :::tip
-Check the [examples page](/reference/structs/examples) for specific examples of how structs represents each math concept.
+Check the [examples page](/reference/structs/examples) for specific examples of how structs are used to represent each math concept.
 :::
 
 A "struct" is an object that represents some mathematical meaning. Here are some examples of math and the corresponding structs helper code:
