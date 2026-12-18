@@ -10,7 +10,7 @@ All files are formatted with Prettier using the root `.prettierrc.json`. After e
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live in Tangled issues at `tangled.org/pulljosh.com/bamboo-math`, managed with the `tangled` CLI. GitHub is a read-only CI mirror with issues turned off: never use `gh` for issues. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
