@@ -107,11 +107,7 @@
 }
 /* Math, drawn by a read-only math input (MathView.tsx): plain math, without
    the field's box, but with its focus ring, since it can still be focused. */
-.ml-example .ml-math[data-readonly] {
-  border: none;
-  padding: 0;
-  background: none;
-  width: auto;
+.ml-example .ml-math {
   font-size: 1.2em;
 }
 

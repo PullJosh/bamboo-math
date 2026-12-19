@@ -34,11 +34,14 @@ export interface MathStaticProps<
  * @example
  * ```tsx
  * import { MathStatic } from "@bamboo-math/input-react";
+ * import { chars } from "@bamboo-math/strands";
  * import "@bamboo-math/input/dom/defaults.css";
+ *
+ * const area = chars("πr");
  *
  * <p>
  *   The area is <MathStatic value={area} />.
- * </p>
+ * </p>;
  * ```
  */
 export function MathStatic<const Plugins extends PluginList>({

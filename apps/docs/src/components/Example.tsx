@@ -128,7 +128,7 @@ export function FigureView({ figure }: { figure: Figure }) {
           {math.map((written, i) =>
             "strand" in written ? (
               <div className="ml-example-display" key={i}>
-                <MathView label="Math" strand={written.strand} />
+                <MathView strand={written.strand} />
               </div>
             ) : (
               <div dangerouslySetInnerHTML={{ __html: written.html }} key={i} />
@@ -182,7 +182,7 @@ const inline = new Set<Display["kind"]>([
 function DisplayView({ display }: { display: Display }): ReactNode {
   switch (display.kind) {
     case "math":
-      return <MathView label="Math" strand={display.strand} />;
+      return <MathView strand={display.strand} />;
     case "text":
       return (
         <code

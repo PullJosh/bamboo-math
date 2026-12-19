@@ -53,7 +53,10 @@
   ```svelte
   <script>
     import { MathStatic } from "@bamboo-math/input-svelte";
+    import { chars } from "@bamboo-math/strands";
     import "@bamboo-math/input/dom/defaults.css";
+
+    const area = chars("πr");
   </script>
 
   <p>The area is <MathStatic value={area} />.</p>
