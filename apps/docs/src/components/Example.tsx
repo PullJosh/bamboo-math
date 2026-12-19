@@ -264,16 +264,20 @@ function DisplayView({ display }: { display: Display }): ReactNode {
         </span>
       );
     case "same":
-      return (
-        <span className="ml-example-same">the same node: nothing to do</span>
-      );
+      return <span className="ml-example-same">No changes</span>;
     case "error":
       return (
         <div className="ml-example-error" role="note">
-          <span className="ml-example-error-label">Throws</span>
-          <code>
-            {display.name}: {display.message}
-          </code>
+          <div className="ml-example-error-head">
+            <ErrorIcon />
+            <span className="ml-example-error-label">
+              {display.label ?? "Throws"}
+            </span>
+            {display.name ? <code>{display.name}</code> : null}
+          </div>
+          {display.message ? (
+            <p className="ml-example-error-message">{display.message}</p>
+          ) : null}
         </div>
       );
   }
@@ -294,6 +298,27 @@ export function Chevron() {
       width="12"
     >
       <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
+function ErrorIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="ml-example-error-icon"
+      fill="none"
+      height="14"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="14"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v4" />
+      <path d="M12 16h.01" />
     </svg>
   );
 }

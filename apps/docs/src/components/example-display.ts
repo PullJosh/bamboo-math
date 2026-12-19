@@ -26,8 +26,11 @@ export type Display =
   | { kind: "json" }
   /** The input itself came back: there was nothing to do. */
   | { kind: "same" }
-  /** What the code threw. */
-  | { kind: "error"; name: string; message: string };
+  /**
+   * What the code threw, or why it gave nothing: `label` says which, and
+   * is "Throws" without it. `name` is the error's, if it has one.
+   */
+  | { kind: "error"; label?: string; message: string; name: string };
 
 /**
  * Math written by hand in an example's prose: the strand `parseLatex` reads

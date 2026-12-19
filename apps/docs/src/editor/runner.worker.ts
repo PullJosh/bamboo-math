@@ -8,7 +8,6 @@ import * as structs from "@bamboo-math/structs";
 import type { Out } from "../components/example-code.ts";
 import type { Display } from "../components/example-display.ts";
 
-import { jsonHtml } from "../components/json-html.ts";
 import {
   formatJson,
   showsJson,
@@ -24,8 +23,8 @@ export interface RunRequest {
 /** What a part gave, as its preview shows it. */
 export interface Shown {
   display: Display;
-  /** The value's JSON, highlighted, where it adds to the display. */
-  jsonHtml?: string;
+  /** The value's JSON, as formatJson writes it, where it adds to the display. */
+  json?: string;
 }
 
 export interface RunReply {
@@ -52,40 +51,26 @@ const errorOf = (error: unknown): Shown => ({
   display:
     error instanceof Error
       ? { kind: "error", message: error.message, name: error.name }
-      : { kind: "error", message: String(error), name: "Thrown" },
+      : { kind: "error", message: String(error), name: "" },
 });
 
-/**
- * A value as a preview shows it. Its JSON is highlighted with `json`, or
- * left out without it: the struct is sent before the computation runs, and
- * can't wait for the highlighter.
- */
+/** A value as a preview shows it. */
 function shownOf(
   value: unknown,
   context: unknown,
   same: boolean,
   write: Awaited<typeof writer>,
-): { json?: string; shown: Shown } {
+): Shown {
   try {
     const display: Display = same
       ? { kind: "same" }
       : toDisplay(value, write, context);
     return showsJson(value, display)
-      ? { json: formatJson(value), shown: { display } }
-      : { shown: { display } };
+      ? { display, json: formatJson(value) }
+      : { display };
   } catch (error) {
-    return { shown: errorOf(error) };
+    return errorOf(error);
   }
-}
-
-/** A shown value with its JSON highlighted. */
-async function highlighted(result: {
-  json?: string;
-  shown: Shown;
-}): Promise<Shown> {
-  return result.json === undefined
-    ? result.shown
-    : { ...result.shown, jsonHtml: await jsonHtml(result.json) };
 }
 
 /**
@@ -99,9 +84,7 @@ const worker = self as unknown as {
 
 /** What the struct's code gave, if it gave anything. */
 function structOf(out: Out, write: Awaited<typeof writer>) {
-  if (out.threw && out.stage === "struct") {
-    return { shown: errorOf(out.error) };
-  }
+  if (out.threw && out.stage === "struct") return errorOf(out.error);
   if ("input" in out) return shownOf(out.input, out.context, false, write);
   return undefined;
 }
@@ -113,7 +96,7 @@ worker.onmessage = async ({ data: { body, id } }) => {
     worker.postMessage({
       early: true,
       id,
-      struct: structOf(out, write)?.shown,
+      struct: structOf(out, write),
     });
   };
   let out: Out;
@@ -128,14 +111,12 @@ worker.onmessage = async ({ data: { body, id } }) => {
   }
   const struct = structOf(out, write);
   const reply: RunReply = { id };
-  if (struct) reply.struct = await highlighted(struct);
+  if (struct) reply.struct = struct;
   if (out.threw && out.stage === "compute") {
     reply.compute = errorOf(out.error);
   } else if (out.hasValue) {
     const same = out.value === out.input && write.isNode(out.input);
-    reply.compute = await highlighted(
-      shownOf(out.value, out.context, same, write),
-    );
+    reply.compute = shownOf(out.value, out.context, same, write);
   }
   worker.postMessage(reply);
 };

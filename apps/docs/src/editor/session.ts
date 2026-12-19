@@ -177,8 +177,9 @@ export class Session {
       const stopped: Shown = {
         display: {
           kind: "error",
-          message: `This ran for more than ${timeLimit / 1000} seconds, so it was stopped. It may never finish.`,
-          name: "Stopped",
+          label: "Stopped",
+          message: `This ran for more than ${timeLimit / 1000} seconds. It may never finish.`,
+          name: "",
         },
       };
       // The struct, if it was built, came back before the computation ran.

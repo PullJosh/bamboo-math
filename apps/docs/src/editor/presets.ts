@@ -70,6 +70,10 @@ export const structPresets: PresetGroup[] = [
         code: 'eq(add(power("x", 2), power("y", 2)), 25)',
         label: "Circle",
       },
+      {
+        code: 'eq(add(multiply.implicit("a", "x"), "b"), "c")',
+        label: "Literal equation",
+      },
       { code: 'eq(call(constants.cos, "x"), 0)', label: "Trig equation" },
       { code: 'chain(1, "lt", "x", "le", 3)', label: "Inequality chain" },
     ],
@@ -97,8 +101,17 @@ export const computePresets: PresetGroup[] = [
       { code: 'solveFor(input, "x")', label: "Solve for x" },
       { code: 'solveSet(input, "x")', label: "Solution set in x" },
       { code: "holds(input, { x: 2 })", label: "Test with x = 2" },
-      { code: 'restrictions(input, {}, "x")', label: "Domain restrictions" },
+    ],
+  },
+  {
+    label: "Domain",
+    presets: [
+      { code: 'restrictions(input, {}, "x")', label: "Restrictions" },
       { code: 'domain(input, {}, "x")', label: "Domain" },
+      {
+        code: 'specialPoints(input, {}, "x", -10, 10).points',
+        label: "Holes, poles and edges",
+      },
     ],
   },
   {

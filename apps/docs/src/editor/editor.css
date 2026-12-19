@@ -49,6 +49,45 @@
   outline-offset: 1px;
 }
 
+/* Once the link is copied: a check draws itself in and the button flashes
+   the accent colour, then settles until it goes back (Editor.tsx). */
+.ml-editor-copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+.ml-editor-copy-link[data-copied] {
+  color: var(--vocs-color-accent);
+  border-color: var(--vocs-color-accent);
+  animation: ml-editor-copied 600ms ease-out;
+}
+.ml-editor-copy-link[data-copied] svg {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: ml-editor-check 300ms ease-out 80ms forwards;
+}
+@keyframes ml-editor-copied {
+  from {
+    box-shadow: 0 0 0 0
+      color-mix(in srgb, var(--vocs-color-accent) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@keyframes ml-editor-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-editor-copy-link[data-copied],
+  .ml-editor-copy-link[data-copied] svg {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
 /* A part: its code, and beside it what the code gives. */
 
 .ml-editor-part {
@@ -113,6 +152,9 @@
   font-weight: var(--vocs-font-weight-medium);
   color: var(--vocs-text-color-secondary);
   cursor: pointer;
+}
+.ml-editor-presets[data-chosen] {
+  color: var(--vocs-text-color-heading);
 }
 .ml-editor-presets:hover {
   color: var(--vocs-text-color-heading);
@@ -189,6 +231,13 @@
 .ml-editor-preview[data-open-json] > .ml-editor-figure {
   flex: none;
 }
+/* Under a computation's figure when it changed nothing (Editor.tsx). */
+.ml-editor-same {
+  margin: -0.5rem 0 0.875rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--vocs-text-color-muted);
+}
 .ml-editor-empty {
   display: flex;
   flex: 1;
@@ -209,19 +258,143 @@
   font-size: 0.75rem;
   color: var(--vocs-text-color-muted);
 }
-/* The panel scrolls both ways itself, so its scrollbars stay in view. The
-   code block inside, which would scroll sideways on its own, grows to fit. */
-.ml-editor-json {
+/* An empty bar keeps its room but isn't drawn (Editor.tsx). */
+.ml-editor-preview > .ml-example-bar[data-empty] {
+  border-top-color: transparent;
+  background: transparent;
+}
+
+/* A value's JSON as a folding tree (JsonView.tsx), in the colours of the
+   site's code blocks: Shiki's GitHub Light and GitHub Dark Dimmed. */
+.ml-json {
+  --ml-json-text: light-dark(#24292e, #adbac7);
+  --ml-json-key: light-dark(#005cc5, #6cb6ff);
+  --ml-json-string: light-dark(#032f62, #96d0ff);
+  --ml-json-literal: light-dark(#005cc5, #6cb6ff);
+  position: relative;
+}
+/* It scrolls both ways itself, so its scrollbars stay in view. */
+.ml-json-scroll {
   max-height: 24rem;
   overflow: auto;
-  /* The code editors' background, not Shiki's theme's. */
-  background: var(--vocs-background-color-code-block);
 }
-.ml-editor-json pre[data-v] {
+.ml-json-tree {
   width: max-content;
   min-width: 100%;
-  overflow: visible;
-  background: none !important;
+  margin: 0;
+  padding: 0.75rem 3rem 0.75rem 0;
+  border: 0;
+  background: none;
+  font-family: var(--vocs-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ml-json-text);
+}
+.ml-json-line {
+  padding-left: 1.5rem;
+  white-space: pre;
+}
+.ml-json-key {
+  color: var(--ml-json-key);
+}
+.ml-json-string {
+  color: var(--ml-json-string);
+}
+.ml-json-literal {
+  color: var(--ml-json-literal);
+}
+/* The fold button takes no room: its chevron sits just before the line. */
+.ml-json-fold {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  vertical-align: -0.1em;
+  cursor: pointer;
+}
+.ml-json-fold::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0.3rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--vocs-radius-sm);
+  background-color: var(--vocs-text-color-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / 0.75rem no-repeat;
+  opacity: 0.6;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
+}
+.ml-json-fold[aria-expanded="false"]::before {
+  transform: rotate(-90deg);
+}
+.ml-json-line:hover > .ml-json-fold::before,
+.ml-json-fold:focus-visible::before {
+  opacity: 1;
+  background-color: var(--vocs-text-color-heading);
+}
+.ml-json-fold:focus-visible {
+  outline: none;
+}
+.ml-json-fold:focus-visible::before {
+  outline: 2px solid var(--vocs-color-accent);
+}
+.ml-json-folded {
+  margin: 0 0.25rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-sm);
+  background: var(--vocs-background-color-surface);
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--vocs-text-color-muted);
+  cursor: pointer;
+}
+.ml-json-folded:hover {
+  color: var(--vocs-text-color-heading);
+  border-color: var(--vocs-color-accent);
+}
+
+/* Copies what it's beside: in the JSON panel, its top corner, which stays
+   put as the JSON scrolls under it. */
+.ml-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-surface);
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-copy-button:hover {
+  color: var(--vocs-text-color-heading);
+  border-color: var(--vocs-color-accent);
+}
+.ml-copy-button:active {
+  background: var(--vocs-background-color-surfaceMuted);
+}
+.ml-copy-button:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+.ml-copy-button[data-copied] {
+  color: var(--vocs-color-accent);
+}
+.ml-json > .ml-copy-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  z-index: 1;
 }
 
 /* What the code completes and hovers describe. */

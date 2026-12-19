@@ -212,25 +212,54 @@
   font-size: 0.8125rem;
 }
 
+/* What the code threw: its name beside the label, its message below. It's
+   as wide as its message, up to the card's width, and reads from the left. */
 .ml-example-error {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.5rem 0.875rem 0.5625rem 0.75rem;
   border: 1px solid var(--vocs-border-color-destructive-tint);
+  border-left: 3px solid var(--vocs-color-destructive, var(--vocs-color-red));
   border-radius: var(--vocs-radius-md);
   background: var(--vocs-background-color-destructive-tint, transparent);
   font-size: 0.875rem;
+  text-align: left;
+}
+.ml-example-error-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.ml-example-error-icon {
+  flex: none;
+  color: var(--vocs-color-destructive, var(--vocs-color-red));
 }
 .ml-example-error-label {
+  font-size: 0.8125rem;
   font-weight: var(--vocs-font-weight-semibold);
   color: var(--vocs-color-destructive, var(--vocs-color-red));
 }
-.ml-example-error code {
+.ml-example-error-head code {
+  padding: 0;
+  border: 0;
+  background: none;
   font-family: var(--vocs-font-mono);
   font-size: 0.8125rem;
+  font-weight: var(--vocs-font-weight-medium);
+  color: var(--vocs-text-color-heading);
+}
+.ml-example-error-message {
+  margin: 0;
+  /* Under the label, past the icon. */
+  padding-left: calc(14px + 0.375rem);
+  font-family: var(--vocs-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--vocs-text-color-primary);
 }
 
@@ -314,6 +343,17 @@ a.ml-example-toggle {
   color: var(--vocs-text-color-heading);
   background: var(--vocs-background-color-surface);
   border-color: var(--vocs-border-color-primary);
+}
+/* Pressed: sunk a little, darker than its open or hovered state. */
+.ml-example-toggle:active {
+  color: var(--vocs-text-color-heading);
+  background: color-mix(
+    in srgb,
+    var(--vocs-text-color-heading) 8%,
+    var(--vocs-background-color-surface)
+  );
+  border-color: var(--vocs-border-color-primary);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
 }
 .ml-example-toggle:focus-visible {
   outline: 2px solid var(--vocs-color-accent);

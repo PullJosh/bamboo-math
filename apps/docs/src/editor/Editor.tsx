@@ -21,7 +21,7 @@ import type { Diagnostic } from "./language.worker.ts";
 import type { Shown } from "./runner.worker.ts";
 
 import { Chevron, FigureView, UnwrittenNote } from "../components/Example.tsx";
-import { unwrittenIn } from "../components/example-display.ts";
+import { type Display, unwrittenIn } from "../components/example-display.ts";
 import { createCodeEditor, showDiagnostics } from "./code-editor.ts";
 import {
   draftIn,
@@ -30,6 +30,7 @@ import {
   saveDraft,
   savedDraft,
 } from "./draft.ts";
+import { CheckIcon, JsonView } from "./JsonView.tsx";
 import { computePresets, type PresetGroup, structPresets } from "./presets.ts";
 import { type Previews, Session } from "./session.ts";
 
@@ -56,12 +57,15 @@ export function Editor() {
     struct: [],
   });
   const [copied, setCopied] = useState(false);
+  /** What's written, for the presets menus to show which one it is. */
+  const [written, setWritten] = useState<Draft>();
 
   // Once, when the page opens: the editors and workers live as long as it.
   useEffect(() => {
     const linked = draftIn(location.search);
     if (linked) origin.current = linked;
     const draft = linked ?? savedDraft() ?? firstDraft;
+    setWritten(draft);
     const current = new Session(draft, {
       diagnosed(checked, found) {
         for (const part of parts) {
@@ -77,6 +81,7 @@ export function Editor() {
     const changed = (part: Part, text: string) => {
       const next = { ...current.draft, [part]: text };
       current.write(next);
+      setWritten(next);
       history.replaceState(null, "", editorHref(next));
       saveDraft(next);
       setCopied(false);
@@ -116,6 +121,12 @@ export function Editor() {
     await navigator.clipboard.writeText(location.href);
     setCopied(true);
   };
+  // "Link copied" says so for a moment, then the button is as it was.
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   const goTo = (part: Part, diagnostic: Diagnostic) => {
     const view = views.current[part];
@@ -135,11 +146,19 @@ export function Editor() {
         <h1>Editor</h1>
         <div className="ml-editor-actions">
           <button
-            className="ml-editor-button"
+            className="ml-editor-button ml-editor-copy-link"
+            data-copied={copied || undefined}
             onClick={() => void copyLink()}
             type="button"
           >
-            {copied ? "Link copied" : "Copy link"}
+            {copied ? (
+              <>
+                <CheckIcon />
+                Link copied
+              </>
+            ) : (
+              "Copy link"
+            )}
           </button>
           <button
             className="ml-editor-button"
@@ -154,6 +173,7 @@ export function Editor() {
       <EditorPart
         actions={
           <Presets
+            current={written?.struct}
             groups={structPresets}
             onChoose={(code) => write({ struct: code })}
           />
@@ -162,6 +182,8 @@ export function Editor() {
         empty="Write a struct to see it drawn here."
         goTo={(diagnostic) => goTo("struct", diagnostic)}
         host={hosts.struct}
+        other="the compute code's"
+        written={Boolean(written?.struct.trim())}
         problem={problemFor("struct")}
         shown={previews.struct}
         stale={previews.stale}
@@ -170,6 +192,7 @@ export function Editor() {
       <EditorPart
         actions={
           <Presets
+            current={written?.compute}
             groups={computePresets}
             onChoose={(code) => write({ compute: code })}
           />
@@ -183,6 +206,9 @@ export function Editor() {
         }
         goTo={(diagnostic) => goTo("compute", diagnostic)}
         host={hosts.compute}
+        input={previews.struct?.display}
+        other="the struct's"
+        written={Boolean(written?.compute.trim())}
         problem={problemFor("compute")}
         shown={previews.compute}
         stale={previews.stale}
@@ -194,14 +220,27 @@ export function Editor() {
 
 const parts: Part[] = ["struct", "compute"];
 
-/** A menu of code for a part, which replaces what's written there. */
+/**
+ * A menu of code for a part, which replaces what's written there. It shows
+ * the preset that's written, until the code is changed.
+ */
 function Presets({
+  current,
   groups,
   onChoose,
 }: {
+  current: string | undefined;
   groups: PresetGroup[];
   onChoose(code: string): void;
 }) {
+  // An empty part isn't shown as the preset that clears it.
+  const chosen = current
+    ? groups.flatMap((group, g) =>
+        group.presets.flatMap((preset, i) =>
+          preset.code === current ? [`${g}.${i}`] : [],
+        ),
+      )[0]
+    : undefined;
   // Options are named by position, as a preset's code may be empty.
   const options = (group: PresetGroup, g: number) =>
     group.presets.map((preset, i) => (
@@ -213,14 +252,13 @@ function Presets({
     <select
       aria-label="Presets"
       className="ml-editor-presets"
+      data-chosen={chosen === undefined ? undefined : ""}
       onChange={(event) => {
         const [g, i] = event.target.value.split(".").map(Number);
         const preset = groups[g!]?.presets[i!];
         if (preset) onChoose(preset.code);
-        // A menu of actions, not a setting: it goes back to its label.
-        event.target.value = "";
       }}
-      value=""
+      value={chosen ?? ""}
     >
       <option disabled value="">
         Presets
@@ -244,10 +282,15 @@ function EditorPart(props: {
   empty: ReactNode;
   goTo(diagnostic: Diagnostic): void;
   host: RefObject<HTMLDivElement | null>;
+  /** The struct's display, which a computation that changed nothing shows. */
+  input?: Display;
+  /** The other part, as "the struct's", for a syntax error there. */
+  other: string;
   problem: string | undefined;
   shown: Shown | undefined;
   stale: Previews["stale"];
   title: string;
+  written: boolean;
 }) {
   const { diagnostics, goTo, host, problem, shown, stale, title } = props;
   const id = title.toLowerCase();
@@ -274,6 +317,16 @@ function EditorPart(props: {
       </div>
       <Preview
         empty={props.empty}
+        input={props.input}
+        // What stops the code running, when it has a syntax error: in this
+        // part, or in the other, if this one has code to run.
+        notRun={
+          errors.length > 0
+            ? "Fix the syntax to run it."
+            : props.written
+              ? `Fix ${props.other} syntax to run it.`
+              : undefined
+        }
         problem={problem}
         shown={shown}
         stale={stale}
@@ -292,15 +345,22 @@ const staleness: Record<NonNullable<Previews["stale"]>, string> = {
 /** What a part gave, as an example's card shows it. */
 function Preview(props: {
   empty: ReactNode;
+  input?: Display;
+  notRun: string | undefined;
   problem: string | undefined;
   shown: Shown | undefined;
   stale: Previews["stale"];
 }) {
   const { problem, shown, stale } = props;
-  const [jsonOpen, setJsonOpen] = useState(false);
-  const display = shown?.display;
-  const json = shown?.jsonHtml;
-  const open = jsonOpen && json !== undefined;
+  // A computation that changed nothing shows the struct again, as it is.
+  const same = shown?.display.kind === "same" && props.input !== undefined;
+  const display = same ? props.input : shown?.display;
+  const json = shown?.json;
+  // A value too big for the figure opens its JSON at first, as the examples'
+  // do, since the figure only points to it.
+  const [jsonOpen, setJsonOpen] = useState<boolean>();
+  const expanded = jsonOpen ?? display?.kind === "json";
+  const open = expanded && json !== undefined;
   const figure = useRef<HTMLDivElement>(null);
   // The JSON opens below the math without squeezing it: the math keeps the
   // height it had when the JSON was closed.
@@ -309,9 +369,18 @@ function Preview(props: {
     if (!open) setFigureHeight(undefined);
   }, [open]);
   const toggle = () => {
-    if (!jsonOpen) setFigureHeight(figure.current?.offsetHeight);
-    setJsonOpen(!jsonOpen);
+    if (!expanded) setFigureHeight(figure.current?.offsetHeight);
+    setJsonOpen(!expanded);
   };
+  // With nothing to show yet, a syntax error is said in the middle, in
+  // place of the prompt to write code, which there is.
+  const unparsed = !display && stale === "syntax" && props.notRun !== undefined;
+  const status =
+    stale && !(stale === "syntax" && !display)
+      ? staleness[stale]
+      : display && problem
+        ? problem
+        : "";
   return (
     <section
       aria-busy={stale === "running" || stale === "checking" || undefined}
@@ -326,22 +395,34 @@ function Preview(props: {
         style={figureHeight ? { minHeight: figureHeight } : undefined}
       >
         {display ? (
-          <FigureView figure={{ result: display }} />
+          <>
+            <FigureView figure={{ result: display }} />
+            {same ? <p className="ml-editor-same">No changes</p> : null}
+          </>
         ) : (
           <p className="ml-editor-empty">
-            <span>{stale === "loading" ? "" : (problem ?? props.empty)}</span>
+            <span>
+              {stale === "loading"
+                ? ""
+                : unparsed
+                  ? props.notRun
+                  : (problem ?? props.empty)}
+            </span>
           </p>
         )}
         <UnwrittenNote kinds={[...new Set(unwrittenIn(display))]} />
       </div>
-      <div className="ml-example-bar">
-        <span className="ml-example-call ml-editor-status">
-          {stale ? staleness[stale] : display && problem ? problem : ""}
-        </span>
+      {/* An empty bar keeps its room, so the figure doesn't move as the
+          status comes and goes, but isn't drawn. */}
+      <div
+        className="ml-example-bar"
+        data-empty={status || json ? undefined : ""}
+      >
+        <span className="ml-example-call ml-editor-status">{status}</span>
         {json ? (
           <div className="ml-example-toggles">
             <button
-              aria-expanded={jsonOpen}
+              aria-expanded={expanded}
               className="ml-example-toggle"
               onClick={toggle}
               type="button"
@@ -353,11 +434,9 @@ function Preview(props: {
         ) : null}
       </div>
       {json ? (
-        <div
-          className="ml-editor-json"
-          dangerouslySetInnerHTML={{ __html: json }}
-          data-example-part="json"
-        />
+        <div className="ml-editor-json" data-example-part="json">
+          <JsonView text={json} />
+        </div>
       ) : null}
     </section>
   );

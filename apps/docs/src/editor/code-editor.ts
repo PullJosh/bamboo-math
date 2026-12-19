@@ -4,6 +4,7 @@
 // checks the draft.
 
 import {
+  acceptCompletion,
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
@@ -113,6 +114,9 @@ export function createCodeEditor(
           ...historyKeymap,
           ...completionKeymap,
           ...lintKeymap,
+          // Tab takes the selected completion, as in VS Code, and indents
+          // when none is open.
+          { key: "Tab", run: acceptCompletion },
           indentWithTab,
         ]),
         EditorView.lineWrapping,
@@ -499,12 +503,12 @@ const theme = EditorView.theme({
       backgroundColor:
         "color-mix(in srgb, var(--vocs-color-accent) 22%, transparent) !important",
     },
-  // Bracket pairs show only where the caret is, so only while focused.
+  // Bracket pairs show only where the caret is, so only while focused, and
+  // faintly, so they don't draw the eye from the code.
   "&.cm-focused .cm-matchingBracket": {
     backgroundColor:
-      "color-mix(in srgb, var(--vocs-color-accent) 16%, transparent)",
-    outline:
-      "1px solid color-mix(in srgb, var(--vocs-color-accent) 40%, transparent)",
+      "color-mix(in srgb, var(--vocs-text-color-muted) 14%, transparent)",
+    borderRadius: "2px",
   },
   ".cm-hovered": {
     backgroundColor:
