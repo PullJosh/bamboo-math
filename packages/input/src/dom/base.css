@@ -145,6 +145,15 @@
 }
 
 /*
+ * A read-only input's caret shows where the selection is, but doesn't
+ * blink, as in a read-only field in Chrome: it's not a place to type
+ * (ADR 0037).
+ */
+[data-math-input][data-readonly]:focus-within [data-caret] {
+  animation: none;
+}
+
+/*
  * Hidden while the highlight is shown, as a text field's caret is. The blink
  * starts over when it comes back.
  */
