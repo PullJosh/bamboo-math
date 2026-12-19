@@ -1,13 +1,8 @@
 <script lang="ts">
-  // A key point's coordinates, shown as math in an input that can't be
-  // edited: exact where compute knows them, as π/2, and to 4 places where it
-  // doesn't.
-  //
-  // The input has no read-only mode yet, so this one is made inert: it can't
-  // be focused, clicked or typed in. The wrapper gives the coordinates as
-  // text to screen readers in its place, since inert content is hidden from
-  // them too.
-  import { MathInput } from "@bamboo-math/input-svelte";
+  // A key point's coordinates, shown as static math: exact where compute
+  // knows them, as π/2, and to 4 places where it doesn't. Static math takes
+  // no tab stop, and screen readers hear it as an input reads it.
+  import { MathStatic } from "@bamboo-math/input-svelte";
   import "@bamboo-math/input/fonts/stix-two.css";
   import {
     defaultGrammar,
@@ -54,16 +49,8 @@
   ]);
 </script>
 
-<div
-  class="label"
-  style:left="{left}px"
-  style:top="{top}px"
-  role="img"
-  aria-label="Point at {decimal(x)}, {decimal(y)}"
->
-  <div inert>
-    <MathInput {value} element="div" class="math" font="stix-two" />
-  </div>
+<div class="label" style:left="{left}px" style:top="{top}px">
+  <MathStatic {value} structsContext={context} font="stix-two" />
 </div>
 
 <style>
@@ -76,15 +63,6 @@
     box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25);
     pointer-events: none;
     white-space: nowrap;
-  }
-  /* Without the input's border and box, since it isn't edited here. */
-  .label :global(.math) {
-    display: inline-block;
-    min-width: 0;
-    width: auto;
-    padding: 0;
-    border: none;
-    background: none;
     font-size: 1.4rem;
   }
 </style>
