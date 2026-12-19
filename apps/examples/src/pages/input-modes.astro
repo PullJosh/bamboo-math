@@ -1,0 +1,224 @@
+---
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/input/dom/matrix-resizing.css";
+import "@bamboo-math/input/dom/scrubbable-decimals.css";
+
+const rows = [
+  { name: "Editable", readOnly: false, disabled: false },
+  { name: "Read-only", readOnly: true, disabled: false },
+  { name: "Disabled", readOnly: false, disabled: true },
+  { name: "Both", readOnly: true, disabled: true },
+];
+---
+
+<meta charset="utf-8" />
+
+<a href="/">Back to Examples</a>
+<h1>Input Modes</h1>
+
+<p>
+  A math input can be <code>readOnly</code> and <code>disabled</code>, as a{" "}
+  <code>&lt;textarea&gt;</code> can. Each row starts in one mode, beside a
+  native text field in the same mode, to compare: Tab through them, click into
+  them, select and copy, type, and drag a number or a matrix's corner. The
+  checkboxes set <code>input.readOnly</code> and <code>input.disabled</code>{" "}
+  (and the text field's <code>readOnly</code> and <code>disabled</code>) while
+  the page runs.
+</p>
+
+<p>
+  <button id="insert" type="button">
+    Insert π from code
+  </button>
+  calls <code>input.act((tx) =&gt; tx.insert(…))</code> on every input, and{" "}
+  <code>setRangeText("π")</code> on every text field: code still edits a
+  read-only or disabled input, as it does a field.
+</p>
+
+<p>
+  <label>
+    <input id="plain" type="checkbox" />
+    Style read-only inputs as plain math, with the rule from{" "}
+    <code>CreateInputOptions.readOnly</code>'s docs
+  </label>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Starts</th>
+      <th>
+        <code>readOnly</code>
+      </th>
+      <th>
+        <code>disabled</code>
+      </th>
+      <th>Math input</th>
+      <th>Text field</th>
+      <th>Last event</th>
+    </tr>
+  </thead>
+  <tbody>
+    {rows.map((row, i) => (
+      <>
+        <tr data-row={i}>
+          <th scope="row">{row.name}</th>
+          <td>
+            <input
+              type="checkbox"
+              class="read-only"
+              checked={row.readOnly}
+              aria-label={`${row.name}: readOnly`}
+            />
+          </td>
+          <td>
+            <input
+              type="checkbox"
+              class="disabled"
+              checked={row.disabled}
+              aria-label={`${row.name}: disabled`}
+            />
+          </td>
+          <td>
+            <span class="math" />
+          </td>
+          <td>
+            <input
+              type="text"
+              class="field"
+              value="y=2.5x+1"
+              readonly={row.readOnly}
+              disabled={row.disabled}
+              aria-label={`${row.name} text field`}
+            />
+          </td>
+          <td>
+            <output class="last" />
+          </td>
+        </tr>
+        <tr>
+          <td colspan="6" class="reading">
+            <code>readStrand(input.value, &#123; plugins &#125;)</code>:{" "}
+            <output class="read" />
+          </td>
+        </tr>
+      </>
+    ))}
+  </tbody>
+</table>
+
+<style is:global>
+  .math {
+    font-size: 1.5rem;
+    width: 22ch;
+  }
+  td,
+  th {
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+    vertical-align: middle;
+  }
+  td.reading {
+    padding-top: 0;
+    padding-bottom: 1rem;
+    color: #555;
+    font-size: 0.9rem;
+  }
+</style>
+
+<style is:inline id="plain-math" media="not all">
+  [data-math-input][data-readonly] {
+    border: none;
+    padding: 0;
+    background: none;
+    width: auto;
+  }
+</style>
+
+<script>
+  import {
+    defaults,
+    matrixResizing,
+    readStrand,
+    scrubbableDecimals,
+  } from "@bamboo-math/input";
+  import { createInput, type Input } from "@bamboo-math/input/dom";
+  import { bead, char, matrix, type Bead } from "@bamboo-math/strands";
+
+  const chars = (text: string): Bead[] =>
+    [...text].map((value) => bead(char, { value }));
+  const cell = (text: string) => ({ entry: chars(text) });
+
+  const plugins = [defaults(), matrixResizing(), scrubbableDecimals()];
+
+  const inputs: Input[] = [];
+  const fields: HTMLInputElement[] = [];
+
+  for (const row of document.querySelectorAll<HTMLTableRowElement>(
+    "tr[data-row]",
+  )) {
+    const readOnlyBox = row.querySelector<HTMLInputElement>(".read-only")!;
+    const disabledBox = row.querySelector<HTMLInputElement>(".disabled")!;
+    const field = row.querySelector<HTMLInputElement>(".field")!;
+    const last = row.querySelector("output.last")!;
+    const read = row.nextElementSibling!.querySelector("output.read")!;
+
+    const input = createInput(row.querySelector<HTMLElement>(".math")!, {
+      plugins,
+      label: `${row.querySelector("th")!.textContent} math input`,
+      readOnly: readOnlyBox.checked,
+      disabled: disabledBox.checked,
+      value: [
+        ...chars("y=2.5x+1−"),
+        bead(
+          matrix,
+          {},
+          {
+            cells: [
+              [cell("1"), cell("0")],
+              [cell("0"), cell("1")],
+            ],
+          },
+        ),
+      ],
+    });
+    inputs.push(input);
+    fields.push(field);
+
+    const showReading = () => {
+      read.textContent = readStrand(input.value, { plugins });
+    };
+    showReading();
+    input.on("input", (_, { held }) => {
+      last.textContent = held ? "input (dragging)" : "input";
+      showReading();
+    });
+    input.on("selectionchange", () => {
+      last.textContent = "selectionchange";
+    });
+
+    readOnlyBox.addEventListener("change", () => {
+      input.readOnly = readOnlyBox.checked;
+      field.readOnly = readOnlyBox.checked;
+    });
+    disabledBox.addEventListener("change", () => {
+      input.disabled = disabledBox.checked;
+      field.disabled = disabledBox.checked;
+    });
+  }
+
+  document.querySelector("#insert")!.addEventListener("click", () => {
+    for (const input of inputs) {
+      input.act((tx) => tx.insert([bead(char, { value: "π" })]));
+    }
+    for (const field of fields) {
+      field.setRangeText("π", field.value.length, field.value.length, "end");
+    }
+  });
+
+  const plain = document.querySelector<HTMLInputElement>("#plain")!;
+  const plainRule = document.querySelector<HTMLStyleElement>("#plain-math")!;
+  plain.addEventListener("change", () => {
+    plainRule.media = plain.checked ? "all" : "not all";
+  });
+</script>
