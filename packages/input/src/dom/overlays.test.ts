@@ -536,6 +536,73 @@ describe("in a read-only input (ADR 0037)", () => {
   });
 });
 
+describe("in a disabled input (#247)", () => {
+  test("a press on a pointer target does nothing", () => {
+    const { plugin } = dragsTheStart(2, {
+      click: (tx) => tx.replaceRange({ path: [], start: 0, end: 2 }, []),
+    });
+    const { element, input, events } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+      disabled: true,
+    });
+    const two = element.querySelectorAll('[data-bead="char"]')[1]!;
+    const box = two.getBoundingClientRect();
+    const at = { x: box.right - 1, y: (box.top + box.bottom) / 2 };
+    press(at);
+    moveTo({ x: at.x + 10, y: at.y });
+    release({ x: at.x + 10, y: at.y });
+    expect(text(input.state.root)).toBe("12+3");
+    expect(input.state.selection).toEqual(caret(4));
+    expect(events).not.toHaveBeenCalled();
+  });
+
+  test("overlays are told the input is disabled, and that the user can't edit it", () => {
+    const { plugin, views } = dragsTheStart(2);
+    const { input } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+    });
+    expect(views.at(-1)).toMatchObject({ disabled: false, readOnly: false });
+    input.disabled = true;
+    expect(views.at(-1)).toMatchObject({ disabled: true, readOnly: true });
+  });
+
+  test("disabling the input cancels a drag under way", () => {
+    const { plugin } = dragsTheStart(2);
+    const { element, input } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+    });
+    const from = middle(element.querySelector(".test-zone")!);
+    press(from);
+    moveTo({ x: from.x + 10, y: from.y });
+    expect(text(input.state.root)).toBe("10+3");
+    input.disabled = true;
+    expect(text(input.state.root)).toBe("12+3");
+    moveTo({ x: from.x + 20, y: from.y });
+    release({ x: from.x + 20, y: from.y });
+    expect(text(input.state.root)).toBe("12+3");
+  });
+
+  test.each([
+    {
+      plugin: "matrixResizing",
+      value: [bead(matrix, {}, { cells: [[{ entry: chars("1") }]] })],
+      plugins: [defaults(), matrixResizing()],
+      target: ".math-matrix-resize",
+    },
+    {
+      plugin: "scrubbableDecimals",
+      value: chars("1.5+2"),
+      plugins: [defaults(), scrubbableDecimals()],
+      target: ".math-scrubbable-decimal",
+    },
+  ])("$plugin draws nothing to drag", ({ value, plugins, target }) => {
+    const { element, input } = mount(value, { plugins });
+    expect(element.querySelector(target)).not.toBeNull();
+    input.disabled = true;
+    expect(element.querySelector(target)).toBeNull();
+  });
+});
+
 describe("matrixResizing", () => {
   const cellsOf = (state: InputState) =>
     state.root[1]!.slots.cells as SlotArrayItem[][];

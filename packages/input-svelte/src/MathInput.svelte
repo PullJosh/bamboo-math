@@ -55,6 +55,16 @@
      * `data-readonly`, for styling. Defaults to `false`.
      */
     readonly?: boolean;
+    // ADR 0038.
+    /**
+     * Whether the input is disabled, as a disabled
+     * `<textarea>` is. It can't be focused and leaves the tab order, and
+     * nothing the user does changes it or its selection, but setting `value`
+     * or calling `input.act(…)` still changes it. The element is marked with
+     * `data-disabled`, and the default stylesheet dims it. Defaults to
+     * `false`.
+     */
+    disabled?: boolean;
     // ADR 0029: the list is the whole list of plugins.
     /**
      * Every plugin the input is made of. Defaults
@@ -172,6 +182,7 @@
   let {
     value = $bindable(),
     readonly = false,
+    disabled = false,
     plugins: ownPlugins,
     overrides: ownOverrides,
     grammar: ownGrammar,
@@ -275,6 +286,7 @@
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         readOnly: readonly,
+        disabled,
         ...(platform && { platform }),
         preferenceOptions: options,
         // A bound preference's store writes the change back itself.
@@ -336,6 +348,10 @@
 
   $effect(() => {
     if (core) core.readOnly = readonly;
+  });
+
+  $effect(() => {
+    if (core) core.disabled = disabled;
   });
 
   $effect(() => {

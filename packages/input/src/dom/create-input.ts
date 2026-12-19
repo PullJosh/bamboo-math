@@ -156,6 +156,24 @@ export interface CreateInputOptions<
    * ```
    */
   readOnly?: boolean;
+  // ADR 0038.
+  /**
+   * Whether the input is disabled, as a
+   * `<textarea disabled>` is. Defaults to `false`.
+   *
+   * A disabled input can't be focused, by the user or by code, and leaves
+   * the tab order; screen readers say it's unavailable. Nothing the user
+   * does changes its contents or its selection, and overlays that only edit
+   * draw nothing. Code can still change the contents, by setting
+   * {@link Input.value} or {@link Input.state}, or with {@link Input.act} or
+   * {@link Input.hold}.
+   *
+   * The element is marked with `data-disabled`, for styling, and the
+   * default stylesheet dims it as browsers dim a disabled field. It's
+   * independent of {@link CreateInputOptions.readOnly}: an input can be
+   * both, and is then as a disabled one.
+   */
+  disabled?: boolean;
   // ADR 0015.
   /**
    * The platform key presses come from. It decides
@@ -430,6 +448,14 @@ export interface Input {
    * user is making on a pointer target.
    */
   readOnly: boolean;
+  // ADR 0038.
+  /**
+   * Whether the input is disabled (see
+   * {@link CreateInputOptions.disabled}). Setting it adds or removes
+   * `data-disabled` on the element. Turning it on takes focus from the input
+   * and cancels any pointer gesture or drag the user is making.
+   */
+  disabled: boolean;
   /**
    * The platform key presses come from (see
    * {@link CreateInputOptions.platform}).
@@ -471,9 +497,10 @@ export interface Input {
    * {@link Input.on} are called. If `body` takes no action, nothing changes.
    * `tx.setClipboard` isn't available here and throws.
    *
-   * It edits even a read-only input: like a text field's `setRangeText`,
-   * code isn't kept out, only the user. A button that edits on the user's
-   * behalf should check {@link Input.readOnly} itself.
+   * It edits even a read-only or disabled input: like a text field's
+   * `setRangeText`, code isn't kept out, only the user. A button that edits
+   * on the user's behalf should check {@link Input.readOnly} and
+   * {@link Input.disabled} itself.
    *
    * @throws If `body`, one of its actions or a shorthand throws. Nothing is
    * applied in that case.
@@ -496,7 +523,7 @@ export interface Input {
    * the input while something outside it is dragged, such as a slider's
    * thumb (see {@link HeldTransaction}). Holding another transaction, or
    * making any other edit, commits this one first. Like {@link Input.act},
-   * it edits even a read-only input.
+   * it edits even a read-only or disabled input.
    */
   hold(): HeldTransaction;
   /**
@@ -594,6 +621,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   let showHelp = options.showHelp ?? helpScreen();
   let helpHint = options.helpHint ?? defaultHelpHint;
   let readOnly = options.readOnly ?? false;
+  let disabled = options.disabled ?? false;
 
   const textarea = document.createElement("textarea");
   textarea.setAttribute("aria-roledescription", "math input");
@@ -618,6 +646,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   // A read-only textarea is read-only to screen readers too, and phones
   // don't open their keyboard for it (ADR 0037).
   textarea.readOnly = readOnly;
+  // A disabled textarea can't be focused, leaves the tab order and is
+  // unavailable to screen readers (ADR 0038).
+  textarea.disabled = disabled;
   // It covers the input, under the drawn contents, so a screen reader's
   // focus outline goes around the input, and its own caret sits at the drawn
   // caret, so a magnifier follows that (ADR 0020).
@@ -758,7 +789,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       config,
       preferences: context().preferences as Preferences,
       focused: document.activeElement === textarea,
-      readOnly,
+      readOnly: readOnly || disabled,
+      disabled,
       drag: press?.dragging
         ? {
             plugin: press.target.overlay.plugin,
@@ -863,10 +895,12 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    * edit, unless the input is read-only, and then only one that leaves the
    * contents as they were, such as moving the selection or copying. Every
    * transaction the user starts, by a key press, text the browser types, a
-   * click or a drag on a pointer target, passes through this (ADR 0037).
+   * click or a drag on a pointer target, passes through this (ADR 0037). A
+   * disabled input refuses every edit the user makes, even to the selection
+   * (ADR 0038).
    */
   const userMay = (result: TransactionResult, from: InputState): boolean =>
-    !readOnly || result.state.root === from.root;
+    !disabled && (!readOnly || result.state.root === from.root);
 
   /** Applies what a transaction did, as an edit, calling listeners. */
   const applyEdit = (handled: TransactionResult) => {
@@ -1211,6 +1245,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       !overlayLayer.element.contains(pressed)
     )
       return;
+    // A press on a disabled input does nothing, as on a disabled field.
+    if (disabled) return;
     event.preventDefault();
     textarea.focus();
     // Other buttons, and Ctrl+click on a Mac, which is a right-click, only
@@ -1331,7 +1367,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       event.target instanceof Element
         ? overlayLayer.targetOf(event.target)
         : undefined;
-    if (!pressed) return;
+    if (!pressed || disabled) return;
     if (!event.isPrimary || event.button !== 0) return;
     if (platform === "mac" && event.ctrlKey) return;
     endPress();
@@ -1575,6 +1611,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   draw(true);
   element.setAttribute("data-math-input", "");
   if (readOnly) element.setAttribute("data-readonly", "");
+  if (disabled) element.setAttribute("data-disabled", "");
   if (options.font !== undefined) setFont(options.font);
   element.append(
     textarea,
@@ -1712,6 +1749,23 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       if (next && press?.dragging) cancelHeld();
       drawPluginViews();
     },
+    get disabled() {
+      return disabled;
+    },
+    set disabled(next) {
+      if (next === disabled) return;
+      disabled = next;
+      textarea.disabled = next;
+      mark(element, "data-disabled", next);
+      if (next) {
+        // Some browsers leave focus on a field that's disabled.
+        if (document.activeElement === textarea) textarea.blur();
+        if (press?.dragging) cancelHeld();
+        else endPress();
+        endGesture();
+      }
+      drawPluginViews();
+    },
     get platform() {
       return platform;
     },
@@ -1833,6 +1887,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       overlayLayer.element.remove();
       element.removeAttribute("data-math-input");
       element.removeAttribute("data-readonly");
+      element.removeAttribute("data-disabled");
       if (font !== undefined) element.removeAttribute("data-math-font");
       listeners.input.clear();
       listeners.selectionchange.clear();

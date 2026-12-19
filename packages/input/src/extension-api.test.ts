@@ -166,6 +166,7 @@ function viewOf(state: InputState): PluginView {
     preferences: {} as PluginView["preferences"],
     focused: true,
     readOnly: false,
+    disabled: false,
     drag: undefined,
   };
 }

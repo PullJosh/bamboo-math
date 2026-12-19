@@ -45,12 +45,19 @@ export interface PluginView {
   readonly focused: boolean;
   // ADR 0037.
   /**
-   * Whether the input is read-only, so the user
-   * can't change its contents. Edits a pointer target makes are refused
-   * then, so an overlay that only edits, such as a resize handle, should
-   * show nothing.
+   * Whether the user can't change the input's
+   * contents, because it's read-only or disabled. Edits a pointer target
+   * makes are refused then, so an overlay that only edits, such as a resize
+   * handle, should show nothing.
    */
   readonly readOnly: boolean;
+  // ADR 0038.
+  /**
+   * Whether the input is disabled, so the user
+   * can't focus it, select in it or change it. {@link PluginView.readOnly}
+   * is `true` too then.
+   */
+  readonly disabled: boolean;
   /**
    * The drag in progress on any plugin's overlay,
    * or `undefined` when nothing is being dragged.

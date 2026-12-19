@@ -22,7 +22,7 @@ So an input can be **read-only**: `createInput(el, { readOnly: true })`, or `inp
 - **Gating inside `runTransaction`**, by telling the core the input is read-only: rejected because the core can't tell the user's transactions from code's; only the DOM layer knows where a transaction came from.
 - **Refusing each action in the transaction**, such as `tx.insert`, as it's called: rejected because a key handler that edits and then announces would run half its work, and the gate would have to know every action that edits, including `replace`.
 - **Letting a refused key press pass to the next key handler**: rejected because the next handler would see a key the first already claimed, and could do something the user never asked for.
-- **A `disabled` option** as well, which takes the input out of the tab order and dims it: left out until something needs it.
+- **A `disabled` option** as well, which takes the input out of the tab order and dims it: left out until something needs it. Added since, in ADR 0038.
 - **Hiding the caret** while read-only, as some browsers do in a read-only field: rejected because the caret is the only sign of where the keyboard selection is, and the input's selection still moves.
 
 ## Consequences

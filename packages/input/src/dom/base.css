@@ -63,6 +63,26 @@
   outline: -webkit-focus-ring-color auto 1px;
 }
 
+/*
+ * A disabled field's look, as Chromium draws `<input disabled>`: its text,
+ * background and border faded, and the arrow cursor, since there's nothing
+ * to click into (ADR 0038). In forced-colors mode its text and border are
+ * GrayText, as a disabled control's are.
+ */
+:where([data-math-input][data-disabled]) {
+  color: light-dark(rgb(16 16 16 / 30%), rgb(255 255 255 / 30%));
+  background-color: light-dark(rgb(239 239 239 / 30%), rgb(59 59 59 / 30%));
+  border-color: light-dark(rgb(118 118 118 / 30%), rgb(195 195 195 / 30%));
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  :where([data-math-input][data-disabled]) {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
 [data-math-input] {
   /* The caret's line, and how wide it is. */
   --math-input-caret-color: currentColor;

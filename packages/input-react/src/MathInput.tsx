@@ -110,6 +110,16 @@ export interface MathInputProps<
    * `false`.
    */
   readOnly?: boolean;
+  // ADR 0038.
+  /**
+   * Whether the input is disabled, as a disabled
+   * `<textarea>` is. It can't be focused and leaves the tab order, and
+   * nothing the user does changes it or its selection, but `value` and
+   * `ref.act(…)` still change it. The element is marked with
+   * `data-disabled`, and the default stylesheet dims it. Defaults to
+   * `false`.
+   */
+  disabled?: boolean;
   // ADR 0029: the list is the whole list of plugins.
   /**
    * Every plugin the input is made of. Defaults to
@@ -243,6 +253,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   onChange,
   onSelectionChange,
   readOnly = false,
+  disabled = false,
   plugins: ownPlugins,
   overrides: ownOverrides,
   grammar: ownGrammar,
@@ -332,6 +343,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
         : { value: value ?? defaultValue }),
       label,
       readOnly,
+      disabled,
       ...(platform && { platform }),
       preferenceOptions: options,
       // A controlled preference's store reports the change itself.
@@ -390,6 +402,10 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   useLayoutEffect(() => {
     core.current!.readOnly = readOnly;
   }, [readOnly]);
+
+  useLayoutEffect(() => {
+    core.current!.disabled = disabled;
+  }, [disabled]);
 
   useLayoutEffect(() => {
     if (core.current!.preferenceOptions !== options) {

@@ -514,6 +514,56 @@ describe("readonly", () => {
   });
 });
 
+describe("disabled", () => {
+  test("Tab goes past it, and setting the bound value still shows", async () => {
+    const value = bound(chars("xy"));
+    const { before, after, element } = render({
+      plugins,
+      disabled: true,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+    expect(element.hasAttribute("data-disabled")).toBe(true);
+
+    before.focus();
+    await userEvent.keyboard("{Tab}a");
+    expect(document.activeElement).toBe(after);
+    expect(text(value.current)).toBe("xy");
+
+    value.current = chars("z");
+    flushSync();
+    expect(element.querySelector("[data-root]")!.textContent).toBe("z");
+  });
+
+  test("enabling it lets the user type, and removes data-disabled", async () => {
+    const disabled = bound(true);
+    const value = bound(chars("x"));
+    const { before, element } = render({
+      plugins,
+      get disabled() {
+        return disabled.current;
+      },
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+
+    disabled.current = false;
+    flushSync();
+    expect(element.hasAttribute("data-disabled")).toBe(false);
+    before.focus();
+    await userEvent.keyboard("{Tab}a");
+    expect(text(value.current)).toBe("xa");
+  });
+});
+
 describe("font", () => {
   afterEach(() => vi.restoreAllMocks());
 

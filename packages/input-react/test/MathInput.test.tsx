@@ -796,6 +796,39 @@ describe("readOnly", () => {
   });
 });
 
+describe("disabled", () => {
+  test("Tab goes past it, and a new value still shows", async () => {
+    const changes: InputState[] = [];
+    const { before, after, element, rerender } = render(
+      <MathInput
+        value={chars("xy")}
+        onChange={(state) => changes.push(state)}
+        plugins={plugins}
+        disabled
+      />,
+    );
+    expect(element.hasAttribute("data-disabled")).toBe(true);
+
+    await type(before, "{Tab}a");
+    expect(document.activeElement).toBe(after);
+    expect(changes).toEqual([]);
+
+    rerender(<MathInput value={chars("z")} plugins={plugins} disabled />);
+    expect(element.querySelector("[data-root]")!.textContent).toBe("z");
+  });
+
+  test("enabling it lets the user type, and removes data-disabled", async () => {
+    const { before, element, rerender } = render(
+      <MathInput defaultValue={chars("x")} plugins={plugins} disabled />,
+    );
+    rerender(<MathInput defaultValue={chars("x")} plugins={plugins} />);
+    expect(element.hasAttribute("data-disabled")).toBe(false);
+
+    await type(before, "{Tab}a");
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xa");
+  });
+});
+
 test("in StrictMode, one input is mounted and can be edited", async () => {
   const { before, element } = render(
     <StrictMode>
