@@ -1,0 +1,91 @@
+---
+// Static math (#246), rendered here on the server, in the page's frontmatter
+// and by the components with no client directive, so the page ships no
+// JavaScript for it.
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/input/fonts/stix-two.css";
+import { renderStatic } from "@bamboo-math/input";
+import { MathStatic as ReactMathStatic } from "@bamboo-math/input-react";
+import { MathStatic as SvelteMathStatic } from "@bamboo-math/input-svelte";
+import { parseLatex } from "@bamboo-math/parse-latex";
+
+/** A strand from LaTeX, which these examples always parse. */
+function math(latex: string) {
+  const { result } = parseLatex(latex);
+  if (!result) throw new Error(`Couldn't parse ${latex}`);
+  return result;
+}
+
+const quadratic = math(String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`);
+const area = math(String.raw`\pi r^2`);
+const series = math(
+  String.raw`\sum_{n=0}^{\infty}\frac{x^n}{n!}+\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
+);
+---
+
+<meta charset="utf-8" />
+
+<a href="/">Back to Examples</a>
+<h1>Static Math</h1>
+
+<p>
+  Static math is drawn as an input draws it, on the server, with no JavaScript
+  on the page: turn JavaScript off and reload to see. It takes the size and
+  color of the text around it, screen readers hear the input's reading, and
+  selecting a sentence and copying it copies the math as plain text.
+</p>
+
+<h2>
+  <code>renderStatic</code>, in the page's frontmatter
+</h2>
+<p>
+  The roots of a quadratic are <Fragment set:html={renderStatic(quadratic)} />,
+  and a circle's area is <Fragment set:html={renderStatic(area)} />.
+</p>
+
+<h2>
+  React's <code>&lt;MathStatic&gt;</code>, with no client directive
+</h2>
+<p class="large">
+  <ReactMathStatic value={series} /> converges for every{" "}
+  <ReactMathStatic value={math("x")} />.
+</p>
+
+<h2>
+  Svelte's <code>&lt;MathStatic&gt;</code>, in STIX Two Math
+</h2>
+<p class="large tinted">
+  The same, in the font: <SvelteMathStatic value={series} font="stix-two" />.
+</p>
+
+<h2>Beside a read-only input, in the same font</h2>
+<p class="large">
+  <ReactMathStatic value={series} />
+  <span id="math-input"></span>
+</p>
+
+<style>
+  .large {
+    font-size: 1.5rem;
+  }
+  .tinted {
+    color: rebeccapurple;
+  }
+  #math-input {
+    font: inherit;
+    width: fit-content;
+  }
+</style>
+
+<script>
+  // Only the input needs JavaScript; the static math above doesn't.
+  import { createInput } from "@bamboo-math/input/dom";
+  import { parseLatex } from "@bamboo-math/parse-latex";
+
+  createInput("#math-input", {
+    value: parseLatex(
+      String.raw`\sum_{n=0}^{\infty}\frac{x^n}{n!}+\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
+    ).result,
+    readOnly: true,
+  });
+</script>

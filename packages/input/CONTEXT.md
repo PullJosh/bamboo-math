@@ -92,6 +92,10 @@ _Avoid_: Editing mode, interaction mode, structural editing
 An input the user can focus, select in and copy from, but whose contents nothing they do changes, like a read-only text field. Code on the page still changes them (ADR 0037).
 _Avoid_: Static math, display mode, disabled input
 
+**Static math**:
+A strand drawn as an input draws it, but not an input: nothing in it can be focused, selected bead by bead or changed. It's HTML that needs no DOM to make, so a server renders it and the page shows it with no JavaScript, in the size and color of the text around it. Screen readers hear the strand read aloud, and copying gives its plain text (ADR 0040).
+_Avoid_: Read-only input, display math, rendered math
+
 **Disabled input**:
 An input the user can't focus, select in or change, left out of the tab order and dimmed, like a disabled text field. Code on the page still changes its contents (ADR 0038).
 _Avoid_: Inert input, locked input, inactive input

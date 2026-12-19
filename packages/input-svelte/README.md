@@ -1,6 +1,6 @@
 # @bamboo-math/input-svelte
 
-A Svelte component for math inputs from @bamboo-math/input.
+Svelte components for math inputs and static math from @bamboo-math/input.
 
 > [!WARNING]
 > Experimental. Bamboo is under active development, and every release may break things. Pin an exact version, and read the changelog before upgrading.

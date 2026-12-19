@@ -1,5 +1,12 @@
 import type { BeadGroup } from "@bamboo-math/strands";
-import type { BeadRun, PluginView } from "./view.js";
+import type { InputConfig } from "./config.js";
+import {
+  rangeAnchorOf,
+  rangeOfRun,
+  type BeadRun,
+  type PluginView,
+  type RangeAnchor,
+} from "./view.js";
 
 // Semantic styles (ADR 0035): what a plugin's styler says beads are, as
 // attributes. Whatever owns the DOM sets them on the beads' elements as
@@ -56,4 +63,50 @@ export function attributeValue(
   if (value === true) return "";
   if (value === false || value === undefined) return undefined;
   return String(value);
+}
+
+/** One attribute a semantic style sets on a run of beads. */
+export interface StyledRun {
+  /** The beads. */
+  at: RangeAnchor;
+  /** The attribute's full name, `data-bamboo-<name>`. */
+  name: string;
+  /** Its value, empty for `true`. */
+  value: string;
+}
+
+/**
+ * Every plugin's semantic styles for the view, as the attributes to set on
+ * runs of beads, in plugin order, so that where two set the same attribute
+ * on a bead, the later one wins, as a later style's does within a plugin.
+ * A styler that throws gives none, and its error goes to `onError`, so it
+ * can't stop the math from being drawn. Whatever draws the beads, an input
+ * or static math, sets these on them (ADR 0035, #246).
+ */
+export function styledRuns(
+  config: InputConfig,
+  view: PluginView,
+  onError: (error: unknown) => void,
+): StyledRun[] {
+  const styled: StyledRun[] = [];
+  for (const source of config.semanticStyles ?? []) {
+    let styles;
+    try {
+      styles = source.semanticStyles(view);
+    } catch (error) {
+      onError(error);
+      continue;
+    }
+    for (const { at, attributes } of styles) {
+      const runs = "runs" in at ? at.runs.map(rangeAnchorOf) : [rangeOfRun(at)];
+      for (const [name, given] of Object.entries(attributes)) {
+        const value = attributeValue(given);
+        if (value === undefined) continue;
+        for (const run of runs) {
+          styled.push({ at: run, name: `data-bamboo-${name}`, value });
+        }
+      }
+    }
+  }
+  return styled;
 }

@@ -1,11 +1,6 @@
 import type { InputConfig } from "../config.js";
-import { attributeValue } from "../semantic-style.js";
-import {
-  rangeAnchorOf,
-  rangeOfRun,
-  type PluginView,
-  type RangeAnchor,
-} from "../view.js";
+import { styledRuns } from "../semantic-style.js";
+import type { PluginView, RangeAnchor } from "../view.js";
 import { drawnStrandAt, type DrawnStrand } from "./draw.js";
 
 // Sets the plugins' semantic styles (ADR 0035) on the drawn beads' elements
@@ -32,27 +27,11 @@ export class SemanticStyles {
    */
   apply(config: InputConfig, view: PluginView, root: DrawnStrand): void {
     const wanted = new Map<Element, Map<string, string>>();
-    for (const source of config.semanticStyles ?? []) {
-      let styles;
-      try {
-        styles = source.semanticStyles(view);
-      } catch (error) {
-        reportError(error);
-        continue;
-      }
-      for (const { at, attributes } of styles) {
-        const runs =
-          "runs" in at ? at.runs.map(rangeAnchorOf) : [rangeOfRun(at)];
-        const elements = runs.flatMap((run) => elementsOf(root, run));
-        for (const [name, given] of Object.entries(attributes)) {
-          const value = attributeValue(given);
-          if (value === undefined) continue;
-          for (const element of elements) {
-            const on = wanted.get(element) ?? new Map<string, string>();
-            wanted.set(element, on);
-            on.set(`data-bamboo-${name}`, value);
-          }
-        }
+    for (const { at, name, value } of styledRuns(config, view, reportError)) {
+      for (const element of elementsOf(root, at)) {
+        const on = wanted.get(element) ?? new Map<string, string>();
+        wanted.set(element, on);
+        on.set(name, value);
       }
     }
     for (const [element, names] of this.set) {

@@ -1,15 +1,18 @@
 import type { InputConfig } from "../config.js";
 import {
-  type LayoutNode,
-  type SlotArrayItem,
   type PathStep,
   type Position,
   type SlotAddress,
   type Bead,
   type Strand,
 } from "@bamboo-math/strands";
-import { slotStrand } from "../strand-helpers.js";
-import { beadType } from "../nav-tree.js";
+import {
+  addressKey,
+  checkSlotsPlaced,
+  describeBead,
+  placeSlot,
+  renderedBeadOf,
+} from "../bead-drawing.js";
 import type { Range } from "../range.js";
 import { presentSlots } from "../structure-edits.js";
 import type {
@@ -17,7 +20,6 @@ import type {
   Child,
   ElementDescription,
   RenderedBead,
-  SlotShape,
 } from "../renderer.js";
 
 // Draws an input's contents into an element with its bead types' `render`
@@ -48,12 +50,7 @@ export interface DrawnBead {
   slots: Map<string, DrawnStrand>;
 }
 
-/** A key for a slot address, the same for addresses that name the same slot. */
-export function addressKey(address: SlotAddress): string {
-  if (!("array" in address)) return address.slot;
-  const at = "item" in address ? address.item : `${address.row},${address.col}`;
-  return `${address.array}[${at}].${address.slot}`;
-}
+export { addressKey };
 
 /** Sets or removes a data attribute the input owns. */
 export function mark(element: Element, name: string, on: boolean): void {
@@ -109,75 +106,17 @@ export class Drawer {
 
   /** What a bead's renderer is given: never what its slots hold. */
   private renderedBead(bead: Bead): RenderedBead {
-    const slots: Record<string, SlotShape> = {};
-    const visit = (node: LayoutNode): void => {
-      switch (node.kind) {
-        case "slot":
-          slots[node.name] = node.optional
-            ? bead.slots[node.name] !== null
-            : true;
-          break;
-        case "row":
-        case "col":
-          node.children.forEach(visit);
-          break;
-        case "rowArray":
-        case "colArray":
-          slots[node.name] = (bead.slots[node.name] as SlotArrayItem[]).length;
-          break;
-        case "grid": {
-          const rows = bead.slots[node.name] as SlotArrayItem[][];
-          slots[node.name] = { rows: rows.length, cols: rows[0]?.length ?? 0 };
-          break;
-        }
-      }
-    };
-    visit(beadType(bead, this.config).layout);
-    return {
-      type: bead.type,
-      properties: bead.properties as never,
-      slots,
-    };
+    return renderedBeadOf(bead, this.config);
   }
 
   private drawBead(bead: Bead, rendered: RenderedBead, shape: string) {
-    const description = beadType(bead, this.config).render(rendered);
-    if (
-      typeof description !== "object" ||
-      description === null ||
-      description.kind !== "element"
-    ) {
-      throw new Error(
-        `The bead renderer for "${bead.type}" must return one element.`,
-      );
-    }
-    const present = new Set(
-      presentSlots(bead, this.config).map((s) => addressKey(s.address)),
-    );
+    const drawing = describeBead(bead, rendered, this.config);
     const slots = new Map<string, DrawnStrand>();
     const build = (child: Child): Node | undefined => {
       if (typeof child === "string") return document.createTextNode(child);
       if (child.kind === "slot") {
-        const key = addressKey(child.address);
-        if (slots.has(key)) {
-          throw new Error(
-            `The bead renderer for "${bead.type}" places the slot "${key}" twice.`,
-          );
-        }
-        if (!present.has(key)) {
-          if (slotStrand(bead, child.address) === null) {
-            // A stack can't take its baseline from a slot that isn't there.
-            if (child.attributes["data-baseline-part"]) {
-              throw new Error(
-                `The bead renderer for "${bead.type}" takes a stack's baseline from the slot "${key}", which this bead doesn't have.`,
-              );
-            }
-            return undefined;
-          }
-          throw new Error(
-            `The bead renderer for "${bead.type}" places a slot "${key}" that its beads don't have.`,
-          );
-        }
+        const key = placeSlot(drawing, child);
+        if (key === undefined) return undefined;
         const element = document.createElement("span");
         setAttributes(element, child.attributes);
         element.setAttribute("data-slot", key);
@@ -186,14 +125,8 @@ export class Drawer {
       }
       return buildElement(child, build);
     };
-    const element = buildElement(description, build);
-    for (const key of present) {
-      if (!slots.has(key)) {
-        throw new Error(
-          `The bead renderer for "${bead.type}" doesn't place the slot "${key}".`,
-        );
-      }
-    }
+    const element = buildElement(drawing.description, build);
+    checkSlotsPlaced(drawing);
     element.setAttribute("data-bead", bead.type);
     const drawn: DrawnBead = { bead, rendered, shape, element, slots };
     this.drawSlots(drawn);

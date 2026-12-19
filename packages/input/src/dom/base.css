@@ -591,3 +591,29 @@
     --bamboo-placeholder-color: HighlightText;
   }
 }
+
+/*
+ * Static math (ADR 0040): drawn as an input's contents are, in the size and
+ * color of the text around it, with no field look. Its drawing can't be
+ * selected, so selecting across it, and copying, takes its plain-text copy,
+ * which is in the page but shows nothing, as visually hidden text does.
+ */
+[data-bamboo="static"] [data-root] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-bamboo-copy] {
+  /*
+   * Inline, so it's copied where the math sits in the text, and its
+   * negative margin takes back the pixel it's wide. Chromium still copies a
+   * line break before it where the drawing has stacked parts.
+   */
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+  margin-inline-end: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

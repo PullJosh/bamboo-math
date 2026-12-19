@@ -82,17 +82,27 @@ export function readStrand<const Plugins extends PluginList>(
   options: ReadStrandOptions<Plugins> = {},
 ): string {
   const { structsContext, verbosity = "verbose" } = options;
-  const plugins: PluginList = options.plugins ?? [defaults()];
-  const overrides = options.overrides as UntypedOverrides | undefined;
-  const grammar =
-    options.grammar === undefined ? [defaultGrammar()] : options.grammar;
-  const { grammar: _, ...plugged } = resolvePlugins(plugins, overrides);
-  const config: InputConfig = grammar
-    ? { ...plugged, grammar: resolveGrammar(grammar) }
-    : plugged;
+  const config = configOf(options);
   return readAloud(strand, config, {
     verbosity,
     parsed: () => parseContents(strand, config, structsContext),
     ...(structsContext && { structsContext }),
   });
+}
+
+/**
+ * The config an input made with these options would have, for math that's
+ * read or drawn without one (#245, #246).
+ */
+export function configOf(options: {
+  plugins?: PluginList;
+  grammar?: readonly GrammarPiece[] | null;
+  overrides?: unknown;
+}): InputConfig {
+  const plugins: PluginList = options.plugins ?? [defaults()];
+  const overrides = options.overrides as UntypedOverrides | undefined;
+  const grammar =
+    options.grammar === undefined ? [defaultGrammar()] : options.grammar;
+  const { grammar: _, ...plugged } = resolvePlugins(plugins, overrides);
+  return grammar ? { ...plugged, grammar: resolveGrammar(grammar) } : plugged;
 }
