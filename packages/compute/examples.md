@@ -788,7 +788,7 @@ x²/x has no value at 0, but x does. restrictions on the original says what it e
 
 ## Differentiating
 
-`differentiate` takes the derivative of an expression with respect to a variable, by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's dependent. The result has its arithmetic done, like terms combined and a quotient's numerator multiplied out, but isn't factored or cancelled. Given no variable, it carries out the derivatives written in a tree; `compileFloat`, `evaluateExact` and `evaluationProblems` do the same.
+`differentiate` takes the derivative of an expression with respect to a variable, by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's dependent; in an equation, every other symbol is dependent unless you say which are. The result has its arithmetic done, like terms combined and a quotient's numerator multiplied out, but isn't factored or cancelled. Given no variable, it carries out the derivatives written in a tree; `compileFloat`, `evaluateExact` and `evaluationProblems` do the same.
 
 ### A polynomial
 
@@ -888,10 +888,19 @@ differentiate(input, "x");
 
 ```ts run
 const input = eq(add(power("x", 2), power("y", 2)), 25);
+differentiate(input, "x");
+```
+
+Both sides of an equation are differentiated, and every symbol in it besides x depends on x, so y has derivative dy/dx.
+
+### A parameter in an equation
+
+```ts run
+const input = eq("y", multiply.implicit("a", "x"));
 differentiate(input, "x", { dependent: ["y"] });
 ```
 
-Both sides of an equation are differentiated, and y, dependent on x, has derivative dy/dx.
+Naming the dependent symbols keeps the rest constant: without `dependent`, a would depend on x too.
 
 ### Carrying out a derivative
 

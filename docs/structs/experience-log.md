@@ -1301,3 +1301,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `n!!` reads as a double factorial in most textbooks, so the factorial of a factorial is bracketed. Structs has no double factorial.
   - The LaTeX serializer can't tell a set-builder's bar from an absolute-value bar, both being the char `|`, so the bar is written `|` and not `\mid`, and KaTeX sets it without space.
   - Still unwritten: intervals, matrices and vectors, `and`/`or`/`not`, `mod`, `choose`, the dot notation for derivatives (written with primes), and scientific notation for approximate numbers (written as plain decimals). None of the current examples returns them.
+
+### 2026-12-19: An equation's symbols depend on the variable by default when differentiating
+
+- **Structs**: `Relation`, `System`, `Derivative`; `freeSymbols`, `symbolKey`
+- **Task**: make `differentiate(eq("y", add("x", 2)), "x")` give `dy/dx = 1` instead of `0 = 1`, by treating every symbol in a relation besides the variable as dependent when no `dependent` option is given.
+- **Affordances**:
+  - Relations and systems are their own kinds, so "is this an equation?" is a check on `kind`, with no need to look inside.
+  - `freeSymbols` on the tree after inlining the scope gives exactly the symbols left to depend on the variable: defined ones are already written out, and a lambda's parameters are bound, so they're left out without extra work.
+- **Friction**:
+  - Nothing in a relation says which symbols are quantities and which are parameters, so `a` in `y = ax` gets `da/dx` too. A caller has to name `dependent` to keep it constant. A symbol-level marker for parameters, or a context that declares them, would let compute tell them apart.

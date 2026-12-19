@@ -49,6 +49,11 @@ export interface DifferentiateOptions {
    * The names of symbols that depend on the
    * variable, for implicit differentiation. Their derivatives are kept as
    * written, as `dy/dx`. Every other symbol is treated as a constant.
+   *
+   * Left out, an expression's other symbols are constants, and an equation's
+   * or inequality's all depend on the variable, so `y = x + 2` gives
+   * `dy/dx = 1`. Name them, as `["y"]`, to keep a parameter such as `a`
+   * constant.
    */
   readonly dependent?: readonly string[];
 }
@@ -323,6 +328,10 @@ function asLambda(fn: Node) {
   return { kind: "lambda" as const, params: [t], body: call(fn, t) };
 }
 
+/** Whether `node` is an equation, inequality or system of them. */
+const isRelation = (node: Node) =>
+  node.kind === "relation" || node.kind === "system";
+
 /** `before` itself where `after` is the same tree written the same way. */
 const sameOr = (before: Node, after: Node) =>
   identical(before, after) ? before : after;
@@ -334,8 +343,9 @@ const sameOr = (before: Node, after: Node) =>
  * It uses the sum, product, quotient, power and chain rules and the
  * derivative of each known function. Every other symbol is a constant
  * unless the `dependent` option lists it. An equation is
- * differentiated on both sides, as implicit differentiation needs, and a
- * vector or tuple entry by entry. Derivatives already written in the
+ * differentiated on both sides, as implicit differentiation needs, and
+ * without a `dependent` option every symbol in it but the variable depends
+ * on the variable. A vector or tuple is differentiated entry by entry. Derivatives already written in the
  * expression are carried out first.
  *
  * The result has its arithmetic done, like terms combined and a quotient's
@@ -352,9 +362,8 @@ const sameOr = (before: Node, after: Node) =>
  * import { add, eq, power } from "@bamboo-math/structs";
  *
  * differentiate(power("x", 3), "x"); // → 3x²
- * differentiate(eq(add(power("x", 2), power("y", 2)), 1), "x", {
- *   dependent: ["y"],
- * }); // → 2x + 2y · dy/dx = 0
+ * differentiate(eq(add(power("x", 2), power("y", 2)), 1), "x");
+ * // → 2x + 2y · dy/dx = 0
  * ```
  */
 export function differentiate(
@@ -406,6 +415,15 @@ export function differentiate(
     );
   }
   const v = typeof given === "string" ? symbol(given) : given;
+  if (options.dependent === undefined && isRelation(node)) {
+    // An equation relates its symbols, so each one depends on the variable:
+    // y = x + 2 gives dy/dx = 1, not 0 = 1.
+    const ready = written(node, [symbolKey(v)]);
+    const dependent = freeSymbols(ready)
+      .filter((s) => !equals(s, v))
+      .map(symbolKey);
+    return tidied(derive(ready, v, dependent));
+  }
   const dependent = options.dependent ?? [];
   const ready = written(node, [symbolKey(v), ...dependent]);
   return tidied(derive(ready, v, dependent));

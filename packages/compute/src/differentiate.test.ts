@@ -167,6 +167,18 @@ describe("differentiate", () => {
     ).toBe("2x + 2y · dy/dx = 0");
   });
 
+  test("an equation's other symbols depend on the variable, unless told", () => {
+    const line = eq("y", add("x", 2));
+    expect(toDebugString(differentiate(line, "x"))).toBe("dy/dx = 1");
+    const scaled = eq("y", multiply.implicit("a", "x"));
+    expect(toDebugString(differentiate(scaled, "x"))).toBe(
+      "dy/dx = x · da/dx + a",
+    );
+    expect(
+      toDebugString(differentiate(scaled, "x", { dependent: ["y"] })),
+    ).toBe("dy/dx = a");
+  });
+
   test("again, a symbol that depends on the variable", () => {
     const first = differentiate(symbol("y"), "x", { dependent: ["y"] });
     expect(toDebugString(first)).toBe("dy/dx");

@@ -29,7 +29,7 @@ Divide out the factors a fraction's numerator and denominator have in common, af
 _Avoid_: Reduce, simplify (both say too little about what happens)
 
 **Differentiate**:
-Take the derivative of an expression with respect to a variable by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's a **dependent symbol**, one that depends on the variable, whose derivative stays as written, `dy/dx`, as implicit differentiation needs. The result is tidied (numbers folded and reduced, like terms combined, a quotient's numerator multiplied out) but not factored or cancelled.
+Take the derivative of an expression with respect to a variable by the sum, product, quotient, power and chain rules and each known function's derivative. Every other symbol is a constant unless it's a **dependent symbol**, one that depends on the variable, whose derivative stays as written, `dy/dx`, as implicit differentiation needs. In an equation or inequality, every symbol besides the variable is dependent unless the dependent ones are named. The result is tidied (numbers folded and reduced, like terms combined, a quotient's numerator multiplied out) but not factored or cancelled.
 _Avoid_: Derive (that's the internal rule-by-rule step), diff
 
 **Carry out**:
