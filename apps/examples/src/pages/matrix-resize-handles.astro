@@ -9,8 +9,8 @@ import "@bamboo-math/input/dom/matrix-resizing.css";
 <p>
   The <code>matrixResizing</code> plugin draws the handle its
   <code>handle</code> option names. Pick one of the built-in handles, its size
-  and color, set in CSS with <code>--math-matrix-resize-size</code> and
-  <code>--math-matrix-resize-color</code>, and where its
+  and color, set in CSS with <code>--bamboo-matrix-resize-size</code> and
+  <code>--bamboo-matrix-resize-color</code>, and where its
   <code>sizeLabel</code> option shows the matrix's size while dragging, then
   click into a matrix or point at it to see the handle. The input is short on
   purpose: the handle and the size shown while dragging shouldn't be clipped by
@@ -81,8 +81,8 @@ import "@bamboo-math/input/dom/matrix-resizing.css";
    */
   const restyle = () => {
     for (const [property, control] of [
-      ["--math-matrix-resize-size", size],
-      ["--math-matrix-resize-color", color],
+      ["--bamboo-matrix-resize-size", size],
+      ["--bamboo-matrix-resize-color", color],
     ] as const) {
       const value = control.value.trim();
       if (value) math.style.setProperty(property, value);

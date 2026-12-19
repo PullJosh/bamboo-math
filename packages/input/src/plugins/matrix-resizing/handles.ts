@@ -29,7 +29,7 @@ export interface MatrixResizeHandleView {
  * user drags.
  *
  * The part is placed by CSS against the box over the matrix. The plugin adds
- * the drag itself and the class `math-matrix-resize`, whose styles show the
+ * the drag itself and the class `bamboo-matrix-resize`, whose styles show the
  * handle only while the pointer is over the matrix, the caret is in it, or
  * it's being dragged. Pass one to the plugin's `handle` option in place of a
  * built-in handle's name.
@@ -39,7 +39,7 @@ export type MatrixResizeHandle = (view: MatrixResizeHandleView) => OverlayPart;
 /**
  * The names of the built-in handles, each drawn by a
  * class of its own in `matrix-resizing.css`, which reads its size and color
- * from `--math-matrix-resize-size` and `--math-matrix-resize-color`:
+ * from `--bamboo-matrix-resize-size` and `--bamboo-matrix-resize-color`:
  *
  * - `corner`: an L-shaped corner just outside the matrix's bottom right, like
  *   a window's resize corner. Being outside the matrix, it's clipped with the
@@ -59,5 +59,5 @@ export type MatrixResizeHandleName = "corner" | "circle" | "triangle" | "grip";
 export function builtInHandle(
   name: MatrixResizeHandleName,
 ): MatrixResizeHandle {
-  return () => ({ class: `math-matrix-resize-${name}` });
+  return () => ({ class: `bamboo-matrix-resize-${name}` });
 }

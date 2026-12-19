@@ -1,28 +1,28 @@
 /*
  * Styles for the `matrixResizing` plugin from `@bamboo-math/input`, which
- * isn't in `defaults()`: import this beside it. Scoped to `[data-math-input]`.
+ * isn't in `defaults()`: import this beside it. Scoped to `[data-bamboo]`.
  *
- * Each matrix has a box over it, `.math-matrix-resize-zone`, holding the
- * handle, `.math-matrix-resize`, in its bottom right corner. The handle shows
+ * Each matrix has a box over it, `.bamboo-matrix-resize-zone`, holding the
+ * handle, `.bamboo-matrix-resize`, in its bottom right corner. The handle shows
  * while the pointer is over the matrix (`data-hovered`), the caret is in it
  * (`data-active`), or it's being dragged (`data-dragging`), and is hidden
  * otherwise, so it never takes a press it can't be seen for.
  *
  * Each built-in handle has a class of its own for its looks, and reads its
- * size and color from `--math-matrix-resize-size` and
- * `--math-matrix-resize-color`, which a page sets to restyle it.
+ * size and color from `--bamboo-matrix-resize-size` and
+ * `--bamboo-matrix-resize-color`, which a page sets to restyle it.
  *
  * The handles are placed against the corner of the matrix's right bracket,
  * not the box's: the bracket's line runs a fifth of its width,
- * `--math-mark-bracket-size`, in from the box's right edge, and along its
- * bottom edge, and is `--math-input-mark-thickness` thick with square
+ * `--bamboo-mark-bracket-size`, in from the box's right edge, and along its
+ * bottom edge, and is `--bamboo-mark-thickness` thick with square
  * corners. `--inner` and `--outer` are how far the inside and outside of the
  * bracket's corner are from the box's right edge, and `--gap` is the space
  * between the bracket and the handle, the same down as across.
  */
-[data-math-input] .math-matrix-resize {
-  --thickness: var(--math-input-mark-thickness, max(1px, 0.06em));
-  --line: calc(var(--math-mark-bracket-size, 0.25em) / 5);
+[data-bamboo] .bamboo-matrix-resize {
+  --thickness: var(--bamboo-mark-thickness, max(1px, 0.06em));
+  --line: calc(var(--bamboo-mark-bracket-size, 0.25em) / 5);
   --inner: calc(var(--line) + var(--thickness) / 2);
   --outer: calc(var(--line) - var(--thickness) / 2);
   --gap: max(2px, 0.08em);
@@ -33,13 +33,13 @@
   visibility: hidden;
 }
 
-[data-math-input]
-  .math-matrix-resize-zone:is([data-hovered], [data-active], [data-dragging])
-  .math-matrix-resize {
+[data-bamboo]
+  .bamboo-matrix-resize-zone:is([data-hovered], [data-active], [data-dragging])
+  .bamboo-matrix-resize {
   visibility: visible;
 }
 
-[data-math-input] .math-matrix-resize:is(:hover, [data-dragging]) {
+[data-bamboo] .bamboo-matrix-resize:is(:hover, [data-dragging]) {
   opacity: 1;
 }
 
@@ -47,15 +47,15 @@
  * The `corner` handle: an L just outside the matrix's corner, with a little
  * more space than the other handles, so it reads as apart from the bracket.
  */
-[data-math-input] .math-matrix-resize-corner {
-  --size: var(--math-matrix-resize-size, 0.4em);
+[data-bamboo] .bamboo-matrix-resize-corner {
+  --size: var(--bamboo-matrix-resize-size, 0.4em);
   --gap: max(3px, 0.14em);
   right: calc(var(--outer) - var(--gap));
   bottom: calc(var(--thickness) / -2 - var(--gap));
   width: var(--size);
   height: var(--size);
-  border-right: 2px solid var(--math-matrix-resize-color, currentColor);
-  border-bottom: 2px solid var(--math-matrix-resize-color, currentColor);
+  border-right: 2px solid var(--bamboo-matrix-resize-color, currentColor);
+  border-bottom: 2px solid var(--bamboo-matrix-resize-color, currentColor);
   border-bottom-right-radius: 2px;
 }
 
@@ -66,39 +66,39 @@
  * below, enough for the default size grown. The handle is always in the
  * input, only hidden, so the margin never comes and goes.
  */
-[data-math-input] .math-matrix-resize-circle {
-  --size: var(--math-matrix-resize-size, 0.45em);
+[data-bamboo] .bamboo-matrix-resize-circle {
+  --size: var(--bamboo-matrix-resize-size, 0.45em);
   right: calc(var(--line) - var(--size) / 2);
   bottom: calc(var(--size) / -2);
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  background-color: var(--math-matrix-resize-color, currentColor);
+  background-color: var(--bamboo-matrix-resize-color, currentColor);
   transition: scale 0.1s;
 }
 
-[data-math-input] .math-matrix-resize-circle:is(:hover, [data-dragging]) {
+[data-bamboo] .bamboo-matrix-resize-circle:is(:hover, [data-dragging]) {
   scale: 1.3;
 }
 
-[data-math-input]:has(.math-matrix-resize-circle) .math-matrix {
+[data-bamboo]:has(.bamboo-matrix-resize-circle) .bamboo-matrix {
   margin-bottom: 0.3em;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-math-input] .math-matrix-resize-circle {
+  [data-bamboo] .bamboo-matrix-resize-circle {
     transition: none;
   }
 }
 
 /* The `triangle` handle: a solid triangle inside the matrix's corner. */
-[data-math-input] .math-matrix-resize-triangle {
-  --size: var(--math-matrix-resize-size, 0.35em);
+[data-bamboo] .bamboo-matrix-resize-triangle {
+  --size: var(--bamboo-matrix-resize-size, 0.35em);
   right: calc(var(--inner) + var(--gap));
   bottom: calc(var(--thickness) / 2 + var(--gap));
   width: var(--size);
   height: var(--size);
-  background-color: var(--math-matrix-resize-color, currentColor);
+  background-color: var(--bamboo-matrix-resize-color, currentColor);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
@@ -106,15 +106,15 @@
  * The `grip` handle: three rows of dots in a triangle inside the matrix's
  * corner, one, two and three across.
  */
-[data-math-input] .math-matrix-resize-grip {
-  --size: var(--math-matrix-resize-size, 0.4em);
+[data-bamboo] .bamboo-matrix-resize-grip {
+  --size: var(--bamboo-matrix-resize-size, 0.4em);
   right: calc(var(--inner) + var(--gap));
   bottom: calc(var(--thickness) / 2 + var(--gap));
   width: var(--size);
   height: var(--size);
   background-image: radial-gradient(
     circle,
-    var(--math-matrix-resize-color, currentColor) 35%,
+    var(--bamboo-matrix-resize-color, currentColor) 35%,
     transparent 45%
   );
   background-size: calc(var(--size) / 3) calc(var(--size) / 3);
@@ -137,15 +137,15 @@
  * handle by anchor positioning; each matrix's box scopes the anchor's name to
  * its own handle.
  */
-[data-math-input] .math-matrix-resize-zone {
-  anchor-scope: --math-matrix-resize-handle;
+[data-bamboo] .bamboo-matrix-resize-zone {
+  anchor-scope: --bamboo-matrix-resize-handle;
 }
 
-[data-math-input] .math-matrix-resize {
-  anchor-name: --math-matrix-resize-handle;
+[data-bamboo] .bamboo-matrix-resize {
+  anchor-name: --bamboo-matrix-resize-handle;
 }
 
-[data-math-input] .math-matrix-resize-size {
+[data-bamboo] .bamboo-matrix-resize-size {
   --space: 0.3em;
   /*
    * Fixed, so it can be anchored to a handle that isn't in its popover, as
@@ -154,7 +154,7 @@
   position: fixed;
   /* Shown for the whole drag, even while its handle is scrolled away. */
   position-visibility: always;
-  position-anchor: --math-matrix-resize-handle;
+  position-anchor: --bamboo-matrix-resize-handle;
   padding: 0 0.3em;
   border-radius: 2px;
   font-size: 0.75em;
@@ -164,25 +164,25 @@
   background-color: CanvasText;
 }
 
-[data-math-input] .math-matrix-resize-size[data-placement="below"] {
+[data-bamboo] .bamboo-matrix-resize-size[data-placement="below"] {
   top: calc(anchor(bottom) + var(--space));
   left: anchor(center);
   translate: -50% 0;
 }
 
-[data-math-input] .math-matrix-resize-size[data-placement="above"] {
+[data-bamboo] .bamboo-matrix-resize-size[data-placement="above"] {
   bottom: calc(anchor(top) + var(--space));
   left: anchor(center);
   translate: -50% 0;
 }
 
-[data-math-input] .math-matrix-resize-size[data-placement="right"] {
+[data-bamboo] .bamboo-matrix-resize-size[data-placement="right"] {
   left: calc(anchor(right) + var(--space));
   top: anchor(center);
   translate: 0 -50%;
 }
 
-[data-math-input] .math-matrix-resize-size[data-placement="left"] {
+[data-bamboo] .bamboo-matrix-resize-size[data-placement="left"] {
   right: calc(anchor(left) + var(--space));
   top: anchor(center);
   translate: 0 -50%;

@@ -147,7 +147,7 @@ export interface CreateInputOptions<
    *
    * @example
    * ```css
-   * [data-math-input][data-readonly] {
+   * [data-bamboo][data-readonly] {
    *   border: none;
    *   padding: 0;
    *   background: none;
@@ -236,7 +236,7 @@ export interface CreateInputOptions<
   // ADR 0033.
   /**
    * The name of the math font to draw the input
-   * in, such as `"stix-two"`. This only sets `data-math-font` on the element:
+   * in, such as `"stix-two"`. This only sets `data-bamboo-font` on the element:
    * the font's stylesheet does the drawing, so import that too, for example
    * `@bamboo-math/input/fonts/stix-two.css`. If no stylesheet for the font
    * has loaded by the time the page has, a warning is logged to the console.
@@ -484,7 +484,7 @@ export interface Input {
   /**
    * The name of the math font the input is drawn
    * in (see {@link CreateInputOptions.font}). Setting it to `undefined`
-   * removes `data-math-font` and goes back to the built-in drawing.
+   * removes `data-bamboo-font` and goes back to the built-in drawing.
    */
   font: string | undefined;
   // ADR 0019.
@@ -576,7 +576,7 @@ export interface Input {
  *
  * With no options, the input is made of every built-in plugin, `defaults()`,
  * and parses its contents with `defaultGrammar()`. The element gets a
- * `data-math-input` attribute and a hidden textarea that holds focus and
+ * `data-bamboo` attribute and a hidden textarea that holds focus and
  * receives key presses, including copy, cut and paste.
  *
  * @throws If no element matches the selector, if an input is already mounted
@@ -601,7 +601,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       ? document.querySelector<HTMLElement>(target)
       : target;
   if (!element) throw new Error(`No element matches "${target}".`);
-  if (element.hasAttribute("data-math-input")) {
+  if (element.hasAttribute("data-bamboo")) {
     throw new Error("An input is already mounted in this element.");
   }
   // With no plugins, the input is made of the defaults (ADR 0029).
@@ -649,7 +649,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   textarea.setAttribute("autocomplete", "off");
   textarea.setAttribute("autocorrect", "off");
   textarea.setAttribute("spellcheck", "false");
-  textarea.setAttribute("data-math-input-focus", "");
+  textarea.setAttribute("data-bamboo-focus", "");
   // A read-only textarea is read-only to screen readers too, and phones
   // don't open their keyboard for it (ADR 0037).
   textarea.readOnly = readOnly;
@@ -1475,7 +1475,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       press.target.partPath,
     );
     const cover = document.createElement("div");
-    cover.setAttribute("data-math-input-drag-cover", "");
+    cover.setAttribute("data-bamboo-drag-cover", "");
     Object.assign(cover.style, {
       position: "fixed",
       inset: "0",
@@ -1593,12 +1593,12 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   const warnedFonts = new Set<string>();
   /**
    * Warns if no stylesheet for the input's font is loaded: a font stylesheet
-   * sets `--math-font` to its font's name on the inputs it draws.
+   * sets `--bamboo-font` to its font's name on the inputs it draws.
    */
   const checkFont = () => {
     if (font === undefined || warnedFonts.has(font)) return;
     const loaded = getComputedStyle(element)
-      .getPropertyValue("--math-font")
+      .getPropertyValue("--bamboo-font")
       .trim();
     if (loaded === font) return;
     warnedFonts.add(font);
@@ -1609,14 +1609,14 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   /** Marks the element with its math font, or unmarks it. */
   const setFont = (next: string | undefined) => {
     font = next;
-    if (next === undefined) element.removeAttribute("data-math-font");
-    else element.setAttribute("data-math-font", next);
+    if (next === undefined) element.removeAttribute("data-bamboo-font");
+    else element.setAttribute("data-bamboo-font", next);
     // Stylesheets may still be loading until the page has.
     if (document.readyState === "complete") checkFont();
   };
 
   draw(true);
-  element.setAttribute("data-math-input", "");
+  element.setAttribute("data-bamboo", "input");
   if (readOnly) element.setAttribute("data-readonly", "");
   if (disabled) element.setAttribute("data-disabled", "");
   if (options.font !== undefined) setFont(options.font);
@@ -1885,17 +1885,17 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       document.fonts.removeEventListener("loadingdone", placeAll);
       for (const box of highlight) box.remove();
       announcer.destroy();
-      for (const help of element.querySelectorAll("[data-math-input-help]")) {
+      for (const help of element.querySelectorAll("[data-bamboo-help]")) {
         help.remove();
       }
       textarea.remove();
       contents.remove();
       overlayLayer.clear();
       overlayLayer.element.remove();
-      element.removeAttribute("data-math-input");
+      element.removeAttribute("data-bamboo");
       element.removeAttribute("data-readonly");
       element.removeAttribute("data-disabled");
-      if (font !== undefined) element.removeAttribute("data-math-font");
+      if (font !== undefined) element.removeAttribute("data-bamboo-font");
       listeners.input.clear();
       listeners.selectionchange.clear();
     },

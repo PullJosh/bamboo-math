@@ -4,37 +4,37 @@
  * defaults.css, so parameters are drawn like any other letter unless the
  * input author imports this beside it.
  *
- * A symbol bound by a binder has `data-math-param="<index>"`, its index among
+ * A symbol bound by a binder has `data-bamboo-param="<index>"`, its index among
  * the binder's bound symbols: in `f(x, y) = x² + y²`, every `x` is 0 and
  * every `y` is 1. The first six indices have colors, each read as
- * `var(--math-param-<index>-color, default)`, so an input author can change
+ * `var(--bamboo-param-<index>-color, default)`, so an input author can change
  * them on the input or the page. Any parameter's color can be set the same
- * way with a rule of the author's own for `[data-math-param="<index>"]`.
+ * way with a rule of the author's own for `[data-bamboo-param="<index>"]`.
  *
  * The rules are weaker than a range's text color, so a selected parameter
  * takes the selection's color.
  */
 
-[data-math-input] :where([data-math-param="0"]) {
-  color: var(--math-param-0-color, light-dark(#c0392b, #ff7b6b));
+[data-bamboo] :where([data-bamboo-param="0"]) {
+  color: var(--bamboo-param-0-color, light-dark(#c0392b, #ff7b6b));
 }
 
-[data-math-input] :where([data-math-param="1"]) {
-  color: var(--math-param-1-color, light-dark(#1f6fd1, #6fb0ff));
+[data-bamboo] :where([data-bamboo-param="1"]) {
+  color: var(--bamboo-param-1-color, light-dark(#1f6fd1, #6fb0ff));
 }
 
-[data-math-input] :where([data-math-param="2"]) {
-  color: var(--math-param-2-color, light-dark(#1e8a4c, #5fd48d));
+[data-bamboo] :where([data-bamboo-param="2"]) {
+  color: var(--bamboo-param-2-color, light-dark(#1e8a4c, #5fd48d));
 }
 
-[data-math-input] :where([data-math-param="3"]) {
-  color: var(--math-param-3-color, light-dark(#8e44ad, #c98bea));
+[data-bamboo] :where([data-bamboo-param="3"]) {
+  color: var(--bamboo-param-3-color, light-dark(#8e44ad, #c98bea));
 }
 
-[data-math-input] :where([data-math-param="4"]) {
-  color: var(--math-param-4-color, light-dark(#b9770e, #f2b24d));
+[data-bamboo] :where([data-bamboo-param="4"]) {
+  color: var(--bamboo-param-4-color, light-dark(#b9770e, #f2b24d));
 }
 
-[data-math-input] :where([data-math-param="5"]) {
-  color: var(--math-param-5-color, light-dark(#148f8f, #4fd6d6));
+[data-bamboo] :where([data-bamboo-param="5"]) {
+  color: var(--bamboo-param-5-color, light-dark(#148f8f, #4fd6d6));
 }

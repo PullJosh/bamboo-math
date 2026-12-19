@@ -1,6 +1,6 @@
 /*
  * Styles for the `matrices` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /* Matrix: a grid of entries between square brackets. */
@@ -8,11 +8,11 @@
  * The vertical margin keeps the brackets off the input's edge, and leaves
  * room below for the `corner` resize handle.
  */
-[data-math-input] .math-matrix {
+[data-bamboo] .bamboo-matrix {
   margin: 0.15em 0.1em;
 }
 
-[data-math-input] .math-matrix-cells {
+[data-bamboo] .bamboo-matrix-cells {
   gap: 0.25em 0.8em;
   padding: 0.1em 0.3em;
 }

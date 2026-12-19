@@ -133,7 +133,7 @@ describe("the base stylesheet", () => {
     await link("./base.css");
     const element = mount([typing()], [...chars("xy")]);
     const [x, y] = element.querySelectorAll('[data-bead="char"]');
-    y!.setAttribute("data-math-upright", "");
+    y!.setAttribute("data-bamboo-upright", "");
     expect(getComputedStyle(x!).fontStyle).toBe("italic");
     expect(getComputedStyle(y!).fontStyle).toBe("normal");
   });

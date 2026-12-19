@@ -39,24 +39,24 @@ export const piecewiseBead = defineBead({
     const cases = Array.from({ length: bead.slots.cases }, (_, item) => [
       renderSlot(
         { array: "cases", item, slot: "value" },
-        { class: "math-piecewise-value" },
+        { class: "bamboo-piecewise-value" },
       ),
-      h("span", { class: "math-piecewise-separator" }, separator),
+      h("span", { class: "bamboo-piecewise-separator" }, separator),
       renderSlot(
         { array: "cases", item, slot: "condition" },
-        { class: "math-piecewise-condition" },
+        { class: "bamboo-piecewise-condition" },
       ),
     ]).flat();
     return beside(
       [
-        mark("{", { class: "math-piecewise-brace" }),
+        mark("{", { class: "bamboo-piecewise-brace" }),
         cells(cases, {
           columns: 3,
           align: "start",
-          class: "math-piecewise-cases",
+          class: "bamboo-piecewise-cases",
         }),
       ],
-      { class: "math-piecewise" },
+      { class: "bamboo-piecewise" },
     );
   },
   read: {

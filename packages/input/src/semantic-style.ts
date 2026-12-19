@@ -3,11 +3,11 @@ import type { BeadRun, PluginView } from "./view.js";
 
 // Semantic styles (ADR 0035): what a plugin's styler says beads are, as
 // attributes. Whatever owns the DOM sets them on the beads' elements as
-// `data-math-<name>`, and CSS draws them.
+// `data-bamboo-<name>`, and CSS draws them.
 
 /**
  * The attributes a semantic style sets, by name.
- * Each is set on the beads' elements as `data-math-<name>`.
+ * Each is set on the beads' elements as `data-bamboo-<name>`.
  *
  * `true` sets the attribute with no value. A string or number sets it to
  * that value. `false` and `undefined` leave it off.

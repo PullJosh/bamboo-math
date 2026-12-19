@@ -1,13 +1,13 @@
 /*
  * Styles for every built-in bead, from `@bamboo-math/input`: each
  * built-in plugin's stylesheet, beside this one in `dom/`. Everything is
- * scoped to `[data-math-input]`. How beads sit on the baseline, the marks
+ * scoped to `[data-bamboo]`. How beads sit on the baseline, the marks
  * and their colours, and slot sizes are in base.css; the plugins'
  * stylesheets have only what's particular to their beads. defaults.css has
  * this and base.css.
  *
  * Each bead's numbers are read with a fallback, as
- * `var(--math-<bead>-<thing>, default)`, and defined nowhere else, so an
+ * `var(--bamboo-<bead>-<thing>, default)`, and defined nowhere else, so an
  * input author (or a font's stylesheet) can set them on the input or the
  * page. A custom bead tunes itself the same way, with its own prefix.
  */

@@ -180,8 +180,8 @@ let ids = 0;
  * Escape and the help key each remove the dialog and put focus back on the
  * input. Opening help while it's already open moves focus to Close.
  *
- * Style it with the `math-input-help…` classes and the
- * `--math-input-help-*` custom properties.
+ * Style it with the `bamboo-help…` classes and the
+ * `--bamboo-help-*` custom properties.
  *
  * @example
  * ```ts
@@ -204,21 +204,21 @@ export function helpScreen(
   return (input) => {
     const already = open.get(input);
     if (already?.isConnected) {
-      already.querySelector<HTMLElement>(".math-input-help-close")?.focus();
+      already.querySelector<HTMLElement>(".bamboo-help-close")?.focus();
       return;
     }
-    const id = `math-input-help-${++ids}`;
-    const dialog = make("dialog", "math-input-help");
+    const id = `bamboo-help-${++ids}`;
+    const dialog = make("dialog", "bamboo-help");
     // So that destroying the input removes it.
-    dialog.setAttribute("data-math-input-help", "");
+    dialog.setAttribute("data-bamboo-help", "");
     dialog.setAttribute("aria-labelledby", `${id}-title`);
-    const titleHeading = make("h2", "math-input-help-title", title);
+    const titleHeading = make("h2", "bamboo-help-title", title);
     titleHeading.id = `${id}-title`;
-    const close = make("button", "math-input-help-close", "Close");
+    const close = make("button", "bamboo-help-close", "Close");
     close.setAttribute("type", "button");
     dialog.append(titleHeading, close);
     if (intro !== undefined) {
-      dialog.append(make("p", "math-input-help-intro", intro));
+      dialog.append(make("p", "bamboo-help-intro", intro));
     }
     let preferenceSection: HTMLElement | undefined;
     if (preferences) {
@@ -227,9 +227,9 @@ export function helpScreen(
         return control ? [control] : [];
       });
       if (controls.length > 0) {
-        preferenceSection = make("section", "math-input-help-preferences");
+        preferenceSection = make("section", "bamboo-help-preferences");
         preferenceSection.append(
-          make("h3", "math-input-help-heading", "Preferences"),
+          make("h3", "bamboo-help-heading", "Preferences"),
           ...controls,
         );
         dialog.append(preferenceSection);
@@ -310,10 +310,10 @@ function preferenceControl(
   const current = effectivePreference(store.get(), choices);
   const text = preferenceText[name];
   const all = preferenceValues[name] as readonly unknown[];
-  const row = make("div", "math-input-help-preference");
-  const label = make("label", "math-input-help-label", text.label);
+  const row = make("div", "bamboo-help-preference");
+  const label = make("label", "bamboo-help-label", text.label);
   label.setAttribute("for", id);
-  const select = make("select", "math-input-help-select");
+  const select = make("select", "bamboo-help-select");
   select.id = id;
   for (const value of choices.allowed as readonly unknown[]) {
     const item = make(
@@ -337,16 +337,16 @@ function preferenceControl(
 
 /** A section of the dialog: its heading, then each item and its keys. */
 function helpSection(heading: string, items: readonly HelpItem[]) {
-  const section = make("section", "math-input-help-section");
-  section.append(make("h3", "math-input-help-heading", heading));
-  const list = make("dl", "math-input-help-list");
+  const section = make("section", "bamboo-help-section");
+  section.append(make("h3", "bamboo-help-heading", heading));
+  const list = make("dl", "bamboo-help-list");
   for (const { name, keys } of items) {
-    const row = make("div", "math-input-help-item");
-    const ways = make("dd", "math-input-help-keys");
+    const row = make("div", "bamboo-help-item");
+    const ways = make("dd", "bamboo-help-keys");
     keys.forEach(({ label, spoken }, index) => {
       if (index > 0) ways.append(" or ");
       // Shown as symbols, said as names, which screen readers read better.
-      const kbd = make("kbd", "math-input-help-key");
+      const kbd = make("kbd", "bamboo-help-key");
       const shown = make("span", undefined, label);
       shown.setAttribute("aria-hidden", "true");
       const said = make("span", undefined, spoken);
@@ -354,7 +354,7 @@ function helpSection(heading: string, items: readonly HelpItem[]) {
       kbd.append(shown, said);
       ways.append(kbd);
     });
-    row.append(make("dt", "math-input-help-name", name), ways);
+    row.append(make("dt", "bamboo-help-name", name), ways);
     list.append(row);
   }
   section.append(list);

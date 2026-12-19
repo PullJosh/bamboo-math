@@ -30,7 +30,7 @@ export const limitSlots = {
  * `data-char`, so a font stylesheet can replace it with the font's
  * display-size sign.
  *
- * @param className - The class of the whole drawing, such as `math-sum`.
+ * @param className - The class of the whole drawing, such as `bamboo-sum`.
  * @param sign - The text of the sign, such as `∑`.
  * @param drop - How far to lower the whole below the baseline, such as
  *   `0.35em`. The custom property `--<className>-drop` overrides it. Left out,

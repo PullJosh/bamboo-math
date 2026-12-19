@@ -3,8 +3,8 @@ import { createInput } from "./index.js";
 import { type CreateInputOptions } from "./create-input.js";
 
 // The `font` option (ADR 0033): it only marks the input with
-// `data-math-font`, and warns when no font stylesheet for that font is
-// loaded, which a stylesheet shows by setting `--math-font` to its name.
+// `data-bamboo-font`, and warns when no font stylesheet for that font is
+// loaded, which a stylesheet shows by setting `--bamboo-font` to its name.
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -26,35 +26,35 @@ function mount(options: CreateInputOptions = {}) {
 describe("the font option", () => {
   test("marks the input with its font", () => {
     const { element } = mount({ font: "stix-two" });
-    expect(element.getAttribute("data-math-font")).toBe("stix-two");
+    expect(element.getAttribute("data-bamboo-font")).toBe("stix-two");
   });
 
   test("leaves an input without a font unmarked", () => {
     const { element } = mount();
-    expect(element.hasAttribute("data-math-font")).toBe(false);
+    expect(element.hasAttribute("data-bamboo-font")).toBe(false);
   });
 
   test("changes or removes the mark when the font changes", () => {
     const { element, input } = mount({ font: "stix-two" });
     expect(input.font).toBe("stix-two");
     input.font = "other";
-    expect(element.getAttribute("data-math-font")).toBe("other");
+    expect(element.getAttribute("data-bamboo-font")).toBe("other");
     input.font = undefined;
-    expect(element.hasAttribute("data-math-font")).toBe(false);
+    expect(element.hasAttribute("data-bamboo-font")).toBe(false);
     expect(input.font).toBeUndefined();
   });
 
   test("is removed when the input is destroyed", () => {
     const { element, input } = mount({ font: "stix-two" });
     input.destroy();
-    expect(element.hasAttribute("data-math-font")).toBe(false);
+    expect(element.hasAttribute("data-bamboo-font")).toBe(false);
   });
 });
 
 /** A font stylesheet for a font named `name`, as far as the input sees. */
 function fontStylesheet(name: string) {
   const style = document.createElement("style");
-  style.textContent = `[data-math-input][data-math-font="${name}"] { --math-font: ${name}; }`;
+  style.textContent = `[data-bamboo][data-bamboo-font="${name}"] { --bamboo-font: ${name}; }`;
   document.head.append(style);
   cleanups.push(() => style.remove());
 }

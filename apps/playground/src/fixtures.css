@@ -7,52 +7,52 @@
  */
 
 /* Accent: the mark tucked just above its base. */
-[data-math-input] .fixture-accent-mark {
+[data-bamboo] .fixture-accent-mark {
   height: 0.25em;
   color: currentColor;
   line-height: 1;
 }
 
 /* Prescript. */
-[data-math-input] .fixture-prescript-scripts {
+[data-bamboo] .fixture-prescript-scripts {
   margin-right: 0.05em;
 }
 
 /* Tuple: entries between parentheses, separated by commas. */
-[data-math-input] .fixture-tuple {
+[data-bamboo] .fixture-tuple {
   margin: 0 0.05em;
 }
 
-[data-math-input] .fixture-tuple-comma {
+[data-bamboo] .fixture-tuple-comma {
   margin-right: 0.2em;
 }
 
 /* Long division: the dividend under a bracket, the divisor to its left. */
-[data-math-input] .fixture-long-division-quotient {
+[data-bamboo] .fixture-long-division-quotient {
   padding-right: 0.1em;
 }
 
-[data-math-input] .fixture-long-division-divisor {
+[data-bamboo] .fixture-long-division-divisor {
   padding-right: 0.15em;
 }
 
-[data-math-input] .fixture-long-division-dividend {
+[data-bamboo] .fixture-long-division-dividend {
   padding: 0.1em 0.1em 0 0.25em;
-  border-top: var(--math-input-mark-thickness) solid currentColor;
-  border-left: var(--math-input-mark-thickness) solid currentColor;
+  border-top: var(--bamboo-mark-thickness) solid currentColor;
+  border-left: var(--bamboo-mark-thickness) solid currentColor;
   border-top-left-radius: 0.4em 0.6em;
 }
 
 /* Piecewise with optional conditions: as the built-in piecewise bead. */
-[data-math-input] .fixture-piecewise-brace {
+[data-bamboo] .fixture-piecewise-brace {
   margin-right: 0.25em;
 }
 
-[data-math-input] .fixture-piecewise-cases {
+[data-bamboo] .fixture-piecewise-cases {
   gap: 0.25em 0.5em;
   padding: 0.1em 0;
 }
 
-[data-math-input] .fixture-piecewise-separator {
+[data-bamboo] .fixture-piecewise-separator {
   font-size: 0.8em;
 }

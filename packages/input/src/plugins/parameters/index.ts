@@ -12,7 +12,7 @@ import type { SemanticStyle } from "../../semantic-style.js";
  * parameters.
  *
  * A binder is a function definition, a lambda, a limit or a set-builder. Each
- * symbol it binds gets `data-math-param="<index>"`, counting from 0, both
+ * symbol it binds gets `data-bamboo-param="<index>"`, counting from 0, both
  * where it's bound and where it's used: in `f(x, y) = x² + y²` every `x` is
  * tagged 0 and every `y` 1. A free variable isn't tagged, even if a bound one
  * elsewhere has the same name.

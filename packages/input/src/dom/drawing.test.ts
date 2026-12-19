@@ -26,25 +26,25 @@ function children(element: ElementDescription): Part[] {
 describe("stack", () => {
   test("on a part's baseline, it's blocks with every other part contained", () => {
     const drawn = stack([a, b, c], { baseline: { index: 1, at: "baseline" } });
-    expect(classes(drawn)).toContain("math-stack-blocks");
+    expect(classes(drawn)).toContain("bamboo-stack-blocks");
     const [first, second, third] = children(drawn);
-    expect(classes(first!)).toContain("math-stack-contained");
-    expect(classes(second!)).not.toContain("math-stack-contained");
+    expect(classes(first!)).toContain("bamboo-stack-contained");
+    expect(classes(second!)).not.toContain("bamboo-stack-contained");
     expect(second!.attributes["data-baseline-part"]).toBe(true);
-    expect(classes(third!)).toContain("math-stack-contained");
+    expect(classes(third!)).toContain("bamboo-stack-contained");
   });
 
   test("below its first part, it's a grid with that part contained and no wrapper", () => {
     const drawn = stack([a, b], { baseline: { index: 0, at: "below" } });
-    expect(classes(drawn)).toContain("math-stack-grid");
+    expect(classes(drawn)).toContain("bamboo-stack-grid");
     expect(children(drawn)).toHaveLength(2);
-    expect(classes(children(drawn)[0]!)).toContain("math-stack-contained");
+    expect(classes(children(drawn)[0]!)).toContain("bamboo-stack-contained");
   });
 
   test("below a later part, the parts down to it are in a contained wrapper", () => {
     const drawn = stack([a, b, c], { baseline: { index: 1, at: "below" } });
     const [edge, rest] = children(drawn);
-    expect(classes(edge!)).toEqual(["math-stack-edge"]);
+    expect(classes(edge!)).toEqual(["bamboo-stack-edge"]);
     expect(
       children(edge as ElementDescription).map((part) => classes(part)[0]),
     ).toEqual(["a", "b"]);
@@ -83,7 +83,7 @@ describe("stack", () => {
       title: "t",
     });
     expect(drawn.attributes.class).toBe(
-      "math-stack math-stack-blocks math-align-start mine",
+      "bamboo-stack bamboo-stack-blocks bamboo-align-start mine",
     );
     expect(drawn.attributes.title).toBe("t");
   });
@@ -99,7 +99,7 @@ describe("stack", () => {
       baseline: { index: 0, at: "below" },
     });
     const lying = children(drawn)[1] as ElementDescription;
-    expect(classes(lying)).toContain("math-mark-across");
+    expect(classes(lying)).toContain("bamboo-mark-across");
     const svg = lying.children[0] as ElementDescription;
     expect(svg.attributes.viewBox).toBe("0 0 100 10");
     const turn = svg.children[0] as ElementDescription;
@@ -118,12 +118,12 @@ describe("beside", () => {
     const plain = stack([b], { baseline: { index: 0, at: "baseline" } });
     const centred = cells([c], { columns: 1 });
     const [first, second, third] = children(beside([raised, plain, centred]));
-    expect(classes(first!)).toEqual(["math-line-holder"]);
+    expect(classes(first!)).toEqual(["bamboo-line-holder"]);
     expect(children(first as ElementDescription)[0]).toMatchObject({
       attributes: raised.attributes,
     });
-    expect(classes(second!)).toContain("math-stack");
-    expect(classes(third!)).toEqual(["math-line-holder"]);
+    expect(classes(second!)).toContain("bamboo-stack");
+    expect(classes(third!)).toEqual(["bamboo-line-holder"]);
   });
 
   test("centred is middle", () => {
@@ -134,7 +134,7 @@ describe("beside", () => {
 
   test("marks in it stand upright", () => {
     const [upright] = children(beside([mark(bracketShape), a]));
-    expect(classes(upright!)).not.toContain("math-mark-across");
+    expect(classes(upright!)).not.toContain("bamboo-mark-across");
     const svg = (upright as ElementDescription).children[0] as Part;
     expect(svg.attributes.viewBox).toBe("0 0 10 100");
   });
@@ -240,15 +240,15 @@ describe("mark", () => {
     const drawn = mark("(", { class: "mine" });
     expect(drawn.tag).toBe("span");
     expect(drawn.attributes).toMatchObject({
-      class: "math-mark math-mark-paren math-mark-start mine",
+      class: "bamboo-mark bamboo-mark-paren bamboo-mark-start mine",
       "data-char": "(",
       "aria-hidden": "true",
-      style: "--math-mark-size: var(--math-mark-paren-size, 0.3em)",
+      style: "--bamboo-mark-size: var(--bamboo-mark-paren-size, 0.3em)",
     });
     const svg = drawing(drawn);
     expect(svg.tag).toBe("svg");
     expect(svg.attributes).toMatchObject({
-      class: "math-mark-drawing",
+      class: "bamboo-mark-drawing",
       viewBox: "0 0 10 100",
       preserveAspectRatio: "none",
     });
@@ -271,9 +271,9 @@ describe("mark", () => {
     (character, name, side) => {
       const drawn = mark(character);
       expect(classes(drawn).slice(0, 3)).toEqual([
-        "math-mark",
-        `math-mark-${name}`,
-        `math-mark-${side}`,
+        "bamboo-mark",
+        `bamboo-mark-${name}`,
+        `bamboo-mark-${side}`,
       ]);
       expect(drawn.attributes["data-char"]).toBe(character);
       expect(drawing(drawn).tag).toBe("svg");
@@ -297,10 +297,10 @@ describe("mark", () => {
   test("a character without a built-in shape is drawn with the fallback shape", () => {
     const drawn = mark("⌈", { shape: ceilShape, title: "t" });
     expect(drawn.attributes).toEqual({
-      class: "math-mark math-mark-ceil math-mark-start",
+      class: "bamboo-mark bamboo-mark-ceil bamboo-mark-start",
       "data-char": "⌈",
       title: "t",
-      style: "--math-mark-size: var(--math-mark-ceil-size, 0.25em)",
+      style: "--bamboo-mark-size: var(--bamboo-mark-ceil-size, 0.25em)",
       "aria-hidden": "true",
     });
     expect(path(drawing(drawn)).attributes.d).toBe("M9 0 L2 0 L2 100");
@@ -308,20 +308,20 @@ describe("mark", () => {
 
   test("a built-in shape comes before the fallback shape", () => {
     expect(classes(mark("(", { shape: ceilShape }))).toContain(
-      "math-mark-paren",
+      "bamboo-mark-paren",
     );
   });
 
   test("a character with no shape at all is drawn as its text", () => {
     const drawn = mark("⌈");
     expect(drawn.attributes).toEqual({
-      class: "math-mark math-mark-text math-mark-start",
+      class: "bamboo-mark bamboo-mark-text bamboo-mark-start",
       "data-char": "⌈",
       "aria-hidden": "true",
     });
     expect(drawing(drawn)).toMatchObject({
       tag: "span",
-      attributes: { class: "math-mark-drawing" },
+      attributes: { class: "bamboo-mark-drawing" },
       children: ["⌈"],
     });
   });
@@ -344,7 +344,7 @@ describe("mark", () => {
 
   test("a crisp shape is drawn with crisp edges", () => {
     const drawn = mark(barShape);
-    expect(classes(drawn)).toContain("math-mark-crisp");
+    expect(classes(drawn)).toContain("bamboo-mark-crisp");
     expect(path(drawing(drawn)).attributes["shape-rendering"]).toBe(
       "crispEdges",
     );
@@ -354,10 +354,10 @@ describe("mark", () => {
     const [shaped, text] = children(
       stack([mark("{"), mark("⏞")], { baseline: "centered" }),
     ) as ElementDescription[];
-    expect(classes(shaped!)).toContain("math-mark-across");
+    expect(classes(shaped!)).toContain("bamboo-mark-across");
     expect(shaped!.attributes["data-char"]).toBe("{");
     expect(drawing(shaped!).attributes.viewBox).toBe("0 0 100 10");
-    expect(classes(text!)).toContain("math-mark-across");
+    expect(classes(text!)).toContain("bamboo-mark-across");
     expect(text!.attributes["data-char"]).toBe("⏞");
     expect(drawing(text!).children).toEqual(["⏞"]);
   });

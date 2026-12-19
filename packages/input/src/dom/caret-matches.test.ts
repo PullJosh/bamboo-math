@@ -11,9 +11,9 @@ import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
 // The `caretMatches` plugin in `defaults()`: while the input is focused, a
-// bracket beside the caret and its partner get `data-math-caret-match="pair"`,
+// bracket beside the caret and its partner get `data-bamboo-caret-match="pair"`,
 // and every occurrence of the variable at the caret gets
-// `data-math-caret-match="symbol"`.
+// `data-bamboo-caret-match="symbol"`.
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -42,10 +42,10 @@ function mount(
   return { element, input };
 }
 
-/** Each root bead's `data-math-caret-match`, or null where it has none. */
+/** Each root bead's `data-bamboo-caret-match`, or null where it has none. */
 const matches = (element: Element) =>
   [...element.querySelectorAll("[data-root] > [data-bead]")].map((b) =>
-    b.getAttribute("data-math-caret-match"),
+    b.getAttribute("data-bamboo-caret-match"),
   );
 
 /** Which root beads are marked `pair`, as `^` under the text. */

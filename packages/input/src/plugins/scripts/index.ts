@@ -45,38 +45,38 @@ export const subsupBead = defineBead({
   ...subsup,
   render: (bead) => {
     const { sup, sub } = bead.slots;
-    const options = { align: "start", class: "math-subsup" } as const;
+    const options = { align: "start", class: "bamboo-subsup" } as const;
     if (sup && sub) {
       return stack(
         [
-          renderSlot("sup", { size: "script", class: "math-subsup-sup" }),
-          renderSlot("sub", { size: "script", class: "math-subsup-sub" }),
+          renderSlot("sup", { size: "script", class: "bamboo-subsup-sup" }),
+          renderSlot("sub", { size: "script", class: "bamboo-subsup-sub" }),
         ],
         {
           ...options,
           baseline: { index: 1, at: "baseline" },
-          raise: "calc(-1 * var(--math-subsup-drop, 0.55ex))",
+          raise: "calc(-1 * var(--bamboo-subsup-drop, 0.55ex))",
         },
       );
     }
     if (sub) {
       return stack(
-        [renderSlot("sub", { size: "script", class: "math-subsup-sub" })],
+        [renderSlot("sub", { size: "script", class: "bamboo-subsup-sub" })],
         {
           ...options,
           baseline: { index: 0, at: "above" },
-          raise: "var(--math-subscript-raise, 0.8ex)",
+          raise: "var(--bamboo-subscript-raise, 0.8ex)",
         },
       );
     }
     // With neither script, there's nothing to draw.
-    if (!sup) return h("span", { class: "math-subsup" });
+    if (!sup) return h("span", { class: "bamboo-subsup" });
     return stack(
-      [renderSlot("sup", { size: "script", class: "math-subsup-sup" })],
+      [renderSlot("sup", { size: "script", class: "bamboo-subsup-sup" })],
       {
         ...options,
         baseline: { index: 0, at: "below" },
-        raise: "var(--math-superscript-raise, 0.5ex)",
+        raise: "var(--bamboo-superscript-raise, 0.5ex)",
       },
     );
   },

@@ -1,26 +1,26 @@
 /*
  * Styles for the `caretMatches` plugin from `@bamboo-math/input`, in
- * `defaults()`. Scoped to `[data-math-input]`.
+ * `defaults()`. Scoped to `[data-bamboo]`.
  *
  * While the input has focus, the plugin tags what matches what's at the
- * caret with `data-math-caret-match`: `pair` on a bracket beside the caret
+ * caret with `data-bamboo-caret-match`: `pair` on a bracket beside the caret
  * and its partner, and `symbol` on every occurrence of the variable beside
  * the caret. Each tagged bead gets a soft tint behind it
- * (`--math-caret-match-color`). Only paint changes, never layout, so nothing
+ * (`--bamboo-caret-match-color`). Only paint changes, never layout, so nothing
  * moves as the caret does.
  */
-[data-math-input] [data-math-caret-match] {
+[data-bamboo] [data-bamboo-caret-match] {
   border-radius: 2px;
   background-color: var(
-    --math-caret-match-color,
+    --bamboo-caret-match-color,
     light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.15))
   );
 }
 
 @media (prefers-contrast: more) {
-  [data-math-input] [data-math-caret-match] {
+  [data-bamboo] [data-bamboo-caret-match] {
     background-color: var(
-      --math-caret-match-color,
+      --bamboo-caret-match-color,
       light-dark(rgb(0 0 0 / 0.25), rgb(255 255 255 / 0.35))
     );
   }
@@ -28,7 +28,7 @@
 
 /* The browser would replace the tint, so the beads are outlined instead. */
 @media (forced-colors: active) {
-  [data-math-input] [data-math-caret-match] {
+  [data-bamboo] [data-bamboo-caret-match] {
     outline: 1px solid Highlight;
   }
 }

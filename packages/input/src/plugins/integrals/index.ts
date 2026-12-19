@@ -33,25 +33,26 @@ export const integralBead = defineBead({
     // stylesheet can draw the font's display-size integral (ADR 0033).
     const sign = h(
       "span",
-      { class: "math-integral-glyph", "data-char": "∫" },
+      { class: "bamboo-integral-glyph", "data-char": "∫" },
       "∫",
     );
     const lowered = stack([sign], {
       baseline: { index: 0, at: "baseline" },
-      raise: "calc(-1 * var(--math-integral-drop, 0.32em))",
+      raise: "calc(-1 * var(--bamboo-integral-drop, 0.32em))",
       align: "start",
-      class: "math-integral-sign",
+      class: "bamboo-integral-sign",
     });
-    if (!upper && !lower) return beside([lowered], { class: "math-integral" });
+    if (!upper && !lower)
+      return beside([lowered], { class: "bamboo-integral" });
     const line = h(
       "span",
-      { class: "math-integral-line" },
+      { class: "bamboo-integral-line" },
       "\u200b",
       ...(upper
         ? [
             renderSlot("upper", {
               size: "script",
-              class: "math-integral-upper",
+              class: "bamboo-integral-upper",
             }),
           ]
         : []),
@@ -59,15 +60,15 @@ export const integralBead = defineBead({
     const limits = stack(
       [
         line,
-        renderSlot("lower", { size: "script", class: "math-integral-lower" }),
+        renderSlot("lower", { size: "script", class: "bamboo-integral-lower" }),
       ],
       {
         baseline: { index: 0, at: "baseline" },
         align: "start",
-        class: "math-integral-limits",
+        class: "bamboo-integral-limits",
       },
     );
-    return beside([lowered, limits], { class: "math-integral" });
+    return beside([lowered, limits], { class: "bamboo-integral" });
   },
   read: {
     name: "integral",

@@ -50,7 +50,7 @@ function render(node: ReactNode) {
     before,
     after,
     get element() {
-      return target.querySelector<HTMLElement>("[data-math-input]")!;
+      return target.querySelector<HTMLElement>("[data-bamboo]")!;
     },
     rerender: (next: ReactNode) => act(() => root!.render(next)),
   };
@@ -397,9 +397,9 @@ describe("element", () => {
 
     rerender(<MathInput element="div" {...props} />);
 
-    const element = document.querySelector<HTMLElement>("[data-math-input]")!;
+    const element = document.querySelector<HTMLElement>("[data-bamboo]")!;
     expect(element.tagName).toBe("DIV");
-    expect(document.querySelectorAll("[data-math-input]")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-bamboo]")).toHaveLength(1);
     expect(ref.current?.element).toBe(element);
     ref.current!.focus();
     await act(() => userEvent.keyboard("c"));
@@ -750,13 +750,13 @@ describe("font", () => {
     const { element, rerender } = render(
       <MathInput plugins={plugins} font="stix-two" />,
     );
-    expect(element.getAttribute("data-math-font")).toBe("stix-two");
+    expect(element.getAttribute("data-bamboo-font")).toBe("stix-two");
 
     rerender(<MathInput plugins={plugins} font="other" />);
-    expect(element.getAttribute("data-math-font")).toBe("other");
+    expect(element.getAttribute("data-bamboo-font")).toBe("other");
 
     rerender(<MathInput plugins={plugins} />);
-    expect(element.hasAttribute("data-math-font")).toBe(false);
+    expect(element.hasAttribute("data-bamboo-font")).toBe(false);
   });
 });
 
@@ -838,7 +838,7 @@ test("in StrictMode, one input is mounted and can be edited", async () => {
 
   await type(before, "{Tab}ab{ArrowLeft}c");
 
-  expect(document.querySelectorAll("[data-math-input]")).toHaveLength(1);
+  expect(document.querySelectorAll("[data-bamboo]")).toHaveLength(1);
   expect(element.querySelectorAll("textarea")).toHaveLength(1);
   expect(element.querySelector("[data-root]")!.textContent).toBe("xacb");
 });

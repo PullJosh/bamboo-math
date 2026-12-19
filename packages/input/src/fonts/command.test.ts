@@ -43,8 +43,8 @@ describe("math-font", () => {
     expect(output).toContain(`Wrote ${join(folder, "stix-two.css")}`);
     expect(output).toContain("Marks left to the input's own drawing: none");
     expect(output).toMatch(/^Marks as wide as their widest size: .* ‖ /m);
-    expect(output).toContain(
-      "--math-input-mark-thickness  max(1px, 0.068em), from MathConstants.fractionRuleThickness",
+    expect(output).toMatch(
+      /^ {2}--bamboo-mark-thickness +max\(1px, 0\.068em\), from MathConstants\.fractionRuleThickness$/m,
     );
   });
 

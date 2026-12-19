@@ -27,7 +27,7 @@ export interface UprightNamesOptions {
 
 /**
  * The plugin that sets letters upright where their
- * meaning calls for it, by tagging their beads with `data-math-upright`.
+ * meaning calls for it, by tagging their beads with `data-bamboo-upright`.
  *
  * It tags known functions such as `sin` and `log`, functions the structs
  * context declares with names longer than one letter, such as `lcm`,

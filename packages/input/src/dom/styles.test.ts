@@ -308,33 +308,33 @@ describe("custom properties", () => {
 
   test.each([
     {
-      property: "--math-input-caret-color",
+      property: "--bamboo-caret-color",
       focused: true,
       drawn: (element: Element) => caretLine(element).borderLeftColor,
       caret: true,
     },
     {
-      property: "--math-input-range-color",
+      property: "--bamboo-range-color",
       focused: true,
       drawn: (element: Element) => highlight(element).backgroundColor,
     },
     {
-      property: "--math-input-range-text-color",
+      property: "--bamboo-range-text-color",
       focused: true,
       drawn: (element: Element) => inRange(element).color,
     },
     {
-      property: "--math-input-blurred-range-color",
+      property: "--bamboo-blurred-range-color",
       focused: false,
       drawn: (element: Element) => highlight(element).backgroundColor,
     },
     {
-      property: "--math-input-blurred-range-text-color",
+      property: "--bamboo-blurred-range-text-color",
       focused: false,
       drawn: (element: Element) => inRange(element).color,
     },
     {
-      property: "--math-input-placeholder-color",
+      property: "--bamboo-placeholder-color",
       focused: false,
       drawn: (element: Element) =>
         getComputedStyle(element.querySelector("[data-slot][data-empty]")!)
@@ -346,14 +346,14 @@ describe("custom properties", () => {
     expect(drawn(element)).toBe(red);
   });
 
-  test("--math-input-caret-width sets the caret's line", () => {
-    const { element, input } = themedCaret("--math-input-caret-width", "3px");
+  test("--bamboo-caret-width sets the caret's line", () => {
+    const { element, input } = themedCaret("--bamboo-caret-width", "3px");
     input.focus();
     expect(caretLine(element).borderLeftWidth).toBe("3px");
   });
 
-  test("--math-input-help-backdrop sets the help screen's backdrop", () => {
-    const { element, input } = themed("--math-input-help-backdrop", red);
+  test("--bamboo-help-backdrop sets the help screen's backdrop", () => {
+    const { element, input } = themed("--bamboo-help-backdrop", red);
     expect(helpBackdrop(element, input)).toBe(red);
   });
 });
@@ -443,7 +443,7 @@ describe("contrast modes", () => {
       tx.select({ anchor: { path: [], gap: 0 }, head: { path: [], gap: 1 } }),
     );
     const bar = mounted.element.querySelector(
-      ".math-mark-bar > .math-mark-drawing",
+      ".bamboo-mark-bar > .bamboo-mark-drawing",
     )!;
     return {
       ...mounted,

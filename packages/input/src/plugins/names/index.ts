@@ -11,8 +11,8 @@ import { definePlugin } from "../../plugin.js";
  * The plugin that tags the beads of every variable
  * and function name with the name, as a hook for an app's own CSS.
  *
- * Each name's beads get `data-math-name="<name>"`, so a stylesheet can write
- * `[data-math-name="g"] { color: green }`. A variable with a subscript is
+ * Each name's beads get `data-bamboo-name="<name>"`, so a stylesheet can write
+ * `[data-bamboo-name="g"] { color: green }`. A variable with a subscript is
  * tagged with its full name as structs keys it, such as `v_max`, and its
  * subscript gets no tag of its own. A known function is tagged with its
  * constant's name, such as `sin`. Brackets around a name aren't tagged. It

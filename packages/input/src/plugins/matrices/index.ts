@@ -33,16 +33,16 @@ export const matrixBead = defineBead({
           col: i % cols,
           slot: "entry",
         },
-        { class: "math-matrix-entry" },
+        { class: "bamboo-matrix-entry" },
       ),
     );
     return beside(
       [
         mark("["),
-        cells(entries, { columns: cols, class: "math-matrix-cells" }),
+        cells(entries, { columns: cols, class: "bamboo-matrix-cells" }),
         mark("]"),
       ],
-      { class: "math-matrix" },
+      { class: "bamboo-matrix" },
     );
   },
   read: {

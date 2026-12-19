@@ -415,7 +415,7 @@ describe("STIX Two Math marks", () => {
       const { frame, element } = mount([
         bead(radical, {}, { index: null, radicand: tall(height) }),
       ]);
-      const sign = element.querySelector<HTMLElement>(".math-mark")!;
+      const sign = element.querySelector<HTMLElement>(".bamboo-mark")!;
       const ink = await inkOf(frame);
       const markBox = sign.getBoundingClientRect();
       const inkBox = ink.bounds(grown(markBox, 0, markBox.height * 0.2))!;
@@ -435,9 +435,9 @@ describe("STIX Two Math marks", () => {
       ]);
       // Room in the input, which clips what overflows it.
       element.style.padding = "1em";
-      const sign = element.querySelector<HTMLElement>(".math-mark")!;
+      const sign = element.querySelector<HTMLElement>(".bamboo-mark")!;
       const radicand = element.querySelector<HTMLElement>(
-        ".math-radical-radicand",
+        ".bamboo-radical-radicand",
       )!;
       const ink = await inkOf(frame);
       const markBox = sign.getBoundingClientRect();
@@ -486,7 +486,7 @@ describe("STIX Two Math marks", () => {
         element.style.padding = "1em";
         const before = element.querySelector<HTMLElement>(".test-box")!;
         before.style.background = "black";
-        const sign = element.querySelector<HTMLElement>(".math-mark")!;
+        const sign = element.querySelector<HTMLElement>(".bamboo-mark")!;
         const ink = await inkOf(frame);
         const beforeInk = ink.bounds(before.getBoundingClientRect())!;
         const markBox = sign.getBoundingClientRect();
@@ -635,7 +635,7 @@ describe("STIX Two Math marks", () => {
         bead(overBead, { char: lying }, { body: tall(0.6, width) }),
       ]);
       const across = element.querySelector<HTMLElement>(".test-lying")!;
-      const drawing = across.querySelector(".math-mark-drawing")!;
+      const drawing = across.querySelector(".bamboo-mark-drawing")!;
       expect(getComputedStyle(drawing).display).toBe("none");
       const markBox = across.getBoundingClientRect();
       const ink = await inkOf(frame);
@@ -667,7 +667,7 @@ describe("STIX Two Math marks", () => {
     async (drawn, points) => {
       const { frame, element } = mount([fenced(drawn, drawn, tall(3))]);
       const open = element.querySelector<HTMLElement>(".test-open")!;
-      const drawing = open.querySelector(".math-mark-drawing")!;
+      const drawing = open.querySelector(".bamboo-mark-drawing")!;
       expect(getComputedStyle(drawing).display).toBe("none");
       const markBox = open.getBoundingClientRect();
       const ink = await inkOf(frame);
@@ -690,7 +690,7 @@ describe("STIX Two Math marks", () => {
   test("a custom bead's mark is drawn by the font, though the input has no shape for it", async () => {
     const { frame, element } = mount([fenced("⌈", "⌉", tall(3))]);
     const open = element.querySelector<HTMLElement>(".test-open")!;
-    const drawing = open.querySelector(".math-mark-drawing")!;
+    const drawing = open.querySelector(".bamboo-mark-drawing")!;
     expect(getComputedStyle(drawing).display).toBe("none");
     const markBox = open.getBoundingClientRect();
     expect(markBox.height).toBeGreaterThan(2.9 * fontSize);
@@ -727,7 +727,7 @@ describe("STIX Two Math marks", () => {
     // U+2307 WAVY LINE: no mark the font stretches.
     const { element } = mount([fenced("⌇", "⌇", tall(3))]);
     const open = element.querySelector<HTMLElement>(".test-open")!;
-    const drawing = open.querySelector(".math-mark-drawing")!;
+    const drawing = open.querySelector(".bamboo-mark-drawing")!;
     expect(drawing.textContent).toBe("⌇");
     expect(getComputedStyle(drawing).display).not.toBe("none");
     expect(getComputedStyle(open, "::before").content).toMatch(
@@ -831,7 +831,7 @@ describe("STIX Two Math big operators", () => {
   }
 
   test("a sum's sign is the font's display size, centred on the math axis, its text left to copy", async () => {
-    const { sign, base, ink } = await signOf([bead(sum)], ".math-sum-sign");
+    const { sign, base, ink } = await signOf([bead(sum)], ".bamboo-sum-sign");
     expect(sign.textContent).toBe("∑");
     expect((ink.height / fontSize) * 1000).toBeCloseTo(
       displaySum.inkHeight,
@@ -843,26 +843,26 @@ describe("STIX Two Math big operators", () => {
   });
 
   test("an integral's sign is the font's display size", async () => {
-    const { ink } = await signOf([bead(integral)], ".math-integral-glyph");
+    const { ink } = await signOf([bead(integral)], ".bamboo-integral-glyph");
     const height = displayIntegral.inkTop - displayIntegral.inkBottom;
     expect((ink.height / fontSize) * 1000).toBeCloseTo(height, -2);
   });
 
   test("an integral's limits sit beside its sign, as TeX places scripts on a display integral", async () => {
     // The sign alone, then with limits: the sign doesn't move.
-    const alone = await signOf([bead(integral)], ".math-integral-glyph");
+    const alone = await signOf([bead(integral)], ".bamboo-integral-glyph");
     const { frame, element } = mount([
       bead(integral, {}, { upper: chars("1"), lower: chars("0") }),
     ]);
     const signBox = element
-      .querySelector(".math-integral-glyph")!
+      .querySelector(".bamboo-integral-glyph")!
       .getBoundingClientRect();
     const dx = signBox.left - alone.box.left;
     const dy = baselineOf(frame) - alone.base;
     const inkTop = alone.ink.top + dy;
     const inkBottom = alone.ink.bottom + dy;
-    const upper = element.querySelector(".math-integral-upper")!;
-    const lower = element.querySelector(".math-integral-lower")!;
+    const upper = element.querySelector(".bamboo-integral-upper")!;
+    const lower = element.querySelector(".bamboo-integral-lower")!;
     const em = (px: number) => px / fontSize;
     const { advance, italicCorrection } = displayIntegral;
     // The superscript at the sign's advance, past its top; the subscript
@@ -883,7 +883,7 @@ describe("STIX Two Math big operators", () => {
     // Neither touches the sign: with the sign clear, the limits' ink is
     // nowhere the sign alone has ink.
     const signInk = await inkOf(alone.frame);
-    const glyph = element.querySelector<HTMLElement>(".math-integral-glyph")!;
+    const glyph = element.querySelector<HTMLElement>(".bamboo-integral-glyph")!;
     glyph.style.color = "transparent";
     const limitsInk = await inkOf(frame);
     const touching: string[] = [];
@@ -941,7 +941,7 @@ describe.runIf(server.browser === "chromium")("in forced colours", () => {
       bead(radical, {}, { index: null, radicand: tall(1) }),
     ]);
     const ink = await inkOf(frame);
-    for (const selector of [".test-open", ".math-sum-sign", ".math-mark"]) {
+    for (const selector of [".test-open", ".bamboo-sum-sign", ".bamboo-mark"]) {
       const drawn = element.querySelector(selector)!;
       const box = drawn.getBoundingClientRect();
       const inkBox = ink.bounds(grown(box, 2, box.height * 0.1));
@@ -951,8 +951,8 @@ describe.runIf(server.browser === "chromium")("in forced colours", () => {
   });
 
   test.each([
-    [() => bead(sum), ".math-sum-sign"],
-    [() => bead(integral), ".math-integral-glyph"],
+    [() => bead(sum), ".bamboo-sum-sign"],
+    [() => bead(integral), ".bamboo-integral-glyph"],
   ])(
     "a big operator's sign is drawn once, its text hidden under the font's drawing (%#)",
     async (operator, selector) => {

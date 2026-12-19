@@ -6,7 +6,7 @@ import { createInput } from "./index.js";
 import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
-// The `bracketDepth` plugin's styler (ADR 0035): `data-math-depth` on
+// The `bracketDepth` plugin's styler (ADR 0035): `data-bamboo-depth` on
 // brackets, for rainbow brackets. It's in `defaults()`, turned off.
 
 const cleanups: (() => void)[] = [];
@@ -30,10 +30,10 @@ function mount(
 
 const turnedOn = { plugins: [defaults({ bracketDepth: true })] };
 
-/** The `data-math-depth` of each bead in a strand, or null where it has none. */
+/** The `data-bamboo-depth` of each bead in a strand, or null where it has none. */
 const depths = (strand: Element) =>
   [...strand.querySelectorAll(":scope > [data-bead]")].map((drawn) =>
-    drawn.getAttribute("data-math-depth"),
+    drawn.getAttribute("data-bamboo-depth"),
   );
 
 const root = (element: Element) => element.querySelector("[data-root]")!;
@@ -87,7 +87,7 @@ describe("bracketDepth", () => {
 
   test("defaults() as it ships tags no depth", () => {
     const { element } = mount(chars("((a)+(b))"));
-    expect(element.querySelectorAll("[data-math-depth]")).toHaveLength(0);
+    expect(element.querySelectorAll("[data-bamboo-depth]")).toHaveLength(0);
   });
 
   test("its stylesheet colors depths", () => {

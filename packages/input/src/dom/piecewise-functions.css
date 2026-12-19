@@ -1,18 +1,18 @@
 /*
  * Styles for the `piecewiseFunctions` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /* Piecewise: a brace before a column of cases. */
-[data-math-input] .math-piecewise-brace {
+[data-bamboo] .bamboo-piecewise-brace {
   margin-right: 0.25em;
 }
 
-[data-math-input] .math-piecewise-cases {
+[data-bamboo] .bamboo-piecewise-cases {
   gap: 0.25em 0.5em;
   padding: 0.1em 0;
 }
 
-[data-math-input] .math-piecewise-separator {
+[data-bamboo] .bamboo-piecewise-separator {
   font-size: 0.8em;
 }

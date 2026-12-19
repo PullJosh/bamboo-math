@@ -71,7 +71,7 @@ function liveRegion(): HTMLElement {
   const region = document.createElement("span");
   region.setAttribute("aria-live", "assertive");
   region.setAttribute("aria-atomic", "true");
-  region.setAttribute("data-math-input-live-region", "");
+  region.setAttribute("data-bamboo-live-region", "");
   Object.assign(region.style, {
     position: "absolute",
     width: "1px",

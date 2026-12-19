@@ -70,7 +70,7 @@ export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
             {
               at,
               key,
-              class: "math-scrubbable-decimal",
+              class: "bamboo-scrubbable-decimal",
               drag: {
                 lockPointer: true,
                 move(tx, { dx, shift }) {

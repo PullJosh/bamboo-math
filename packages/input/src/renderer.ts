@@ -133,7 +133,7 @@ export interface RenderedBead<T extends BeadType = BeadType> {
  * ```ts
  * import { h, renderSlot } from "@bamboo-math/input";
  *
- * h("span", { class: "math-overline" }, renderSlot("body"));
+ * h("span", { class: "bamboo-overline" }, renderSlot("body"));
  * ```
  */
 export function h<const C extends readonly Child[]>(
@@ -185,7 +185,7 @@ function isDescription(
 
 /**
  * A smaller size to draw a slot at. The actual sizes
- * come from the input's `--math-input-*` CSS custom properties.
+ * come from the input's `--bamboo-*` CSS custom properties.
  */
 export type SlotSize = "script" | "fraction";
 

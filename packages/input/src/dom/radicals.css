@@ -1,20 +1,20 @@
 /*
  * Styles for the `radicals` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /* Radical: the index tucked into the sign, the radicand under a bar. */
-[data-math-input] .math-radical {
+[data-bamboo] .bamboo-radical {
   margin: 0 0.05em;
 }
 
-[data-math-input] .math-radical-index {
+[data-bamboo] .bamboo-radical-index {
   align-self: end;
   margin-right: -0.55em;
   margin-bottom: 0.75em;
 }
 
-[data-math-input] .math-radical-radicand {
+[data-bamboo] .bamboo-radical-radicand {
   padding: 0.15em 0.1em 0 0.05em;
-  border-top: var(--math-input-mark-thickness) solid currentColor;
+  border-top: var(--bamboo-mark-thickness) solid currentColor;
 }

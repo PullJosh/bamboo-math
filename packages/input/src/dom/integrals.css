@@ -1,6 +1,6 @@
 /*
  * Styles for the `integrals` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /*
@@ -9,37 +9,37 @@
  * font to font, so its box has a set width, and the glyph is narrowed from
  * its left edge and may overhang the box.
  */
-[data-math-input] .math-integral {
+[data-bamboo] .bamboo-integral {
   margin: 0 0.16em 0 0.05em;
 }
 
-[data-math-input] .math-integral-sign {
-  width: var(--math-integral-width, 0.55em);
+[data-bamboo] .bamboo-integral-sign {
+  width: var(--bamboo-integral-width, 0.55em);
 }
 
-[data-math-input] .math-integral-glyph {
-  font-size: var(--math-integral-size, 2em);
+[data-bamboo] .bamboo-integral-glyph {
+  font-size: var(--bamboo-integral-size, 2em);
   line-height: 1;
-  transform: scaleX(var(--math-integral-narrow, 0.7));
+  transform: scaleX(var(--bamboo-integral-narrow, 0.7));
   transform-origin: left;
 }
 
 /*
  * The limits start at the end of the sign's box, under the sign's top, which
  * overhangs it. The upper is raised in the limits' line, and further right,
- * clear of the sign's top: by `--math-integral-upper-shift`, in the sign's
+ * clear of the sign's top: by `--bamboo-integral-upper-shift`, in the sign's
  * ems, such as a math font's italic correction for its integral (ADR 0033),
- * and by `--math-integral-lean`, in the limit's own.
+ * and by `--bamboo-integral-lean`, in the limit's own.
  */
-[data-math-input] .math-integral-line {
-  padding-left: var(--math-integral-upper-shift, 0em);
+[data-bamboo] .bamboo-integral-line {
+  padding-left: var(--bamboo-integral-upper-shift, 0em);
 }
 
-[data-math-input] .math-integral-upper {
-  vertical-align: var(--math-integral-upper-raise, 1.32em);
-  padding-left: var(--math-integral-lean, 0.45em);
+[data-bamboo] .bamboo-integral-upper {
+  vertical-align: var(--bamboo-integral-upper-raise, 1.32em);
+  padding-left: var(--bamboo-integral-lean, 0.45em);
 }
 
-[data-math-input] .math-integral-lower {
-  padding-top: var(--math-integral-gap, 0.13em);
+[data-bamboo] .bamboo-integral-lower {
+  padding-top: var(--bamboo-integral-gap, 0.13em);
 }

@@ -26,13 +26,13 @@ const signs = new Set(["+", "-", "−", "±", "∓"]);
  * so nothing already typed moves as the user types. Two things depend on
  * meaning, and this plugin's styler sets them from the parse:
  *
- * - A `+`, `−`, `±` or `∓` gets `data-math-operator="prefix"` where it's a
+ * - A `+`, `−`, `±` or `∓` gets `data-bamboo-operator="prefix"` where it's a
  *   sign, as in `−x`, and `"infix"` where it's an operation, as in `a − b`.
  *   Where the contents don't parse, the stylesheet decides from the bead to
  *   its left: it's a sign at the start, or after an operator, relation,
  *   punctuation or opening bracket.
  * - The first bead of a function's argument written without brackets, as
- *   the `x` in `sin x`, gets `data-math-argument-start`, and a thin space
+ *   the `x` in `sin x`, gets `data-bamboo-argument-start`, and a thin space
  *   before it.
  *
  * Its stylesheet is `@bamboo-math/input/dom/spacing.css`.

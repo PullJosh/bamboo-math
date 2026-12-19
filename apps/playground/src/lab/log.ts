@@ -9,7 +9,7 @@ export function watchAnnouncements(
   element: HTMLElement,
   onSay: (text: string) => void,
 ): void {
-  const region = element.querySelector("[data-math-input-live-region]");
+  const region = element.querySelector("[data-bamboo-live-region]");
   if (!region) throw new Error("The input has no live region.");
   new MutationObserver(() => {
     const text = (region.textContent ?? "").replace(/ $/, "");

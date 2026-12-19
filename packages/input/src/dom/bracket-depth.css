@@ -2,49 +2,49 @@
  * Styles for the `bracketDepth` plugin from `@bamboo-math/input`, which
  * `defaults()` has turned off: `defaults({ bracketDepth: true })` turns it on.
  * defaults.css has this, and it draws nothing until the plugin is on.
- * Scoped to `[data-math-input]`.
+ * Scoped to `[data-bamboo]`.
  *
- * Rainbow brackets: each bracket's `data-math-depth`, from 1 at the
+ * Rainbow brackets: each bracket's `data-bamboo-depth`, from 1 at the
  * outermost pair, picks one of three colors, which repeat every three
- * depths up to 12: `--math-bracket-depth-1-color`,
- * `--math-bracket-depth-2-color` and `--math-bracket-depth-3-color`. Deeper
+ * depths up to 12: `--bamboo-bracket-depth-1-color`,
+ * `--bamboo-bracket-depth-2-color` and `--bamboo-bracket-depth-3-color`. Deeper
  * brackets keep the text color, and so does forced-colors mode.
  */
-[data-math-input]
+[data-bamboo]
   :is(
-    [data-math-depth="1"],
-    [data-math-depth="4"],
-    [data-math-depth="7"],
-    [data-math-depth="10"]
+    [data-bamboo-depth="1"],
+    [data-bamboo-depth="4"],
+    [data-bamboo-depth="7"],
+    [data-bamboo-depth="10"]
   ) {
   color: var(
-    --math-bracket-depth-1-color,
+    --bamboo-bracket-depth-1-color,
     light-dark(rgb(176 108 0), rgb(255 200 80))
   );
 }
 
-[data-math-input]
+[data-bamboo]
   :is(
-    [data-math-depth="2"],
-    [data-math-depth="5"],
-    [data-math-depth="8"],
-    [data-math-depth="11"]
+    [data-bamboo-depth="2"],
+    [data-bamboo-depth="5"],
+    [data-bamboo-depth="8"],
+    [data-bamboo-depth="11"]
   ) {
   color: var(
-    --math-bracket-depth-2-color,
+    --bamboo-bracket-depth-2-color,
     light-dark(rgb(160 40 160), rgb(240 140 240))
   );
 }
 
-[data-math-input]
+[data-bamboo]
   :is(
-    [data-math-depth="3"],
-    [data-math-depth="6"],
-    [data-math-depth="9"],
-    [data-math-depth="12"]
+    [data-bamboo-depth="3"],
+    [data-bamboo-depth="6"],
+    [data-bamboo-depth="9"],
+    [data-bamboo-depth="12"]
   ) {
   color: var(
-    --math-bracket-depth-3-color,
+    --bamboo-bracket-depth-3-color,
     light-dark(rgb(0 110 200), rgb(110 190 255))
   );
 }

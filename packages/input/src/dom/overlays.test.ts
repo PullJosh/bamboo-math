@@ -147,7 +147,7 @@ function key(textarea: Element, name: string) {
 }
 
 const textarea = (element: Element) =>
-  element.querySelector("[data-math-input-focus]")!;
+  element.querySelector("[data-bamboo-focus]")!;
 
 /**
  * A plugin with an overlay over the beads from gap 0 to `end`, a pointer
@@ -360,7 +360,7 @@ describe("overlays", () => {
     });
     expect(element.querySelector("[data-overlay]")).toBe(null);
     input.plugins = [defaults(), scrubbableDecimals()];
-    expect(element.querySelector(".math-scrubbable-decimal")).not.toBe(null);
+    expect(element.querySelector(".bamboo-scrubbable-decimal")).not.toBe(null);
   });
 });
 
@@ -520,13 +520,13 @@ describe("in a read-only input (ADR 0037)", () => {
       plugin: "matrixResizing",
       value: [bead(matrix, {}, { cells: [[{ entry: chars("1") }]] })],
       plugins: [defaults(), matrixResizing()],
-      target: ".math-matrix-resize",
+      target: ".bamboo-matrix-resize",
     },
     {
       plugin: "scrubbableDecimals",
       value: chars("1.5+2"),
       plugins: [defaults(), scrubbableDecimals()],
-      target: ".math-scrubbable-decimal",
+      target: ".bamboo-scrubbable-decimal",
     },
   ])("$plugin draws nothing to drag", ({ value, plugins, target }) => {
     const { element, input } = mount(value, { plugins });
@@ -587,13 +587,13 @@ describe("in a disabled input (#247)", () => {
       plugin: "matrixResizing",
       value: [bead(matrix, {}, { cells: [[{ entry: chars("1") }]] })],
       plugins: [defaults(), matrixResizing()],
-      target: ".math-matrix-resize",
+      target: ".bamboo-matrix-resize",
     },
     {
       plugin: "scrubbableDecimals",
       value: chars("1.5+2"),
       plugins: [defaults(), scrubbableDecimals()],
-      target: ".math-scrubbable-decimal",
+      target: ".bamboo-scrubbable-decimal",
     },
   ])("$plugin draws nothing to drag", ({ value, plugins, target }) => {
     const { element, input } = mount(value, { plugins });
@@ -624,11 +624,11 @@ describe("matrixResizing", () => {
       ],
       { plugins: [defaults(), matrixResizing()] },
     );
-    const zone = element.querySelector(".math-matrix-resize-zone")!;
+    const zone = element.querySelector(".bamboo-matrix-resize-zone")!;
     element.dispatchEvent(
       new PointerEvent("pointermove", { bubbles: true, ...middleXY(zone) }),
     );
-    const handle = element.querySelector(".math-matrix-resize")!;
+    const handle = element.querySelector(".bamboo-matrix-resize")!;
     expect(getComputedStyle(handle).visibility).toBe("visible");
     const box = element
       .querySelector('[data-bead="matrix"]')!
@@ -638,9 +638,9 @@ describe("matrixResizing", () => {
     // A row and a column more.
     moveTo({ x: from.x + box.width / 2, y: from.y + box.height / 2 });
     expect(cellsOf(input.state).map((row) => row.length)).toEqual([3, 3, 3]);
-    expect(element.querySelector(".math-matrix-resize-size")?.textContent).toBe(
-      "3×3",
-    );
+    expect(
+      element.querySelector(".bamboo-matrix-resize-size")?.textContent,
+    ).toBe("3×3");
     // Then one fewer of each, through cells that hold something.
     moveTo({ x: from.x - box.width / 2, y: from.y - box.height / 2 });
     expect(cellsOf(input.state).map((row) => row.length)).toEqual([1]);
@@ -677,7 +677,7 @@ describe("matrixResizing", () => {
         }),
       ],
     });
-    const handle = element.querySelector(".math-matrix-resize")!;
+    const handle = element.querySelector(".bamboo-matrix-resize")!;
     expect(handle.classList.contains("test-handle")).toBe(true);
     expect(handle.textContent).toBe("1,1");
     expect(handle.hasAttribute("data-pointer-target")).toBe(true);
@@ -687,26 +687,31 @@ describe("matrixResizing", () => {
     const { element } = mount(matrixOf(), {
       plugins: [defaults(), matrixResizing()],
     });
-    const drawn = element.querySelector(".math-matrix-resize")!;
-    expect(drawn.classList.contains("math-matrix-resize-corner")).toBe(true);
+    const drawn = element.querySelector(".bamboo-matrix-resize")!;
+    expect(drawn.classList.contains("bamboo-matrix-resize-corner")).toBe(true);
   });
 
   test.each([
-    ["corner", "math-matrix-resize-corner", "borderRightColor"],
-    ["circle", "math-matrix-resize-circle", "backgroundColor"],
-    ["triangle", "math-matrix-resize-triangle", "backgroundColor"],
-    ["grip", "math-matrix-resize-grip", "backgroundImage"],
+    ["corner", "bamboo-matrix-resize-corner", "borderRightColor"],
+    ["circle", "bamboo-matrix-resize-circle", "backgroundColor"],
+    ["triangle", "bamboo-matrix-resize-triangle", "backgroundColor"],
+    ["grip", "bamboo-matrix-resize-grip", "backgroundImage"],
   ] as const)(
     "the %s handle draws with its class, clipped by the input like the math, sized and colored by the custom properties",
     (handle, className, colorProperty) => {
       const { element } = mount(matrixOf(), {
         plugins: [defaults(), matrixResizing({ handle })],
       });
-      element.style.setProperty("--math-matrix-resize-size", "20px");
-      element.style.setProperty("--math-matrix-resize-color", "rgb(255, 0, 0)");
-      const drawn = element.querySelector(".math-matrix-resize")!;
+      element.style.setProperty("--bamboo-matrix-resize-size", "20px");
+      element.style.setProperty(
+        "--bamboo-matrix-resize-color",
+        "rgb(255, 0, 0)",
+      );
+      const drawn = element.querySelector(".bamboo-matrix-resize")!;
       expect(drawn.classList.contains(className)).toBe(true);
-      expect(drawn.getAttribute("style") ?? "").not.toContain("--math-matrix");
+      expect(drawn.getAttribute("style") ?? "").not.toContain(
+        "--bamboo-matrix",
+      );
       expect(drawn.closest("[popover]")).toBe(null);
       const box = drawn.getBoundingClientRect();
       expect([box.width, box.height]).toEqual([20, 20]);
@@ -731,13 +736,13 @@ describe("matrixResizing", () => {
       // mirrored from `bracketShape`, and along its bottom. A path's own box
       // can't be used, since Firefox's takes in a guess at its stroke.
       const svg = [
-        ...element.querySelectorAll('[data-bead="matrix"] .math-mark'),
+        ...element.querySelectorAll('[data-bead="matrix"] .bamboo-mark'),
       ]
         .at(-1)!
         .getBoundingClientRect();
       const corner = { x: svg.left + svg.width * 0.8, y: svg.bottom };
       const drawn = element
-        .querySelector(".math-matrix-resize")!
+        .querySelector(".bamboo-matrix-resize")!
         .getBoundingClientRect();
       const across = drawn.right - corner.x;
       const down = drawn.bottom - corner.y;
@@ -754,10 +759,10 @@ describe("matrixResizing", () => {
     element.dispatchEvent(
       new PointerEvent("pointermove", {
         bubbles: true,
-        ...middleXY(element.querySelector(".math-matrix-resize-zone")!),
+        ...middleXY(element.querySelector(".bamboo-matrix-resize-zone")!),
       }),
     );
-    const from = middle(element.querySelector(".math-matrix-resize")!);
+    const from = middle(element.querySelector(".bamboo-matrix-resize")!);
     press(from);
     moveTo({ x: from.x + 2, y: from.y + 2 });
   };
@@ -777,8 +782,8 @@ describe("matrixResizing", () => {
         ],
       });
       dragHandle(element);
-      const handle = middle(element.querySelector(".math-matrix-resize")!);
-      const label = element.querySelector(".math-matrix-resize-size")!;
+      const handle = middle(element.querySelector(".bamboo-matrix-resize")!);
+      const label = element.querySelector(".bamboo-matrix-resize-size")!;
       expect(label.textContent).toBe("1×1");
       const at = middle(label);
       const other = axis === "x" ? "y" : "x";
@@ -794,7 +799,7 @@ describe("matrixResizing", () => {
     });
     dragHandle(element);
     expect(element.querySelector("[data-dragging]")).not.toBe(null);
-    expect(element.querySelector(".math-matrix-resize-size")).toBe(null);
+    expect(element.querySelector(".bamboo-matrix-resize-size")).toBe(null);
   });
 
   test("requires matrices", () => {
@@ -813,7 +818,7 @@ describe("scrubbableDecimals", () => {
       [...chars("2"), bead(subsup, {}, { sup: chars("x"), sub: null })],
       { plugins: [defaults(), scrubbableDecimals()] },
     );
-    const from = middle(element.querySelector(".math-scrubbable-decimal")!);
+    const from = middle(element.querySelector(".bamboo-scrubbable-decimal")!);
     press(from);
     moveTo({ x: from.x - 20, y: from.y });
     expect(text(input.state.root.slice(0, -1))).toBe("(−3)");
@@ -827,7 +832,7 @@ describe("scrubbableDecimals", () => {
       [...chars("(−3)"), bead(subsup, {}, { sup: chars("x"), sub: null })],
       { plugins: [defaults(), scrubbableDecimals()] },
     );
-    const zones = [...element.querySelectorAll(".math-scrubbable-decimal")];
+    const zones = [...element.querySelectorAll(".bamboo-scrubbable-decimal")];
     expect(zones).toHaveLength(1);
     const beads = [...element.querySelectorAll('[data-bead="char"]')];
     const zone = zones[0]!.getBoundingClientRect();
@@ -840,7 +845,7 @@ describe("scrubbableDecimals", () => {
       plugins: [defaults(), scrubbableDecimals()],
     });
     const from = middle(
-      element.querySelectorAll(".math-scrubbable-decimal")[1]!,
+      element.querySelectorAll(".bamboo-scrubbable-decimal")[1]!,
     );
     press(from);
     moveTo({ x: from.x + 16, y: from.y });
@@ -854,7 +859,7 @@ describe("scrubbableDecimals", () => {
     const { element, input, announce } = mount(chars("2x+3.14−5"), {
       plugins: [defaults(), scrubbableDecimals()],
     });
-    const zones = [...element.querySelectorAll(".math-scrubbable-decimal")];
+    const zones = [...element.querySelectorAll(".bamboo-scrubbable-decimal")];
     expect(zones).toHaveLength(3);
     const from = middle(zones[1]!);
     press(from);
@@ -876,7 +881,7 @@ describe("scrubbableDecimals", () => {
     const { element } = mount(chars("12"), {
       plugins: [defaults(), scrubbableDecimals()],
     });
-    const zone = element.querySelector(".math-scrubbable-decimal")!;
+    const zone = element.querySelector(".bamboo-scrubbable-decimal")!;
     element.dispatchEvent(
       new PointerEvent("pointermove", { bubbles: true, ...middleXY(zone) }),
     );
@@ -889,6 +894,6 @@ describe("scrubbableDecimals", () => {
       plugins: [defaults(), scrubbableDecimals()],
       grammar: null,
     });
-    expect(element.querySelector(".math-scrubbable-decimal")).toBe(null);
+    expect(element.querySelector(".bamboo-scrubbable-decimal")).toBe(null);
   });
 });

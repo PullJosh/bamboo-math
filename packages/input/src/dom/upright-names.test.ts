@@ -87,7 +87,7 @@ describe("letters", () => {
 
   test("are upright where a styler sets them upright", () => {
     const { element } = mount(chars("x"), { grammar: null });
-    charsOf(element)[0]!.setAttribute("data-math-upright", "");
+    charsOf(element)[0]!.setAttribute("data-bamboo-upright", "");
     expect(slants(element)).toEqual(["x normal"]);
   });
 

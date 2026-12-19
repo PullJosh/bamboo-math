@@ -45,7 +45,7 @@ function render(props: Record<string, unknown>) {
   });
   flushSync();
   cleanup = () => unmount(component);
-  const element = target.querySelector<HTMLElement>("[data-math-input]")!;
+  const element = target.querySelector<HTMLElement>("[data-bamboo]")!;
   return { before, after, element };
 }
 
@@ -406,9 +406,9 @@ describe("element", () => {
     tag.current = "div";
     flushSync();
 
-    const element = document.querySelector<HTMLElement>("[data-math-input]")!;
+    const element = document.querySelector<HTMLElement>("[data-bamboo]")!;
     expect(element.tagName).toBe("DIV");
-    expect(document.querySelectorAll("[data-math-input]")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-bamboo]")).toHaveLength(1);
     element.querySelector("textarea")!.focus();
     await userEvent.keyboard("c");
     expect(element.querySelector("[data-root]")!.textContent).toBe("acb");
@@ -577,15 +577,15 @@ describe("font", () => {
         return font.current;
       },
     });
-    expect(element.getAttribute("data-math-font")).toBe("stix-two");
+    expect(element.getAttribute("data-bamboo-font")).toBe("stix-two");
 
     font.current = "other";
     flushSync();
-    expect(element.getAttribute("data-math-font")).toBe("other");
+    expect(element.getAttribute("data-bamboo-font")).toBe("other");
 
     font.current = undefined;
     flushSync();
-    expect(element.hasAttribute("data-math-font")).toBe(false);
+    expect(element.hasAttribute("data-bamboo-font")).toBe(false);
   });
 });
 

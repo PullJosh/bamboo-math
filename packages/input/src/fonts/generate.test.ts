@@ -64,22 +64,22 @@ describe("generateFontStylesheet", () => {
   test("reports the spacing numbers it sets and where they come from", () => {
     expect(report.spacing).toEqual([
       {
-        property: "--math-input-mark-thickness",
+        property: "--bamboo-mark-thickness",
         value: "max(1px, 0.068em)",
         source: "MathConstants.fractionRuleThickness",
       },
       {
-        property: "--math-input-script-scale",
+        property: "--bamboo-script-scale",
         value: "0.7",
         source: "MathConstants.scriptPercentScaleDown",
       },
       {
-        property: "--math-input-script-floor",
+        property: "--bamboo-script-floor",
         value: "0.55",
         source: "MathConstants.scriptScriptPercentScaleDown",
       },
       {
-        property: "--math-integral-upper-shift",
+        property: "--bamboo-integral-upper-shift",
         value: "0.54em",
         source: "the display integral's italic correction",
       },
@@ -88,7 +88,7 @@ describe("generateFontStylesheet", () => {
       // foot 0.9365em below. In script ems (0.7):
       {
         // (1.4095 - 0.23) / 0.7
-        property: "--math-integral-upper-raise",
+        property: "--bamboo-integral-upper-raise",
         value: "1.685em",
         source:
           "the display integral's height and MathConstants.superscriptBaselineDropMax",
@@ -98,7 +98,7 @@ describe("generateFontStylesheet", () => {
         // descent are 0.762em and 0.238em, so the line ends 0.313em below
         // the baseline, and a script's baseline is 0.762 * 0.7em below its
         // top: (0.9365 + 0.16 - 0.313 - 0.5334) / 0.7
-        property: "--math-integral-gap",
+        property: "--bamboo-integral-gap",
         value: "0.3573em",
         source:
           "the display integral's depth and MathConstants.subscriptBaselineDropMin",
@@ -124,7 +124,7 @@ describe("generateFontStylesheet", () => {
   });
 
   test("scopes every rule to inputs that ask for the font", () => {
-    const scope = '[data-math-input][data-math-font="stix-two"]';
+    const scope = '[data-bamboo][data-bamboo-font="stix-two"]';
     const rules = stylesheet
       .replace(/\/\*[\s\S]*?\*\//g, "")
       // Strings, such as `[data-char="{"]`, hold no braces or semicolons.
@@ -139,10 +139,8 @@ describe("generateFontStylesheet", () => {
   });
 
   test("sets the font, its name and its spacing on the input", () => {
-    expect(stylesheet).toContain("--math-font: stix-two;");
-    expect(stylesheet).toContain(
-      "--math-input-mark-thickness: max(1px, 0.068em);",
-    );
+    expect(stylesheet).toContain("--bamboo-font: stix-two;");
+    expect(stylesheet).toContain("--bamboo-mark-thickness: max(1px, 0.068em);");
     expect(stylesheet).toContain('src: url("STIXTwoMath-Regular.otf")');
     expect(stylesheet).toContain("font-display: swap;");
   });
@@ -152,13 +150,13 @@ describe("generateFontStylesheet", () => {
     // size draws marks up to its height over 0.9, upright or turned to lie
     // across a stack, and the assembly draws longer ones.
     expect(stylesheet).toContain(
-      "@container math-mark (width <= 1.0367em) and (height <= 1.0367em)",
+      "@container bamboo-mark (width <= 1.0367em) and (height <= 1.0367em)",
     );
     expect(stylesheet).toContain(
-      "@container math-mark (width <= 4.2456em) and (height <= 4.2456em)",
+      "@container bamboo-mark (width <= 4.2456em) and (height <= 4.2456em)",
     );
     expect(stylesheet).toContain(
-      "@container math-mark not ((width <= 4.2456em) and (height <= 4.2456em))",
+      "@container bamboo-mark not ((width <= 4.2456em) and (height <= 4.2456em))",
     );
   });
 

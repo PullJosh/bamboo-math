@@ -11,7 +11,7 @@ import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
 // The `parameters` plugin in `defaults()` (ADR 0035): every symbol a binder
-// binds is tagged `data-math-param` with its index among the binder's bound
+// binds is tagged `data-bamboo-param` with its index among the binder's bound
 // symbols. Only the parameter colors stylesheet colors them.
 
 const cleanups: (() => void)[] = [];
@@ -43,9 +43,9 @@ const beads = (element: Element) => [
   ...element.querySelectorAll("[data-root] > [data-bead]"),
 ];
 
-/** Each root bead's `data-math-param`, or null where it has none. */
+/** Each root bead's `data-bamboo-param`, or null where it has none. */
 const params = (element: Element) =>
-  beads(element).map((b) => b.getAttribute("data-math-param"));
+  beads(element).map((b) => b.getAttribute("data-bamboo-param"));
 
 const squared = () => bead(subsupBead, {}, { sup: chars("2"), sub: null });
 
@@ -122,7 +122,7 @@ describe("bound parameters", () => {
     const lower = element.querySelector(
       "[data-root] > [data-bead] [data-bead]",
     );
-    expect(lower?.getAttribute("data-math-param")).toBe("0");
+    expect(lower?.getAttribute("data-bamboo-param")).toBe("0");
   });
 
   test("turning the plugin off through defaults() takes the attributes away", () => {

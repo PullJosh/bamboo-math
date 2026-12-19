@@ -1,9 +1,9 @@
 /*
  * Styles for the `scripts` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /* Subsup. */
-[data-math-input] .math-subsup {
+[data-bamboo] .bamboo-subsup {
   margin-right: 0.05em;
 }

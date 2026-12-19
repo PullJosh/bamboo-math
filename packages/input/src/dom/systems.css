@@ -1,14 +1,14 @@
 /*
  * Styles for the `systems` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /* System: a brace before a column of equations. */
-[data-math-input] .math-system-brace {
+[data-bamboo] .bamboo-system-brace {
   margin-right: 0.25em;
 }
 
-[data-math-input] .math-system-equations {
+[data-bamboo] .bamboo-system-equations {
   gap: 0.25em;
   padding: 0.1em 0;
 }

@@ -34,7 +34,7 @@ export interface MatrixResizingOptions {
    * bottom right corner; `"circle"`, a dot on the bottom end of its right
    * bracket; `"triangle"`, a solid triangle inside its bottom right corner;
    * and `"grip"`, dots in a triangle there. Their size and color are set in
-   * CSS, with `--math-matrix-resize-size` and `--math-matrix-resize-color`.
+   * CSS, with `--bamboo-matrix-resize-size` and `--bamboo-matrix-resize-color`.
    *
    * @defaultValue `"corner"`
    */
@@ -116,14 +116,14 @@ export const matrixResizing = definePlugin(
         return {
           at: { path: found.path, index: found.index },
           key,
-          class: "math-matrix-resize-zone",
+          class: "bamboo-matrix-resize-zone",
           attributes: {
             "data-active": active || undefined,
           },
           children: [
             {
               ...handle,
-              class: ["math-matrix-resize", handle.class]
+              class: ["bamboo-matrix-resize", handle.class]
                 .filter(Boolean)
                 .join(" "),
               attributes: { title: "Drag to resize", ...handle.attributes },
@@ -148,7 +148,7 @@ export const matrixResizing = definePlugin(
             ...(dragging && sizeLabel
               ? [
                   {
-                    class: "math-matrix-resize-size",
+                    class: "bamboo-matrix-resize-size",
                     float: true,
                     attributes: { "data-placement": sizeLabel },
                     children: [`${found.rows}×${found.cols}`],

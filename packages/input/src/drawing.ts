@@ -170,8 +170,8 @@ export type MarkCharacter = (typeof markCharacters)[number];
 export interface MarkShape {
   /**
    * A name for the shape. The mark gets the class
-   * `math-mark-<name>`, and the CSS custom property
-   * `--math-mark-<name>-size` overrides `size`.
+   * `bamboo-mark-<name>`, and the CSS custom property
+   * `--bamboo-mark-<name>-size` overrides `size`.
    */
   name: string;
   /**
@@ -326,7 +326,7 @@ export const barShape: MarkShape = {
   name: "bar",
   viewBox: "0 0 10 10",
   path: "M5 0 L5 10",
-  size: "var(--math-input-mark-thickness)",
+  size: "var(--bamboo-mark-thickness)",
   crisp: true,
 };
 
@@ -392,7 +392,7 @@ export function mark(
  *   name: "bar",
  *   viewBox: "0 0 10 10",
  *   path: "M5 0 L5 10",
- *   size: "var(--math-input-mark-thickness)",
+ *   size: "var(--bamboo-mark-thickness)",
  *   crisp: true,
  * };
  * mark(bar);
@@ -484,7 +484,7 @@ export function stack<const P extends readonly Part[]>(
     // Rule 1: an inline-block's baseline is its last line of text. Every
     // part but the baseline part has none, so that's the baseline part's,
     // whether the stack is read by its first line or its last.
-    display = "math-stack-blocks";
+    display = "bamboo-stack-blocks";
     inner =
       baseline === "centered"
         ? children
@@ -495,21 +495,25 @@ export function stack<const P extends readonly Part[]>(
     // Rule 2: a grid's baseline is its first item's, and a contained item
     // has none, so it's the item's bottom edge. The first item is part 0
     // itself, or an element around the parts down to the edge.
-    display = "math-stack-grid";
+    display = "bamboo-stack-grid";
     const { index, at } = baseline;
     const end = at === "below" ? index + 1 : index;
     inner =
       at === "below" && index === 0
         ? [contained(children[0]!), ...children.slice(1)]
         : [
-            h("span", { class: "math-stack-edge" }, ...children.slice(0, end)),
+            h(
+              "span",
+              { class: "bamboo-stack-edge" },
+              ...children.slice(0, end),
+            ),
             ...children.slice(end),
           ];
   }
   return shifted(
     h(
       "span",
-      withClass(attributes, `math-stack ${display} math-align-${align}`),
+      withClass(attributes, `bamboo-stack ${display} bamboo-align-${align}`),
       ...inner,
     ),
     baseline === "centered",
@@ -528,7 +532,11 @@ export function beside<const P extends readonly Part[]>(
 ): ElementDescription<AddressIn<P>> {
   const { baseline, ...rest } = options;
   return shifted(
-    h("span", withClass(rest as Attributes, "math-beside"), ...parts.map(hold)),
+    h(
+      "span",
+      withClass(rest as Attributes, "bamboo-beside"),
+      ...parts.map(hold),
+    ),
     baseline === "centered",
     undefined,
   ) as ElementDescription<AddressIn<P>>;
@@ -561,7 +569,7 @@ export function cells<const P extends readonly CellPart[]>(
     });
   });
   const grid = withAttributes(
-    h("span", withClass(rest as Attributes, "math-cells"), ...placed),
+    h("span", withClass(rest as Attributes, "bamboo-cells"), ...placed),
     { style: `grid-template-columns: repeat(${columns}, auto)` },
   );
   return shifted(
@@ -606,7 +614,7 @@ function shifted(
  */
 function hold(part: Part): Part {
   if (part.kind === "element" && (part as Shifted).lineHolder) {
-    return h("span", { class: "math-line-holder" }, part);
+    return h("span", { class: "bamboo-line-holder" }, part);
   }
   return part;
 }
@@ -623,7 +631,7 @@ function across(part: MarkDescription): MarkDescription {
 
 /**
  * A mark's element: a span, named by its character, holding the built-in
- * drawing, `math-mark-drawing`, which a font stylesheet that draws the
+ * drawing, `bamboo-mark-drawing`, which a font stylesheet that draws the
  * character hides, drawing the span's `::before` instead (ADR 0033). The
  * drawing is the shape's SVG, or without a shape, the character as text.
  */
@@ -635,19 +643,19 @@ function drawMark(
   lying: boolean,
 ): MarkDescription {
   const classes =
-    `math-mark math-mark-${shape ? shape.name : "text"} math-mark-${side}` +
-    (lying ? " math-mark-across" : "") +
-    (shape?.crisp ? " math-mark-crisp" : "");
+    `bamboo-mark bamboo-mark-${shape ? shape.name : "text"} bamboo-mark-${side}` +
+    (lying ? " bamboo-mark-across" : "") +
+    (shape?.crisp ? " bamboo-mark-crisp" : "");
   const own = withClass(attributes, classes);
   if (char !== undefined) own["data-char"] = char;
   if (shape) {
-    const size = `--math-mark-size: var(--math-mark-${shape.name}-size, ${shape.size})`;
+    const size = `--bamboo-mark-size: var(--bamboo-mark-${shape.name}-size, ${shape.size})`;
     own.style = own.style ? `${size}; ${own.style}` : size;
   }
   own["aria-hidden"] = "true";
   const drawing = shape
     ? drawShape(shape, side, lying)
-    : h("span", { class: "math-mark-drawing" }, char ?? "");
+    : h("span", { class: "bamboo-mark-drawing" }, char ?? "");
   return {
     ...h("span", own, drawing),
     mark: { char, shape, side, attributes },
@@ -685,7 +693,7 @@ function drawShape(
   return h(
     "svg",
     {
-      class: "math-mark-drawing",
+      class: "bamboo-mark-drawing",
       viewBox: lying ? `0 0 ${height} ${width}` : shape.viewBox,
       preserveAspectRatio: "none",
     },
@@ -694,7 +702,7 @@ function drawShape(
 }
 
 function contained(part: Part): Part {
-  return withAttributes(part, { class: "math-stack-contained" });
+  return withAttributes(part, { class: "bamboo-stack-contained" });
 }
 
 function withClass(attributes: Attributes, name: string): Attributes {

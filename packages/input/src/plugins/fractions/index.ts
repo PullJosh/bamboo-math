@@ -145,18 +145,18 @@ export const fractionBead = defineBead({
       [
         renderSlot("numerator", {
           size: "fraction",
-          class: "math-fraction-numerator",
+          class: "bamboo-fraction-numerator",
         }),
         mark(barShape),
         renderSlot("denominator", {
           size: "fraction",
-          class: "math-fraction-denominator",
+          class: "bamboo-fraction-denominator",
         }),
       ],
       {
         baseline: { index: 0, at: "below" },
-        raise: "calc(0.5ex + var(--math-input-mark-thickness) / 2)",
-        class: "math-fraction",
+        raise: "calc(0.5ex + var(--bamboo-mark-thickness) / 2)",
+        class: "bamboo-fraction",
       },
     ),
   read: {

@@ -21,7 +21,7 @@ export type {
 export interface FontStylesheetOptions {
   /**
    * The font's name in the input: `createInput({ font: name })` and
-   * `data-math-font`. Letters, digits and hyphens, such as `stix-two`.
+   * `data-bamboo-font`. Letters, digits and hyphens, such as `stix-two`.
    */
   name: string;
   /** Where the stylesheet's `@font-face` finds the font, relative to it. */
@@ -189,17 +189,17 @@ class Writer {
     private readonly fontUrl: string,
   ) {
     this.upm = font.unitsPerEm;
-    this.scope = `[data-math-input][data-math-font="${name}"]`;
+    this.scope = `[data-bamboo][data-bamboo-font="${name}"]`;
   }
 
   /** The upright marks named by any of `chars`. */
   private upright(chars: string[]): string {
-    return `${this.scope} .math-mark:not(.math-mark-across)${is(chars)}`;
+    return `${this.scope} .bamboo-mark:not(.bamboo-mark-across)${is(chars)}`;
   }
 
   /** The marks named by any of `chars` lying across a stack. */
   private lying(chars: string[]): string {
-    return `${this.scope} .math-mark.math-mark-across${is(chars)}`;
+    return `${this.scope} .bamboo-mark.bamboo-mark-across${is(chars)}`;
   }
 
   write(): FontStylesheet {
@@ -296,7 +296,7 @@ class Writer {
           turned: turned.length ? drawTurned(turned) : "",
           either:
             turned.join(" ") === natives.join(" ")
-              ? `${this.scope} .math-mark${is(natives)}`
+              ? `${this.scope} .bamboo-mark${is(natives)}`
               : "",
         },
         (piece) => this.uri(piece),
@@ -398,21 +398,21 @@ class Writer {
     const spacing: FontReport["spacing"] = [];
     if (constants.fractionRuleThickness > 0) {
       spacing.push({
-        property: "--math-input-mark-thickness",
+        property: "--bamboo-mark-thickness",
         value: `max(1px, ${this.em(constants.fractionRuleThickness)})`,
         source: "MathConstants.fractionRuleThickness",
       });
     }
     if (constants.scriptPercentScaleDown > 0) {
       spacing.push({
-        property: "--math-input-script-scale",
+        property: "--bamboo-script-scale",
         value: `${constants.scriptPercentScaleDown / 100}`,
         source: "MathConstants.scriptPercentScaleDown",
       });
     }
     if (constants.scriptScriptPercentScaleDown > 0) {
       spacing.push({
-        property: "--math-input-script-floor",
+        property: "--bamboo-script-floor",
         value: `${constants.scriptScriptPercentScaleDown / 100}`,
         source: "MathConstants.scriptScriptPercentScaleDown",
       });
@@ -421,7 +421,7 @@ class Writer {
     if (integral) {
       const glyph = this.displayVariant(integral.construction).glyph;
       spacing.push({
-        property: "--math-integral-upper-shift",
+        property: "--bamboo-integral-upper-shift",
         value: this.em(this.table.italicsCorrection.get(glyph) ?? 0),
         source: "the display integral's italic correction",
       });
@@ -466,13 +466,13 @@ class Writer {
     const scriptBaseline = (ascent + (1 - ascent - descent) / 2) * scale;
     return [
       {
-        property: "--math-integral-upper-raise",
+        property: "--bamboo-integral-upper-raise",
         value: `${round(rise / scale)}em`,
         source:
           "the display integral's height and MathConstants.superscriptBaselineDropMax",
       },
       {
-        property: "--math-integral-gap",
+        property: "--bamboo-integral-gap",
         value: `${round(Math.max(0, drop - lineBottom - scriptBaseline) / scale)}em`,
         source:
           "the display integral's depth and MathConstants.subscriptBaselineDropMin",
@@ -498,7 +498,7 @@ class Writer {
     // size, centred on the math axis.
     const signs: string[] = [];
     if (bigOperators.some((b) => b.char === "∑")) {
-      signs.push("--math-sum-size: 1em;", "--math-sum-drop: 0em;");
+      signs.push("--bamboo-sum-size: 1em;", "--bamboo-sum-drop: 0em;");
     }
     const integral = bigOperators.find((b) => b.char === "∫");
     if (integral) {
@@ -510,11 +510,11 @@ class Writer {
       const box = this.box(glyph);
       const italic = this.table.italicsCorrection.get(glyph) ?? 0;
       signs.push(
-        "--math-integral-size: 1em;",
-        "--math-integral-narrow: 1;",
-        "--math-integral-drop: 0em;",
-        `--math-integral-width: ${this.em(box.x1 - box.x0 - italic)};`,
-        "--math-integral-lean: 0em;",
+        "--bamboo-integral-size: 1em;",
+        "--bamboo-integral-narrow: 1;",
+        "--bamboo-integral-drop: 0em;",
+        `--bamboo-integral-width: ${this.em(box.x1 - box.x0 - italic)};`,
+        "--bamboo-integral-lean: 0em;",
       );
     }
     return [
@@ -525,7 +525,7 @@ class Writer {
       `}`,
       ``,
       `${this.scope} {`,
-      `  --math-font: ${this.name};`,
+      `  --bamboo-font: ${this.name};`,
       `  font-family: "${this.name}", math;`,
       ...spacing.map((s) => `  ${s.property}: ${s.value};`),
       ...signs.map((s) => `  ${s}`),
@@ -546,38 +546,38 @@ class Writer {
     bigOperators: string[],
   ): string {
     const s = this.scope;
-    const mark = `${s} .math-mark${is(marks.all)}`;
+    const mark = `${s} .bamboo-mark${is(marks.all)}`;
     const fit = this.upright(fitted);
-    const sign = `${s} :not(.math-mark)${is(bigOperators)}`;
-    const reach = "var(--math-font-mark-reach, 0)";
+    const sign = `${s} :not(.bamboo-mark)${is(bigOperators)}`;
+    const reach = "var(--bamboo-font-mark-reach, 0)";
     const rules = [
       `/*
  * A mark the font draws: a size container whose ::before is filled with the
  * text colour and cut out by the font's pieces as mask layers. The input's
  * own drawing inside it is hidden. A mark the input draws as text is sized
  * as a shape is, stretched by its row. Its size across is the font's own,
- * --math-font-mark-size, since a built-in shape sets --math-mark-size on
- * the element itself, and it's at least --math-font-mark-min long.
+ * --bamboo-font-mark-size, since a built-in shape sets --bamboo-mark-size on
+ * the element itself, and it's at least --bamboo-font-mark-min long.
  */
 ${mark} {
   position: relative;
   contain: size;
-  container: math-mark / size;
+  container: bamboo-mark / size;
   align-self: stretch;
-  width: var(--math-font-mark-size);
+  width: var(--bamboo-font-mark-size);
   height: auto;
-  min-height: var(--math-font-mark-min);
+  min-height: var(--bamboo-font-mark-min);
 }
 
-${mark}.math-mark-across {
+${mark}.bamboo-mark-across {
   justify-self: stretch;
   width: auto;
-  height: var(--math-font-mark-size);
-  min-width: var(--math-font-mark-min);
+  height: var(--bamboo-font-mark-size);
+  min-width: var(--bamboo-font-mark-min);
   min-height: 0;
 }
 
-${mark} > .math-mark-drawing {
+${mark} > .bamboo-mark-drawing {
   display: none;
 }
 
@@ -593,7 +593,7 @@ ${mark}::before {
   position: absolute;
   inset: 0;
   background-color: currentColor;
-  box-shadow: 0 0 0 calc(max(50cqw, 50cqh) + var(--math-font-mark-size))
+  box-shadow: 0 0 0 calc(max(50cqw, 50cqh) + var(--bamboo-font-mark-size))
     currentColor;
   mask-repeat: no-repeat;
   mask-position: 50% 50%;
@@ -633,7 +633,7 @@ ${this.upright(marks.turnedUp)}::before {
       rules.push(`/*
  * A mark's width follows its height: clamp(min, slope * height + offset,
  * max), fitted to the font's sizes, where max is the widest size's width,
- * --math-font-mark-size. aspect-ratio turns the height into the content
+ * --bamboo-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
  * The pieces are centred on the mark, and can be a little wider than it.
  */
@@ -642,10 +642,10 @@ ${fit} {
   align-self: stretch;
   max-height: 10000em;
   width: auto;
-  aspect-ratio: var(--math-mark-fit-slope) / 1;
-  padding-inline: calc(var(--math-mark-fit-offset) / 2);
-  min-width: calc(var(--math-mark-fit-min) - var(--math-mark-fit-offset));
-  max-width: calc(var(--math-font-mark-size) - var(--math-mark-fit-offset));
+  aspect-ratio: var(--bamboo-mark-fit-slope) / 1;
+  padding-inline: calc(var(--bamboo-mark-fit-offset) / 2);
+  min-width: calc(var(--bamboo-mark-fit-min) - var(--bamboo-mark-fit-offset));
+  max-width: calc(var(--bamboo-font-mark-size) - var(--bamboo-mark-fit-offset));
 }
 
 /* Firefox doesn't carry a stretched height through aspect-ratio. */
@@ -667,7 +667,7 @@ ${fit} {
     rules.push(`/*
  * WebKit clips a mask to its box whatever mask-clip says. Where the clip
  * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
- * an upright mark's box reaches past both its ends by --math-font-mark-reach,
+ * an upright mark's box reaches past both its ends by --bamboo-font-mark-reach,
  * a share of its length, and the input's contents clip what reaches past
  * them up and down, so that it doesn't count toward the input's scrollable
  * overflow. Ink past the mark's sides, which is little, is clipped.
@@ -825,20 +825,20 @@ ${sign}::before {
 
     const description = `${char} (U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})${lying ? ", lying" : ""}: ${variants.length} size${variants.length === 1 ? "" : "s"}${parts.length ? `, then an assembly of ${parts.length} pieces` : ""}${fixed ? ", as wide as its widest size" : ""}.`;
     const own = [
-      `--math-font-mark-size: ${this.em(size)};`,
-      `--math-font-mark-min: ${this.em(variants[0].advance)};`,
+      `--bamboo-font-mark-size: ${this.em(size)};`,
+      `--bamboo-font-mark-min: ${this.em(variants[0].advance)};`,
     ];
     // Half the furthest any size reaches past the mark, each way.
     if (!end) {
       own.push(
-        `--math-font-mark-reach: ${(Math.ceil(overflow * 50) + 1) / 100};`,
+        `--bamboo-font-mark-reach: ${(Math.ceil(overflow * 50) + 1) / 100};`,
       );
     }
     if (fit) {
       own.push(
-        `--math-mark-fit-slope: ${round(fit.slope)};`,
-        `--math-mark-fit-offset: ${this.em(fit.offset)};`,
-        `--math-mark-fit-min: ${this.em(variants[0].across)};`,
+        `--bamboo-mark-fit-slope: ${round(fit.slope)};`,
+        `--bamboo-mark-fit-offset: ${this.em(fit.offset)};`,
+        `--bamboo-mark-fit-min: ${this.em(variants[0].across)};`,
       );
     }
     const block = (list: string[], lines: string[], indent = "") =>
@@ -883,7 +883,7 @@ ${sign}::before {
           ? Math.max(lengthOf(v), v.advance)
           : lengthOf(v);
     // The mark's length is at most `length` long, native or turned. A mark
-    // is at most --math-font-mark-size across, as a turned one is, so where
+    // is at most --bamboo-font-mark-size across, as a turned one is, so where
     // that's shorter than the length, the longer side is the length; else
     // it's the side across from the size across.
     const along = lying ? "width" : "height";
@@ -898,7 +898,7 @@ ${sign}::before {
       return `((${along} <= ${l}) and (${across} <= ${s})) or ((${across} <= ${l}) and (${along} <= ${s}))`;
     };
     const query = (condition: string, lines: string[]) =>
-      `@container math-mark ${condition} {\n${block(drawings, lines, "  ")}\n}`;
+      `@container bamboo-mark ${condition} {\n${block(drawings, lines, "  ")}\n}`;
 
     if (parts.length) {
       // Above the largest size, the assembly, along the mark from its start:
@@ -966,7 +966,7 @@ ${sign}::before {
       }
       css.push(
         query(`not (${atMost(reaches(variants[variants.length - 1]))})`, [
-          "--math-font-mark-reach: 0;",
+          "--bamboo-font-mark-reach: 0;",
           `mask-image:\n    ${images.join(",\n    ")};`,
           `mask-size: ${sizes.join(", ")};`,
           `mask-position: ${positions.join(", ")};`,
@@ -999,7 +999,7 @@ ${sign}::before {
     const box = this.box(variant.glyph);
     const width = box.x1 - box.x0;
     const height = box.y1 - box.y0;
-    const selector = `${this.scope} :not(.math-mark)[data-char="${cssString(char)}"]`;
+    const selector = `${this.scope} :not(.bamboo-mark)[data-char="${cssString(char)}"]`;
     const piece: Piece = {
       box,
       x: box.x0,

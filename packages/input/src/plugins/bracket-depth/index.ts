@@ -12,7 +12,7 @@ import { bracketPairs } from "../../view.js";
  * The plugin that tags each bracket with how deeply
  * it's nested, so a stylesheet can color brackets by depth.
  *
- * Each bracket bead gets `data-math-depth="<n>"`, where the outermost pair is
+ * Each bracket bead gets `data-bamboo-depth="<n>"`, where the outermost pair is
  * 1 and the count runs through the whole contents, slots included. In
  * `((a)+(b))` the outer pair is at depth 1 and both inner pairs at depth 2;
  * `((x))` has pairs at depths 1 and 2. Only brackets the grammar pairs up are

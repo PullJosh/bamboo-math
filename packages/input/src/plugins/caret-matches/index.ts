@@ -33,12 +33,12 @@ const closing = new Set([")", "]", "}", "|"]);
  * what matches the bracket or variable at the caret.
  *
  * A bracket just before the caret (or, failing that, just after it) and its
- * partner get `data-math-caret-match="pair"`. Partners are the brackets the
+ * partner get `data-bamboo-caret-match="pair"`. Partners are the brackets the
  * grammar pairs around a node, and also the opening and closing beads of
  * nodes like `|a|` and `sin(x)`.
  *
  * A variable just before the caret (or, failing that, the one the caret is
- * in) gets `data-math-caret-match="symbol"` along with every other occurrence
+ * in) gets `data-bamboo-caret-match="symbol"` along with every other occurrence
  * of the same variable. For a bound variable that means the symbols bound by
  * the same binder, such as every `x` in `f(x) = x²`; for a free one, every
  * free symbol with its name. A variable that occurs only once isn't tagged.

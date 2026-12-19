@@ -9,7 +9,7 @@ import {
 import { drawnStrandAt, type DrawnStrand } from "./draw.js";
 
 // Sets the plugins' semantic styles (ADR 0035) on the drawn beads' elements
-// as `data-math-<name>` attributes, and takes away the ones no styler gives
+// as `data-bamboo-<name>` attributes, and takes away the ones no styler gives
 // any more.
 
 /** The semantic styles set on an input's drawn beads. */
@@ -50,7 +50,7 @@ export class SemanticStyles {
           for (const element of elements) {
             const on = wanted.get(element) ?? new Map<string, string>();
             wanted.set(element, on);
-            on.set(`data-math-${name}`, value);
+            on.set(`data-bamboo-${name}`, value);
           }
         }
       }

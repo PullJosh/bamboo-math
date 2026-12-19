@@ -42,9 +42,9 @@ const beads = (element: Element) => [
   ...element.querySelectorAll("[data-root] > [data-bead]"),
 ];
 
-/** Each root bead's `data-math-<name>` attribute, or null where it has none. */
+/** Each root bead's `data-bamboo-<name>` attribute, or null where it has none. */
 const attribute = (element: Element, name: string) =>
-  beads(element).map((bead) => bead.getAttribute(`data-math-${name}`));
+  beads(element).map((bead) => bead.getAttribute(`data-bamboo-${name}`));
 
 /** A plugin whose styler gives what `styles` returns. */
 const styling = (name: string, styles: (view: PluginView) => SemanticStyle[]) =>

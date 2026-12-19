@@ -163,13 +163,13 @@ describe("fraction", () => {
     ["x/(1/2)", frac(x, half())],
   ])("%s has its bar's middle on the math axis", (_, value) => {
     const { element, axis } = inLine([value]);
-    const bar = box(element, ":scope [data-root] > * > .math-mark-bar");
+    const bar = box(element, ":scope [data-root] > * > .bamboo-mark-bar");
     expect(Math.abs((bar.top + bar.bottom) / 2 - axis)).toBeLessThan(0.5);
   });
 
   test("its bar spans the wider slot", () => {
     const { element } = inLine([frac(x, chars("1234"))]);
-    const bar = box(element, ".math-mark-bar");
+    const bar = box(element, ".bamboo-mark-bar");
     const denominator = box(element, '[data-slot="denominator"]');
     expect(bar.left).toBeLessThanOrEqual(denominator.left + 0.5);
     expect(bar.right).toBeGreaterThanOrEqual(denominator.right - 0.5);
@@ -229,7 +229,7 @@ describe("radical", () => {
       const { element, base } = inLine([bead(radical, {}, { radicand })]);
       const slot = element.querySelector('[data-slot="radicand"]')!;
       expect(Math.abs(lineOf(slot) - base)).toBeLessThan(0.5);
-      const sign = box(element, ".math-mark-radical");
+      const sign = box(element, ".bamboo-mark-radical");
       const drawnRadicand = slot.getBoundingClientRect();
       expect(Math.abs(sign.top - drawnRadicand.top)).toBeLessThan(0.5);
       expect(Math.abs(sign.bottom - drawnRadicand.bottom)).toBeLessThan(0.5);
@@ -239,9 +239,9 @@ describe("radical", () => {
 
 describe("sum, integral and limit", () => {
   test.each([
-    ["sum", sum, ".math-sum-sign", 0.35],
-    ["integral", integral, ".math-integral-glyph", 0.32],
-    ["limit", limit, ".math-limit-sign", 0],
+    ["sum", sum, ".bamboo-sum-sign", 0.35],
+    ["integral", integral, ".bamboo-integral-glyph", 0.32],
+    ["limit", limit, ".bamboo-limit-sign", 0],
   ] as const)(
     "a %s's sign sits its drop below the baseline, whatever its limits",
     (_, type, selector, drop) => {
@@ -267,7 +267,7 @@ describe("sum, integral and limit", () => {
       { lower: chars("0") },
     ].map((limits) => {
       const { element, base } = inLine([bead(integral, {}, limits as never)]);
-      const sign = box(element, ".math-integral-sign");
+      const sign = box(element, ".bamboo-integral-sign");
       const upper = element.querySelector('[data-slot="upper"]');
       const lower = element.querySelector('[data-slot="lower"]');
       for (const slot of [upper, lower]) {
@@ -325,7 +325,7 @@ describe("matrix, piecewise and system", () => {
     ["a system", equations],
   ])("%s has its cells' middle on the math axis", (_, value) => {
     const { element, axis } = inLine([value]);
-    const grid = box(element, ".math-cells");
+    const grid = box(element, ".bamboo-cells");
     expect(Math.abs((grid.top + grid.bottom) / 2 - axis)).toBeLessThan(0.5);
   });
 
@@ -338,11 +338,11 @@ describe("matrix, piecewise and system", () => {
   });
 
   test.each([
-    ["a matrix's brackets", twoByTwo, ".math-mark-bracket"],
-    ["a piecewise function's brace", cases, ".math-mark-brace"],
+    ["a matrix's brackets", twoByTwo, ".bamboo-mark-bracket"],
+    ["a piecewise function's brace", cases, ".bamboo-mark-brace"],
   ])("%s are as tall as its cells", (_, value, selector) => {
     const { element } = inLine([value]);
-    const grid = box(element, ".math-cells");
+    const grid = box(element, ".bamboo-cells");
     const drawnMark = box(element, selector);
     expect(Math.abs(drawnMark.top - grid.top)).toBeLessThan(0.5);
     expect(Math.abs(drawnMark.bottom - grid.bottom)).toBeLessThan(0.5);
@@ -386,12 +386,12 @@ describe("marks named by their character", () => {
           ]),
       },
     });
-    const markElement = mounted.element.querySelector(".math-mark")!;
+    const markElement = mounted.element.querySelector(".bamboo-mark")!;
     return {
       ...mounted,
       markElement,
-      drawingElement: markElement.querySelector(".math-mark-drawing")!,
-      rows: box(mounted.element, ".math-cells"),
+      drawingElement: markElement.querySelector(".bamboo-mark-drawing")!,
+      rows: box(mounted.element, ".bamboo-cells"),
     };
   }
 
@@ -429,15 +429,15 @@ describe("marks named by their character", () => {
     // the built-in drawing, and fills the mark's `::before`, here with a
     // solid box, sizing the mark as it needs.
     const fontStylesheet = `
-      [data-math-input][data-math-font="test"] .math-mark:is([data-char="["], [data-char="⌈"]) {
+      [data-bamboo][data-bamboo-font="test"] .bamboo-mark:is([data-char="["], [data-char="⌈"]) {
         contain: size;
         align-self: stretch;
         width: 0.3em;
       }
-      [data-math-input][data-math-font="test"] .math-mark:is([data-char="["], [data-char="⌈"]) > .math-mark-drawing {
+      [data-bamboo][data-bamboo-font="test"] .bamboo-mark:is([data-char="["], [data-char="⌈"]) > .bamboo-mark-drawing {
         display: none;
       }
-      [data-math-input][data-math-font="test"] .math-mark:is([data-char="["], [data-char="⌈"])::before {
+      [data-bamboo][data-bamboo-font="test"] .bamboo-mark:is([data-char="["], [data-char="⌈"])::before {
         content: "";
         position: absolute;
         inset: 0;
@@ -458,7 +458,7 @@ describe("marks named by their character", () => {
       "a character %s is drawn by the font in its place, stretched to its row",
       (_, drawn) => {
         const { element, markElement, drawingElement, rows } = before(drawn);
-        element.setAttribute("data-math-font", "test");
+        element.setAttribute("data-bamboo-font", "test");
         expect(getComputedStyle(drawingElement).display).toBe("none");
         const markBox = markElement.getBoundingClientRect();
         expect(Math.abs(markBox.top - rows.top)).toBeLessThan(0.5);
@@ -487,7 +487,7 @@ describe("marks named by their character", () => {
     ["a system", bead(system)],
   ])("%s's marks each sit in a grid row", (_, value) => {
     const { element } = inLine([value]);
-    const marks = [...element.querySelectorAll(".math-mark")];
+    const marks = [...element.querySelectorAll(".bamboo-mark")];
     expect(marks.length).toBeGreaterThan(0);
     for (const drawnMark of marks) {
       expect(getComputedStyle(drawnMark.parentElement!).display).toMatch(
@@ -504,16 +504,16 @@ describe("marks named by their character", () => {
     ["a system", bead(system), ["{"]],
   ])("%s's marks are named %j", (_, value, names) => {
     const { element } = inLine([value]);
-    const named = [...element.querySelectorAll(".math-mark")].map((drawn) =>
+    const named = [...element.querySelectorAll(".bamboo-mark")].map((drawn) =>
       drawn.getAttribute("data-char"),
     );
     expect(named).toEqual(names);
   });
 
   test.each([
-    ["a sum", sum, ".math-sum-sign", "∑"],
-    ["an integral", integral, ".math-integral-glyph", "∫"],
-    ["a limit", limit, ".math-limit-sign", "lim"],
+    ["a sum", sum, ".bamboo-sum-sign", "∑"],
+    ["an integral", integral, ".bamboo-integral-glyph", "∫"],
+    ["a limit", limit, ".bamboo-limit-sign", "lim"],
   ] as const)("%s's sign is named by its text", (_, type, selector, sign) => {
     const { element } = inLine([bead(type)]);
     const drawn = element.querySelector(selector)!;
@@ -524,32 +524,32 @@ describe("marks named by their character", () => {
 
 describe("renderers.css", () => {
   // Marks are always drawn in the text's color, which the range sets with
-  // `--math-input-range-text-color` (ADR 0026).
+  // `--bamboo-range-text-color` (ADR 0026).
   const marks = [
     {
       name: "a fraction's bar",
       value: [bead(fraction)],
-      mark: ".math-mark-bar",
+      mark: ".bamboo-mark-bar",
     },
     {
       name: "a radical's sign",
       value: [bead(radical)],
-      mark: ".math-mark-radical",
+      mark: ".bamboo-mark-radical",
     },
     {
       name: "a matrix's brackets",
       value: [bead(matrix)],
-      mark: ".math-mark-bracket",
+      mark: ".bamboo-mark-bracket",
     },
     {
       name: "a piecewise function's brace",
       value: [bead(piecewise, { separator: "," })],
-      mark: ".math-piecewise-brace",
+      mark: ".bamboo-piecewise-brace",
     },
     {
       name: "a system's brace",
       value: [bead(system)],
-      mark: ".math-system-brace",
+      mark: ".bamboo-system-brace",
     },
   ];
 
@@ -558,16 +558,13 @@ describe("renderers.css", () => {
     ({ value, mark: selector }) => {
       const { element, input } = mount(value);
       element.style.color = "rgb(0, 0, 0)";
+      element.style.setProperty("--bamboo-range-text-color", "rgb(255, 0, 0)");
       element.style.setProperty(
-        "--math-input-range-text-color",
-        "rgb(255, 0, 0)",
-      );
-      element.style.setProperty(
-        "--math-input-blurred-range-text-color",
+        "--bamboo-blurred-range-text-color",
         "rgb(0, 0, 255)",
       );
       const drawing = element.querySelector(
-        `${selector} > .math-mark-drawing`,
+        `${selector} > .bamboo-mark-drawing`,
       )!;
       const colour = () => getComputedStyle(drawing).stroke;
       expect(colour()).toBe("rgb(0, 0, 0)");

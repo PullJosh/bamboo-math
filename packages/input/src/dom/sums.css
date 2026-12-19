@@ -1,14 +1,14 @@
 /*
  * Styles for the `sums` plugin's bead from `@bamboo-math/input`.
- * Scoped to `[data-math-input]`; base.css has what every bead shares.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
 /* Sum: a sign with its limits above and below. */
-[data-math-input] .math-sum {
+[data-bamboo] .bamboo-sum {
   margin: 0 0.15em;
 }
 
-[data-math-input] .math-sum-sign {
-  font-size: var(--math-sum-size, 1.6em);
+[data-bamboo] .bamboo-sum-sign {
+  font-size: var(--bamboo-sum-size, 1.6em);
   line-height: 1;
 }

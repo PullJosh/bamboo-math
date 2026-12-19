@@ -266,7 +266,7 @@ describe("focus", () => {
     const textarea = element.querySelector("textarea")!;
     expect(textarea.getAttribute("aria-label")).toBe("Answer");
     expect(textarea.getAttribute("aria-roledescription")).toBe("math input");
-    expect(element.hasAttribute("data-math-input")).toBe(true);
+    expect(element.hasAttribute("data-bamboo")).toBe(true);
     for (const child of element.children) {
       if (child !== textarea && !child.hasAttribute("aria-live")) {
         expect(child.getAttribute("aria-hidden")).toBe("true");
@@ -312,10 +312,12 @@ describe("drawing", () => {
     const drawnFraction = root.querySelector(
       ':scope > [data-bead="fraction"]',
     )!;
-    expect(drawnFraction.classList).toContain("math-fraction");
+    expect(drawnFraction.classList).toContain("bamboo-fraction");
     expect(
       drawnFraction.querySelector('[data-slot="numerator"]')!.innerHTML,
-    ).toBe('<span class="math-char" data-letter="" data-bead="char">a</span>');
+    ).toBe(
+      '<span class="bamboo-char" data-letter="" data-bead="char">a</span>',
+    );
     const denominator = drawnFraction.querySelector(
       '[data-slot="denominator"]',
     )!;
@@ -475,8 +477,8 @@ describe("state and value", () => {
     expect(input.value).toBe(state.root);
     expect(drawn(element)).toBe(
       '<span data-caret=""></span>' +
-        '<span class="math-char" data-letter="" data-bead="char" data-math-name="a">a</span>' +
-        '<span class="math-char" data-letter="" data-bead="char" data-math-name="b">b</span>',
+        '<span class="bamboo-char" data-letter="" data-bead="char" data-bamboo-name="a">a</span>' +
+        '<span class="bamboo-char" data-letter="" data-bead="char" data-bamboo-name="b">b</span>',
     );
     expect(events).not.toHaveBeenCalled();
   });
@@ -881,7 +883,7 @@ describe("defaults", () => {
     expect(input.value).toEqual([
       bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
     ]);
-    expect(element.querySelector(".math-fraction")).not.toBe(null);
+    expect(element.querySelector(".bamboo-fraction")).not.toBe(null);
     expect(input.parsed?.result).toEqual(fractionStruct(1, 2));
   });
 });
@@ -900,8 +902,8 @@ describe("selector", () => {
       second.remove();
     });
     expect(input.element).toBe(first);
-    expect(first.hasAttribute("data-math-input")).toBe(true);
-    expect(second.hasAttribute("data-math-input")).toBe(false);
+    expect(first.hasAttribute("data-bamboo")).toBe(true);
+    expect(second.hasAttribute("data-bamboo")).toBe(false);
   });
 
   test("a selector no element matches throws, naming the selector", () => {
@@ -936,7 +938,7 @@ describe("changing plugins and overrides", () => {
     };
     expect(input.state.selection).toBe(selection);
     expect(drawn(element)).toBe(
-      '<span data-caret=""></span><b data-bead="char" data-math-name="a">a</b>',
+      '<span data-caret=""></span><b data-bead="char" data-bamboo-name="a">a</b>',
     );
   });
 });

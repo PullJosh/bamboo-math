@@ -34,18 +34,18 @@ export const systemBead = defineBead({
   render: (bead) =>
     beside(
       [
-        mark("{", { class: "math-system-brace" }),
+        mark("{", { class: "bamboo-system-brace" }),
         cells(
           Array.from({ length: bead.slots.equations }, (_, item) =>
             renderSlot(
               { array: "equations", item, slot: "equation" },
-              { class: "math-system-equation" },
+              { class: "bamboo-system-equation" },
             ),
           ),
-          { columns: 1, align: "start", class: "math-system-equations" },
+          { columns: 1, align: "start", class: "bamboo-system-equations" },
         ),
       ],
-      { class: "math-system" },
+      { class: "bamboo-system" },
     ),
   read: {
     name: "system",

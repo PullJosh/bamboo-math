@@ -6,7 +6,7 @@ import { createInput } from "./index.js";
 import { type CreateInputOptions } from "./create-input.js";
 import "./defaults.css";
 
-// The `names` plugin's styler (ADR 0035): `data-math-name` on every symbol
+// The `names` plugin's styler (ADR 0035): `data-bamboo-name` on every symbol
 // and every function name, as a hook for an app's own CSS.
 
 const cleanups: (() => void)[] = [];
@@ -28,10 +28,10 @@ function mount(
   return { element, input };
 }
 
-/** Each root bead's `data-math-name`, or null where it has none. */
+/** Each root bead's `data-bamboo-name`, or null where it has none. */
 const names = (element: Element) =>
   [...element.querySelectorAll("[data-root] > [data-bead]")].map((drawn) =>
-    drawn.getAttribute("data-math-name"),
+    drawn.getAttribute("data-bamboo-name"),
   );
 
 describe("names", () => {
@@ -58,12 +58,12 @@ describe("names", () => {
       bead(subsup, {}, { sub: chars("max") }),
     ]);
     // Only the root's two beads: `v`, and the script bead.
-    expect(element.querySelectorAll("[data-math-name]")).toHaveLength(2);
+    expect(element.querySelectorAll("[data-bamboo-name]")).toHaveLength(2);
   });
 
   test("an app's stylesheet colors a name with no other setup", () => {
     const style = document.createElement("style");
-    style.textContent = `[data-math-name="g"] { color: rgb(0, 128, 0); }`;
+    style.textContent = `[data-bamboo-name="g"] { color: rgb(0, 128, 0); }`;
     document.head.append(style);
     cleanups.push(() => style.remove());
     const { element } = mount(chars("g+h"));
@@ -76,6 +76,6 @@ describe("names", () => {
     const { element } = mount(chars("f(x)+siny"), {
       plugins: [defaults({ names: false })],
     });
-    expect(element.querySelectorAll("[data-math-name]")).toHaveLength(0);
+    expect(element.querySelectorAll("[data-bamboo-name]")).toHaveLength(0);
   });
 });

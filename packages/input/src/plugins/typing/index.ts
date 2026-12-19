@@ -138,7 +138,7 @@ export const charBead = defineBead({
     h(
       "span",
       {
-        class: "math-char",
+        class: "bamboo-char",
         "data-letter": isSlantedLetter(bead.properties.value),
         "data-spacing": spacingClasses[bead.properties.value],
       },

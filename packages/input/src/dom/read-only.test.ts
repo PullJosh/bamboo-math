@@ -296,7 +296,7 @@ describe("the caret", () => {
     expect(getComputedStyle(drawn).visibility).toBe("visible");
     expect(getComputedStyle(drawn).animationName).toBe("none");
     input.readOnly = false;
-    expect(getComputedStyle(drawn).animationName).toBe("math-input-blink");
+    expect(getComputedStyle(drawn).animationName).toBe("bamboo-blink");
   });
 });
 
@@ -304,7 +304,7 @@ describe("styled as plain math", () => {
   test("the rule in createInput's docs drops the field's box, fitting the input to its contents", () => {
     const style = document.createElement("style");
     style.textContent = `
-      [data-math-input][data-readonly] {
+      [data-bamboo][data-readonly] {
         border: none;
         padding: 0;
         background: none;

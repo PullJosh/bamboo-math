@@ -44,11 +44,11 @@ export const radicalBead = defineBead({
   render: () =>
     beside(
       [
-        renderSlot("index", { size: "script", class: "math-radical-index" }),
+        renderSlot("index", { size: "script", class: "bamboo-radical-index" }),
         mark("√"),
-        renderSlot("radicand", { class: "math-radical-radicand" }),
+        renderSlot("radicand", { class: "bamboo-radical-radicand" }),
       ],
-      { class: "math-radical" },
+      { class: "bamboo-radical" },
     ),
   read: {
     name: "root",
