@@ -28,5 +28,6 @@ So an input can be **read-only**: `createInput(el, { readOnly: true })`, or `inp
 ## Consequences
 
 - A transaction that rebuilds the root strand with the same beads counts as an edit and is refused. None of the built-in selection moves does.
+- The help screen lists only what works on a read-only input: `helpSections` leaves out shorthands and the built-in "Editing" and "Structures" sections. A plugin with editing shortcuts in a section of its own leaves them out through the help screen's `sections` option. The help hint is unchanged: it names the help key, which still works, and screen readers already say the input is read-only.
 - The undo history is kept while read-only, so turning it off again lets the user undo what they did before.
 - A read-only input with empty slots still shows their boxes, as an editable one does; a page showing finished math gives it contents with none.

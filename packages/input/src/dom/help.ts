@@ -95,11 +95,19 @@ export interface ShowHelpOptions {
  * Shortcuts come first, grouped by their section in the config's help order
  * (see `InputConfig.helpOrder`), followed by shorthands. A shortcut or
  * shorthand with no section is listed under "Other".
+ *
+ * A read-only input lists only what works there: shorthands, which always
+ * edit, and the built-in plugins' "Editing" and "Structures" sections are
+ * left out. A plugin that puts an editing shortcut in a section of its own
+ * can leave it out with {@link ShowHelpOptions.sections}, which is given the
+ * input, while {@link Input.readOnly} is `true`.
  */
 export function helpSections(input: Input): HelpSection[] {
   const sections = new Map<string, HelpItem[]>();
   const add = (section: string | undefined, item: HelpItem) => {
     const heading = section ?? "Other";
+    // #248: nothing the user does edits a read-only input.
+    if (input.readOnly && editingSections.has(heading)) return;
     let items = sections.get(heading);
     if (!items) sections.set(heading, (items = []));
     items.push(item);
@@ -116,7 +124,8 @@ export function helpSections(input: Input): HelpSection[] {
       })),
     });
   }
-  for (const shorthand of listShorthands(input.config.helpOrder.shorthands)) {
+  const shorthands = input.readOnly ? [] : input.config.helpOrder.shorthands;
+  for (const shorthand of listShorthands(shorthands)) {
     add(shorthand.section, {
       name: shorthand.name,
       keys:
@@ -127,6 +136,9 @@ export function helpSections(input: Input): HelpSection[] {
   }
   return [...sections].map(([heading, items]) => ({ heading, items }));
 }
+
+/** The built-in plugins' sections whose shortcuts all edit. */
+const editingSections = new Set(["Editing", "Structures"]);
 
 /** How each user preference and its values are named in the dialog. */
 const preferenceText: {

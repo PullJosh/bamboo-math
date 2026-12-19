@@ -83,6 +83,14 @@ describe("what the user does that would change the contents", () => {
         ),
     },
     {
+      name: "text dropped onto it",
+      selection: caret(1),
+      edit: async (textarea) =>
+        textarea.dispatchEvent(
+          new InputEvent("input", { inputType: "insertFromDrop", data: "c" }),
+        ),
+    },
+    {
       name: "a deletion without a key press",
       selection: caret(1),
       edit: async (textarea) =>
@@ -145,6 +153,39 @@ describe("what the user does that only moves the selection", () => {
     expect(events.mock.calls.map(([type]) => type)).toEqual([
       "selectionchange",
     ]);
+  });
+});
+
+describe("selecting a chunk (#248)", () => {
+  test.each<{ keys: string; from: Selection; to: Selection }>([
+    { keys: "{Control>}{ArrowLeft}{/Control}", from: caret(5), to: caret(2) },
+    {
+      keys: "{Control>}{Shift>}{ArrowLeft}{/Shift}{/Control}",
+      from: caret(5),
+      to: select(at(5), at(2)),
+    },
+  ])("$keys moves by a chunk", async ({ keys, from, to }) => {
+    const { input } = mount(chars("x+120"), from);
+    await userEvent.keyboard(keys);
+    expect(input.state.selection).toEqual(to);
+    expect(input.value).toEqual(chars("x+120"));
+  });
+
+  test("a double-click selects the chunk under it", () => {
+    const { element, input } = mount(chars("x+120"), caret(0));
+    const box = element
+      .querySelectorAll('[data-bead="char"]')[3]!
+      .getBoundingClientRect();
+    const point = {
+      clientX: (box.left + box.right) / 2,
+      clientY: (box.top + box.bottom) / 2,
+    };
+    const target = document.elementFromPoint(point.clientX, point.clientY)!;
+    const init = { bubbles: true, cancelable: true, button: 0, ...point };
+    target.dispatchEvent(new MouseEvent("mousedown", { ...init, detail: 2 }));
+    document.dispatchEvent(new MouseEvent("mouseup", init));
+    expect(input.state.selection).toEqual(select(at(2), at(5)));
+    expect(input.value).toEqual(chars("x+120"));
   });
 });
 

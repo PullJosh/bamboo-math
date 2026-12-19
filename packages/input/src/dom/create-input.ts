@@ -511,9 +511,16 @@ export interface Input {
    * import { createInput } from "@bamboo-math/input/dom";
    *
    * const input = createInput("#answer");
-   * document.querySelector("#insert-fraction")?.addEventListener("click", () => {
+   * const button = document.querySelector<HTMLButtonElement>("#insert-fraction")!;
+   * button.addEventListener("click", () => {
    *   input.act((tx) => tx.insert([bead(fraction)]));
    * });
+   *
+   * // A button that edits for the user is off while the user can't edit.
+   * function lockAnswer() {
+   *   input.readOnly = true;
+   *   button.disabled = true;
+   * }
    * ```
    */
   act(body: (tx: Transaction) => void): void;

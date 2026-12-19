@@ -279,6 +279,33 @@ describe("what the default help screen lists", () => {
   });
 });
 
+describe("on a read-only input (#248)", () => {
+  const headings = (input: Input) =>
+    helpSections(input).map(({ heading }) => heading);
+
+  test("lists only what works there: no shorthands, editing or structures", () => {
+    const { input } = mount({ readOnly: true });
+    expect(headings(input)).toEqual(["Moving", "Review", "Preferences"]);
+  });
+
+  test("lists everything again once editable", () => {
+    const { input } = mount({ readOnly: true });
+    input.readOnly = false;
+    expect(headings(input)).toEqual(
+      expect.arrayContaining(["Moving", "Editing", "Structures", "Review"]),
+    );
+  });
+
+  test("the dialog leaves out the editing commands", () => {
+    const { element, input } = mount({ readOnly: true });
+    input.act((tx) => tx.showHelp());
+    const text = dialogOf(element)!.textContent!;
+    expect(text).toContain("Read all");
+    expect(text).not.toContain("Delete chunk");
+    expect(text).not.toContain("Square root");
+  });
+});
+
 describe("preference controls", () => {
   test("show the value in use, and a change goes to the store at once", async () => {
     const verbosity = memoryPreferenceStore<Verbosity>("brief");
