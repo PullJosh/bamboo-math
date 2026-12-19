@@ -59,34 +59,37 @@ interface WrittenNumber {
  */
 export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
   return {
-    overlays: ({ state, parsed }) =>
-      (parsed?.nodes("rational") ?? []).flatMap((n): Overlay[] => {
-        const number = writtenNumber(state.root, n);
-        if (!number) return [];
-        const { at, key, text, located } = number;
-        return [
-          {
-            at,
-            key,
-            class: "math-scrubbable-decimal",
-            drag: {
-              lockPointer: true,
-              move(tx, { dx, shift }) {
-                const steps = Math.round(dx / pixelsPerStep);
-                const value = stepped(text, steps, shift);
-                // Written where the number was parsed from, in brackets if
-                // it needs them, as `(−3)^x`, and with its sign folded into
-                // the operator before it, as `2−3` becomes `2+1`.
-                const written = tx.replaceNode(located.path, charsOf(value), {
-                  root: located.root,
-                  flipOperator: true,
-                });
-                if (written) tx.announce(value.replace("-", "minus "));
+    // A read-only input's numbers can't be dragged, so it shows nothing.
+    overlays: ({ state, parsed, readOnly }) =>
+      ((!readOnly && parsed?.nodes("rational")) || []).flatMap(
+        (n): Overlay[] => {
+          const number = writtenNumber(state.root, n);
+          if (!number) return [];
+          const { at, key, text, located } = number;
+          return [
+            {
+              at,
+              key,
+              class: "math-scrubbable-decimal",
+              drag: {
+                lockPointer: true,
+                move(tx, { dx, shift }) {
+                  const steps = Math.round(dx / pixelsPerStep);
+                  const value = stepped(text, steps, shift);
+                  // Written where the number was parsed from, in brackets if
+                  // it needs them, as `(−3)^x`, and with its sign folded into
+                  // the operator before it, as `2−3` becomes `2+1`.
+                  const written = tx.replaceNode(located.path, charsOf(value), {
+                    root: located.root,
+                    flipOperator: true,
+                  });
+                  if (written) tx.announce(value.replace("-", "minus "));
+                },
               },
             },
-          },
-        ];
-      }),
+          ];
+        },
+      ),
   };
 });
 

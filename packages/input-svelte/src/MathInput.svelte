@@ -46,6 +46,15 @@
      * puts the caret at the end and clears the undo history.
      */
     value?: Strand;
+    // ADR 0037: named as Svelte names a text field's attribute.
+    /**
+     * Whether the user is kept from changing the
+     * contents, as a read-only `<textarea>` is. They can still focus it,
+     * move the selection and copy, and setting `value` or calling
+     * `input.act(…)` still changes it. The element is marked with
+     * `data-readonly`, for styling. Defaults to `false`.
+     */
+    readonly?: boolean;
     // ADR 0029: the list is the whole list of plugins.
     /**
      * Every plugin the input is made of. Defaults
@@ -162,6 +171,7 @@
 
   let {
     value = $bindable(),
+    readonly = false,
     plugins: ownPlugins,
     overrides: ownOverrides,
     grammar: ownGrammar,
@@ -264,6 +274,7 @@
         grammar,
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
+        readOnly: readonly,
         ...(platform && { platform }),
         preferenceOptions: options,
         // A bound preference's store writes the change back itself.
@@ -321,6 +332,10 @@
 
   $effect(() => {
     if (core) core.label = label ?? undefined;
+  });
+
+  $effect(() => {
+    if (core) core.readOnly = readonly;
   });
 
   $effect(() => {

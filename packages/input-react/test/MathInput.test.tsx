@@ -760,6 +760,42 @@ describe("font", () => {
   });
 });
 
+describe("readOnly", () => {
+  test("the user can't change the contents, but can move the caret, and a new value still shows", async () => {
+    const changes: InputState[] = [];
+    const selections: InputState[] = [];
+    const { before, element, rerender } = render(
+      <MathInput
+        value={chars("xy")}
+        onChange={(state) => changes.push(state)}
+        onSelectionChange={(state) => selections.push(state)}
+        plugins={plugins}
+        readOnly
+      />,
+    );
+    expect(element.hasAttribute("data-readonly")).toBe(true);
+
+    await type(before, "{Tab}a{Backspace}{ArrowLeft}");
+    expect(changes).toEqual([]);
+    expect(selections.map((state) => state.selection.head.gap)).toEqual([1]);
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xy");
+
+    rerender(<MathInput value={chars("z")} plugins={plugins} readOnly />);
+    expect(element.querySelector("[data-root]")!.textContent).toBe("z");
+  });
+
+  test("turning it off lets the user type, and removes data-readonly", async () => {
+    const { before, element, rerender } = render(
+      <MathInput defaultValue={chars("x")} plugins={plugins} readOnly />,
+    );
+    rerender(<MathInput defaultValue={chars("x")} plugins={plugins} />);
+    expect(element.hasAttribute("data-readonly")).toBe(false);
+
+    await type(before, "{Tab}a");
+    expect(element.querySelector("[data-root]")!.textContent).toBe("xa");
+  });
+});
+
 test("in StrictMode, one input is mounted and can be edited", async () => {
   const { before, element } = render(
     <StrictMode>

@@ -101,6 +101,15 @@ export interface MathInputProps<
    * When one edit does both, `onChange` is called first.
    */
   onSelectionChange?: (state: InputState, info: EditInfo) => void;
+  // ADR 0037.
+  /**
+   * Whether the user is kept from changing the
+   * contents, as a read-only `<textarea>` is. They can still focus it, move
+   * the selection and copy, and `value` and `ref.act(…)` still change it.
+   * The element is marked with `data-readonly`, for styling. Defaults to
+   * `false`.
+   */
+  readOnly?: boolean;
   // ADR 0029: the list is the whole list of plugins.
   /**
    * Every plugin the input is made of. Defaults to
@@ -233,6 +242,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   defaultValue,
   onChange,
   onSelectionChange,
+  readOnly = false,
   plugins: ownPlugins,
   overrides: ownOverrides,
   grammar: ownGrammar,
@@ -321,6 +331,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
       label,
+      readOnly,
       ...(platform && { platform }),
       preferenceOptions: options,
       // A controlled preference's store reports the change itself.
@@ -375,6 +386,10 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   useLayoutEffect(() => {
     core.current!.label = label;
   }, [label]);
+
+  useLayoutEffect(() => {
+    core.current!.readOnly = readOnly;
+  }, [readOnly]);
 
   useLayoutEffect(() => {
     if (core.current!.preferenceOptions !== options) {

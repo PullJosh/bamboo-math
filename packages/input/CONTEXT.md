@@ -88,6 +88,10 @@ _Avoid_: End user, student, editor
 The input's only way of editing its contents, like editing text with a caret between beads. There is no separate structural editing mode that selects one bead at a time and moves through the nesting of beads (ADR 0017).
 _Avoid_: Editing mode, interaction mode, structural editing
 
+**Read-only input**:
+An input the user can focus, select in and copy from, but whose contents nothing they do changes, like a read-only text field. Code on the page still changes them (ADR 0037).
+_Avoid_: Static math, display mode, disabled input
+
 **Chunk**:
 One bead, or a run of beads that a run reader reads as one, such as a fraction, "120" or "sin". Which runs of letters are names comes from the grammar and the structs context, so changing the context can re-split them. The chunk keys move the caret past a chunk, select it or delete it, and its reading is announced whole.
 _Avoid_: Word, term, token, piece

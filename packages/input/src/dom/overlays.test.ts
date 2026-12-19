@@ -455,6 +455,87 @@ describe("drags", () => {
   });
 });
 
+describe("in a read-only input (ADR 0037)", () => {
+  test("a drag changes nothing, and adds no undo step", () => {
+    const { plugin } = dragsTheStart(2);
+    const { element, input, events } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+      readOnly: true,
+    });
+    const from = middle(element.querySelector(".test-zone")!);
+    press(from);
+    moveTo({ x: from.x + 10, y: from.y });
+    expect(text(input.state.root)).toBe("12+3");
+    release({ x: from.x + 10, y: from.y });
+    expect(text(input.state.root)).toBe("12+3");
+    expect(input.state.history.undo).toEqual([]);
+    expect(events.mock.calls.map(([type]) => type)).not.toContain("input");
+  });
+
+  test("a click that would edit is a click on the math beneath", () => {
+    const { plugin } = dragsTheStart(2, {
+      click: (tx) => tx.replaceRange({ path: [], start: 0, end: 2 }, []),
+    });
+    const { element, input } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+      readOnly: true,
+    });
+    const two = element.querySelectorAll('[data-bead="char"]')[1]!;
+    const box = two.getBoundingClientRect();
+    const at = { x: box.right - 1, y: (box.top + box.bottom) / 2 };
+    press(at);
+    release(at);
+    expect(text(input.state.root)).toBe("12+3");
+    expect(input.state.selection).toEqual(caret(2));
+  });
+
+  test("overlays are told the input is read-only", () => {
+    const { plugin, views } = dragsTheStart(2);
+    const { input } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+    });
+    expect(views.at(-1)?.readOnly).toBe(false);
+    input.readOnly = true;
+    expect(views.at(-1)?.readOnly).toBe(true);
+  });
+
+  test("making the input read-only cancels a drag under way", () => {
+    const { plugin } = dragsTheStart(2);
+    const { element, input } = mount(chars("12+3"), {
+      plugins: [defaults(), plugin()],
+    });
+    const from = middle(element.querySelector(".test-zone")!);
+    press(from);
+    moveTo({ x: from.x + 10, y: from.y });
+    expect(text(input.state.root)).toBe("10+3");
+    input.readOnly = true;
+    expect(text(input.state.root)).toBe("12+3");
+    moveTo({ x: from.x + 20, y: from.y });
+    release({ x: from.x + 20, y: from.y });
+    expect(text(input.state.root)).toBe("12+3");
+  });
+
+  test.each([
+    {
+      plugin: "matrixResizing",
+      value: [bead(matrix, {}, { cells: [[{ entry: chars("1") }]] })],
+      plugins: [defaults(), matrixResizing()],
+      target: ".math-matrix-resize",
+    },
+    {
+      plugin: "scrubbableDecimals",
+      value: chars("1.5+2"),
+      plugins: [defaults(), scrubbableDecimals()],
+      target: ".math-scrubbable-decimal",
+    },
+  ])("$plugin draws nothing to drag", ({ value, plugins, target }) => {
+    const { element, input } = mount(value, { plugins });
+    expect(element.querySelector(target)).not.toBeNull();
+    input.readOnly = true;
+    expect(element.querySelector(target)).toBeNull();
+  });
+});
+
 describe("matrixResizing", () => {
   const cellsOf = (state: InputState) =>
     state.root[1]!.slots.cells as SlotArrayItem[][];

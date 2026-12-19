@@ -461,6 +461,59 @@ describe("attributes", () => {
   });
 });
 
+describe("readonly", () => {
+  test("the user can't change the contents, but can move the caret, and setting the bound value still shows", async () => {
+    const value = bound(chars("xy"));
+    const selections: number[] = [];
+    const { before, element } = render({
+      plugins,
+      readonly: true,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+      onselectionchange: (state: InputState) =>
+        selections.push(state.selection.head.gap),
+    });
+    expect(element.hasAttribute("data-readonly")).toBe(true);
+
+    before.focus();
+    await userEvent.keyboard("{Tab}a{Backspace}{ArrowLeft}");
+    expect(text(value.current)).toBe("xy");
+    expect(selections).toEqual([1]);
+
+    value.current = chars("z");
+    flushSync();
+    expect(element.querySelector("[data-root]")!.textContent).toBe("z");
+  });
+
+  test("turning it off lets the user type, and removes data-readonly", async () => {
+    const readonly = bound(true);
+    const value = bound(chars("x"));
+    const { before, element } = render({
+      plugins,
+      get readonly() {
+        return readonly.current;
+      },
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+
+    readonly.current = false;
+    flushSync();
+    expect(element.hasAttribute("data-readonly")).toBe(false);
+    before.focus();
+    await userEvent.keyboard("{Tab}a");
+    expect(text(value.current)).toBe("xa");
+  });
+});
+
 describe("font", () => {
   afterEach(() => vi.restoreAllMocks());
 

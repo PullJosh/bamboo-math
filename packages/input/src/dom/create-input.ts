@@ -127,6 +127,35 @@ export interface CreateInputOptions<
    * math input".
    */
   label?: string;
+  // ADR 0037.
+  /**
+   * Whether the user is kept from changing the
+   * contents, as a `<textarea readonly>` is. Defaults to `false`.
+   *
+   * A read-only input still takes focus and stays in the tab order, its
+   * selection still moves by keyboard and pointer, copying still works, and
+   * screen readers read it and say it's read-only. Typing, deleting,
+   * pasting, cutting, undo and redo, shorthands, and edits made by key
+   * handlers and pointer targets do nothing. Code can still change the
+   * contents, by setting {@link Input.value} or {@link Input.state}, or with
+   * {@link Input.act} or {@link Input.hold}.
+   *
+   * The element is marked with `data-readonly`, for styling. It's still
+   * drawn as a field, as a read-only text field is. To show it as plain
+   * math, drop the field's box: the default stylesheet's rules have no
+   * specificity, so any rule overrides them.
+   *
+   * @example
+   * ```css
+   * [data-math-input][data-readonly] {
+   *   border: none;
+   *   padding: 0;
+   *   background: none;
+   *   width: auto;
+   * }
+   * ```
+   */
+  readOnly?: boolean;
   // ADR 0015.
   /**
    * The platform key presses come from. It decides
@@ -393,6 +422,14 @@ export interface Input {
    * {@link CreateInputOptions.label}).
    */
   label: string | undefined;
+  // ADR 0037.
+  /**
+   * Whether the user is kept from changing the
+   * contents (see {@link CreateInputOptions.readOnly}). Setting it adds or
+   * removes `data-readonly` on the element. Turning it on cancels a drag the
+   * user is making on a pointer target.
+   */
+  readOnly: boolean;
   /**
    * The platform key presses come from (see
    * {@link CreateInputOptions.platform}).
@@ -434,6 +471,10 @@ export interface Input {
    * {@link Input.on} are called. If `body` takes no action, nothing changes.
    * `tx.setClipboard` isn't available here and throws.
    *
+   * It edits even a read-only input: like a text field's `setRangeText`,
+   * code isn't kept out, only the user. A button that edits on the user's
+   * behalf should check {@link Input.readOnly} itself.
+   *
    * @throws If `body`, one of its actions or a shorthand throws. Nothing is
    * applied in that case.
    *
@@ -454,7 +495,8 @@ export interface Input {
    * Holds a transaction open for code that edits
    * the input while something outside it is dragged, such as a slider's
    * thumb (see {@link HeldTransaction}). Holding another transaction, or
-   * making any other edit, commits this one first.
+   * making any other edit, commits this one first. Like {@link Input.act},
+   * it edits even a read-only input.
    */
   hold(): HeldTransaction;
   /**
@@ -551,6 +593,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   checkPreferenceOptions(preferenceOptions);
   let showHelp = options.showHelp ?? helpScreen();
   let helpHint = options.helpHint ?? defaultHelpHint;
+  let readOnly = options.readOnly ?? false;
 
   const textarea = document.createElement("textarea");
   textarea.setAttribute("aria-roledescription", "math input");
@@ -572,6 +615,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   textarea.setAttribute("autocorrect", "off");
   textarea.setAttribute("spellcheck", "false");
   textarea.setAttribute("data-math-input-focus", "");
+  // A read-only textarea is read-only to screen readers too, and phones
+  // don't open their keyboard for it (ADR 0037).
+  textarea.readOnly = readOnly;
   // It covers the input, under the drawn contents, so a screen reader's
   // focus outline goes around the input, and its own caret sits at the drawn
   // caret, so a magnifier follows that (ADR 0020).
@@ -712,6 +758,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       config,
       preferences: context().preferences as Preferences,
       focused: document.activeElement === textarea,
+      readOnly,
       drag: press?.dragging
         ? {
             plugin: press.target.overlay.plugin,
@@ -811,6 +858,16 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     }
   };
 
+  /**
+   * Whether the user may make the edit a transaction run on `from` made: any
+   * edit, unless the input is read-only, and then only one that leaves the
+   * contents as they were, such as moving the selection or copying. Every
+   * transaction the user starts, by a key press, text the browser types, a
+   * click or a drag on a pointer target, passes through this (ADR 0037).
+   */
+  const userMay = (result: TransactionResult, from: InputState): boolean =>
+    !readOnly || result.state.root === from.root;
+
   /** Applies what a transaction did, as an edit, calling listeners. */
   const applyEdit = (handled: TransactionResult) => {
     // A gesture's positions are in the old contents, so an edit to them, as
@@ -859,7 +916,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     transaction: Held,
     body: (tx: Transaction) => void,
   ): void => {
-    const result = act(transaction.start, config, context(), body);
+    let result = act(transaction.start, config, context(), body);
+    // A drag the user makes is refused what a read-only input refuses them.
+    if (result && transaction.user && !userMay(result, transaction.start)) {
+      result = undefined;
+    }
     transaction.result = result;
     const before = state;
     state = result?.state ?? transaction.start;
@@ -936,6 +997,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     const handled = handleKeyPress(state, keyPress, config, context());
     if (!handled) return undefined;
     event?.preventDefault();
+    // A key handler took the press, so it isn't passed on, but in a
+    // read-only input an edit it made is dropped, as a read-only textarea
+    // ignores the key.
+    if (!userMay(handled, state)) return undefined;
     applyEdit(handled);
     scrollCaretIntoView();
     return handled;
@@ -1335,8 +1400,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       reportError(error);
       return;
     }
-    // A click that takes no action goes through to the math.
-    if (!result) return;
+    // A click that takes no action goes through to the math, as does one a
+    // read-only input refuses.
+    if (!result || !userMay(result, state)) return;
     endGesture();
     applyEdit(result);
   };
@@ -1355,7 +1421,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     endGesture();
     commitHeld();
     press.dragging = true;
-    press.held = { start: state, result: undefined };
+    press.held = { start: state, result: undefined, user: true };
     held = press.held;
     textarea.focus();
     const { drag } = press.target.part;
@@ -1508,6 +1574,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
 
   draw(true);
   element.setAttribute("data-math-input", "");
+  if (readOnly) element.setAttribute("data-readonly", "");
   if (options.font !== undefined) setFont(options.font);
   element.append(
     textarea,
@@ -1633,6 +1700,18 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     set label(next) {
       setLabel(next);
     },
+    get readOnly() {
+      return readOnly;
+    },
+    set readOnly(next) {
+      if (next === readOnly) return;
+      readOnly = next;
+      textarea.readOnly = next;
+      mark(element, "data-readonly", next);
+      // A drag the user is making could only go on being refused.
+      if (next && press?.dragging) cancelHeld();
+      drawPluginViews();
+    },
     get platform() {
       return platform;
     },
@@ -1673,7 +1752,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     },
     hold() {
       commitHeld();
-      const transaction: Held = { start: state, result: undefined };
+      const transaction: Held = {
+        start: state,
+        result: undefined,
+        user: false,
+      };
       held = transaction;
       return {
         update(body) {
@@ -1749,6 +1832,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       overlayLayer.clear();
       overlayLayer.element.remove();
       element.removeAttribute("data-math-input");
+      element.removeAttribute("data-readonly");
       if (font !== undefined) element.removeAttribute("data-math-font");
       listeners.input.clear();
       listeners.selectionchange.clear();
@@ -1764,6 +1848,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
 interface Held {
   start: InputState;
   result: TransactionResult | undefined;
+  /**
+   * Whether the user holds it, by dragging a pointer target, rather than
+   * code on the page.
+   */
+  user: boolean;
 }
 
 /** A press on a pointer target, from the press to the release. */

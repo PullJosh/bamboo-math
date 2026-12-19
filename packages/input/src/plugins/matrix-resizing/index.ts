@@ -93,8 +93,9 @@ export const matrixResizing = definePlugin(
   "matrixResizing",
   (options: MatrixResizingOptions = {}) => ({
     requires: ["matrices"],
-    overlays: ({ state, config, drag }) =>
-      matricesIn(state.root, config).map((found): Overlay => {
+    // A read-only input can't be resized, so it shows no handles.
+    overlays: ({ state, config, drag, readOnly }) =>
+      (readOnly ? [] : matricesIn(state.root, config)).map((found): Overlay => {
         const { handle: given = "corner" } = options;
         const draw = typeof given === "string" ? builtInHandle(given) : given;
         const key = keyOf(found);

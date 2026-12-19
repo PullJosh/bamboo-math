@@ -191,3 +191,44 @@ describe("the hidden textarea", () => {
     expect(textarea.selectionEnd).toBe(before.length / 2);
   });
 });
+
+describe("a read-only input (ADR 0037)", () => {
+  test("copying puts the range on the clipboard", async () => {
+    const { input, field } = mount(chars("ab"), select(at(0), at(2)));
+    input.readOnly = true;
+    await userEvent.copy();
+    field.focus();
+    await userEvent.paste();
+    expect(field.value).toBe("ab");
+  });
+
+  test("cutting copies nothing and leaves the contents as they are", async () => {
+    const { input, field, events } = mount(chars("ab"), select(at(0), at(2)));
+    input.readOnly = true;
+    field.value = "x";
+    field.focus();
+    field.select();
+    await userEvent.copy();
+    input.focus();
+    await userEvent.cut();
+    expect(input.value).toEqual(chars("ab"));
+    expect(events).not.toHaveBeenCalled();
+    field.value = "";
+    field.focus();
+    await userEvent.paste();
+    expect(field.value).toBe("x");
+  });
+
+  test("pasting leaves the contents as they are", async () => {
+    const { input, field, events } = mount(chars("ab"), caret(1));
+    input.readOnly = true;
+    field.value = "x";
+    field.focus();
+    field.select();
+    await userEvent.copy();
+    input.focus();
+    await userEvent.paste();
+    expect(input.value).toEqual(chars("ab"));
+    expect(events).not.toHaveBeenCalled();
+  });
+});
