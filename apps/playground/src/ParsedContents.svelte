@@ -12,10 +12,9 @@
     type StructsParseResult,
   } from "@bamboo-math/strands";
   import { toDebugString, type Node } from "@bamboo-math/structs";
-  import { toLatex } from "./compute/latex.js";
+  import Math from "./compute/Math.svelte";
   import { contents } from "./examples-store.js";
   import Json from "./structs/Json.svelte";
-  import Latex from "./structs/Latex.svelte";
 
   const { parselets } = resolveGrammar([defaultGrammar()]);
 
@@ -44,7 +43,7 @@
 </script>
 
 {#snippet structs(node: Node)}
-  <Latex latex={toLatex(node)} />
+  <Math {node} />
   <div class="debug" title="toDebugString">
     <span>toDebugString</span>
     <code>{toDebugString(node)}</code>

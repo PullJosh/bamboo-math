@@ -895,14 +895,16 @@ label.option {
   min-width: 0;
 }
 
-.latex {
+.computed {
   font-size: 1.25em;
+  margin: 0.4em 0;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
-.latex .katex-display {
-  margin: 0.4em 0;
+.computed.unwritten {
+  display: block;
+  font-size: 13px;
 }
 
 .debug {
