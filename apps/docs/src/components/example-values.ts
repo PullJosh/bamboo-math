@@ -1,11 +1,15 @@
 // What an example shows of a value its code returned: structs as math, with
-// strands writing them and KaTeX drawing them, and other values as text,
-// records or tables. The `Example` component (src/components/Example.tsx)
-// draws what this works out.
+// strands writing them as strands and a read-only math input drawing them
+// (MathView.tsx), and other values as text,
+// records or tables. The reference generator works this out when it builds
+// the Examples pages, and the editor (src/editor) as its code runs, so both
+// show values the same way. The `Example` component (Example.tsx) draws it.
 
-import katex from "katex";
+import type { Strand } from "@bamboo-math/strands";
 
-import type { Display } from "../../src/components/example-display.ts";
+import type { Display } from "./example-display.ts";
+
+export { unwrittenIn } from "./example-display.ts";
 
 /** The packages' ways of showing a struct, gathered for the generator. */
 export interface Writer {
@@ -17,36 +21,21 @@ export interface Writer {
    * a tree `validate` can walk. Structs has no such test of its own.
    */
   isNode(value: unknown): boolean;
-  /** The node as LaTeX, or the kinds of the parts no writer writes. */
-  latex(
+  /** The node as a strand, or the kinds of the parts no writer writes. */
+  strand(
     node: unknown,
     context: unknown,
-  ): { latex: string } | { unwritten: string[] };
+  ): { strand: Strand } | { unwritten: string[] };
 }
 
 /**
- * Writes structs as LaTeX the way the packages do: `writeStrand` with the
- * default grammar's writers, then `serializeLatex` with the built-in bead
- * types and the names the input copies LaTeX with.
+ * Writes structs as strands the way the packages do: `writeStrand` with the
+ * default grammar's writers.
  */
 export async function strandsWriter(): Promise<Writer> {
   const strands = await import("@bamboo-math/strands");
   const structs = await import("@bamboo-math/structs");
   const grammar = strands.resolveGrammar([strands.defaultGrammar()]);
-  // Strands has no list of its bead types, so this one is written out here,
-  // as the example apps' is.
-  const beadTypes = [
-    strands.char,
-    strands.fraction,
-    strands.subsup,
-    strands.radical,
-    strands.matrix,
-    strands.sum,
-    strands.integral,
-    strands.limit,
-    strands.piecewise,
-    strands.system,
-  ];
   type Node = Parameters<typeof structs.toDebugString>[0];
   type Context = Parameters<typeof structs.toDebugString>[1] & object;
   return {
@@ -71,7 +60,7 @@ export async function strandsWriter(): Promise<Writer> {
         return false;
       }
     },
-    latex(node, context) {
+    strand(node, context) {
       const ctx = (context ?? {}) as Context;
       let written: ReturnType<typeof strands.writeStrand>;
       try {
@@ -84,14 +73,7 @@ export async function strandsWriter(): Promise<Writer> {
       if (issues.length > 0) {
         return { unwritten: issues.map((issue) => issue.node.kind) };
       }
-      return {
-        latex: strands.serializeLatex(result, beadTypes, {
-          names: {
-            functions: structs.functionsOf(ctx).map(({ name }) => name),
-            symbols: grammar.names.symbols,
-          },
-        }),
-      };
+      return { strand: result };
     },
   };
 }
@@ -118,15 +100,8 @@ const nodeKinds: ReadonlySet<string> = new Set([
   "tuple",
 ]);
 
-/** KaTeX's HTML for some LaTeX. Throws on LaTeX that KaTeX can't read. */
-export function renderLatex(latex: string, display = false): string {
-  return katex.renderToString(display ? latex : `\\displaystyle ${latex}`, {
-    displayMode: display,
-    // Examples write emoji and other symbols KaTeX has no metrics for.
-    strict: "ignore",
-    throwOnError: true,
-  });
-}
+/** How many values deep a value is shown, inside records and lists. */
+const maxDepth = 3;
 
 /** The most rows a table shows before the value is left to its JSON. */
 const maxRows = 40;
@@ -138,7 +113,7 @@ const maxRows = 40;
  * value as JavaScript writes it, and anything bigger as its JSON.
  */
 export function toDisplay(
-  value: unknown,
+  shown: unknown,
   writer: Writer,
   context: unknown,
 ): Display {
@@ -150,13 +125,16 @@ export function toDisplay(
       // A malformed tree, built on purpose to show `validate` catching it.
       return { kind: "json" };
     }
-    const written = writer.latex(v, context);
-    if ("latex" in written) {
-      return { html: renderLatex(written.latex, false), kind: "math" };
-    }
+    const written = writer.strand(v, context);
+    if ("strand" in written) return { kind: "math", strand: written.strand };
     return { kind: "text", text, unwritten: [...new Set(written.unwritten)] };
   };
-  const cell = (v: unknown): Display | undefined => {
+  /**
+   * A value inside another: a struct or short value as it is, and anything
+   * else, such as a list of structs in a record, shown as a value of its own
+   * a few levels deep. `undefined` where only its JSON can show it.
+   */
+  const cell = (v: unknown, depth: number): Display | undefined => {
     if (writer.isNode(v)) return node(v);
     if (isPrimitive(v)) return { kind: "value", text: oneLine(v) };
     const line = oneLine(v);
@@ -164,109 +142,125 @@ export function toDisplay(
     if (line.length <= 48 && !containsNode(v, writer)) {
       return { kind: "value", text: line };
     }
-    return undefined;
+    if (depth >= maxDepth) return undefined;
+    const inner = shape(v, depth + 1);
+    return inner.kind === "json" ? undefined : inner;
   };
 
-  if (writer.isNode(value)) return node(value);
-  if (isPrimitive(value)) return { kind: "value", text: oneLine(value) };
+  const shape = (value: unknown, depth: number): Display => {
+    const within = (v: unknown) => cell(v, depth);
+    if (writer.isNode(value)) return node(value);
+    if (isPrimitive(value)) return { kind: "value", text: oneLine(value) };
 
-  if (Array.isArray(value)) {
-    if (value.length === 0) return { kind: "value", text: "[]" };
-    if (value.some((item) => writer.isNode(item))) {
-      const items = value.map(cell);
-      if (items.every((item) => item !== undefined)) {
-        return { items: items as Display[], kind: "list" };
+    if (Array.isArray(value)) {
+      if (value.length === 0) return { kind: "value", text: "[]" };
+      if (value.some((item) => writer.isNode(item))) {
+        const items = value.map(within);
+        if (items.every((item) => item !== undefined)) {
+          return { items: items as Display[], kind: "list" };
+        }
       }
+      if (value.every(isPrimitive)) {
+        const line = oneLine(value);
+        return line.length <= 80
+          ? { kind: "value", text: line }
+          : { kind: "json" };
+      }
+      if (value.length <= maxRows && value.every(isPlainObject)) {
+        const columns = [
+          ...new Set(value.flatMap((row) => Object.keys(row as object))),
+        ];
+        const rows = value.map((row) =>
+          columns.map((column) =>
+            column in (row as object)
+              ? within((row as Record<string, unknown>)[column])
+              : { kind: "value" as const, text: "" },
+          ),
+        );
+        if (rows.every((row) => row.every((c) => c !== undefined))) {
+          return { columns, kind: "table", rows: rows as Display[][] };
+        }
+      }
+      if (
+        value.length <= maxRows &&
+        value.every((row) => Array.isArray(row) && row.length <= 6)
+      ) {
+        const rows = (value as unknown[][]).map((row) => row.map(within));
+        if (rows.every((row) => row.every((c) => c !== undefined))) {
+          return { columns: [], kind: "table", rows: rows as Display[][] };
+        }
+      }
+      // A list of anything else, item by item, such as a list of records.
+      if (value.length <= maxRows) {
+        const items = value.map(within);
+        if (items.every((item) => item !== undefined)) {
+          return { items: items as Display[], kind: "list" };
+        }
+      }
+      return { kind: "json" };
     }
-    if (value.every(isPrimitive)) {
-      const line = oneLine(value);
-      return line.length <= 80
-        ? { kind: "value", text: line }
-        : { kind: "json" };
-    }
-    if (value.length <= maxRows && value.every(isPlainObject)) {
-      const columns = [
-        ...new Set(value.flatMap((row) => Object.keys(row as object))),
-      ];
-      const rows = value.map((row) =>
-        columns.map((column) =>
-          column in (row as object)
-            ? cell((row as Record<string, unknown>)[column])
-            : { kind: "value" as const, text: "" },
-        ),
+
+    if (isPlainObject(value)) {
+      const entries = Object.entries(value as object).filter(
+        ([, v]) => v !== undefined,
       );
-      if (rows.every((row) => row.every((c) => c !== undefined))) {
-        return { columns, kind: "table", rows: rows as Display[][] };
+      if (entries.length <= 10) {
+        const fields = entries.map(([name, v]) => ({
+          name,
+          value: within(v),
+        }));
+        if (fields.every((field) => field.value !== undefined)) {
+          return {
+            fields: fields as { name: string; value: Display }[],
+            kind: "record",
+          };
+        }
       }
-    }
-    if (
-      value.length <= maxRows &&
-      value.every((row) => Array.isArray(row) && row.length <= 6)
-    ) {
-      const rows = (value as unknown[][]).map((row) => row.map(cell));
-      if (rows.every((row) => row.every((c) => c !== undefined))) {
-        return { columns: [], kind: "table", rows: rows as Display[][] };
+      // An object of objects, such as a registry keyed by id: a row each.
+      if (
+        entries.length <= maxRows &&
+        entries.every(([, v]) => isPlainObject(v) && !writer.isNode(v))
+      ) {
+        const columns = [
+          ...new Set(entries.flatMap(([, v]) => Object.keys(v as object))),
+        ];
+        const rows = entries.map(([key, v]) => [
+          { kind: "value" as const, text: key },
+          ...columns.map((column) =>
+            column in (v as object)
+              ? within((v as Record<string, unknown>)[column])
+              : { kind: "value" as const, text: "" },
+          ),
+        ]);
+        if (rows.every((row) => row.every((c) => c !== undefined))) {
+          return {
+            columns: ["", ...columns],
+            kind: "table",
+            rows: rows as Display[][],
+          };
+        }
       }
     }
     return { kind: "json" };
-  }
+  };
 
-  if (isPlainObject(value)) {
-    const entries = Object.entries(value as object).filter(
-      ([, v]) => v !== undefined,
-    );
-    if (entries.length <= 10) {
-      const fields = entries.map(([name, v]) => ({ name, value: cell(v) }));
-      if (fields.every((field) => field.value !== undefined)) {
-        return {
-          fields: fields as { name: string; value: Display }[],
-          kind: "record",
-        };
-      }
-    }
-    // An object of objects, such as a registry keyed by id: a row each.
-    if (
-      entries.length <= maxRows &&
-      entries.every(([, v]) => isPlainObject(v) && !writer.isNode(v))
-    ) {
-      const columns = [
-        ...new Set(entries.flatMap(([, v]) => Object.keys(v as object))),
-      ];
-      const rows = entries.map(([key, v]) => [
-        { kind: "value" as const, text: key },
-        ...columns.map((column) =>
-          column in (v as object)
-            ? cell((v as Record<string, unknown>)[column])
-            : { kind: "value" as const, text: "" },
-        ),
-      ]);
-      if (rows.every((row) => row.every((c) => c !== undefined))) {
-        return {
-          columns: ["", ...columns],
-          kind: "table",
-          rows: rows as Display[][],
-        };
-      }
-    }
-  }
-  return { kind: "json" };
+  return shape(shown, 0);
 }
 
-/** Every kind strands couldn't write, anywhere in a display. */
-export function unwrittenIn(display: Display | undefined): string[] {
-  if (!display) return [];
-  switch (display.kind) {
-    case "text":
-      return display.unwritten;
-    case "list":
-      return display.items.flatMap(unwrittenIn);
-    case "record":
-      return display.fields.flatMap((field) => unwrittenIn(field.value));
-    case "table":
-      return display.rows.flat().flatMap(unwrittenIn);
-    default:
-      return [];
-  }
+/**
+ * Whether a value's JSON adds something to its display: whether the display
+ * doesn't already show the whole value as text.
+ */
+export function showsJson(value: unknown, display: Display | undefined) {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    display?.kind !== "value" &&
+    !(
+      display?.kind === "record" &&
+      display.fields.every((field) => field.value.kind === "value")
+    )
+  );
 }
 
 function isPrimitive(value: unknown): boolean {

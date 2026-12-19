@@ -1,0 +1,280 @@
+/*
+ * The editor page. Its previews are example cards (../components/example.css)
+ * and its colours, radii and fonts are Vocs's theme variables, so it follows
+ * light and dark mode as the rest of the site does.
+ */
+
+.ml-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding-bottom: 4rem;
+}
+
+.ml-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ml-editor-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  color: var(--vocs-text-color-heading);
+}
+.ml-editor-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.ml-editor-button {
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-surface);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--vocs-font-weight-medium);
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-editor-button:hover {
+  color: var(--vocs-text-color-heading);
+  border-color: var(--vocs-color-accent);
+}
+.ml-editor-button:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+
+/* A part: its code, and beside it what the code gives. */
+
+.ml-editor-part {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 1.25rem;
+  /* The code and its preview are as tall as each other. */
+  align-items: stretch;
+}
+@media (max-width: 860px) {
+  .ml-editor-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ml-editor-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-code-block);
+  overflow: hidden;
+}
+.ml-editor-code:focus-within {
+  border-color: color-mix(
+    in srgb,
+    var(--vocs-color-accent) 55%,
+    var(--vocs-border-color-primary)
+  );
+}
+.ml-editor-code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--vocs-border-color-primary);
+  background: var(--vocs-background-color-surfaceMuted);
+}
+.ml-editor-code-head h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  letter-spacing: normal;
+  color: var(--vocs-text-color-heading);
+}
+.ml-editor-presets {
+  width: auto;
+  margin-left: auto;
+  padding: 0.125rem 1.5rem 0.125rem 0.5rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-md);
+  background: var(--vocs-background-color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 0.5rem center;
+  appearance: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: var(--vocs-font-weight-medium);
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-editor-presets:hover {
+  color: var(--vocs-text-color-heading);
+  border-color: var(--vocs-color-accent);
+}
+.ml-editor-presets:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+/* The code fills its box, so a click anywhere in it reaches the code. */
+.ml-editor-host {
+  display: flex;
+  flex: 1;
+  min-height: 7.5rem;
+  cursor: text;
+}
+.ml-editor-host .cm-editor {
+  flex: 1;
+  min-width: 0;
+}
+.ml-editor-host .cm-content,
+.ml-editor-host .cm-gutter {
+  min-height: 100%;
+}
+
+.ml-editor-problems {
+  margin: 0;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--vocs-border-color-primary);
+  list-style: none;
+}
+.ml-editor-problems li {
+  margin: 0;
+}
+.ml-editor-problems button {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.1875rem 1rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-editor-problems button::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.4em;
+  border-radius: 999px;
+  background: var(--vocs-color-destructive, var(--vocs-color-red));
+}
+.ml-editor-problems button:hover {
+  color: var(--vocs-text-color-heading);
+}
+
+/* The preview: an example card, as tall as its code. */
+
+.ml-editor .ml-editor-preview {
+  margin: 0;
+}
+.ml-editor-figure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 6.5rem;
+}
+/* With the JSON open, the math keeps its height and the card grows. */
+.ml-editor-preview[data-open-json] > .ml-editor-figure {
+  flex: none;
+}
+.ml-editor-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--vocs-text-color-muted);
+}
+.ml-editor-preview[data-stale] .ml-example-figure {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+.ml-editor-status {
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: var(--vocs-text-color-muted);
+}
+/* The panel scrolls both ways itself, so its scrollbars stay in view. The
+   code block inside, which would scroll sideways on its own, grows to fit. */
+.ml-editor-json {
+  max-height: 24rem;
+  overflow: auto;
+  /* The code editors' background, not Shiki's theme's. */
+  background: var(--vocs-background-color-code-block);
+}
+.ml-editor-json pre[data-v] {
+  width: max-content;
+  min-width: 100%;
+  overflow: visible;
+  background: none !important;
+}
+
+/* What the code completes and hovers describe. */
+
+.ml-editor-description {
+  max-width: 34rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.ml-editor-description > code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--vocs-font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  color: var(--vocs-text-color-heading);
+}
+/* The argument being written, in a signature. */
+.ml-editor-signature strong {
+  font-weight: var(--vocs-font-weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  color: var(--vocs-color-accent);
+}
+.ml-editor-description p {
+  margin: 0.5rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--vocs-border-color-secondary);
+  line-height: 1.5;
+  color: var(--vocs-text-color-secondary);
+}
+.ml-editor-description p code {
+  display: inline;
+  padding: 0 0.25rem;
+  border-radius: var(--vocs-radius-sm);
+  background: var(--vocs-background-color-inline-code);
+  font-size: 0.9em;
+  color: var(--vocs-text-color-primary);
+}
+.ml-editor-description a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--vocs-text-color-secondary);
+}
+.ml-editor-description a:hover {
+  color: var(--vocs-text-color-heading);
+}
+
+.ml-editor-empty code {
+  padding: 0 0.25rem;
+  font-size: 0.9em;
+}

@@ -1,11 +1,14 @@
 // What an example on an Examples page shows, as the reference generator
 // (scripts/reference/examples.ts) works it out and the `Example` component
-// draws it. Math arrives as KaTeX's HTML, rendered when the page is built.
+// draws it, and the editor's previews too. Math arrives as strands, which a
+// read-only math input draws.
+
+import type { Strand } from "@bamboo-math/strands";
 
 /** A value an example's code returned, or part of one. */
 export type Display =
-  /** A struct, written as math. */
-  | { kind: "math"; html: string }
+  /** A struct, written as math: the strand strands writes for it. */
+  | { kind: "math"; strand: Strand }
   /**
    * A struct that strands can't write as math yet, as `toDebugString` writes
    * it. `unwritten` names the kinds strands has no writer for.
@@ -26,12 +29,36 @@ export type Display =
   /** What the code threw. */
   | { kind: "error"; name: string; message: string };
 
+/**
+ * Math written by hand in an example's prose: the strand `parseLatex` reads
+ * from its LaTeX, or KaTeX's HTML where it can't read it, such as notation
+ * the input has no way to write.
+ */
+export type HandWritten = { strand: Strand } | { html: string };
+
 /** The top of an example: its math, and what its code gave. */
 export interface Figure {
-  /** The example's math, written by hand in its prose, as KaTeX's HTML. */
-  math?: string[];
+  /** The example's math, written by hand in its prose. */
+  math?: HandWritten[];
   /** The input the code started from, where it declares one. */
   input?: Display;
   /** What the code returned, unless the hand-written math already shows it. */
   result?: Display;
+}
+
+/** Every kind strands couldn't write, anywhere in a display. */
+export function unwrittenIn(display: Display | undefined): string[] {
+  if (!display) return [];
+  switch (display.kind) {
+    case "text":
+      return display.unwritten;
+    case "list":
+      return display.items.flatMap(unwrittenIn);
+    case "record":
+      return display.fields.flatMap((field) => unwrittenIn(field.value));
+    case "table":
+      return display.rows.flat().flatMap(unwrittenIn);
+    default:
+      return [];
+  }
 }

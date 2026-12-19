@@ -9,6 +9,7 @@
 // without its sidebar) without knowing its sizes.
 
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Bamboo } from "./Bamboo.tsx";
 import { cornerStand } from "./bamboo-stands.ts";
@@ -37,12 +38,19 @@ export function CornerBamboo() {
       setRoom(Math.max(0, document.documentElement.clientWidth - right));
     };
     measure();
-    window.addEventListener("resize", measure);
-    // Moving to another page can change the layout without a resize.
-    const timer = setInterval(measure, 500);
+    // Measured again whenever the page might have moved its text: the
+    // window resizing, or the page changing, as moving to another page does,
+    // which can change the layout without a resize. Both observers report
+    // before the browser paints, and the stand is redrawn then too, so it
+    // comes and goes with the page, not a frame after it.
+    const remeasure = () => flushSync(measure);
+    const resizes = new ResizeObserver(remeasure);
+    resizes.observe(document.documentElement);
+    const changes = new MutationObserver(remeasure);
+    changes.observe(document.body, { childList: true, subtree: true });
     return () => {
-      window.removeEventListener("resize", measure);
-      clearInterval(timer);
+      resizes.disconnect();
+      changes.disconnect();
     };
   }, []);
 

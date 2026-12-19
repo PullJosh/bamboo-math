@@ -105,8 +105,14 @@
   font-size: 1.1rem;
   user-select: none;
 }
-.ml-example-katex .katex {
-  font-size: 1.1em;
+/* Math, drawn by a read-only math input (MathView.tsx): plain math, without
+   the field's box, but with its focus ring, since it can still be focused. */
+.ml-example .ml-math[data-readonly] {
+  border: none;
+  padding: 0;
+  background: none;
+  width: auto;
+  font-size: 1.2em;
 }
 
 .ml-example-text,
@@ -168,6 +174,12 @@
 }
 .ml-example-record dd {
   margin: 0;
+}
+/* A record inside another, such as a problem in a result. */
+.ml-example-record .ml-example-record {
+  justify-content: flex-start;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--vocs-border-color-secondary);
 }
 
 .ml-example-table {
@@ -293,6 +305,9 @@
   font-weight: var(--vocs-font-weight-medium);
   color: var(--vocs-text-color-secondary);
   cursor: pointer;
+}
+a.ml-example-toggle {
+  text-decoration: none;
 }
 .ml-example-toggle:hover {
   color: var(--vocs-text-color-heading);

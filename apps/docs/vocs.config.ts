@@ -63,9 +63,11 @@ export default defineConfig({
     {
       text: "Overview",
       link: "/",
-      match: (path) => !path?.startsWith("/reference"),
+      match: (path) =>
+        !path?.startsWith("/reference") && !path?.startsWith("/editor"),
     },
     { text: "Reference", link: "/reference", match: "/reference" },
+    { text: "Editor", link: "/editor", match: "/editor" },
     // Vocs's `socials` have no Tangled icon, and its `editLink` would point
     // the generated reference pages at files that aren't committed, so the
     // source gets a top nav link of its own.

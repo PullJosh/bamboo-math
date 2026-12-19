@@ -30,19 +30,35 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import ts from "typescript";
 
-import type { Figure } from "../../src/components/example-display.ts";
+import { parseLatex } from "@bamboo-math/parse-latex";
+import katex from "katex";
+
+import type {
+  Figure,
+  HandWritten,
+} from "../../src/components/example-display.ts";
 import type { Package } from "./packages.ts";
 
 import {
+  identifiersIn,
+  type Out,
+  programOf,
+  splitExample,
+} from "../../src/components/example-code.ts";
+import {
   formatJson,
-  renderLatex,
+  showsJson,
   toDisplay,
   unwrittenIn,
   type Writer,
-} from "./examples-display.ts";
+} from "../../src/components/example-values.ts";
+import { editorHref } from "../../src/editor/draft.ts";
 import { escapeText } from "./markdown.ts";
 
-export { strandsWriter, type Writer } from "./examples-display.ts";
+export {
+  strandsWriter,
+  type Writer,
+} from "../../src/components/example-values.ts";
 
 export interface ExamplesFile {
   file: string;
@@ -161,75 +177,26 @@ export type Outcome = { context: unknown; input: unknown } & (
 
 /** Runs a block's code with the scope's exports as globals. */
 export function runBlock(block: Block, scope: Scope): Outcome {
+  const { body, problems } = programOf({ compute: block.code, struct: "" });
+  if (problems.length > 0) {
+    throw new Error(
+      "A block's last statement must be the expression it shows.",
+    );
+  }
   let compiled: (...args: unknown[]) => unknown;
   try {
-    compiled = new Function(...scope.values.keys(), bodyOf(block.code)) as (
+    compiled = new Function(...scope.values.keys(), body) as (
       ...args: unknown[]
     ) => unknown;
   } catch (error) {
     throw new Error(`Couldn't compile the block: ${String(error)}`);
   }
-  const out = compiled(...scope.values.values()) as {
-    context?: unknown;
-    error?: unknown;
-    input?: unknown;
-    threw: boolean;
-    value?: unknown;
-  };
+  const out = compiled(...scope.values.values()) as Out;
   const { context, input } = out;
   if (!out.threw) return { context, input, ok: true, value: out.value };
   const error =
     out.error instanceof Error ? out.error : new Error(String(out.error));
   return { context, error, input, ok: false };
-}
-
-/**
- * The code as a function body that returns its last expression, with the
- * `input` and `context` it declares as soon as it declares them.
- */
-function bodyOf(code: string): string {
-  const javascript = ts.transpileModule(code, {
-    compilerOptions: {
-      module: ts.ModuleKind.Preserve,
-      target: ts.ScriptTarget.ES2022,
-    },
-  }).outputText;
-  const file = ts.createSourceFile(
-    "block.js",
-    javascript,
-    ts.ScriptTarget.ES2022,
-  );
-  const last = file.statements.at(-1);
-  if (!last || !ts.isExpressionStatement(last)) {
-    throw new Error(
-      "A block's last statement must be the expression it shows.",
-    );
-  }
-  const statements = file.statements.map((statement) => {
-    const text = statement.getText(file);
-    if (statement === last) {
-      return `__out.value = (${last.expression.getText(file)});`;
-    }
-    if (!ts.isVariableStatement(statement)) return text;
-    const kept = statement.declarationList.declarations.flatMap(
-      (declaration) =>
-        ts.isIdentifier(declaration.name) &&
-        ["context", "input"].includes(declaration.name.text)
-          ? [`__out.${declaration.name.text} = ${declaration.name.text};`]
-          : [],
-    );
-    return [text, ...kept].join("\n");
-  });
-  return [
-    "const __out = { threw: false };",
-    "try {",
-    ...statements,
-    "} catch (error) {",
-    "  __out.threw = true;",
-    "  __out.error = error;",
-    "}",
-    "return __out;",
-  ].join("\n");
 }
 
 // Pages
@@ -362,23 +329,6 @@ export function demonstrations(
       url: `${url}/${slug}`,
     };
   });
-}
-
-/** The variables the code names: identifiers that aren't property names. */
-function identifiersIn(code: string): Set<string> {
-  const names = new Set<string>();
-  const file = ts.createSourceFile(
-    "block.ts",
-    code,
-    ts.ScriptTarget.ES2022,
-    true,
-  );
-  const visit = (node: ts.Node) => {
-    if (ts.isIdentifier(node) && !isPropertyName(node)) names.add(node.text);
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
-  return names;
 }
 
 /** One `###` example: its prose before and after its run block, if any. */
@@ -515,11 +465,11 @@ function renderExample(
   writer: Writer,
 ): string {
   // Display math before the code is the example's math, written by hand.
-  const math: string[] = [];
+  const math: HandWritten[] = [];
   const before = example.before.replace(
     /^\$\$\n([\s\S]*?)\n\$\$\s*$/gm,
     (_whole, latex: string) => {
-      math.push(renderLatex(latex, true));
+      math.push(handWritten(latex));
       return "";
     },
   );
@@ -550,14 +500,7 @@ function renderExample(
         figure.result = toDisplay(value, writer, context);
       }
       // JSON adds something wherever the value isn't shown whole above it.
-      hasJson =
-        typeof value === "object" &&
-        value !== null &&
-        !(figure.result?.kind === "value") &&
-        !(
-          figure.result?.kind === "record" &&
-          figure.result.fields.every((field) => field.value.kind === "value")
-        );
+      hasJson = showsJson(value, figure.result);
       json = value;
     }
   }
@@ -578,6 +521,9 @@ function renderExample(
       ? [`unwritten={${JSON.stringify(unwritten)}}`]
       : []),
     ...(figure.result?.kind === "json" ? ["jsonOpen"] : []),
+    ...(ran
+      ? [`editor={${JSON.stringify(editorLink(ran.block, scope))}}`]
+      : []),
   ];
   return [
     `<Example ${props.join(" ")}>`,
@@ -617,6 +563,34 @@ function renderExample(
   ].join("\n");
 }
 
+/** The editor's address, opened on the block's code. */
+function editorLink(block: Block, scope: Scope): string {
+  return editorHref(
+    splitExample(
+      block.code,
+      (name) => scope.from.get(name) === "@bamboo-math/structs",
+      (name) => scope.from.has(name),
+    ),
+  );
+}
+
+/**
+ * Math written by hand, as the strand `parseLatex` reads, for a read-only
+ * input to draw, or as KaTeX's HTML where it can't read it all.
+ */
+function handWritten(latex: string): HandWritten {
+  const { issues, result } = parseLatex(latex);
+  if (result && issues.length === 0) return { strand: result };
+  return {
+    html: katex.renderToString(latex, {
+      displayMode: true,
+      // Examples write emoji and other symbols KaTeX has no metrics for.
+      strict: "ignore",
+      throwOnError: true,
+    }),
+  };
+}
+
 /** The code's last expression, where it's one short line, to caption it. */
 function callOf(code: string): string | undefined {
   const file = ts.createSourceFile("block.ts", code, ts.ScriptTarget.ES2022);
@@ -647,16 +621,6 @@ function codeWithImports(code: string, scope: Scope): string {
   const source = [...imports, ...(imports.length ? [""] : []), code].join("\n");
   // code-links.ts links the exports the imports name to their pages.
   return "```ts\n" + source + "\n```";
-}
-
-/** Whether the identifier names a property, so isn't a variable. */
-function isPropertyName(node: ts.Identifier): boolean {
-  const parent = node.parent;
-  return (
-    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
-    (ts.isPropertyAssignment(parent) && parent.name === node) ||
-    (ts.isBindingElement(parent) && parent.propertyName === node)
-  );
 }
 
 /**

@@ -1,7 +1,14 @@
 @import "katex/dist/katex.min.css";
 
+/* The math inputs that draw the examples' math, read-only. */
+@import "@bamboo-math/input/dom/defaults.css";
+@import "@bamboo-math/input/fonts/stix-two.css";
+
 /* The cards on the reference's Examples pages. */
 @import "../components/example.css";
+
+/* The editor, at /editor. */
+@import "../editor/editor.css";
 
 /* The bamboo in the corner of every page. */
 @import "../components/bamboo.css";

@@ -2,17 +2,30 @@
 
 // One example on an Examples page: its title, its math (the input and what
 // the code gave), its note, then its code and the JSON it returned behind two
-// toggles. The reference generator (scripts/reference/examples.ts) writes
-// these. The note and the two panels arrive as children, Markdown that Vocs
-// has already rendered, each in a `div` named by `data-example-part`.
+// toggles, and a link that opens its code in the editor. The reference
+// generator (scripts/reference/examples.ts) writes these. The note and the
+// two panels arrive as children, Markdown that Vocs has already rendered,
+// each in a `div` named by `data-example-part`. The editor's previews
+// (src/editor) are drawn with the same parts.
 
 import { type ReactNode, useState } from "react";
 
 import type { Display, Figure } from "./example-display.ts";
 
+import { MathView } from "./MathView.tsx";
+
 export function Example(props: ExampleProps) {
-  const { call, children, figure, id, jsonOpen, panels, title, unwritten } =
-    props;
+  const {
+    call,
+    children,
+    editor,
+    figure,
+    id,
+    jsonOpen,
+    panels,
+    title,
+    unwritten,
+  } = props;
   const [open, setOpen] = useState<Record<Panel, boolean>>({
     code: false,
     json: jsonOpen ?? false,
@@ -30,20 +43,9 @@ export function Example(props: ExampleProps) {
         <a href={`#${id}`}>{title}</a>
       </h2>
       <FigureView figure={figure} />
-      {unwritten && unwritten.length > 0 ? (
-        <p className="ml-example-unwritten">
-          Shown as <code>toDebugString</code> text: strands can't write{" "}
-          {unwritten.map((kind, i) => (
-            <span key={kind}>
-              {i > 0 ? (i === unwritten.length - 1 ? " or " : ", ") : ""}
-              <code>{kind}</code>
-            </span>
-          ))}{" "}
-          as math yet.
-        </p>
-      ) : null}
+      <UnwrittenNote kinds={unwritten} />
       {children}
-      {call || panels.length > 0 ? (
+      {call || panels.length > 0 || editor ? (
         <div className="ml-example-bar">
           {call ? (
             <code className="ml-example-call" title={call}>
@@ -66,6 +68,12 @@ export function Example(props: ExampleProps) {
                 {panel === "code" ? "Code" : "JSON"}
               </button>
             ))}
+            {editor ? (
+              <a className="ml-example-toggle" href={editor}>
+                <EditIcon />
+                Open in editor
+              </a>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -79,6 +87,8 @@ export interface ExampleProps {
   /** The code's last expression, where it's short enough to show whole. */
   call?: string;
   children?: ReactNode;
+  /** The editor's address, opened on this example's code. */
+  editor?: string;
   figure: Figure;
   id: string;
   /** Opens the JSON at first, for a value too big for the figure. */
@@ -88,7 +98,25 @@ export interface ExampleProps {
   unwritten?: string[];
 }
 
-function FigureView({ figure }: { figure: Figure }) {
+/** Says which kinds a figure shows as `toDebugString` text, if any. */
+export function UnwrittenNote({ kinds }: { kinds: string[] | undefined }) {
+  if (!kinds || kinds.length === 0) return null;
+  return (
+    <p className="ml-example-unwritten">
+      Shown as <code>toDebugString</code> text: strands can't write{" "}
+      {kinds.map((kind, i) => (
+        <span key={kind}>
+          {i > 0 ? (i === kinds.length - 1 ? " or " : ", ") : ""}
+          <code>{kind}</code>
+        </span>
+      ))}{" "}
+      as math yet.
+    </p>
+  );
+}
+
+/** The top of a card: its math, and what its code gave. */
+export function FigureView({ figure }: { figure: Figure }) {
   const { input, math, result } = figure;
   if (!math && !input && !result) return null;
   const flowing = (d: Display | undefined) =>
@@ -97,9 +125,15 @@ function FigureView({ figure }: { figure: Figure }) {
     <div className="ml-example-figure">
       {math ? (
         <div className="ml-example-math">
-          {math.map((html, i) => (
-            <div dangerouslySetInnerHTML={{ __html: html }} key={i} />
-          ))}
+          {math.map((written, i) =>
+            "strand" in written ? (
+              <div className="ml-example-display" key={i}>
+                <MathView label="Math" strand={written.strand} />
+              </div>
+            ) : (
+              <div dangerouslySetInnerHTML={{ __html: written.html }} key={i} />
+            ),
+          )}
         </div>
       ) : null}
       {input && result && flowing(input) && flowing(result) ? (
@@ -148,12 +182,7 @@ const inline = new Set<Display["kind"]>([
 function DisplayView({ display }: { display: Display }): ReactNode {
   switch (display.kind) {
     case "math":
-      return (
-        <span
-          className="ml-example-katex"
-          dangerouslySetInnerHTML={{ __html: display.html }}
-        />
-      );
+      return <MathView label="Math" strand={display.strand} />;
     case "text":
       return (
         <code
@@ -250,7 +279,7 @@ function DisplayView({ display }: { display: Display }): ReactNode {
   }
 }
 
-function Chevron() {
+export function Chevron() {
   return (
     <svg
       aria-hidden="true"
@@ -265,6 +294,25 @@ function Chevron() {
       width="12"
     >
       <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
+function EditIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="12"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="12"
+    >
+      <path d="m16 18 6-6-6-6" />
+      <path d="m8 6-6 6 6 6" />
     </svg>
   );
 }
