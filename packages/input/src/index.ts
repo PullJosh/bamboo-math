@@ -66,6 +66,7 @@ export {
   type Verbosity,
 } from "./preferences.js";
 export { act, handleKeyPress } from "./handle-key-press.js";
+export { readStrand, type ReadStrandOptions } from "./read-strand.js";
 export { type Transaction } from "./transaction.js";
 export { defineKeyHandler, type KeyHandler } from "./key-handler.js";
 export { defineShorthand, type Shorthand } from "./shorthand.js";
