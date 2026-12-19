@@ -1311,3 +1311,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `freeSymbols` on the tree after inlining the scope gives exactly the symbols left to depend on the variable: defined ones are already written out, and a lambda's parameters are bound, so they're left out without extra work.
 - **Friction**:
   - Nothing in a relation says which symbols are quantities and which are parameters, so `a` in `y = ax` gets `da/dx` too. A caller has to name `dependent` to keep it constant. A symbol-level marker for parameters, or a context that declares them, would let compute tell them apart.
+
+### 2026-12-19: Solving restrictions together into a domain
+
+- **Structs**: `Relation`, `Interval`, `FiniteSet`, the `union` apply; `freeSymbols`, `substitute`
+- **Task**: add compute's `domain`, the set where an expression has a value, from its `restrictions`.
+- **Affordances**:
+  - Restrictions are plain relations, so the same boundary-point solver `solveSet` uses for inequalities worked for them unchanged: solve each link as an equation, then test `holds` on every restriction between the points. No set intersection was needed.
+  - Returning the set as intervals, finite sets and a `union` meant the result has the same shape as an inequality's solutions, and reuses `SetSolving`'s problems. `SetSolving` itself didn't fit: its `where` is the conditions on other symbols under which the solutions are right, and a domain never has any, so `domain` returns its own `DomainResult` with just `set` or `problem`.
+- **Friction**:
+  - `tan x`'s domain is ℝ ∖ {π/2 + kπ | k ∈ ℤ}, which structs can write with `setDifference`, but the boundary-point method only gives intervals and lone points, so it comes back as an `endless` problem. Giving it would mean building the difference when every restriction is a `≠`.
+  - A scope's numbers aren't put in by `inline`, so `domain` substitutes them itself before solving. `substitute` takes a symbol node, not a scope key, so it walks `freeSymbols` to match keys to symbols.

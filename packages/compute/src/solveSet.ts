@@ -201,7 +201,7 @@ export function solveSet(
 }
 
 /** Each link of a chain of relations, made an equation. */
-const linksOf = ({ operands }: Relation): Relation[] =>
+export const linksOf = ({ operands }: Relation): Relation[] =>
   operands.slice(1).map((operand, i) => eq(operands[i]!, operand));
 
 /** What each `sign` in `node` is the sign of: where it jumps, it's 0. */
@@ -233,6 +233,22 @@ function solveInequality(node: Relation, v: SymbolNode): SetSolving {
       .flatMap(linksOf),
     ...signsIn(node).map((u) => eq(u, 0)),
   ];
+  return setWhere(boundaries, v, (value) => holds(node, { [name]: value }));
+}
+
+/**
+ * The set of numbers where `test` is true, found from the points where it
+ * can change: the solutions of `boundaries`, equations in `v` alone.
+ * Between two of those points `test` must be true everywhere or nowhere, so
+ * it's asked at each point and once between each pair. A problem solving a
+ * boundary comes back instead of the set, and `endless` when a boundary has
+ * endless solutions.
+ */
+export function setWhere(
+  boundaries: readonly Relation[],
+  v: SymbolNode,
+  test: (value: number | Node) => boolean | undefined,
+): SetSolving {
   const found: SetElement[] = [];
   for (const boundary of boundaries) {
     const solving = solveSet(boundary, v);
@@ -254,7 +270,7 @@ function solveInequality(node: Relation, v: SymbolNode): SetSolving {
 
   /** Each stretch between boundary points, and each point, in order. */
   const infinity = constants.infinity;
-  const at = (value: number | Node) => holds(node, { [name]: value }) === true;
+  const at = (value: number | Node) => test(value) === true;
   const pieces: {
     included: boolean;
     lower: Node;

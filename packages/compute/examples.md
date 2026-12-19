@@ -1605,7 +1605,7 @@ const inside = compileHolds(input, {}, ["x", "y"]);
 
 ## Domains
 
-`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. `compileCurve` samples a curve for a graph in pieces cut exactly at those points.
+`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `domain` solves them together into the one set where the expression has a value. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. `compileCurve` samples a curve for a graph in pieces cut exactly at those points.
 
 ### Restrictions
 
@@ -1640,6 +1640,51 @@ A function's restrictions, with its argument put in.
 const input = call(constants.tan, "x");
 restrictions(input, {}, "x");
 ```
+
+### The domain
+
+```ts run
+const input = sqrt(divide(3, "x"));
+domain(input, {}, "x");
+```
+
+The restrictions are x ≠ 0 and 3/x ≥ 0. Where both hold is (0, ∞), given as `set`.
+
+### A domain in pieces
+
+```ts run
+const input = divide(1, sqrt(subtract(power("x", 2), 4)));
+domain(input, {}, "x");
+```
+
+Intervals and lone points, in increasing order, as `solveSet` gives an inequality's solutions.
+
+### A domain that can't be listed
+
+```ts run
+const input = call(constants.tan, "x");
+domain(input, {}, "x");
+```
+
+tan x has no value at π/2 + kπ, endlessly many points, so there's no `set`, and `problem` says why.
+
+### A domain with a parameter
+
+```ts run
+const input = divide(1, subtract("x", "a"));
+domain(input, { a: 2 }, "x");
+```
+
+A number the scope gives a symbol is put in before solving, so x − a ≠ 0 is x ≠ 2.
+
+### A parameter without a value
+
+```ts run
+const input = divide(1, subtract("x", "a"));
+domain(input, {}, "x");
+```
+
+Without a number for a, where x − a ≠ 0 holds depends on a, so the domain is an `otherSymbols` problem.
 
 ### A hole
 

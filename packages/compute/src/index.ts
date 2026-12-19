@@ -11,6 +11,7 @@ export { compileHolds, holds, relationsOf } from "./holds.js";
 export { evaluationProblems, type EvaluationProblem } from "./problems.js";
 export type { Scope } from "./scope.js";
 export { restrictions } from "./restrictions.js";
+export { domain, type DomainResult } from "./domain.js";
 export {
   compileCurve,
   specialPoints,

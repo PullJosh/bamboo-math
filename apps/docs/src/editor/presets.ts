@@ -98,6 +98,7 @@ export const computePresets: PresetGroup[] = [
       { code: 'solveSet(input, "x")', label: "Solution set in x" },
       { code: "holds(input, { x: 2 })", label: "Test with x = 2" },
       { code: 'restrictions(input, {}, "x")', label: "Domain restrictions" },
+      { code: 'domain(input, {}, "x")', label: "Domain" },
     ],
   },
   {
