@@ -1048,7 +1048,9 @@ ${sign}::before {
   private uri(piece: Piece): string {
     const { box, x, width, y, height } = piece;
     const stretch = piece.stretched ? ' preserveAspectRatio="none"' : "";
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${-(y + height)} ${width} ${height}"${stretch}><path d="${pathData(box.commands, (px, py) => [px, -py])}"/></svg>`;
+    // Rounded, since a number's last digits differ between machines.
+    const viewBox = [x, -(y + height), width, height].map(round).join(" ");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${stretch}><path d="${pathData(box.commands, (px, py) => [px, -py])}"/></svg>`;
     return dataUri(svg);
   }
 

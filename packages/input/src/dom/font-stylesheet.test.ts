@@ -878,8 +878,11 @@ describe("STIX Two Math big operators", () => {
     // sign's top, subscriptBaselineDropMin (0.16em) below its foot.
     const upperDrop = em(baselineOf(upper) - inkTop);
     const lowerDrop = em(baselineOf(lower) - inkBottom);
-    expect(Math.abs(upperDrop - 0.23)).toBeLessThan(0.04);
-    expect(Math.abs(lowerDrop - 0.16)).toBeLessThan(0.04);
+    // The ink's edge is read to a whole pixel, and platforms round fonts'
+    // baselines differently, so this allows a pixel for each.
+    const twoPixels = em(2);
+    expect(Math.abs(upperDrop - 0.23)).toBeLessThan(twoPixels);
+    expect(Math.abs(lowerDrop - 0.16)).toBeLessThan(twoPixels);
     // Neither touches the sign: with the sign clear, the limits' ink is
     // nowhere the sign alone has ink.
     const signInk = await inkOf(alone.frame);
