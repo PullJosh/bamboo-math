@@ -77,6 +77,21 @@ describe("priority", () => {
     );
   });
 
+  test("a grammar without mixed numbers reads the number and fraction apart", () => {
+    const contents = [...chars("12"), frac(chars("5"), chars("8"))];
+    const config = {
+      ...resolvePlugins([defaults()]),
+      grammar: resolveGrammar([
+        defaultGrammar({ numbers: { mixedNumbers: false } }),
+      ]),
+    };
+    expect(readAloud(contents, config, { verbosity: "verbose" })).toBe(
+      "12 five eighths",
+    );
+    expect(chunkBoundary(contents, 0, "forward", config)).toBe(2);
+    expect(chunkBoundary(contents, 2, "forward", config)).toBe(3);
+  });
+
   test("an author's run reader in a plugin after the defaults wins over them", () => {
     const digitsOneByOne: RunReader = {
       read: (strand, start) =>

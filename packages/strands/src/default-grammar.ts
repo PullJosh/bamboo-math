@@ -62,7 +62,10 @@ import { systemWriter } from "./syntax/system/write.js";
 import { fractionWriter } from "./syntax/fraction/write.js";
 import { infixOperatorWriters } from "./syntax/infix-operator/write.js";
 import { integerWriter } from "./syntax/integer/write.js";
-import { mixedNumberWriter } from "./syntax/mixed-number/write.js";
+import {
+  improperFractionWriter,
+  mixedNumberWriter,
+} from "./syntax/mixed-number/write.js";
 import { nameWriters } from "./syntax/name/write.js";
 import { rootWriter } from "./syntax/radical/write.js";
 import { powerWriter } from "./syntax/script/write.js";
@@ -74,14 +77,50 @@ import { plusMinusWriter } from "./syntax/unary-plus-minus/write.js";
 // writing it gives a meaning to; within a piece, the parselet listed first
 // wins, and only catch-alls are marked `fallback`.
 
+/** Options for {@link numbersGrammar}. */
+export interface NumbersGrammarOptions {
+  /**
+   * Whether digits followed by a fraction of digits, such as 3½, are a mixed
+   * number, 3 + ½. With `false` they're a product, 3 · ½, like any other
+   * operands side by side.
+   *
+   * @defaultValue `true`
+   */
+  mixedNumbers?: boolean;
+}
+
 /**
  * The grammar piece for numbers written in
  * digits: integers, decimals and mixed numbers.
+ *
+ * With `mixedNumbers: false`, 3½ is the product of 3 and ½, and
+ * {@link writeStrand} writes a mixed number as an improper fraction, 7/2, so
+ * that it reads back as the same value.
+ *
+ * @example
+ * ```ts
+ * import { defaultGrammar } from "@bamboo-math/strands";
+ *
+ * // Read 3½ as 3 times ½ rather than as a mixed number.
+ * defaultGrammar({ numbers: { mixedNumbers: false } });
+ * ```
  */
-export const numbersGrammar = defineGrammarPiece("numbers", () => ({
-  parselets: [decimalParselet, integerParselet, mixedNumberParselet],
-  writers: [integerWriter, decimalWriter, mixedNumberWriter, approximateWriter],
-}));
+export const numbersGrammar = defineGrammarPiece(
+  "numbers",
+  ({ mixedNumbers = true }: NumbersGrammarOptions = {}) => ({
+    parselets: [
+      decimalParselet,
+      integerParselet,
+      ...(mixedNumbers ? [mixedNumberParselet] : []),
+    ],
+    writers: [
+      integerWriter,
+      decimalWriter,
+      mixedNumbers ? mixedNumberWriter : improperFractionWriter,
+      approximateWriter,
+    ],
+  }),
+);
 
 /**
  * The grammar piece for letters, `π` and `∞`:

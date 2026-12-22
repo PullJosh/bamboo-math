@@ -17,3 +17,22 @@ export const mixedNumberWriter: StructsWriter = {
     ];
   },
 };
+
+/**
+ * A rational written as a mixed number, as an improper fraction instead, as
+ * `29/8` for 3⅝: for a grammar that reads `3⅝` as a product.
+ */
+export const improperFractionWriter: StructsWriter = {
+  bindingPower: numberBindingPower,
+  write(node) {
+    if (node.kind !== "rational") return undefined;
+    const spelling = spellRational(node);
+    if (spelling.notation !== "mixed") return undefined;
+    const { whole, numerator, denominator } = spelling;
+    const improper = BigInt(whole) * BigInt(denominator) + BigInt(numerator);
+    return [
+      ...(spelling.negative ? chars("−") : []),
+      digitFraction(String(improper), denominator),
+    ];
+  },
+};

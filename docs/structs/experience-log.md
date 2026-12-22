@@ -1379,3 +1379,10 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A fraction of integers is one `Rational`, so its numerator and denominator have no path, no range and nothing for `replaceNode` to replace. The plugin reads and writes the slots' beads itself.
   - The kind changes with the value: `1/2` is a `Rational` and `1/0` or `1/2.5` is a `divide`. A drag through 0 changes the tree's shape, so replacing a node and comparing trees can't check it.
   - `fraction(1, 0)` builds new integers for its division, which lost the beads of the parsed ones. The parselet now divides the parsed nodes itself.
+
+### 2026-12-22: Turning mixed numbers off
+
+- **Structs**: `Rational` with mixed style, `mixed`, `spellRational`
+- **Task**: add `numbersGrammar({ mixedNumbers: false })`, which reads 3⅝ as a product, and still write a `mixed` node with that grammar.
+- **Affordances**: a mixed number is a `Rational` whose style says how it's written, so writing it as 29/8 instead changes no meaning, and the input's screen reader can tell a mixed number from a product by the result's `kind` alone.
+- **Friction**: `spellRational` spells only the notation in the style, so the writer works out the improper numerator itself.

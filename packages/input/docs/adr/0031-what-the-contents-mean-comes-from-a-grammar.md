@@ -45,3 +45,7 @@ The `names` piece no longer takes `constants`. Whether `e` and `i` are constants
 ## Amendment (2026-11-28): no shared composition code, and no `replace` for grammar pieces
 
 Under root ADR 0004, `@bamboo-math/parse` no longer exports the composition code or `didYouMean`: parse's only extension point is the parselet. Strands and the input each keep a private copy. Grammar pieces lose `replace` and `rename`, and `GrammarPiece` loses `replaces`; to use your own piece in place of a built-in one, leave the built-in out of its preset with `false` and add yours (`defaultGrammar({ names: false }), myNames()`). Strands no longer exports `replace`, `rename`, `PresetOptions` or `WithFallback`. Pieces still combine by the other rules above: unique names, presets, and later pieces win.
+
+## Amendment (2026-12-22): the mixed-number reader asks the grammar
+
+`numbersGrammar({ mixedNumbers: false })` reads 3½ as a product. The mixed-number reader still finds digits before a fraction of digits by its character rules, but then parses just those beads with the grammar, and leaves them to the other readers if they're something other than one number. So the option is set once, in the grammar, and speech and the chunk keys follow it.

@@ -34,6 +34,7 @@ export {
   scriptsGrammar,
   sumsGrammar,
   systemsGrammar,
+  type NumbersGrammarOptions,
 } from "./default-grammar.js";
 export {
   defineGrammarPiece,

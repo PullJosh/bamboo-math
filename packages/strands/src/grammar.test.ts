@@ -3,8 +3,11 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   call,
   constants,
+  fraction as fractionOf,
   integer,
   interval,
+  mixed,
+  multiply,
   symbol,
   tuple,
 } from "@bamboo-math/structs";
@@ -21,6 +24,7 @@ import {
   parseStructs,
   sum,
   resolveGrammar,
+  writeStrand,
   type GrammarPiece,
   type Strand,
 } from "./index.js";
@@ -113,6 +117,42 @@ describe("resolveGrammar", () => {
     );
     expect(parse([defaultGrammar()], chars("(1,2)")).result).toEqual(
       tuple(integer(1), integer(2)),
+    );
+  });
+
+  describe("numbers({ mixedNumbers: false })", () => {
+    const over = (numerator: string, denominator: string) =>
+      bead(
+        fraction,
+        {},
+        { numerator: chars(numerator), denominator: chars(denominator) },
+      );
+    const pieces = [defaultGrammar({ numbers: { mixedNumbers: false } })];
+    const { parselets, writers } = resolveGrammar(pieces);
+
+    test("reads 3⅝ as a product, not a mixed number", () => {
+      const typed = [...chars("3"), over("5", "8")];
+      expect(parse(pieces, typed).result).toEqual(
+        multiply.implicit(integer(3), fractionOf(5, 8)),
+      );
+      expect(parse([defaultGrammar()], typed).result).toEqual(mixed(3, 5, 8));
+    });
+
+    test.each([
+      ["3⅝", mixed(3, 5, 8), [over("29", "8")], "29", "8"],
+      ["−3 2/4", mixed(-3, 2, 4), [...chars("−"), over("14", "4")], "-7", "2"],
+    ])(
+      "writes %s as an improper fraction",
+      (_, node, strand, numerator, denominator) => {
+        const { result, issues } = writeStrand(node, writers, {});
+        expect(issues).toEqual([]);
+        expect(result).toEqual(strand);
+        expect(parseStructs(result, parselets, {}).result).toMatchObject({
+          kind: "rational",
+          numerator,
+          denominator,
+        });
+      },
     );
   });
 

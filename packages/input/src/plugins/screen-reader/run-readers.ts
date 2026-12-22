@@ -1,4 +1,4 @@
-import { type Bead } from "@bamboo-math/strands";
+import { parseStructs, type Bead } from "@bamboo-math/strands";
 import { charOf, longestNameAt } from "../../strand-helpers.js";
 import { type KnownFunction } from "@bamboo-math/structs";
 import { functionsOf } from "@bamboo-math/structs";
@@ -73,11 +73,23 @@ function isNumericFraction(bead: Bead | undefined): boolean {
  * The fraction's numerator must be 1 to 9 and its denominator 1 to 99, each
  * written in digits with no leading zero. The fraction itself is read by its
  * own bead reader.
+ *
+ * When the input's grammar reads the digits and fraction as something other
+ * than one number, as `numbersGrammar({ mixedNumbers: false })` reads a
+ * product, they aren't read as a mixed number.
  */
 export const mixedNumberReader: RunReader = {
-  read(strand, start) {
+  read(strand, start, { grammar, structsContext }) {
     const end = digitsEnd(strand, start);
     if (end === start || !isNumericFraction(strand[end])) return undefined;
+    if (grammar) {
+      const { result } = parseStructs(
+        strand.slice(start, end + 1),
+        grammar.parselets,
+        structsContext ?? {},
+      );
+      if (result && result.kind !== "rational") return undefined;
+    }
     const numeral = strand.slice(start, end).map(charOf).join("");
     return {
       length: end - start + 1,
