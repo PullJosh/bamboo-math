@@ -1,8 +1,7 @@
 # Runs the Scenarios marked `screenReader: true` on real screen readers, with
 # Guidepup (the automated testing strategy, #79): NVDA on every pull request
-# and push to main, VoiceOver on pushes to main. Both are non-blocking: a
-# failure doesn't fail the workflow, and neither job is a required check
-# until NVDA has passed 5 runs in a row. NVDA stops at 10 minutes and the
+# and push to main, VoiceOver on pushes to main. An NVDA failure fails
+# the workflow; a VoiceOver failure doesn't. NVDA stops at 10 minutes and the
 # slower VoiceOver at 14, since VoiceOver setup has hung for the full 6 hours
 # elsewhere. What each screen
 # reader said is uploaded as the `spoken-log-*` artifact. The suite and how
@@ -23,7 +22,6 @@ jobs:
     name: NVDA
     runs-on: windows-2025
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
