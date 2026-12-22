@@ -225,6 +225,63 @@ describe("caret matches for symbols", () => {
     expect(symbols(element)).toBe(expected);
   });
 
+  /** `text`, then a subscript `sub`. */
+  const subscripted = (text: string, sub: string) => [
+    ...chars(text),
+    bead(subsupBead, {}, { sub: chars(sub), sup: null }),
+  ];
+
+  test.each<[string, Bead[], number, string[], string[]]>([
+    [
+      "a bound symbol's name in another name's subscript isn't marked",
+      subscripted("f(x)=x+v", "max"),
+      3,
+      [],
+      ["x", "x"],
+    ],
+    [
+      "a free symbol's name in another name's subscript isn't marked",
+      subscripted("x+x+v", "max"),
+      1,
+      [],
+      ["x", "x"],
+    ],
+    [
+      "a symbol used as an index is marked",
+      subscripted("n+a", "n"),
+      1,
+      ["a"],
+      ["n", "n"],
+    ],
+    [
+      "a name with another subscript isn't marked",
+      [
+        ...subscripted("v", "1"),
+        ...subscripted("+v", "2"),
+        ...subscripted("+v", "1"),
+        ...chars("+v"),
+      ],
+      2,
+      [],
+      ["v", "1", "v", "1"],
+    ],
+    [
+      "an indexed variable is marked whatever its index",
+      [...subscripted("a", "1"), ...subscripted("+a", "2")],
+      2,
+      ["a"],
+      ["a", "1", "a", "2"],
+    ],
+  ])("%s", (_name, value, gap, indexed, expected) => {
+    const { element } = mount(value, gap, {
+      structsContext: { ...structsContext, indexed },
+    });
+    const found = [
+      ...element.querySelectorAll('[data-bamboo-caret-match="symbol"]'),
+    ];
+    expect(found.map((b) => b.textContent)).toEqual(expected);
+  });
+
   test("marks the occurrences with caret-match=symbol", () => {
     const { element } = mount("x+x", 1);
     expect(matches(element)).toEqual(["symbol", null, "symbol"]);

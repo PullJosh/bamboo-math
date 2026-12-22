@@ -110,6 +110,42 @@ describe("bound parameters", () => {
     expect(params(mount(value, options))).toEqual(expected);
   });
 
+  /** `f(x)=x+`, then `name` with the subscript `sub`. */
+  const subscripted = (name: string, sub: Bead[]) => [
+    ...chars(`f(x)=x+${name}`),
+    bead(subsupBead, {}, { sub, sup: null }),
+  ];
+
+  test.each<[string, Bead[], string[], string[]]>([
+    [
+      "a letter in a name's subscript isn't tagged",
+      subscripted("v", chars("max")),
+      [],
+      ["x", "x"],
+    ],
+    [
+      "a parameter that's an index is tagged",
+      subscripted("a", chars("x")),
+      ["a"],
+      ["x", "x", "x"],
+    ],
+    [
+      "a letter in the subscript of a name that's an index isn't tagged",
+      subscripted("a", [
+        ...chars("n"),
+        bead(subsupBead, {}, { sub: chars("x"), sup: null }),
+      ]),
+      ["a"],
+      ["x", "x"],
+    ],
+  ])("%s", (_name, value, indexed, expected) => {
+    const element = mount(value, {
+      structsContext: { ...structsContext, indexed },
+    });
+    const tagged = [...element.querySelectorAll("[data-bamboo-param]")];
+    expect(tagged.map((b) => b.textContent)).toEqual(expected);
+  });
+
   test("a limit's variable is tagged", () => {
     const element = mount(
       [

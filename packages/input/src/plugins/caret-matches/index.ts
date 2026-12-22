@@ -1,3 +1,4 @@
+import { symbolKey, type Context, type SymbolNode } from "@bamboo-math/structs";
 import {
   samePath,
   type LocatedNode,
@@ -12,6 +13,7 @@ import {
   type PluginView,
   type RangeAnchor,
 } from "../../view.js";
+import { isPartOfName } from "../name-subscripts.js";
 
 // The `caretMatches` plugin (ADR 0035): while the input is focused, it tags
 // what matches what's at the caret with `caret-match`. A bracket beside the
@@ -33,6 +35,13 @@ import {
  * the same binder, such as every `x` in `f(x) = x²`; for a free one, every
  * free symbol with its name. A variable that occurs only once isn't tagged.
  *
+ * A subscript is part of a variable's name, so `v_1` and `v_2` don't match,
+ * unless the structs context declares the variable as indexed, as `a` might
+ * be: then `a_1` and `a_2` do.
+ * A letter in a subscript that's part of a name, such as the `x` in `v_max`,
+ * isn't an occurrence of `x`, but one in the subscript of a variable the
+ * structs context declares as indexed is.
+ *
  * Its styles are in `@bamboo-math/input/dom/caret-matches.css`, which
  * `defaults.css` includes.
  */
@@ -41,7 +50,7 @@ export const caretMatches = definePlugin("caretMatches", () => ({
     // The contents are parsed only when `parsed` is read, so it isn't read
     // while the input doesn't have focus.
     if (!view.focused) return [];
-    const { parsed, state } = view;
+    const { parsed, state, structsContext } = view;
     if (parsed === undefined) return [];
     const { head } = state.selection;
     return [
@@ -49,7 +58,7 @@ export const caretMatches = definePlugin("caretMatches", () => ({
         at,
         attributes: { "caret-match": "pair" },
       })),
-      ...occurrencesAt(parsed, head).map((at) => ({
+      ...occurrencesAt(parsed, head, structsContext).map((at) => ({
         at,
         attributes: { "caret-match": "symbol" },
       })),
@@ -81,8 +90,11 @@ function pairAt(parsed: StructsParseResult, head: Position): BeadAnchor[] {
 function occurrencesAt(
   parsed: StructsParseResult,
   head: Position,
+  context: Context | undefined,
 ): RangeAnchor[] {
-  const symbols = parsed.nodes("symbol");
+  const symbols = parsed
+    .nodes("symbol")
+    .filter((n) => !isPartOfName(n, context));
   /** A symbol's beads inside any brackets, if the caret is in its strand. */
   const inside = (n: LocatedNode) => {
     const { start, end } = n.range.inner ?? n.range;
@@ -95,11 +107,14 @@ function occurrencesAt(
       return range && range.start.gap <= head.gap && head.gap < range.end.gap;
     });
   if (at === undefined) return [];
+  /** The full name, such as `v_max`, or without the index if it has one. */
+  const nameOf = (symbol: SymbolNode) =>
+    context?.indexed?.includes(symbol.name) ? symbol.name : symbolKey(symbol);
   const binding = at.boundBy();
   const occurrences = symbols.filter((n) => {
     const other = n.boundBy();
     if (binding === undefined) {
-      return other === undefined && n.node.name === at.node.name;
+      return other === undefined && nameOf(n.node) === nameOf(at.node);
     }
     return other?.binder === binding.binder && other.index === binding.index;
   });
