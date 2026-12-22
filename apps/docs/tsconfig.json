@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "resolveJsonModule": true,
+    "types": ["node"],
     // scripts/reference runs on Node without a build step, so it imports
     // files by their .ts names and uses only syntax Node can strip.
     "allowImportingTsExtensions": true,
