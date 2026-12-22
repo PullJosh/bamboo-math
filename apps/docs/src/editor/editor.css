@@ -5,12 +5,48 @@
  */
 
 .ml-editor {
+  /* Above the grove behind it. */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 2rem;
   max-width: 76rem;
   margin: 0 auto;
   padding-bottom: 4rem;
+}
+
+/* The grove in the bottom corners of the screen (EditorGrove.tsx, which sets
+   its aspect ratio and how far in it reaches). Clicks pass through it, and
+   it's faint enough that the editor stays what the eye goes to. */
+.ml-editor-grove {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 100%;
+  height: auto;
+  /* Vocs spaces out what's in a page; this sits on the screen's edge. */
+  margin: 0;
+  pointer-events: none;
+  opacity: 0.6;
+  /* It fades out as it rises and as it nears the editor, so it frames the
+     work instead of crowding it. */
+  mask-image:
+    linear-gradient(
+      to right,
+      #000,
+      transparent var(--ml-editor-grove-reach),
+      transparent calc(100% - var(--ml-editor-grove-reach)),
+      #000
+    ),
+    linear-gradient(to top, #000 5%, transparent 70%);
+  mask-composite: intersect;
+}
+@media print {
+  .ml-editor-grove {
+    display: none;
+  }
 }
 
 .ml-editor-header {
@@ -215,10 +251,74 @@
   color: var(--vocs-text-color-heading);
 }
 
-/* The preview: an example card, as tall as its code. */
+/* The preview: an example card, as tall as its code, showing its math or
+   its JSON, a tab for each (Editor.tsx). */
 
 .ml-editor .ml-editor-preview {
   margin: 0;
+}
+/* Its tabs, in a header row that matches its code's, and beside them
+   what's happening to the code. */
+.ml-editor-preview-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--vocs-border-color-primary);
+  background: var(--vocs-background-color-surfaceMuted);
+}
+/* Each tab is padded a little either side, for its underline and focus
+   ring, and the row pulled out by as much, so the first tab's text lines
+   up with the code card's heading. */
+.ml-editor-tabs {
+  display: flex;
+  gap: 0.25rem;
+  align-self: stretch;
+  margin-left: -0.375rem;
+}
+.ml-editor-tabs button {
+  margin-bottom: -1px;
+  padding: 0.5625rem 0.375rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--vocs-radius-sm) var(--vocs-radius-sm) 0 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--vocs-font-weight-medium);
+  color: var(--vocs-text-color-muted);
+  cursor: pointer;
+}
+.ml-editor-tabs button:hover:not(:disabled) {
+  color: var(--vocs-text-color-heading);
+}
+.ml-editor-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--vocs-color-accent);
+  font-weight: var(--vocs-font-weight-semibold);
+  color: var(--vocs-text-color-heading);
+}
+.ml-editor-tabs button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ml-editor-tabs button:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: -2px;
+}
+/* Its status, and the button that expands it, at the row's end. */
+.ml-editor-preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.ml-editor-status {
+  padding: 0.25rem 0;
+  font-size: 0.75rem;
+  text-align: right;
+  color: var(--vocs-text-color-muted);
 }
 .ml-editor-figure {
   display: flex;
@@ -227,9 +327,164 @@
   justify-content: center;
   min-height: 6.5rem;
 }
-/* With the JSON open, the math keeps its height and the card grows. */
 .ml-editor-preview[data-open-json] > .ml-editor-figure {
+  display: none;
+}
+
+/* The tabs' row already draws the line above it. */
+.ml-editor-preview > .ml-editor-json {
+  border-top: 0;
+}
+
+/* A small borderless button holding an icon, in a header row. */
+.ml-editor-icon-button {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: -0.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vocs-radius-md);
+  background: none;
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-editor-icon-button:hover:not(:disabled) {
+  background: var(--vocs-background-color-surface);
+  color: var(--vocs-text-color-heading);
+}
+.ml-editor-icon-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.ml-editor-icon-button:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+
+/* A preview expanded into a dialog that fills the screen (Editor.tsx): its
+   math above, as big as it needs up to half the height, and its JSON below
+   in the rest, to compare them. */
+.ml-editor-expanded[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(100vw - 3rem, 90rem);
+  height: calc(100dvh - 3rem);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+  color: var(--vocs-text-color-primary);
+  overflow: hidden;
+}
+/* Scrolling over it or its backdrop doesn't scroll the page behind. */
+.ml-editor-expanded:modal {
+  overscroll-behavior: contain;
+}
+.ml-editor-expanded::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.ml-editor-expanded-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 2.5625rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--vocs-border-color-primary);
+  background: var(--vocs-background-color-surfaceMuted);
+}
+.ml-editor-expanded-head h2 {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  letter-spacing: normal;
+  color: var(--vocs-text-color-heading);
+}
+.ml-editor-expanded-figure {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 9rem;
+  max-height: 50%;
+  padding: 1rem 0;
+  overflow: auto;
+}
+.ml-editor-expanded-figure .ml-example-flow {
+  font-size: 1.6rem;
+}
+.ml-editor-expanded-json {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  border-top: 1px solid var(--vocs-border-color-primary);
+  background: var(--vocs-background-color-code-block);
+}
+.ml-editor-expanded-json > .ml-json {
+  flex: 1;
+  min-width: 0;
+}
+.ml-editor-expanded-json .ml-json-scroll {
+  height: 100%;
+  max-height: none;
+}
+
+/* As it expands, the card grows into the dialog, and shrinks back as it
+   closes (a view transition, Editor.tsx). The box is drawn solid as it
+   grows, so it reads as one card, and its contents swap inside it: the
+   old fade out quickly as it starts and the new fade in just after. Each
+   keeps its own size, pinned to the top left and clipped by the growing
+   box, so text stays sharp rather than stretching. With reduced motion it
+   doesn't move or grow, only fades between the two. */
+::view-transition-group(ml-editor-expanding) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(ml-editor-expanding) {
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  overflow: clip;
+}
+::view-transition-old(ml-editor-expanding),
+::view-transition-new(ml-editor-expanding) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-old(ml-editor-expanding) {
+  animation: ml-editor-fade-out 120ms ease-out both;
+}
+::view-transition-new(ml-editor-expanding) {
+  animation: ml-editor-fade-in 240ms ease-out 100ms both;
+}
+@keyframes ml-editor-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ml-editor-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(ml-editor-expanding) {
+    animation: none;
+  }
 }
 /* Under a computation's figure when it changed nothing (Editor.tsx). */
 .ml-editor-same {
@@ -252,16 +507,6 @@
 .ml-editor-preview[data-stale] .ml-example-figure {
   opacity: 0.45;
   transition: opacity 150ms ease;
-}
-.ml-editor-status {
-  font-family: inherit;
-  font-size: 0.75rem;
-  color: var(--vocs-text-color-muted);
-}
-/* An empty bar keeps its room but isn't drawn (Editor.tsx). */
-.ml-editor-preview > .ml-example-bar[data-empty] {
-  border-top-color: transparent;
-  background: transparent;
 }
 
 /* A value's JSON as a folding tree (JsonView.tsx), in the colours of the
@@ -450,4 +695,65 @@
 .ml-editor-empty code {
   padding: 0 0.25rem;
   font-size: 0.9em;
+}
+
+/* On a screen with room for it, the editor is a dashboard: it fills the
+   screen down to just above Vocs's "Ask AI" bar, its two parts share that
+   height, and their code, figures and JSON scroll inside them, so the page
+   itself never scrolls. A narrow or short screen stacks the panels at their
+   own heights and scrolls the page instead. */
+@media (min-width: 861px) and (min-height: 560px) {
+  .ml-editor {
+    /* Room kept at the bottom for the "Ask AI" bar. */
+    --ml-editor-foot: 5rem;
+    gap: 1.25rem;
+    height: calc(
+      100dvh - var(--vocs-spacing-topNav) - var(--vocs-spacing-content-py) -
+        var(--ml-editor-foot)
+    );
+    padding-bottom: 0;
+    /* Cancels the padding Vocs keeps below the page, which the foot
+       already makes room for. */
+    margin-bottom: calc(-1 * var(--vocs-spacing-content-py));
+  }
+  .ml-editor-header {
+    flex: none;
+  }
+  .ml-editor-part {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ml-editor-code,
+  .ml-editor .ml-editor-preview {
+    min-height: 0;
+  }
+  .ml-editor-host {
+    min-height: 0;
+  }
+  .ml-editor-host .cm-editor {
+    max-height: 100%;
+  }
+  .ml-editor-problems {
+    flex: none;
+    max-height: 40%;
+    overflow: auto;
+  }
+  .ml-editor-figure {
+    min-height: 0;
+    overflow: auto;
+  }
+  .ml-editor-preview[data-open-json] > .ml-editor-json {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .ml-editor-json > .ml-json {
+    flex: 1;
+    min-width: 0;
+  }
+  .ml-editor-json .ml-json-scroll {
+    height: 100%;
+    max-height: none;
+  }
 }

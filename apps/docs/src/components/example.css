@@ -86,11 +86,13 @@
 .ml-example-math .katex-display {
   margin: 0;
 }
+/* Math wider than the figure starts at its left edge, so all of it can be
+   scrolled to: centred, its start would be cut off. */
 .ml-example-flow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   gap: 0.5rem 1rem;
   max-width: 100%;
   font-size: 1.15rem;

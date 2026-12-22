@@ -283,7 +283,7 @@ function DisplayView({ display }: { display: Display }): ReactNode {
   }
 }
 
-export function Chevron() {
+function Chevron() {
   return (
     <svg
       aria-hidden="true"
