@@ -82,14 +82,27 @@ export type Part = string | { readonly math: Node };
 /** A node, to show as math. */
 const math = (node: Node): Part => ({ math: node });
 
+/** Words alone, or words and math. */
+export type Phrase = string | readonly Part[];
+
 /** One line of a section: a label and what's found. */
 export interface Row {
-  readonly label: string;
-  /** What's found: words alone, or words and math. */
-  readonly value: string | readonly Part[];
+  readonly label: Phrase;
+  /** What's found. */
+  readonly value: Phrase;
   /** A smaller note beside the value, such as a decimal for an exact value. */
-  readonly detail?: string;
+  readonly detail?: Phrase;
 }
+
+/** The parts of a phrase. */
+const partsOf = (phrase: Phrase): readonly Part[] =>
+  typeof phrase === "string" ? [phrase] : phrase;
+
+/** Phrases joined into one, with `separator` between each two. */
+const join = (phrases: readonly Phrase[], separator: string): Part[] =>
+  phrases.flatMap((phrase, i) =>
+    i === 0 ? partsOf(phrase) : [separator, ...partsOf(phrase)],
+  );
 
 /** A curve to draw, sampled, in a color. */
 export interface PlotCurve {
@@ -162,7 +175,8 @@ const colors = ["#2d70b3", "#c74440", "#388c46", "#6042a6"];
 const aspect = 2;
 
 /**
- * A node as text, for labels and notes, and for math no writer writes yet.
+ * A node as text, for a plot's labels, which can only hold text, and to
+ * tell whether two results look the same. Rows show nodes as math instead.
  * `toDebugString` isn't meant for users; its hyphens are at least shown as
  * minus signs.
  */
@@ -178,22 +192,25 @@ function decimal(value: number): string {
 }
 
 /** A problem from `evaluationProblems`, in words. */
-function describeProblem(problem: EvaluationProblem): string {
+function describeProblem(problem: EvaluationProblem): Phrase {
   switch (problem.kind) {
     case "unknown":
-      return `${show(problem.symbol)} has no value`;
+      return [math(problem.symbol), ` has no value`];
     case "circular":
-      return `${show(problem.symbol)} refers to itself`;
+      return [math(problem.symbol), ` refers to itself`];
     case "arity":
-      return `${show(problem.symbol)} takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}`;
+      return [
+        math(problem.symbol),
+        ` takes ${problem.expected} input${problem.expected === 1 ? "" : "s"}, not ${problem.given}`,
+      ];
     case "notANumber":
-      return `${show(problem.node)} isn't a real number`;
+      return [math(problem.node), ` isn't a real number`];
     case "noValue":
-      return `${show(problem.node)} has no real value`;
+      return [math(problem.node), ` has no real value`];
     case "inexact":
-      return `${show(problem.node)} has no exact value`;
+      return [math(problem.node), ` has no exact value`];
     case "tooLarge":
-      return `${show(problem.node)} is too large to work out`;
+      return [math(problem.node), ` is too large to work out`];
   }
 }
 
@@ -201,7 +218,7 @@ function describeProblem(problem: EvaluationProblem): string {
 function describeSolving(
   problem: SolveProblem | NonNullable<SetSolving["problem"]>,
   variable: string,
-): string {
+): Phrase {
   switch (problem.kind) {
     case "endless":
       return "its boundary points go on forever";
@@ -214,17 +231,22 @@ function describeSolving(
     case "degree":
       return `${variable} is raised to the power ${problem.degree}; only up to ${variable}² can be solved`;
     case "inside":
-      return `${variable} is inside ${show(problem.node)}`;
+      return [`${variable} is inside `, math(problem.node)];
   }
 }
 
 /** A problem from `findLimit`, in words. */
-function describeLimit(problem: LimitProblem): string {
+function describeLimit(problem: LimitProblem): Phrase {
   switch (problem.kind) {
     case "noValue":
       return "no value near there";
     case "sidesDiffer":
-      return `${show(problem.left)} from the left, ${show(problem.right)} from the right`;
+      return [
+        math(problem.left),
+        " from the left, ",
+        math(problem.right),
+        " from the right",
+      ];
     case "oscillates":
       return "oscillates without settling";
     case "unknown":
@@ -327,7 +349,7 @@ function kindOf(node: Node, variables: readonly string[]): string {
 
 /** The section saying how the entry was read. */
 const inputSection =
-  (node: Node, kind: string): Step =>
+  (node: Node, kind: Phrase): Step =>
   () => ({
     title: "Input",
     rows: [
@@ -363,12 +385,14 @@ function definitionOf(node: Node): Definition | undefined {
 function definitionKind(
   { name, params }: Definition,
   others: readonly string[],
-): string {
+): Phrase {
   const of = listed(params.map(symbolKey));
-  return (
-    `a definition of ${show(name)}, a function of ${of}` +
-    (others.length > 0 ? `, with ${listed(others)}` : "")
-  );
+  return [
+    "a definition of ",
+    math(name),
+    `, a function of ${of}` +
+      (others.length > 0 ? `, with ${listed(others)}` : ""),
+  ];
 }
 
 /**
@@ -424,9 +448,16 @@ const formsSection =
     return { title, rows: first ? [first, ...rows] : rows };
   };
 
+/** Nodes shown as math, with `separator` between each two. */
+const allOf = (nodes: readonly Node[], separator: string): Part[] =>
+  join(
+    nodes.map((node) => [math(node)]),
+    separator,
+  );
+
 /** A row's detail saying where it holds, if only under conditions. */
-const whereDetail = (where: readonly Condition[]): { detail?: string } =>
-  where.length === 0 ? {} : { detail: `where ${where.map(show).join(", ")}` };
+const whereDetail = (where: readonly Condition[]): { detail?: Phrase } =>
+  where.length === 0 ? {} : { detail: ["where ", ...allOf(where, ", ")] };
 
 /** The value of an expression with no variables. */
 const valueSection =
@@ -473,10 +504,12 @@ const domainSection =
         : "Needs";
     const rows: Row[] = found.map((r) => ({ label, value: [math(r)] }));
     if (dense && "branches" in dense) {
-      const region = dense.where.map(show).join(" and ");
       rows.push({
-        label: region ? `Where ${region}, needs` : "Needs",
-        value: `${show(dense.exponent)} = p/q with q odd`,
+        label:
+          dense.where.length > 0
+            ? ["Where ", ...allOf(dense.where, " and "), ", needs"]
+            : "Needs",
+        value: [math(dense.exponent), " = p/q with q odd"],
         detail: "a fraction in lowest terms with an odd denominator",
       });
     }
@@ -551,11 +584,9 @@ const criticalSection =
             : curvature < 0
               ? "local maximum (d² < 0)"
               : "second derivative is 0";
-        const valueParts =
-          typeof value.value === "string" ? [value.value] : value.value;
         return {
           label: "Critical point",
-          value: [`${v} = `, math(exact), ", value ", ...valueParts],
+          value: [`${v} = `, math(exact), ", value ", ...partsOf(value.value)],
           detail: shape,
         };
       }),
@@ -604,7 +635,7 @@ const specialSection =
  * them (`y = …`), each with the points of the graph that are on it.
  */
 const denseSection =
-  (node: Node, v: string, curve: (branch: Node) => string): Step =>
+  (node: Node, v: string, curve: (branch: Node) => Phrase): Step =>
   () => {
     const found = denseBranches(node, {}, v);
     if (!found) return undefined;
@@ -616,20 +647,24 @@ const denseSection =
         ],
       };
     }
-    const region = found.where.map(show).join(" and ");
-    const exponent = show(found.exponent);
+    const somewhere = found.where.length > 0;
     return {
       title: "Dense curves",
       text:
         `A negative number to a power with ${v} in it has a real value only where the power is a fraction with an odd denominator. ` +
         `Those points of the graph lie on the curves below, arbitrarily close together, but fill no stretch of any of them` +
-        (region ? `; elsewhere the graph is a solid curve.` : "."),
+        (somewhere ? `; elsewhere the graph is a solid curve.` : "."),
       rows: found.branches.map((branch) => ({
         label: "Dense on",
         value: curve(branch.node),
-        detail:
-          (region ? `where ${region}, ` : "") +
-          `at the points where ${exponent} = p/q in lowest terms, with q odd and p ${branch.numerator}`,
+        detail: [
+          ...(somewhere
+            ? ["where ", ...allOf(found.where, " and "), ", "]
+            : []),
+          "at the points where ",
+          math(found.exponent),
+          ` = p/q in lowest terms, with q odd and p ${branch.numerator}`,
+        ],
       })),
     };
   };
@@ -788,7 +823,7 @@ function expressionSteps(node: Node, variables: readonly string[]): Step[] {
     expressionPlot(node, only),
     ...steps,
     domainSection(node, only),
-    denseSection(node, only, (branch) => `y = ${show(branch)}`),
+    denseSection(node, only, (branch) => ["y = ", math(branch)]),
     rootsSection(node, only),
     derivativesSection(node, variables),
     criticalSection(node, only),
@@ -816,20 +851,17 @@ const solveSection =
               }
             : {
                 label: `For ${v}`,
-                value: `can't solve: ${describeSolving(solving.problem, v)}`,
+                value: [
+                  "can't solve: ",
+                  ...partsOf(describeSolving(solving.problem, v)),
+                ],
               },
         );
         continue;
       }
-      // The solved equation's right side, since an equation can't be
-      // written as math yet.
-      const { solved } = solving;
       rows.push({
         label: `For ${v}`,
-        value:
-          solved.kind === "relation" && solved.operands.length === 2
-            ? [`${v} = `, math(solved.operands[1]!)]
-            : [math(solved)],
+        value: [math(solving.solved)],
         ...whereDetail(solving.where),
       });
     }
@@ -924,11 +956,10 @@ const equationDenseSection =
       if (solving.problem) continue;
       const sections = solving.solutions
         .map((solution) =>
-          denseSection(
-            solution,
-            along,
-            (branch) => `${solveFor_} = ${show(branch)}`,
-          )(),
+          denseSection(solution, along, (branch) => [
+            `${solveFor_} = `,
+            math(branch),
+          ])(),
         )
         .filter((section) => section !== undefined);
       const [first] = sections;
@@ -1020,8 +1051,11 @@ const boundarySection =
         const found = solutionsIn(link, only);
         if (found.problem) {
           rows.push({
-            label: show(link),
-            value: `can't solve: ${describeSolving(found.problem, only)}`,
+            label: [math(link)],
+            value: [
+              "can't solve: ",
+              ...partsOf(describeSolving(found.problem, only)),
+            ],
           });
           continue;
         }
@@ -1052,7 +1086,7 @@ const boundarySection =
       for (const row of solved?.rows ?? []) {
         rows.push(
           links.length > 1
-            ? { ...row, label: `${show(link)}: ${row.label}` }
+            ? { ...row, label: [math(link), ": ", ...partsOf(row.label)] }
             : row,
         );
       }

@@ -15,7 +15,7 @@
   import { functionsOf, type Node } from "@bamboo-math/structs";
   import { beadTypes } from "../shared/conversions";
   import { onDestroy, tick, untrack } from "svelte";
-  import { context, type Section } from "./diagnose";
+  import { context, type Phrase, type Section } from "./diagnose";
   import { examples } from "./examples";
   import MathPart from "./MathPart.svelte";
   import Plot from "./Plot.svelte";
@@ -167,6 +167,12 @@
   const details = $derived(sections.filter((s) => !s.plot));
 </script>
 
+{#snippet phrase(
+  words: Phrase,
+)}{#if typeof words === "string"}{words}{:else}{#each words as part, i (i)}{#if typeof part === "string"}{part}{:else}<MathPart
+          node={part.math}
+        />{/if}{/each}{/if}{/snippet}
+
 {#snippet sectionView(section: Section)}
   <section>
     <h2>{section.title}</h2>
@@ -177,14 +183,12 @@
     {#if section.rows.length > 0}
       <dl>
         {#each section.rows as row, i (i)}
-          <dt>{row.label}</dt>
+          <dt>{@render phrase(row.label)}</dt>
           <dd>
-            <span class="value"
-              >{#if typeof row.value === "string"}{row.value}{:else}{#each row.value as part, j (j)}{#if typeof part === "string"}{part}{:else}<MathPart
-                      node={part.math}
-                    />{/if}{/each}{/if}</span
-            >
-            {#if row.detail}<span class="detail">{row.detail}</span>{/if}
+            <span class="value">{@render phrase(row.value)}</span>
+            {#if row.detail}<span class="detail"
+                >{@render phrase(row.detail)}</span
+              >{/if}
           </dd>
         {/each}
       </dl>
