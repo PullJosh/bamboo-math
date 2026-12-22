@@ -21,7 +21,8 @@
  * wide and high a font's `∑` is varies, and the limits have to clear it. It's
  * drawn as a math font's stylesheet draws its own (ADR 0033), which replaces
  * this: over the sign's text, which stays in the page to be copied, on the
- * math axis.
+ * math axis. Its one stroke is about as thick as a sans-serif's letters, as
+ * the integral's is, so the two match each other and the text.
  */
 [data-bamboo] .bamboo-sum .bamboo-sum-sign {
   width: 1.2em;
@@ -39,7 +40,7 @@
   margin-inline-end: -1.2em;
   vertical-align: calc(0.5ex - 0.725em);
   background-color: currentColor;
-  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 145'><path d='M4 0H110L113 32H108C105 13 98 8 78 8H27L71 68L21 131H84C103 131 110 125 115 107H120L113 145H2V140L54 75L4 7Z'/></svg>")
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 145'><path d='M110 20V4.5H10L61 72L10 140.5H113V124' fill='none' stroke='black' stroke-width='9'/></svg>")
     0 0 / 100% 100% no-repeat;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;

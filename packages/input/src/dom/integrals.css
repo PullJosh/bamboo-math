@@ -10,7 +10,8 @@
  * font's stylesheet draws its own (ADR 0033), which replaces this and sets
  * where the limits go on it: over the sign's text, which stays in the page to
  * be copied, on the math axis. The sign's box is as wide as its foot, where
- * the lower limit goes, and its top overhangs it.
+ * the lower limit goes, and its top overhangs it. Its one stroke is as thick
+ * as the sum's.
  */
 [data-bamboo] .bamboo-integral {
   margin: 0 0.16em 0 0.05em;
@@ -38,7 +39,7 @@
   margin-inline-end: -0.68em;
   vertical-align: calc(0.5ex - 1em);
   background-color: currentColor;
-  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 200'><path d='M62 13C61 6 57 3 52 3C38 3 38 50 34 100C30 150 30 197 16 197C11 197 7 194 6 187' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/><path d='M40 40Q40 70 37 100Q34 130 28 160Q28 130 31 100Q34 70 40 40Z'/><circle cx='61' cy='13' r='5'/><circle cx='7' cy='187' r='5'/></svg>")
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 200'><path d='M62 9C59 6 56 5 52 5C38 5 38 50 34 100C30 150 30 195 16 195C12 195 9 194 6 191' fill='none' stroke='black' stroke-width='9'/></svg>")
     0 0 / 100% 100% no-repeat;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
