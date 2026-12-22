@@ -33,6 +33,7 @@ function mount(value: Strand) {
 
 const half = (): Bead =>
   bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") });
+const unfinished = () => bead(fraction, {}, { numerator: chars("1") });
 const squared = () => bead(subsup, {}, { sup: chars("2") });
 const box = (element: Element) => element.getBoundingClientRect();
 /** The brackets drawn grown, in the order they're on the page. */
@@ -58,6 +59,13 @@ describe("brackets", () => {
     ["(x+1)", chars("(x+1)"), []],
     ["(x²+1)", [...chars("(x"), squared(), ...chars("+1)")], ["(", ")"]],
     ["(½", [...chars("("), half()], []],
+    // What's between them doesn't have to parse.
+    ["(1/▢)", [...chars("("), unfinished(), ...chars(")")], ["(", ")"]],
+    ["|1/▢|", [...chars("|"), unfinished(), ...chars("|")], ["|", "|"]],
+    ["sin(1/▢)", [...chars("sin("), unfinished(), ...chars(")")], ["(", ")"]],
+    ["[0,1/▢)", [...chars("[0,"), unfinished(), ...chars(")")], ["[", ")"]],
+    ["(½+)", [...chars("("), half(), ...chars("+)")], ["(", ")"]],
+    ["(½]", [...chars("("), half(), ...chars("]")], ["(", "]"]],
     ["½)", [half(), ...chars(")")], []],
   ])(
     "in %s that can grow are the pairs around anything but chars",

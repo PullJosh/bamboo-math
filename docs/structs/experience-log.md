@@ -1335,3 +1335,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - There's no bead for a vector, so one is written as a matrix with one row or column and reads back as that matrix. Its angle brackets, and a matrix's round ones, are lost, since the matrix bead doesn't say which brackets it's drawn in.
   - No parselet reads `∧`, `∨` or `¬`, so what's written for logic reads back as `unsupported`. The `words` notation is written with signs too: letters `and` would read as a·n·d.
   - Still unwritten: the dot notation for derivatives (written with primes) and scientific notation for approximate numbers (written as plain decimals). `mod` and `choose` aren't built-in operators, so whoever adds them to a context writes them.
+
+### 2026-12-22: Making brackets an author can define
+
+- **Structs**: `Tuple`, `Interval`, `FiniteSet`; `grouped`; `apply`
+- **Task**: add strands' `definePairParselet`, and build the grouping, tuple, interval, set and floor readings of a pair of brackets with it.
+- **Affordances**:
+  - Every reading is a function from what's inside to a node, so one parselet maker covers them all.
+- **Friction**:
+  - A comma list reaches the author as a tuple whose style has `brackets: "none"`, so every pair that takes a list has to know that style, and forgetting it silently wraps the tuple instead. It's meaning held in style again.
+  - `grouped` and a tuple's `brackets` allow only round, square and curly, so brackets such as `⟨a, b⟩` that only group can't be recorded.

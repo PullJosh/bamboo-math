@@ -101,6 +101,29 @@ export interface Reader<Item, Result, Context> {
    */
   giveRange(node: Result, range?: GivenRange): void;
   /**
+   * Reports that two items of the source being read
+   * go together, such as an opening bracket and its closing one, by their
+   * indexes: the gaps before them.
+   *
+   * It says nothing about what the items mean, and no other parselet sees it.
+   * It's for whatever shows the source, such as an input that stretches
+   * brackets to what's between them. So it's kept even if this parselet then
+   * declines, as a bracket parselet does for `(1+)`, unless what the source
+   * parses to pairs either item differently.
+   */
+  givePair(open: number, close: number): void;
+  /**
+   * Moves to the next item that passes `test`,
+   * without consuming it, and returns whether there is one. Items inside
+   * pairs that other parselets report are passed over, so a bracket parselet
+   * finds its own closing bracket, not one nested deeper.
+   *
+   * It's for a parselet whose inside didn't parse to find where it ends, to
+   * report the pair before it declines. What's skipped isn't parsed into
+   * anything, so a parselet that calls this should then decline.
+   */
+  skipTo(test: (item: Item) => boolean): boolean;
+  /**
    * Proposes an issue of the given kind, covering
    * what this parselet has consumed, and returns `undefined` so a parselet can
    * write `return reader.decline("missingOperand")`.

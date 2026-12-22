@@ -50,6 +50,10 @@ _Avoid_: Span, location, tokens
 Where every part of a parse's result came from. The core records it as a tree of entries, one per source range, each holding the entries recorded while it was parsed; whoever knows what a result holds turns that into a range per path, so a node that appears twice, such as a shared constant, has a range at each.
 _Avoid_: Range table, lookup by identity
 
+**Pair**:
+Two items of one source that a parselet says go together, such as an opening bracket and its closing one. It's about how a source is written, not what it means, so there are pairs where nothing parsed, as in `(1+)`, and no parselet sees another's.
+_Avoid_: Match, group, node
+
 **Issue**:
 Something in a source that keeps it from parsing, such as an empty slot or an unmatched bracket, with its source range. A source with issues has no complete result.
 _Avoid_: Error, diagnostic, problem

@@ -1,15 +1,12 @@
-import { defineLeafParselet } from "@bamboo-math/parse";
 import { grouped, interval, tuple, type Node } from "@bamboo-math/structs";
 import {
   brackets,
-  charOf,
   closingBrackets,
-  declineUnclosed,
   isBareTuple,
-  isChar,
   openingBrackets,
   type StructsParselet,
 } from "../shared.js";
+import { definePairParselet } from "../pair/parse.js";
 
 /** Options for {@link defineBracketParselet}. */
 export interface BracketParseletOptions {
@@ -42,48 +39,39 @@ export function defineBracketParselet(
   options: BracketParseletOptions = {},
 ): StructsParselet {
   const roundPair = options.roundPair ?? "tuple";
-  return defineLeafParselet({
-    parse(reader) {
-      const opener = reader.consume(isChar(...openingBrackets));
-      if (opener === undefined) return undefined;
-      const open = charOf(opener)!;
-      const { close, grouping } = brackets[open]!;
-      if (reader.consume(isChar(close)) !== undefined) {
-        return reader.decline("empty");
-      }
-      if (reader.consume(isChar(...closingBrackets)) !== undefined) {
-        return reader.decline("unmatchedBracket");
-      }
-      const start = reader.gap;
-      const inner = reader.parseRight();
-      if (inner === undefined) return declineUnclosed(reader);
-      const end = reader.gap;
-      const closer = reader.consume(isChar(...closingBrackets));
-      if (closer === undefined) return reader.decline("unmatchedBracket");
-      const closed = charOf(closer)!;
+  return definePairParselet({
+    open: openingBrackets,
+    close: closingBrackets,
+    // `[0, 1)` is a pair, and so is `[0)` while it's being typed, but a curly
+    // bracket pairs only with its own kind.
+    matches: (open, close) => (open === "{") === (close === "}"),
+    empty: ({ open, close, decline }) =>
+      decline(close === brackets[open]!.close ? "empty" : "unmatchedBracket"),
+    build(inner, { open, close, around, decline }) {
+      const closesOwn = close === brackets[open]!.close;
       if (isBareTuple(inner) && inner.elements.length === 2) {
         const [lower, upper] = inner.elements as [Node, Node];
-        const isInterval =
+        if (
           open !== "{" &&
-          closed !== "}" &&
-          (open !== "(" || closed !== ")" || roundPair === "interval");
-        if (isInterval) {
-          return interval(open as "(" | "[", lower, upper, closed as ")" | "]");
+          (!closesOwn || roundPair === "interval" || open === "[")
+        ) {
+          return interval(open as "(" | "[", lower, upper, close as ")" | "]");
         }
       }
-      if (closed !== close) return reader.decline("unmatchedBracket");
+      if (!closesOwn) return decline("unmatchedBracket");
       // A comma list takes these brackets as its own. Anything else is
       // grouped, which adds this pair outside any the inside already has,
       // so ((x)) keeps both. The core records the range of the copy built
       // here; the range inside the brackets is how anything points at
       // what's in them.
-      const result = isBareTuple(inner)
-        ? grouping === "round"
-          ? tuple(...inner.elements)
-          : { ...inner, style: { brackets: grouping } }
-        : grouped(inner, grouping);
-      reader.giveRange(result, { inner: { start, end } });
-      return result;
+      const { grouping } = brackets[open]!;
+      return around(
+        isBareTuple(inner)
+          ? grouping === "round"
+            ? tuple(...inner.elements)
+            : { ...inner, style: { brackets: grouping } }
+          : grouped(inner, grouping),
+      );
     },
   });
 }

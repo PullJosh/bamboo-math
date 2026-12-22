@@ -44,6 +44,11 @@ export {
 } from "./grammar.js";
 export type { PresetOptions } from "./compose.js";
 export type { BracketParseletOptions } from "./syntax/bracket/parse.js";
+export {
+  definePairParselet,
+  type PairParseletOptions,
+  type WrittenPair,
+} from "./syntax/pair/parse.js";
 export type { NameParseletOptions } from "./syntax/name/parse.js";
 export { unknownBeadType } from "./known-bead-types.js";
 export {
@@ -57,6 +62,7 @@ export { serializeLatex, serializePlainText } from "./serialize.js";
 export {
   parseStructs,
   type BeadGroup,
+  type BeadPair,
   type LocatedNode,
   type NodeRange,
   type PositionRange,

@@ -5,15 +5,16 @@
 
 Brackets are typed one at a time, as chars in a flat strand, so nothing in the contents says which go together or what's between them. They were drawn as text, so `(½)` had brackets one line tall around a fraction two lines tall. A bracket has to be as tall as what's between it and its partner, and CSS can't size an element by its siblings.
 
-The parse already says which brackets pair up. So whatever draws a strand now wraps each pair, and what's between them, in a **bracket group**: an element laid out as `beside` lays out marks, with each bracket drawn as a mark. The mark is the bracket's own character, in the text's own font, stretched with CSS, and nothing is measured. A math font draws it as it draws any mark (ADR 0033) once it's taller than a line of text. The contents stay flat: typing, navigation, selections, paths and copying never see a group.
+The parse says which brackets pair up (parse ADR 0004). So whatever draws a strand now wraps each pair, and what's between them, in a **bracket group**: an element laid out as `beside` lays out marks, with each bracket drawn as a mark. The mark is the bracket's own character, in the text's own font, stretched with CSS, and nothing is measured. A math font draws it as it draws any mark (ADR 0033) once it's taller than a line of text. The contents stay flat: typing, navigation, selections, paths and copying never see a group.
 
 - **After the beads are drawn.** The input takes every group out, draws its strands flat as before, and groups them again, so the drawer still reuses beads' elements by index, and a bead keeps its element as a pair opens and closes. The caret goes in the group between its brackets, and beside the group outside them.
 - **Static math does the same** to the HTML it writes, from the same list of groups (`bracket-groups.ts`), so it matches the input with no JavaScript on the page.
 - **One kind of bracket, at any height.** Around one line of text the character isn't stretched, so it's exactly the font's, whatever the font. Scripts reaching a little past their line don't stretch it, as TeX lets a delimiter fall short, and past that it grows smoothly. No code asks how tall a bead is.
 - **Straight brackets are pulled apart, not scaled.** `[`, `|` and their like are cut in two with the stem stretched between, so their feet stay thin. Others are scaled whole.
 - **A pair with only chars between is left as text.** It couldn't look different, and as text it keeps the font's kerning, which stops at an element's edge.
-- **Only when paired.** `(½` has a small bracket until `)` is typed. An input with no grammar never grows brackets.
-- **It's the input's own, not a plugin's.** It changes how a strand is drawn, which no extension point does, as the highlight and the caret aren't a plugin's either.
+- **Only when paired, whatever they mean.** `(½` has a small bracket until `)` is typed. After that they stay grown, even while what's between them doesn't parse, as in `(1/▢)`, and even if the pair is a mistake, as in `(½]`. An input with no grammar never grows brackets.
+- **Any brackets.** The input has no list of them: it draws the pairs the parse reports, as `bracketDepth` and `caretMatches` tag them. So brackets from someone else's grammar piece, made with strands' `definePairParselet`, grow as the built-in ones do.
+- **The drawing is the input's own, not a plugin's.** It changes how a strand is drawn, which no extension point does, as the highlight and the caret aren't a plugin's either.
 
 ## Considered options
 

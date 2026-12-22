@@ -48,7 +48,7 @@ import { textRangeOf, tokenizeLatex, type LatexToken } from "./tokens.js";
 export function parseLatex(
   text: string,
   options: { symbols?: Readonly<Record<string, string>> } = {},
-): ParseResult<Strand> {
+): Omit<ParseResult<Strand>, "pairs"> {
   const tokens = tokenizeLatex(text);
   const { result, issues, fragments, sourceMap } = parse(
     tokens,

@@ -251,7 +251,7 @@ function parse(
  */
 function readBeads(
   text: string | undefined,
-  read: (text: string) => ParseResult<Strand>,
+  read: (text: string) => Pick<ParseResult<Strand>, "result">,
   config: NavigationConfig,
 ): Bead[] | undefined {
   if (text === undefined) return undefined;

@@ -116,26 +116,3 @@ export function rangeOfRun(at: BeadRun): RangeAnchor {
 export function rangeAnchorOf({ start, end }: PositionRange): RangeAnchor {
   return { path: start.path, start: start.gap, end: end.gap };
 }
-
-/**
- * Finds the pairs of brackets written around a
- * parsed node, outermost first, each as its opening and closing bead.
- *
- * `((x))` gives two pairs. Brackets pair from the inside out, so an extra
- * bracket on one side with no partner on the other is left out.
- */
-export function bracketPairs(n: LocatedNode): [BeadAnchor, BeadAnchor][] {
-  const [before, after] = n.brackets.runs;
-  if (before === undefined || after === undefined) return [];
-  const count = Math.min(
-    before.end.gap - before.start.gap,
-    after.end.gap - after.start.gap,
-  );
-  return Array.from({ length: count }, (_, i): [BeadAnchor, BeadAnchor] => {
-    const out = count - 1 - i;
-    return [
-      { path: before.start.path, index: before.end.gap - 1 - out },
-      { path: after.start.path, index: after.start.gap + out },
-    ];
-  });
-}

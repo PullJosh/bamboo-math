@@ -21,7 +21,7 @@ A part of a bead's drawing that is neither text nor a slot, such as a fraction b
 _Avoid_: Decoration, glyph, ornament, symbol
 
 **Bracket group**:
-A pair of brackets the parse matched, with what's between them, drawn together so the brackets grow to it. Only the drawing has groups: in the contents, brackets are chars of their own in a flat strand (ADR 0041).
+A pair the parse reported, with what's between them, drawn together so the brackets grow to it. Only the drawing has groups: in the contents, brackets are chars of their own in a flat strand (ADR 0041).
 _Avoid_: Paren bead, bracket pair (a pair may not be drawn grown), fence
 
 **Math axis**:

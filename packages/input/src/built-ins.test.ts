@@ -28,7 +28,6 @@ const copyable = new Set([
   "limitSlots",
   "emptyLimitKeyHandlers",
   "rangeAnchorOf",
-  "bracketPairs",
   "nestingDepth",
   "ordinal",
   "chunkBoundary",

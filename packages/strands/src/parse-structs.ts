@@ -19,6 +19,7 @@ import {
   checkPosition,
   samePath,
   sharedDepth,
+  slotStrand,
   strandAt,
   type PathStep,
   type Position,
@@ -90,6 +91,19 @@ export interface StructsFragment {
   result: Node;
   /** The beads the part was parsed from. */
   range: PositionRange;
+}
+
+/**
+ * Two beads of one strand that go together, such as
+ * an opening bracket and its closing one.
+ */
+export interface BeadPair {
+  /** The path of the strand both beads are in. */
+  path: readonly PathStep[];
+  /** The index of the first bead in its strand. */
+  open: number;
+  /** The index of the second bead. */
+  close: number;
 }
 
 /**
@@ -196,6 +210,14 @@ export interface StructsParseResult {
    */
   readonly fragments: readonly StructsFragment[];
   /**
+   * The brackets that go together, wherever they
+   * are in the contents, the innermost before those around them. They're
+   * pairs whether or not what's between them parses, so `(1+)` has one, and
+   * so does `(½)` in a bead the grammar doesn't understand. No two pairs
+   * share a bead or cross. A bracket with no partner isn't in one.
+   */
+  readonly pairs: readonly BeadPair[];
+  /**
    * The beads the node at `path` in `root` was
    * parsed from, or `undefined` when there's no node at that path. `root`
    * is the complete result by default, or a fragment's result. A node
@@ -282,7 +304,13 @@ export function parseStructs(
   parselets: readonly StructsParselet[],
   context: Context,
 ): StructsParseResult {
-  const parsed = parse(strand, parselets, context);
+  const parsed = parse(strand, parselets, context, {
+    nestedIn: (bead, index) =>
+      slotsOf(bead).map((address) => ({
+        items: slotStrand(bead, address)!,
+        step: { bead: index, ...address },
+      })),
+  });
   const { result } = parsed;
   /** The complete result, or else every fragment's result. */
   const roots =
@@ -423,6 +451,13 @@ export function parseStructs(
       result: fragment.result,
       range: toPositionRange(fragment.range),
     })),
+    pairs: parsed.pairs
+      .map(({ path, open, close }) => ({
+        path: path as readonly PathStep[],
+        open,
+        close,
+      }))
+      .sort(innermostFirst),
     rangeAt(path, root = result) {
       if (root === undefined) return undefined;
       return sourceMaps.get(root)?.ranges.get(pathKey(path));
@@ -527,6 +562,11 @@ function ownRuns(
   };
   walk(start.path, start.gap, end.gap);
   return runs;
+}
+
+/** Orders pairs so that a pair comes before any it's inside of. */
+function innermostFirst(a: BeadPair, b: BeadPair): number {
+  return b.path.length - a.path.length || a.close - a.open - (b.close - b.open);
 }
 
 /** The beads of a range outside the range inside its brackets, as runs. */

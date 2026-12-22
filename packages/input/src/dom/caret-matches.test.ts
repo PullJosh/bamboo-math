@@ -83,6 +83,7 @@ describe("caret matches for bracket pairs", () => {
     ],
     ["absolute value bars pair the same way", "|a|+|b|", 7, "    ^ ^"],
     ["a function call's parens pair", "sin(x)", 6, "   ^ ^"],
+    ["brackets around something unfinished pair", "(1+)", 4, "^  ^"],
     ["set braces pair", "{x}", 1, "^ ^"],
   ])("%s", (_name, text, gap, expected) => {
     const { element } = mount(text, gap);

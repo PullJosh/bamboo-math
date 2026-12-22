@@ -62,6 +62,16 @@ describe("bracketDepth", () => {
       ["1", "2", null, "2", "1"],
     ],
     [
+      "counts brackets that are part of what they mean",
+      chars("(sin(|x|))"),
+      ["1", null, null, null, "2", "3", null, "3", "2", "1"],
+    ],
+    [
+      "counts brackets around something unfinished",
+      chars("((1+))"),
+      ["1", "2", null, null, "2", "1"],
+    ],
+    [
       "counts brackets around a bead with slots",
       [...chars("("), fractionOf("(a)+b"), ...chars(")")],
       ["1", null, "1"],

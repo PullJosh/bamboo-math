@@ -30,6 +30,12 @@ It's local to the bar parselet. Backtracking in the core would have fixed the sa
 
 Bars pair only within their own strand, so the scope counting open bars doesn't reach nested sources: a scope can say so with `reachesNestedSources: false`. Without that, a bar open around a fraction made a `|` after an operand in its numerator close, and `|2|x|` there failed.
 
+## Amendment: pairs, which no parselet sees
+
+- **Date:** 2026-12-22
+
+A parselet can also report which items of the source go together (ADR 0004). That isn't a channel between parselets: only the caller of `parse` gets them.
+
 ## Consequences
 
 - Structs change: `grouped` moves from `ApplyStyle` to every node kind, and `compute` keeps getting style that sometimes carries meaning, as the experience log already notes.

@@ -5,7 +5,8 @@ import {
 } from "@bamboo-math/parse";
 import { abs, type Context, type Node } from "@bamboo-math/structs";
 import type { Bead } from "../../strand.js";
-import { declineUnclosed, isChar, type StructsParselet } from "../shared.js";
+import { readPair } from "../pair/parse.js";
+import { isChar, type StructsParselet } from "../shared.js";
 
 /**
  * How many absolute value bars are open around what's being parsed, in the
@@ -41,14 +42,20 @@ export const absoluteValueParselet: StructsParselet = defineLeafParselet({
       return undefined;
     }
     if (reader.consume(isChar("|")) === undefined) return undefined;
-    const inner = reader.withScope(openBars, bars + 1, () =>
-      reader.parseRight(),
-    );
-    if (inner === undefined) return declineUnclosed(reader);
-    if (reader.consume(isChar("|")) === undefined) {
-      return reader.decline("unmatchedBracket");
-    }
-    return abs(inner);
+    const start = reader.gap;
+    const pair = readPair(reader, {
+      closes: isChar("|"),
+      // A `|` right after another opens a bar of its own.
+      canBeEmpty: false,
+      // As above, for a `|` after something that doesn't parse, where there's
+      // no telling whether an operand is expected.
+      closesHere: () =>
+        reader.gap > start &&
+        (barsCanPair(reader, bars, false) ||
+          !barsCanPair(reader, bars + 2, true)),
+      inside: (run) => reader.withScope(openBars, bars + 1, run),
+    });
+    return pair?.inner && abs(pair.inner);
   },
 });
 

@@ -222,3 +222,87 @@ describe("a language built only from the entry", () => {
     ]);
   });
 });
+
+describe("pairs", () => {
+  /** Brackets that say which go together, even when what's between fails. */
+  const pairing: ToyParselet = defineLeafParselet({
+    parse(reader) {
+      const open = reader.gap;
+      if (reader.consume((c) => c === "(") === undefined) return undefined;
+      const inner = reader.parseRight();
+      const close = reader.gap;
+      if (inner !== undefined && reader.consume((c) => c === ")")) {
+        reader.givePair(open, close);
+        return { kind: "group", inner };
+      }
+      if (reader.skipTo((c) => c === ")")) reader.givePair(open, reader.gap);
+      return undefined;
+    },
+  });
+  const plus: ToyParselet = defineInfixParselet({
+    bindingPower: 1,
+    associativity: "left",
+    operator: (c) => c === "+",
+    parse(reader, left, op) {
+      const right = reader.parseRight();
+      return right && { kind: "operator", op, left, right };
+    },
+  });
+  const pairs = (text: string, first: ToyParselet[] = []) =>
+    parse([...text], [...first, number, pairing, plus], undefined)
+      .pairs.map(({ open, close }) => [open, close])
+      .sort(([a], [b]) => a! - b!);
+
+  test.each<[string, number[][]]>([
+    [
+      "((1)+2)",
+      [
+        [0, 6],
+        [1, 3],
+      ],
+    ],
+    ["(1+)", [[0, 3]]],
+    [
+      "(+(1)?)+(2)",
+      [
+        [0, 6],
+        [2, 4],
+        [8, 10],
+      ],
+    ],
+    ["((1+)", [[1, 4]]],
+    ["(1", []],
+  ])("in %s are %j", (text, want) => {
+    expect(pairs(text)).toEqual(want);
+  });
+
+  test("what the source parses to wins over what only a try reported", () => {
+    const wrong: ToyParselet = defineLeafParselet({
+      parse(reader) {
+        reader.givePair(1, 4);
+        return undefined;
+      },
+    });
+    expect(pairs("(1)+2", [wrong])).toEqual([[0, 2]]);
+  });
+
+  test("in a source nothing read are found when they're listed", () => {
+    type Item = string | { inside: Item[] };
+    const open: Parselet<Item, string, undefined> = defineLeafParselet({
+      parse(reader) {
+        const start = reader.gap;
+        if (!reader.consume((c) => c === "(")) return undefined;
+        if (reader.skipTo((c) => c === ")")) reader.givePair(start, reader.gap);
+        return undefined;
+      },
+    });
+    const source: Item[] = [{ inside: ["(", { inside: ["(", ")"] }, ")"] }];
+    const nestedIn = (item: Item, index: number) =>
+      typeof item === "string" ? [] : [{ items: item.inside, step: index }];
+    expect(parse(source, [open], undefined).pairs).toEqual([]);
+    expect(parse(source, [open], undefined, { nestedIn }).pairs).toEqual([
+      { path: [0], open: 0, close: 2 },
+      { path: [0, 1], open: 0, close: 1 },
+    ]);
+  });
+});

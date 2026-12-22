@@ -1,6 +1,6 @@
-import { defineLeafParselet } from "@bamboo-math/parse";
 import { finiteSet } from "@bamboo-math/structs";
-import { isBareTuple, isChar, type StructsParselet } from "../shared.js";
+import { isBareTuple, type StructsParselet } from "../shared.js";
+import { definePairParselet } from "../pair/parse.js";
 
 /**
  * Reads braces as a finite set: `{}` is the empty
@@ -11,13 +11,10 @@ import { isBareTuple, isChar, type StructsParselet } from "../shared.js";
  * bracket parselet reads them instead. Without this parselet, braces group
  * like parentheses.
  */
-export const finiteSetParselet: StructsParselet = defineLeafParselet({
-  parse(reader) {
-    if (reader.consume(isChar("{")) === undefined) return undefined;
-    if (reader.consume(isChar("}")) !== undefined) return finiteSet();
-    const inner = reader.parseRight();
-    if (inner === undefined) return undefined;
-    if (reader.consume(isChar("}")) === undefined) return undefined;
-    return isBareTuple(inner) ? finiteSet(...inner.elements) : finiteSet(inner);
-  },
+export const finiteSetParselet: StructsParselet = definePairParselet({
+  open: "{",
+  close: "}",
+  empty: () => finiteSet(),
+  build: (inner) =>
+    isBareTuple(inner) ? finiteSet(...inner.elements) : finiteSet(inner),
 });

@@ -2,6 +2,8 @@ export {
   parse,
   type Fragment,
   type Issue,
+  type ItemPair,
+  type ParseOptions,
   type ParseResult,
   type SourceMapEntry,
   type SourceRange,

@@ -46,7 +46,9 @@ import {
  * }
  * ```
  */
-export function parsePlainText(text: string): ParseResult<Strand> {
+export function parsePlainText(
+  text: string,
+): Omit<ParseResult<Strand>, "pairs"> {
   const tokens = tokenizePlainText(text);
   const { result, issues, fragments, sourceMap } = parse(
     tokens,

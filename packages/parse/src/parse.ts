@@ -98,6 +98,35 @@ export interface SourceMapEntry<Result> {
 }
 
 /**
+ * Two items of a source that go together, such as
+ * an opening bracket and its closing one, as a parselet reported them with
+ * {@link Reader.givePair}.
+ */
+export interface ItemPair {
+  /** The steps to the source both items are in, as in a {@link SourceRange}. */
+  readonly path: readonly unknown[];
+  /** The index of the first item in its source. */
+  readonly open: number;
+  /** The index of the second item, in the same source. */
+  readonly close: number;
+}
+
+/** Options for {@link parse}. */
+export interface ParseOptions<Item> {
+  /**
+   * The sources nested in an item, each with the
+   * step a parselet passes to {@link Reader.parseChild} for it. `index` is
+   * the item's index in its source. When the source doesn't parse, `parse`
+   * looks for pairs in the nested sources no parselet read, such as one in an
+   * item no parselet knows. Without this option it doesn't.
+   */
+  nestedIn?(
+    item: Item,
+    index: number,
+  ): readonly { readonly items: readonly Item[]; readonly step: unknown }[];
+}
+
+/**
  * What {@link parse} returns. Either `result` is set
  * and `issues` and `fragments` are empty, or `result` is `undefined` and
  * there's at least one issue.
@@ -123,6 +152,13 @@ export interface ParseResult<Result> {
    * entry for `result`, or one for each fragment, in the same order.
    */
   readonly sourceMap: readonly SourceMapEntry<Result>[];
+  /**
+   * The items that go together, such as matching
+   * brackets, wherever they are in the source. There can be pairs where
+   * nothing parsed: `(1+)` has one, though its `+` is missing an operand. No
+   * two pairs share an item or cross.
+   */
+  readonly pairs: readonly ItemPair[];
 }
 
 /** A source map entry while the parse is still recording. */
@@ -154,6 +190,7 @@ interface Entry<Result> {
  * @param parselets Every parselet the parse may use, in the order to try them.
  * @param context A value every parselet can read, such as the symbols in
  *   scope.
+ * @param options Where to look for pairs that no parselet read.
  * @throws Whatever a parselet throws. A parselet should decline instead of
  *   throwing, so this means the parselet has a bug.
  */
@@ -161,6 +198,7 @@ export function parse<Item, Result, Context>(
   source: readonly Item[],
   parselets: readonly Parselet<Item, Result, Context>[],
   context: Context,
+  options: ParseOptions<Item> = {},
 ): ParseResult<Result> {
   type Leaf = LeafParselet<Item, Result, Context>;
   type Prefix = PrefixParselet<Item, Result, Context>;
@@ -205,6 +243,33 @@ export function parse<Item, Result, Context>(
    * Setting one makes a new map, so nothing outside that parse sees it.
    */
   let scopes: ReadonlyMap<Scope<unknown>, unknown> = new Map();
+  /**
+   * The pairs reported so far by the parselet running now and the results
+   * inside it: those of the parse itself, outside every parselet.
+   */
+  let pairs: ItemPair[] = [];
+  const keptPairs = pairs;
+  /** The pairs reported by parselets that then declined. */
+  const triedPairs: ItemPair[] = [];
+  /**
+   * For each source read, by its path as JSON: where an operand has been
+   * tried, and the item each pair reported so far closes at, by where it
+   * opens. A search for a pair's second item uses them to read nothing twice.
+   */
+  const read = new Map<
+    string,
+    { tried: Set<number>; closes: Map<number, number> }
+  >();
+  const readAt = (key: string) => {
+    const found = read.get(key) ?? { tried: new Set(), closes: new Map() };
+    read.set(key, found);
+    return found;
+  };
+  /** What's been read of the source being read. */
+  let reading = readAt("");
+  let pathKey = "";
+  /** Whether what's being parsed is only searched for pairs. */
+  let searching = false;
   /** How many parselets deep the one running now is. */
   let depth = 0;
   /**
@@ -227,7 +292,8 @@ export function parse<Item, Result, Context>(
    * recorded, moves into it. A range the parselet gave its own result
    * replaces the one recorded for it. If it declines, everything it consumed
    * is put back, so the next parselet starts where this one did, and
-   * everything recorded while it ran is dropped.
+   * everything recorded while it ran is dropped, except that its pairs are
+   * kept apart, for a parse that fails.
    */
   function attempt(
     from: number,
@@ -237,7 +303,10 @@ export function parse<Item, Result, Context>(
     const start = position;
     const outer = parts;
     const own: Entry<Result>[] = [];
+    const outerPairs = pairs;
+    const ownPairs: ItemPair[] = [];
     parts = own;
+    pairs = ownPairs;
     depth++;
     let result: Result | undefined;
     try {
@@ -245,11 +314,14 @@ export function parse<Item, Result, Context>(
     } finally {
       depth--;
       parts = outer;
+      pairs = outerPairs;
     }
     if (result === undefined) {
+      triedPairs.push(...ownPairs);
       position = start;
       return undefined;
     }
+    pairs.push(...ownPairs);
     const left = takesLeft ? parts.pop() : undefined;
     const givenIndex = own.findIndex(
       (entry) => given.has(entry) && entry.result === result,
@@ -275,6 +347,7 @@ export function parse<Item, Result, Context>(
     const from = position;
     const juxtaposed = startsJuxtaposed;
     startsJuxtaposed = false;
+    reading.tried.add(from);
     let left: Result | undefined;
     let tried = candidates.length;
     for (const starter of starters) {
@@ -312,6 +385,76 @@ export function parse<Item, Result, Context>(
         }
       }
       return left;
+    }
+  }
+
+  /**
+   * Moves to the next item that passes `test`, or to the end of the source,
+   * and returns whether one did. What's in between is searched for pairs, so
+   * an item inside a pair isn't found. Nothing parsed on the way is recorded,
+   * and neither are its issues. Each gap is parsed from at most once in all
+   * the searches of a parse, which keeps brackets nested deep in a source
+   * that doesn't parse from taking exponentially long.
+   */
+  function skipTo(test: (item: Item) => boolean): boolean {
+    const outer = { parts, searching };
+    const known = candidates.length;
+    parts = [];
+    searching = true;
+    try {
+      while (position < end) {
+        if (test(items[position]!)) return true;
+        const close = reading.closes.get(position);
+        if (close !== undefined && close < end) {
+          position = close + 1;
+        } else if (reading.tried.has(position)) {
+          position++;
+        } else {
+          // Stays where it is when nothing parses, now that it's been tried.
+          parseExpression(-Infinity, false);
+        }
+      }
+      return false;
+    } finally {
+      ({ parts, searching } = outer);
+      candidates.length = known;
+    }
+  }
+
+  /** Calls `run` with `child`, a source nested in the one being read. */
+  function within<Returned>(
+    child: readonly Item[],
+    step: unknown,
+    run: () => Returned,
+  ): Returned {
+    const outer = { items, path, pathKey, reading, position, end, scopes };
+    items = child;
+    path = [...path, step];
+    pathKey += `${JSON.stringify(step)}/`;
+    reading = readAt(pathKey);
+    position = 0;
+    end = child.length;
+    scopes = new Map(
+      [...scopes].filter(([scope]) => scope.reachesNestedSources),
+    );
+    try {
+      return run();
+    } finally {
+      ({ items, path, pathKey, reading, position, end, scopes } = outer);
+    }
+  }
+
+  /** Searches the sources nested in the one being read that nothing read. */
+  function searchNested(): void {
+    if (options.nestedIn === undefined) return;
+    for (const [index, item] of items.entries()) {
+      for (const { items: child, step } of options.nestedIn(item, index)) {
+        const isRead = read.has(`${pathKey}${JSON.stringify(step)}/`);
+        within(child, step, () => {
+          if (!isRead) skipTo(() => false);
+          searchNested();
+        });
+      }
     }
   }
 
@@ -400,7 +543,11 @@ export function parse<Item, Result, Context>(
         const item = items[position]!;
         if (test && !test(item)) return undefined;
         position++;
-        if (ownPath.length === 0 && position > (reach.get(start) ?? 0)) {
+        if (
+          !searching &&
+          ownPath.length === 0 &&
+          position > (reach.get(start) ?? 0)
+        ) {
           reach.set(start, position);
         }
         return item;
@@ -409,16 +556,9 @@ export function parse<Item, Result, Context>(
         return position;
       },
       parseChild(child, step) {
-        const outer = { items, path, position, end, scopes };
-        items = child;
-        path = [...path, step];
-        position = 0;
-        end = child.length;
-        scopes = new Map(
-          [...scopes].filter(([scope]) => scope.reachesNestedSources),
-        );
-        let result = parseExpression(-Infinity, false);
-        if (position < child.length || child.length === 0) {
+        return within(child, step, () => {
+          const result = parseExpression(-Infinity, false);
+          if (position === child.length && child.length > 0) return result;
           // Stuck, or empty: the issue is the asking parselet's, so an issue
           // from a parselet inside the child is deeper and wins.
           const range =
@@ -427,16 +567,18 @@ export function parse<Item, Result, Context>(
               : { path, start: position, end: position + 1 };
           const kind = child.length === 0 ? "empty" : "unexpected";
           candidates.push({ issue: { kind, range }, depth });
-          result = undefined;
-        }
-        ({ items, path, position, end, scopes } = outer);
-        return result;
+          skipTo(() => false);
+          return undefined;
+        });
       },
-      parseRight(options = {}) {
-        const limit = options.bindingPower ?? own;
-        startsJuxtaposed = options.juxtaposed ?? false;
+      parseRight({
+        bindingPower: limit = own,
+        juxtaposed: isJuxtaposed = false,
+        end: stop,
+      } = {}) {
+        startsJuxtaposed = isJuxtaposed;
         const outer = end;
-        if (options.end !== undefined) end = Math.min(end, options.end);
+        if (stop !== undefined) end = Math.min(end, stop);
         try {
           return parseExpression(limit, rightAssociative && limit === own);
         } finally {
@@ -462,6 +604,12 @@ export function parse<Item, Result, Context>(
         given.add(entry);
         parts.push(entry);
       },
+      givePair(open, close) {
+        pairs.push({ path: ownPath, open, close });
+        // The first pair reported for an item is the one a search skips over.
+        if (!reading.closes.has(open)) reading.closes.set(open, close);
+      },
+      skipTo,
       decline(kind) {
         const range = { path: ownPath, start, end: position };
         candidates.push({ issue: { kind, range }, depth: ownDepth });
@@ -515,10 +663,49 @@ export function parse<Item, Result, Context>(
   }
 
   if (issues.length === 0) {
-    return { result: parsedPieces[0], issues, fragments: [], sourceMap };
+    return {
+      result: parsedPieces[0],
+      issues,
+      fragments: [],
+      sourceMap,
+      pairs: withoutConflicts(keptPairs),
+    };
   }
+  searchNested();
   const fragments = sourceMap.map(({ result, range }) => ({ result, range }));
-  return { result: undefined, issues, fragments, sourceMap };
+  return {
+    result: undefined,
+    issues,
+    fragments,
+    sourceMap,
+    pairs: withoutConflicts([...keptPairs, ...triedPairs]),
+  };
+}
+
+/**
+ * The pairs that don't share an item with an earlier one or cross it, in the
+ * order given: what parsed comes first, so it wins over what was only tried.
+ */
+function withoutConflicts(pairs: readonly ItemPair[]): ItemPair[] {
+  /** The pairs kept in each source, by its path as JSON. */
+  const kept = new Map<string, ItemPair[]>();
+  return pairs.filter((pair) => {
+    const key = JSON.stringify(pair.path);
+    const others = kept.get(key) ?? [];
+    kept.set(key, others);
+    const { open, close } = pair;
+    const conflicts = others.some(
+      (other) =>
+        !(
+          close < other.open ||
+          other.close < open ||
+          (open < other.open && other.close < close) ||
+          (other.open < open && close < other.close)
+        ),
+    );
+    if (!conflicts) others.push(pair);
+    return !conflicts;
+  });
 }
 
 /**

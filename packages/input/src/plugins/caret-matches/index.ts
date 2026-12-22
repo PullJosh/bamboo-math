@@ -1,17 +1,12 @@
 import {
   samePath,
-  strandAt,
   type LocatedNode,
   type Position,
-  type PositionRange,
-  type Strand,
   type StructsParseResult,
 } from "@bamboo-math/strands";
-import { charOf } from "../../strand-helpers.js";
 import { definePlugin } from "../../plugin.js";
 import type { SemanticStyle } from "../../semantic-style.js";
 import {
-  bracketPairs,
   rangeAnchorOf,
   type BeadAnchor,
   type PluginView,
@@ -24,18 +19,13 @@ import {
 // variable at the caret gets `caret-match="symbol"`. It's styled by
 // `caret-matches.css`, beside the other stylesheets in `dom/`.
 
-/** The chars that open a pair, and the chars that close one. */
-const opening = new Set(["(", "[", "{", "|"]);
-const closing = new Set([")", "]", "}", "|"]);
-
 /**
  * The plugin that, while the input has focus, tags
  * what matches the bracket or variable at the caret.
  *
  * A bracket just before the caret (or, failing that, just after it) and its
- * partner get `data-bamboo-caret-match="pair"`. Partners are the brackets the
- * grammar pairs around a node, and also the opening and closing beads of
- * nodes like `|a|` and `sin(x)`.
+ * partner get `data-bamboo-caret-match="pair"`. Partners are any two
+ * the parse pairs up, even around something unfinished, as in `(1+)`.
  *
  * A variable just before the caret (or, failing that, the one the caret is
  * in) gets `data-bamboo-caret-match="symbol"` along with every other occurrence
@@ -55,7 +45,7 @@ export const caretMatches = definePlugin("caretMatches", () => ({
     if (parsed === undefined) return [];
     const { head } = state.selection;
     return [
-      ...pairAt(state.root, parsed, head).map((at) => ({
+      ...pairAt(parsed, head).map((at) => ({
         at,
         attributes: { "caret-match": "pair" },
       })),
@@ -71,19 +61,12 @@ export const caretMatches = definePlugin("caretMatches", () => ({
  * The bracket just before the caret, or else just after it, and its partner,
  * or nothing when neither is a bracket that pairs.
  */
-function pairAt(
-  root: Strand,
-  parsed: StructsParseResult,
-  head: Position,
-): BeadAnchor[] {
-  const pairs = parsed.nodes().flatMap((n) => pairsOf(root, n));
-  const beside = [head.gap - 1, head.gap].map((index): BeadAnchor => ({
-    path: head.path,
-    index,
-  }));
-  for (const bead of beside) {
-    const pair = pairs.find((p) => p.some((b) => sameBead(b, bead)));
-    if (pair) return pair;
+function pairAt(parsed: StructsParseResult, head: Position): BeadAnchor[] {
+  const { path, gap } = head;
+  const pairs = parsed.pairs.filter((pair) => samePath(pair.path, path));
+  for (const index of [gap - 1, gap]) {
+    const pair = pairs.find((p) => p.open === index || p.close === index);
+    if (pair) return [pair.open, pair.close].map((at) => ({ path, index: at }));
   }
   return [];
 }
@@ -123,45 +106,4 @@ function occurrencesAt(
   // A lone symbol has nothing to match, so marking it would tell nothing.
   if (occurrences.length < 2) return [];
   return occurrences.map((n) => rangeAnchorOf(n.range.inner ?? n.range));
-}
-
-/**
- * A node's pairs of brackets, each its opening bead and its closing bead:
- * the brackets around it, and its own first and last beads when they're a
- * pair.
- */
-function pairsOf(root: Strand, n: LocatedNode): [BeadAnchor, BeadAnchor][] {
-  const pairs = bracketPairs(n);
-  // Its own beads, as `|a|` and `sin(x)` have, pair when the first opens and
-  // the last closes, and both are in the node's strand.
-  const own = n.own.runs.filter((run) =>
-    samePath(run.start.path, n.range.start.path),
-  );
-  const first = own[0];
-  const last = own.at(-1);
-  if (first && last && (own.length > 1 || width(first) > 1)) {
-    const path = n.range.start.path;
-    const strand = strandAt(root, path);
-    const left = first.start.gap;
-    const right = last.end.gap - 1;
-    if (
-      opening.has(charOf(strand[left]) ?? "") &&
-      closing.has(charOf(strand[right]) ?? "")
-    ) {
-      pairs.push([
-        { path, index: left },
-        { path, index: right },
-      ]);
-    }
-  }
-  return pairs;
-}
-
-/** How many beads a run has. */
-function width(run: PositionRange): number {
-  return run.end.gap - run.start.gap;
-}
-
-function sameBead(a: BeadAnchor, b: BeadAnchor): boolean {
-  return a.index === b.index && samePath(a.path, b.path);
 }

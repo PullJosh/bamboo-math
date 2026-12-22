@@ -20,7 +20,6 @@ import { joinOperation } from "../infix-operator/parse.js";
 import {
   bindingPowers,
   charOf,
-  declineUnclosed,
   isBareTuple,
   isBead,
   isChar,
@@ -28,6 +27,7 @@ import {
   parseSlot,
   type StructsParselet,
 } from "../shared.js";
+import { readPair } from "../pair/parse.js";
 
 /** Options for {@link defineNameParselet}. */
 export interface NameParseletOptions {
@@ -302,12 +302,10 @@ function parenthesizedArguments(
   reader: Reader<Bead, Node, Context>,
 ): Node[] | undefined {
   reader.consume(isChar("("));
-  if (reader.consume(isChar(")")) !== undefined) return reader.decline("empty");
-  const inner = reader.parseRight();
-  if (inner === undefined) return declineUnclosed(reader);
-  if (reader.consume(isChar(")")) === undefined) {
-    return reader.decline("unmatchedBracket");
-  }
+  const pair = readPair(reader, { closes: isChar(")") });
+  if (pair === undefined) return undefined;
+  const { inner } = pair;
+  if (inner === undefined) return reader.decline("empty");
   return isBareTuple(inner) ? [...inner.elements] : [inner];
 }
 
