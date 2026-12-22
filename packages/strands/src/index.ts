@@ -32,6 +32,7 @@ export {
   operatorsGrammar,
   radicalsGrammar,
   scriptsGrammar,
+  sumsGrammar,
   systemsGrammar,
 } from "./default-grammar.js";
 export {

@@ -1345,3 +1345,27 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A comma list reaches the author as a tuple whose style has `brackets: "none"`, so every pair that takes a list has to know that style, and forgetting it silently wraps the tuple instead. It's meaning held in style again.
   - `grouped` and a tuple's `brackets` allow only round, square and curly, so brackets such as `⟨a, b⟩` that only group can't be recorded.
+
+### 2026-12-22: Adding sums in sigma notation
+
+- **Structs**: a new kind, `Summation`; `Relation`, `Integral`, `Limit`; `binderOf`
+- **Task**: read `∑_{n=1}^5 n²` from a sum bead, so that the index is bound and the input can match and color it.
+- **Affordances**:
+  - One case in `binderOf` was all that `freeSymbols`, `substitute`, `bindingAt` and the parse's `boundBy` needed, so the input's `caretMatches` and `parameters` plugins worked on sums with no change.
+  - The start below the sign parses as an ordinary `Relation`, so the parselet only takes it apart.
+  - Taking `bounds` from `Integral` kept the two alike.
+- **Friction**:
+  - An `add` was already called a sum all over the docs, so the kind is `summation`, though its bead is `sum`.
+  - `i` and `e` are constants before a parselet sees them, so `∑_{i=1}^n i` is `unsupported` unless the context declares `i` as a variable (issue 255).
+  - A node that reads on over the product after it, as a limit and a summation do, has to be bracketed as any factor but the last. A binding power can't say that, so strands' product writer asks for it by kind.
+  - `bounds` only holds a range from one value to another, so `∑_{d|n}` and `∑_{x∈S}` have no struct.
+  - `compute` doesn't evaluate a summation yet, and reports `notANumber` for one, which isn't quite true of a finite sum.
+
+### 2026-12-22: A binder's variable is a symbol inside it
+
+- **Structs**: `Summation`, `Integral`; `SymbolNode` and `Constant`
+- **Task**: read `∑_{i=1}^n i²` and `∫ e de` with their variables as symbols (issue 255). This settles the friction with `i` in the entry above, "Adding sums in sigma notation".
+- **Affordances**: a letter's meaning is settled while parsing, as a symbol or a constant, so structs needed no change and nothing that reads the tree has to ask which `i` is meant.
+- **Friction**:
+  - A symbol `i` and the constant `i` print the same, so `toDebugString` can't tell `∑ i + i` read rightly from read wrongly. The tests compare structs instead.
+  - A sum's first value is outside its body, but it's read together with the index, so the index's own letter there (`∑_{i=i}`) is a free symbol, not the constant.

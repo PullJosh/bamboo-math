@@ -125,7 +125,7 @@ function derive(
       return deriveCall(node, d, has);
     default:
       throw new TypeError(
-        `Can't differentiate a ${node.kind}${node.kind === "limit" ? " yet" : ""}.`,
+        `Can't differentiate a ${node.kind}${node.kind === "limit" || node.kind === "summation" ? " yet" : ""}.`,
       );
   }
 }

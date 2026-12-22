@@ -162,7 +162,7 @@ export interface LocatedNode<N extends Node = Node> {
   readonly brackets: BeadGroup;
   /**
    * What binds this symbol, if anything. A binder
-   * is a lambda, a limit, a definite integral, a set-builder or a function
+   * is a lambda, a limit, a sum in sigma notation, a definite integral, a set-builder or a function
    * definition, as structs sees them, and the innermost binder of the
    * symbol's name wins. The answer is the same where the symbol is bound and
    * where it's used, as for both `x`s in `f(x) = x²`. Returns `undefined` for a free symbol or a node

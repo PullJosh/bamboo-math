@@ -4,6 +4,7 @@ import { bindersGrammar } from "../binders.test-helper.js";
 import { defaults, type PluginList } from "../index.js";
 import { bead, defaultGrammar, type Bead } from "@bamboo-math/strands";
 import { limitBead } from "../plugins/limits/index.js";
+import { sumBead } from "../plugins/sums/index.js";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { chars } from "../fixtures/index.js";
 import { createInput } from "./index.js";
@@ -144,6 +145,15 @@ describe("bound parameters", () => {
     });
     const tagged = [...element.querySelectorAll("[data-bamboo-param]")];
     expect(tagged.map((b) => b.textContent)).toEqual(expected);
+  });
+
+  test("a sum's index is tagged below the sign and in the summand", () => {
+    const element = mount([
+      bead(sumBead, {}, { lower: chars("n=1"), upper: chars("5") }),
+      ...chars("n+n"),
+    ]);
+    expect(params(element)).toEqual([null, "0", null, null]);
+    expect(element.querySelectorAll("[data-bamboo-param]")).toHaveLength(2);
   });
 
   test("a limit's variable is tagged", () => {

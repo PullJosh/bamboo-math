@@ -6,6 +6,7 @@ import {
   derivative,
   eq,
   integral,
+  summation,
   lambda,
   limit,
   multiply,
@@ -126,6 +127,20 @@ describe("substitute", () => {
       "a",
       x,
       integral(multiply(x1, "x"), x1, 0, 1),
+    ],
+    [
+      "a sum's bounds but not its index",
+      summation(multiply("x", "a"), "x", 0, "x"),
+      "x",
+      symbol("b"),
+      summation(multiply("x", "a"), "x", 0, "b"),
+    ],
+    [
+      "a sum's index renamed so it doesn't capture",
+      summation(multiply("x", "a"), "x", 0, 1),
+      "a",
+      x,
+      summation(multiply(x1, "x"), x1, 0, 1),
     ],
     [
       "into an indefinite integral, when it doesn't involve its variable",

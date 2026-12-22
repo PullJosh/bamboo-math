@@ -1,9 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
+  add,
+  constants,
+  divide,
   integral as integralOf,
+  multiply,
   power,
   symbol,
   toDebugString,
+  type Node,
 } from "@bamboo-math/structs";
 import {
   bead,
@@ -84,6 +89,35 @@ describe("integrals", () => {
     const { result, issues } = parse(strand);
     expect(issues).toEqual([]);
     expect(toDebugString(result!)).toBe(expected);
+  });
+
+  // The variable is a symbol in the integrand, whatever its letter is outside.
+  const [i, e] = [symbol("i"), symbol("e")];
+  test.each<[string, Strand, Node]>([
+    ["∫ i di", [sign, ...chars("idi")], integralOf(i, i)],
+    [
+      "only the variable: ∫ ex de + e",
+      [sign, ...chars("exde+e")],
+      add(integralOf(multiply.implicit(e, symbol("x")), e), constants.e),
+    ],
+    ["written first: ∫ di i", [sign, ...chars("dii")], integralOf(i, i)],
+    [
+      "in a fraction with the differential: ∫ i di/i",
+      [sign, ...chars("i"), over("di", "i")],
+      integralOf(multiply.implicit(i, divide(1, i)), i),
+    ],
+    [
+      "not in the bounds: ∫_0^e e de",
+      [
+        bead(integral, {}, { lower: chars("0"), upper: chars("e") }),
+        ...chars("ede"),
+      ],
+      integralOf(e, e, 0, constants.e),
+    ],
+  ])("reads the variable as a symbol, %s", (_name, strand, expected) => {
+    const { result, issues } = parse(strand);
+    expect(issues).toEqual([]);
+    expect(result).toEqual(expected);
   });
 
   test("bounds below and above the sign make it definite", () => {

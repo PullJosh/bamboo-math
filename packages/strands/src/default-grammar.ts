@@ -56,6 +56,8 @@ import { logicWriters } from "./syntax/logic/write.js";
 import { matrixWriter, vectorWriter } from "./syntax/matrix/write.js";
 import { setBuilderWriter } from "./syntax/set-builder/write.js";
 import { setOperatorWriter } from "./syntax/set-operator/write.js";
+import { summationParselet } from "./syntax/summation/parse.js";
+import { summationWriter } from "./syntax/summation/write.js";
 import { systemWriter } from "./syntax/system/write.js";
 import { fractionWriter } from "./syntax/fraction/write.js";
 import { infixOperatorWriters } from "./syntax/infix-operator/write.js";
@@ -255,6 +257,9 @@ export const systemsGrammar = defineGrammarPiece("systems", () => ({
  * is the integral of the symbol `d`. Integrals nest from the inside out:
  * `∫∫ xy dx dy` is `∫ (∫ xy dx) dy`.
  *
+ * The variable is a symbol in the integrand whatever its letter means outside
+ * the integral, so `∫ e de` is the integral of the symbol `e`.
+ *
  * An integral with no differential is a `missingDifferential` issue. One
  * with only one bound, or written in a way not read yet, such as
  * `∫∫ dx dy f`, is `unsupported`.
@@ -267,6 +272,27 @@ export const integralsGrammar = defineGrammarPiece("integrals", () => ({
   beadTypes: ["integral"],
   parselets: [integralParselet],
   writers: [integralWriter],
+}));
+
+/**
+ * The grammar piece for {@link sum} beads, read
+ * with the product after them as sums in sigma notation. It claims the `sum`
+ * bead type.
+ *
+ * Below the sign is the index and its first value, as in `n=1`, and above
+ * it the last value. The summand ends before a `+`, `−`, relation or comma,
+ * so `∑ n² + n` is `(∑ n²) + n`, whose last `n` isn't the index. Brackets
+ * take in more: `∑ (n² + n)`.
+ *
+ * The index is a symbol in the summand whatever its letter means outside the
+ * sum, so `i` is the index in `∑_{i=1}^n i²`, not the imaginary unit.
+ *
+ * Anything else below the sign, or a limit left out, is `unsupported`.
+ */
+export const sumsGrammar = defineGrammarPiece("sums", () => ({
+  beadTypes: ["sum"],
+  parselets: [summationParselet],
+  writers: [summationWriter],
 }));
 
 /**
@@ -294,7 +320,7 @@ export const derivativesGrammar = defineGrammarPiece("derivatives", () => ({
  * piece, which an input parses with when it isn't given a grammar. Pass
  * `false` for a piece to leave it out, or an object to configure it.
  *
- * Sum, limit and piecewise beads aren't read by any built-in piece yet, so
+ * Limit and piecewise beads aren't read by any built-in piece yet, so
  * they are reported as `unsupported`. The limits piece only writes them.
  *
  * @example
@@ -317,6 +343,7 @@ export const defaultGrammar = defineGrammarPreset("defaultGrammar", [
   matricesGrammar,
   systemsGrammar,
   integralsGrammar,
+  sumsGrammar,
   limitsGrammar,
   derivativesGrammar,
 ]);

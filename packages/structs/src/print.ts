@@ -188,6 +188,12 @@ function printUngrouped(node: Node, context: Context): string {
       const body = wrap(node.body, afterName, context);
       return `∫${bounds} ${body} d${print(node.variable, context)}`;
     }
+    case "summation": {
+      const { lower, upper } = node.bounds;
+      const start = `${print(node.variable, context)} = ${wrap(lower, atomic, context)}`;
+      const body = wrap(node.body, afterName, context);
+      return `∑_{${start}}^${wrap(upper, atomic, context)} ${body}`;
+    }
     case "vector": {
       const separator = node.orientation === "column" ? "; " : ", ";
       const entries = node.entries

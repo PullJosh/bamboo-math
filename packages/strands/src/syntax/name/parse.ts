@@ -16,6 +16,7 @@ import {
 import { subsup } from "../../bead-types.js";
 import { longestNameAt } from "../../function-names.js";
 import type { Bead } from "../../strand.js";
+import { boundNames } from "../bound-names.js";
 import { joinOperation } from "../infix-operator/parse.js";
 import {
   bindingPowers,
@@ -52,7 +53,9 @@ const constantChars: Readonly<Record<string, "pi" | "infinity">> = {
  * Makes a parselet for letters and for `π` and
  * `∞`. Each letter is a symbol of its own, and letters side by side
  * multiply. `π` is pi and `∞` is infinity. `e` and `i` are constants unless
- * the structs `Context` says otherwise (see `isLetterConstant`).
+ * the structs `Context` says otherwise (see `isLetterConstant`), or a sum or
+ * an integral around them has them as its variable: in `∑_{i=1}^n i²`, `i` is
+ * a symbol.
  *
  * Function names come from the context's `functions`, which default to the
  * `knownFunctions`. A function name is found anywhere in a run of letters,
@@ -105,12 +108,14 @@ export function defineNameParselet(
   /**
    * The function named `name` in the context. A declared symbol is never
    * called without parentheses, so it's a function only if they're required.
+   * A bound name is never a function.
    */
   function functionNamed(
-    context: Context,
+    reader: Reader<Bead, Node, Context>,
     name: string,
   ): FunctionDeclaration | undefined {
-    const fn = namesIn(context).functions.get(name);
+    if (reader.scope(boundNames).has(name)) return undefined;
+    const fn = namesIn(reader.context).functions.get(name);
     if (fn && symbols.includes(name) && !fn.parenthesesRequired) {
       return undefined;
     }
@@ -142,7 +147,7 @@ export function defineNameParselet(
   function startsFunction(reader: Reader<Bead, Node, Context>): boolean {
     const name = nameAhead(reader);
     if (name === undefined) return false;
-    const fn = functionNamed(reader.context, name);
+    const fn = functionNamed(reader, name);
     if (fn === undefined) return false;
     if (!fn.parenthesesRequired) return true;
     const after = reader.peek([...name].length);
@@ -154,12 +159,13 @@ export function defineNameParselet(
       const name = nameAhead(reader);
       if (name === undefined) return undefined;
       for (const _ of name) reader.consume();
-      const fn = functionNamed(reader.context, name);
+      const fn = functionNamed(reader, name);
       if (fn !== undefined && !fn.parenthesesRequired) {
         return functionCall(reader, name, startsFunction);
       }
       const constantChar = constantChars[name];
       if (constantChar !== undefined) return constants[constantChar];
+      if (reader.scope(boundNames).has(name)) return symbol(name);
       if (fn === undefined && isLetterConstant(name, reader.context)) {
         return constants[name];
       }

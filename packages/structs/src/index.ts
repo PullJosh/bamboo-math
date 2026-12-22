@@ -26,6 +26,7 @@ export {
   type Relation,
   type RelationOperator,
   type SetBuilder,
+  type Summation,
   type SymbolNode,
   type System,
   type Tuple,

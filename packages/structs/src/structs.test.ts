@@ -33,6 +33,7 @@ import {
   interval,
   lambda,
   integral,
+  summation,
   limit,
   logBase,
   lt,
@@ -403,6 +404,12 @@ describe("traversal", () => {
     ]);
     expect(freeSymbols(integral(power("x", 2), "x", 0, 1))).toEqual([]);
     expect(freeSymbols(integral(power("x", 2), "x"))).toEqual([symbol("x")]);
+    // A sum binds its index in its body, but not in its bounds.
+    expect(freeSymbols(summation(multiply("n", "a"), "n", "n", "m"))).toEqual([
+      symbol("n"),
+      symbol("m"),
+      symbol("a"),
+    ]);
   });
 
   test("finds a function definition's parameters bound, on both sides", () => {
@@ -430,6 +437,10 @@ describe("traversal", () => {
       body: [[power("x", 2), ["body"]]],
     });
     expect(binderOf(integral(power("x", 2), "x"))).toBeUndefined();
+    expect(binderOf(summation(power("n", 2), "n", 1, 5))).toEqual({
+      bound: [[symbol("n"), ["variable"]]],
+      body: [[power("n", 2), ["body"]]],
+    });
     // A set-builder's element and conditions are one body; a binding's
     // domain is outside it.
     const evens = setBuilder(
@@ -690,6 +701,8 @@ describe("toDebugString", () => {
     [limit(divide(1, "x"), "x", constants.infinity), "lim_{x → ∞} (1 / x)"],
     [integral(power("x", 2), "x"), "∫ x^2 dx"],
     [integral(add("x", 1), "x", 0, constants.infinity), "∫_0^∞ (x + 1) dx"],
+    [summation(power("n", 2), "n", 1, 5), "∑_{n = 1}^5 n^2"],
+    [summation(add("n", 1), "n", 0, constants.infinity), "∑_{n = 0}^∞ (n + 1)"],
     // Rationals, from their value and formatting choices.
     [integer(-3), "-3"],
     [rational(-1, 2), "-1/2"],

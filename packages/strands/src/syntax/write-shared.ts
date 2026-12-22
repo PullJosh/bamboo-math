@@ -63,17 +63,34 @@ export const isBareCall = (node: Node, w: StructsWriteHelpers): boolean =>
 
 /**
  * Whether a factor can follow another with nothing between them: it starts
- * with a letter, a bracket, a root or an integral sign, as `π`, `(x + 1)`
+ * with a letter, a bracket, a root, an integral sign or a sigma, as `π`, `(x + 1)`
  * and `√2` do, not a
  * digit or a fraction, which would run into the number before it.
  */
 export function startsWithLetterOrBracket(strand: Strand): boolean {
   const [first] = strand;
   if (!first) return false;
-  if (first.type === "radical" || first.type === "integral") return true;
+  if (["radical", "integral", "sum"].includes(first.type)) return true;
   if (first.type !== "char") return false;
   const value = (first.properties as { value: string }).value;
   return /^[\p{L}([|]$/u.test(value);
+}
+
+/**
+ * Whether what's written after `node` would be read as part of it: a limit
+ * or a sum in sigma notation takes the whole product after it, and so does
+ * a product or a negative that ends in one. So it's bracketed before another
+ * factor, as in `(∑ n)·m`.
+ */
+export function readsOn(node: Node): boolean {
+  if (node.kind === "limit" || node.kind === "summation") return true;
+  if (node.kind !== "apply" || node.style?.grouped) return false;
+  const last = node.args.at(-1);
+  const ends =
+    node.operator === "multiply" ||
+    node.operator === "negate" ||
+    (node.operator === "divide" && node.style?.notation === "obelus");
+  return ends && last !== undefined && readsOn(last);
 }
 
 /** A fraction bead of two strands of digits, as a number's fraction is. */

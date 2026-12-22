@@ -30,6 +30,7 @@ export type Node =
   | FunctionDerivative
   | Limit
   | Integral
+  | Summation
   | Vector
   | Matrix
   | Tuple;
@@ -822,6 +823,31 @@ export interface Integral {
    */
   readonly bounds?: { readonly lower: Node; readonly upper: Node };
   /** The brackets the integral was written inside. */
+  readonly style?: Grouped;
+}
+
+/**
+ * A sum in sigma notation, such as `∑_{n=1}^5 n²`.
+ * Build one with {@link summation}. A sum written with `+` is an `add`
+ * {@link Apply} instead.
+ *
+ * `variable`, the index, steps by one from the lower bound to the upper. It's
+ * bound in `body` but not in `bounds`.
+ */
+export interface Summation {
+  /** Identifies the node as a {@link Summation}. */
+  readonly kind: "summation";
+  /** The expression added up, the summand. */
+  readonly body: Node;
+  /** The index, the `n` of `n=1` below the sign. */
+  readonly variable: SymbolNode;
+  /**
+   * The index's first and last values: `lower`
+   * below the sign and `upper` above it. Either may be the constant `∞` or
+   * its negation.
+   */
+  readonly bounds: { readonly lower: Node; readonly upper: Node };
+  /** The brackets the sum was written inside. */
   readonly style?: Grouped;
 }
 

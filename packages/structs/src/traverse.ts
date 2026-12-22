@@ -77,6 +77,13 @@ export function children(node: Node): [Node, PathStep[]][] {
             ] as [Node, PathStep[]][])
           : []),
       ];
+    case "summation":
+      return [
+        [node.body, ["body"]],
+        [node.variable, ["variable"]],
+        [node.bounds.lower, ["bounds", "lower"]],
+        [node.bounds.upper, ["bounds", "upper"]],
+      ];
     case "vector":
       return list("entries", node.entries);
     case "matrix":
@@ -238,8 +245,8 @@ export interface Binder {
 
 /**
  * `node` as a binder, or nothing if it binds no symbols: a lambda binds its
- * parameters in its body, a limit or a definite integral its variable in
- * its body, a set-builder its variables in its element and conditions,
+ * parameters in its body, a limit, a sum in sigma notation or a definite
+ * integral its variable in its body, a set-builder its variables in its element and conditions,
  * which are one body, and a function definition `f(x, y) = body` its
  * parameters in its right side. A derivative and an indefinite integral
  * aren't binders, since their values depend on their variables. Every walk that respects binders reads them through this, so
@@ -253,6 +260,7 @@ export function binderOf(node: Node): Binder | undefined {
         body: [[node.body, ["body"]]],
       };
     case "limit":
+    case "summation":
       return {
         bound: [[node.variable, ["variable"]]],
         body: [[node.body, ["body"]]],
@@ -346,7 +354,7 @@ export function outsideOf(node: Node, binder: Binder): [Node, PathStep[]][] {
  * The symbols that occur free in `root`, each
  * once, in order of first appearance. A symbol isn't free where a binder
  * binds it: in a lambda's body for its parameters, in a set-builder for its
- * variables, in a limit's body for its variable, and in a function
+ * variables, in a limit's or a sigma sum's body for its variable, and in a function
  * definition `f(x) = …` for its parameters. A derivative's variables are
  * free.
  *
@@ -392,14 +400,14 @@ export function freeSymbols(root: Node): SymbolNode[] {
 export interface Binding {
   /**
    * The path from the root to the binder: the
-   * lambda, set-builder, limit or function definition that binds the
+   * lambda, set-builder, limit, sum, definite integral or function definition that binds the
    * symbol.
    */
   binder: PathStep[];
   /**
    * Which of the binder's symbols it is: the
    * index of a lambda's parameter or a set-builder's binding. Always 0 for a
-   * limit.
+   * limit, a sum or an integral.
    */
   index: number;
 }

@@ -17,6 +17,7 @@ import {
   root,
   sqrt,
   subtract,
+  summation,
   symbol,
   system,
   validate,
@@ -36,7 +37,7 @@ import { examples } from "./fixtures/index.js";
 // Every example strand parses (#161): the realistic strands in the example
 // fixtures, end to end through `parseStructs` with the default parselets.
 // Expected structs are written by hand from #150's mappings. Examples using a
-// bead no built-in grammar piece reads yet (a sum, a limit, a piecewise function)
+// bead no built-in grammar piece reads yet (a limit, a piecewise function)
 // or a fixture bead type with no parselet (accents, prescripts, the tuple
 // bead, long division) are expected to give issues and fragments instead.
 
@@ -93,27 +94,17 @@ const expectations: Record<string, Expected> = {
     ),
   },
   Sum: {
-    // `i` is the sum's index, declared as a variable so it isn't the
-    // imaginary unit.
-    context: { variables: [{ symbol: i }] },
-    issues: [unsupported("sum", 0, 1)],
-    fragments: [
-      fragment(
-        eq(
-          power(i, two),
-          divide(
-            multiply.implicit(
-              n,
-              grouped(add(n, integer(1))),
-              grouped(add(multiply.implicit(two, n), integer(1))),
-            ),
-            integer(6),
-          ),
+    result: eq(
+      summation(power(i, two), i, integer(1), n),
+      divide(
+        multiply.implicit(
+          n,
+          grouped(add(n, integer(1))),
+          grouped(add(multiply.implicit(two, n), integer(1))),
         ),
-        1,
-        5,
+        integer(6),
       ),
-    ],
+    ),
   },
   Integral: {
     result: eq(

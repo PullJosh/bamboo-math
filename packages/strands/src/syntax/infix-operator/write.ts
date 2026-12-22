@@ -10,6 +10,7 @@ import {
   isBareCall,
   joined,
   negativeBindingPower,
+  readsOn,
   startsWithLetterOrBracket,
 } from "../write-shared.js";
 
@@ -56,7 +57,11 @@ const productWriter: StructsWriter = {
     return args.flatMap((arg, i) => {
       const factor = w.inline(
         arg,
-        i === 0 ? negativeBindingPower : bindingPowers.product,
+        i < args.length - 1 && readsOn(arg)
+          ? bindingPowers.product + 1
+          : i === 0
+            ? negativeBindingPower
+            : bindingPowers.product,
       );
       if (i === 0) return factor;
       if (sign === "times") return [...chars("×"), ...factor];
@@ -79,7 +84,10 @@ const obelusWriter: StructsWriter = {
     if (node.style?.notation !== "obelus") return undefined;
     const [left, right] = node.args;
     return [
-      ...w.inline(left!, negativeBindingPower),
+      ...w.inline(
+        left!,
+        readsOn(left!) ? bindingPowers.product + 1 : negativeBindingPower,
+      ),
       ...chars("÷"),
       ...w.inline(right!, bindingPowers.product + 1),
     ];

@@ -14,6 +14,7 @@ import type {
   Interval,
   Lambda,
   Integral,
+  Summation,
   Limit,
   Matrix,
   MatrixStyle,
@@ -898,6 +899,26 @@ export function integral(
       upper !== undefined && {
         bounds: { lower: toNode(lower), upper: toNode(upper) },
       }),
+  };
+}
+
+/**
+ * The sum of `body` in sigma notation, as the
+ * index `variable` steps by one from `lower` to `upper`:
+ * `summation(power("n", 2), "n", 1, 5)` is `∑_{n=1}^5 n²`. For a sum of
+ * terms written out, use {@link add}.
+ */
+export function summation(
+  body: NodeLike,
+  variable: string | SymbolNode,
+  lower: NodeLike,
+  upper: NodeLike,
+): Summation {
+  return {
+    kind: "summation",
+    body: toNode(body),
+    variable: toSymbol(variable),
+    bounds: { lower: toNode(lower), upper: toNode(upper) },
   };
 }
 

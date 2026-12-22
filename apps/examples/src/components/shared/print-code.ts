@@ -446,6 +446,16 @@ function helperCandidates(
               like(node.point),
             ),
       ];
+    case "summation":
+      return [
+        call(
+          "summation",
+          like(node.body),
+          name(node.variable),
+          like(node.bounds.lower),
+          like(node.bounds.upper),
+        ),
+      ];
     case "vector":
       return [
         call("vector", { array: node.entries.map(like) }),

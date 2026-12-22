@@ -62,8 +62,8 @@ export const sumLimitKeyHandlers = emptyLimitKeyHandlers(sum.name);
  *
  * A sum is drawn as ∑ with its limits above and below, and read as MathSpeak
  * does: "sigma summation Underscript n equals 1 Overscript 10 Endscripts".
- * The default grammar doesn't parse sums yet, so they have no meaning in the
- * parsed contents. Its styles are in `@bamboo-math/input/dom/sums.css`.
+ * The default grammar's `sumsGrammar` reads it, with the product after it, as
+ * a sum. Its styles are in `@bamboo-math/input/dom/sums.css`.
  */
 export const sums = definePlugin("sums", () => ({
   beads: [sumBead],

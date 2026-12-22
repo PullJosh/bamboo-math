@@ -4,7 +4,6 @@ import {
   limit,
   parseStructs,
   piecewise,
-  sum,
   type Strand,
 } from "../../index.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
@@ -22,7 +21,6 @@ describe("unsupported beads", () => {
     parseStructs(strand, defaultGrammarParselets, {});
 
   test.each([
-    ["sum", bead(sum)],
     ["limit", bead(limit)],
     ["piecewise", bead(piecewise, { separator: "," })],
   ])("a %s bead is unsupported", (_, unsupported) => {

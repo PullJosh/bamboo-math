@@ -16,6 +16,7 @@ import {
 } from "../../bead-types.js";
 import { longestNameAt } from "../../function-names.js";
 import type { Bead, Strand } from "../../strand.js";
+import { withBound } from "../bound-names.js";
 import {
   bindingPowers,
   brackets,
@@ -283,18 +284,28 @@ export const integralParselet: StructsParselet = defineLeafParselet({
       if (length === 0) body = integer(1);
       else {
         const end = reader.gap + length;
-        body = reader.parseRight({ bindingPower: bindingPowers.sum, end });
+        body = withBound(reader, variable, () =>
+          reader.parseRight({ bindingPower: bindingPowers.sum, end }),
+        );
         if (reader.gap !== end) return undefined;
       }
     } else if (differential.inNumerator !== undefined) {
       const before = differential.at;
-      const factor = before === 0 ? undefined : integrandBefore(reader, before);
+      const factor =
+        before === 0
+          ? undefined
+          : withBound(reader, variable, () => integrandBefore(reader, before));
       if (before > 0 && factor === undefined) return undefined;
-      const rest = fractionWithout(reader, differential.inNumerator);
+      const { inNumerator } = differential;
+      const rest = withBound(reader, variable, () =>
+        fractionWithout(reader, inNumerator),
+      );
       if (rest === undefined) return undefined;
       body = factor === undefined ? rest : multiply.implicit(factor, rest);
     } else {
-      body = integrandBefore(reader, differential.at);
+      body = withBound(reader, variable, () =>
+        integrandBefore(reader, differential.at),
+      );
       if (body === undefined) return undefined;
       reader.consume();
       reader.consume();

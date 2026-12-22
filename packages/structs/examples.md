@@ -1531,7 +1531,7 @@ call(lambda(["x"], power("x", 2)), 3);
 
 ## Calculus
 
-A `derivative` is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself, built with `functionDerivative`. A `limit` binds its variable in its body and may come from one side. An `integral` is of a body with respect to a variable, with bounds or without: a definite integral binds its variable, and an indefinite one doesn't.
+A `derivative` is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself, built with `functionDerivative`. A `limit` binds its variable in its body and may come from one side. An `integral` is of a body with respect to a variable, with bounds or without: a definite integral binds its variable, and an indefinite one doesn't. A `summation` is a sum in sigma notation, and binds its index.
 
 ### Derivative
 
@@ -1704,6 +1704,18 @@ integral(integral(multiply("x", "y"), "x"), "y");
 ```
 
 One integral inside another: the inner one is over x.
+
+### Sum in sigma notation
+
+$$
+\sum_{n=1}^5 n^2
+$$
+
+```ts run
+summation(power("n", 2), "n", 1, 5);
+```
+
+The index is bound in the body. A sum written out with + is built with `add` instead.
 
 ## Vectors, matrices, and tuples
 

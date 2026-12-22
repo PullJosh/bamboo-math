@@ -3,6 +3,7 @@ import { defaultFunctions } from "@bamboo-math/structs";
 import { bindersGrammar } from "../binders.test-helper.js";
 import { defaults, type PluginList } from "../index.js";
 import { bead, defaultGrammar, type Bead } from "@bamboo-math/strands";
+import { sumBead } from "../plugins/sums/index.js";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { chars } from "../fixtures/index.js";
 import { caret } from "../fixtures/scenarios.js";
@@ -280,6 +281,36 @@ describe("caret matches for symbols", () => {
       ...element.querySelectorAll('[data-bamboo-caret-match="symbol"]'),
     ];
     expect(found.map((b) => b.textContent)).toEqual(expected);
+  });
+
+  /** `∑_{n=1}^5 n² + n + n`. */
+  const sum = [
+    bead(sumBead, {}, { lower: chars("n=1"), upper: chars("5") }),
+    ...chars("n"),
+    bead(subsupBead, {}, { sup: chars("2"), sub: null }),
+    ...chars("+n+n"),
+  ];
+
+  test.each<[string, number, string[], (string | null)[]]>([
+    [
+      "a sum's index is marked below the sign and in the summand",
+      2,
+      ["n", "n"],
+      [null, "symbol", null, null, null, null, null],
+    ],
+    [
+      "the same name after the sum is another symbol",
+      5,
+      ["n", "n"],
+      [null, null, null, null, "symbol", null, "symbol"],
+    ],
+  ])("%s", (_name, gap, marks, roots) => {
+    const { element } = mount(sum, gap);
+    const found = [
+      ...element.querySelectorAll('[data-bamboo-caret-match="symbol"]'),
+    ];
+    expect(found.map((b) => b.textContent)).toEqual(marks);
+    expect(matches(element)).toEqual(roots);
   });
 
   test("marks the occurrences with caret-match=symbol", () => {
