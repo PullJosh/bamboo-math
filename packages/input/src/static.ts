@@ -1,6 +1,7 @@
 import type { Context } from "@bamboo-math/structs";
 import {
   serializePlainText,
+  strandAt,
   type GrammarPiece,
   type PathStep,
   type Strand,
@@ -12,7 +13,9 @@ import {
   placeSlot,
   renderedBeadOf,
 } from "./bead-drawing.js";
+import { bracketGroups, type BracketGroup } from "./bracket-groups.js";
 import type { InputConfig } from "./config.js";
+import { mark } from "./drawing.js";
 import { parseContents } from "./parsing.js";
 import type { MathPlugin, Overrides, PluginList } from "./plugin.js";
 import { defaultPreferences } from "./preferences.js";
@@ -20,7 +23,7 @@ import { configOf, readStrand } from "./read-strand.js";
 import type { Child, ElementDescription } from "./renderer.js";
 import { styledRuns } from "./semantic-style.js";
 import { createState } from "./state.js";
-import { slotStrand } from "./strand-helpers.js";
+import { charOf, slotStrand } from "./strand-helpers.js";
 import type { PluginView, RangeAnchor } from "./view.js";
 
 // Static math (#246, ADR 0040): a strand drawn as an input draws it, written
@@ -131,6 +134,11 @@ export function renderStatic<const Plugins extends PluginList>(
   )) {
     for (const node of beadNodesAt(root, at)) setAttribute(node, name, value);
   }
+  for (const group of bracketGroups(strand, () =>
+    parseContents(strand, config, structsContext),
+  )) {
+    drawGroup(root, strand, group);
+  }
   const label = options.label ?? readStrand(strand, options);
   const attributes: [string, string][] = [
     ["data-bamboo", "static"],
@@ -220,11 +228,70 @@ function setAttribute(node: HtmlNode, name: string, value: string): void {
 
 /** The nodes of the beads in a run, if it's in the strand. */
 function beadNodesAt(root: WrittenStrand, at: RangeAnchor): HtmlNode[] {
+  const written = writtenAt(root, at.path);
+  return written?.beads.slice(at.start, at.end).map((b) => b.node) ?? [];
+}
+
+/** The written strand a path leads to, if there is one. */
+function writtenAt(
+  root: WrittenStrand,
+  path: readonly PathStep[],
+): WrittenStrand | undefined {
   let written: WrittenStrand | undefined = root;
-  for (const { bead, ...address } of at.path as readonly PathStep[]) {
+  for (const { bead, ...address } of path) {
     written = written?.beads[bead]?.slots.get(addressKey(address));
   }
-  return written?.beads.slice(at.start, at.end).map((b) => b.node) ?? [];
+  return written;
+}
+
+/**
+ * Draws a pair of brackets grown, as the input does (ADR 0041, `Drawer.group`
+ * in dom/draw.ts). Groups are drawn innermost first, so an inner group is one
+ * of the nodes between the brackets.
+ */
+function drawGroup(
+  root: WrittenStrand,
+  contents: Strand,
+  { path, open: from, close: to }: BracketGroup,
+): void {
+  const written = writtenAt(root, path)!;
+  const open = written.beads[from]!.node;
+  const close = written.beads[to]!.node;
+  const { children } = written.node;
+  const start = children.indexOf(open);
+  const end = children.indexOf(close);
+  // Pairs that cross can't both be groups: the inner one is.
+  if (start === -1 || end === -1) return;
+  const body: HtmlNode = {
+    tag: "span",
+    attributes: [["class", "bamboo-brackets-body"]],
+    children: children.slice(start + 1, end),
+  };
+  const strand = strandAt(contents, path);
+  open.children = [plainNode(mark(charOf(strand[from])!))];
+  close.children = [plainNode(mark(charOf(strand[to])!))];
+  children.splice(start, end - start + 1, {
+    tag: "span",
+    attributes: [["class", "bamboo-beside bamboo-brackets"]],
+    children: [open, body, close],
+  });
+}
+
+/** An element description with no slots, as written. */
+function plainNode({
+  tag,
+  attributes,
+  children,
+}: ElementDescription<never>): HtmlNode {
+  return {
+    tag,
+    attributes: attributesOf("char", attributes),
+    children: children.map((child) =>
+      typeof child === "string"
+        ? child
+        : plainNode(child as ElementDescription<never>),
+    ),
+  };
 }
 
 /**

@@ -1,6 +1,11 @@
 import type { Box } from "../overlay.js";
 import type { Range } from "../range.js";
-import { addressKey, drawnStrandAt, type DrawnStrand } from "./draw.js";
+import {
+  addressKey,
+  drawnStrandAt,
+  insertAtGap,
+  type DrawnStrand,
+} from "./draw.js";
 
 // Measures the highlight: the rectangles drawn behind what a range covers,
 // as few as its shape allows (ADR 0026).
@@ -68,7 +73,7 @@ export function strandRangeBox(
 function caretBox(drawn: DrawnStrand, gap: number): Box {
   const probe = document.createElement("span");
   probe.setAttribute("data-caret", "");
-  drawn.element.insertBefore(probe, drawn.beads[gap]?.element ?? null);
+  insertAtGap(drawn, probe, gap);
   const box = plain(probe.getBoundingClientRect());
   probe.remove();
   return box;

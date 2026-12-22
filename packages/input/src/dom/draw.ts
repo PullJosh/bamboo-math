@@ -13,7 +13,10 @@ import {
   placeSlot,
   renderedBeadOf,
 } from "../bead-drawing.js";
+import type { BracketGroup } from "../bracket-groups.js";
+import { mark as drawnMark } from "../drawing.js";
 import type { Range } from "../range.js";
+import { charOf } from "../strand-helpers.js";
 import { presentSlots } from "../structure-edits.js";
 import type {
   Attributes,
@@ -48,6 +51,21 @@ export interface DrawnBead {
   shape: string;
   element: Element;
   slots: Map<string, DrawnStrand>;
+  /** The bracket group the bead opens or closes, if it's a grown bracket. */
+  group?: DrawnGroup;
+}
+
+/**
+ * A bracket group as drawn (ADR 0041): the element around the brackets and
+ * what's between them, the element around what's between them, and what each
+ * bracket's element held before it was drawn grown.
+ */
+export interface DrawnGroup {
+  element: HTMLElement;
+  body: HTMLElement;
+  open: DrawnBead;
+  close: DrawnBead;
+  text: [Node[], Node[]];
 }
 
 export { addressKey };
@@ -102,6 +120,58 @@ export class Drawer {
     });
     drawn.beads = beads;
     mark(element, "data-empty", strand.length === 0);
+  }
+
+  /** The bracket groups drawn, innermost first. */
+  private groups: DrawnGroup[] = [];
+
+  /**
+   * Draws brackets grown: each pair, with what's between them, in one element,
+   * and each bracket as a mark, which CSS stretches to it. The groups are
+   * given innermost first, and must have been taken out (`ungroup`) before
+   * the strands were drawn.
+   */
+  group(root: DrawnStrand, groups: readonly BracketGroup[]): void {
+    for (const { path, open: from, close: to } of groups) {
+      const { beads } = drawnStrandAt(root, path);
+      const open = beads[from]!;
+      const close = beads[to]!;
+      // Pairs that cross can't both be groups: the inner one is.
+      if (open.element.parentNode !== close.element.parentNode) continue;
+      const element = document.createElement("span");
+      element.className = "bamboo-beside bamboo-brackets";
+      const body = document.createElement("span");
+      body.className = "bamboo-brackets-body";
+      open.element.before(element);
+      while (open.element.nextSibling !== close.element) {
+        body.append(open.element.nextSibling!);
+      }
+      element.append(open.element, body, close.element);
+      const text: DrawnGroup["text"] = [
+        [...open.element.childNodes],
+        [...close.element.childNodes],
+      ];
+      for (const bracket of [open, close]) {
+        bracket.element.replaceChildren(
+          buildElement(drawnMark(charOf(bracket.bead)!), () => undefined),
+        );
+      }
+      const group: DrawnGroup = { element, body, open, close, text };
+      open.group = close.group = group;
+      this.groups.push(group);
+    }
+  }
+
+  /** Takes every bracket group out, leaving each strand's beads flat. */
+  ungroup(): void {
+    for (const { element, body, open, close, text } of this.groups.reverse()) {
+      open.element.replaceChildren(...text[0]);
+      close.element.replaceChildren(...text[1]);
+      delete open.group;
+      delete close.group;
+      element.replaceWith(open.element, ...body.childNodes, close.element);
+    }
+    this.groups = [];
   }
 
   /** What a bead's renderer is given: never what its slots hold. */
@@ -205,6 +275,22 @@ export function placeCaret(
   caret: Element,
   head: Position,
 ): void {
-  const drawn = drawnStrandAt(root, head.path);
-  drawn.element.insertBefore(caret, drawn.beads[head.gap]?.element ?? null);
+  insertAtGap(drawnStrandAt(root, head.path), caret, head.gap);
+}
+
+/**
+ * Puts an element at a gap of a drawn strand, where the next bead would go: in
+ * a bracket group, between its brackets, or beside the group, never between a
+ * bracket and the edge of its group.
+ */
+export function insertAtGap(
+  drawn: DrawnStrand,
+  element: Element,
+  gap: number,
+): void {
+  const next = drawn.beads[gap];
+  if (!next) drawn.element.append(element);
+  else if (next.group?.open === next) next.group.element.before(element);
+  else if (next.group) next.group.body.append(element);
+  else next.element.before(element);
 }

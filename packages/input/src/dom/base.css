@@ -437,6 +437,25 @@
   text-align: center;
 }
 
+/*
+ * A bracket group (ADR 0041): a pair of brackets the parse matched, around
+ * something taller than a line of text, laid out as `beside` lays out marks,
+ * so each bracket is a mark as tall as what's between them. What's between
+ * them is a line of text, as in any strand.
+ */
+[data-bamboo] .bamboo-brackets {
+  line-height: inherit;
+}
+
+[data-bamboo] .bamboo-brackets > [data-bead] {
+  display: grid;
+  align-self: stretch;
+}
+
+[data-bamboo] .bamboo-brackets-body {
+  padding-inline: 0.06em;
+}
+
 /* The root strand, when empty, keeps a line's height. */
 [data-bamboo] [data-root][data-empty] {
   display: inline-block;

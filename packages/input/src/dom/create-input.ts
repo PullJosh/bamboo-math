@@ -49,6 +49,7 @@ import {
   type DrawnStrand,
 } from "./draw.js";
 import { createAnnouncer } from "./announcer.js";
+import { bracketGroups } from "../bracket-groups.js";
 import { highlightBoxes, type Box } from "./highlight.js";
 import { anchorBox, OverlayLayer, type DrawnTarget } from "./overlays.js";
 import { SemanticStyles } from "./semantic-styles.js";
@@ -742,7 +743,14 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       root = { element: contents, beads: [] };
       drawer = new Drawer(config);
     }
+    drawer.ungroup();
     drawer.drawStrand(root, state.root);
+    drawer.group(
+      root,
+      bracketGroups(state.root, () =>
+        parseContents(state.root, config, structsContext),
+      ),
+    );
     const selection = preview ?? state.selection;
     placeCaret(root, caret, selection.head);
     const range = rangeOf(state.root, selection, config);

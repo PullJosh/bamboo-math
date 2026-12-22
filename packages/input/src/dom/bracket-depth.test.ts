@@ -32,9 +32,12 @@ const turnedOn = { plugins: [defaults({ bracketDepth: true })] };
 
 /** The `data-bamboo-depth` of each bead in a strand, or null where it has none. */
 const depths = (strand: Element) =>
-  [...strand.querySelectorAll(":scope > [data-bead]")].map((drawn) =>
-    drawn.getAttribute("data-bamboo-depth"),
-  );
+  [...strand.querySelectorAll("[data-bead]")]
+    // A grown pair of brackets has an element of its own in the strand's.
+    .filter(
+      (b) => b.parentElement!.closest("[data-slot], [data-root]") === strand,
+    )
+    .map((drawn) => drawn.getAttribute("data-bamboo-depth"));
 
 const root = (element: Element) => element.querySelector("[data-root]")!;
 
