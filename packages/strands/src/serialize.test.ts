@@ -64,6 +64,7 @@ describe("serializePlainText", () => {
     ["chars as typed", strand("x+1"), "x+1"],
     ["the input's operators in ASCII", strand("2×3−4⋅5÷6"), "2*3-4*5/6"],
     ["relations in ASCII", strand("a≤b≥c≠d"), "a<=b>=c!=d"],
+    ["a sign after an operator, spaced", strand("x+−2±1"), "x+ -2+-1"],
     ["Greek letters by name", strand("2θ"), "2 theta"],
     ["a name spaced from letters beside it", strand("πr"), "pi r"],
     ["infinity", strand("∞"), "oo"],

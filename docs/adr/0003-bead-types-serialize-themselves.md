@@ -13,7 +13,7 @@ Copying from an input puts three types on the clipboard: the beads (`application
 - **Plain text is ASCII**, in AsciiMath's spellings (`*`, `-`, `<=`, `sqrt(x)`, `root(3)(x)`, `pi`, `oo`, Greek letters by name, `[[a,b],[c,d]]`), which calculators and CASes read. A mixed number is written `2 1/3`; an empty slot `()`.
 - **LaTeX optionally takes names**, found in runs of letters as the name parselet finds them: the structs context's function names (root ADR 0002), written as `\sin` or `\operatorname{lcm}`, and the grammar's declared symbols, written as `\mathrm{cost}`. Without them, letters stay letters. Brackets are written as typed, without `\left`/`\right`; an empty slot is `{}`.
 - **A block is serialized as a bead of its type holding only the copied slots.**
-- **Paste** reads the beads, then `application/x-latex` through parse-latex, then `text/plain` as chars.
+- **Paste** reads the beads, then `application/x-latex` through parse-latex, then `text/plain` through parse-plain-text (amended 2026-12-21; it was pasted as chars). Text that doesn't read whole, or reads into a bead type the input lacks, falls through to the next, and plain text falls back to chars. A slash in plain text takes one operand after it, so `1/2x` pastes as ½x.
 
 ## Considered options
 

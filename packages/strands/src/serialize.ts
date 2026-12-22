@@ -95,6 +95,8 @@ const loose = new Set([
   ":",
   "|",
 ]);
+/** Operators written with two characters, which two chars side by side can look like. */
+const pairs = new Set([...loose].filter((text) => text.length === 2));
 const opening = new Set(["(", "[", "{"]);
 const closing = new Set([")", "]", "}"]);
 
@@ -183,9 +185,10 @@ function plainTextOf(strand: Strand, lookup: Lookup): PlainText {
   for (let i = 0; i < texts.length; i++) {
     const spaced =
       i > 0 &&
-      !(typed(i - 1) && typed(i)) &&
-      isAlphanumeric(before(i)) &&
-      isAlphanumeric(texts[i]![0]);
+      (typed(i - 1) && typed(i)
+        ? // `x+−2` is written `x+ -2`, since `+-` is ±.
+          pairs.has(texts[i - 1]! + texts[i]!)
+        : isAlphanumeric(before(i)) && isAlphanumeric(texts[i]![0]));
     text += (spaced ? " " : "") + texts[i];
   }
   const closed =
@@ -201,8 +204,8 @@ function plainTextOf(strand: Strand, lookup: Lookup): PlainText {
  * AsciiMath's spellings, such as `(x+1)/2` or `sqrt(x)`, using each bead
  * type's serializer. The strand is written as typed, whether or not it
  * parses. Parentheses are added where a bead that isn't closed would
- * otherwise run into its neighbors, and a space is added where two names
- * would run together, as in `pi x`.
+ * otherwise run into its neighbors, and a space is added where two names or
+ * operators would run together, as in `pi x`, or `x+ -2`, where `+-` is ±.
  *
  * @throws {Error} If a bead's type isn't among `beadTypes`.
  *

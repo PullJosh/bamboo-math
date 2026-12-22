@@ -170,16 +170,45 @@ describe("paste", () => {
     expect(pressed(after, undo).root).toEqual(chars("abc"));
   });
 
-  test("inserts plain text as chars, leaving out whitespace", () => {
+  test("reads plain text into beads", () => {
+    expect(
+      pressed(createState([]), paste({ "text/plain": "1/2x" })).root,
+    ).toEqual([
+      bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+      ...chars("x"),
+    ]);
+  });
+
+  test("reads Greek letters by name, but not other shorthands", () => {
+    expect(
+      pressed(createState([]), paste({ "text/plain": "pi + abs" })).root,
+    ).toEqual(chars("π+abs"));
+  });
+
+  test.each([
+    ["text that doesn't read whole", "1/", "1/"],
+    ["text too long to be math", "1/2 ".repeat(300), "1/2".repeat(300)],
+  ])("inserts %s as chars", (_, text, expected) => {
+    expect(
+      pressed(createState([]), paste({ "text/plain": text })).root,
+    ).toEqual(chars(expected));
+  });
+
+  test("inserts plain text of a bead type the input doesn't have as chars", () => {
+    const noMatrices = resolvePlugins([defaults({ matrices: false })]);
+    const result = handleKeyPress(
+      createState([]),
+      paste({ "text/plain": "[[1,2]]" }),
+      noMatrices,
+      { platform: "other" },
+    )!;
+    expect(result.state.root).toEqual(chars("[[1,2]]"));
+  });
+
+  test("leaves out plain text's whitespace", () => {
     expect(
       pressed(createState([]), paste({ "text/plain": "a b\n2" })).root,
     ).toEqual(chars("ab2"));
-  });
-
-  test("doesn't trigger shorthands", () => {
-    expect(
-      pressed(createState([]), paste({ "text/plain": "pi" })).root,
-    ).toEqual(chars("pi"));
   });
 
   test("falls back to plain text for beads of a bead type the input doesn't have", () => {

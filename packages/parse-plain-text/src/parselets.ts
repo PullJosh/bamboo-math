@@ -1,0 +1,574 @@
+import {
+  defineInfixParselet,
+  defineJuxtapositionParselet,
+  defineLeafParselet,
+  type Parselet,
+  type Reader,
+} from "@bamboo-math/parse";
+import {
+  bead,
+  chars,
+  fraction,
+  integral,
+  limit,
+  matrix,
+  piecewise,
+  radical,
+  subsup,
+  sum,
+  system,
+  type Bead,
+  type Strand,
+} from "@bamboo-math/strands";
+import { isKnownFunction } from "@bamboo-math/structs";
+import { wordChars, type PlainTextToken } from "./tokens.js";
+
+type PlainTextParselet = Parselet<PlainTextToken, Strand, unknown>;
+type PlainTextReader = Reader<PlainTextToken, Strand, unknown>;
+
+// How far a slash reaches is all that binding powers decide here. To its
+// left it takes everything back to an operator, so `2x/3` is one fraction;
+// to its right, one number, name or group, so `1/2x` is ½x.
+const operatorPower = 10;
+const slashPower = 20;
+const sequencePower = 30;
+
+/** Symbols written as other characters, as the input types them. */
+const symbolChars: Readonly<Record<string, string>> = {
+  "-": "−",
+  "*": "⋅",
+  "'": "′",
+  "+-": "±",
+  "-+": "∓",
+  "!=": "≠",
+  "<=": "≤",
+  ">=": "≥",
+  "~~": "≈",
+  "->": "→",
+  "...": "…",
+};
+
+/** Characters, as written in beads, that a slash or a sum never reaches past. */
+const operatorChars = new Set("+−±∓×⋅·∗÷=≠<>≤≥≈~→↦∈∪∩∖∧∨,;:|");
+
+const written = ({ value }: PlainTextToken) => symbolChars[value] ?? value;
+
+/** A bar with a partner is an absolute value's, not an operator. */
+const isOperator = (token: PlainTextToken) =>
+  token.partner === undefined && operatorChars.has(written(token));
+
+const isSymbol =
+  (...values: string[]) =>
+  (token: PlainTextToken) =>
+    token.kind === "symbol" && values.includes(token.value);
+
+/** Whether `next` can't start an operand: the end, a closer, or an operator. */
+const endsOperand = (reader: PlainTextReader) => {
+  const next = reader.peek();
+  return (
+    next === undefined ||
+    (next.partner !== undefined && next.partner < reader.gap) ||
+    isOperator(next) ||
+    isSymbol("/")(next)
+  );
+};
+
+const charOf = (one: Bead | undefined) =>
+  one?.type === "char" ? (one.properties.value as string) : undefined;
+
+/**
+ * The beads of a slot: `strand` without the brackets that only group it, as
+ * `x+1` for `(x+1)`.
+ */
+function ungrouped(strand: Strand, [open, close] = "()"): Strand {
+  if (charOf(strand[0]) !== open || charOf(strand.at(-1)) !== close) {
+    return strand;
+  }
+  let depth = 0;
+  for (const [i, one] of strand.entries()) {
+    if (charOf(one) === open) depth++;
+    if (charOf(one) === close) depth--;
+    if (depth === 0 && i < strand.length - 1) return strand;
+  }
+  return strand.slice(1, -1);
+}
+
+/**
+ * Parses one number, letter, name or group that's next, without any script
+ * after it.
+ */
+const parseAtom = (reader: PlainTextReader): Strand | undefined =>
+  endsOperand(reader)
+    ? reader.decline("missingOperand")
+    : reader.parseRight({ bindingPower: Infinity });
+
+/** {@link parseAtom}, with a sign allowed in front, as in `x^-1`. */
+function parseSignedAtom(reader: PlainTextReader): Strand | undefined {
+  const sign = reader.consume(isSymbol("-", "−", "+"));
+  const atom = parseAtom(reader);
+  return atom && [...(sign ? chars(written(sign)) : []), ...atom];
+}
+
+/**
+ * Parses what a slash takes on its right: an atom with its scripts, primes
+ * and factorials.
+ */
+function parseDenominator(
+  reader: PlainTextReader,
+  left: Strand,
+): Strand | undefined {
+  // `dy/dx` is one fraction, not `dy/d` times x.
+  const [d, variable] = [reader.peek(), reader.peek(1)];
+  const isDifferential =
+    d?.value === "d" &&
+    variable?.kind === "symbol" &&
+    /^\p{L}$/u.test(variable.value) &&
+    !variable.spaced &&
+    left.some((one) => charOf(one) === "d");
+  if (isDifferential) reader.consume();
+  let result = parseSignedAtom(reader);
+  if (result === undefined) return undefined;
+  if (isDifferential) result = [...chars("d"), ...result];
+  for (;;) {
+    const next = reader.peek();
+    if (next === undefined) return result;
+    if (isSymbol("^", "_")(next)) {
+      const scripts = parseScripts(reader);
+      if (scripts === undefined) return undefined;
+      result = [...result, bead(subsup, {}, scripts)];
+    } else if (isSymbol("!", "'", "′")(next)) {
+      result = [...result, ...chars(written(reader.consume()!))];
+    } else {
+      return result;
+    }
+  }
+}
+
+/**
+ * Parses the run of `^` and `_` that's next, at most one of each, in either
+ * order. A second of the same kind raises the first: `x^2^3` is x^(2^3).
+ */
+function parseScripts(
+  reader: PlainTextReader,
+): { sup: Strand | null; sub: Strand | null } | undefined {
+  let sup: Strand | null = null;
+  let sub: Strand | null = null;
+  for (;;) {
+    const script = reader.consume(isSymbol("^", "_"));
+    if (script === undefined) return { sup, sub };
+    const atom = parseSignedAtom(reader);
+    if (atom === undefined) return undefined;
+    let argument = ungrouped(ungrouped(atom), "{}");
+    if (reader.peek()?.value === script.value) {
+      const nested = parseScripts(reader);
+      if (nested === undefined) return undefined;
+      argument = [...argument, bead(subsup, {}, nested)];
+    }
+    if (script.value === "^") sup = [...(sup ?? []), ...argument];
+    else sub = [...(sub ?? []), ...argument];
+  }
+}
+
+/** Things side by side write their beads side by side. */
+const sequenceParselet: PlainTextParselet = defineJuxtapositionParselet({
+  bindingPower: sequencePower,
+  combine: (left, right) => [...left, ...right],
+});
+
+/** `a/b` writes a fraction, dropping parentheses around either part. */
+const slashParselet: PlainTextParselet = defineInfixParselet({
+  bindingPower: slashPower,
+  associativity: "left",
+  operator: isSymbol("/"),
+  parse(reader, left) {
+    const right = parseDenominator(reader, left);
+    if (right === undefined) return undefined;
+    return [
+      bead(
+        fraction,
+        {},
+        { numerator: ungrouped(left), denominator: ungrouped(right) },
+      ),
+    ];
+  },
+});
+
+/** The beads of `first` and any operators after it, then what they join. */
+function parseAfterOperator(
+  reader: PlainTextReader,
+  first: PlainTextToken,
+): Strand | undefined {
+  const operators = [first];
+  let next;
+  while ((next = reader.consume(isOperator))) operators.push(next);
+  const beads = operators.flatMap((token) => chars(written(token)));
+  // Nothing after it is fine: text can be half written, as `x+` is.
+  next = reader.peek();
+  if (
+    next === undefined ||
+    (next.partner !== undefined && next.partner < reader.gap)
+  ) {
+    return beads;
+  }
+  const right = reader.parseRight({ bindingPower: operatorPower });
+  return right && [...beads, ...right];
+}
+
+/** Operators, relations, commas and lone bars, between things or after them. */
+const operatorParselet: PlainTextParselet = defineInfixParselet({
+  bindingPower: operatorPower,
+  associativity: "left",
+  operator: isOperator,
+  parse(reader, left, operator) {
+    const right = parseAfterOperator(reader, operator);
+    return right && [...left, ...right];
+  },
+});
+
+/** An operator with nothing before it, such as a sign. */
+const leadingOperatorParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    if (reader.juxtaposed) return undefined;
+    const operator = reader.consume(isOperator);
+    return operator && parseAfterOperator(reader, operator);
+  },
+});
+
+/** The token at `index` of the source. */
+const tokenAt = (reader: PlainTextReader, index: number) =>
+  reader.peek(index - reader.gap);
+
+/** The range of tokens inside a bracket, or of an item in a comma list. */
+type Range = readonly [start: number, end: number];
+
+/** The items, split at commas, between the bracket at `index` and its partner. */
+function itemsIn(reader: PlainTextReader, index: number): Range[] {
+  const end = tokenAt(reader, index)!.partner!;
+  const items: Range[] = [];
+  let start = index + 1;
+  for (let i = start; i < end; i++) {
+    const token = tokenAt(reader, i)!;
+    if (token.partner !== undefined) i = token.partner;
+    else if (token.value === ",") {
+      items.push([start, i]);
+      start = i + 1;
+    }
+  }
+  return [...items, [start, end]];
+}
+
+/**
+ * The cells of a group of groups, such as `[[a,b],[c,d]]`: one list for each
+ * inner group, which must open with `open` and close with `close` and all be
+ * as long. `undefined` if the bracket at the reader's gap isn't one.
+ */
+function cellsIn(
+  reader: PlainTextReader,
+  open: string,
+  close: string,
+): Range[][] | undefined {
+  const rows: Range[][] = [];
+  for (const [start, end] of itemsIn(reader, reader.gap)) {
+    const first = tokenAt(reader, start);
+    if (first?.value !== open || first.partner !== end - 1) return undefined;
+    if (tokenAt(reader, end - 1)!.value !== close) return undefined;
+    rows.push(itemsIn(reader, start));
+  }
+  return rows.every((row) => row.length === rows[0]!.length) ? rows : undefined;
+}
+
+const skipTo = (reader: PlainTextReader, index: number) => {
+  while (reader.gap < index) reader.consume();
+};
+
+/** Parses all of `range`, which is ahead, or nothing at all if it's empty. */
+function parseRange(
+  reader: PlainTextReader,
+  [start, end]: Range,
+): Strand | undefined {
+  skipTo(reader, start);
+  if (start === end) return [];
+  const result = reader.parseRight({ bindingPower: -Infinity, end });
+  return reader.gap === end ? result : undefined;
+}
+
+/** Parses each of `rows` of cells, and takes the bracket that ends them. */
+function parseCells(
+  reader: PlainTextReader,
+  rows: readonly Range[][],
+): Strand[][] | undefined {
+  const end = reader.peek()!.partner!;
+  const parsed: Strand[][] = [];
+  for (const row of rows) {
+    const cells: Strand[] = [];
+    for (const range of row) {
+      const cell = parseRange(reader, range);
+      if (cell === undefined) return undefined;
+      cells.push(cell);
+    }
+    parsed.push(cells);
+  }
+  skipTo(reader, end + 1);
+  return parsed;
+}
+
+/** `[[a,b],[c,d]]` writes a matrix bead. */
+const matrixParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const next = reader.peek();
+    if (next?.value !== "[" || next.partner === undefined) return undefined;
+    if (tokenAt(reader, next.partner)!.value !== "]") return undefined;
+    const ranges = cellsIn(reader, "[", "]");
+    const rows = ranges && parseCells(reader, ranges);
+    if (rows === undefined) return undefined;
+    const cells = rows.map((row) => row.map((entry) => ({ entry })));
+    return [bead(matrix, {}, { cells })];
+  },
+});
+
+/**
+ * `{(x, if x>=0),(-x, if x<0):}` writes a piecewise bead, and
+ * `{(x+y=1),(x-y=3):}`, with one part in each group, a system bead.
+ */
+const casesParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const next = reader.peek();
+    if (next?.value !== "{" || next.partner === undefined) return undefined;
+    if (tokenAt(reader, next.partner)!.value !== ":}") return undefined;
+    const ranges = cellsIn(reader, "(", ")");
+    const width = ranges?.[0]!.length;
+    if (ranges === undefined || (width !== 1 && width !== 2)) return undefined;
+    if (width === 1) {
+      const lines = parseCells(reader, ranges);
+      const equations = lines?.map(([equation]) => ({ equation: equation! }));
+      return equations && [bead(system, {}, { equations })];
+    }
+    const startsWithIf = ranges.every(
+      ([, [start]]) => tokenAt(reader, start)?.value === "if",
+    );
+    const rows = parseCells(
+      reader,
+      ranges.map(([value, [start, end]]) => [
+        value!,
+        [startsWithIf ? start + 1 : start, end],
+      ]),
+    );
+    const cases = rows?.map(([value, condition]) => ({
+      value: value!,
+      condition: condition!,
+    }));
+    const separator = startsWithIf ? "if" : ",";
+    return cases && [bead(piecewise, { separator }, { cases })];
+  },
+});
+
+const isDigits = (strand: Strand) =>
+  strand.length > 0 && strand.every((one) => /^\d$/.test(charOf(one) ?? ""));
+
+/** A lone fraction, or a mixed number: what plain text must bracket to place. */
+const isFraction = (strand: Strand) =>
+  strand.at(-1)?.type === "fraction" &&
+  (strand.length === 1 || isDigits(strand.slice(0, -1)));
+
+/**
+ * Brackets and absolute value bars, with what's between them. Parentheses
+ * that only keep a fraction apart from what's beside it, as in `(1/2)x`, are
+ * dropped, since a fraction bead needs none. They're kept after a name or a
+ * number, where `f(1/2)` is a call, and before a script.
+ */
+const groupParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const { juxtaposed, gap } = reader;
+    const open = reader.consume(
+      ({ partner }) => partner !== undefined && partner > gap,
+    );
+    if (open === undefined) return undefined;
+    const inner = parseRange(reader, [gap + 1, open.partner!]);
+    if (inner === undefined) return undefined;
+    const close = reader.consume()!;
+    const next = reader.peek();
+    const besideFactor =
+      reader.peek(gap - 1 - reader.gap)?.value === "*" ||
+      next?.value === "*" ||
+      !endsOperand(reader);
+    if (
+      `${open.value}${close.value}` === "()" &&
+      isFraction(inner) &&
+      !juxtaposed &&
+      besideFactor &&
+      !(next && isSymbol("^", "_", "!", "'", "′")(next))
+    ) {
+      return inner;
+    }
+    // `:}` closes cases. Around anything else it's a colon and a brace.
+    return [...chars(open.value), ...inner, ...chars(close.value)];
+  },
+});
+
+/** `^` and `_` write a subsup bead on what comes before them. */
+const scriptParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const next = reader.peek();
+    if (next === undefined || !isSymbol("^", "_")(next)) return undefined;
+    const scripts = parseScripts(reader);
+    return scripts && [bead(subsup, {}, scripts)];
+  },
+});
+
+/** Whether a paired `(` is next, `offset` tokens ahead. */
+const isGroupNext = (reader: PlainTextReader, offset = 0) => {
+  const next = reader.peek(offset);
+  return (
+    next?.value === "(" && (next.partner ?? -Infinity) > reader.gap + offset
+  );
+};
+
+/** `sqrt(x)` or `sqrt x`, and `root(3)(x)`, write a radical bead. */
+const radicalParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const name = reader.consume(
+      ({ kind, value }) =>
+        kind === "word" && (value === "sqrt" || value === "root"),
+    );
+    if (name === undefined) return undefined;
+    if (name.value === "sqrt") {
+      // With nothing under it, it's only the word.
+      if (endsOperand(reader)) return chars("sqrt");
+      const radicand = parseAtom(reader);
+      return radicand && [bead(radical, {}, { radicand: ungrouped(radicand) })];
+    }
+    const first = reader.peek();
+    const both =
+      isGroupNext(reader) &&
+      isGroupNext(reader, first!.partner! + 1 - reader.gap);
+    if (!both) return chars("root");
+    const index = parseAtom(reader);
+    const radicand = index && parseAtom(reader);
+    return (
+      radicand && [
+        bead(
+          radical,
+          {},
+          { index: ungrouped(index), radicand: ungrouped(radicand) },
+        ),
+      ]
+    );
+  },
+});
+
+const bigOperators = { sum, int: integral, lim: limit } as const;
+
+/**
+ * `sum`, `int` and `lim` write their beads, with the scripts after them as
+ * limits: `sum_(i=1)^n`. A slash after one doesn't take it into the fraction.
+ */
+const bigOperatorParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const word = reader.consume(
+      ({ kind, value }) =>
+        kind === "word" && Object.hasOwn(bigOperators, value),
+    );
+    if (word === undefined) return undefined;
+    const scripts = parseScripts(reader);
+    if (scripts === undefined) return undefined;
+    const type = bigOperators[word.value as keyof typeof bigOperators];
+    const sign = bead(type, {}, { upper: scripts.sup, lower: scripts.sub });
+    if (endsOperand(reader)) return [sign];
+    const body = reader.parseRight({ bindingPower: operatorPower });
+    return body && [sign, ...body];
+  },
+});
+
+/**
+ * The name of a function, with its scripts and the group after it, so that
+ * `1/sin(x)` has all of `sin(x)` in its denominator.
+ */
+const functionParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const name = reader.consume(
+      ({ kind, value }) => kind === "word" && isKnownFunction(value),
+    );
+    if (name === undefined) return undefined;
+    const letters = chars(name.value);
+    const next = reader.peek();
+    let scripts: Strand = [];
+    if (next && isSymbol("^", "_")(next)) {
+      const parsed = parseScripts(reader);
+      if (parsed === undefined) return undefined;
+      scripts = [bead(subsup, {}, parsed)];
+    }
+    if (!isGroupNext(reader)) return [...letters, ...scripts];
+    const group = reader.parseRight({
+      bindingPower: Infinity,
+      juxtaposed: true,
+    });
+    return group && [...letters, ...scripts, ...group];
+  },
+});
+
+/**
+ * A number. After a space and another operand, a number starts its own
+ * fraction, so `2 1/3` is a mixed number and `x 1/2` is x times ½.
+ */
+const numberParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const number = reader.consume(({ kind }) => kind === "number");
+    if (number === undefined) return undefined;
+    const digits = chars(number.value);
+    const [slash, below] = [reader.peek(), reader.peek(1)];
+    if (
+      reader.juxtaposed &&
+      number.spaced &&
+      slash?.value === "/" &&
+      below?.kind === "number"
+    ) {
+      reader.consume();
+      reader.consume();
+      const denominator = chars(below.value);
+      return [bead(fraction, {}, { numerator: digits, denominator })];
+    }
+    return digits;
+  },
+});
+
+/** Any other word or symbol writes its characters. */
+const characterParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    const token = reader.consume(
+      (next) =>
+        !isSymbol("/", "^", "_")(next) &&
+        !isOperator(next) &&
+        next.partner === undefined,
+    );
+    if (token === undefined) return undefined;
+    if (token.kind === "word") {
+      return chars(
+        Object.hasOwn(wordChars, token.value)
+          ? wordChars[token.value]!
+          : token.value,
+      );
+    }
+    // A whole grapheme is one char, even where it's several code points.
+    const value = written(token);
+    return chars(value).length === 1 || token.value === ":}"
+      ? chars(value)
+      : [{ ...chars("x")[0]!, properties: { value } }];
+  },
+});
+
+/** The parselets that read plain text into beads, in the order they're tried. */
+export const plainTextParselets: readonly PlainTextParselet[] = [
+  matrixParselet,
+  casesParselet,
+  groupParselet,
+  radicalParselet,
+  bigOperatorParselet,
+  functionParselet,
+  numberParselet,
+  scriptParselet,
+  leadingOperatorParselet,
+  characterParselet,
+  slashParselet,
+  operatorParselet,
+  sequenceParselet,
+];

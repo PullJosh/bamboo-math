@@ -1,0 +1,46 @@
+{
+  "name": "@bamboo-math/parse-plain-text",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Reads math written as plain text into beads.",
+  "keywords": [
+    "math",
+    "experimental"
+  ],
+  "homepage": "https://bamboomath.dev/reference/parse-plain-text",
+  "bugs": "https://tangled.org/pulljosh.com/bamboo-math/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://tangled.org/pulljosh.com/bamboo-math",
+    "directory": "packages/parse-plain-text"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "vitest run --dir src"
+  },
+  "dependencies": {
+    "@bamboo-math/strands": "workspace:*",
+    "@bamboo-math/parse": "workspace:*",
+    "@bamboo-math/structs": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}

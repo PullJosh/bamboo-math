@@ -1,4 +1,6 @@
+import type { ParseResult } from "@bamboo-math/parse";
 import { parseLatex } from "@bamboo-math/parse-latex";
+import { parsePlainText } from "@bamboo-math/parse-plain-text";
 import {
   bead,
   char,
@@ -177,12 +179,14 @@ function moved(
 /**
  * Pastes clipboard content at the selection. Beads the input copied are
  * inserted as `insert` does, and so is LaTeX under `latexMimeType`, read into
- * beads with parse-latex, when it reads whole into bead types the input has. A block overwrites whole slots of the nearest
+ * beads with parse-latex, and plain text, read with parse-plain-text, each
+ * when it reads whole into bead types the input has. Plain text that doesn't
+ * is inserted as chars, one per character, leaving out whitespace. A block
+ * overwrites whole slots of the nearest
  * bead of its bead type that holds the selection, starting at the slot the
  * head is in, or the first slot of a slot range, and the bead's slot arrays
  * grow to fit as far as their maximums allow. Elsewhere, a block from a slot
- * array becomes a new bead of its type. Plain text is inserted as chars, one
- * per character, leaving out whitespace. Returns `undefined` when there's
+ * array becomes a new bead of its type. Returns `undefined` when there's
  * nothing to paste, or a block that can't be pasted here.
  */
 export function pasteClipboard<S extends Snapshot>(
@@ -196,8 +200,8 @@ export function pasteClipboard<S extends Snapshot>(
   }
   const beads =
     copied?.beads ??
-    latexBeads(content[latexMimeType], config) ??
-    charsOf(content["text/plain"] ?? "");
+    readBeads(content[latexMimeType], parseLatex, config) ??
+    plainTextBeads(content["text/plain"] ?? "", config);
   if (beads.length === 0) return undefined;
   return insert(state, beads, config);
 }
@@ -242,20 +246,36 @@ function parse(
 }
 
 /**
- * The beads LaTeX reads into, or `undefined` if there's none, it doesn't
- * read whole, or it reads into a bead type the input doesn't have.
+ * The beads `text` reads into with `read`, or `undefined` if there's none, it
+ * doesn't read whole, or it reads into a bead type the input doesn't have.
  */
-function latexBeads(
-  latex: string | undefined,
+function readBeads(
+  text: string | undefined,
+  read: (text: string) => ParseResult<Strand>,
   config: NavigationConfig,
 ): Bead[] | undefined {
-  if (latex === undefined) return undefined;
-  const { result } = parseLatex(latex);
+  if (text === undefined) return undefined;
+  const { result } = read(text);
   if (!result || result.length === 0) return undefined;
   if (unknownBeadType(result, config.beadTypes) !== undefined) {
     return undefined;
   }
   return [...result];
+}
+
+/**
+ * The longest plain text read as math. Anything longer isn't one expression,
+ * and could nest deeper than a page can draw.
+ */
+const longestPlainMath = 1000;
+
+/** The beads plain text reads into as math, or else its characters. */
+function plainTextBeads(text: string, config: NavigationConfig): Bead[] {
+  const math =
+    text.length <= longestPlainMath
+      ? readBeads(text, parsePlainText, config)
+      : undefined;
+  return math ?? charsOf(text);
 }
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });

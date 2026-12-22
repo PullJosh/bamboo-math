@@ -78,6 +78,7 @@
   "dependencies": {
     "@bamboo-math/parse": "workspace:*",
     "@bamboo-math/parse-latex": "workspace:*",
+    "@bamboo-math/parse-plain-text": "workspace:*",
     "@bamboo-math/strands": "workspace:*",
     "@bamboo-math/structs": "workspace:*",
     "@standard-schema/spec": "^1.1.0",
