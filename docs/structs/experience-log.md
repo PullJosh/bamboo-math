@@ -1369,3 +1369,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A symbol `i` and the constant `i` print the same, so `toDebugString` can't tell `∑ i + i` read rightly from read wrongly. The tests compare structs instead.
   - A sum's first value is outside its body, but it's read together with the index, so the index's own letter there (`∑_{i=i}`) is a free symbol, not the constant.
+
+### 2026-12-22: Dragging the numbers in a fraction
+
+- **Structs**: `Rational`, `RationalStyle`
+- **Task**: let the input's `scrubbableDecimals` plugin drag the 1 and the 2 of ½, and the parts of 3½, each on its own. This follows "Finding written numbers for dragging and sliders" (2026-11-23).
+- **Affordances**: a fraction's range is its bead, so the plugin could find the numbers in the bead's slots without the struct.
+- **Friction**:
+  - A fraction of integers is one `Rational`, so its numerator and denominator have no path, no range and nothing for `replaceNode` to replace. The plugin reads and writes the slots' beads itself.
+  - The kind changes with the value: `1/2` is a `Rational` and `1/0` or `1/2.5` is a `divide`. A drag through 0 changes the tree's shape, so replacing a node and comparing trees can't check it.
+  - `fraction(1, 0)` builds new integers for its division, which lost the beads of the parsed ones. The parselet now divides the parsed nodes itself.

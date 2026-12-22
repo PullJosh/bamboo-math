@@ -20,7 +20,12 @@ export const fractionParselet: StructsParselet = defineLeafParselet({
     const numerator = parseSlot(reader, taken, { slot: "numerator" });
     const denominator = parseSlot(reader, taken, { slot: "denominator" });
     if (numerator === undefined || denominator === undefined) return undefined;
-    if (isPlainInteger(numerator) && isPlainInteger(denominator)) {
+    // Over 0 it's a division of the parsed nodes, so they keep their beads.
+    if (
+      isPlainInteger(numerator) &&
+      isPlainInteger(denominator) &&
+      denominator.numerator !== "0"
+    ) {
       return fraction(numerator.numerator, denominator.numerator);
     }
     return divide(numerator, denominator);

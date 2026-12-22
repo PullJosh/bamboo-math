@@ -58,4 +58,14 @@ describe("fractions", () => {
   ])("%s", (_, strand, expected) => {
     expect(parsed(strand).result).toEqual(expected);
   });
+
+  test("the integers of a division by 0 keep their beads", () => {
+    const { rangeAt } = parsed([over("1", "0")]);
+    const inSlot = (slot: string) => ({
+      start: { path: [{ bead: 0, slot }], gap: 0 },
+      end: { path: [{ bead: 0, slot }], gap: 1 },
+    });
+    expect(rangeAt(["args", 0])).toEqual(inSlot("numerator"));
+    expect(rangeAt(["args", 1])).toEqual(inSlot("denominator"));
+  });
 });

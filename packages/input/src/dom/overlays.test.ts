@@ -12,6 +12,7 @@ import {
 } from "../index.js";
 import {
   bead,
+  fraction,
   matrix,
   subsup,
   type Bead,
@@ -875,6 +876,99 @@ describe("scrubbableDecimals", () => {
     await vi.waitFor(() =>
       expect(announce).toHaveBeenLastCalledWith("minus 0.86"),
     );
+  });
+
+  /**
+   * The beads written by `source`, where `[n/d]` is a fraction bead with
+   * numerator `n` and denominator `d`.
+   */
+  const written = (source: string): Bead[] =>
+    source.split(/(\[[^\]]*\])/).flatMap((part) => {
+      const over = /^\[(.*)\/(.*)\]$/.exec(part);
+      if (!over) return chars(part);
+      const [, numerator = "", denominator = ""] = over;
+      return [
+        bead(
+          fraction,
+          {},
+          { numerator: chars(numerator), denominator: chars(denominator) },
+        ),
+      ];
+    });
+
+  /** Beads as `written` takes them. */
+  const textOf = (strand: readonly Bead[]): string =>
+    strand
+      .map((b) =>
+        b.type === "fraction"
+          ? `[${textOf(b.slots.numerator as Bead[])}/${textOf(b.slots.denominator as Bead[])}]`
+          : charOf(b),
+      )
+      .join("");
+
+  test.each<
+    [value: string, zone: number, steps: number, after: string, shift?: boolean]
+  >([
+    ["[1/2]", 0, 2, "[3/2]"],
+    ["[1/2]", 0, -3, "[−2/2]"],
+    ["[1/2]", 1, 3, "[1/5]"],
+    ["[1/2]", 1, -2, "[1/0]"],
+    ["[1/2]", 1, 3, "[1/2.3]", true],
+    ["[−1/2]", 0, 3, "[2/2]"],
+    ["[1/0]", 1, 1, "[1/1]"],
+    ["[1/0]", 0, 1, "[2/0]"],
+    ["[1.5/2]", 0, 5, "[2.0/2]"],
+    ["[x/2]", 0, 1, "[x/3]"],
+    ["x−[1/2]", 0, 1, "x−[2/2]"],
+    ["(−[1/2])", 1, 1, "(−[1/3])"],
+    ["3[1/2]", 0, 1, "4[1/2]"],
+    ["3[1/2]", 1, 1, "3[2/2]"],
+    ["3[1/2]", 2, 1, "3[1/3]"],
+    // It stays a mixed number.
+    ["3[1/2]", 1, -5, "3[0/2]"],
+    ["3[1/2]", 2, -5, "3[1/1]"],
+    ["3[1/2]", 0, 2, "5[1/2]", true],
+    ["3[1/2]", 2, 2, "3[1/4]", true],
+    ["5−3[1/2]", 1, 4, "5+1[1/2]"],
+  ])(
+    "in %s, dragging number %i by %i steps gives %s",
+    (value, zone, steps, after, shift = false) => {
+      const { element, input } = mount(written(value), {
+        plugins: [defaults(), scrubbableDecimals()],
+      });
+      const zones = element.querySelectorAll(".bamboo-scrubbable-decimal");
+      const from = middle(zones[zone]!);
+      const to = { x: from.x + 4 * steps, y: from.y };
+      press(from);
+      moveTo(to, { shift });
+      expect(textOf(input.state.root)).toBe(after);
+      release(to);
+      // Every number can still be dragged.
+      expect(
+        element.querySelectorAll(".bamboo-scrubbable-decimal"),
+      ).toHaveLength(zones.length);
+    },
+  );
+
+  test("each number in a fraction or mixed number is covered on its own", () => {
+    const { element } = mount(written("3[12/5]"), {
+      plugins: [defaults(), scrubbableDecimals()],
+    });
+    const zones = [...element.querySelectorAll(".bamboo-scrubbable-decimal")];
+    const digits = [...element.querySelectorAll('[data-bead="char"]')];
+    expect(zones).toHaveLength(3);
+    const covers = [
+      [0, 0],
+      [1, 2],
+      [3, 3],
+    ] as const;
+    covers.forEach(([first, last], i) => {
+      const zone = zones[i]!.getBoundingClientRect();
+      const left = digits[first]!.getBoundingClientRect().left;
+      const right = digits[last]!.getBoundingClientRect().right;
+      expect(zone.left).toBeCloseTo(left, 0);
+      expect(zone.right).toBeCloseTo(right, 0);
+    });
   });
 
   test("the hovered number gets data-hovered, for the gray background", () => {

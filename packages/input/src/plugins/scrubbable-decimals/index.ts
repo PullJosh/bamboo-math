@@ -1,15 +1,18 @@
 import {
   bead,
   char,
+  fraction,
   samePath,
   strandAt,
   type Bead,
   type LocatedNode,
+  type PathStep,
   type Strand,
 } from "@bamboo-math/strands";
 import { charOf } from "../../strand-helpers.js";
 import type { Rational } from "@bamboo-math/structs";
 import type { Overlay } from "../../overlay.js";
+import type { Transaction } from "../../transaction.js";
 import { rangeAnchorOf, type BeadRun } from "../../view.js";
 import { definePlugin } from "../../plugin.js";
 
@@ -30,14 +33,19 @@ const pixelsPerStep = 4;
 
 /** A number written in digits, found in the parsed contents. */
 interface WrittenNumber {
-  /** Its rational, as the parse located it. */
-  located: LocatedNode<Rational>;
-  /** Its beads: the rational's, or what's inside its brackets. */
+  /** Its beads. */
   at: BeadRun;
   /** Names its overlay by where its digits start. */
   key: string;
   /** Its text, with `-` for a minus. */
   text: string;
+  /**
+   * For a part of a mixed number, the least it can be dragged to. It takes
+   * only whole steps, since with a decimal part it would read as a product.
+   */
+  mixedMin?: number;
+  /** Writes a new value's beads in its place, or returns `false` if it can't. */
+  write(tx: Transaction, value: Bead[]): boolean;
 }
 
 /**
@@ -53,6 +61,10 @@ interface WrittenNumber {
  * number that changes sign keeps the expression around it valid, so dragging
  * the 3 in `2−3` below zero gives `2+1`.
  *
+ * Each number in a fraction is dragged on its own, as is the whole part of a
+ * mixed number such as 3½. So that it stays a mixed number, its parts take
+ * only whole steps, its numerator stops at 0 and its denominator at 1.
+ *
  * Numbers are found in the parsed contents, so nothing is draggable without a
  * grammar. It isn't in {@link defaults}. Its styles are in
  * `@bamboo-math/input/dom/scrubbable-decimals.css`.
@@ -61,73 +73,148 @@ export const scrubbableDecimals = definePlugin("scrubbableDecimals", () => {
   return {
     // A read-only input's numbers can't be dragged, so it shows nothing.
     overlays: ({ state, parsed, readOnly }) =>
-      ((!readOnly && parsed?.nodes("rational")) || []).flatMap(
-        (n): Overlay[] => {
-          const number = writtenNumber(state.root, n);
-          if (!number) return [];
-          const { at, key, text, located } = number;
-          return [
-            {
-              at,
-              key,
-              class: "bamboo-scrubbable-decimal",
-              drag: {
-                lockPointer: true,
-                move(tx, { dx, shift }) {
-                  const steps = Math.round(dx / pixelsPerStep);
-                  const value = stepped(text, steps, shift);
-                  // Written where the number was parsed from, in brackets if
-                  // it needs them, as `(−3)^x`, and with its sign folded into
-                  // the operator before it, as `2−3` becomes `2+1`.
-                  const written = tx.replaceNode(located.path, charsOf(value), {
-                    root: located.root,
-                    flipOperator: true,
-                  });
-                  if (written) tx.announce(value.replace("-", "minus "));
-                },
+      ((!readOnly && parsed?.nodes("rational")) || []).flatMap((n) =>
+        writtenNumbers(state.root, n).map(
+          ({ at, key, text, mixedMin, write }): Overlay => ({
+            at,
+            key,
+            class: "bamboo-scrubbable-decimal",
+            drag: {
+              lockPointer: true,
+              move(tx, { dx, shift }) {
+                const steps = Math.round(dx / pixelsPerStep);
+                const value = stepped(
+                  text,
+                  steps,
+                  shift && mixedMin === undefined,
+                  mixedMin,
+                );
+                if (write(tx, charsOf(value))) {
+                  tx.announce(value.replace("-", "minus "));
+                }
               },
             },
-          ];
-        },
+          }),
+        ),
       ),
   };
 });
 
 /**
- * The number a rational was written as, if it was written only in digits,
- * with a point or a minus or neither: not as a fraction, for one.
+ * The numbers a rational was written with, each only in digits, with a point
+ * or a minus or neither. A fraction of integers such as ½ is one rational
+ * written with two, and a mixed number such as 3½ with three.
  */
-function writtenNumber(
+function writtenNumbers(
   root: Strand,
   located: LocatedNode<Rational>,
-): WrittenNumber | undefined {
-  const { inner } = located.range;
+): WrittenNumber[] {
   // A number in brackets, as in `(−3)^x`, is what's inside them.
-  const digits = inner ?? located.range;
-  if (!samePath(digits.start.path, digits.end.path)) return undefined;
-  const { path, start, end } = rangeAnchorOf(digits);
-  const text = strandAt(root, path)
-    .slice(start, end)
-    .map((b) => charOf(b))
-    .join("");
-  if (!/^[-−]?(\d+\.?\d*|\.\d+)$/.test(text)) return undefined;
-  return {
-    located,
-    at: inner ? rangeAnchorOf(inner) : located,
-    key: JSON.stringify([path, start]),
-    text: text.replace("−", "-"),
-  };
+  const range = located.range.inner ?? located.range;
+  if (!samePath(range.start.path, range.end.path)) return [];
+  const { path, start, end } = rangeAnchorOf(range);
+  const strand = strandAt(root, path);
+  const last = strand[end - 1];
+  const inFraction = last?.type === fraction.name;
+  const digitsEnd = inFraction ? end - 1 : end;
+  const text = digitsIn(strand.slice(start, digitsEnd));
+  const numbers: WrittenNumber[] = [];
+  if (text !== undefined) {
+    numbers.push({
+      at: { path, start, end: digitsEnd },
+      key: JSON.stringify([path, start]),
+      text,
+      ...(inFraction && { mixedMin: -Infinity }),
+      write: (tx, value) =>
+        fillsFractionSlot(root, path, start, end)
+          ? writeSlot(tx, path, end, value)
+          : // Written where the number was parsed from, in brackets if it
+            // needs them, as `(−3)^x`, and with its sign folded into the
+            // operator before it, as `2−3` becomes `2+1`. A mixed number
+            // keeps its fraction.
+            tx.replaceNode(
+              located.path,
+              [...value, ...strand.slice(digitsEnd, end)],
+              { root: located.root, flipOperator: true },
+            ),
+    });
+  }
+  if (!inFraction) return numbers;
+  const mixed = text !== undefined;
+  for (const slot of ["numerator", "denominator"] as const) {
+    const slotPath = [...path, { bead: end - 1, slot }];
+    const beads = strandAt(root, slotPath);
+    const slotText = digitsIn(beads);
+    if (slotText === undefined) continue;
+    numbers.push({
+      at: { path: slotPath, start: 0, end: beads.length },
+      key: JSON.stringify([slotPath, 0]),
+      text: slotText,
+      ...(mixed && { mixedMin: slot === "numerator" ? 0 : 1 }),
+      write: (tx, value) => writeSlot(tx, slotPath, beads.length, value),
+    });
+  }
+  return numbers;
+}
+
+/**
+ * The number some beads write in digits, with `-` for a minus, or
+ * `undefined` if they aren't just a number.
+ */
+function digitsIn(beads: readonly Bead[]): string | undefined {
+  // A bead that isn't a char stands as a space, which no number has.
+  const text = beads.map((b) => charOf(b) ?? " ").join("");
+  return /^[-−]?(\d+\.?\d*|\.\d+)$/.test(text)
+    ? text.replace("−", "-")
+    : undefined;
+}
+
+/** Whether a run of beads is all of a fraction's numerator or denominator. */
+function fillsFractionSlot(
+  root: Strand,
+  path: readonly PathStep[],
+  start: number,
+  end: number,
+): boolean {
+  const step = path.at(-1);
+  return (
+    step !== undefined &&
+    strandAt(root, path.slice(0, -1))[step.bead]?.type === fraction.name &&
+    start === 0 &&
+    end === strandAt(root, path).length
+  );
+}
+
+/**
+ * Writes a number over all of a fraction's numerator or denominator. The bar
+ * sets it apart, so it never needs brackets. `replaceNode` can't write it: ½
+ * is one node, and 1 over 0 is a division that becomes one as the 0 changes.
+ */
+function writeSlot(
+  tx: Transaction,
+  path: readonly PathStep[],
+  end: number,
+  value: Bead[],
+): boolean {
+  tx.replaceRange({ path, start: 0, end }, value);
+  return true;
 }
 
 /**
  * A number's text after moving it some steps of one in its last written
- * place, or of a tenth of that with `finer`, keeping as many places.
+ * place, or of a tenth of that with `finer`, keeping as many places, and no
+ * lower than `min`.
  */
-export function stepped(text: string, steps: number, finer: boolean): string {
+export function stepped(
+  text: string,
+  steps: number,
+  finer: boolean,
+  min = -Infinity,
+): string {
   const point = text.indexOf(".");
   const places = (point < 0 ? 0 : text.length - point - 1) + (finer ? 1 : 0);
   const scale = 10 ** places;
-  const units = Math.round(Number(text) * scale) + steps;
+  const units = Math.max(Math.round(Number(text) * scale) + steps, min * scale);
   const sign = units < 0 ? "-" : "";
   const digits = String(Math.abs(units)).padStart(places + 1, "0");
   return places === 0
