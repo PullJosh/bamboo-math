@@ -75,4 +75,18 @@ describe("parseLatex", () => {
       },
     ]);
   });
+
+  test.each([
+    ["letters", "x".repeat(6_000)],
+    ["a sum", "x+".repeat(3_000) + "x"],
+  ])("reads long LaTeX: %s", (_name, latex) => {
+    const { result, issues, sourceMap } = parseLatex(latex);
+    expect(issues).toEqual([]);
+    expect(result).toHaveLength(latex.length);
+    expect(sourceMap[0]!.range).toEqual({
+      path: [],
+      start: 0,
+      end: latex.length,
+    });
+  });
 });

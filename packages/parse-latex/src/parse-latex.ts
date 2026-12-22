@@ -65,22 +65,30 @@ export function parseLatex(
       ...fragment,
       range: textRangeOf(tokens, fragment.range),
     })),
-    sourceMap: sourceMap.map((entry) => entryInText(tokens, entry)),
+    sourceMap: entriesInText(tokens, sourceMap),
   };
 }
 
 /**
- * A source map entry, and the entries inside it,
- * with ranges in characters of the text `tokens` came from.
+ * Source map entries, and the entries inside them, with ranges in characters
+ * of the text `tokens` came from. A long sum's entries nest as deep as it is
+ * long, so this keeps its own list of them instead of recursing.
  */
-function entryInText(
+function entriesInText(
   tokens: readonly LatexToken[],
-  entry: SourceMapEntry<Strand>,
-): SourceMapEntry<Strand> {
-  return {
-    ...entry,
-    range: textRangeOf(tokens, entry.range),
-    ...(entry.inner && { inner: textRangeOf(tokens, entry.inner) }),
-    parts: entry.parts.map((part) => entryInText(tokens, part)),
-  };
+  entries: readonly SourceMapEntry<Strand>[],
+): SourceMapEntry<Strand>[] {
+  // Every entry, each one before the entries inside it.
+  const all = [...entries];
+  for (const entry of all) all.push(...entry.parts);
+  const converted = new Map<SourceMapEntry<Strand>, SourceMapEntry<Strand>>();
+  for (const entry of all.reverse()) {
+    converted.set(entry, {
+      ...entry,
+      range: textRangeOf(tokens, entry.range),
+      ...(entry.inner && { inner: textRangeOf(tokens, entry.inner) }),
+      parts: entry.parts.map((part) => converted.get(part)!),
+    });
+  }
+  return entries.map((entry) => converted.get(entry)!);
 }
