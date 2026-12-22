@@ -14,7 +14,7 @@ const fonts = [
     name: "stix-two",
     font: "STIXTwoMath-Regular.otf",
     loads: "STIXTwoMath-Regular.woff2",
-    kilobytes: 300,
+    kilobytes: 305,
     gzipped: 45,
   },
   {

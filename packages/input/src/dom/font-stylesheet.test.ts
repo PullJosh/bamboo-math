@@ -854,6 +854,39 @@ describe("an input with STIX Two Math", () => {
   );
 });
 
+describe("STIX Two Math letters", () => {
+  /** An input holding `f`, its text in the font too, unlike other tests'. */
+  function mountLetter() {
+    const { frame, element } = mount(chars("f"));
+    element.style.removeProperty("font-family");
+    const f = element.querySelector<HTMLElement>("[data-letter]")!;
+    return { frame, f };
+  }
+
+  // Its math italic f is 0.584em wide and reaches 0.225em below the baseline,
+  // where its upright f is 0.31em wide and stands on it (read with fontTools).
+  const ownItalics = CSS.supports("text-transform", "math-auto");
+
+  test("are the font's own italics, where the browser can draw them", async () => {
+    const { frame, f } = mountLetter();
+    await document.fonts.load('italic 32px "stix-two-italic"', "\u{1D453}");
+    const box = f.getBoundingClientRect();
+    const ink = (await inkOf(frame)).bounds(grown(box, 8, 0))!;
+    const descent = (ink.bottom - baselineOf(f)) / fontSize;
+    if (ownItalics) expect(descent).toBeGreaterThan(0.18);
+    else expect(descent).toBeLessThan(0.06);
+    expect(f.textContent).toBe("f");
+  });
+
+  test("are the font's upright ones where a styler sets them upright", async () => {
+    const { frame, f } = mountLetter();
+    f.closest("[data-bead]")!.setAttribute("data-bamboo-upright", "");
+    const box = f.getBoundingClientRect();
+    const ink = (await inkOf(frame)).bounds(grown(box, 8, 0))!;
+    expect((ink.bottom - baselineOf(f)) / fontSize).toBeLessThan(0.06);
+  });
+});
+
 describe("STIX Two Math big operators", () => {
   // The display sizes, from the font's MATH table and outlines (read with
   // fontTools), in thousandths of an em: the first size at least

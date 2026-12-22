@@ -145,6 +145,28 @@ describe("generateFontStylesheet", () => {
     expect(stylesheet).toContain("font-display: swap;");
   });
 
+  test.each([
+    ["the font's own italics", "stix-two/STIXTwoMath-Regular.otf", true],
+    [
+      "slanted, where the font's italics are its upright letters again",
+      "euler/Euler-Math.otf",
+      false,
+    ],
+  ])("draws letters as %s", (_, file, italics) => {
+    const font = readFileSync(new URL(`../../fonts/${file}`, import.meta.url));
+    const result = generateFontStylesheet(font, {
+      name: "test",
+      fontUrl: "test.otf",
+    });
+    expect(result.report.italics).toBe(italics);
+    expect(
+      result.stylesheet.includes("--bamboo-letter-transform: math-auto;"),
+    ).toBe(italics);
+    expect(result.stylesheet.includes('font-family: "test-italic"')).toBe(
+      italics,
+    );
+  });
+
   test("draws a mark's sizes by the TeX rule, then its assembly", () => {
     // The paren's base size is 0.933em tall and its largest 3.821em: each
     // size draws marks up to its height over 0.9, upright or turned to lie

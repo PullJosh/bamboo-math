@@ -14,9 +14,23 @@
   font-display: swap;
 }
 
+/*
+ * The font's math italics, as an italic face of their own, so a letter
+ * turned into one isn't slanted again. A letter with none, such as é, or
+ * any letter in a browser without `math-auto`, is the upright one slanted.
+ */
+@font-face {
+  font-family: "tex-gyre-pagella-italic";
+  src: url("texgyrepagella-math.otf") format("opentype");
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+210E, U+1D434-1D467, U+1D6A4-1D6A5, U+1D6FC-1D71B;
+}
+
 [data-bamboo][data-bamboo-font="tex-gyre-pagella"] {
   --bamboo-font: tex-gyre-pagella;
-  font-family: "tex-gyre-pagella", math;
+  font-family: "tex-gyre-pagella-italic", "tex-gyre-pagella", math;
+  --bamboo-letter-transform: math-auto;
   --bamboo-mark-thickness: max(1px, 0.06em);
   --bamboo-script-scale: 0.74;
   --bamboo-script-floor: 0.55;

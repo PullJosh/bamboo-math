@@ -38,6 +38,11 @@ export interface FontReport {
   fallbackMarks: string[];
   /** Marks whose width is their widest size's, not a curve of their height. */
   fixedWidthMarks: string[];
+  /**
+   * Whether letters are drawn with the font's own math italics. Without any,
+   * or with ones drawn like its upright letters, they're those slanted.
+   */
+  italics: boolean;
   /** The spacing numbers set from the font, and where each comes from. */
   spacing: { property: string; value: string; source: string }[];
 }
@@ -74,6 +79,31 @@ function isBigOperator(codePoint: number): boolean {
     codePoint === 0x2aff
   );
 }
+
+/**
+ * Where the letters the input draws italic have their math italics: each
+ * run's first letter, its last, and the first's italic. `h` is the one letter
+ * out of its run, since its italic is the Planck constant.
+ */
+const italicRuns: readonly [first: string, last: string, italic: number][] = [
+  ["A", "Z", 0x1d434],
+  ["a", "g", 0x1d44e],
+  ["h", "h", 0x210e],
+  ["i", "z", 0x1d456],
+  ["α", "ω", 0x1d6fc],
+  ["ϵ", "ϵ", 0x1d716],
+  ["ϑ", "ϑ", 0x1d717],
+  ["ϰ", "ϰ", 0x1d718],
+  ["ϕ", "ϕ", 0x1d719],
+  ["ϱ", "ϱ", 0x1d71a],
+  ["ϖ", "ϖ", 0x1d71b],
+];
+
+/**
+ * The math italics of {@link italicRuns}, and of the dotless `ı` and `ȷ`,
+ * as a CSS `unicode-range`.
+ */
+const italicRange = "U+210E, U+1D434-1D467, U+1D6A4-1D6A5, U+1D6FC-1D71B";
 
 const radicals = new Set(["√", "∛", "∜"]);
 
@@ -120,6 +150,7 @@ export function formatReport(report: FontReport): string {
     `Big operators drawn by the font (${report.bigOperators.length}): ${list(report.bigOperators)}`,
     `Marks left to the input's own drawing: ${list(report.fallbackMarks)}`,
     `Marks as wide as their widest size: ${list(report.fixedWidthMarks)}`,
+    `Italic letters: ${report.italics ? "the font's own" : "its upright ones, slanted"}`,
     "Spacing numbers set:",
     ...report.spacing.map(
       (s) => `  ${s.property.padEnd(width)}  ${s.value}, from ${s.source}`,
@@ -339,10 +370,11 @@ class Writer {
     const fallbackMarks = markCharacters.filter((char) => !drawn.has(char));
 
     const spacing = this.spacing(bigOperators);
+    const italics = this.hasItalics();
     const licence = this.licence();
     const stylesheet = [
       licence,
-      this.input(spacing, bigOperators),
+      this.input(spacing, bigOperators, italics),
       this.common(
         {
           all: [...drawn],
@@ -365,9 +397,31 @@ class Writer {
         bigOperators: bigOperators.map((b) => b.char),
         fallbackMarks,
         fixedWidthMarks,
+        italics,
         spacing,
       },
     };
+  }
+
+  /**
+   * Whether the font has a math italic for every letter it has upright, each
+   * drawn differently. Euler Math's are its upright letters again.
+   */
+  private hasItalics(): boolean {
+    const outline = (codePoint: number) =>
+      pathData(
+        this.box(this.font.glyphForCodePoint(codePoint).id).commands,
+        (x, y) => [x, y],
+      );
+    return italicRuns.every(([first, last, italic]) => {
+      const start = first.codePointAt(0)!;
+      for (let i = 0; i <= last.codePointAt(0)! - start; i++) {
+        if (!this.font.hasGlyphForCodePoint(start + i)) continue;
+        if (!this.font.hasGlyphForCodePoint(italic + i)) return false;
+        if (outline(start + i) === outline(italic + i)) return false;
+      }
+      return true;
+    });
   }
 
   /** Each encoded glyph's character, by glyph ID: its lowest code point. */
@@ -493,6 +547,7 @@ class Writer {
   private input(
     spacing: FontReport["spacing"],
     bigOperators: { char: string; construction: GlyphConstruction }[],
+    italics: boolean,
   ): string {
     const format = /\.(otf|ttf|woff2?)$/i.exec(this.fontUrl)?.[1].toLowerCase();
     const formats: Record<string, string> = {
@@ -532,9 +587,27 @@ class Writer {
       `  font-display: swap;`,
       `}`,
       ``,
+      ...(italics
+        ? [
+            `/*`,
+            ` * The font's math italics, as an italic face of their own, so a letter`,
+            ` * turned into one isn't slanted again. A letter with none, such as é, or`,
+            ` * any letter in a browser without \`math-auto\`, is the upright one slanted.`,
+            ` */`,
+            `@font-face {`,
+            `  font-family: "${this.name}-italic";`,
+            `  src: ${src};`,
+            `  font-style: italic;`,
+            `  font-display: swap;`,
+            `  unicode-range: ${italicRange};`,
+            `}`,
+            ``,
+          ]
+        : []),
       `${this.scope} {`,
       `  --bamboo-font: ${this.name};`,
-      `  font-family: "${this.name}", math;`,
+      `  font-family: ${italics ? `"${this.name}-italic", ` : ""}"${this.name}", math;`,
+      ...(italics ? [`  --bamboo-letter-transform: math-auto;`] : []),
       ...spacing.map((s) => `  ${s.property}: ${s.value};`),
       ...signs.map((s) => `  ${s}`),
       `}`,

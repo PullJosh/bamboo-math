@@ -37,3 +37,13 @@ semanticStyles: ({ parsed }) =>
 ## Amendment (2026-12-05): the `spacing` plugin's styles change spacing
 
 The `spacing` plugin's styler tags a sign or an operation (`operator`) and the start of a function's argument (`argument-start`), and its stylesheet spaces them (ADR 0036). Those are the only semantic styles that change spacing, and they never move what's already typed. Every other semantic style still leaves spacing alone.
+
+## Amendment (2026-12-22): a math font draws its own italics
+
+Math fonts have no italic style: their italics are separate characters, such as `𝑓` (U+1D453), so `font-style: italic` only slanted the upright letters, and `f` had no descender. A font stylesheet now sets `--bamboo-letter-transform: math-auto`, which draws an italic letter as its math italic while the page's text stays `f`, and gives the font's italics an italic `@font-face` of their own, so they aren't slanted again. The stylesheet alone does it, as ADR 0033 asks.
+
+- **A font without distinct italics keeps the slant.** Euler Math's math italics are its upright letters again, so it's left as it was.
+- **So does a browser without `math-auto`**, such as WebKit when this was written, and a letter with no math italic, such as `é`.
+- **An upright letter can be a different width from its italic**, so with these fonts typing `sin` can move its letters slightly once it's a name. That's accepted for the fonts' real letters; without a math font, a slant still moves nothing.
+
+**Drawing the math italic characters themselves** was rejected: it would work in every browser, but the beads' drawing would have to know the font.
