@@ -3,12 +3,50 @@
  * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
-/* Sum: a sign with its limits above and below. */
+/* Sum: a sign with its limits above and below, clear of it. */
 [data-bamboo] .bamboo-sum {
   margin: 0 0.15em;
 }
 
-[data-bamboo] .bamboo-sum-sign {
-  font-size: var(--bamboo-sum-size, 1.6em);
+[data-bamboo] .bamboo-sum-upper {
+  padding-bottom: var(--bamboo-sum-gap, 0.2em);
+}
+
+[data-bamboo] .bamboo-sum-lower {
+  padding-top: var(--bamboo-sum-gap, 0.2em);
+}
+
+/*
+ * The sign is drawn here, not taken from the text's font, since how tall,
+ * wide and high a font's `∑` is varies, and the limits have to clear it. It's
+ * drawn as a math font's stylesheet draws its own (ADR 0033), which replaces
+ * this: over the sign's text, which stays in the page to be copied, on the
+ * math axis.
+ */
+[data-bamboo] .bamboo-sum .bamboo-sum-sign {
+  width: 1.2em;
+  font-size: var(--bamboo-sum-size, 1em);
   line-height: 1;
+  white-space: nowrap;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-bamboo] .bamboo-sum .bamboo-sum-sign::before {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  height: 1.45em;
+  margin-inline-end: -1.2em;
+  vertical-align: calc(0.5ex - 0.725em);
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 145'><path d='M4 0H110L113 32H108C105 13 98 8 78 8H27L71 68L21 131H84C103 131 110 125 115 107H120L113 145H2V140L54 75L4 7Z'/></svg>")
+    0 0 / 100% 100% no-repeat;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media (forced-colors: active) {
+  [data-bamboo] .bamboo-sum .bamboo-sum-sign {
+    forced-color-adjust: none;
+  }
 }

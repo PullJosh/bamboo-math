@@ -4,7 +4,7 @@ import { defineBead } from "../../define-bead.js";
 import { beside, mark } from "../../drawing.js";
 import { definePlugin } from "../../plugin.js";
 import { nestingDepth, readSlot, type Speech } from "../../reading.js";
-import { renderSlot } from "../../renderer.js";
+import { h, renderSlot } from "../../renderer.js";
 import { defineShorthand, type Shorthand } from "../../shorthand.js";
 
 // The `radicals` plugin (ADR 0029), made with the same public exports plugin
@@ -31,7 +31,7 @@ const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
 
 /**
  * Draws a radical sign beside the radicand, which gives the baseline, with
- * the index tucked into the sign's crook.
+ * the index standing in the sign's crook, above its hook.
  *
  * Reads a root as MathSpeak does: "StartRoot x EndRoot", with an index
  * "RootIndex 3 StartRoot x EndRoot" (never "cube root"); superbrief "Root …
@@ -41,15 +41,24 @@ const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
  */
 export const radicalBead = defineBead({
   ...radical,
-  render: () =>
-    beside(
-      [
+  render: ({ slots }) => {
+    const radicand = renderSlot("radicand", {
+      class: "bamboo-radical-radicand",
+    });
+    if (!slots.index) {
+      return beside([mark("√"), radicand], { class: "bamboo-radical" });
+    }
+    return h(
+      "span",
+      { class: "bamboo-radical bamboo-radical-indexed" },
+      h(
+        "span",
+        { class: "bamboo-radical-crook" },
         renderSlot("index", { size: "script", class: "bamboo-radical-index" }),
-        mark("√"),
-        renderSlot("radicand", { class: "bamboo-radical-radicand" }),
-      ],
-      { class: "bamboo-radical" },
-    ),
+      ),
+      beside([mark("√"), radicand], { class: "bamboo-radical-root" }),
+    );
+  },
   read: {
     name: "root",
     slots: {

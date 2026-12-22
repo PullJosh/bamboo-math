@@ -4,24 +4,50 @@
  */
 
 /*
- * Integral: as MathQuill draws it, a text font's short sign doubled in size
- * and narrowed, with its limits beside it. How wide the sign is varies from
- * font to font, so its box has a set width, and the glyph is narrowed from
- * its left edge and may overhang the box.
+ * Integral: a slanted sign with its limits beside it. The sign is drawn here,
+ * not taken from the text's font, since how tall, wide and slanted a font's
+ * `∫` is varies, and the limits have to sit by its ends. It's drawn as a math
+ * font's stylesheet draws its own (ADR 0033), which replaces this and sets
+ * where the limits go on it: over the sign's text, which stays in the page to
+ * be copied, on the math axis. The sign's box is as wide as its foot, where
+ * the lower limit goes, and its top overhangs it.
  */
 [data-bamboo] .bamboo-integral {
   margin: 0 0.16em 0 0.05em;
 }
 
 [data-bamboo] .bamboo-integral-sign {
-  width: var(--bamboo-integral-width, 0.55em);
+  width: var(--bamboo-integral-width, 0.4em);
 }
 
-[data-bamboo] .bamboo-integral-glyph {
-  font-size: var(--bamboo-integral-size, 2em);
+[data-bamboo] .bamboo-integral .bamboo-integral-glyph {
+  width: 0.68em;
+  font-size: var(--bamboo-integral-size, 1em);
   line-height: 1;
-  transform: scaleX(var(--bamboo-integral-narrow, 0.7));
+  white-space: nowrap;
+  transform: scaleX(var(--bamboo-integral-narrow, 1));
   transform-origin: left;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-bamboo] .bamboo-integral .bamboo-integral-glyph::before {
+  content: "";
+  display: inline-block;
+  width: 0.68em;
+  height: 2em;
+  margin-inline-end: -0.68em;
+  vertical-align: calc(0.5ex - 1em);
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 200'><path d='M62 13C61 6 57 3 52 3C38 3 38 50 34 100C30 150 30 197 16 197C11 197 7 194 6 187' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/><path d='M40 40Q40 70 37 100Q34 130 28 160Q28 130 31 100Q34 70 40 40Z'/><circle cx='61' cy='13' r='5'/><circle cx='7' cy='187' r='5'/></svg>")
+    0 0 / 100% 100% no-repeat;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media (forced-colors: active) {
+  [data-bamboo] .bamboo-integral .bamboo-integral-glyph {
+    forced-color-adjust: none;
+  }
 }
 
 /*
@@ -32,12 +58,12 @@
  * and by `--bamboo-integral-lean`, in the limit's own.
  */
 [data-bamboo] .bamboo-integral-line {
-  padding-left: var(--bamboo-integral-upper-shift, 0em);
+  padding-left: var(--bamboo-integral-upper-shift, 0.32em);
 }
 
 [data-bamboo] .bamboo-integral-upper {
-  vertical-align: var(--bamboo-integral-upper-raise, 1.32em);
-  padding-left: var(--bamboo-integral-lean, 0.45em);
+  vertical-align: var(--bamboo-integral-upper-raise, 1.3em);
+  padding-left: var(--bamboo-integral-lean, 0em);
 }
 
 [data-bamboo] .bamboo-integral-lower {

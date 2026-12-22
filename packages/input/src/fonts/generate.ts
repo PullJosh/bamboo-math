@@ -165,6 +165,12 @@ interface Mark {
  * other way, upright or lying, for characters the font has no drawing of
  * that way.
  */
+/** A radical's declarations for its corner: its bar's, and its sign's. */
+interface Corner {
+  bar: string[];
+  sign: string[];
+}
+
 interface MarkSelectors {
   /** The marks drawn natively. */
   native: string;
@@ -493,9 +499,8 @@ class Writer {
       woff2: "woff2",
     };
     const src = `url("${this.fontUrl.replace(/["\\]/g, "\\$&")}")${format ? ` format("${formats[format]}")` : ""}`;
-    // The built-in big operators enlarge, narrow and lower a text glyph.
     // Drawn by the font, a sign is its display size on the input's own font
-    // size, centred on the math axis.
+    // size, centred on the math axis, in place of the built-in drawing.
     const signs: string[] = [];
     if (bigOperators.some((b) => b.char === "∑")) {
       signs.push("--bamboo-sum-size: 1em;", "--bamboo-sum-drop: 0em;");
@@ -850,6 +855,29 @@ ${sign}::before {
     const drawings = marks.map((s) => `${s}::before`);
     const css = [block(marks, own)];
     if (end) css.push(block(drawings, ["mask-position: 100% 0;"]));
+    // Where the √ meets its bar, for radicals.css, which draws the corner. A
+    // turned one is left as the font draws it, and so are ∛ and ∜, which the
+    // input never draws with a bar.
+    const cornered = native && end && char === "√";
+    // Where a drawing's corner is, `scaled` as the drawing is.
+    const corner = (
+      box: Box,
+      right: number,
+      scaled: (units: number) => string,
+    ): Corner => {
+      const { reach, arm } = this.corner(box, right);
+      return {
+        bar: [`--bamboo-radical-bar-reach: ${scaled(reach)};`],
+        sign: arm ? [`--bamboo-radical-arm: ${scaled(arm)};`] : [],
+      };
+    };
+    const variantCorner = (v: (typeof variants)[number]) =>
+      corner(
+        v.box,
+        v.box.x1,
+        (units) =>
+          `min(${this.em(units)}, ${round((100 * units) / lengthOf(v))}cqh)`,
+      );
 
     // A size is drawn whole, at its natural size: its ink along the mark,
     // which can reach past the advance the font measures it by, and across
@@ -897,8 +925,11 @@ ${sign}::before {
       const s = this.em(size + this.upm / 100);
       return `((${along} <= ${l}) and (${across} <= ${s})) or ((${across} <= ${l}) and (${along} <= ${s}))`;
     };
-    const query = (condition: string, lines: string[]) =>
-      `@container bamboo-mark ${condition} {\n${block(drawings, lines, "  ")}\n}`;
+    const query = (condition: string, lines: string[], at?: Corner) => {
+      const rules = [block(drawings, [...lines, ...(at?.sign ?? [])], "  ")];
+      if (at) rules.push(block([`${native}::after`], at.bar, "  "));
+      return `@container bamboo-mark ${condition} {\n${rules.join("\n\n")}\n}`;
+    };
 
     if (parts.length) {
       // Above the largest size, the assembly, along the mark from its start:
@@ -965,22 +996,37 @@ ${sign}::before {
         positions.push(lying ? `${position} ${at}` : `${at} ${position}`);
       }
       css.push(
-        query(`not (${atMost(reaches(variants[variants.length - 1]))})`, [
-          "--bamboo-font-mark-reach: 0;",
-          `mask-image:\n    ${images.join(",\n    ")};`,
-          `mask-size: ${sizes.join(", ")};`,
-          `mask-position: ${positions.join(", ")};`,
-        ]),
+        query(
+          `not (${atMost(reaches(variants[variants.length - 1]))})`,
+          [
+            "--bamboo-font-mark-reach: 0;",
+            `mask-image:\n    ${images.join(",\n    ")};`,
+            `mask-size: ${sizes.join(", ")};`,
+            `mask-position: ${positions.join(", ")};`,
+          ],
+          cornered
+            ? corner(ordered[0]!.box, a1, (units) => this.em(units))
+            : undefined,
+        ),
       );
     } else {
       // Without an assembly, the largest size draws every mark longer.
-      css.push(block(drawings, drawVariant(variants[variants.length - 1])));
+      const largest = variants[variants.length - 1];
+      const at = cornered ? variantCorner(largest) : undefined;
+      css.push(block(drawings, [...drawVariant(largest), ...(at?.sign ?? [])]));
+      if (at) css.push(block([`${native}::after`], at.bar));
     }
 
     // Largest first, so a smaller size's later rule wins.
     const queried = parts.length ? variants : variants.slice(0, -1);
     for (const v of [...queried].reverse()) {
-      css.push(query(atMost(reaches(v)), drawVariant(v)));
+      css.push(
+        query(
+          atMost(reaches(v)),
+          drawVariant(v),
+          cornered ? variantCorner(v) : undefined,
+        ),
+      );
     }
     return { description, css: css.join("\n\n"), fixed };
   }
@@ -1018,6 +1064,25 @@ ${sign}::before {
       `  mask-image: ${this.uri(piece)};`,
       `}`,
     ].join("\n");
+  }
+
+  /**
+   * Where a radical's sign meets its bar. The bar runs back to `reach` from
+   * the drawing's `right` edge, the middle of the sign's stroke, so the sign
+   * draws the outside of the corner. The `arm` many fonts draw from the top
+   * of the sign toward the bar runs from that far back.
+   */
+  private corner(
+    box: Box,
+    right: number,
+  ): { reach: number; arm: number | null } {
+    const rule = this.table.constants.radicalRuleThickness;
+    const [outside, inside] = inkAt(box, box.y1 - rule * 1.5);
+    const [, armEnd] = inkAt(box, box.y1 - rule / 2);
+    return {
+      reach: right - (outside + inside) / 2,
+      arm: armEnd - inside > rule ? right - inside : null,
+    };
   }
 
   private box(glyph: number): Box {
@@ -1080,6 +1145,51 @@ function offset(p: number, c: string): string {
 function round(n: number): number {
   const r = +n.toFixed(4);
   return r === 0 ? 0 : r;
+}
+
+/** The left and right of an outline's rightmost ink at a height. */
+function inkAt(box: Box, y: number): [number, number] {
+  const crossings: number[] = [];
+  let from: [number, number] = [0, 0];
+  let start = from;
+  const lineTo = (to: [number, number]) => {
+    const [[x0, y0], [x1, y1]] = [from, to];
+    if (y0 <= y !== y1 <= y) {
+      crossings.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0));
+    }
+    from = to;
+  };
+  for (const { command, args } of box.commands) {
+    if (command === "closePath") {
+      lineTo(start);
+      continue;
+    }
+    const points: [number, number][] = [];
+    for (let i = 0; i + 1 < args.length; i += 2) {
+      points.push([args[i]!, args[i + 1]!]);
+    }
+    if (command === "moveTo") {
+      from = start = points[0]!;
+      continue;
+    }
+    // A curve as short lines, each point by de Casteljau's algorithm.
+    const controls = [from, ...points];
+    const steps = points.length === 1 ? 1 : 16;
+    for (let i = 1; i <= steps; i++) {
+      let level = controls;
+      while (level.length > 1) {
+        level = level
+          .slice(1)
+          .map(([x, py], j) => [
+            level[j]![0] + (i / steps) * (x - level[j]![0]),
+            level[j]![1] + (i / steps) * (py - level[j]![1]),
+          ]);
+      }
+      lineTo(level[0]!);
+    }
+  }
+  crossings.sort((a, b) => a - b);
+  return [crossings.at(-2) ?? box.x1, crossings.at(-1) ?? box.x1];
 }
 
 /**

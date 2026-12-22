@@ -3,18 +3,136 @@
  * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
-/* Radical: the index tucked into the sign, the radicand under a bar. */
+/* Radical: a sign, and the radicand under a bar. */
 [data-bamboo] .bamboo-radical {
   margin: 0 0.05em;
 }
 
+/*
+ * An index stands in the sign's crook, above its hook, and grows up from
+ * there: past the bar only when it's too tall to fit under the bar's level,
+ * and then the sign keeps its size. The crook is as tall as the whole, with
+ * the index over a space that reaches up to the hook, a share of the sign's
+ * height. The space gives way, down to where the hook is on a root one line
+ * tall, before the index makes the whole taller.
+ */
+[data-bamboo] .bamboo-radical-indexed {
+  display: inline-flex;
+}
+
+/* At the bottom of the whole, and its baseline is the whole's. */
+[data-bamboo] .bamboo-radical-root {
+  align-self: last baseline;
+}
+
+/* Headroom, so that a tall index clears the hook of a sign near its height. */
+[data-bamboo]
+  .bamboo-radical-crook:has(
+    [data-bead]:not([data-bead="char"], [data-bead="subsup"])
+  )
+  + .bamboo-radical-root {
+  margin-top: 0.3em;
+}
+
+[data-bamboo] .bamboo-radical-crook {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  align-items: flex-end;
+  justify-content: flex-end;
+  margin-right: var(--bamboo-radical-index-tuck, -0.4em);
+}
+
+[data-bamboo] .bamboo-radical-crook::after {
+  content: "";
+  flex: 0 1 var(--bamboo-radical-index-raise, 46%);
+  min-height: 0.6em;
+}
+
 [data-bamboo] .bamboo-radical-index {
-  align-self: end;
-  margin-right: -0.55em;
-  margin-bottom: 0.75em;
+  flex: none;
 }
 
 [data-bamboo] .bamboo-radical-radicand {
   padding: 0.15em 0.1em 0 0.05em;
   border-top: var(--bamboo-mark-thickness) solid currentColor;
+}
+
+/*
+ * The bar and the sign can be rounded to different pixels, so they overlap at
+ * the corner: the bar runs back to the middle of the sign's stroke. The
+ * input's own sign runs on past the top and is cut off there. A font's sign
+ * stops at the top, and its stylesheet says how far back its stroke is, and
+ * how long the arm is that it draws toward the bar, if any, which is
+ * cut off, since it can be thicker than the bar.
+ */
+[data-bamboo] .bamboo-mark-radical > svg.bamboo-mark-drawing {
+  overflow: hidden;
+}
+
+[data-bamboo] .bamboo-mark-radical:not(.bamboo-mark-across)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(100% - var(--bamboo-radical-bar-reach, 7%));
+  right: -1px;
+  border-top: var(--bamboo-mark-thickness) solid currentColor;
+}
+
+[data-bamboo] .bamboo-mark-radical:not(.bamboo-mark-across)::before {
+  --bamboo-radical-arm-start: calc(
+    100% + 0.5px - var(--bamboo-radical-arm, 0px)
+  );
+  --bamboo-radical-arm-depth: var(--bamboo-mark-thickness);
+  clip-path: polygon(
+    -9em -9em,
+    var(--bamboo-radical-arm-start) -9em,
+    var(--bamboo-radical-arm-start) var(--bamboo-radical-arm-depth),
+    calc(100% + 9em) var(--bamboo-radical-arm-depth),
+    calc(100% + 9em) calc(100% + 9em),
+    -9em calc(100% + 9em)
+  );
+}
+
+/*
+ * WebKit, which has no overflow-clip-margin, draws a mask up to a pixel from
+ * its place, enough to part a hairline sign from its bar.
+ */
+@supports not (overflow-clip-margin: 0px) {
+  [data-bamboo] .bamboo-mark-radical:not(.bamboo-mark-across)::after {
+    left: calc(100% - 0.5px - var(--bamboo-radical-bar-reach, 7%));
+  }
+}
+
+/*
+ * A math font's sign is as wide as its height asks, but Firefox sizes its
+ * column before it knows its height, and would draw it over the radicand. So
+ * there it gets the width for one line of text, or for a fraction around the
+ * tall built-in beads. A taller sign reaches out to the left, away from the
+ * bar.
+ */
+@supports (-moz-appearance: none) {
+  [data-bamboo][data-bamboo-font]
+    .bamboo-radical
+    .bamboo-mark-radical[data-char="√"]:not(.bamboo-mark-across) {
+    align-self: stretch;
+    height: auto;
+    aspect-ratio: auto;
+    width: calc(var(--bamboo-mark-fit-slope, 1) * 1.35em);
+  }
+
+  [data-bamboo][data-bamboo-font]
+    .bamboo-radical
+    .bamboo-mark-radical[data-char="√"]:not(.bamboo-mark-across):has(
+      ~ *
+        :is(
+          [data-bead="fraction"],
+          [data-bead="sum"],
+          [data-bead="integral"],
+          [data-bead="matrix"],
+          [data-bead="piecewise"]
+        )
+    ) {
+    width: calc(var(--bamboo-mark-fit-slope, 1) * 2.45em);
+  }
 }

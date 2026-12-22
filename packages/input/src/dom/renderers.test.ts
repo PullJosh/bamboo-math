@@ -237,10 +237,44 @@ describe("radical", () => {
   );
 });
 
+describe("a radical's index", () => {
+  const tall = () => [frac(half(), chars("2"))];
+  test.each([
+    ["∛x", chars("3"), x, false],
+    ["∛(1/2)", chars("3"), half(), false],
+    ["∛((1/2)/2)", chars("3"), tall(), false],
+    ["the 1/2 root of x", half(), x, true],
+    ["the 1/2 root of 1/2", half(), half(), true],
+    ["the 1/2 root of (1/2)/2", half(), tall(), false],
+  ])(
+    "%s has its index above the sign's hook, and room for it",
+    (_, index, radicand, pastBar) => {
+      const { element, base } = inLine([
+        ...x,
+        bead(radical, {}, { index, radicand }),
+      ]);
+      const drawn = box(element, '[data-slot="index"]');
+      const sign = box(element, ".bamboo-mark-radical");
+      const whole = box(element, ".bamboo-radical");
+      const slot = element.querySelector('[data-slot="radicand"]')!;
+      // The hook is 44% of the way up the sign.
+      const up = (sign.bottom - drawn.bottom) / sign.height;
+      expect(up).toBeGreaterThan(0.42);
+      expect(up).toBeLessThan(0.55);
+      expect(drawn.top).toBeGreaterThanOrEqual(whole.top - 0.5);
+      expect(drawn.top < sign.top - 3).toBe(pastBar);
+      // The sign keeps the radicand's height, and the radicand the baseline.
+      const { height } = slot.getBoundingClientRect();
+      expect(Math.abs(sign.height - height)).toBeLessThan(0.5);
+      expect(Math.abs(lineOf(slot) - base)).toBeLessThan(0.5);
+    },
+  );
+});
+
 describe("sum, integral and limit", () => {
   test.each([
-    ["sum", sum, ".bamboo-sum-sign", 0.35],
-    ["integral", integral, ".bamboo-integral-glyph", 0.32],
+    ["sum", sum, ".bamboo-sum-sign", 0],
+    ["integral", integral, ".bamboo-integral-glyph", 0],
     ["limit", limit, ".bamboo-limit-sign", 0],
   ] as const)(
     "a %s's sign sits its drop below the baseline, whatever its limits",

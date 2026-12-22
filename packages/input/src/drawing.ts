@@ -330,12 +330,15 @@ export const barShape: MarkShape = {
   crisp: true,
 };
 
-/** A radical sign, whose top meets a bar along the top of what follows. */
+/**
+ * A radical sign, whose top meets a bar along the top of what follows. Its
+ * stroke runs on past the top, where radicals.css cuts it off.
+ */
 export const radicalShape: MarkShape = {
   name: "radical",
   char: "√",
   viewBox: "0 0 10 20",
-  path: "M0.5 12.4 L2.3 11.2 L4.8 19.5 L10 0",
+  path: "M0.8 12.2 L2.4 11.2 L4.8 19.3 L9.75 -1.93",
   size: "0.65em",
 };
 

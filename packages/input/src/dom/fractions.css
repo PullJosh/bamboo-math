@@ -3,15 +3,19 @@
  * Scoped to `[data-bamboo]`; base.css has what every bead shares.
  */
 
-/* Fraction: space between each slot and the bar, which overhangs them. */
+/*
+ * Fraction: space between each slot and the bar, which overhangs them. The
+ * bottom slot gets a little more, since most fonts leave less room above their
+ * digits than below, so the digits in ½ sit evenly around the bar.
+ */
 [data-bamboo] .bamboo-fraction {
   margin: 0 0.1em;
 }
 
 [data-bamboo] .bamboo-fraction-numerator {
-  padding: 0 0.15em var(--bamboo-fraction-gap, 0.12em);
+  padding: 0 0.15em var(--bamboo-fraction-gap, 0.04em);
 }
 
 [data-bamboo] .bamboo-fraction-denominator {
-  padding: var(--bamboo-fraction-gap, 0.12em) 0.15em 0;
+  padding: var(--bamboo-fraction-gap, 0.07em) 0.15em 0;
 }

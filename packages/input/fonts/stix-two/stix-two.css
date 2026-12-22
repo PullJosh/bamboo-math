@@ -987,6 +987,11 @@
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='86 -1900 1157 1905'><path d='M849-1899v1599h-4l-545-1355h-20l-194 116 16 29 127-43 631 1558h56v-1904z'/></svg>");
     mask-size: 1.157em 0.642em, 1.157em max(0px, (100% - 2.547em) / 1 + 0.2em), 1.157em 1.905em;
     mask-position: 100% 0em, 100% 0.542em, 100% 100%;
+    --bamboo-radical-arm: 0.327em;
+  }
+
+  [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark:not(.bamboo-mark-across)[data-char="√"]::after {
+    --bamboo-radical-bar-reach: 0.3605em;
   }
 }
 
@@ -994,6 +999,11 @@
   [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark[data-char="√"]::before {
     mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2626 1175 2891'><path d='M1055-2626l-514 2680h-4l-321-1042h-20l-166 109 19 29 104-40 361 1155h45l546-2823h100v-68z'/></svg>");
     mask-size: auto min(100%, 2.891em);
+    --bamboo-radical-arm: min(0.1066em, 3.6865cqh);
+  }
+
+  [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark:not(.bamboo-mark-across)[data-char="√"]::after {
+    --bamboo-radical-bar-reach: min(0.1381em, 4.7758cqh);
   }
 }
 
@@ -1001,6 +1011,11 @@
   [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark[data-char="√"]::before {
     mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -2105 1182 2370'><path d='M1062-2105l-530 2186h-4l-312-888h-20l-166 109 19 29 104-40 349 974h45l565-2302h100v-68z'/></svg>");
     mask-size: auto min(100%, 2.37em);
+    --bamboo-radical-arm: min(0.1083em, 4.5715cqh);
+  }
+
+  [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark:not(.bamboo-mark-across)[data-char="√"]::after {
+    --bamboo-radical-bar-reach: min(0.1415em, 5.972cqh);
   }
 }
 
@@ -1008,6 +1023,11 @@
   [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark[data-char="√"]::before {
     mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='30 -1589 1046 1854'><path d='M926-1589l-442 1677h-4l-264-691h-20l-166 109 19 29 104-40 298 770h45l480-1786h100v-68z'/></svg>");
     mask-size: auto min(100%, 1.854em);
+    --bamboo-radical-arm: min(0.1091em, 5.8866cqh);
+  }
+
+  [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark:not(.bamboo-mark-across)[data-char="√"]::after {
+    --bamboo-radical-bar-reach: min(0.143em, 7.7136cqh);
   }
 }
 
@@ -1015,6 +1035,11 @@
   [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark[data-char="√"]::before {
     mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='18 -922 811 1187'><path d='M667-922l-268 1015h-4l-198-510h-20l-159 110 16 28 104-40 233 584h42l300-1119h116v-68z'/></svg>");
     mask-size: auto min(100%, 1.187em);
+    --bamboo-radical-arm: min(0.1251em, 10.5405cqh);
+  }
+
+  [data-bamboo][data-bamboo-font="stix-two"] .bamboo-mark:not(.bamboo-mark-across)[data-char="√"]::after {
+    --bamboo-radical-bar-reach: min(0.157em, 13.2286cqh);
   }
 }
 

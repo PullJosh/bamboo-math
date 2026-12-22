@@ -15,8 +15,7 @@ import { defineShorthand, type Shorthand } from "../../shorthand.js";
 const structure = (name: string) => ({ name, section: "Structures" });
 
 /**
- * Draws a narrowed integral sign, lowered, with its limits beside it, as
- * MathQuill does. The limits hang on an empty line on the baseline: the
+ * Draws an integral sign on the math axis with its limits beside it. The limits hang on an empty line on the baseline: the
  * upper raised in it, by the sign's top, and the lower below it, tucked
  * under the sign. Neither limit moves the other, unless the upper reaches
  * below the line.
@@ -38,7 +37,7 @@ export const integralBead = defineBead({
     );
     const lowered = stack([sign], {
       baseline: { index: 0, at: "baseline" },
-      raise: "calc(-1 * var(--bamboo-integral-drop, 0.32em))",
+      raise: "calc(-1 * var(--bamboo-integral-drop, 0em))",
       align: "start",
       class: "bamboo-integral-sign",
     });
