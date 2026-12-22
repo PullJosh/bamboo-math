@@ -1,5 +1,4 @@
-// Building rows' contents from text, for the starting rows and the rows and
-// numbers sliders write.
+// Building an input's contents from text, for the examples to start from.
 import { bead, char, subsup, type Bead } from "@bamboo-math/strands";
 
 /** Chars for each character of `text`. */

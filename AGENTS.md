@@ -36,6 +36,10 @@ Adding or updating a font shipped in `@bamboo-math/input` follows the licensing 
 
 The apps in `apps/examples` are UI only: the math comes from the packages, and a missing math capability is reported back instead of written in the app. The playgrounds (canvas, pipeline) must be faithful to the packages' real APIs: no invented helpers, names or reshaped values. Read `apps/examples/AGENTS.md` before working there.
 
+### Graphing calculator
+
+`apps/graphing-calculator` is a separate app under the same rule: its math comes from the packages. Read `apps/graphing-calculator/AGENTS.md` before working there.
+
 ## Documentation content
 
 Agents must not edit the overview docs in `apps/docs`: every page outside `/reference`. They must be written by a human. If a change you make means they should be updated, tell the user what should change and why. See `apps/docs/docs/adr/0001-docs-content-is-human-written.md`.

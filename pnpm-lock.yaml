@@ -253,6 +253,43 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  apps/graphing-calculator:
+    dependencies:
+      '@astrojs/svelte':
+        specifier: ^9.0.1
+        version: 9.0.1(@types/node@24.19.2)(astro@7.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
+      '@bamboo-math/compute':
+        specifier: workspace:*
+        version: link:../../packages/compute
+      '@bamboo-math/input':
+        specifier: workspace:*
+        version: link:../../packages/input
+      '@bamboo-math/input-svelte':
+        specifier: workspace:*
+        version: link:../../packages/input-svelte
+      '@bamboo-math/strands':
+        specifier: workspace:*
+        version: link:../../packages/strands
+      '@bamboo-math/structs':
+        specifier: workspace:*
+        version: link:../../packages/structs
+      astro:
+        specifier: ^7.4.4
+        version: 7.4.4(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+      svelte:
+        specifier: ^5.57.1
+        version: 5.57.1(@typescript-eslint/types@8.72.1)
+    devDependencies:
+      '@astrojs/check':
+        specifier: ^0.9.10
+        version: 0.9.10(@emnapi/runtime@1.11.3)(prettier-plugin-astro@1.1.1(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(prettier@3.9.9))(prettier@3.9.9)(typescript@6.0.3)
+      svelte-check:
+        specifier: ^4.7.6
+        version: 4.7.6(picomatch@4.0.7)(svelte@5.57.1(@typescript-eslint/types@8.72.1))(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   apps/playground:
     dependencies:
       '@astrojs/react':

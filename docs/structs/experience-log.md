@@ -1386,3 +1386,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Task**: add `numbersGrammar({ mixedNumbers: false })`, which reads 3⅝ as a product, and still write a `mixed` node with that grammar.
 - **Affordances**: a mixed number is a `Rational` whose style says how it's written, so writing it as 29/8 instead changes no meaning, and the input's screen reader can tell a mixed number from a product by the result's `kind` alone.
 - **Friction**: `spellRational` spells only the notation in the style, so the writer works out the improper numerator itself.
+
+### 2026-12-22: Graphing on a number line and in space
+
+- **Structs**: `Relation`, `Tuple`, `Interval`, `FiniteSet`, `SetBuilder`, the constant `reals`
+- **Task**: let the graphing calculator example show 1D and 3D as well as 2D.
+- **Affordances**:
+  - `solveSet` gives one set for a row, and an interval says whether each end is closed, so a number line's filled and open dots are read straight from the struct.
+  - A tuple holds any number of elements, so points in space needed only a different count.
+- **Friction**:
+  - A solution set has several shapes (`interval`, `finiteSet`, `setBuilder`, a `union` of them, the constant `reals`), and `elementsBetween` lists only the points, so whoever draws one walks the union to pick out the intervals.
+  - `solveSet` takes no scope, so `x > a` is `otherSymbols` until the app substitutes `a` itself.

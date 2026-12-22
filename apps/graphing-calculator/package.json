@@ -1,0 +1,31 @@
+{
+  "name": "graphing-calculator",
+  "private": true,
+  "version": "0.0.1",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview --port 4176",
+    "typecheck": "astro check && svelte-check"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^9.0.1",
+    "@bamboo-math/compute": "workspace:*",
+    "@bamboo-math/input": "workspace:*",
+    "@bamboo-math/input-svelte": "workspace:*",
+    "@bamboo-math/strands": "workspace:*",
+    "@bamboo-math/structs": "workspace:*",
+    "astro": "^7.4.4",
+    "svelte": "^5.57.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "svelte-check": "^4.7.6",
+    "typescript": "^6.0.3"
+  }
+}

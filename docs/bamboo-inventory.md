@@ -600,7 +600,7 @@ One rule for authors: space a stack's parts with padding, never margin or gap, o
 
 ### Example apps
 
-`basic`, `basic-react`, `basic-svelte`, `input-modes`, `static-math`, `create-strands`, `fonts`, `plugin-star` (a complete custom plugin), `pointer-plugins`, `matrix-resize-handles`, `parse`, `latex`, `graphing-calculator`, `explorer` (like WolframAlpha), `canvas` (wire functions together), `pipeline` (LaTeX → strand → struct) and `preview-designs`.
+`basic`, `basic-react`, `basic-svelte`, `input-modes`, `static-math`, `create-strands`, `fonts`, `plugin-star` (a complete custom plugin), `pointer-plugins`, `matrix-resize-handles`, `parse`, `latex`, `explorer` (like WolframAlpha), `canvas` (wire functions together), `pipeline` (LaTeX → strand → struct) and `preview-designs`. The graphing calculator is an app of its own, `apps/graphing-calculator`.
 
 Tricks worth knowing about:
 

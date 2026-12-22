@@ -11,6 +11,7 @@ import {
   integrate,
   relationsOf,
   solveFor,
+  solveSet,
   type EvaluationProblem,
   type Scope,
   type SolveProblem,
@@ -21,6 +22,7 @@ import {
   chain,
   defaultFunctions,
   eq,
+  finiteSet,
   freeSymbols,
   integer,
   lambda,
@@ -38,6 +40,7 @@ import {
   type SymbolNode,
 } from "@bamboo-math/structs";
 import type { StructsParseResult } from "@bamboo-math/strands";
+import type { Dimension } from "./scene/camera";
 
 /**
  * What symbols mean in every row: `f`, `g` and `h` name functions, called
@@ -66,6 +69,31 @@ export interface Curve {
    * for `y < x`), and not at all where it holds on neither side.
    */
   readonly boundary?: Node;
+  /**
+   * Whether it's only a drawing in the plane, as an integrand is, and not an
+   * equation, which in 3D is the surface the curve sweeps out along z.
+   */
+  readonly flat?: boolean;
+}
+
+/** A coordinate, which every row can graph and none can define. */
+export type Axis = "x" | "y" | "z";
+const axes: readonly Axis[] = ["x", "y", "z"];
+const isAxis = (name: string) => axes.includes(name as Axis);
+
+/**
+ * A surface to draw in 3D: `node` gives the coordinate `axis` from the
+ * other two.
+ */
+export interface Surface {
+  readonly axis: Axis;
+  readonly node: Node;
+  /**
+   * Whether the same surface is also given along every other axis it
+   * depends on, as a sphere is. Each is then drawn only where it isn't
+   * steep, which another covers.
+   */
+  readonly shared: boolean;
 }
 
 /**
@@ -113,6 +141,11 @@ export interface Point {
   readonly y: number;
 }
 
+/** A point in space, in graph coordinates. */
+export interface SpacePoint extends Point {
+  readonly z: number;
+}
+
 export interface RowMeaning {
   /** Curves to draw in the row's color: two for `y = ±…`. */
   readonly curves?: readonly Curve[];
@@ -120,6 +153,12 @@ export interface RowMeaning {
   readonly region?: Region;
   /** Points to draw in the row's color. */
   readonly points?: readonly Point[];
+  /** A set of numbers to draw on the number line, in 1D. */
+  readonly line?: Node;
+  /** Surfaces to draw in the row's color, in 3D. */
+  readonly surfaces?: readonly Surface[];
+  /** Points in space to draw in the row's color, in 3D. */
+  readonly spacePoints?: readonly SpacePoint[];
   /** What to show under the row. */
   readonly message?: string;
   /**
@@ -144,7 +183,7 @@ interface Definition {
 function definitionOf(node: Node): Definition | undefined {
   if (node.kind !== "relation" || node.operators.join() !== "eq") return;
   const [left, right] = node.operands as [Node, Node];
-  if (left.kind === "symbol" && !["x", "y"].includes(symbolKey(left))) {
+  if (left.kind === "symbol" && !isAxis(symbolKey(left))) {
     return { name: symbolKey(left), symbol: left, value: right };
   }
   if (
@@ -198,7 +237,7 @@ function describe(problem: EvaluationProblem): string {
 /**
  * The first problem with evaluating `node`, in words, if there is one,
  * with `variables` given values when it's drawn. A missing name that a row
- * could define as a number, one with no subscript that isn't x, y or a
+ * could define as a number, one with no subscript that isn't x, y, z or a
  * function's name, is given as `missing`.
  */
 function problemWith(
@@ -212,7 +251,7 @@ function problemWith(
   if (problem.kind !== "unknown") return { message };
   const { name, subscript } = problem.symbol;
   const isFunction = context.functions?.some((f) => f.name === name);
-  return subscript || isFunction || ["x", "y"].includes(name)
+  return subscript || isFunction || isAxis(name)
     ? { message }
     : { message, missing: name };
 }
@@ -261,44 +300,52 @@ function curves(
   return { curves: nodes.map((node) => ({ along, node })) };
 }
 
-/** Whether `node` is a coordinate pair written in parentheses, `(1, 2)`. */
-function isPair(node: Node): node is Node & { kind: "tuple" } {
+/** Whether `node` is `count` coordinates in parentheses, as `(1, 2)` is 2. */
+function isPoint(node: Node, count: number): node is Node & { kind: "tuple" } {
   return (
     node.kind === "tuple" &&
     (node.style?.brackets ?? "round") === "round" &&
-    node.elements.length === 2
+    node.elements.length === count
   );
 }
 
 /**
- * The coordinate pairs `node` is written as: one pair, or a list of them,
- * `(1, 2), (3, 4)`. `undefined` if it's anything else.
+ * The points of `count` coordinates `node` is written as: one, or a list of
+ * them, `(1, 2), (3, 4)`. `undefined` if it's anything else.
  */
-function pairsOf(node: Node): (readonly Node[])[] | undefined {
-  if (isPair(node)) return [node.elements];
+function pointsOf(node: Node, count: number): (readonly Node[])[] | undefined {
+  if (isPoint(node, count)) return [node.elements];
   if (node.kind === "tuple" && node.style?.brackets === "none") {
-    const pairs = node.elements.filter(isPair);
-    if (pairs.length === node.elements.length) {
-      return pairs.map((pair) => pair.elements);
+    const found = node.elements.filter((element) => isPoint(element, count));
+    if (found.length === node.elements.length) {
+      return found.map((point) => point.elements);
     }
   }
   return undefined;
 }
 
-/** Points at the values of each pair's coordinates, or why one can't be. */
-function points(pairs: readonly (readonly Node[])[], scope: Scope): RowMeaning {
-  for (const coordinate of pairs.flat()) {
+/** The values of each point's coordinates, or why one has none. */
+function coordinates(
+  points: readonly (readonly Node[])[],
+  scope: Scope,
+): number[][] | RowMeaning {
+  for (const coordinate of points.flat()) {
     const problem = problemWith(coordinate, scope);
     if (problem) return problem;
   }
-  const found = pairs.map(([x, y]) => ({
-    x: evaluateFloat(x!, scope),
-    y: evaluateFloat(y!, scope),
-  }));
-  if (found.some((point) => !Number.isFinite(point.x + point.y))) {
-    return { message: "A coordinate isn't a real number." };
-  }
-  return { points: found };
+  const found = points.map((point) =>
+    point.map((coordinate) => evaluateFloat(coordinate, scope)),
+  );
+  return found.flat().every(Number.isFinite)
+    ? found
+    : { message: "A coordinate isn't a real number." };
+}
+
+/** Points in the plane, or why one can't be drawn. */
+function points(pairs: readonly (readonly Node[])[], scope: Scope): RowMeaning {
+  const found = coordinates(pairs, scope);
+  if (!Array.isArray(found)) return found;
+  return { points: found.map(([x, y]) => ({ x: x!, y: y! })) };
 }
 
 /** A problem from `solveFor`, in words. */
@@ -485,24 +532,17 @@ function integralMeaning(node: Integral, scope: Scope): RowMeaning {
   );
   return {
     message,
-    curves: [{ along: "x", node: body }],
+    curves: [{ along: "x", node: body, flat: true }],
     region: { along: "x", boundaries: [body, zero], relation: area },
   };
 }
 
-/** What a row means, given every row's definitions. */
-export function meaningOf(
-  parsed: StructsParseResult | undefined,
+/** What a row means in the plane, given every row's definitions. */
+function planeMeaning(
+  node: Node,
   scope: Scope,
   repeated: ReadonlySet<string>,
 ): RowMeaning {
-  if (!parsed) return {};
-  const node = parsed.result;
-  if (!node) {
-    return parsed.issues.length > 0 && parsed.fragments.length > 0
-      ? { message: "This isn't finished yet." }
-      : {};
-  }
   if (node.kind === "relation") {
     const definition = definitionOf(node);
     if (!definition) {
@@ -531,7 +571,7 @@ export function meaningOf(
       }
       return {};
     }
-    const pairs = pairsOf(definition.value);
+    const pairs = pointsOf(definition.value, 2);
     if (pairs) return points(pairs, scope);
     const slider = writtenNumber(definition.value);
     if (slider !== undefined) return { slider };
@@ -541,7 +581,7 @@ export function meaningOf(
   }
   // Coordinate pairs are drawn as points. A bare expression in x is drawn
   // as y = …; one with no variables shows its value.
-  const pairs = pairsOf(node);
+  const pairs = pointsOf(node, 2);
   if (pairs) return points(pairs, scope);
   if (node.kind === "integral" && !uses(node, "x", scope)) {
     return integralMeaning(node, scope);
@@ -550,4 +590,185 @@ export function meaningOf(
   const problem = problemWith(node, scope);
   if (problem) return problem;
   return { message: valueOf(node, scope) };
+}
+
+/** What a row that needs more dimensions than are shown says. */
+const needs = (what: string, where: string): RowMeaning => ({
+  message: `This needs ${what}. Switch to ${where} to graph it.`,
+});
+
+/**
+ * An equation in x, y and z, as the surfaces of its solutions: solved for one
+ * coordinate if that has a single value everywhere, and otherwise for each it
+ * can be, so that where one is steep another isn't.
+ */
+function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
+  for (const operand of node.operands) {
+    const problem = problemWith(operand, scope, axes);
+    if (problem) return problem;
+  }
+  if (node.operators.join() !== "eq") {
+    return { message: "Inequalities with z can't be drawn yet." };
+  }
+  const solved = (["z", "y", "x"] as const).map((axis) => ({
+    axis,
+    solving: solveFor(node, axis),
+  }));
+  const found = solved.filter(({ solving }) => !solving.problem);
+  const single = found.find(({ solving }) => solving.solutions.length === 1);
+  const shown = single ? [single] : found;
+  if (shown.length === 0) {
+    const [{ axis, solving }] = solved as [(typeof solved)[number]];
+    return { message: describeSolving(solving.problem!, axis) };
+  }
+  const shared =
+    !single &&
+    solved.every(
+      ({ solving }) =>
+        !solving.problem || solving.problem.kind === "noVariable",
+    );
+  const surfaces = shown.flatMap(({ axis, solving }) =>
+    solving.solutions.map((solution) => ({ axis, node: solution, shared })),
+  );
+  for (const { axis, node: solution } of surfaces) {
+    const others = axes.filter((other) => other !== axis);
+    const problem = problemWith(solution, scope, others);
+    if (problem) return problem;
+  }
+  return { surfaces };
+}
+
+/**
+ * What a row that only 3D can show means, or nothing for a row the plane
+ * can: an equation with z in it, an expression with y in it, drawn as
+ * z = …, a function of two variables, or points with three coordinates.
+ */
+function spaceMeaning(
+  node: Node,
+  scope: Scope,
+  repeated: ReadonlySet<string>,
+  dimension: Dimension,
+): RowMeaning | undefined {
+  const triples = pointsOf(node, 3);
+  if (triples) {
+    if (dimension !== 3) return needs("three dimensions", "3D");
+    const found = coordinates(triples, scope);
+    if (!Array.isArray(found)) return found;
+    return {
+      spacePoints: found.map(([x, y, z]) => ({ x: x!, y: y!, z: z! })),
+    };
+  }
+  const z = symbol("z");
+  if (node.kind === "relation") {
+    const definition = definitionOf(node);
+    if (definition) {
+      const { value } = definition;
+      if (value.kind !== "lambda" || value.params.length !== 2) return;
+      if (repeated.has(definition.name)) return;
+      const problem = problemWith(
+        value.body,
+        scope,
+        value.params.map(symbolKey),
+      );
+      if (problem) return problem;
+      if (dimension !== 3) return needs("three dimensions", "3D");
+      const height = call(definition.symbol, symbol("x"), symbol("y"));
+      return equationSurfaces(eq(z, height), scope);
+    }
+    if (!node.operands.some((operand) => uses(operand, "z", scope))) return;
+    return dimension === 3 ? equationSurfaces(node, scope) : needs("z", "3D");
+  }
+  if (pointsOf(node, 2)) return undefined;
+  if (uses(node, "z", scope)) {
+    return { message: "This isn't an equation, so it has no graph with z." };
+  }
+  if (!uses(node, "y", scope)) return undefined;
+  return dimension === 3
+    ? equationSurfaces(eq(z, node), scope)
+    : needs("three dimensions", "3D");
+}
+
+/** `node` with the numbers rows define written in place of their names. */
+function withNumbers(node: Node, scope: Scope): Node {
+  let result = node;
+  // Each pass writes in what the last one's definitions use.
+  for (let pass = 0; pass <= Object.keys(scope).length; pass++) {
+    const names = freeSymbols(result)
+      .map(symbolKey)
+      .filter((name) => {
+        const value = scope[name];
+        return typeof value === "object" && value.kind !== "lambda";
+      });
+    if (names.length === 0) break;
+    for (const name of names) {
+      result = substitute(result, name, scope[name] as Node);
+    }
+  }
+  return result;
+}
+
+/**
+ * What a row draws on the number line, and what it says there: the solutions
+ * of an equation or inequality in x, or the place of a number.
+ */
+function lineMeaning(
+  node: Node,
+  scope: Scope,
+): Pick<RowMeaning, "line" | "message"> {
+  if (pointsOf(node, 2)) return needs("two dimensions", "2D");
+  if (node.kind === "relation") {
+    const definition = definitionOf(node);
+    if (definition) {
+      if (definition.value.kind === "lambda") {
+        return needs("two dimensions", "2D");
+      }
+      return pointsOf(definition.value, 2) ? needs("two dimensions", "2D") : {};
+    }
+    if (node.operands.some((operand) => uses(operand, "y", scope))) {
+      return needs("y", "2D");
+    }
+    if (!node.operands.some((operand) => uses(operand, "x", scope))) return {};
+    for (const operand of node.operands) {
+      const problem = problemWith(operand, scope, ["x"]);
+      if (problem?.message) return { message: problem.message };
+    }
+    const { set } = solveSet(withNumbers(node, scope), "x");
+    // The message is cleared, since the plane's may say it can't be solved.
+    return set
+      ? { line: set, message: undefined }
+      : { message: "This can't be solved for x yet, to draw in 1D." };
+  }
+  if (uses(node, "x", scope)) return needs("two dimensions", "2D");
+  if (problemWith(node, scope)) return {};
+  return { line: finiteSet(node) };
+}
+
+/**
+ * What a row means where `dimension` dimensions are shown, given every row's
+ * definitions. What it draws in the plane is always there, since the camera
+ * can pass over it; what's only on the number line, or only in space, is
+ * worked out only there.
+ */
+export function meaningOf(
+  parsed: StructsParseResult | undefined,
+  scope: Scope,
+  repeated: ReadonlySet<string>,
+  dimension: Dimension,
+): RowMeaning {
+  if (!parsed) return {};
+  const node = parsed.result;
+  if (!node) {
+    return parsed.issues.length > 0 && parsed.fragments.length > 0
+      ? { message: "This isn't finished yet." }
+      : {};
+  }
+  const space = spaceMeaning(node, scope, repeated, dimension);
+  if (space) return space;
+  const plane = planeMeaning(node, scope, repeated);
+  if (dimension === 1) return { ...plane, ...lineMeaning(node, scope) };
+  if (dimension === 3 && plane.region && node.kind === "relation") {
+    const message = "Inequalities are only shaded where z = 0 yet.";
+    return { ...plane, message };
+  }
+  return plane;
 }

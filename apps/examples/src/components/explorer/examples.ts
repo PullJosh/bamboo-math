@@ -8,7 +8,7 @@ import {
   type Bead,
   type Strand,
 } from "@bamboo-math/strands";
-import { chars, sup } from "../graphing/strands";
+import { chars, sup } from "./strands";
 
 const frac = (numerator: Bead[], denominator: Bead[]): Bead =>
   bead(fraction, {}, { numerator, denominator });

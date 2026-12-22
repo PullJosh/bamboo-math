@@ -39,6 +39,21 @@
       "name": "examples",
       "url": "http://localhost:5175",
       "port": 5175
+    },
+    {
+      "name": "graphing-calculator",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "turbo",
+        "run",
+        "dev",
+        "--filter",
+        "graphing-calculator",
+        "--ui",
+        "stream"
+      ],
+      "port": 5176
     }
   ]
 }

@@ -1,5 +1,6 @@
 // The shimmer that shows where a graph's points are dense without filling
-// anything, shared by every app that draws graphs so they look the same.
+// anything. The graphing calculator app has a copy of this file, so that dense
+// graphs look the same in both: change them together.
 //
 // A dense curve, as (−2)^x is on 2^x and −2^x, is drawn as specks twinkling
 // along it, kept inside a mask of its band, over a very faint band.
