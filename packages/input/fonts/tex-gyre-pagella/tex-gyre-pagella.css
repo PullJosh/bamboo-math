@@ -34,9 +34,8 @@
 
 /*
  * A mark the font draws: a size container whose ::before is filled with the
- * text colour and cut out by the font's pieces as mask layers. The input's
- * own drawing inside it is hidden. A mark the input draws as text is sized
- * as a shape is, stretched by its row. Its size across is the font's own,
+ * text colour and cut out by the font's pieces as mask layers. A mark the
+ * input draws as text is sized as a shape is, stretched by its row. Its size across is the font's own,
  * --bamboo-font-mark-size, since a built-in shape sets --bamboo-mark-size on
  * the element itself, and it's at least --bamboo-font-mark-min long.
  */
@@ -107,11 +106,10 @@
 }
 
 /*
- * A mark's width follows its height: clamp(min, slope * height + offset,
- * max), fitted to the font's sizes, where max is the widest size's width,
- * --bamboo-font-mark-size. aspect-ratio turns the height into the content
+ * A mark's width is clamp(min, slope * height + offset, max), fitted to the
+ * font's sizes, where max is --bamboo-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces are centred on the mark, and can be a little wider than it.
+ * The pieces are centred, and can be a little wider.
  */
 [data-bamboo][data-bamboo-font="tex-gyre-pagella"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="⁄"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="∣"],[data-char="}"],[data-char="↖"],[data-char="↙"],[data-char="↗"],[data-char="↘"],[data-char="↰"],[data-char="↲"],[data-char="↱"],[data-char="↳"],[data-char="⇖"],[data-char="⇙"],[data-char="⇗"],[data-char="⇘"],[data-char="⟮"],[data-char="⟯"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="〈"],[data-char="⟩"],[data-char="〉"],[data-char="⟪"],[data-char="⟫"],[data-char="∥"],[data-char="‖"],[data-char="⊥"],[data-char="⊤"],[data-char="⊢"],[data-char="⊣"],[data-char="√"]) {
   box-sizing: content-box;
@@ -133,12 +131,10 @@
 }
 
 /*
- * WebKit clips a mask to its box whatever mask-clip says. Where the clip
- * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
- * an upright mark's box reaches past both its ends by --bamboo-font-mark-reach,
- * a share of its length, and the input's contents clip what reaches past
- * them up and down, so that it doesn't count toward the input's scrollable
- * overflow. Ink past the mark's sides, which is little, is clipped.
+ * WebKit, which has no overflow-clip-margin, clips a mask to its box whatever
+ * mask-clip says. So an upright mark's box reaches past its ends by
+ * --bamboo-font-mark-reach, a share of its length, and the input's contents
+ * clip that, so it isn't scrollable. The little ink past its sides is clipped.
  */
 @supports not (overflow-clip-margin: 0px) {
   [data-bamboo][data-bamboo-font="tex-gyre-pagella"] [data-root] {
@@ -171,6 +167,18 @@
   mask-size: 100% 100%;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+/* Around a line of text, paired brackets are text (base.css). */
+@container bamboo-mark (height <= 1.2em) {
+  [data-bamboo][data-bamboo-font="tex-gyre-pagella"] .bamboo-mark.bamboo-paired::before {
+    content: none;
+  }
+
+  [data-bamboo][data-bamboo-font="tex-gyre-pagella"] .bamboo-mark.bamboo-paired > .bamboo-mark-drawing {
+    display: block;
+    text-align: center;
+  }
 }
 
 @media (forced-colors: active) {

@@ -36,9 +36,8 @@
 
 /*
  * A mark the font draws: a size container whose ::before is filled with the
- * text colour and cut out by the font's pieces as mask layers. The input's
- * own drawing inside it is hidden. A mark the input draws as text is sized
- * as a shape is, stretched by its row. Its size across is the font's own,
+ * text colour and cut out by the font's pieces as mask layers. A mark the
+ * input draws as text is sized as a shape is, stretched by its row. Its size across is the font's own,
  * --bamboo-font-mark-size, since a built-in shape sets --bamboo-mark-size on
  * the element itself, and it's at least --bamboo-font-mark-min long.
  */
@@ -109,13 +108,12 @@
 }
 
 /*
- * A mark's width follows its height: clamp(min, slope * height + offset,
- * max), fitted to the font's sizes, where max is the widest size's width,
- * --bamboo-font-mark-size. aspect-ratio turns the height into the content
+ * A mark's width is clamp(min, slope * height + offset, max), fitted to the
+ * font's sizes, where max is --bamboo-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces are centred on the mark, and can be a little wider than it.
+ * The pieces are centred, and can be a little wider.
  */
-[data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="⌈"],[data-char="⌊"],[data-char="⌋"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦇"],[data-char="⦈"]) {
+[data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦇"],[data-char="⦈"]) {
   box-sizing: content-box;
   align-self: stretch;
   max-height: 10000em;
@@ -128,26 +126,24 @@
 
 /* Firefox doesn't carry a stretched height through aspect-ratio. */
 @supports (-moz-appearance: none) {
-  [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="⌈"],[data-char="⌊"],[data-char="⌋"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦇"],[data-char="⦈"]) {
+  [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦇"],[data-char="⦈"]) {
     align-self: start;
     height: 100%;
   }
 }
 
 /*
- * WebKit clips a mask to its box whatever mask-clip says. Where the clip
- * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
- * an upright mark's box reaches past both its ends by --bamboo-font-mark-reach,
- * a share of its length, and the input's contents clip what reaches past
- * them up and down, so that it doesn't count toward the input's scrollable
- * overflow. Ink past the mark's sides, which is little, is clipped.
+ * WebKit, which has no overflow-clip-margin, clips a mask to its box whatever
+ * mask-clip says. So an upright mark's box reaches past its ends by
+ * --bamboo-font-mark-reach, a share of its length, and the input's contents
+ * clip that, so it isn't scrollable. The little ink past its sides is clipped.
  */
 @supports not (overflow-clip-margin: 0px) {
   [data-bamboo][data-bamboo-font="libertinus"] [data-root] {
     overflow-y: clip;
   }
 
-  [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="⌈"],[data-char="⌊"],[data-char="⌋"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦇"],[data-char="⦈"],[data-char="]"],[data-char="|"],[data-char="‖"],[data-char="⌉"],[data-char="⟦"],[data-char="⟧"],[data-char="⟮"],[data-char="⟯"])::before {
+  [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="}"],[data-char="√"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦇"],[data-char="⦈"],[data-char="|"],[data-char="‖"],[data-char="⟦"],[data-char="⟧"],[data-char="⟮"],[data-char="⟯"])::before {
     inset: calc(-100% * var(--bamboo-font-mark-reach, 0)) 0;
   }
 
@@ -173,6 +169,18 @@
   mask-size: 100% 100%;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+/* Around a line of text, paired brackets are text (base.css). */
+@container bamboo-mark (height <= 1.2em) {
+  [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark.bamboo-paired::before {
+    content: none;
+  }
+
+  [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark.bamboo-paired > .bamboo-mark-drawing {
+    display: block;
+    text-align: center;
+  }
 }
 
 @media (forced-colors: active) {
@@ -467,7 +475,7 @@
   --bamboo-font-mark-min: 0.919em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0782;
-  --bamboo-mark-fit-offset: 0.2773em;
+  --bamboo-mark-fit-offset: 0.2774em;
   --bamboo-mark-fit-min: 0.347em;
 }
 
@@ -618,12 +626,15 @@
   }
 }
 
-/* ] (U+005D): 13 sizes, then an assembly of 3 pieces, as wide as its widest size. */
+/* ] (U+005D): 13 sizes, then an assembly of 3 pieces. */
 
 [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark[data-char="]"] {
   --bamboo-font-mark-size: 0.585em;
   --bamboo-font-mark-min: 0.919em;
   --bamboo-font-mark-reach: 0.08;
+  --bamboo-mark-fit-slope: 0.3899;
+  --bamboo-mark-fit-offset: 0em;
+  --bamboo-mark-fit-min: 0.347em;
 }
 
 @container bamboo-mark not ((width <= 4.2467em) and (height <= 4.2467em)) {
@@ -736,7 +747,7 @@
   --bamboo-font-mark-min: 0.918em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0592;
-  --bamboo-mark-fit-offset: 0.2706em;
+  --bamboo-mark-fit-offset: 0.2723em;
   --bamboo-mark-fit-min: 0.325em;
 }
 
@@ -962,7 +973,7 @@
   --bamboo-font-mark-min: 0.918em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0592;
-  --bamboo-mark-fit-offset: 0.2706em;
+  --bamboo-mark-fit-offset: 0.2723em;
   --bamboo-mark-fit-min: 0.325em;
 }
 
@@ -1421,12 +1432,15 @@
   }
 }
 
-/* ⌉ (U+2309): 13 sizes, then an assembly of 2 pieces, as wide as its widest size. */
+/* ⌉ (U+2309): 13 sizes, then an assembly of 2 pieces. */
 
 [data-bamboo][data-bamboo-font="libertinus"] .bamboo-mark[data-char="⌉"] {
   --bamboo-font-mark-size: 0.585em;
   --bamboo-font-mark-min: 0.897em;
   --bamboo-font-mark-reach: 0.1;
+  --bamboo-mark-fit-slope: 0.3704;
+  --bamboo-mark-fit-offset: 0.0264em;
+  --bamboo-mark-fit-min: 0.356em;
 }
 
 @container bamboo-mark not ((width <= 4.2467em) and (height <= 4.2467em)) {
@@ -1853,7 +1867,7 @@
   --bamboo-font-mark-min: 0.933em;
   --bamboo-font-mark-reach: 0.09;
   --bamboo-mark-fit-slope: 0.1093;
-  --bamboo-mark-fit-offset: 0.257em;
+  --bamboo-mark-fit-offset: 0.2617em;
   --bamboo-mark-fit-min: 0.359em;
 }
 
@@ -1953,7 +1967,7 @@
   --bamboo-font-mark-min: 0.933em;
   --bamboo-font-mark-reach: 0.09;
   --bamboo-mark-fit-slope: 0.1093;
-  --bamboo-mark-fit-offset: 0.257em;
+  --bamboo-mark-fit-offset: 0.2617em;
   --bamboo-mark-fit-min: 0.359em;
 }
 
@@ -2053,7 +2067,7 @@
   --bamboo-font-mark-min: 0.933em;
   --bamboo-font-mark-reach: 0.09;
   --bamboo-mark-fit-slope: 0.1751;
-  --bamboo-mark-fit-offset: 0.3862em;
+  --bamboo-mark-fit-offset: 0.3932em;
   --bamboo-mark-fit-min: 0.549em;
 }
 

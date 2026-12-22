@@ -360,10 +360,15 @@
   contain: layout;
 }
 
-/* Parts side by side, on the baseline they share. */
+/*
+ * Parts side by side, on the baseline they share. The columns aren't widened
+ * to fill it: Chromium would make a mark whose width follows its height
+ * taller, to match its wider column.
+ */
 [data-bamboo] .bamboo-beside {
   display: inline-grid;
   grid-auto-flow: column;
+  justify-content: start;
   align-items: baseline;
 }
 
@@ -438,13 +443,14 @@
 }
 
 /*
- * A bracket group (ADR 0041): a pair of brackets the parse matched, around
- * something taller than a line of text, laid out as `beside` lays out marks,
- * so each bracket is a mark as tall as what's between them. What's between
- * them is a line of text, as in any strand.
+ * A bracket group (ADR 0041): a pair of brackets the parse matched, laid out
+ * with what's between them as `beside` lays out marks, so each bracket is as
+ * tall as what's between them. Its line height is fixed, so that a page's
+ * roomy lines don't make its brackets grow.
  */
 [data-bamboo] .bamboo-brackets {
-  line-height: inherit;
+  --bamboo-bracket-above: 1;
+  line-height: 1.15;
 }
 
 [data-bamboo] .bamboo-brackets > [data-bead] {
@@ -452,8 +458,156 @@
   align-self: stretch;
 }
 
-[data-bamboo] .bamboo-brackets-body {
-  padding-inline: 0.06em;
+/*
+ * A bracket's mark, its character in the text's own font, stretched. A line of
+ * text has some room above and below its brackets, about 0.18em and 0.08em in
+ * most fonts, and the mark leaves out that much at any height, so around one
+ * line it's 0.89em tall and the character isn't stretched at all. The room is
+ * a guess only at how far a stretched bracket reaches: whatever the font, a
+ * bracket one line tall is exactly the font's.
+ */
+[data-bamboo] .bamboo-paired {
+  contain: none;
+  width: auto;
+  margin-block: 0.18em 0.08em;
+}
+
+/* It can be shorter than a font stylesheet's shortest mark. */
+[data-bamboo] .bamboo-brackets > [data-bead] > .bamboo-mark.bamboo-paired {
+  min-height: 0;
+}
+
+/*
+ * Firefox can't make a mark's width follow its stretched height, so a math
+ * font's bracket is as wide as it is around one line, or around anything but
+ * chars and scripts, as it is around a fraction.
+ */
+@supports (-moz-appearance: none) {
+  [data-bamboo][data-bamboo-font]
+    .bamboo-brackets
+    > [data-bead]
+    > .bamboo-mark.bamboo-paired {
+    align-self: stretch;
+    height: auto;
+    aspect-ratio: auto;
+    padding-inline: 0;
+    min-width: 0;
+    max-width: none;
+    width: var(--bamboo-mark-fit-min, var(--bamboo-font-mark-size));
+  }
+
+  [data-bamboo][data-bamboo-font]
+    .bamboo-brackets:has(
+      > .bamboo-brackets-body
+        > :not([data-bead="char"], [data-bead="subsup"], [data-caret])
+    )
+    > [data-bead]
+    > .bamboo-mark.bamboo-paired {
+    width: clamp(
+      var(--bamboo-mark-fit-min, var(--bamboo-font-mark-size)),
+      var(--bamboo-mark-fit-slope, 0) * 2.1em +
+        var(--bamboo-mark-fit-offset, 0em),
+      var(--bamboo-font-mark-size)
+    );
+  }
+}
+
+/* The unstretched character, unseen, gives the mark its width. */
+[data-bamboo] .bamboo-paired::after {
+  content: attr(data-char);
+  visibility: hidden;
+  display: block;
+  height: 0;
+}
+
+[data-bamboo] .bamboo-paired > .bamboo-mark-drawing {
+  position: absolute;
+  inset: 0;
+  container: bamboo-bracket / size;
+}
+
+/*
+ * How far a bracket is stretched. Scripts reach past their line by up to about
+ * 0.2em, which doesn't stretch it, as TeX lets a delimiter fall short, so that
+ * `(x²)` has the brackets `(x)` has. Anything taller stretches it more and
+ * more, and from 0.44em on, all the way. What's left over is above the bracket,
+ * which keeps it on its line, unless there are subscripts to leave it below.
+ */
+[data-bamboo] .bamboo-paired > .bamboo-mark-drawing > span,
+[data-bamboo] .bamboo-paired > .bamboo-mark-drawing::before,
+[data-bamboo] .bamboo-paired > .bamboo-mark-drawing::after {
+  --bamboo-bracket-extra: calc(100cqh - 0.89em);
+  --bamboo-bracket-stretch: max(
+    0em,
+    min(var(--bamboo-bracket-extra), 2 * (var(--bamboo-bracket-extra) - 0.22em))
+  );
+  position: absolute;
+  top: calc(
+    max(0em, var(--bamboo-bracket-extra) - var(--bamboo-bracket-stretch)) *
+      var(--bamboo-bracket-above, 1) - 0.18em
+  );
+  left: 0;
+  width: 100%;
+  height: 1.15em;
+  line-height: 1.15em;
+  white-space: pre;
+}
+
+[data-bamboo]
+  .bamboo-brackets:has(
+    > .bamboo-brackets-body > [data-bead="subsup"] > [data-slot="sub"]
+  ) {
+  --bamboo-bracket-above: 0;
+}
+
+[data-bamboo]
+  .bamboo-brackets:has(
+    > .bamboo-brackets-body > [data-bead="subsup"] > [data-slot="sub"]
+  ):has(> .bamboo-brackets-body > [data-bead="subsup"] > [data-slot="sup"]) {
+  --bamboo-bracket-above: 0.5;
+}
+
+/* Dividing lengths with tan(atan2()) works in every browser. */
+[data-bamboo] .bamboo-paired > .bamboo-mark-drawing > span {
+  transform-origin: 0 0.18em;
+  transform: scaleY(
+    calc(1 + tan(atan2(var(--bamboo-bracket-stretch), 0.89em)))
+  );
+}
+
+/*
+ * Brackets with straight stems are cut in two halfway down and pulled apart,
+ * with a short piece of the stem stretched between them, so that their feet
+ * stay as thin as the font has them. The halves are scaled too, too
+ * little to see, since browsers put text that isn't scaled on whole pixels, and
+ * the stem would have a jog where they meet.
+ */
+[data-bamboo] .bamboo-paired-straight > .bamboo-mark-drawing::before,
+[data-bamboo] .bamboo-paired-straight > .bamboo-mark-drawing::after {
+  content: attr(data-char);
+  --bamboo-bracket-nudge: calc(
+    1 + min(0.02, tan(atan2(var(--bamboo-bracket-stretch), 1em)))
+  );
+}
+
+[data-bamboo] .bamboo-paired-straight > .bamboo-mark-drawing::before {
+  clip-path: inset(-1em -1em 0.53em);
+  transform-origin: 0 0.18em;
+  transform: scaleY(var(--bamboo-bracket-nudge));
+}
+
+[data-bamboo] .bamboo-paired-straight > .bamboo-mark-drawing::after {
+  clip-path: inset(0.62em -1em -1em);
+  transform-origin: 0 1.07em;
+  transform: translateY(var(--bamboo-bracket-stretch))
+    scaleY(var(--bamboo-bracket-nudge));
+}
+
+[data-bamboo] .bamboo-paired-straight > .bamboo-mark-drawing > span {
+  clip-path: inset(0.52em -1em 0.43em);
+  transform-origin: 0 0.62em;
+  transform: translateY(calc(var(--bamboo-bracket-stretch) / 2))
+    scaleY(calc(0.3 + tan(atan2(var(--bamboo-bracket-stretch), 0.2em))));
 }
 
 /* The root strand, when empty, keeps a line's height. */

@@ -38,9 +38,8 @@
 
 /*
  * A mark the font draws: a size container whose ::before is filled with the
- * text colour and cut out by the font's pieces as mask layers. The input's
- * own drawing inside it is hidden. A mark the input draws as text is sized
- * as a shape is, stretched by its row. Its size across is the font's own,
+ * text colour and cut out by the font's pieces as mask layers. A mark the
+ * input draws as text is sized as a shape is, stretched by its row. Its size across is the font's own,
  * --bamboo-font-mark-size, since a built-in shape sets --bamboo-mark-size on
  * the element itself, and it's at least --bamboo-font-mark-min long.
  */
@@ -111,11 +110,10 @@
 }
 
 /*
- * A mark's width follows its height: clamp(min, slope * height + offset,
- * max), fitted to the font's sizes, where max is the widest size's width,
- * --bamboo-font-mark-size. aspect-ratio turns the height into the content
+ * A mark's width is clamp(min, slope * height + offset, max), fitted to the
+ * font's sizes, where max is --bamboo-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces are centred on the mark, and can be a little wider than it.
+ * The pieces are centred, and can be a little wider.
  */
 [data-bamboo][data-bamboo-font="ibm-math"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="⁄"],[data-char="|"],[data-char="‖"],[data-char="⦀"],[data-char="{"],[data-char="}"],[data-char="["],[data-char="]"],[data-char="("],[data-char=")"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⎰"],[data-char="⎱"],[data-char="❲"],[data-char="❳"],[data-char="⟅"],[data-char="⟆"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⟬"],[data-char="⟭"],[data-char="⟮"],[data-char="⟯"],[data-char="⦃"],[data-char="⦄"],[data-char="⦅"],[data-char="⦆"],[data-char="⦇"],[data-char="⦈"],[data-char="⦉"],[data-char="⦊"],[data-char="⦋"],[data-char="⦌"],[data-char="⦍"],[data-char="⦐"],[data-char="⦎"],[data-char="⦏"],[data-char="⦑"],[data-char="⦒"],[data-char="⦓"],[data-char="⦔"],[data-char="⦕"],[data-char="⦖"],[data-char="⦗"],[data-char="⦘"],[data-char="⦙"],[data-char="⦚"],[data-char="⧘"],[data-char="⧙"],[data-char="⧚"],[data-char="⧛"],[data-char="⧼"],[data-char="⧽"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⧸"],[data-char="⧹"]) {
   box-sizing: content-box;
@@ -137,12 +135,10 @@
 }
 
 /*
- * WebKit clips a mask to its box whatever mask-clip says. Where the clip
- * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
- * an upright mark's box reaches past both its ends by --bamboo-font-mark-reach,
- * a share of its length, and the input's contents clip what reaches past
- * them up and down, so that it doesn't count toward the input's scrollable
- * overflow. Ink past the mark's sides, which is little, is clipped.
+ * WebKit, which has no overflow-clip-margin, clips a mask to its box whatever
+ * mask-clip says. So an upright mark's box reaches past its ends by
+ * --bamboo-font-mark-reach, a share of its length, and the input's contents
+ * clip that, so it isn't scrollable. The little ink past its sides is clipped.
  */
 @supports not (overflow-clip-margin: 0px) {
   [data-bamboo][data-bamboo-font="ibm-math"] [data-root] {
@@ -175,6 +171,18 @@
   mask-size: 100% 100%;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+/* Around a line of text, paired brackets are text (base.css). */
+@container bamboo-mark (height <= 1.2em) {
+  [data-bamboo][data-bamboo-font="ibm-math"] .bamboo-mark.bamboo-paired::before {
+    content: none;
+  }
+
+  [data-bamboo][data-bamboo-font="ibm-math"] .bamboo-mark.bamboo-paired > .bamboo-mark-drawing {
+    display: block;
+    text-align: center;
+  }
 }
 
 @media (forced-colors: active) {
@@ -410,7 +418,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0846;
-  --bamboo-mark-fit-offset: 0.3824em;
+  --bamboo-mark-fit-offset: 0.3827em;
   --bamboo-mark-fit-min: 0.458em;
 }
 
@@ -523,7 +531,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1151;
-  --bamboo-mark-fit-offset: 0.5149em;
+  --bamboo-mark-fit-offset: 0.5156em;
   --bamboo-mark-fit-min: 0.618em;
 }
 
@@ -636,7 +644,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1036;
-  --bamboo-mark-fit-offset: 0.2346em;
+  --bamboo-mark-fit-offset: 0.2348em;
   --bamboo-mark-fit-min: 0.327em;
 }
 
@@ -752,7 +760,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1036;
-  --bamboo-mark-fit-offset: 0.2346em;
+  --bamboo-mark-fit-offset: 0.2348em;
   --bamboo-mark-fit-min: 0.327em;
 }
 
@@ -990,7 +998,7 @@
   --bamboo-font-mark-min: 0.933em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0909;
-  --bamboo-mark-fit-offset: 0.2468em;
+  --bamboo-mark-fit-offset: 0.2501em;
   --bamboo-mark-fit-min: 0.331em;
 }
 
@@ -1104,7 +1112,7 @@
   --bamboo-font-mark-min: 0.933em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0909;
-  --bamboo-mark-fit-offset: 0.2468em;
+  --bamboo-mark-fit-offset: 0.2501em;
   --bamboo-mark-fit-min: 0.331em;
 }
 
@@ -1582,7 +1590,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1266;
-  --bamboo-mark-fit-offset: 0.1993em;
+  --bamboo-mark-fit-offset: 0.2003em;
   --bamboo-mark-fit-min: 0.313em;
 }
 
@@ -1704,7 +1712,7 @@
   --bamboo-font-mark-min: 0.922em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1186;
-  --bamboo-mark-fit-offset: 0.3247em;
+  --bamboo-mark-fit-offset: 0.3285em;
   --bamboo-mark-fit-min: 0.434em;
 }
 
@@ -1812,7 +1820,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0958;
-  --bamboo-mark-fit-offset: 0.319em;
+  --bamboo-mark-fit-offset: 0.3198em;
   --bamboo-mark-fit-min: 0.405em;
 }
 
@@ -1934,7 +1942,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.118;
-  --bamboo-mark-fit-offset: 0.2196em;
+  --bamboo-mark-fit-offset: 0.2199em;
   --bamboo-mark-fit-min: 0.325em;
 }
 
@@ -2042,7 +2050,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1689;
-  --bamboo-mark-fit-offset: 0.3595em;
+  --bamboo-mark-fit-offset: 0.3597em;
   --bamboo-mark-fit-min: 0.51em;
 }
 
@@ -2150,7 +2158,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0962;
-  --bamboo-mark-fit-offset: 0.298em;
+  --bamboo-mark-fit-offset: 0.3014em;
   --bamboo-mark-fit-min: 0.387em;
 }
 
@@ -2264,7 +2272,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0962;
-  --bamboo-mark-fit-offset: 0.298em;
+  --bamboo-mark-fit-offset: 0.3014em;
   --bamboo-mark-fit-min: 0.387em;
 }
 
@@ -2378,7 +2386,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1155;
-  --bamboo-mark-fit-offset: 0.177em;
+  --bamboo-mark-fit-offset: 0.1772em;
   --bamboo-mark-fit-min: 0.28em;
 }
 
@@ -2718,7 +2726,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.07;
   --bamboo-mark-fit-slope: 0.1226;
-  --bamboo-mark-fit-offset: 0.3071em;
+  --bamboo-mark-fit-offset: 0.3118em;
   --bamboo-mark-fit-min: 0.421em;
 }
 
@@ -2832,7 +2840,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.07;
   --bamboo-mark-fit-slope: 0.1226;
-  --bamboo-mark-fit-offset: 0.3071em;
+  --bamboo-mark-fit-offset: 0.3118em;
   --bamboo-mark-fit-min: 0.421em;
 }
 
@@ -2946,7 +2954,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1258;
-  --bamboo-mark-fit-offset: 0.2996em;
+  --bamboo-mark-fit-offset: 0.3em;
   --bamboo-mark-fit-min: 0.412em;
 }
 
@@ -3068,7 +3076,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1414;
-  --bamboo-mark-fit-offset: 0.2579em;
+  --bamboo-mark-fit-offset: 0.2581em;
   --bamboo-mark-fit-min: 0.384em;
 }
 
@@ -3176,7 +3184,7 @@
   --bamboo-font-mark-min: 0.988em;
   --bamboo-font-mark-reach: 0.07;
   --bamboo-mark-fit-slope: 0.0716;
-  --bamboo-mark-fit-offset: 0.2132em;
+  --bamboo-mark-fit-offset: 0.2203em;
   --bamboo-mark-fit-min: 0.284em;
 }
 
@@ -3742,7 +3750,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1853;
-  --bamboo-mark-fit-offset: 0.466em;
+  --bamboo-mark-fit-offset: 0.4731em;
   --bamboo-mark-fit-min: 0.638em;
 }
 
@@ -3850,7 +3858,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1853;
-  --bamboo-mark-fit-offset: 0.466em;
+  --bamboo-mark-fit-offset: 0.4731em;
   --bamboo-mark-fit-min: 0.638em;
 }
 
@@ -3958,7 +3966,7 @@
   --bamboo-font-mark-min: 0.932em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.0962;
-  --bamboo-mark-fit-offset: 0.298em;
+  --bamboo-mark-fit-offset: 0.3014em;
   --bamboo-mark-fit-min: 0.387em;
 }
 
@@ -4496,7 +4504,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1002;
-  --bamboo-mark-fit-offset: 0.2725em;
+  --bamboo-mark-fit-offset: 0.2728em;
   --bamboo-mark-fit-min: 0.362em;
 }
 
@@ -4596,7 +4604,7 @@
   --bamboo-font-mark-min: 0.898em;
   --bamboo-font-mark-reach: 0.08;
   --bamboo-mark-fit-slope: 0.1002;
-  --bamboo-mark-fit-offset: 0.2725em;
+  --bamboo-mark-fit-offset: 0.2728em;
   --bamboo-mark-fit-min: 0.362em;
 }
 
@@ -5128,7 +5136,7 @@
   --bamboo-font-mark-min: 1em;
   --bamboo-font-mark-reach: 0.1;
   --bamboo-mark-fit-slope: 0.7767;
-  --bamboo-mark-fit-offset: -0.2637em;
+  --bamboo-mark-fit-offset: -0.1782em;
   --bamboo-mark-fit-min: 0.513em;
 }
 

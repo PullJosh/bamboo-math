@@ -665,6 +665,33 @@ function drawMark(
   };
 }
 
+/** Brackets with straight stems, which are stretched without their feet. */
+const straight = new Set("[]|‖⌊⌋⌈⌉⟦⟧");
+
+/**
+ * A bracket of a bracket group (ADR 0041): its character in the text's own
+ * font, which base.css stretches to the mark. A font stylesheet draws it as it
+ * does any mark of that character, once it's taller than a line of text. The
+ * drawing has the character as an attribute too, for its CSS to repeat.
+ */
+export function bracketMark(char: string): ElementDescription<never> {
+  return h(
+    "span",
+    {
+      class:
+        "bamboo-mark bamboo-paired" +
+        (straight.has(char) ? " bamboo-paired-straight" : ""),
+      "data-char": char,
+      "aria-hidden": "true",
+    },
+    h(
+      "span",
+      { class: "bamboo-mark-drawing", "data-char": char },
+      h("span", {}, char),
+    ),
+  );
+}
+
 /** A shape's SVG, mirrored on the end side and turned when lying. */
 function drawShape(
   shape: MarkShape,

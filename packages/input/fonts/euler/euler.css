@@ -38,9 +38,8 @@
 
 /*
  * A mark the font draws: a size container whose ::before is filled with the
- * text colour and cut out by the font's pieces as mask layers. The input's
- * own drawing inside it is hidden. A mark the input draws as text is sized
- * as a shape is, stretched by its row. Its size across is the font's own,
+ * text colour and cut out by the font's pieces as mask layers. A mark the
+ * input draws as text is sized as a shape is, stretched by its row. Its size across is the font's own,
  * --bamboo-font-mark-size, since a built-in shape sets --bamboo-mark-size on
  * the element itself, and it's at least --bamboo-font-mark-min long.
  */
@@ -111,13 +110,12 @@
 }
 
 /*
- * A mark's width follows its height: clamp(min, slope * height + offset,
- * max), fitted to the font's sizes, where max is the widest size's width,
- * --bamboo-font-mark-size. aspect-ratio turns the height into the content
+ * A mark's width is clamp(min, slope * height + offset, max), fitted to the
+ * font's sizes, where max is --bamboo-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces are centred on the mark, and can be a little wider than it.
+ * The pieces are centred, and can be a little wider.
  */
-[data-bamboo][data-bamboo-font="euler"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"]) {
+[data-bamboo][data-bamboo-font="euler"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"],[data-char=""]) {
   box-sizing: content-box;
   align-self: stretch;
   max-height: 10000em;
@@ -130,26 +128,24 @@
 
 /* Firefox doesn't carry a stretched height through aspect-ratio. */
 @supports (-moz-appearance: none) {
-  [data-bamboo][data-bamboo-font="euler"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"]) {
+  [data-bamboo][data-bamboo-font="euler"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"],[data-char=""]) {
     align-self: start;
     height: 100%;
   }
 }
 
 /*
- * WebKit clips a mask to its box whatever mask-clip says. Where the clip
- * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
- * an upright mark's box reaches past both its ends by --bamboo-font-mark-reach,
- * a share of its length, and the input's contents clip what reaches past
- * them up and down, so that it doesn't count toward the input's scrollable
- * overflow. Ink past the mark's sides, which is little, is clipped.
+ * WebKit, which has no overflow-clip-margin, clips a mask to its box whatever
+ * mask-clip says. So an upright mark's box reaches past its ends by
+ * --bamboo-font-mark-reach, a share of its length, and the input's contents
+ * clip that, so it isn't scrollable. The little ink past its sides is clipped.
  */
 @supports not (overflow-clip-margin: 0px) {
   [data-bamboo][data-bamboo-font="euler"] [data-root] {
     overflow-y: clip;
   }
 
-  [data-bamboo][data-bamboo-font="euler"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"],[data-char="↑"],[data-char="↓"],[data-char="⇑"],[data-char="⇓"],[data-char="∣"],[data-char="∥"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char=""])::before {
+  [data-bamboo][data-bamboo-font="euler"] .bamboo-mark:not(.bamboo-mark-across):is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"],[data-char=""],[data-char="↑"],[data-char="↓"],[data-char="⇑"],[data-char="⇓"],[data-char="∣"],[data-char="∥"])::before {
     inset: calc(-100% * var(--bamboo-font-mark-reach, 0)) 0;
   }
 
@@ -177,6 +173,18 @@
   print-color-adjust: exact;
 }
 
+/* Around a line of text, paired brackets are text (base.css). */
+@container bamboo-mark (height <= 1.2em) {
+  [data-bamboo][data-bamboo-font="euler"] .bamboo-mark.bamboo-paired::before {
+    content: none;
+  }
+
+  [data-bamboo][data-bamboo-font="euler"] .bamboo-mark.bamboo-paired > .bamboo-mark-drawing {
+    display: block;
+    text-align: center;
+  }
+}
+
 @media (forced-colors: active) {
   [data-bamboo][data-bamboo-font="euler"] .bamboo-mark:is([data-char="("],[data-char=")"],[data-char="/"],[data-char="["],[data-char="\\"],[data-char="]"],[data-char="{"],[data-char="|"],[data-char="}"],[data-char="‖"],[data-char="↑"],[data-char="↓"],[data-char="⇑"],[data-char="⇓"],[data-char="√"],[data-char="∛"],[data-char="∜"],[data-char="∣"],[data-char="∥"],[data-char="⌈"],[data-char="⌉"],[data-char="⌊"],[data-char="⌋"],[data-char="⟦"],[data-char="⟧"],[data-char="⟨"],[data-char="⟩"],[data-char="⟪"],[data-char="⟫"],[data-char="⦀"],[data-char=""],[data-char="̂"],[data-char="̌"],[data-char="̃"],[data-char="̆"],[data-char="̰"],[data-char="͍"],[data-char="⃡"],[data-char="⃐"],[data-char="⃑"],[data-char="⃕"],[data-char="⃖"],[data-char="⃮"],[data-char="⃗"],[data-char="⃯"],[data-char="⃬"],[data-char="⃭"],[data-char="←"],[data-char="→"],[data-char="↔"],[data-char="↤"],[data-char="↦"],[data-char="⇐"],[data-char="⇒"],[data-char="⇔"],[data-char="⎴"],[data-char="⎵"],[data-char="⏜"],[data-char="⏝"],[data-char="⏞"],[data-char="⏟"],[data-char="⤆"],[data-char="⤇"],[data-char=""])::before,
   [data-bamboo][data-bamboo-font="euler"] :not(.bamboo-mark):is([data-char="⅀"],[data-char="∏"],[data-char="∐"],[data-char="∑"],[data-char="∫"],[data-char="∬"],[data-char="∭"],[data-char="∮"],[data-char="∯"],[data-char="∰"],[data-char="∱"],[data-char="∲"],[data-char="∳"],[data-char="⋀"],[data-char="⋁"],[data-char="⋂"],[data-char="⋃"],[data-char="⨀"],[data-char="⨁"],[data-char="⨂"],[data-char="⨃"],[data-char="⨄"],[data-char="⨅"],[data-char="⨆"],[data-char="⨉"],[data-char="⨌"],[data-char="⨑"])::before {
@@ -197,7 +205,7 @@
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
   --bamboo-mark-fit-slope: 0.1969;
-  --bamboo-mark-fit-offset: 0.149em;
+  --bamboo-mark-fit-offset: 0.1527em;
   --bamboo-mark-fit-min: 0.328em;
 }
 
@@ -255,7 +263,7 @@
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
   --bamboo-mark-fit-slope: 0.1969;
-  --bamboo-mark-fit-offset: 0.149em;
+  --bamboo-mark-fit-offset: 0.1527em;
   --bamboo-mark-fit-min: 0.328em;
 }
 
@@ -313,7 +321,7 @@
   --bamboo-font-mark-min: 0.913em;
   --bamboo-font-mark-reach: 0.19;
   --bamboo-mark-fit-slope: 0.3718;
-  --bamboo-mark-fit-offset: 0.1615em;
+  --bamboo-mark-fit-offset: 0.1701em;
   --bamboo-mark-fit-min: 0.501em;
 }
 
@@ -415,7 +423,7 @@
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
   --bamboo-mark-fit-slope: 0.3711;
-  --bamboo-mark-fit-offset: 0.1637em;
+  --bamboo-mark-fit-offset: 0.1707em;
   --bamboo-mark-fit-min: 0.501em;
 }
 
@@ -577,7 +585,7 @@
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
   --bamboo-mark-fit-slope: 0.0416;
-  --bamboo-mark-fit-offset: 0.1752em;
+  --bamboo-mark-fit-offset: 0.176em;
   --bamboo-mark-fit-min: 0.213em;
 }
 
@@ -1108,12 +1116,15 @@
   }
 }
 
-/* ⌈ (U+2308): 5 sizes, then an assembly of 2 pieces, as wide as its widest size. */
+/* ⌈ (U+2308): 5 sizes, then an assembly of 2 pieces. */
 
 [data-bamboo][data-bamboo-font="euler"] .bamboo-mark[data-char="⌈"] {
   --bamboo-font-mark-size: 0.638em;
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
+  --bamboo-mark-fit-slope: 0.3258;
+  --bamboo-mark-fit-offset: 0em;
+  --bamboo-mark-fit-min: 0.29em;
 }
 
 @container bamboo-mark not ((width <= 3.3344em) and (height <= 3.3344em)) {
@@ -1162,12 +1173,15 @@
   }
 }
 
-/* ⌉ (U+2309): 5 sizes, then an assembly of 2 pieces, as wide as its widest size. */
+/* ⌉ (U+2309): 5 sizes, then an assembly of 2 pieces. */
 
 [data-bamboo][data-bamboo-font="euler"] .bamboo-mark[data-char="⌉"] {
   --bamboo-font-mark-size: 0.638em;
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
+  --bamboo-mark-fit-slope: 0.3258;
+  --bamboo-mark-fit-offset: 0em;
+  --bamboo-mark-fit-min: 0.29em;
 }
 
 @container bamboo-mark not ((width <= 3.3344em) and (height <= 3.3344em)) {
@@ -1216,12 +1230,15 @@
   }
 }
 
-/* ⌊ (U+230A): 5 sizes, then an assembly of 2 pieces, as wide as its widest size. */
+/* ⌊ (U+230A): 5 sizes, then an assembly of 2 pieces. */
 
 [data-bamboo][data-bamboo-font="euler"] .bamboo-mark[data-char="⌊"] {
   --bamboo-font-mark-size: 0.638em;
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
+  --bamboo-mark-fit-slope: 0.3258;
+  --bamboo-mark-fit-offset: 0em;
+  --bamboo-mark-fit-min: 0.29em;
 }
 
 @container bamboo-mark not ((width <= 3.3344em) and (height <= 3.3344em)) {
@@ -1270,12 +1287,15 @@
   }
 }
 
-/* ⌋ (U+230B): 5 sizes, then an assembly of 2 pieces, as wide as its widest size. */
+/* ⌋ (U+230B): 5 sizes, then an assembly of 2 pieces. */
 
 [data-bamboo][data-bamboo-font="euler"] .bamboo-mark[data-char="⌋"] {
   --bamboo-font-mark-size: 0.638em;
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
+  --bamboo-mark-fit-slope: 0.3258;
+  --bamboo-mark-fit-offset: 0em;
+  --bamboo-mark-fit-min: 0.29em;
 }
 
 @container bamboo-mark not ((width <= 3.3344em) and (height <= 3.3344em)) {
@@ -1587,7 +1607,7 @@
   --bamboo-font-mark-min: 0.909em;
   --bamboo-font-mark-reach: 0.19;
   --bamboo-mark-fit-slope: 0.0373;
-  --bamboo-mark-fit-offset: 0.4181em;
+  --bamboo-mark-fit-offset: 0.4188em;
   --bamboo-mark-fit-min: 0.452em;
 }
 
@@ -1637,12 +1657,15 @@
   }
 }
 
-/*  (U+EA81): 5 sizes, then an assembly of 3 pieces, as wide as its widest size. */
+/*  (U+EA81): 5 sizes, then an assembly of 3 pieces. */
 
 [data-bamboo][data-bamboo-font="euler"] .bamboo-mark[data-char=""] {
   --bamboo-font-mark-size: 1.076em;
   --bamboo-font-mark-min: 0.992em;
   --bamboo-font-mark-reach: 0.13;
+  --bamboo-mark-fit-slope: 0.3634;
+  --bamboo-mark-fit-offset: 0.5275em;
+  --bamboo-mark-fit-min: 0.851em;
 }
 
 @container bamboo-mark not ((width <= 3.3378em) and (height <= 3.3378em)) {

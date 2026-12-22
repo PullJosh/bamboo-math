@@ -64,7 +64,7 @@ function pairsOf(root: Strand, n: LocatedNode): [BeadAnchor, BeadAnchor][] {
 
 /**
  * The pairs of brackets to draw grown: those the parse pairs up around
- * something taller than a line of text. The innermost come first, so a group
+ * anything but chars. The innermost come first, so a group
  * is made before the one it's in.
  *
  * `parse` is called only when the contents have such brackets to look for.
@@ -80,7 +80,7 @@ export function bracketGroups(
       if (
         !strandAt(root, path)
           .slice(open + 1, close)
-          .some(isTall)
+          .some(isStructure)
       )
         continue;
       groups.set(JSON.stringify([path, open, close]), { path, open, close });
@@ -91,22 +91,19 @@ export function bracketGroups(
   );
 }
 
-/** Whether any strand has an opening bracket and a tall bead after it. */
+/** Whether any strand has an opening bracket and a bead that isn't a char after it. */
 function mayGroup(strand: Strand): boolean {
   const open = strand.findIndex((bead) => opening.has(charOf(bead) ?? ""));
-  if (open !== -1 && strand.slice(open + 1).some(isTall)) return true;
+  if (open !== -1 && strand.slice(open + 1).some(isStructure)) return true;
   return strand.some((bead) => slotsOf(bead).some(mayGroup));
 }
 
 /**
- * Whether a bead is taller than a line of text, so that brackets grow around
- * it: any bead but a char, or scripts holding only chars. `(x²+1)` keeps the
- * brackets `(x+1)` has.
+ * Whether a bead isn't a char. A pair with only chars between its brackets is
+ * left as text, which is exactly as the font has it, kerning included.
  */
-function isTall(bead: Bead): boolean {
-  if (bead.type === "char") return false;
-  if (bead.type !== "subsup") return true;
-  return slotsOf(bead).some((slot) => slot.some((b) => b.type !== "char"));
+function isStructure(bead: Bead): boolean {
+  return bead.type !== "char";
 }
 
 /** Every strand in a bead's slots, slot arrays included. */

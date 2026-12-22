@@ -15,7 +15,7 @@ import {
 } from "./bead-drawing.js";
 import { bracketGroups, type BracketGroup } from "./bracket-groups.js";
 import type { InputConfig } from "./config.js";
-import { mark } from "./drawing.js";
+import { bracketMark } from "./drawing.js";
 import { parseContents } from "./parsing.js";
 import type { MathPlugin, Overrides, PluginList } from "./plugin.js";
 import { defaultPreferences } from "./preferences.js";
@@ -268,8 +268,8 @@ function drawGroup(
     children: children.slice(start + 1, end),
   };
   const strand = strandAt(contents, path);
-  open.children = [plainNode(mark(charOf(strand[from])!))];
-  close.children = [plainNode(mark(charOf(strand[to])!))];
+  open.children = [plainNode(bracketMark(charOf(strand[from])!))];
+  close.children = [plainNode(bracketMark(charOf(strand[to])!))];
   children.splice(start, end - start + 1, {
     tag: "span",
     attributes: [["class", "bamboo-beside bamboo-brackets"]],

@@ -56,11 +56,11 @@ describe("brackets", () => {
       ["(", "(", ")", ")"],
     ],
     ["(x+1)", chars("(x+1)"), []],
-    ["(x²+1)", [...chars("(x"), squared(), ...chars("+1)")], []],
+    ["(x²+1)", [...chars("(x"), squared(), ...chars("+1)")], ["(", ")"]],
     ["(½", [...chars("("), half()], []],
     ["½)", [half(), ...chars(")")], []],
   ])(
-    "in %s that grow are the pairs around something tall",
+    "in %s that can grow are the pairs around anything but chars",
     (_, value, want) => {
       expect(grown(mount(value).element)).toEqual(want);
     },
@@ -75,10 +75,69 @@ describe("brackets", () => {
     for (const drawn of element.querySelectorAll(
       ".bamboo-brackets > [data-bead] > .bamboo-mark",
     )) {
-      expect(box(drawn).top).toBeLessThanOrEqual(inside!.top + 0.5);
-      expect(box(drawn).bottom).toBeGreaterThanOrEqual(inside!.bottom - 0.5);
+      // But for the room a line of text has above and below its brackets.
+      expect(box(drawn).top).toBeLessThanOrEqual(inside!.top + 0.18 * 32 + 1);
+      expect(box(drawn).bottom).toBeGreaterThanOrEqual(
+        inside!.bottom - 0.08 * 32 - 1,
+      );
       expect(box(drawn).height).toBeLessThan(inside!.height + 16);
     }
+  });
+
+  /** The box of a grown bracket's character, stretched as it's drawn. */
+  const glyphs = (element: Element) =>
+    [
+      ...element.querySelectorAll(
+        ".bamboo-paired > .bamboo-mark-drawing > span",
+      ),
+    ].map(box);
+
+  test.each(["system-ui", "Times", "Courier New"])(
+    "around scripts are the text's own, in %s",
+    (font) => {
+      for (const scripts of [{ sup: chars("2") }, { sub: chars("2") }]) {
+        const value = [
+          ...chars("()+(x"),
+          bead(subsup, {}, scripts),
+          ...chars(")"),
+        ];
+        const { element } = mount(value);
+        element.style.fontFamily = font;
+        const range = document.createRange();
+        // The text's own brackets, a line of text as tall as the grown one's.
+        const text = [...element.querySelectorAll("[data-bead=char]")]
+          .slice(0, 2)
+          .map((b) => {
+            range.selectNodeContents(b);
+            return range.getBoundingClientRect();
+          });
+        glyphs(element).forEach((glyph, i) => {
+          const own = text[i]!;
+          expect(glyph.width).toBeCloseTo(own.width, 0);
+          expect(glyph.height).toBeCloseTo(32 * 1.15, 0);
+          const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+          expect(Math.abs(middle(glyph) - middle(own))).toBeLessThan(1.5);
+        });
+      }
+    },
+  );
+
+  test("grow smoothly with what's between them", () => {
+    const nested = () =>
+      bead(fraction, {}, { numerator: [half()], denominator: chars("2") });
+    const [one, two, three] = [squared, half, nested].map((tall) => {
+      const { element } = mount([...chars("(x"), tall(), ...chars(")")]);
+      return glyphs(element)[0]!.height;
+    });
+    expect(two).toBeGreaterThan(one! * 1.5);
+    expect(three).toBeGreaterThan(two! * 1.2);
+  });
+
+  test("don't grow with the page's line height", () => {
+    const { element } = mount([...chars("(x"), squared(), ...chars(")")]);
+    const before = glyphs(element)[0]!.height;
+    element.style.lineHeight = "3";
+    expect(glyphs(element)[0]!.height).toBeCloseTo(before, 1);
   });
 
   test("grow when the pair is closed, and shrink when it's opened again", () => {
@@ -140,6 +199,9 @@ describe("brackets", () => {
         e.getAttribute("class"),
         e.getAttribute("data-char"),
         e.getAttribute("data-bamboo-operator"),
+        [...e.childNodes]
+          .map((n) => (n instanceof Text ? n.data : ""))
+          .join(""),
       ]);
     expect(outline(holder)).toEqual(outline(element));
   });

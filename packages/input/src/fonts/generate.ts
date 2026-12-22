@@ -83,6 +83,9 @@ const radicals = new Set(["√", "∛", "∜"]);
  */
 const sizeFactor = 0.9;
 
+/** How tall, in em, a bracket's mark is around a line of text (base.css). */
+const lineMark = 0.89;
+
 /**
  * Turns a math font (OTF or TTF bytes) into its font stylesheet. Throws a
  * `MathFontError` for a font without a `MATH` table. The font itself is
@@ -558,9 +561,8 @@ class Writer {
     const rules = [
       `/*
  * A mark the font draws: a size container whose ::before is filled with the
- * text colour and cut out by the font's pieces as mask layers. The input's
- * own drawing inside it is hidden. A mark the input draws as text is sized
- * as a shape is, stretched by its row. Its size across is the font's own,
+ * text colour and cut out by the font's pieces as mask layers. A mark the
+ * input draws as text is sized as a shape is, stretched by its row. Its size across is the font's own,
  * --bamboo-font-mark-size, since a built-in shape sets --bamboo-mark-size on
  * the element itself, and it's at least --bamboo-font-mark-min long.
  */
@@ -636,11 +638,10 @@ ${this.upright(marks.turnedUp)}::before {
     }
     if (fitted.length) {
       rules.push(`/*
- * A mark's width follows its height: clamp(min, slope * height + offset,
- * max), fitted to the font's sizes, where max is the widest size's width,
- * --bamboo-font-mark-size. aspect-ratio turns the height into the content
+ * A mark's width is clamp(min, slope * height + offset, max), fitted to the
+ * font's sizes, where max is --bamboo-font-mark-size. aspect-ratio turns the height into the content
  * width, the padding adds the offset, and min-width and max-width clamp it.
- * The pieces are centred on the mark, and can be a little wider than it.
+ * The pieces are centred, and can be a little wider.
  */
 ${fit} {
   box-sizing: content-box;
@@ -670,12 +671,10 @@ ${fit} {
   }`
       : "";
     rules.push(`/*
- * WebKit clips a mask to its box whatever mask-clip says. Where the clip
- * can't be given a margin, as in WebKit, which has no overflow-clip-margin,
- * an upright mark's box reaches past both its ends by --bamboo-font-mark-reach,
- * a share of its length, and the input's contents clip what reaches past
- * them up and down, so that it doesn't count toward the input's scrollable
- * overflow. Ink past the mark's sides, which is little, is clipped.
+ * WebKit, which has no overflow-clip-margin, clips a mask to its box whatever
+ * mask-clip says. So an upright mark's box reaches past its ends by
+ * --bamboo-font-mark-reach, a share of its length, and the input's contents
+ * clip that, so it isn't scrollable. The little ink past its sides is clipped.
  */
 @supports not (overflow-clip-margin: 0px) {
   ${s} [data-root] {
@@ -706,6 +705,17 @@ ${sign}::before {
   print-color-adjust: exact;
 }`);
     }
+    rules.push(`/* Around a line of text, paired brackets are text (base.css). */
+@container bamboo-mark (height <= 1.2em) {
+  ${s} .bamboo-mark.bamboo-paired::before {
+    content: none;
+  }
+
+  ${s} .bamboo-mark.bamboo-paired > .bamboo-mark-drawing {
+    display: block;
+    text-align: center;
+  }
+}`);
     // Forced colours replace background colours, and a sign's text fill
     // colour, which would draw its text over the font's drawing.
     rules.push(`@media (forced-colors: active) {
@@ -771,7 +781,10 @@ ${sign}::before {
 
     // An upright mark's width follows its height on a line through its
     // smallest and largest sizes, raised so no size is wider than the line
-    // at its own height, unless the sizes miss the line by more than 0.1em.
+    // at its own height. Where that would make some size more than 0.1em too
+    // wide, the line starts from the smallest size around a line of text
+    // instead, as steep as the larger ones need, so that the smallest, the
+    // commonest, is never wide.
     let fit: { slope: number; offset: number } | null = null;
     if (end && variants.length >= 2) {
       // A radical's scaled size is as wide as a size at its full height,
@@ -808,7 +821,28 @@ ${sign}::before {
         const miss = Math.max(
           ...variants.map((v) => slope * v.advance + offset - v.across),
         );
-        if (miss <= this.upm / 10) fit = { slope, offset };
+        // The mark is narrowest up to a line of text's height, `line`. Were
+        // it still narrowest any taller, its min-width would make it that
+        // tall, through its aspect-ratio.
+        const line = lineMark * this.upm;
+        const narrowestTo = (steepness: number) =>
+          first.across - steepness * line;
+        if (miss <= this.upm / 10) {
+          fit = { slope, offset: Math.max(offset, narrowestTo(slope)) };
+        } else {
+          // No steeper than from nothing, since padding can't be negative.
+          const steepest = Math.min(
+            first.across / line,
+            Math.max(
+              ...variants
+                .filter((v) => v.advance > line)
+                .map((v) => (v.across - first.across) / (v.advance - line)),
+            ),
+          );
+          if (steepest > 0) {
+            fit = { slope: steepest, offset: narrowestTo(steepest) };
+          }
+        }
       }
     }
     const fixed = !lying && !fit;

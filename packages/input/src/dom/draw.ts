@@ -14,7 +14,7 @@ import {
   renderedBeadOf,
 } from "../bead-drawing.js";
 import type { BracketGroup } from "../bracket-groups.js";
-import { mark as drawnMark } from "../drawing.js";
+import { bracketMark } from "../drawing.js";
 import type { Range } from "../range.js";
 import { charOf } from "../strand-helpers.js";
 import { presentSlots } from "../structure-edits.js";
@@ -153,7 +153,7 @@ export class Drawer {
       ];
       for (const bracket of [open, close]) {
         bracket.element.replaceChildren(
-          buildElement(drawnMark(charOf(bracket.bead)!), () => undefined),
+          buildElement(bracketMark(charOf(bracket.bead)!), () => undefined),
         );
       }
       const group: DrawnGroup = { element, body, open, close, text };
@@ -182,8 +182,7 @@ export class Drawer {
   private drawBead(bead: Bead, rendered: RenderedBead, shape: string) {
     const drawing = describeBead(bead, rendered, this.config);
     const slots = new Map<string, DrawnStrand>();
-    const build = (child: Child): Node | undefined => {
-      if (typeof child === "string") return document.createTextNode(child);
+    const build = (child: Exclude<Child, string>): Node | undefined => {
       if (child.kind === "slot") {
         const key = placeSlot(drawing, child);
         if (key === undefined) return undefined;
@@ -219,7 +218,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
  */
 function buildElement(
   description: ElementDescription,
-  build: (child: Child) => Node | undefined,
+  build: (child: Exclude<Child, string>) => Node | undefined,
   inSvg = false,
 ): Element {
   const svg = inSvg || description.tag === "svg";
@@ -229,9 +228,11 @@ function buildElement(
   setAttributes(element, description.attributes);
   for (const child of description.children) {
     const node =
-      typeof child !== "string" && child.kind === "element"
-        ? buildElement(child, build, svg)
-        : build(child);
+      typeof child === "string"
+        ? child
+        : child.kind === "element"
+          ? buildElement(child, build, svg)
+          : build(child);
     if (node) element.append(node);
   }
   return element;
