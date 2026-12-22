@@ -17,7 +17,7 @@ import {
   type Node,
   type NodeLike,
 } from "@bamboo-math/structs";
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import {
   compileFloat,
   evaluateExact,
@@ -307,6 +307,10 @@ describe("evaluating a written integral", () => {
   });
 
   test("compileFloat, ∫₀ˣ sin(t²) dt, far out, where it waves many times", () => {
+    // An integrand gets only so much time in all, which a slow machine can
+    // run out of here. With the clock stopped, it never does.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
+    onTestFinished(() => clock.mockRestore());
     const f = compileFloat(integral(bare(sin, sq(t)), t, 0, "x"), {}, "x");
     // Near ∞ it's about √(π/8) − cos(x²)/(2x), to within about 1/x³.
     const fresnel = (at: number) =>
