@@ -1,0 +1,42 @@
+---
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/input/dom/matrix-resizing.css";
+import "@bamboo-math/input/dom/parameter-colors.css";
+import "@bamboo-math/input/dom/scrubbable-decimals.css";
+import Plugins from "../components/plugins/Plugins.svelte";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Built-in Plugins</title>
+  </head>
+  <body>
+    <a href="/">Back to Examples</a>
+    <h1>Built-in Plugins</h1>
+    <p>
+      Every plugin <code>@bamboo-math/input</code> ships, with its options. Each
+      change sets <code>input.plugins</code> to a new list, which keeps the
+      contents, the selection and the undo history. The input refuses a list
+      that leaves out a plugin its contents or another plugin needs: to turn off{" "}
+      <code>fractions</code>, first delete the fractions.
+    </p>
+    <Plugins client:only="svelte" />
+  </body>
+</html>
+
+<style>
+  body {
+    max-width: 50rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+</style>
+
+<!-- The app's own rule for the tags the `names` plugin adds. -->
+<style is:global>
+  [data-bamboo-name="g"] {
+    color: green;
+  }
+</style>
