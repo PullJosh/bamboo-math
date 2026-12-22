@@ -14,4 +14,14 @@ This app is UI: it wires inputs, layout and drawing to the packages, and the pac
 
 `pnpm --filter graphing-calculator dev` serves it at http://localhost:5176. WebGPU needs localhost or HTTPS.
 
+## Tests
+
+`pnpm --filter graphing-calculator test` runs them all. Tests beside the code in `src` run in Node: the camera, the shapes and what rows mean. Those in `test` run in Chromium, with WebGPU in software (`vitest run --project page`).
+
+A shader that doesn't compile leaves the graph black and throws nothing, and no other check notices, so run the browser tests after any change to `shaders.wgsl`. They look at the picture the page draws and fail on anything the GPU reports.
+
+A test can't press Esc to release the mouse, since the browser handles that itself. Try it by hand.
+
+## Copies
+
 `src/components/shimmer.ts` has a copy in `apps/examples`. Change them together.

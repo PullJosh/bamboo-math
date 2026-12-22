@@ -42,7 +42,7 @@ jobs:
       - run: pnpm typecheck
       # The packages without browser tests run first, on their own, so that
       # compute's timed property tests don't compete with the browsers.
-      - run: pnpm test --filter='!@bamboo-math/input*'
+      - run: pnpm test --filter='!@bamboo-math/input*' --filter='!graphing-calculator'
 
       # The input's Firefox tests run in a window on a virtual display, since
       # headless Firefox has its own clipboard that drops custom types, unlike
@@ -50,4 +50,7 @@ jobs:
       - run: xvfb-run --auto-servernum pnpm test --filter='@bamboo-math/input*'
         env:
           BROWSER_HEADED: "1"
+      # Its pictures are drawn by WebGPU in software, which is slow enough to
+      # keep apart from the rest.
+      - run: pnpm test --filter=graphing-calculator
       - run: pnpm build
