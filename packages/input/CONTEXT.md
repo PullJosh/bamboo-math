@@ -52,6 +52,10 @@ _Avoid_: Syntax highlighting, highlight, decoration
 How a character is spaced, from the character alone: a binary operator, a relation, punctuation or an opening bracket, as TeX classes its symbols. A `+`, `−` or `±` is a sign instead where the parse reads it as one.
 _Avoid_: Atom type, math class
 
+**Bead role**:
+What part a bead plays among the beads beside it: an operand, an operator, or an opening or closing bracket. It decides how much `/` takes into a numerator. A bead type gives it, but where the grammar reads the bead as an infix operator, the grammar decides (ADR 0042).
+_Avoid_: Spacing class (how a character is spaced), kind, category
+
 **Styler**:
 A function a plugin gives that reads an input's parsed contents and says which semantic styles go on which beads. It never changes the contents or how a bead is laid out.
 _Avoid_: Highlighter, syntax highlighter, theme

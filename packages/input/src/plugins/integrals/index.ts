@@ -26,6 +26,7 @@ const structure = (name: string) => ({ name, section: "Structures" });
  */
 export const integralBead = defineBead({
   ...integral,
+  role: "operator",
   render: ({ slots }) => {
     const { upper, lower } = slots;
     // Named by its character, as a big operator's sign is, so a font

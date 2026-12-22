@@ -26,6 +26,7 @@ const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
  */
 export const limitBead = defineBead({
   ...limit,
+  role: "operator",
   render: () => bigOperator("bamboo-limit", "lim"),
   read: {
     name: "limit",

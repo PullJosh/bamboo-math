@@ -1,5 +1,9 @@
 export { type InputConfig, type Platform } from "./config.js";
-export { defineBead, type BeadDefinition } from "./define-bead.js";
+export {
+  defineBead,
+  type BeadDefinition,
+  type BeadRole,
+} from "./define-bead.js";
 export type { PresetOptions } from "./compose.js";
 export {
   definePlugin,

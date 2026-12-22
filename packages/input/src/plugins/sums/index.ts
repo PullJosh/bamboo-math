@@ -27,6 +27,7 @@ const inFirst = (slot: string) => ({ path: [{ bead: 0, slot }], gap: 0 });
  */
 export const sumBead = defineBead({
   ...sum,
+  role: "operator",
   render: () => bigOperator("bamboo-sum", "∑", "0em"),
   read: {
     name: "sum",

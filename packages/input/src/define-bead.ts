@@ -1,5 +1,6 @@
 import {
   defineBeadType,
+  type BeadOf,
   type BeadSerializers,
   type BeadType,
   type LayoutNode,
@@ -58,6 +59,25 @@ export type BeadRender<T extends BeadType = BeadType> = (
   bead: RenderedBead<T>,
 ) => ElementDescription<SlotAddressOf<T["layout"]>>;
 
+// Input ADR 0042.
+/**
+ * What part a bead plays among the beads beside it
+ * in its strand, which decides how much `/` takes into a numerator:
+ *
+ * - `"operand"`: something with a value, or part of it, such as a digit, a
+ *   root or an exponent. `/` takes it.
+ * - `"operator"`: something that applies to what's after it or on both sides
+ *   of it, such as `+`, `=`, `,` or `∑`. `/` stops after it.
+ * - `"opening"` and `"closing"`: brackets. `/` takes a pair whole, and stops
+ *   after an opening bracket that isn't closed yet.
+ */
+export type BeadRole = "operand" | "operator" | "opening" | "closing";
+
+/** Says what role a bead plays, for a bead type whose beads differ. */
+export type BeadRoleOf<T extends BeadType = BeadType> = (
+  bead: BeadOf<T>,
+) => BeadRole;
+
 /**
  * A bead type together with how its beads are drawn
  * and read aloud, as made by {@link defineBead}. It can be used anywhere a
@@ -73,6 +93,11 @@ export interface BeadDefinition<
   render: BeadRender<BeadType<Name, Properties, Layout>>;
   /** How a bead of this type is read aloud. */
   read: BeadReading<BeadType<Name, Properties, Layout>>;
+  /**
+   * What part a bead of this type plays among the
+   * beads beside it, `"operand"` by default.
+   */
+  role?: BeadRole | BeadRoleOf<BeadType<Name, Properties, Layout>>;
 }
 
 /**
@@ -83,6 +108,14 @@ export interface BeadDefinition<
  * {@link defineBeadType}. `render` draws a bead and `read` says how it's read
  * aloud. TypeScript checks the slot names and properties used in all of them
  * against the layout and the properties schema.
+ *
+ * `role` says what part a bead plays among the beads beside it, which decides
+ * how much `/` takes into a numerator. Leave it out for something with a
+ * value, such as a root. Give `"operator"` for a sign that applies to the
+ * beads after it, as `∑` does, so that `/` after `∑ n` takes only the `n`. An
+ * operator between two operands that your grammar piece reads with an infix
+ * parselet that has an `operator` test needs no role: the grammar's word is
+ * taken over the role.
  *
  * @throws The same errors as {@link defineBeadType}, for a layout that reuses
  *   a name or is otherwise malformed.
@@ -122,10 +155,16 @@ export function defineBead<
   serialize: NoInfer<BeadSerializers<Name, Properties, Layout>>;
   render: NoInfer<BeadRender<BeadType<Name, Properties, Layout>>>;
   read: NoInfer<BeadReading<BeadType<Name, Properties, Layout>>>;
+  role?: NoInfer<BeadRole | BeadRoleOf<BeadType<Name, Properties, Layout>>>;
 }): BeadDefinition<NoInfer<Name>, NoInfer<Properties>, NoInfer<Layout>> {
   // The return type is NoInfer: inside a plugin's `beads`, the contextual
   // type (any bead definition) would otherwise infer the layout and
   // properties as `any`.
-  const { render, read, ...type } = definition;
-  return { ...defineBeadType<Name, Properties, Layout>(type), render, read };
+  const { render, read, role, ...type } = definition;
+  return {
+    ...defineBeadType<Name, Properties, Layout>(type),
+    render,
+    read,
+    ...(role && { role }),
+  };
 }

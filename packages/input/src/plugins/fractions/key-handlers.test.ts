@@ -6,7 +6,7 @@ import {
   resolvePlugins,
 } from "../../index.js";
 import { bead, fraction } from "@bamboo-math/strands";
-import { type NumeratorRule } from "./key-handlers.js";
+import { type NumeratorRule } from "./numerator.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 

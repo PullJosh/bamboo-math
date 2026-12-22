@@ -1,11 +1,8 @@
 import { fraction, type Bead, type Strand } from "@bamboo-math/strands";
 import { defineBead } from "../../define-bead.js";
 import { barShape, mark, stack } from "../../drawing.js";
-import {
-  defineSlashFraction,
-  slashFraction,
-  type NumeratorRule,
-} from "./key-handlers.js";
+import { defineSlashFraction, slashFraction } from "./key-handlers.js";
+import type { NumeratorRule } from "./numerator.js";
 import { definePlugin } from "../../plugin.js";
 import { nestingDepth, readSlot, type Verbosity } from "../../reading.js";
 import { renderSlot } from "../../renderer.js";
@@ -192,8 +189,13 @@ export interface FractionsOptions {
    * caret is selected.
    *
    * By default it takes the run of beads before the caret, back to the start
-   * of the strand, an opening `(` or an operator, and takes a parenthesized
-   * group ending at the caret whole.
+   * of the strand, an operator or a bracket that's still open, and takes a
+   * pair of brackets whole. An operator is any the grammar reads between two
+   * operands, such as `+` or one of your own, unless it binds tighter than
+   * operands side by side, or any bead whose bead type gives it the role
+   * `"operator"`, such as `∑`. To change the default only in some places,
+   * return the rule's third argument, where the numerator starts by default,
+   * everywhere else.
    */
   numeratorRule?: NumeratorRule;
 }

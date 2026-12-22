@@ -1,5 +1,5 @@
 import { char } from "@bamboo-math/strands";
-import { defineBead } from "../../define-bead.js";
+import { defineBead, type BeadRole } from "../../define-bead.js";
 import { typeCharacter, typeKey } from "./key-handlers.js";
 import { definePlugin } from "../../plugin.js";
 import { h } from "../../renderer.js";
@@ -125,6 +125,19 @@ const spacingClasses: Readonly<Record<string, string>> = {
   "⌊": "opening",
 };
 
+const closingBrackets = new Set([")", "]", "}", "⟩", "⌉", "⌋"]);
+
+/**
+ * A character's role, from its spacing class: one spaced as an operator, a
+ * relation or punctuation is an operator.
+ */
+function roleOf(value: string): BeadRole {
+  if (closingBrackets.has(value)) return "closing";
+  const spacing = spacingClasses[value];
+  if (spacing === undefined) return "operand";
+  return spacing === "opening" ? "opening" : "operator";
+}
+
 /**
  * Draws a character as text, marking a letter drawn italic by default with
  * `data-letter`, and an operator, relation, punctuation or opening bracket
@@ -134,6 +147,7 @@ const spacingClasses: Readonly<Record<string, string>> = {
  */
 export const charBead = defineBead({
   ...char,
+  role: (bead) => roleOf(bead.properties.value),
   render: (bead) =>
     h(
       "span",
