@@ -160,10 +160,12 @@ interface Written {
  * With the default grammar, it writes numbers, approximate numbers,
  * symbols, `π`, `e`, `i`, `∞` and the number sets, sums and differences,
  * negatives, `±`, products, quotients, powers, roots, absolute values,
- * factorials, function calls, tuples, relations, systems, finite sets,
- * set-builders, unions, intersections and differences of sets, lambdas,
- * integrals, limits and derivatives. Not all of these read back: a piece's
- * doc says which it doesn't parse.
+ * the sign function, factorials, function calls, tuples, relations, `and`,
+ * `or` and `not`, systems, intervals, finite sets, set-builders, unions,
+ * intersections and differences of sets, matrices, vectors, lambdas,
+ * integrals, limits and derivatives: every kind of node, and every built-in
+ * operator. An operator that a context adds needs a writer of its own. Not
+ * all of these read back: a piece's doc says which it doesn't parse.
  *
  * @example
  * ```ts

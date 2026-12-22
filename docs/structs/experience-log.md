@@ -1322,3 +1322,16 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - `tan x`'s domain is ℝ ∖ {π/2 + kπ | k ∈ ℤ}, which structs can write with `setDifference`, but the boundary-point method only gives intervals and lone points, so it comes back as an `endless` problem. Giving it would mean building the difference when every restriction is a `≠`.
   - A scope's numbers aren't put in by `inline`, so `domain` substitutes them itself before solving. `substitute` takes a symbol node, not a scope key, so it walks `freeSymbols` to match keys to symbols.
+
+### 2026-12-21: Writing intervals, matrices, vectors and logic as beads
+
+- **Structs**: `Interval`, `Matrix`, `Vector`; the `and`, `or`, `not` and `sign` applies
+- **Task**: add the writers strands was missing, so every kind of node can be shown as math.
+- **Affordances**:
+  - An interval keeps each end's openness and which way an open square bracket faces, so `]0,1[` is written as it was meant with no guessing.
+  - `and` and `or` hold any number of operands, so `x=1∨x=2∨x=3` is one flat node to write.
+- **Friction**:
+  - `(0,1)` is written for an open interval but reads back as a tuple unless the grammar is told round pairs are intervals. `]0,1[` doesn't read back at all.
+  - There's no bead for a vector, so one is written as a matrix with one row or column and reads back as that matrix. Its angle brackets, and a matrix's round ones, are lost, since the matrix bead doesn't say which brackets it's drawn in.
+  - No parselet reads `∧`, `∨` or `¬`, so what's written for logic reads back as `unsupported`. The `words` notation is written with signs too: letters `and` would read as a·n·d.
+  - Still unwritten: the dot notation for derivatives (written with primes) and scientific notation for approximate numbers (written as plain decimals). `mod` and `choose` aren't built-in operators, so whoever adds them to a context writes them.

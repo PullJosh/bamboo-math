@@ -17,7 +17,8 @@ const grammar = resolveGrammar([defaultGrammar()]);
 
 /**
  * A strand as text: `[n/d]` for a fraction, `^{…}` and `_{…}` for scripts,
- * `lim_{…}` for a limit and `{…;…}` for a system's lines.
+ * `lim_{…}` for a limit, `{…;…}` for a system's lines and `[…,…;…,…]` for a
+ * matrix's cells.
  */
 export function text(strand: Strand): string {
   return strand
@@ -46,6 +47,13 @@ export function text(strand: Strand): string {
         case "system": {
           const lines = b.slots.equations as { equation: Strand }[];
           return `{${lines.map(({ equation }) => text(equation)).join(";")}}`;
+        }
+        case "matrix": {
+          const rows = b.slots.cells as { entry: Strand }[][];
+          const cells = rows.map((row) =>
+            row.map(({ entry }) => text(entry)).join(","),
+          );
+          return `[${cells.join(";")}]`;
         }
         default:
           return `<${b.type}>`;

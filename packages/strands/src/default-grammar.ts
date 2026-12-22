@@ -37,7 +37,10 @@ import { systemParselet } from "./syntax/system/parse.js";
 import { unaryMinusParselet } from "./syntax/unary-minus/parse.js";
 import { unaryPlusMinusParselet } from "./syntax/unary-plus-minus/parse.js";
 import { unmatchedClosingBracketParselet } from "./syntax/unmatched-closing-bracket/parse.js";
-import { absoluteValueWriter } from "./syntax/absolute-value/write.js";
+import {
+  absoluteValueWriter,
+  signWriter,
+} from "./syntax/absolute-value/write.js";
 import { tupleWriter } from "./syntax/bracket/write.js";
 import { approximateWriter, decimalWriter } from "./syntax/decimal/write.js";
 import {
@@ -46,8 +49,11 @@ import {
 } from "./syntax/derivative/write.js";
 import { factorialWriter } from "./syntax/factorial/write.js";
 import { finiteSetWriter } from "./syntax/finite-set/write.js";
+import { intervalWriter } from "./syntax/interval/write.js";
 import { lambdaWriter } from "./syntax/lambda/write.js";
 import { limitWriter } from "./syntax/limit/write.js";
+import { logicWriters } from "./syntax/logic/write.js";
+import { matrixWriter, vectorWriter } from "./syntax/matrix/write.js";
 import { setBuilderWriter } from "./syntax/set-builder/write.js";
 import { setOperatorWriter } from "./syntax/set-operator/write.js";
 import { systemWriter } from "./syntax/system/write.js";
@@ -136,6 +142,7 @@ export const operatorsGrammar = defineGrammarPiece("operators", () => ({
     plusMinusWriter,
     factorialWriter,
     setOperatorWriter,
+    ...logicWriters,
     lambdaWriter,
   ],
 }));
@@ -169,6 +176,8 @@ export const bracketsGrammar = defineGrammarPiece(
     writers: [
       tupleWriter,
       absoluteValueWriter,
+      signWriter,
+      intervalWriter,
       finiteSetWriter,
       setBuilderWriter,
     ],
@@ -208,11 +217,13 @@ export const radicalsGrammar = defineGrammarPiece("radicals", () => ({
 
 /**
  * The grammar piece for {@link matrix} beads. It
- * claims the `matrix` bead type.
+ * claims the `matrix` bead type. It also writes vectors, as matrices with
+ * one row or one column, which is how they read back.
  */
 export const matricesGrammar = defineGrammarPiece("matrices", () => ({
   beadTypes: ["matrix"],
   parselets: [matrixParselet],
+  writers: [matrixWriter, vectorWriter],
 }));
 
 /**
