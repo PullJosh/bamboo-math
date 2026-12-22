@@ -5,9 +5,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vocs dev --port 5173",
+    "dev": "node scripts/check-port.ts 5173 && vocs dev --port 5173",
     "build": "vocs build",
-    "preview": "vocs preview",
+    "preview": "node scripts/check-port.ts 4173 && vocs preview --port 4173",
     "reference": "node scripts/reference/main.ts",
     "reference:watch": "node scripts/reference/main.ts --watch",
     "test": "node --test scripts/reference/examples.test.ts",

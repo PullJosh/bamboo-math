@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "vitest run --dir src && astro check && svelte-check && astro build",
-    "preview": "astro preview",
+    "preview": "astro preview --port 4174",
     "typecheck": "astro check && svelte-check",
     "test": "vitest run --dir src"
   },

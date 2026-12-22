@@ -11,6 +11,7 @@ export default defineConfig({
   vite: {
     // Fail instead of drifting to another port, so each app keeps its own.
     server: { strictPort: true },
+    preview: { strictPort: true },
   },
   redirects: {
     "/input/examples": "/input/examples/svelte",

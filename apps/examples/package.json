@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "astro preview --port 4175",
     "astro": "astro",
     "typecheck": "astro check && svelte-check"
   },
