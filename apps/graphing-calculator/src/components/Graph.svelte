@@ -8,12 +8,12 @@
   //
   // It's one scene in space, drawn with WebGPU by `scene`, and 1D, 2D and 3D
   // are places to see it from, which the camera moves between. In 3D, an
-  // equation in x and y is the surface its curve sweeps out along z, other
-  // surfaces are sampled on a grid, and dragging turns the graph. That's from
-  // outside, as a snow globe; the camera can also be immersed in the graph,
-  // where everything goes on into fog. That captures the mouse, to look around
-  // by moving it and fly with keys. Esc lets go of it, and then the camera
-  // stays still until the graph is clicked.
+  // equation in x and y is the surface its curve sweeps out along z, and
+  // the curve itself isn't shown. Other surfaces are sampled on a grid, and
+  // dragging turns the graph. That's from outside, as a snow globe; the camera
+  // can also be immersed in the graph, where everything goes on into fog. That
+  // captures the mouse, to look around by moving it and fly with keys. Esc
+  // lets go of it, and then the camera stays still until the graph is clicked.
   // In 1D, each row's set of numbers is on the number line.
   //
   // The math runs in web workers, through compute's client: each curve and
@@ -380,6 +380,7 @@
     compiled = [];
     compiledRegions = [];
     layers?.plane.set(new Shapes());
+    layers?.curves.set(new Shapes());
     // The curves' sheets are among the surfaces, which are drawn again soon.
     layers?.space.set(new Shapes());
     marked = [];
@@ -425,11 +426,13 @@
 
   let renderer: Renderer | undefined;
   /**
-   * What's kept on the GPU: the grid and axes, the regions and curves, the
-   * number line's sets, the surfaces, and the points over them all.
+   * What's kept on the GPU: the grid and axes, the regions and what else
+   * stays on the plane, the curves that are surfaces in 3D, the number line's
+   * sets, the surfaces, and the points over them all.
    */
   let layers:
-    Record<"axes" | "plane" | "line" | "space" | "marks", Layer> | undefined;
+    | Record<"axes" | "plane" | "curves" | "line" | "space" | "marks", Layer>
+    | undefined;
   /** Whether there's no WebGPU to draw with. */
   let unsupported = $state(false);
   let destroyed = false;
@@ -448,6 +451,7 @@
         layers = {
           axes: created.layer(),
           plane: created.layer(),
+          curves: created.layer(),
           line: created.layer(),
           space: created.layer(),
           marks: created.layer(),
@@ -1098,6 +1102,9 @@
     if (shown.join() !== outOfView.join()) outOfView = shown;
   }
 
+  /** Whether a curve is an equation's, which sweeps out a surface in 3D. */
+  const sweeps = ({ boundary, flat }: Curve) => !boundary && !flat;
+
   /** The surfaces of a 3D graph, for frame `f`. */
   function drawSpace(
     f: Frame,
@@ -1116,10 +1123,8 @@
     for (const { compiled: c, sample } of drawn) {
       // What's drawn in the plane or as a shimmer isn't looked for, so its row
       // counts as in view.
-      const elsewhere =
-        c.curve.boundary !== undefined || c.curve.flat || c.dense.length > 0;
-      note(c.row, elsewhere);
-      if (c.curve.boundary || c.curve.flat) continue;
+      note(c.row, !sweeps(c.curve) || c.dense.length > 0);
+      if (!sweeps(c.curve)) continue;
       for (const piece of sample.pieces) {
         for (const part of nearFrame(piece, c.curve.along)) {
           shapes.meshes.push(sheet(part, half, colorOf(c.color)));
@@ -1329,6 +1334,8 @@
   ) {
     frame = f;
     const shapes = new Shapes([f.x, f.y, 0], f.scale);
+    const swept = new Shapes([f.x, f.y, 0], f.scale);
+    const shapesOf = (c: CompiledCurve) => (sweeps(c.curve) ? swept : shapes);
     for (const { compiled: region, fill } of regionsDrawn) {
       const along = region.region.along;
       const color = colorOf(region.color, 0.25);
@@ -1341,11 +1348,11 @@
       }
     }
     for (const { compiled: c, sample, dense } of drawn) {
-      drawAsymptotes(shapes, sample, c.curve.along);
+      drawAsymptotes(shapesOf(c), sample, c.curve.along);
       for (const d of dense) drawAsymptotes(shapes, d, c.curve.along);
     }
     for (const { compiled: c, sample, strokes } of drawn) {
-      drawCurve(shapes, c.curve, sample, c.color, strokes);
+      drawCurve(shapesOf(c), c.curve, sample, c.color, strokes);
     }
     for (const { compiled: c, sample } of drawn) {
       const joined = (px: number, py: number) =>
@@ -1358,9 +1365,10 @@
               return Math.hypot(px - qx, py - qy) < 1;
             }),
         );
-      drawMarks(shapes, sample, c.curve.along, c.color, joined);
+      drawMarks(shapesOf(c), sample, c.curve.along, c.color, joined);
     }
     layers!.plane.set(shapes);
+    layers!.curves.set(swept);
     marked = keyPointsOnScreen(drawn);
     shownMarks = pinned.flatMap((pin) => {
       const found = marked
@@ -1505,6 +1513,12 @@
       [
         { layer: layers.axes, opacity: 1 },
         { layer: layers.plane, ...flat },
+        // Gone by the time the surfaces they sweep out are all there.
+        {
+          layer: layers.curves,
+          ...flat,
+          opacity: plane * (1 - smoothstep(0.05, 0.8, space)),
+        },
         { layer: layers.marks, ...flat, rise: space },
         {
           layer: layers.space,

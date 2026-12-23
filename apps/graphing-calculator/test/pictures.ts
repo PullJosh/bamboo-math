@@ -34,6 +34,15 @@ export function redIn({ data }: Picture): number {
   return count;
 }
 
+/** How many pixels of a picture are exactly a color, as a curve is inside. */
+export function colored({ data }: Picture, color: readonly number[]): number {
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (color.every((value, k) => data[i + k] === value)) count++;
+  }
+  return count;
+}
+
 /** How many pixels differ between two pictures of the same size. */
 export function changed(a: Picture, b: Picture): number {
   let count = 0;

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import GraphingCalculator from "../src/components/GraphingCalculator.svelte";
 import { gpuProblems } from "./gpu";
-import { changed, pictureOf, redIn, type Picture } from "./pictures";
+import { changed, colored, pictureOf, redIn, type Picture } from "./pictures";
 
 let calculator: ReturnType<typeof mount>;
 let graph: HTMLCanvasElement;
@@ -63,6 +63,17 @@ describe("what's graphed", () => {
     expect(curve).toBeGreaterThan(500);
     await choose("3D");
     expect(redIn(await settled())).toBeGreaterThan(10 * curve);
+  });
+
+  test("a curve isn't on the plane too in 3D, and is back in 2D", async () => {
+    const red = [199, 68, 64]; // #c74440
+    await write("y=x");
+    const curve = colored(await settled(), red);
+    expect(curve).toBeGreaterThan(500);
+    await choose("3D");
+    expect(colored(await settled(), red)).toBeLessThan(curve / 20);
+    await choose("2D");
+    expect(colored(await settled(), red)).toBe(curve);
   });
 
   test("a surface, in 3D alone", async () => {
