@@ -2,6 +2,20 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+/**
+ * Headless Chromium on Linux starts with neither OpenGL nor Vulkan, and so
+ * with nothing to hold a WebGPU canvas's picture in: the first one shown loses
+ * the device. These give it Vulkan, also in software.
+ */
+const onLinux =
+  process.platform === "linux"
+    ? [
+        "--use-angle=swiftshader",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+      ]
+    : [];
+
 // Two projects: the scene's math and what rows mean are tested in Node, and
 // the shaders and the page in a browser.
 export default defineConfig({
@@ -29,6 +43,7 @@ export default defineConfig({
                 args: [
                   "--enable-unsafe-webgpu",
                   "--use-webgpu-adapter=swiftshader",
+                  ...onLinux,
                 ],
               },
             }),

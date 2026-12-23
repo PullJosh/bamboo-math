@@ -8,6 +8,16 @@ GPUAdapter.prototype.requestDevice = async function (descriptor) {
   device.addEventListener("uncapturederror", ({ error }) => {
     problems.push(error.message);
   });
+  // Losing the device leaves the graph blank, unless it was let go of.
+  let letGo = false;
+  const destroy = device.destroy.bind(device);
+  device.destroy = () => {
+    letGo = true;
+    destroy();
+  };
+  void device.lost.then(({ message }) => {
+    if (!letGo) problems.push(`the device was lost: ${message}`);
+  });
   const createShaderModule = device.createShaderModule.bind(device);
   device.createShaderModule = (given) => {
     const module = createShaderModule(given);
