@@ -416,7 +416,7 @@ export class Renderer {
     const { immersion, tilt } = camera.pose;
     cameraData.set([...camera.eye, immersion], 32);
     cameraData.set([...camera.fog, camera.focal * ratio, Math.sin(tilt)], 36);
-    cameraData.set([-frame.z, minors], 40);
+    cameraData.set([-frame.z, minors, ...camera.dissolve], 40);
     this.#device.queue.writeBuffer(this.#camera, 0, cameraData);
 
     const shown = drawings

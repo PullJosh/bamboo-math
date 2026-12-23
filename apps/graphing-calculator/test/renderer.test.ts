@@ -12,6 +12,8 @@ import { pictureOf } from "./pictures";
 
 const frame: Frame = { x: 0, y: 0, z: 0, scale: 50, width: 400, height: 300 };
 const above = { turn: 0, tilt: 0 };
+/** From below, looking straight up. */
+const below = { turn: 0, tilt: Math.PI };
 const blue = colorOf("#0000ff");
 
 let renderer: Renderer | undefined;
@@ -22,15 +24,15 @@ afterEach(() => {
   expect(gpuProblems()).toEqual([]);
 });
 
-/** Draws `shapes` in 3D from straight above. */
-async function draw(shapes: Shapes, immersed = false) {
+/** Draws `shapes` in 3D, from straight above unless told otherwise. */
+async function draw(shapes: Shapes, immersed = false, orbit = above) {
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display: block; width: 400px; height: 300px";
   document.body.append(canvas);
   renderer = await Renderer.create(canvas, () => undefined);
   const layer = renderer!.layer();
   layer.set(shapes);
-  const camera = cameraOf(frame, poseOf(3, above, immersed));
+  const camera = cameraOf(frame, poseOf(3, orbit, immersed));
   renderer!.draw(camera, [{ layer, opacity: 1 }], 2, 4, 1);
   const { data, width } = await pictureOf(canvas);
   return (x: number, y: number) => [
@@ -74,14 +76,50 @@ test("a surface hides what's below it, and not what's above", async () => {
   expect(bluish).toBeGreaterThan(red + 50);
 });
 
-test("immersed, there's a sky", async () => {
-  const [red, , bluish] = (await draw(new Shapes(), true))(10, 10) as [
-    number,
-    number,
-    number,
-  ];
-  expect(red).toBeLessThan(250);
-  expect(bluish).toBeGreaterThan(red);
+/** A blue square far above the camera, which is 5.712 below the middle. */
+const farOff = (away: number) => {
+  const shapes = new Shapes();
+  const heights = Array<number>(4).fill(away - 5.712);
+  shapes.meshes.push(
+    heightField(heights, 2, 40, 2, { color: blue, levels: false }),
+  );
+  return shapes;
+};
+
+test("immersed, far-off things fade into a gray sky, with no edge", async () => {
+  // The fog is all there is from 4800 pixels away: 96 units.
+  const faded = (await draw(farOff(95.9), true, below))(210, 140);
+  renderer!.destroy();
+  document.body.replaceChildren();
+  const at = await draw(new Shapes(), true, below);
+  const sky = at(210, 140) as [number, number, number];
+  for (const [i, value] of faded.entries()) {
+    expect(Math.abs(value - sky[i]!)).toBeLessThanOrEqual(2);
+  }
+  // Gray, and darker overhead than toward the horizon.
+  expect(Math.max(...sky) - Math.min(...sky)).toBeLessThanOrEqual(1);
+  expect(sky[0]).toBeLessThan(at(2, 2)[0]!);
+});
+
+// The camera is 0.714 of 400 pixels above the middle: 5.712 units.
+test.each([
+  ["all there", 1, 100, 100],
+  ["dithered", 0.22, 20, 80],
+  ["all gone", 0.08, 0, 0],
+])("a surface the camera nears: %s", async (_name, away, least, most) => {
+  const shapes = new Shapes();
+  shapes.meshes.push(square(5.712 - away));
+  const at = await draw(shapes, true);
+  // The surface has little red, and what's behind it has a lot.
+  const reds = Array.from(
+    { length: 100 },
+    (_, i) => at(206 + (i % 10), 134 + Math.floor(i / 10))[0]!,
+  );
+  const there = reds.filter((red) => red < 90).length;
+  expect(there).toBeGreaterThanOrEqual(least);
+  expect(there).toBeLessThanOrEqual(most);
+  // Each pixel is one or the other, and none is a mix.
+  expect(reds.filter((red) => red >= 90 && red < 185)).toEqual([]);
 });
 
 test("which places on the axes a surface hides", async () => {

@@ -34,6 +34,9 @@ struct Camera {
   ground: f32,
   // How many of the grid's fainter steps make one of its steps.
   minors: f32,
+  // How far from the camera surfaces are gone, and whole.
+  gone: f32,
+  whole: f32,
 }
 
 struct Layer {
@@ -74,8 +77,8 @@ fn shown(point: vec3f) -> f32 {
 // The color behind everything in a direction that points up this much, which
 // is also the fog's, so that what's in fog vanishes into what's behind it.
 fn sky(upward: f32) -> vec3f {
-  let horizon = vec3f(0.93, 0.95, 0.97);
-  let above = vec3f(0.74, 0.84, 0.95);
+  let horizon = vec3f(0.95);
+  let above = vec3f(0.8);
   let color = mix(horizon, above, smoothstep(0, 0.9, upward));
   return mix(vec3f(1), color, camera.immersion);
 }
@@ -340,6 +343,19 @@ fn threshold(pixel: vec2f) -> f32 {
   return fract(52.9829189 * fract(dot(pixel, vec2f(0.06711056, 0.00583715))));
 }
 
+// Thresholds in a regular pattern that repeats every 8 pixels (a Bayer matrix),
+// each of 64 from 0 to 1 once.
+fn ordered(pixel: vec2f) -> f32 {
+  let x = u32(pixel.x);
+  let y = u32(pixel.y);
+  let either = x ^ y;
+  var rank = 0u;
+  for (var bit = 0u; bit < 3; bit++) {
+    rank = (rank << 2) | (((either >> bit) & 1) << 1) | ((y >> bit) & 1);
+  }
+  return (f32(rank) + 0.5) / 64;
+}
+
 // A surface fades by covering only some of each pixel's four samples. Unlike
 // blending, that's right whatever order surfaces are drawn in.
 fn samplesFor(opacity: f32, in: SurfaceOut) -> u32 {
@@ -369,6 +385,11 @@ fn surfaceFragment(in: SurfaceOut) -> SurfacePixel {
   let full = vec3f(in.point.xy, in.point.z / max(layer.rise, 0.001));
   let inBall = length(full) / min(camera.radius, layer.reach);
   let faded = 1 - smoothstep(camera.fadeStart / camera.radius, 1, inBall);
+  // They dissolve as the camera nears them, to go through without a jolt: each
+  // pixel is all there or all gone, never partly.
+  let away = distance(in.point, camera.eye);
+  let whole = smoothstep(camera.gone, camera.whole, away);
+  if (whole <= ordered(in.position.xy / camera.ratio)) { discard; }
   let samples = samplesFor(layer.opacity * faded, in);
   if (samples == 0) { discard; }
   let normal = normalize(in.normal);

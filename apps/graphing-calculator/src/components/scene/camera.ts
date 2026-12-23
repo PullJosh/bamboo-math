@@ -115,6 +115,14 @@ const fadeStart = 0.72;
 export const fogEnd = 4800;
 const fogStart = 500;
 
+/**
+ * How near the camera surfaces are gone, and from how far off they're whole,
+ * as parts of its distance from the middle of the view. Between those they
+ * dissolve, so the camera goes through an opening rather than a wall. They're
+ * gone before they'd be cut off for being too near to draw.
+ */
+const dissolve = [0.02, 0.06] as const;
+
 /** A point in space, from the middle of the view, in graph units. */
 export type Vec3 = readonly [number, number, number];
 
@@ -140,6 +148,8 @@ export interface Camera {
   readonly focal: number;
   /** How far from the camera the fog starts and ends, in graph units. */
   readonly fog: readonly [number, number];
+  /** How far from the camera surfaces are gone, and whole, in graph units. */
+  readonly dissolve: readonly [number, number];
   /** How much of what's at a point shows, from 0 to 1. */
   fade(point: Vec3): number;
   /** The direction from the graph to the camera. */
@@ -259,6 +269,7 @@ export function cameraOf(frame: Frame, pose: Pose): Camera {
     eye,
     focal,
     fog,
+    dissolve: [(dissolve[0] * focal) / scale, (dissolve[1] * focal) / scale],
     fade(p) {
       const inBall =
         1 - smoothstep(fadeStart * radius, radius, Math.hypot(...p));
