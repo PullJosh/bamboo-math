@@ -19,6 +19,12 @@ export {
   type CurveSample,
   type SpecialPoint,
 } from "./curve.js";
+export {
+  compileSurface,
+  type SurfacePoint,
+  type SurfaceSample,
+  type SurfaceStep,
+} from "./surface.js";
 export { compileKeyPoints, type KeyPoint } from "./keyPoints.js";
 export {
   compileDenseShare,

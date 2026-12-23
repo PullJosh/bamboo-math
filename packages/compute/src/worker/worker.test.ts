@@ -116,6 +116,20 @@ describe("computeClient", () => {
     expect(asymptotes).toEqual([0]);
   });
 
+  test("a surface's arrays come back as they are", async () => {
+    const compute = client(inThread);
+    const sample = await compute.compileSurface(power(x, 2), {}, ["x", "y"]);
+    const { positions, normals, triangles } = await sample(
+      { x: [0, 1], y: [0, 1] },
+      1,
+    );
+    expect(positions).toEqual(
+      new Float64Array([0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0]),
+    );
+    expect(normals).toBeInstanceOf(Float32Array);
+    expect(triangles).toEqual(new Uint32Array([0, 1, 3, 1, 2, 3]));
+  });
+
   test("a compiled function remembers its work between calls", async () => {
     const compute = client(inThread);
     const body = call.bare(constants.sin, power(t, 2));

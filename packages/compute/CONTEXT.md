@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, and inequalities whose boundaries are solved so, evaluating, testing whether an equation or inequality holds, finding where a curve starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, and inequalities whose boundaries are solved so, evaluating, testing whether an equation or inequality holds, finding where a curve or surface starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -87,6 +87,14 @@ _Avoid_: Segment, branch
 **Asymptote**:
 A pole a graph draws a line at, from `compileCurve`. Only a proven pole is one: its place solved exactly, as a special point, and its run to ±∞ found by the rules of limits, not estimated from values nearby. A pole found by sampling still ends its pieces at ±∞ but gets no line, since where it is, and whether it's a pole at all, is a guess.
 _Avoid_: Pole (any place the curve runs off to ±∞, proven or not)
+
+**Rim**:
+A line along which a sampled surface stops at a finite value, from `compileSurface`, as `√(1 − x² − y²)` does around the unit circle. A jump has one on each side.
+_Avoid_: Edge (a curve's special point, or a side of a triangle), boundary (what's solved or searched for, whether or not the surface stops there)
+
+**Break**:
+A line in the plane of a surface's two variables along which it runs off to ±∞ or jumps, from `compileSurface`, as `1/(x − y)` does along `x = y`. Found where a restriction's expression changes sign between samples, never solved for, so unlike an **asymptote** it isn't proven.
+_Avoid_: Asymptote, tear
 
 **Dense branch**:
 A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`, and holds the points where the shared exponent is a fraction in lowest terms with an odd denominator and a numerator of its parity: `2^x` the even ones, `−2^x` the odd. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.

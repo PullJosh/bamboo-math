@@ -1397,3 +1397,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A solution set has several shapes (`interval`, `finiteSet`, `setBuilder`, a `union` of them, the constant `reals`), and `elementsBetween` lists only the points, so whoever draws one walks the union to pick out the intervals.
   - `solveSet` takes no scope, so `x > a` is `otherSymbols` until the app substitutes `a` itself.
+
+### 2026-12-23: Sampling surfaces
+
+- **Structs**: `Relation`, `Apply`, `Rational`
+- **Task**: add `compileSurface`, which cuts a surface's triangles along the boundaries of its expression's restrictions.
+- **Affordances**:
+  - A restriction is a `Relation`, so its boundary is where one side minus the other is 0. That needs no solving, only a function that changes sign, which works for `sin(xy) + x + y ≥ 1` as well as for a circle.
+  - `factor` gives a product of powers in plain `apply` nodes, so finding the parts of `x² − 2xy + y²` that change sign, `x − y`, was a short walk.
+- **Friction**: a `Rational`'s numerator is a string, so testing one for 0 by truthiness is always wrong and nothing says so: `!node.numerator` typechecks. A shared test for a node that's 0 would help.

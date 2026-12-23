@@ -1,0 +1,828 @@
+import {
+  equals,
+  freeSymbols,
+  subtract,
+  symbolKey,
+  type Node,
+  type Relation,
+} from "@bamboo-math/structs";
+import { factor } from "./factor/index.js";
+import { compileFloatOf } from "./float.js";
+import { compileHolds } from "./holds.js";
+import { inline } from "./inline.js";
+import { limitNear } from "./nearby.js";
+import { restrictions } from "./restrictions.js";
+import type { Scope } from "./scope.js";
+
+// Sampling a surface z = f(x, y) for a graph. The plane is cut into
+// triangles, and each triangle is cut again along the boundaries of the
+// expression's restrictions, so the surface ends or breaks where it really
+// does and not at the nearest sample. A boundary is where some expression is
+// 0, and is found where that changes sign, by bisection. It's never solved
+// for, so any boundary will do.
+
+/** A place on a surface, from {@link compileSurface}. */
+export interface SurfacePoint {
+  /** The values of the surface's two variables, in order. */
+  readonly at: readonly [number, number];
+  /** The surface's value there. */
+  readonly v: number;
+}
+
+/**
+ * A surface sampled over a rectangle, ready to
+ * draw, from the function {@link compileSurface} returns.
+ */
+export interface SurfaceSample {
+  /**
+   * Three numbers for each vertex: the values of
+   * the two variables, then the surface's value. Where the surface is torn,
+   * as at a jump, each side has vertices of its own.
+   */
+  readonly positions: Float64Array;
+  /**
+   * Three numbers for each vertex, in the same order
+   * as its position: the unit vector at right angles to the surface, on the
+   * side its value increases toward.
+   */
+  readonly normals: Float32Array;
+  /**
+   * Three vertices for each triangle, by number,
+   * counterclockwise seen from where the surface's value is larger.
+   */
+  readonly triangles: Uint32Array;
+  /**
+   * The lines along which the surface stops at a
+   * finite value, as `√(1 − x² − y²)` does around the unit circle, and each
+   * side of a jump. A closed line ends at the point it starts from. The
+   * edges of the rectangle and of the range of heights aren't listed.
+   */
+  readonly rims: readonly (readonly SurfacePoint[])[];
+  /**
+   * The lines in the plane of the two variables along
+   * which the surface runs off to ±∞ or jumps, as `1/(x − y)` does along
+   * `x = y`. A closed line ends at the point it starts from.
+   */
+  readonly breaks: readonly (readonly (readonly [number, number])[])[];
+}
+
+/**
+ * Where to sample a surface along each of its variables, by name: every
+ * multiple of a number, or the places listed.
+ */
+export type SurfaceStep = number | Readonly<Record<string, readonly number[]>>;
+
+/** Whether `node` is the number 0. */
+const isZero = (node: Node) =>
+  node.kind === "rational" && Number(node.numerator) === 0;
+
+/**
+ * Expressions that are 0 where `node` is and, where they can be, change sign
+ * there: the factors of a product, without their powers. `(x − y)²` is 0
+ * along a line but positive on both sides of it, and `x − y` changes sign.
+ */
+function signChanging(node: Node): Node[] {
+  if (node.kind !== "apply") return [node];
+  const [first] = node.args as [Node];
+  switch (node.operator) {
+    case "multiply":
+      return node.args.flatMap(signChanging);
+    case "negate":
+    case "abs":
+    case "power":
+    case "root":
+    case "divide":
+      return signChanging(first);
+    default:
+      return [node];
+  }
+}
+
+/** The arguments of every `sign` in `node`, which jumps where they're 0. */
+function signArguments(node: Node): Node[] {
+  if (node.kind === "call") return node.args.flatMap(signArguments);
+  if (node.kind !== "apply") return [];
+  const inner = node.args.flatMap(signArguments);
+  return node.operator === "sign" ? [...inner, node.args[0]!] : inner;
+}
+
+/** Expressions that are 0 along each place where `node` may stop or break. */
+function boundariesOf(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[],
+  relations: readonly Relation[],
+): Node[] {
+  const zeros = relations.flatMap(({ operands }) =>
+    operands
+      .slice(1)
+      .map((right, i) =>
+        isZero(right) ? operands[i]! : subtract(operands[i]!, right),
+      ),
+  );
+  zeros.push(...signArguments(inline(node, scope, variables) ?? node));
+  const found: Node[] = [];
+  for (const part of zeros.flatMap((zero) => signChanging(factor(zero)))) {
+    const varies = freeSymbols(part).some((s) =>
+      variables.includes(symbolKey(s)),
+    );
+    if (varies && !found.some((other) => equals(other, part))) found.push(part);
+  }
+  return found;
+}
+
+/** The places to sample at from `from` to `to`, both included. */
+function linesBetween(
+  from: number,
+  to: number,
+  step: number | readonly number[],
+): number[] {
+  const inner: number[] = [];
+  if (typeof step === "number") {
+    if (!(step > 0)) throw new RangeError("A surface's step must be over 0.");
+    for (let k = Math.floor(from / step) + 1; k * step < to; k++) {
+      inner.push(k * step);
+    }
+  } else inner.push(...step.filter((t) => t > from && t < to));
+  const least = 1e-9 * (to - from);
+  const lines = [from];
+  for (const t of inner.sort((a, b) => a - b)) {
+    if (t - lines.at(-1)! > least && to - t > least) lines.push(t);
+  }
+  return [...lines, to];
+}
+
+/** A corner of a piece of a triangle: a point, and the value it nears there. */
+interface Corner {
+  readonly p: number;
+  readonly v: number;
+}
+
+/** A side of a piece along a boundary, with the values at its ends. */
+interface Side {
+  readonly ends: readonly [Corner, Corner];
+  /** About how far apart values are on the piece, to compare them by. */
+  readonly spread: number;
+}
+
+/** One number for the side between two points, whichever is first. */
+const sideKey = (p: number, q: number) =>
+  Math.min(p, q) * 2 ** 26 + Math.max(p, q);
+
+/**
+ * Where `of`, over 0 at 0 and under it at 1, changes sign: the places on
+ * either side, within `tolerance` of each other. It guesses from the values,
+ * and halves the stretch whenever a guess doesn't help.
+ */
+function signChange(
+  of: (t: number) => number,
+  tolerance: number,
+): [number, number] {
+  let [near, far] = [0, 1];
+  let [atNear, atFar] = [of(0), of(1)];
+  let halve = false;
+  for (let i = 0; i < 100; i++) {
+    const middle = (near + far) / 2;
+    if (middle <= near || middle >= far) break;
+    const before = far - near;
+    const guess = near + (before * atNear) / (atNear - atFar);
+    // Just past the guess, so the change is closed in on from both sides.
+    const past = guess + (guess < middle ? 1 : -1) * 1e-3 * before ** 1.5;
+    const t = !halve && past > near && past < far ? past : middle;
+    const value = of(t);
+    if (value === 0) return [t, t];
+    if (value > 0) [near, atNear] = [t, value];
+    else [far, atFar] = [t, value];
+    if (far - near < tolerance) break;
+    halve = !(far - near < before / 4);
+  }
+  return [near, far];
+}
+
+/**
+ * Prepares the surface that `node` gives over two
+ * `variables` for drawing, as `z = node` over `["x", "y"]`, and returns a
+ * function that samples it over a rectangle. Calling that function with
+ * `(ranges, step, heights)` gives the surface as triangles, with a vertex at
+ * every multiple of `step` in each variable's range, and at both ends.
+ *
+ * Triangles are cut along the boundaries of the expression's
+ * {@link restrictions}, and where a `sign` jumps, so the surface ends and
+ * breaks where it really does however it's sampled. `√(1 − x² − y²)` ends in
+ * a rim at height 0 around the unit circle, and `1/(x − y)` breaks along
+ * `x = y`. The surface is closed over where it has only a hole, as `x²/x` has
+ * along `x = 0`.
+ *
+ * `heights` is the lowest and highest value to include. The surface is cut
+ * off exactly there, so every vertex is finite. Without it, a vertex on a
+ * pole has a value of ±∞, in the direction the surface runs off.
+ *
+ * For a grid that's finer in some places than others, `step` can instead
+ * list the places to sample at along each variable, as `{ x: […], y: […] }`.
+ *
+ * A boundary is found where it passes between two neighboring samples, so
+ * anything narrower than the grid can be missed, as can a pole where the
+ * denominator only touches 0 and doesn't factor, such as `1/(1 − cos x)`.
+ *
+ * @example
+ * ```ts
+ * import { compileSurface } from "@bamboo-math/compute";
+ * import { divide, subtract } from "@bamboo-math/structs";
+ *
+ * const sample = compileSurface(divide(1, subtract("x", "y")), {}, ["x", "y"]);
+ * const { positions, triangles, breaks } = sample(
+ *   { x: [-5, 5], y: [-5, 5] },
+ *   0.1,
+ *   [-5, 5],
+ * );
+ * // breaks → one line, from (-5, -5) to (5, 5)
+ * ```
+ */
+export function compileSurface(
+  node: Node,
+  scope: Scope,
+  variables: readonly [string, string],
+): (
+  ranges: Readonly<Record<string, readonly [number, number]>>,
+  step: SurfaceStep,
+  heights?: readonly [number, number],
+) => SurfaceSample {
+  // The variables are what the function is given, whatever the scope says.
+  const outer = Object.fromEntries(
+    Object.entries(scope).filter(([name]) => !variables.includes(name)),
+  );
+  const relations: Relation[] = [];
+  for (const variable of variables) {
+    for (const relation of restrictions(node, outer, variable)) {
+      if (!relations.some((r) => equals(r, relation))) relations.push(relation);
+    }
+  }
+  const place = [0, 0];
+  const compile = (of: Node) => {
+    const compiled = compileFloatOf(of, outer, variables);
+    return (a: number, b: number) => {
+      place[0] = a;
+      place[1] = b;
+      return compiled(place);
+    };
+  };
+  const f = compile(node);
+  const zeros = boundariesOf(node, outer, variables, relations).map(compile);
+  const tests = relations.map((r) => compileHolds(r, outer, variables));
+  const inDomain = (a: number, b: number) =>
+    tests.every((test) => test(a, b) === true);
+
+  return (ranges, step, heights) => {
+    const [us, vs] = variables.map((name) => {
+      const range = ranges[name];
+      const lines = typeof step === "number" ? step : step[name];
+      if (!range || lines === undefined) {
+        throw new TypeError(`The surface needs a range and step for ${name}.`);
+      }
+      return linesBetween(range[0], range[1], lines);
+    }) as [number[], number[]];
+    return sampleGrid({ f, zeros, inDomain, us, vs, heights });
+  };
+}
+
+/** Samples `f` on the grid of lines at `us` and `vs`. */
+function sampleGrid({
+  f,
+  zeros,
+  inDomain,
+  us,
+  vs,
+  heights,
+}: {
+  readonly f: (a: number, b: number) => number;
+  /** Each is 0 along a boundary. */
+  readonly zeros: readonly ((a: number, b: number) => number)[];
+  readonly inDomain: (a: number, b: number) => boolean;
+  readonly us: readonly number[];
+  readonly vs: readonly number[];
+  readonly heights: readonly [number, number] | undefined;
+}): SurfaceSample {
+  const [low, high] = heights ?? [-Infinity, Infinity];
+  const [nu, nv] = [us.length, vs.length];
+
+  // Points of the plane: the grid's, then those found on boundaries. Each has
+  // a sign for every boundary's expression, 0 for on it. The last sign is for
+  // the edge of where there are values, when no restriction says where it is.
+  const width = zeros.length + 1;
+  const edge = zeros.length;
+  const pointU: number[] = [];
+  const pointV: number[] = [];
+  const signs: number[] = [];
+  const values = new Float64Array(nu * nv);
+  for (const u of us) {
+    for (const v of vs) {
+      values[pointU.length] = f(u, v);
+      pointU.push(u);
+      pointV.push(v);
+    }
+  }
+  const signAt = (p: number, k: number) => signs[p * width + k]!;
+
+  // Each boundary's expression at each point, and the grid's signs. A value
+  // that's only rounding away from 0 is 0.
+  const zeroValues = zeros.map((zero) =>
+    pointU.map((u, p) => zero(u, pointV[p]!)),
+  );
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) {
+      const p = i * nv + j;
+      for (const each of zeroValues) {
+        let around = 0;
+        if (i > 0) around = Math.max(around, Math.abs(each[p - nv]!) || 0);
+        if (j > 0) around = Math.max(around, Math.abs(each[p - 1]!) || 0);
+        if (i + 1 < nu) around = Math.max(around, Math.abs(each[p + nv]!) || 0);
+        if (j + 1 < nv) around = Math.max(around, Math.abs(each[p + 1]!) || 0);
+        signs.push(signOf(each[p]!, around));
+      }
+      signs.push(1);
+    }
+  }
+
+  /** The place a part `t` of the way from `p` to `q`. */
+  const between = (p: number, q: number, t: number): [number, number] => [
+    pointU[p]! + t * (pointU[q]! - pointU[p]!),
+    pointV[p]! + t * (pointV[q]! - pointV[p]!),
+  ];
+
+  /** A new point between `p` and `q`, and its signs. */
+  const addPoint = (p: number, q: number, t: number, on?: number): number => {
+    const [u, v] = between(p, q, t);
+    const added = pointU.length;
+    pointU.push(u);
+    pointV.push(v);
+    for (const [k, zero] of zeros.entries()) {
+      const [atP, atQ] = [signAt(p, k), signAt(q, k)];
+      if (k === on || (atP === 0 && atQ === 0)) {
+        zeroValues[k]!.push(0);
+        signs.push(0);
+        continue;
+      }
+      const around = Math.max(
+        Math.abs(zeroValues[k]![p]!) || 0,
+        Math.abs(zeroValues[k]![q]!) || 0,
+      );
+      const value = zero(u, v);
+      zeroValues[k]!.push(value);
+      signs.push(signOf(value, around));
+    }
+    const alongEdge = signAt(p, edge) === 0 && signAt(q, edge) === 0;
+    signs.push(on === edge || alongEdge ? 0 : 1);
+    return added;
+  };
+
+  // Triangles that share a side cut it at the same point, so each kind of cut
+  // remembers where it cut each side.
+  const cuts = {
+    zeros: zeros.map(() => new Map<number, number>()),
+    edge: new Map<number, number>(),
+    high: new Map<number, number>(),
+    low: new Map<number, number>(),
+  };
+  /**
+   * The point between `p` and `q` where `of` changes sign, on boundary `on`
+   * if it's one. It's over 0 at `p`; no value counts as under 0.
+   */
+  const crossing = (
+    known: Map<number, number>,
+    p: number,
+    q: number,
+    of: (u: number, v: number) => number,
+    on?: number,
+  ): number => {
+    const key = sideKey(p, q);
+    const before = known.get(key);
+    if (before !== undefined) return before;
+    const [u, v] = [pointU[p]!, pointV[p]!];
+    const [du, dv] = [pointU[q]! - u, pointV[q]! - v];
+    const [near, far] = signChange(
+      (t) => of(u + t * du, v + t * dv),
+      // Where the heights cut it off only has to look right.
+      on === undefined ? 1e-9 : 1e-16,
+    );
+    // Of the two, one with a value is the better one.
+    const t = Number.isFinite(f(u + near * du, v + near * dv)) ? near : far;
+    const found = addPoint(p, q, t, on);
+    known.set(key, found);
+    return found;
+  };
+
+  /** The piece of `polygon` whose points have sign `side` for `k`, or are on it. */
+  const onSide = (polygon: readonly number[], k: number, side: number) =>
+    polygon.flatMap((p, i) => {
+      const q = polygon[(i + 1) % polygon.length]!;
+      const [atP, atQ] = [signAt(p, k), signAt(q, k)];
+      const kept = atP === 0 || atP === side ? [p] : [];
+      if (atP * atQ < 0) {
+        const zero = zeros[k]!;
+        const of = (u: number, v: number) => atP * zero(u, v);
+        kept.push(crossing(cuts.zeros[k]!, p, q, of, k));
+      }
+      return kept;
+    });
+
+  const isBoundary = (p: number) => {
+    for (let k = 0; k < zeros.length; k++) if (signAt(p, k) === 0) return true;
+    return false;
+  };
+  /** Whether both points are on one boundary. */
+  const alongBoundary = (p: number, q: number) => {
+    for (let k = 0; k < width; k++) {
+      if (signAt(p, k) === 0 && signAt(q, k) === 0) return true;
+    }
+    return false;
+  };
+
+  /**
+   * A place inside a piece, on the same side of every boundary as the piece:
+   * its middle, unless a boundary that passes through its corners bulges in
+   * past there.
+   */
+  const insideOf = (polygon: readonly number[]): [number, number] => {
+    let u = polygon.reduce((sum, p) => sum + pointU[p]!, 0) / polygon.length;
+    let v = polygon.reduce((sum, p) => sum + pointV[p]!, 0) / polygon.length;
+    for (const [k, zero] of zeros.entries()) {
+      const corner = polygon.find((p) => signAt(p, k) !== 0);
+      if (corner === undefined) continue;
+      const side = signAt(corner, k);
+      for (let i = 0; i < 20 && zero(u, v) * side < 0; i++) {
+        u = (u + pointU[corner]!) / 2;
+        v = (v + pointV[corner]!) / 2;
+      }
+    }
+    return [u, v];
+  };
+  /** A value that can be drawn: ±∞ only where heights cut it off. */
+  const drawable = (v: number) =>
+    heights || Number.isFinite(v) ? v : Number.NaN;
+
+  /**
+   * The value at `p` from inside a piece, which `[mu, mv]` is in: on a
+   * boundary, the limit from there.
+   */
+  const valueFrom = (p: number, mu: number, mv: number): number => {
+    const [u, v] = [pointU[p]!, pointV[p]!];
+    const here = p < values.length ? values[p]! : f(u, v);
+    if (!isBoundary(p)) return drawable(here);
+    const toward = (t: number) => f(u + t * (mu - u), v + t * (mv - v));
+    const limit = limitNear(toward, 0, 1) ?? toward(1e-2);
+    if (!Number.isFinite(limit)) return limit;
+    // The value itself, where that's what the limit is, without its noise.
+    const close = 1e-4 * Math.abs(toward(1) - limit) + 1e-12 * Math.abs(limit);
+    return Math.abs(here - limit) <= close ? here : limit;
+  };
+
+  // The mesh. A point has a vertex for each value the surface nears there.
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const triangles: number[] = [];
+  const verticesAt = new Map<number, number[]>();
+  const vertexOf = (
+    { p, v }: Corner,
+    spread: number,
+    normal: () => readonly [number, number, number],
+  ): number => {
+    let own = verticesAt.get(p);
+    if (!own) verticesAt.set(p, (own = []));
+    const known = own.find((i) => alike(positions[3 * i + 2]!, v, spread));
+    if (known !== undefined) return known;
+    const added = positions.length / 3;
+    positions.push(pointU[p]!, pointV[p]!, v);
+    normals.push(...normal());
+    own.push(added);
+    return added;
+  };
+
+  /** The slope of `f` at a place, from values `du` or `dv` to each side. */
+  const slopeNear = (u: number, v: number, du: number, dv: number) => {
+    const [before, here, after] = [
+      f(u - du, v - dv),
+      f(u, v),
+      f(u + du, v + dv),
+    ];
+    const by = du + dv;
+    const both = (after - before) / (2 * by);
+    if (Number.isFinite(both)) return both;
+    const ahead = (after - here) / by;
+    return Number.isFinite(ahead) ? ahead : (here - before) / by;
+  };
+  /** The normal at a place, by values a little way around it. */
+  const normalNear = (u: number, v: number, du: number, dv: number) =>
+    unitNormal(slopeNear(u, v, du, 0), slopeNear(u, v, 0, dv));
+
+  /** The normal at a grid point, from its neighbors on the grid. */
+  const gridNormal = (i: number, j: number) => {
+    const p = i * nv + j;
+    const smooth = (q: number) => {
+      if (!Number.isFinite(values[q]!)) return false;
+      for (let k = 0; k < zeros.length; k++) {
+        if (signAt(q, k) !== signAt(p, k)) return false;
+      }
+      return true;
+    };
+    const slope = (at: number, by: number, lines: readonly number[]) => {
+      if (at === 0 || at + 1 === lines.length) return NaN;
+      if (!smooth(p - by) || !smooth(p + by)) return NaN;
+      const h0 = lines[at]! - lines[at - 1]!;
+      const h1 = lines[at + 1]! - lines[at]!;
+      const s0 = (values[p]! - values[p - by]!) / h0;
+      const s1 = (values[p + by]! - values[p]!) / h1;
+      return (h1 * s0 + h0 * s1) / (h0 + h1);
+    };
+    const [du, dv] = [slope(i, nv, us), slope(j, 1, vs)];
+    if (!Number.isNaN(du + dv)) return unitNormal(du, dv);
+    // On an edge of the range, or beside a boundary, from places nearby, so
+    // surfaces sampled over ranges side by side are lit as one.
+    const near = (lines: readonly number[], at: number) =>
+      1e-3 * Math.abs(lines[at]! - (lines[at + 1] ?? lines[at - 1]!));
+    return normalNear(us[i]!, vs[j]!, near(us, i), near(vs, j));
+  };
+
+  const sides = new Map<number, Side[]>();
+
+  /** Adds what's left of a piece once it's cut off at the heights. */
+  const addPiece = (
+    corners: readonly Corner[],
+    spread: number,
+    mu: number,
+    mv: number,
+  ) => {
+    let kept = corners;
+    for (const [name, limit, over] of [
+      ["high", high, (v: number) => high - v],
+      ["low", low, (v: number) => v - low],
+    ] as const) {
+      const within = (v: number) => over(v) >= 0;
+      if (kept.every(({ v }) => within(v))) continue;
+      kept = kept.flatMap((a, i) => {
+        const b = kept[(i + 1) % kept.length]!;
+        const own = within(a.v) ? [a] : [];
+        if (within(a.v) === within(b.v)) return own;
+        const [p, q] = within(a.v) ? [a, b] : [b, a];
+        let point: number;
+        if (alongBoundary(p.p, q.p)) {
+          // Along a boundary the values are limits, so f can't be followed.
+          const t = Number.isFinite(q.v) ? (limit - p.v) / (q.v - p.v) : 0.5;
+          point = addPoint(p.p, q.p, t);
+        } else {
+          point = crossing(cuts[name], p.p, q.p, (u, v) => over(f(u, v)));
+        }
+        return [...own, { p: point, v: limit }];
+      });
+    }
+    if (kept.length < 3) return;
+    const vertices = kept.map((corner) =>
+      vertexOf(corner, spread, () => {
+        const { p } = corner;
+        if (p < values.length && !isBoundary(p)) {
+          return gridNormal(Math.floor(p / nv), p % nv);
+        }
+        // From just inside the piece, where there are values all around.
+        const [u, v] = [pointU[p]!, pointV[p]!];
+        const [toU, toV] = [mu - u, mv - v];
+        const h = 1e-4 * Math.hypot(toU, toV);
+        return normalNear(u + 1e-3 * toU, v + 1e-3 * toV, h, h);
+      }),
+    );
+    for (let i = 1; i + 1 < vertices.length; i++) {
+      const [a, b, c] = [vertices[0]!, vertices[i]!, vertices[i + 1]!];
+      if (a !== b && b !== c && a !== c) triangles.push(a, b, c);
+    }
+  };
+
+  /** Cuts a triangle along the boundaries, and adds each piece with values. */
+  const addTriangle = (triangle: readonly number[]) => {
+    let pieces: (readonly number[])[] = [triangle];
+    for (let k = 0; k < zeros.length; k++) {
+      pieces = pieces.flatMap((piece) => {
+        const has = (sign: number) => piece.some((p) => signAt(p, k) === sign);
+        return has(1) && has(-1)
+          ? [onSide(piece, k, 1), onSide(piece, k, -1)]
+          : [piece];
+      });
+    }
+    for (const piece of pieces) {
+      if (piece.length < 3) continue;
+      const [mu, mv] = insideOf(piece);
+      if (!inDomain(mu, mv)) continue;
+      let corners = piece.map((p): Corner => ({ p, v: valueFrom(p, mu, mv) }));
+      if (corners.some(({ v }) => Number.isNaN(v))) {
+        // It stops somewhere no restriction says: follow it to there.
+        const hasValue = (u: number, v: number) =>
+          Number.isNaN(drawable(f(u, v))) ? -1 : 1;
+        corners = corners.flatMap((a, i) => {
+          const b = corners[(i + 1) % corners.length]!;
+          const [here, next] = [!Number.isNaN(a.v), !Number.isNaN(b.v)];
+          const own = here ? [a] : [];
+          if (here === next) return own;
+          const [p, q] = here ? [a.p, b.p] : [b.p, a.p];
+          const point = crossing(cuts.edge, p, q, hasValue, edge);
+          const v = drawable(f(pointU[point]!, pointV[point]!));
+          return Number.isNaN(v) ? own : [...own, { p: point, v }];
+        });
+        if (corners.length < 3) continue;
+      }
+      const finite = corners.map(({ v }) => v).filter(Number.isFinite);
+      const spread =
+        finite.length > 0 ? Math.max(...finite) - Math.min(...finite) : 0;
+      for (const [i, a] of corners.entries()) {
+        const b = corners[(i + 1) % corners.length]!;
+        if (a.p === b.p || !alongBoundary(a.p, b.p)) continue;
+        const [p, q] = a.p < b.p ? [a, b] : [b, a];
+        const key = sideKey(p.p, q.p);
+        const found = sides.get(key) ?? [];
+        sides.set(key, [...found, { ends: [p, q], spread }]);
+      }
+      addPiece(corners, spread, mu, mv);
+    }
+  };
+
+  // Most cells are nowhere near a boundary, and are just two triangles.
+  const regular = new Uint8Array(values.length);
+  for (let p = 0; p < values.length; p++) {
+    regular[p] =
+      Number.isFinite(values[p]!) &&
+      !isBoundary(p) &&
+      inDomain(pointU[p]!, pointV[p]!)
+        ? 1
+        : 0;
+  }
+  const alikeSigns = (cell: readonly number[]) => {
+    for (let k = 0; k < zeros.length; k++) {
+      const sign = signAt(cell[0]!, k);
+      if (cell.some((p) => signAt(p, k) !== sign)) return false;
+    }
+    return true;
+  };
+  for (let i = 0; i + 1 < nu; i++) {
+    for (let j = 0; j + 1 < nv; j++) {
+      const a = i * nv + j;
+      const [b, c, d] = [a + nv, a + nv + 1, a + 1];
+      const cell = [a, b, c, d];
+      if (cell.every((p) => regular[p]) && alikeSigns(cell)) {
+        if (cell.every((p) => values[p]! > high)) continue;
+        if (cell.every((p) => values[p]! < low)) continue;
+        if (cell.every((p) => values[p]! >= low && values[p]! <= high)) {
+          const [va, vb, vc, vd] = cell.map((p) =>
+            vertexOf({ p, v: values[p]! }, 0, () =>
+              gridNormal(Math.floor(p / nv), p % nv),
+            ),
+          ) as [number, number, number, number];
+          triangles.push(va, vb, vd, vb, vc, vd);
+          continue;
+        }
+      }
+      addTriangle([a, b, d]);
+      addTriangle([b, c, d]);
+    }
+  }
+
+  // What happens along each boundary, by the values on its two sides.
+  const rims: Side[] = [];
+  const breaks: Side[] = [];
+  const onBorder = (p: number, q: number) =>
+    [
+      [pointU, us],
+      [pointV, vs],
+    ].some(([at, lines]) =>
+      [lines![0]!, lines!.at(-1)!].some((t) => at![p] === t && at![q] === t),
+    );
+  for (const found of sides.values()) {
+    const [one, other] = found as [Side, Side?];
+    const [p, q] = one.ends;
+    if (onBorder(p.p, q.p)) continue;
+    const ends = found.flatMap((side) => side.ends);
+    const runsOff = ends.some(({ v }) => !Number.isFinite(v));
+    const spread = Math.max(...found.map((side) => side.spread));
+    const joined =
+      other !== undefined &&
+      alike(p.v, other.ends[0].v, spread) &&
+      alike(q.v, other.ends[1].v, spread);
+    if (joined && !runsOff) continue;
+    if (other || runsOff) {
+      const flat = [
+        { ...p, v: 0 },
+        { ...q, v: 0 },
+      ] as const;
+      breaks.push({ ends: flat, spread: 0 });
+    }
+    for (const side of found) {
+      if (side.ends.some(({ v }) => !Number.isFinite(v))) continue;
+      rims.push(side);
+    }
+  }
+  const pointOf = ({ p, v }: Corner): SurfacePoint => ({
+    at: [pointU[p]!, pointV[p]!],
+    v,
+  });
+
+  return {
+    positions: Float64Array.from(positions),
+    normals: Float32Array.from(normals),
+    triangles: Uint32Array.from(triangles),
+    rims: linesOf(rims).flatMap((line) =>
+      withinHeights(line.map(pointOf), low, high),
+    ),
+    breaks: linesOf(breaks).map((line) => line.map((c) => pointOf(c).at)),
+  };
+}
+
+/** The sign of `n`, with 0 for what's only rounding next to `around`. */
+const signOf = (n: number, around: number) =>
+  Math.abs(n) <= 1e-12 * around ? 0 : Math.sign(n) || (n === 0 ? 0 : 1);
+
+/** Whether two values are one, on a piece whose values are `spread` apart. */
+const alike = (a: number, b: number, spread: number) =>
+  a === b ||
+  (Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <=
+      1e-3 * spread + 1e-12 * Math.max(Math.abs(a), Math.abs(b)));
+
+/** The unit normal of a surface with these slopes, pointing up. */
+function unitNormal(du: number, dv: number): [number, number, number] {
+  // Too steep to have a slope is straight up and down.
+  const [a, b] = [du, dv].map((d) =>
+    Number.isNaN(d) ? 0 : Math.min(Math.max(d, -1e12), 1e12),
+  ) as [number, number];
+  const length = Math.hypot(a, b, 1);
+  return [-a / length, -b / length, 1 / length];
+}
+
+/** Joins segments end to end into lines, each as long as it can be. */
+function linesOf(segments: readonly Side[]): Corner[][] {
+  const at = new Map<number, number[]>();
+  for (const [s, { ends }] of segments.entries()) {
+    for (const { p } of ends) at.set(p, [...(at.get(p) ?? []), s]);
+  }
+  const used = new Set<number>();
+  /** The rest of the line on from `end`. */
+  const onFrom = (end: Corner): Corner[] => {
+    const line: Corner[] = [];
+    for (;;) {
+      let nearest: { s: number; next: Corner; away: number } | undefined;
+      for (const s of at.get(end.p) ?? []) {
+        if (used.has(s)) continue;
+        const { ends, spread } = segments[s]!;
+        const [a, b] = ends;
+        const [here, next] = a.p === end.p ? [a, b] : [b, a];
+        // Both sides of a jump start here: follow the one it's on.
+        if (!alike(here.v, end.v, spread)) continue;
+        const away = Math.abs(here.v - end.v);
+        if (!nearest || away < nearest.away) nearest = { s, next, away };
+      }
+      if (!nearest) return line;
+      used.add(nearest.s);
+      line.push(nearest.next);
+      end = nearest.next;
+    }
+  };
+  const lines: Corner[][] = [];
+  for (const [s, { ends }] of segments.entries()) {
+    if (used.has(s)) continue;
+    used.add(s);
+    const [a, b] = ends;
+    const after = onFrom(b);
+    lines.push([...onFrom(a).reverse(), a, b, ...after]);
+  }
+  return lines;
+}
+
+/** The parts of a line on the surface from `low` to `high`. */
+function withinHeights(
+  line: readonly SurfacePoint[],
+  low: number,
+  high: number,
+): SurfacePoint[][] {
+  const within = ({ v }: SurfacePoint) => v >= low && v <= high;
+  if (line.every(within)) return [[...line]];
+  const parts: SurfacePoint[][] = [];
+  let part: SurfacePoint[] = [];
+  const finish = () => {
+    if (part.length > 1) parts.push(part);
+    part = [];
+  };
+  for (const [i, b] of line.entries()) {
+    const a = line[i - 1];
+    if (a && a.v !== b.v) {
+      // Where it passes each limit on the way here, in order.
+      const passed = [low, high]
+        .map((limit) => (limit - a.v) / (b.v - a.v))
+        .filter((t) => t > 0 && t < 1)
+        .sort((s, t) => s - t);
+      for (const t of passed) {
+        const at = (k: 0 | 1) => a.at[k] + t * (b.at[k] - a.at[k]);
+        part.push({ at: [at(0), at(1)], v: a.v + t * (b.v - a.v) });
+        if (part.length > 1) finish();
+      }
+    }
+    if (within(b)) part.push(b);
+    else finish();
+  }
+  finish();
+  return parts;
+}

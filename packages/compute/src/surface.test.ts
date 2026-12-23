@@ -1,0 +1,351 @@
+import {
+  abs,
+  add,
+  call,
+  constants,
+  divide,
+  integer,
+  lambda,
+  multiply,
+  power,
+  sqrt,
+  subtract,
+  symbol,
+  type Node,
+} from "@bamboo-math/structs";
+import { describe, expect, test } from "vitest";
+import type { Scope } from "./scope.js";
+import { compileSurface, type SurfaceSample } from "./surface.js";
+
+const x = symbol("x");
+const y = symbol("y");
+const f = symbol("f");
+const t = symbol("t");
+const squares = add(power(x, 2), power(y, 2));
+const dome = sqrt(subtract(1, squares));
+
+/** `node` sampled over a square around 0. */
+const sampled = (
+  node: Node,
+  half: number,
+  step: number,
+  heights?: readonly [number, number],
+  scope: Scope = {},
+) =>
+  compileSurface(node, scope, ["x", "y"])(
+    { x: [-half, half], y: [-half, half] },
+    step,
+    heights,
+  );
+
+const vertices = ({ positions }: SurfaceSample) =>
+  Array.from({ length: positions.length / 3 }, (_, i) => [
+    ...positions.slice(3 * i, 3 * i + 3),
+  ]);
+
+/** Each triangle's area seen from above, over 0 if it's counterclockwise. */
+const areas = (sample: SurfaceSample) => {
+  const at = vertices(sample);
+  return Array.from({ length: sample.triangles.length / 3 }, (_, i) => {
+    const [a, b, c] = [0, 1, 2].map((k) => at[sample.triangles[3 * i + k]!]!);
+    return (
+      ((b![0]! - a![0]!) * (c![1]! - a![1]!) -
+        (c![0]! - a![0]!) * (b![1]! - a![1]!)) /
+      2
+    );
+  });
+};
+const area = (sample: SurfaceSample) =>
+  areas(sample).reduce((sum, each) => sum + each, 0);
+
+/** The sides of triangles that no other triangle shares. */
+const openSides = ({ triangles }: SurfaceSample) => {
+  const count = new Map<string, number>();
+  for (let i = 0; i < triangles.length; i += 3) {
+    const [a, b, c] = triangles.slice(i, i + 3) as unknown as number[];
+    for (const side of [
+      [a!, b!],
+      [b!, c!],
+      [c!, a!],
+    ]) {
+      const key = side.sort((p, q) => p - q).join();
+      count.set(key, (count.get(key) ?? 0) + 1);
+    }
+  }
+  return [...count].filter(([, n]) => n === 1).map(([key]) => key.split(","));
+};
+
+describe("a surface with no breaks", () => {
+  const sample = sampled(add(x, multiply(2, y)), 1, 0.5);
+
+  test("a vertex at each place on the grid, on the surface", () => {
+    expect(vertices(sample)).toHaveLength(25);
+    for (const [a, b, v] of vertices(sample)) expect(v).toBe(a! + 2 * b!);
+    expect(sample.triangles).toHaveLength(4 * 4 * 2 * 3);
+    expect(area(sample)).toBeCloseTo(4);
+    expect(sample.rims).toEqual([]);
+    expect(sample.breaks).toEqual([]);
+  });
+
+  test("normals point up, at right angles to it", () => {
+    const length = Math.sqrt(6);
+    for (let i = 0; i < sample.normals.length; i += 3) {
+      expect(sample.normals[i]).toBeCloseTo(-1 / length);
+      expect(sample.normals[i + 1]).toBeCloseTo(-2 / length);
+      expect(sample.normals[i + 2]).toBeCloseTo(1 / length);
+    }
+  });
+
+  test("triangles are counterclockwise from above", () => {
+    expect(areas(sample).every((each) => each > 0)).toBe(true);
+  });
+});
+
+test("ranges side by side meet with the same normals", () => {
+  const surface = compileSurface(multiply(squares, x), {}, ["x", "y"]);
+  /** Each vertex on x = 0.5, with its normal. */
+  const seam = (from: number, to: number) => {
+    const sample = surface({ x: [from, to], y: [-1, 1] }, 0.25);
+    return vertices(sample).flatMap((at, i) =>
+      at[0] === 0.5 ? [[...at, ...sample.normals.slice(3 * i, 3 * i + 3)]] : [],
+    );
+  };
+  const [left, right] = [seam(-1, 0.5), seam(0.5, 2)];
+  expect(left).toHaveLength(9);
+  expect(right).toEqual(left);
+});
+
+describe("where to sample", () => {
+  test("multiples of the step, and both ends", () => {
+    const sample = compileSurface(x, {}, ["x", "y"])(
+      { x: [-0.3, 1.2], y: [0, 1] },
+      0.5,
+    );
+    const xs = new Set(vertices(sample).map(([a]) => a));
+    expect([...xs].sort((a, b) => a! - b!)).toEqual([-0.3, 0, 0.5, 1, 1.2]);
+  });
+
+  test("the places listed", () => {
+    const sample = compileSurface(x, {}, ["x", "y"])(
+      { x: [0, 8], y: [0, 1] },
+      { x: [-1, 1, 2, 4, 9], y: [] },
+    );
+    const xs = new Set(vertices(sample).map(([a]) => a));
+    expect([...xs].sort((a, b) => a! - b!)).toEqual([0, 1, 2, 4, 8]);
+  });
+
+  test("a variable with no range, or a step of 0, throws", () => {
+    const surface = compileSurface(x, {}, ["x", "y"]);
+    expect(() => surface({ x: [0, 1] }, 1)).toThrow(TypeError);
+    expect(() => surface({ x: [0, 1], y: [0, 1] }, 0)).toThrow(RangeError);
+  });
+
+  test("the variables hide the scope's values for them", () => {
+    const sample = sampled(add(x, "a"), 1, 1, undefined, { x: 7, a: 3 });
+    for (const [a, , v] of vertices(sample)) expect(v).toBe(a! + 3);
+  });
+});
+
+describe("rims", () => {
+  test.each([0.25, 0.1, 0.07])("a dome ends on its circle: step %d", (step) => {
+    const sample = sampled(dome, 1.5, step);
+    expect(sample.breaks).toEqual([]);
+    expect(sample.rims).toHaveLength(1);
+    const [rim] = sample.rims;
+    expect(rim![0]!.at).toEqual(rim!.at(-1)!.at);
+    for (const { at, v } of rim!) {
+      expect(Math.hypot(...at)).toBeCloseTo(1, 12);
+      expect(v).toBeCloseTo(0, 6);
+    }
+    // A polygon in the circle, short of π by about step²/2 at most.
+    expect(area(sample)).toBeLessThan(Math.PI);
+    expect(area(sample)).toBeGreaterThan(Math.PI - step ** 2);
+    // Its only open sides are on the rim, so there are no cracks.
+    const at = vertices(sample);
+    for (const side of openSides(sample)) {
+      for (const i of side) expect(at[Number(i)]![2]).toBeCloseTo(0, 6);
+    }
+  });
+
+  test("a rim through a triangle's corners, bulging into the next", () => {
+    const [rim, ...others] = sampled(dome, 2, 1).rims;
+    expect(others).toEqual([]);
+    // The circle's four points on the grid, two across the grid's diagonals.
+    expect(rim).toHaveLength(7);
+    const r = Math.SQRT1_2;
+    const places = rim!.slice(1).map(({ at }) => at);
+    for (const [a, b] of [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+      [-r, r],
+      [r, -r],
+    ]) {
+      expect(
+        places.filter(([u, v]) => Math.hypot(u - a!, v - b!) < 1e-9),
+      ).toHaveLength(1);
+    }
+  });
+
+  test("a boundary that can't be solved for x or y", () => {
+    // √(sin(xy) + x + y − 1)
+    const inside = add(call(constants.sin, multiply(x, y)), x, subtract(y, 1));
+    const { rims } = sampled(sqrt(inside), 1, 0.1);
+    expect(rims).toHaveLength(1);
+    for (const { at, v } of rims[0]!) {
+      const [a, b] = at;
+      expect(Math.sin(a * b) + a + b).toBeCloseTo(1, 12);
+      expect(v).toBeCloseTo(0, 6);
+    }
+  });
+
+  test("a rim along the grid's own lines", () => {
+    const sample = sampled(sqrt(x), 1, 0.5);
+    expect(area(sample)).toBeCloseTo(2);
+    expect(sample.rims).toHaveLength(1);
+    expect(sample.rims[0]!.map(({ at }) => at[0])).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  test("none on the edge of the range", () => {
+    const sample = compileSurface(sqrt(x), {}, ["x", "y"])(
+      { x: [0, 1], y: [0, 1] },
+      0.5,
+    );
+    expect(sample.rims).toEqual([]);
+    expect(area(sample)).toBeCloseTo(1);
+  });
+});
+
+describe("breaks", () => {
+  const pole = divide(1, subtract(x, y));
+
+  test.each([
+    ["through the grid's points", 0.25],
+    ["between them", 0.23],
+  ])("a pole %s", (_, step) => {
+    const sample = sampled(pole, 1, step, [-3, 3]);
+    expect(sample.rims).toEqual([]);
+    expect(sample.breaks).toHaveLength(1);
+    const [line] = sample.breaks;
+    for (const [a, b] of line!) expect(a).toBeCloseTo(b, 12);
+    const ends = [line![0]![0], line!.at(-1)![0]].sort((a, b) => a - b);
+    expect(ends).toEqual([-1, 1]);
+    // It's cut off at ±3, a third of a unit from the pole on each side.
+    const heights = vertices(sample).map(([, , v]) => v!);
+    expect(Math.max(...heights)).toBe(3);
+    expect(Math.min(...heights)).toBe(-3);
+    expect(area(sample)).toBeCloseTo((2 - 1 / 3) ** 2, 1);
+    // No triangle joins the two sides.
+    for (let i = 0; i < sample.triangles.length; i += 3) {
+      const signs = [0, 1, 2].map((k) =>
+        Math.sign(heights[sample.triangles[i + k]!]!),
+      );
+      expect(new Set(signs).size).toBe(1);
+    }
+  });
+
+  test("without heights, a pole's vertices run off to ±∞", () => {
+    const sample = sampled(pole, 1, 0.25);
+    const heights = vertices(sample).map(([, , v]) => v!);
+    expect(heights).toContain(Infinity);
+    expect(heights).toContain(-Infinity);
+    expect(heights.some(Number.isNaN)).toBe(false);
+    expect(sample.normals.some(Number.isNaN)).toBe(false);
+    expect(area(sample)).toBeCloseTo(4);
+  });
+
+  test("a pole with the same sign on both sides", () => {
+    const squared = divide(
+      1,
+      add(power(x, 2), multiply(-2, x, y), power(y, 2)),
+    );
+    const sample = sampled(squared, 1, 0.23, [0, 9]);
+    expect(sample.breaks).toHaveLength(1);
+    expect(area(sample)).toBeCloseTo((2 - 1 / 3) ** 2, 1);
+  });
+
+  test("a pole at a single point", () => {
+    const sample = sampled(divide(1, squares), 1, 0.25, [0, 9]);
+    expect(sample.breaks).toEqual([]);
+    expect(Math.max(...vertices(sample).map(([, , v]) => v!))).toBe(9);
+    expect(area(sample)).toBeLessThan(4);
+  });
+
+  test("a logarithm runs off along its edge", () => {
+    const sample = sampled(call(constants.ln, x), 1, 0.3, [-2, 2]);
+    expect(sample.rims).toEqual([]);
+    expect(sample.breaks).toHaveLength(1);
+    // From x = e⁻² to 1.
+    expect(area(sample)).toBeCloseTo(2 * (1 - Math.exp(-2)), 6);
+  });
+
+  test("a jump is torn, with a rim on each side", () => {
+    const step = divide(abs(subtract(x, y)), subtract(x, y));
+    const sample = sampled(step, 1, 0.25);
+    expect(sample.breaks).toHaveLength(1);
+    expect(sample.rims).toHaveLength(2);
+    expect(sample.rims.map((rim) => rim[0]!.v).sort()).toEqual([-1, 1]);
+    expect(new Set(vertices(sample).map(([, , v]) => v))).toEqual(
+      new Set([-1, 1]),
+    );
+    expect(area(sample)).toBeCloseTo(4);
+  });
+
+  test("a hole is closed over", () => {
+    const sample = sampled(divide(power(x, 2), x), 1, 0.5);
+    expect(sample.breaks).toEqual([]);
+    expect(sample.rims).toEqual([]);
+    expect(area(sample)).toBeCloseTo(4);
+    expect(vertices(sample)).toHaveLength(25);
+    for (const [a, , v] of vertices(sample)) expect(v).toBeCloseTo(a!, 9);
+  });
+
+  test("where two boundaries cross", () => {
+    const sample = sampled(divide(1, multiply(x, y)), 1, 0.3, [-5, 5]);
+    expect(sample.breaks.flat().every(([a, b]) => Math.abs(a * b) < 1e-9)).toBe(
+      true,
+    );
+    const heights = vertices(sample).map(([, , v]) => v!);
+    expect(Math.max(...heights)).toBe(5);
+    expect(sample.normals.some(Number.isNaN)).toBe(false);
+  });
+});
+
+test("the surface is cut off exactly at the heights", () => {
+  const sample = sampled(squares, 2, 0.1, [1, 2]);
+  const heights = vertices(sample).map(([, , v]) => v!);
+  expect(Math.min(...heights)).toBe(1);
+  expect(Math.max(...heights)).toBe(2);
+  // The ring from radius 1 to √2.
+  expect(area(sample)).toBeCloseTo(Math.PI, 1);
+  for (const [a, b, v] of vertices(sample)) {
+    expect(a! ** 2 + b! ** 2).toBeCloseTo(v!, 9);
+  }
+});
+
+test("a rim is cut off at the heights too", () => {
+  // √x + y along x = 0 has a height of y.
+  const { rims } = sampled(add(sqrt(x), y), 1, 0.3, [-0.5, 0.5]);
+  expect(rims).toHaveLength(1);
+  const ends = [rims[0]![0]!.v, rims[0]!.at(-1)!.v].sort((a, b) => a - b);
+  expect(ends[0]).toBeCloseTo(-0.5);
+  expect(ends[1]).toBeCloseTo(0.5);
+});
+
+test("functions and definitions in the scope are followed", () => {
+  const scope = { f: lambda([t], sqrt(t)), a: integer(1) };
+  const inside = subtract("a", squares);
+  const { rims } = sampled(call(f, inside), 1.5, 0.1, undefined, scope);
+  expect(rims).toHaveLength(1);
+});
+
+test.each<[string, Node]>([
+  ["no value anywhere", sqrt(subtract(-1, squares))],
+  ["a symbol with no value", add(x, "q")],
+])("nothing to draw: %s", (_, node) => {
+  const sample = sampled(node, 1, 0.25);
+  expect(sample.positions).toHaveLength(0);
+  expect(sample.triangles).toHaveLength(0);
+  expect(sample.rims).toEqual([]);
+});

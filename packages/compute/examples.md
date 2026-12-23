@@ -1605,7 +1605,7 @@ const inside = compileHolds(input, {}, ["x", "y"]);
 
 ## Domains
 
-`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `domain` solves them together into the one set where the expression has a value. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. `compileCurve` samples a curve for a graph in pieces cut exactly at those points.
+`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `domain` solves them together into the one set where the expression has a value. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. `compileCurve` samples a curve for a graph in pieces cut exactly at those points. `compileSurface` does the same for a surface over two variables, as triangles.
 
 ### Restrictions
 
@@ -1779,3 +1779,28 @@ sample.asymptotes;
 ```
 
 An unsolved pole is found between samples, by bisection where they change sign and a search for a peak where they don't. This one is at the cube root of π/2. Holes, and poles that grow as slowly as a logarithm, can't be found this way.
+
+### Sampling a surface
+
+$$ z = \sqrt{1 - x^2 - y^2} $$
+
+```ts run
+const input = sqrt(subtract(1, add(power("x", 2), power("y", 2))));
+const surface = compileSurface(input, {}, ["x", "y"]);
+const { rims } = surface({ x: [-2, 2], y: [-2, 2] }, 1);
+rims[0].map(({ at: [x, y], v }) => [x, y, v]);
+```
+
+`compileSurface` gives a surface's triangles, cut where it stops. A rim is a line it stops along: here a coarse circle, with every point on the real one.
+
+### A surface that breaks
+
+$$ z = \frac{1}{x - y} $$
+
+```ts run
+const input = divide(1, subtract("x", "y"));
+const surface = compileSurface(input, {}, ["x", "y"]);
+surface({ x: [-1, 1], y: [-1, 1] }, 0.5, [-5, 5]).breaks;
+```
+
+A break is a line the surface runs off to ±∞ or jumps along. No triangle joins its two sides, and each is cut off at the lowest and highest values given, here −5 and 5.
