@@ -6,7 +6,7 @@ import {
   type Vec3,
 } from "../src/components/scene/camera";
 import { Renderer } from "../src/components/scene/renderer";
-import { colorOf, heightField, Shapes } from "../src/components/scene/shapes";
+import { colorOf, Shapes, surfaceMesh } from "../src/components/scene/shapes";
 import { gpuProblems } from "./gpu";
 import { pictureOf } from "./pictures";
 
@@ -40,12 +40,23 @@ async function draw(shapes: Shapes, immersed = false, orbit = above) {
   ];
 }
 
-/** A flat square 2 units each way, at a height. */
-const square = (height: number) =>
-  heightField(Array<number>(9).fill(height), 3, 1, 2, {
-    color: blue,
-    levels: false,
-  });
+/** A flat square at a height, reaching `half` each way from the middle. */
+const square = (height: number, half = 1) =>
+  surfaceMesh(
+    {
+      positions: [
+        [-half, -half, height],
+        [half, -half, height],
+        [half, half, height],
+        [-half, half, height],
+      ].flat(),
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      triangles: new Uint32Array([0, 1, 3, 1, 2, 3]),
+    },
+    [0, 0, 0],
+    2,
+    { color: blue, levels: false },
+  );
 
 test("every kind of shape is drawn", async () => {
   const shapes = new Shapes();
@@ -79,10 +90,7 @@ test("a surface hides what's below it, and not what's above", async () => {
 /** A blue square far above the camera, which is 5.712 below the middle. */
 const farOff = (away: number) => {
   const shapes = new Shapes();
-  const heights = Array<number>(4).fill(away - 5.712);
-  shapes.meshes.push(
-    heightField(heights, 2, 40, 2, { color: blue, levels: false }),
-  );
+  shapes.meshes.push(square(away - 5.712, 40));
   return shapes;
 };
 

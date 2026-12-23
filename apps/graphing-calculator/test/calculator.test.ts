@@ -86,6 +86,18 @@ describe("what's graphed", () => {
     expect(redIn(await settled())).toBeGreaterThan(20_000);
   });
 
+  test.each([
+    ["a dome that ends on its rim", "z=sqrt9-x^2{ArrowRight}-y^2"],
+    ["a pole", "z=1/(x-y)"],
+  ])("a surface that stops or breaks: %s", async (_, text) => {
+    await write(text);
+    await choose("3D");
+    expect(redIn(await settled())).toBeGreaterThan(5000);
+    await choose("Immersive");
+    await expect.poll(() => document.pointerLockElement).toBe(graph);
+    expect(redIn(await settled())).toBeGreaterThan(5000);
+  });
+
   test("an inequality on the number line", async () => {
     await write("x>2");
     await choose("1D");

@@ -194,227 +194,46 @@ export function distanceTo(
   return nearest;
 }
 
-/** How near the heights given to `heightField` come to the middle. */
-export function distanceToField(
-  heights: ArrayLike<number>,
-  count: number,
-  half: number,
-): number {
-  const step = (2 * half) / (count - 1);
-  let nearest = Infinity;
-  for (let k = 0; k < heights.length; k++) {
-    const u = -half + Math.floor(k / count) * step;
-    const v = -half + (k % count) * step;
-    const distance = Math.hypot(u, v, heights[k]!);
-    // Not so for NaN, where there's no surface.
-    if (distance < nearest) nearest = distance;
-  }
-  return nearest;
-}
-
 /** The axes a surface's height along `axis` is a function of, in order. */
 export const acrossAxes = (axis: number): [number, number] =>
   axis === 0 ? [1, 2] : axis === 1 ? [0, 2] : [0, 1];
 
-/**
- * A surface from its heights at a square grid of places, `count` each way,
- * from `-half` to `half`. `heights` lists the rows of the second axis for
- * each place on the first, with NaN where there's no surface. It has no
- * triangles there, nor where it goes from above the ball to below it between
- * one place and the next, which is more likely a break than a cliff.
- */
-export function heightField(
-  heights: ArrayLike<number>,
-  count: number,
-  half: number,
+/** A surface as sampled: its vertices in graph coordinates, and triangles. */
+export interface SampledSurface {
+  /** Each vertex's place on the two axes across from its height, then that. */
+  readonly positions: ArrayLike<number>;
+  /** Each vertex's unit normal, in the same order. */
+  readonly normals: ArrayLike<number>;
+  readonly triangles: Uint32Array;
+}
+
+/** A sampled surface with its heights along `axis`, placed from `origin`. */
+export function surfaceMesh(
+  { positions, normals, triangles }: SampledSurface,
+  origin: Vec3,
   axis: number,
   style: Pick<Mesh, "color" | "chart" | "levels">,
 ): Mesh {
-  const [u, v] = acrossAxes(axis);
-  const step = (2 * half) / (count - 1);
-  const vertices = new Float32Array(count * count * vertexFloats);
-  /** The slope at `i`, from its neighbors `by` away that have heights. */
-  const slope = (i: number, by: number, first: boolean, last: boolean) => {
-    const here = heights[i]!;
-    const before = first ? NaN : heights[i - by]!;
-    const after = last ? NaN : heights[i + by]!;
-    const rise = (after - before) / (2 * step);
-    if (Number.isFinite(rise)) return rise;
-    if (Number.isFinite(after)) return (after - here) / step;
-    return Number.isFinite(before) ? (here - before) / step : 0;
-  };
-  for (let i = 0; i < count; i++) {
-    for (let j = 0; j < count; j++) {
-      const at = i * count + j;
-      const height = heights[at]!;
-      if (!Number.isFinite(height)) continue;
-      const du = slope(at, count, i === 0, i === count - 1);
-      const dv = slope(at, 1, j === 0, j === count - 1);
-      const length = Math.hypot(du, dv, 1);
-      const o = at * vertexFloats;
-      vertices[o + u] = -half + i * step;
-      vertices[o + v] = -half + j * step;
-      vertices[o + axis] = height;
-      vertices[o + 3 + u] = -du / length;
-      vertices[o + 3 + v] = -dv / length;
-      vertices[o + 3 + axis] = 1 / length;
+  const order = [...acrossAxes(axis), axis];
+  const vertices = new Float32Array((positions.length / 3) * vertexFloats);
+  for (let i = 0; i < positions.length; i += 3) {
+    const o = (i / 3) * vertexFloats;
+    for (const [k, to] of order.entries()) {
+      vertices[o + to] = positions[i + k]! - origin[to]!;
+      vertices[o + 3 + to] = normals[i + k]!;
     }
   }
-  const indices = new Uint32Array((count - 1) ** 2 * 6);
-  let length = 0;
-  const triangle = (a: number, b: number, c: number): boolean => {
-    const [p, q, r] = [heights[a]!, heights[b]!, heights[c]!];
-    if (!Number.isFinite(p + q + r)) return false;
-    if (Math.max(p, q, r) > half && Math.min(p, q, r) < -half) return false;
-    indices[length++] = a;
-    indices[length++] = b;
-    indices[length++] = c;
-    return true;
-  };
-  for (let i = 0; i + 1 < count; i++) {
-    for (let j = 0; j + 1 < count; j++) {
-      const a = i * count + j;
-      const [b, c, d] = [a + 1, a + count, a + count + 1];
-      // Split the other way when a corner is missing, to keep what's left.
-      if (Number.isFinite(heights[b]! + heights[c]!)) {
-        triangle(a, b, c);
-        triangle(c, b, d);
-      } else {
-        triangle(a, b, d);
-        triangle(a, d, c);
-      }
-    }
-  }
-  return { vertices, indices: indices.slice(0, length), ...style };
+  return { vertices, indices: triangles, ...style };
 }
 
-/**
- * A square of heights in a landscape: `landscapeCells` cells each way, and one
- * more place all around it, so slopes at its edge are as the next square's.
- */
-export interface Patch {
-  /** Its heights, row by row along the first axis, from the mesh's origin. */
-  readonly heights: ArrayLike<number>;
-  /** How far apart its places are. */
-  readonly step: number;
-  /** Its first corner, not counting the places around it. */
-  readonly corner: readonly [number, number];
-}
-
-export const landscapeCells = 128;
-/** How many places a patch has each way. */
-export const patchSide = landscapeCells + 3;
-
-/**
- * A surface out to far away, from `patches` around the camera, each with cells
- * twice the size of the one before's, which it surrounds. Each is drawn only
- * where the one before isn't, and joined to it without a gap.
- */
-export function landscape(
-  patches: readonly Patch[],
-  axis: number,
-  style: Pick<Mesh, "color" | "chart" | "levels">,
-): Mesh {
-  const [u, v] = acrossAxes(axis);
-  const size = patchSide ** 2;
-  const vertices = new Float32Array(patches.length * size * vertexFloats);
-  const indices = new Uint32Array(patches.length * landscapeCells ** 2 * 6);
-  let length = 0;
-  for (const [level, { heights: given, step, corner }] of patches.entries()) {
-    const heights = Float64Array.from(given);
-    // A place on the edge halfway along a larger cell's side is put on that
-    // side, so there's no gap between the two.
-    if (level + 1 < patches.length) {
-      for (let k = 2; k < patchSide - 2; k += 2) {
-        for (const [at, by] of [
-          [patchSide + k, 1],
-          [(patchSide - 2) * patchSide + k, 1],
-          [k * patchSide + 1, patchSide],
-          [k * patchSide + patchSide - 2, patchSide],
-        ] as const) {
-          heights[at] = (given[at - by]! + given[at + by]!) / 2;
-        }
-      }
-    }
-    const first = level * size;
-    const slope = (at: number, by: number) => {
-      const [before, here, after] = [
-        given[at - by]!,
-        given[at]!,
-        given[at + by]!,
-      ];
-      const rise = (after - before) / (2 * step);
-      if (Number.isFinite(rise)) return rise;
-      if (Number.isFinite(after)) return (after - here) / step;
-      return Number.isFinite(before) ? (here - before) / step : 0;
-    };
-    for (let i = 1; i < patchSide - 1; i++) {
-      for (let j = 1; j < patchSide - 1; j++) {
-        const at = i * patchSide + j;
-        const height = heights[at]!;
-        if (!Number.isFinite(height)) continue;
-        const [du, dv] = [slope(at, patchSide), slope(at, 1)];
-        const long = Math.hypot(du, dv, 1);
-        const o = (first + at) * vertexFloats;
-        vertices[o + u] = corner[0] + (i - 1) * step;
-        vertices[o + v] = corner[1] + (j - 1) * step;
-        vertices[o + axis] = height;
-        vertices[o + 3 + u] = -du / long;
-        vertices[o + 3 + v] = -dv / long;
-        vertices[o + 3 + axis] = 1 / long;
-      }
-    }
-    /**
-     * Whether the surface breaks between a place and the next, as at a pole:
-     * a steep step, larger than those on either side, which go the other way.
-     */
-    const breaks = (at: number, by: number) => {
-      const rise = given[at + by]! - given[at]!;
-      if (!(Math.abs(rise) > 4 * step)) return false;
-      const before = given[at]! - given[at - by]!;
-      const after = given[at + 2 * by]! - given[at + by]!;
-      return (
-        rise * before < 0 &&
-        rise * after < 0 &&
-        Math.abs(rise) > Math.max(Math.abs(before), Math.abs(after))
-      );
-    };
-    const triangle = (a: number, b: number, c: number) => {
-      if (!Number.isFinite(heights[a]! + heights[b]! + heights[c]!)) return;
-      indices[length++] = first + a;
-      indices[length++] = first + b;
-      indices[length++] = first + c;
-    };
-    // The cells the patch before covers, which has half its size.
-    const inner = patches[level - 1];
-    const [holeI, holeJ] = inner
-      ? inner.corner.map((c, k) => Math.round((c - corner[k]!) / step) + 1)
-      : [];
-    const inHole = (i: number, from: number | undefined) =>
-      from !== undefined && i >= from && i < from + landscapeCells / 2;
-    for (let i = 1; i <= landscapeCells; i++) {
-      const across = inHole(i, holeI);
-      for (let j = 1; j <= landscapeCells; j++) {
-        if (across && inHole(j, holeJ)) continue;
-        const a = i * patchSide + j;
-        const [b, c, d] = [a + 1, a + patchSide, a + patchSide + 1];
-        if (
-          breaks(a, 1) ||
-          breaks(c, 1) ||
-          breaks(a, patchSide) ||
-          breaks(b, patchSide)
-        ) {
-          continue;
-        }
-        if (Number.isFinite(heights[b]! + heights[c]!)) {
-          triangle(a, b, c);
-          triangle(c, b, d);
-        } else {
-          triangle(a, b, d);
-          triangle(a, d, c);
-        }
-      }
-    }
+/** How near a mesh's vertices come to the middle. */
+export function distanceToMesh({ vertices }: Mesh): number {
+  let nearest = Infinity;
+  for (let o = 0; o < vertices.length; o += vertexFloats) {
+    nearest = Math.min(
+      nearest,
+      Math.hypot(vertices[o]!, vertices[o + 1]!, vertices[o + 2]!),
+    );
   }
-  return { vertices, indices: indices.slice(0, length), ...style };
+  return nearest;
 }

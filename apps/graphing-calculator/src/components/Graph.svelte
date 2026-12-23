@@ -9,11 +9,12 @@
   // It's one scene in space, drawn with WebGPU by `scene`, and 1D, 2D and 3D
   // are places to see it from, which the camera moves between. In 3D, an
   // equation in x and y is the surface its curve sweeps out along z, and
-  // the curve itself isn't shown. Other surfaces are sampled on a grid, and
-  // dragging turns the graph. That's from outside, as a snow globe; the camera
-  // can also be immersed in the graph, where everything goes on into fog. That
-  // captures the mouse, to look around by moving it and fly with keys. Esc
-  // lets go of it, and then the camera stays still until the graph is clicked.
+  // the curve itself isn't shown. Other surfaces are sampled with compute's
+  // `compileSurface`, which also finds where they stop and break, and dragging
+  // turns the graph. That's from outside, as a snow globe; the camera can also
+  // be immersed in the graph, where everything goes on into fog. That captures
+  // the mouse, to look around by moving it and fly with keys. Esc lets go of
+  // it, and then the camera stays still until the graph is clicked.
   // In 1D, each row's set of numbers is on the number line.
   //
   // The math runs in web workers, through compute's client: each curve and
@@ -27,8 +28,9 @@
     evaluateFloat,
     type CurveSample,
     type Scope,
+    type SurfaceSample,
   } from "@bamboo-math/compute";
-  import type { Compiled, ComputeClient } from "@bamboo-math/compute/client";
+  import type { ComputeClient } from "@bamboo-math/compute/client";
   import type { Node } from "@bamboo-math/structs";
   import { onDestroy, untrack } from "svelte";
   import {
@@ -40,7 +42,14 @@
     type ShimmerRegion,
   } from "./shimmer";
   import { graphCompute } from "./compute";
-  import type { Curve, Point, Region, SpacePoint, Surface } from "./interpret";
+  import type {
+    Axis,
+    Curve,
+    Point,
+    Region,
+    SpacePoint,
+    Surface,
+  } from "./interpret";
   import KeyPointLabel from "./KeyPointLabel.svelte";
   import { axes, majorStep, minorsIn, type Label } from "./scene/axes";
   import {
@@ -66,15 +75,11 @@
     acrossAxes,
     clipLine,
     colorOf,
-    heightField,
-    landscape,
-    landscapeCells,
-    patchSide,
-    type Patch,
     distanceTo,
-    distanceToField,
+    distanceToMesh,
     Shapes,
     sheet,
+    surfaceMesh,
     type CurvePoint,
     type LineStyle,
   } from "./scene/shapes";
@@ -121,7 +126,7 @@
   type Test = CompiledBy<"compileHolds">;
   type Line = CompiledBy<"compileFloat">;
   type Share = CompiledBy<"compileDenseShare">;
-  type Height = Compiled<(...values: number[]) => number>;
+  type SurfaceSampler = CompiledBy<"compileSurface">;
   /** Something kept in a worker until it's disposed of. */
   type Kept = { dispose(): void };
 
@@ -166,8 +171,7 @@
     surface: Surface;
     color: string;
     row: number;
-    /** Its height, from the coordinates on its other two axes. */
-    heightAt: Height;
+    sample: SurfaceSampler;
   }
 
   let compiled: CompiledCurve[] = $state.raw([]);
@@ -293,12 +297,12 @@
     void settled(
       sent.surfaces.map(async ({ surface, color, row }) => {
         const across = acrossAxes(axisNames.indexOf(surface.axis));
-        const names = across.map((axis) => axisNames[axis]!);
-        const heightAt = await keep(
-          compute.compileFloat(surface.node, sent.scope, names),
+        const [u, v] = across.map((axis) => axisNames[axis]!) as [Axis, Axis];
+        const sample = await keep(
+          compute.compileSurface(surface.node, sent.scope, [u, v]),
           kept,
         );
-        return { surface, color, row, heightAt };
+        return { surface, color, row, sample };
       }),
     ).then((found) => {
       if (generation !== surfacesCompiling) {
@@ -966,48 +970,39 @@
     });
   }
 
-  /** How many places along each side of a square a surface is sampled at. */
-  const surfaceCount = 121;
+  /** How many cells across the ball a surface is sampled at. */
+  const surfaceCells = 120;
 
-  /**
-   * A surface's heights over the ball, from the middle of the frame, on a
-   * square grid with NaN beyond the ball, where nothing of it shows.
-   */
-  async function surfaceHeights(
-    { surface, heightAt }: CompiledSurface,
+  /** A surface over the ball, from the box around it. */
+  function surfaceInBall(
+    { surface, sample }: CompiledSurface,
     f: Frame,
-  ): Promise<Float64Array> {
+  ): Promise<SurfaceSample> {
     const half = ballRadius(f) / f.scale;
-    const middle = [f.x, f.y, 0];
+    const around = (axis: number): [number, number] => {
+      const middle = [f.x, f.y, 0][axis]!;
+      return [middle - half, middle + half];
+    };
     const axis = axisNames.indexOf(surface.axis);
     const [u, v] = acrossAxes(axis);
-    const from = (i: number) => -half + (2 * half * i) / (surfaceCount - 1);
-    const places: [number, number][] = [];
-    const indices: number[] = [];
-    // A step more than the ball, so no triangle in it is left out.
-    const most = half + (3 * half) / (surfaceCount - 1);
-    for (let i = 0; i < surfaceCount; i++) {
-      for (let j = 0; j < surfaceCount; j++) {
-        if (Math.hypot(from(i), from(j)) > most) continue;
-        places.push([middle[u]! + from(i), middle[v]! + from(j)]);
-        indices.push(i * surfaceCount + j);
-      }
-    }
-    const found = await heightAt.each(places);
-    const heights = new Float64Array(surfaceCount ** 2).fill(NaN);
-    for (const [k, height] of found.entries()) {
-      heights[indices[k]!] = height - middle[axis]!;
-    }
-    return heights;
+    return sample(
+      { [axisNames[u]!]: around(u), [axisNames[v]!]: around(v) },
+      (2 * half) / surfaceCells,
+      around(axis),
+    );
   }
 
   // Immersed, a graph is worked out to beyond the fog around the camera: its
-  // curves and regions in a wider, coarser frame, and its surfaces in patches,
-  // each with cells twice as large as the last. All are at fixed places on the
-  // graph, so nothing moves as the camera does, and little is worked out anew.
+  // curves and regions in a wider, coarser frame, and its surfaces on a grid
+  // with cells that double in size again and again on the way out. All are at
+  // fixed places on the graph, so nothing moves as the camera does.
 
-  /** How many patches it takes to reach past the fog. */
-  const patchCount = 5;
+  /** How many sizes of cell it takes to reach past the fog. */
+  const cellSizes = 5;
+  /** How many of the smallest cells there are each way from the camera. */
+  const smallestCells = 64;
+  /** How many tiles across a surface is worked out in, each a short request. */
+  const tiles = 4;
   /** The size of the smallest cells, about 5 to 10 pixels. */
   const smallestCell = (scale: number) => 2 ** Math.ceil(Math.log2(5 / scale));
 
@@ -1023,56 +1018,51 @@
     return { x, y, z, scale, width: size, height: size };
   }
 
-  /** Each surface's patches of heights, by level, with where each one is. */
-  const patchesKept = new WeakMap<
-    CompiledSurface,
-    Map<number, { key: string; heights: ArrayLike<number> }>
-  >();
+  /** The places to sample a surface at along one axis, out from `middle`. */
+  function placesAround(middle: number): number[] {
+    const cell = smallestCell(view.scale);
+    const out: number[] = [];
+    for (let k = 1; k <= smallestCells; k++) out.push(k * cell);
+    for (let size = 1; size < cellSizes; size++) {
+      for (let k = smallestCells / 2 + 1; k <= smallestCells; k++) {
+        out.push(k * cell * 2 ** size);
+      }
+    }
+    return [
+      ...out.map((away) => middle - away).reverse(),
+      middle,
+      ...out.map((away) => middle + away),
+    ];
+  }
 
-  /** A surface's heights around the middle of `f`, a wide frame. */
-  async function surfacePatches(
-    compiled: CompiledSurface,
+  /** A surface around the middle of `f`, a wide frame, in tiles. */
+  async function surfaceAround(
+    { surface, sample }: CompiledSurface,
     f: Frame,
-  ): Promise<Patch[]> {
+  ): Promise<SurfaceSample[]> {
     const middle = [f.x, f.y, f.z];
-    const axis = axisNames.indexOf(compiled.surface.axis);
-    const across = acrossAxes(axis);
-    const kept = patchesKept.get(compiled) ?? new Map();
-    patchesKept.set(compiled, kept);
+    const axis = axisNames.indexOf(surface.axis);
+    const [u, v] = acrossAxes(axis);
+    const [us, vs] = [placesAround(middle[u]!), placesAround(middle[v]!)];
+    /** The ranges of `places` that hold the same number of cells. */
+    const ranges = (places: number[]) =>
+      Array.from({ length: tiles }, (_, i): [number, number] => {
+        const at = (part: number) =>
+          places[Math.round((part / tiles) * (places.length - 1))]!;
+        return [at(i), at(i + 1)];
+      });
+    const half = f.width / 2 / f.scale;
+    const [nameU, nameV] = [axisNames[u]!, axisNames[v]!];
     return Promise.all(
-      Array.from({ length: patchCount }, async (_, level) => {
-        const step = smallestCell(view.scale) * 2 ** level;
-        // On the next patch's larger grid, so the two meet.
-        const corner = across.map(
-          (a) =>
-            (2 * Math.round(middle[a]! / (2 * step)) - landscapeCells / 2) *
-            step,
-        ) as [number, number];
-        const key = [step, ...corner].join();
-        let found = kept.get(level);
-        if (found?.key !== key) {
-          const places = Array.from(
-            { length: patchSide ** 2 },
-            (_, k): [number, number] => [
-              corner[0] + (Math.floor(k / patchSide) - 1) * step,
-              corner[1] + ((k % patchSide) - 1) * step,
-            ],
-          );
-          found = { key, heights: await compiled.heightAt.each(places) };
-          kept.set(level, found);
-        }
-        return {
-          heights: Float64Array.from(
-            found.heights as ArrayLike<number>,
-            (height: number) => height - middle[axis]!,
+      ranges(us).flatMap((rangeU) =>
+        ranges(vs).map((rangeV) =>
+          sample(
+            { [nameU]: rangeU, [nameV]: rangeV },
+            { [nameU]: us, [nameV]: vs },
+            [middle[axis]! - half, middle[axis]! + half],
           ),
-          step,
-          corner: across.map((a, k) => corner[k]! - middle[a]!) as [
-            number,
-            number,
-          ],
-        };
-      }),
+        ),
+      ),
     );
   }
 
@@ -1111,7 +1101,7 @@
     drawn: readonly Drawn[],
     surfacesDrawn: readonly {
       compiled: CompiledSurface;
-      heights: Float64Array | Patch[];
+      samples: readonly SurfaceSample[];
     }[],
     wide: boolean,
   ) {
@@ -1132,19 +1122,18 @@
         }
       }
     }
-    for (const { compiled: c, heights } of surfacesDrawn) {
+    for (const { compiled: c, samples } of surfacesDrawn) {
       const axis = axisNames.indexOf(c.surface.axis);
       const style = {
         color: colorOf(c.color),
         chart: c.surface.shared ? axis : undefined,
         levels: axis !== 2 || c.surface.shared,
       };
-      if (Array.isArray(heights)) {
-        shapes.meshes.push(landscape(heights, axis, style));
-        continue;
+      for (const sample of samples) {
+        const mesh = surfaceMesh(sample, shapes.origin, axis, style);
+        shapes.meshes.push(mesh);
+        note(c.row, distanceToMesh(mesh) < half);
       }
-      note(c.row, distanceToField(heights, surfaceCount, half) < half);
-      shapes.meshes.push(heightField(heights, surfaceCount, half, axis, style));
     }
     layers!.space.set(shapes);
     surfacesReach = wide ? undefined : "ball";
@@ -1295,7 +1284,9 @@
       settled(
         (inSpace ? surfacesNow : []).map(async (s) => ({
           compiled: s,
-          heights: await (wide ? surfacePatches(s, f) : surfaceHeights(s, f)),
+          samples: wide
+            ? await surfaceAround(s, f)
+            : [await surfaceInBall(s, f)],
         })),
       ),
     ]);
