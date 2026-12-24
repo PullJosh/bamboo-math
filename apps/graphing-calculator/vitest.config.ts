@@ -29,6 +29,8 @@ export default defineConfig({
         test: {
           name: "page",
           include: ["test/**/*.test.ts"],
+          // CI has no one's cursor to move, so there the real lock is tested.
+          setupFiles: process.env.CI ? [] : ["test/pointer-lock.ts"],
           // Drawing without a graphics card is slow, more so in CI.
           testTimeout: 30_000,
           browser: {

@@ -22,6 +22,8 @@ A shader that doesn't compile leaves the graph black and throws nothing, and no 
 
 A test can't press Esc to release the mouse, since the browser handles that itself. Try it by hand.
 
+Capturing the mouse (pointer lock) moves the computer's own cursor on a Mac, even from a headless browser, which disturbs whoever is using it. So a stand-in, `src/dev/pointer-lock.ts`, takes its place in tests run outside CI, and on the dev server in an automated browser or Claude's. Don't capture the mouse for real in a browser you drive, such as with `CI=1` or in the built page.
+
 ## Copies
 
 `src/components/shimmer.ts` has a copy in `apps/examples`. Change them together.

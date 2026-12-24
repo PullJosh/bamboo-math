@@ -18,6 +18,19 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
     <div class="app">
       <GraphingCalculator client:only="svelte" />
     </div>
+    <script>
+      // A browser an agent works in shouldn't take the cursor from whoever is
+      // using the computer. Left out of the built page.
+      if (import.meta.env.DEV) {
+        const automated =
+          navigator.webdriver ||
+          /\b(Claude|HeadlessChrome)\//.test(navigator.userAgent);
+        if (automated) {
+          const { standInForPointerLock } = await import("../dev/pointer-lock");
+          standInForPointerLock();
+        }
+      }
+    </script>
   </body>
 </html>
 
