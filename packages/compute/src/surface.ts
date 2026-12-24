@@ -3,12 +3,13 @@ import {
   freeSymbols,
   subtract,
   symbolKey,
+  type Condition,
   type Node,
   type Relation,
 } from "@bamboo-math/structs";
 import { factor } from "./factor/index.js";
 import { compileFloatOf } from "./float.js";
-import { compileHolds } from "./holds.js";
+import { compileHolds, relationsOf } from "./holds.js";
 import { inline } from "./inline.js";
 import { limitNear } from "./nearby.js";
 import { restrictions } from "./restrictions.js";
@@ -71,6 +72,17 @@ export interface SurfaceSample {
  * multiple of a number, or the places listed.
  */
 export type SurfaceStep = number | Readonly<Record<string, readonly number[]>>;
+
+/** Options for {@link compileSurface}. */
+export interface SurfaceOptions {
+  /**
+   * Extra restrictions on the surface, such as `x² + y² ≤ 1` to draw it only
+   * over the unit disc. The surface isn't there where any of them fails, and
+   * is cut along their boundaries exactly, like those of its own
+   * restrictions.
+   */
+  readonly where?: readonly Condition[];
+}
 
 /** Whether `node` is the number 0. */
 const isZero = (node: Node) =>
@@ -217,6 +229,9 @@ function signChange(
  * off exactly there, so every vertex is finite. Without it, a vertex on a
  * pole has a value of ±∞, in the direction the surface runs off.
  *
+ * To draw only the part of a surface over some region, give the region's
+ * conditions as `where`.
+ *
  * For a grid that's finer in some places than others, `step` can instead
  * list the places to sample at along each variable, as `{ x: […], y: […] }`.
  *
@@ -242,6 +257,7 @@ export function compileSurface(
   node: Node,
   scope: Scope,
   variables: readonly [string, string],
+  { where = [] }: SurfaceOptions = {},
 ): (
   ranges: Readonly<Record<string, readonly [number, number]>>,
   step: SurfaceStep,
@@ -267,8 +283,16 @@ export function compileSurface(
     };
   };
   const f = compile(node);
-  const zeros = boundariesOf(node, outer, variables, relations).map(compile);
-  const tests = relations.map((r) => compileHolds(r, outer, variables));
+  const limits = where
+    .flatMap(relationsOf)
+    .map((r) => (inline(r, outer, variables) ?? r) as Relation);
+  const zeros = boundariesOf(node, outer, variables, [
+    ...relations,
+    ...limits,
+  ]).map(compile);
+  const tests = [...relations, ...where].map((condition) =>
+    compileHolds(condition, outer, variables),
+  );
   const inDomain = (a: number, b: number) =>
     tests.every((test) => test(a, b) === true);
 
@@ -731,9 +755,14 @@ function sampleGrid({
   };
 }
 
-/** The sign of `n`, with 0 for what's only rounding next to `around`. */
+/**
+ * The sign of `n`, with 0 for what's only rounding next to `around`. ±∞, as
+ * `x − ∞` is, isn't 0 however large what's around it.
+ */
 const signOf = (n: number, around: number) =>
-  Math.abs(n) <= 1e-12 * around ? 0 : Math.sign(n) || (n === 0 ? 0 : 1);
+  Number.isFinite(n) && Math.abs(n) <= 1e-12 * around
+    ? 0
+    : Math.sign(n) || (n === 0 ? 0 : 1);
 
 /** Whether two values are one, on a piece whose values are `spread` apart. */
 const alike = (a: number, b: number, spread: number) =>

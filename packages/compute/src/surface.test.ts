@@ -2,15 +2,19 @@ import {
   abs,
   add,
   call,
+  chain,
   constants,
   divide,
   integer,
   lambda,
+  le,
   multiply,
+  or,
   power,
   sqrt,
   subtract,
   symbol,
+  type Condition,
   type Node,
 } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
@@ -309,6 +313,59 @@ describe("breaks", () => {
     const heights = vertices(sample).map(([, , v]) => v!);
     expect(Math.max(...heights)).toBe(5);
     expect(sample.normals.some(Number.isNaN)).toBe(false);
+  });
+});
+
+describe("where", () => {
+  const over = (where: readonly Condition[], scope: Scope = {}) =>
+    compileSurface(add(x, y), scope, ["x", "y"], { where })(
+      { x: [-5, 5], y: [-5, 5] },
+      0.3,
+    );
+  const infinity = constants.infinity;
+
+  test.each<[string, readonly Condition[], number]>([
+    ["a square", [chain(0, "le", x, "le", 4), chain(0, "le", y, "le", 4)], 16],
+    ["a triangle", [chain(0, "le", x, "le", 4), chain(0, "le", y, "le", x)], 8],
+    [
+      "narrower than the grid",
+      [chain(1, "le", x, "le", 1.1), chain(1.02, "le", y, "le", 1.12)],
+      0.01,
+    ],
+    [
+      "either of two strips",
+      [or(chain(-2, "le", x, "le", -1), chain(1, "le", x, "le", 3))],
+      30,
+    ],
+    ["with no end", [chain(0, "le", x, "le", infinity)], 50],
+    ["nowhere", [le(x, -6)], 0],
+  ])("%s", (_, where, expected) => {
+    expect(area(over(where))).toBeCloseTo(expected, 9);
+  });
+
+  test("a curved region ends on its curve", () => {
+    const { rims } = over([le(squares, 4)]);
+    expect(rims).toHaveLength(1);
+    for (const { at, v } of rims[0]!) {
+      expect(Math.hypot(...at)).toBeCloseTo(2, 9);
+      expect(v).toBeCloseTo(at[0] + at[1], 9);
+    }
+  });
+
+  test("the scope's definitions and functions are followed", () => {
+    const scope = { a: integer(2), f: lambda([t], multiply(2, t)) };
+    const where = [
+      chain(0, "le", x, "le", symbol("a")),
+      chain(0, "le", y, "le", call(f, x)),
+    ];
+    expect(area(over(where, scope))).toBeCloseTo(4, 9);
+  });
+
+  test("added to the surface's own restrictions", () => {
+    const sample = compileSurface(sqrt(x), {}, ["x", "y"], {
+      where: [le(x, 1), chain(0, "le", y, "le", 1)],
+    })({ x: [-3, 3], y: [-3, 3] }, 0.4);
+    expect(area(sample)).toBeCloseTo(1, 9);
   });
 });
 

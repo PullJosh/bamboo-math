@@ -1793,6 +1793,20 @@ rims[0].map(({ at: [x, y], v }) => [x, y, v]);
 
 `compileSurface` gives a surface's triangles, cut where it stops. A rim is a line it stops along: here a coarse circle, with every point on the real one.
 
+### Part of a surface
+
+$$ z = x + y, \quad 0 \le y \le x \le 1 $$
+
+```ts run
+const input = add("x", "y");
+const where = [le(0, "y"), le("y", "x"), le("x", 1)];
+const sample = compileSurface(input, {}, ["x", "y"], { where });
+const { positions, triangles } = sample({ x: [-2, 2], y: [-2, 2] }, 1);
+[Array.from(positions), Array.from(triangles)];
+```
+
+`where` gives conditions for the region to draw the surface over. Its triangles are cut exactly along the region's edges, here a triangle's.
+
 ### A surface that breaks
 
 $$ z = \frac{1}{x - y} $$
