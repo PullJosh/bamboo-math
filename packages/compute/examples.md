@@ -1605,7 +1605,7 @@ const inside = compileHolds(input, {}, ["x", "y"]);
 
 ## Domains
 
-`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `domain` solves them together into the one set where the expression has a value. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. `compileCurve` samples a curve for a graph in pieces cut exactly at those points. `compileSurface` does the same for a surface over two variables, as triangles.
+`restrictions` lists the conditions an expression puts on a variable to have a real value, read from the expression as written. `domain` solves them together into the one set where the expression has a value. `specialPoints` solves their boundaries and sorts each point in a range into a hole, pole, jump, edge or isolated point by the values beside it. [Graphing](/reference/compute/examples/graphing) shows curves and surfaces cut exactly at those points.
 
 ### Restrictions
 
@@ -1738,24 +1738,50 @@ specialPoints(input, {}, "x", -5, 5).unsolved;
 
 A restriction whose boundary can't be solved, or has too many solutions in the range, comes back unsolved. `compileCurve` searches for its points instead.
 
+## Graphing
+
+`compileCurve` prepares a curve for a graph, and `compileSurface` a surface over two variables. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches` and `compileDenseShare` are for graphs that are only dense with points, such as $(-2)^x$.
+
 ### Sampling a curve
 
 ```ts run
-const input = sqrt("x");
-const sample = compileCurve(input, {}, "x")(-1, 1, 0.25);
-sample.pieces.map((piece) => piece.map(({ t, v }) => [t, v]));
+const input = power("x", 2);
+const sample = compileCurve(input, {}, "x");
+sample(-2, 2, 1).pieces;
 ```
 
-`compileCurve` solves once, then samples a range at every multiple of a step. Each piece of the curve starts and ends exactly at a special point, so √x starts at (0, 0) however it's sampled.
+`compileCurve` returns a function that takes a range and a step. A curve with no breaks is one piece, to draw as one line: t is the variable's value and v is the curve's.
+
+### Sampling again
+
+```ts run
+const input = power("x", 2);
+const sample = compileCurve(input, {}, "x");
+[sample(0, 1, 0.5), sample(10, 11, 0.5)].map(({ pieces }) => pieces[0]);
+```
+
+Compile once and sample as often as the view changes, as when a graph is panned or zoomed.
+
+### Where a curve stops
+
+```ts run
+const input = sqrt("x");
+const sample = compileCurve(input, {}, "x");
+const { pieces } = sample(-1, 1, 0.25);
+pieces.map((piece) => piece.map(({ t, v }) => [t, v]));
+```
+
+Each piece of a curve starts and ends exactly at a special point, so √x starts at (0, 0) however it's sampled.
 
 ### Running off to infinity
 
 ```ts run
 const input = divide(1, "x");
-const sample = compileCurve(input, {}, "x")(-1, 1, 0.25);
-const [left, right] = sample.pieces;
+const sample = compileCurve(input, {}, "x");
+const { pieces, asymptotes } = sample(-1, 1, 0.25);
+const [left, right] = pieces;
 const ends = [left.at(-1), right[0]].map(({ t, v }) => [t, v]);
-[ends, sample.asymptotes];
+[ends, asymptotes];
 ```
 
 A piece next to a pole ends at ±Infinity, the way it runs off, and the pole is an asymptote.
@@ -1764,8 +1790,9 @@ A piece next to a pole ends at ±Infinity, the way it runs off, and the pole is 
 
 ```ts run
 const input = divide(call(constants.sin, "x"), call(constants.sin, "x"));
-const sample = compileCurve(input, {}, "x")(-4, 4, 0.1);
-sample.holes.map(({ t, v }) => [t, v]);
+const sample = compileCurve(input, {}, "x");
+const { holes } = sample(-4, 4, 0.1);
+holes.map(({ t, v }) => [t, v]);
 ```
 
 Holes are drawn as open circles. Edges and lone points come back as dots, drawn filled.
@@ -1774,24 +1801,61 @@ Holes are drawn as open circles. Edges and lone points come back as dots, drawn 
 
 ```ts run
 const input = call(constants.tan, power("x", 3));
-const sample = compileCurve(input, {}, "x")(1, 1.3, 0.01);
-sample.asymptotes;
+const sample = compileCurve(input, {}, "x");
+const { pieces } = sample(1, 1.3, 0.01);
+pieces.map((piece) => piece.at(-1));
 ```
 
-An unsolved pole is found between samples, by bisection where they change sign and a search for a peak where they don't. This one is at the cube root of π/2. Holes, and poles that grow as slowly as a logarithm, can't be found this way.
+An unsolved pole is found between samples, by bisection where they change sign and a search for a peak where they don't. The first piece ends at this one, at the cube root of π/2. Its place is only estimated, so it isn't listed as an asymptote. Holes, and poles that grow as slowly as a logarithm, can't be found this way.
+
+### Key points
+
+```ts run
+const input = subtract(subtract(power("x", 2), multiply.implicit(2, "x")), 3);
+const keyPoints = compileKeyPoints(input, {}, "x");
+keyPoints(-5, 5, 0.1).map(({ kinds, t, v }) => ({ kinds, t, v }));
+```
+
+The points a graph marks for clicking: where the curve crosses an axis, and where it turns. Each has its exact place too, as exactT and exactV, when it has one.
 
 ### Sampling a surface
+
+$$ z = x + y $$
+
+```ts run
+const input = add("x", "y");
+const sample = compileSurface(input, {}, ["x", "y"]);
+const { positions, triangles } = sample({ x: [0, 1], y: [0, 1] }, 1);
+[Array.from(positions), Array.from(triangles)];
+```
+
+`compileSurface` returns a function that takes a range for each variable and a step. Every three positions are a vertex: x, y and the surface's value. Every three numbers in triangles are a triangle's vertices. Both are typed arrays, ready for a GPU, and written as plain ones here.
+
+### A surface's normals
+
+$$ z = x + y $$
+
+```ts run
+const input = add("x", "y");
+const sample = compileSurface(input, {}, ["x", "y"]);
+const { normals } = sample({ x: [0, 1], y: [0, 1] }, 1);
+Array.from(normals.slice(0, 3));
+```
+
+Each vertex has a unit vector at right angles to the surface, for lighting it. This is the first one, and a plane's are all alike.
+
+### Where a surface stops
 
 $$ z = \sqrt{1 - x^2 - y^2} $$
 
 ```ts run
 const input = sqrt(subtract(1, add(power("x", 2), power("y", 2))));
-const surface = compileSurface(input, {}, ["x", "y"]);
-const { rims } = surface({ x: [-2, 2], y: [-2, 2] }, 1);
+const sample = compileSurface(input, {}, ["x", "y"]);
+const { rims } = sample({ x: [-2, 2], y: [-2, 2] }, 1);
 rims[0].map(({ at: [x, y], v }) => [x, y, v]);
 ```
 
-`compileSurface` gives a surface's triangles, cut where it stops. A rim is a line it stops along: here a coarse circle, with every point on the real one.
+A surface's triangles are cut where it stops. A rim is a line it stops along: here a coarse circle, with every point on the real one.
 
 ### Part of a surface
 
@@ -1813,8 +1877,52 @@ $$ z = \frac{1}{x - y} $$
 
 ```ts run
 const input = divide(1, subtract("x", "y"));
-const surface = compileSurface(input, {}, ["x", "y"]);
-surface({ x: [-1, 1], y: [-1, 1] }, 0.5, [-5, 5]).breaks;
+const sample = compileSurface(input, {}, ["x", "y"]);
+sample({ x: [-1, 1], y: [-1, 1] }, 0.5, [-5, 5]).breaks;
 ```
 
 A break is a line the surface runs off to ±∞ or jumps along. No triangle joins its two sides, and each is cut off at the lowest and highest values given, here −5 and 5.
+
+### Cutting off at heights
+
+$$ z = x^2 + y^2 $$
+
+```ts run
+const input = add(power("x", 2), power("y", 2));
+const sample = compileSurface(input, {}, ["x", "y"]);
+const { positions } = sample({ x: [-2, 2], y: [-2, 2] }, 0.5, [0, 2]);
+Math.max(...positions.filter((_, i) => i % 3 === 2));
+```
+
+The last argument is the lowest and highest value to include. The surface is cut off exactly there, not at the nearest sample, so this one's highest vertices are at 2.
+
+### A finer grid in places
+
+```ts run
+const input = multiply.implicit("x", "y");
+const sample = compileSurface(input, {}, ["x", "y"]);
+const step = { x: [1, 2, 4], y: [] };
+const { positions } = sample({ x: [0, 8], y: [0, 1] }, step);
+Array.from(new Set(positions.filter((_, i) => i % 3 === 0)));
+```
+
+In place of one step, list the places to sample at along each variable. The ends of the range are always included. These are the values of x, close together near 0 and far apart away from it.
+
+### A curve dense with points
+
+```ts run
+const input = power(-2, "x");
+denseBranches(input).branches.map((branch) => branch.node);
+```
+
+$(-2)^x$ has a value only where x is a fraction with an odd denominator, so its graph is points arbitrarily close together on two curves, and no stretch of either. Give each to `compileCurve` to draw it.
+
+### A region dense with points
+
+```ts run
+const input = lt("y", power(-1, "x"));
+const share = compileDenseShare(input, {}, ["x", "y"]);
+[share(0.5, -2), share(0.5, 0), share(0.5, 2)];
+```
+
+The share of the points nearby that solve the inequality, to shade a graph by: ⅔ below −1, ⅓ between −1 and 1, and none above.
