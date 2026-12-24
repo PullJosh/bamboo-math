@@ -29,6 +29,7 @@ import {
   or,
   spellRational,
   substitute,
+  substituteAll,
   symbol,
   symbolKey,
   toDebugString,
@@ -94,6 +95,8 @@ export interface Surface {
    * steep, which another covers.
    */
   readonly shared: boolean;
+  /** Where it's drawn, when that's only part of it, as a volume's sides are. */
+  readonly where?: readonly Condition[];
 }
 
 /**
@@ -497,11 +500,15 @@ function truthOf(node: Relation, scope: Scope): RowMeaning {
   return { message: truth ? "This is true." : "This is false." };
 }
 
+/** Where `node` is between two others, whichever is larger. */
+const between = (one: Node, node: Node, other: Node): Condition =>
+  or(chain(one, "le", node, "le", other), chain(other, "le", node, "le", one));
+
 /**
  * An integral with no x outside it. An indefinite one is a family of curves,
  * so it shows its antiderivative. A definite one shows its value, and is
- * drawn as its integrand along x with the area between it and the x axis
- * shaded across its bounds.
+ * drawn as its integrand along its variable's axis, with the area between
+ * the two shaded across its bounds: along y for y, and along x for any other.
  */
 function integralMeaning(node: Integral, scope: Scope): RowMeaning {
   if (!node.bounds) {
@@ -516,25 +523,91 @@ function integralMeaning(node: Integral, scope: Scope): RowMeaning {
   const problem = problemWith(node, scope);
   if (problem) return problem;
   const message = valueOf(node, scope);
-  // Drawn along x, with the integrand's variable written as x. One that
-  // needs y, or x for something else, is only a value.
   const name = symbolKey(node.variable);
-  const x = symbol("x");
-  const body = name === "x" ? node.body : substitute(node.body, name, x);
-  if (name !== "x" && uses(node.body, "x", scope)) return { message };
-  if (problemWith(body, scope, ["x"])) return { message };
+  const along = name === "y" ? "y" : "x";
+  // One that needs an axis for something else is only a value.
+  const across = along === "x" ? "y" : "x";
+  if (name !== along && uses(node.body, along, scope)) return { message };
+  const [t, v] = [symbol(along), symbol(across)];
+  const body = name === along ? node.body : substitute(node.body, name, t);
+  if (problemWith(body, scope, [along])) return { message };
   const { lower, upper } = node.bounds;
-  const y = symbol("y");
   const zero = integer(0);
-  const area = and(
-    or(chain(lower, "le", x, "le", upper), chain(upper, "le", x, "le", lower)),
-    or(chain(zero, "le", y, "le", body), chain(body, "le", y, "le", zero)),
-  );
+  const area = and(between(lower, t, upper), between(zero, v, body));
   return {
     message,
-    curves: [{ along: "x", node: body, flat: true }],
-    region: { along: "x", boundaries: [body, zero], relation: area },
+    curves: [{ along, node: body, flat: true }],
+    region: { along, boundaries: [body, zero], relation: area },
   };
+}
+
+/**
+ * The axes a double integral's volume is over, for its outer and inner
+ * variables, and the one its height is along. A variable that names an axis
+ * is along it, and any other takes the first one free.
+ */
+function volumeAxes(outer: string, inner: string): [Axis, Axis, Axis] {
+  const free = axes.filter((axis) => axis !== outer && axis !== inner);
+  const axisOf = (name: string) =>
+    axes.find((axis) => axis === name) ?? free.shift()!;
+  return [axisOf(outer), axisOf(inner), free[0]!];
+}
+
+/**
+ * A definite integral of a definite integral, in 3D: the volume between its
+ * integrand and the plane its variables are in, over the region its bounds
+ * give. It's drawn as the surfaces around it. Nothing for any other integral.
+ */
+function volumeMeaning(node: Integral, scope: Scope): RowMeaning | undefined {
+  const inside = node.body;
+  if (!node.bounds || inside.kind !== "integral" || !inside.bounds) return;
+  const [outerName, innerName] = [node.variable, inside.variable].map(
+    symbolKey,
+  ) as [string, string];
+  if (outerName === innerName || problemWith(node, scope)) return;
+
+  const [outer, inner, height] = volumeAxes(outerName, innerName);
+  const [u, v, h] = [symbol(outer), symbol(inner), symbol(height)];
+  const zero = integer(0);
+  const { lower: start, upper: end } = node.bounds;
+  // The inner bounds can use the outer variable, and the integrand both.
+  const [from, to] = [inside.bounds.lower, inside.bounds.upper].map((bound) =>
+    substitute(bound, outerName, u),
+  ) as [Node, Node];
+  const top = substituteAll(inside.body, [
+    [node.variable, u],
+    [inside.variable, v],
+  ]);
+
+  const base = [between(start, u, end), between(from, v, to)];
+  const surfaces: Surface[] = [
+    { axis: height, node: top, shared: false, where: base },
+    { axis: height, node: zero, shared: false, where: base },
+    // A side along each inner bound, then along each outer one.
+    ...[from, to].map((bound) => ({
+      axis: inner,
+      node: bound,
+      shared: false,
+      where: [
+        between(start, u, end),
+        between(zero, h, substitute(top, inner, bound)),
+      ],
+    })),
+    ...[start, end].map((bound) => ({
+      axis: outer,
+      node: bound,
+      shared: false,
+      where: [
+        between(
+          substitute(from, outer, bound),
+          v,
+          substitute(to, outer, bound),
+        ),
+        between(zero, h, substitute(top, outer, bound)),
+      ],
+    })),
+  ];
+  return { message: valueOf(node, scope), surfaces };
 }
 
 /** What a row means in the plane, given every row's definitions. */
@@ -641,7 +714,9 @@ function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
 /**
  * What a row that only 3D can show means, or nothing for a row the plane
  * can: an equation with z in it, an expression with y in it, drawn as
- * z = …, a function of two variables, or points with three coordinates.
+ * z = …, a function of two variables, a double integral, drawn as a volume,
+ * or points with three coordinates. The plane can show a double integral too,
+ * so it's a volume only in 3D.
  */
 function spaceMeaning(
   node: Node,
@@ -682,7 +757,11 @@ function spaceMeaning(
   if (uses(node, "z", scope)) {
     return { message: "This isn't an equation, so it has no graph with z." };
   }
-  if (!uses(node, "y", scope)) return undefined;
+  if (!uses(node, "y", scope)) {
+    return dimension === 3 && node.kind === "integral"
+      ? volumeMeaning(node, scope)
+      : undefined;
+  }
   return dimension === 3
     ? equationSurfaces(eq(z, node), scope)
     : needs("three dimensions", "3D");

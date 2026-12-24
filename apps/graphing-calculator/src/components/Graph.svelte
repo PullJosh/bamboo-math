@@ -299,7 +299,9 @@
         const across = acrossAxes(axisNames.indexOf(surface.axis));
         const [u, v] = across.map((axis) => axisNames[axis]!) as [Axis, Axis];
         const sample = await keep(
-          compute.compileSurface(surface.node, sent.scope, [u, v]),
+          compute.compileSurface(surface.node, sent.scope, [u, v], {
+            where: surface.where,
+          }),
           kept,
         );
         return { surface, color, row, sample };

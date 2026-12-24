@@ -1,4 +1,8 @@
-import { evaluateFloat } from "@bamboo-math/compute";
+import {
+  compileFloat,
+  compileHolds,
+  evaluateFloat,
+} from "@bamboo-math/compute";
 import { parsePlainText } from "@bamboo-math/parse-plain-text";
 import {
   defaultGrammar,
@@ -81,6 +85,88 @@ test.each<[string, Dimension, string]>([
   ["z + 1", 3, "This isn't an equation, so it has no graph with z."],
 ])("%s in %dD says: %s", (text, dimension, message) => {
   expect(only(text, dimension).message).toBe(message);
+});
+
+describe("integrals", () => {
+  test.each<[string, Dimension, string, string]>([
+    ["int_0^4 x dx", 2, "= 8", "curve along x, region"],
+    ["int_0^4 y dy", 2, "= 8", "curve along y, region"],
+    ["int_0^4 t dt", 2, "= 8", "curve along x, region"],
+    ["int_0^4 y dy", 3, "= 8", "curve along y, region"],
+    // The outer variable's axis, along the inner integral's value.
+    ["int_0^4 int_0^4 (x+y) dy dx", 2, "= 64", "curve along x, region"],
+    ["int_0^4 int_0^4 (x+y) dx dy", 2, "= 64", "curve along y, region"],
+    ["int_0^4 int_0^4 (x+t) dx dt", 2, "= 64", "curve along x, region"],
+  ])("%s in %dD says %s and draws %s", (text, dimension, message, expected) => {
+    const meaning = only(text, dimension);
+    expect(meaning.message).toBe(message);
+    expect(drawn(meaning)).toBe(expected);
+  });
+
+  test.each<[string, string, string]>([
+    ["int_0^4 y dy", "y", "x"],
+    ["int_0^4 x dx", "x", "y"],
+  ])("the area of %s is along %s", (text, along, across) => {
+    const { relation } = only(text, 2).region!;
+    const inside = compileHolds(relation, {}, [along, across]);
+    expect([inside(3, 1), inside(1, 3), inside(5, 1)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  /** Whether a surface of `row`'s volume along `axis` is over a place. */
+  const over = (row: RowMeaning, axis: string, place: [number, number]) => {
+    const across = ["x", "y", "z"].filter((other) => other !== axis);
+    return row
+      .surfaces!.filter((surface) => surface.axis === axis)
+      .map(({ node, where }) =>
+        where!.every((c) => compileHolds(c, {}, across)(...place))
+          ? compileFloat(node, {}, across)(...place)
+          : undefined,
+      );
+  };
+
+  test("a double integral is a volume in 3D: a top, a base and sides", () => {
+    const row = only("int_0^4 int_0^4 (x+y) dy dx", 3);
+    expect(row.message).toBe("= 64");
+    expect(over(row, "z", [1, 2])).toEqual([3, 0]);
+    expect(over(row, "z", [5, 2])).toEqual([undefined, undefined]);
+    // At y = 0 the top is at z = x, and at y = 4 it's at x + 4.
+    expect(over(row, "y", [1, 0.5])).toEqual([0, 4]);
+    expect(over(row, "y", [1, 3])).toEqual([undefined, 4]);
+    expect(over(row, "x", [1, 3])).toEqual([undefined, 4]);
+  });
+
+  test("an inner bound can use the outer variable", () => {
+    const row = only("int_0^4 int_0^x (x+y) dy dx", 3);
+    expect(over(row, "z", [3, 2])).toEqual([5, 0]);
+    expect(over(row, "z", [2, 3])).toEqual([undefined, undefined]);
+    expect(over(row, "y", [3, 1])).toEqual([0, 3]);
+    // At x = 0 it has no width.
+    expect(over(row, "x", [1, 1])).toEqual([undefined, 4]);
+  });
+
+  test.each([
+    ["int_0^4 int_0^1 (x+y) dx dy", "z", "x", "y"],
+    ["int_0^4 int_0^1 (x+z) dz dx", "y", "z", "x"],
+    ["int_0^4 int_0^1 (s+t) ds dt", "z", "y", "x"],
+    ["int_0^4 int_0^1 (x+t) dx dt", "z", "x", "y"],
+  ])("%s has its height along %s", (text, height, inner, outer) => {
+    expect(only(text, 3).surfaces!.map(({ axis }) => axis)).toEqual([
+      ...[height, height],
+      ...[inner, inner],
+      ...[outer, outer],
+    ]);
+  });
+
+  test.each([
+    ["int_0^4 int_0^1 x dx dx", "curve along x, region"],
+    ["int_0^x int_0^1 (s+t) ds dt", "curve along x"],
+  ])("%s isn't a volume", (text, expected) => {
+    expect(drawn(only(text, 3))).toBe(expected);
+  });
 });
 
 describe("rows that use each other", () => {

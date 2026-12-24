@@ -98,6 +98,34 @@ describe("what's graphed", () => {
     expect(redIn(await settled())).toBeGreaterThan(5000);
   });
 
+  test("an integral's area is along its variable's axis", async () => {
+    await write("int_0{ArrowRight}^4{ArrowRight}ydy");
+    const { data, width, height } = await settled();
+    // The shading's pixels on each side of the line y = x, right of the y axis.
+    const shaded = { above: 0, below: 0 };
+    for (let y = 0; y < height; y++) {
+      for (let x = Math.ceil(width / 2); x < width; x++) {
+        const o = 4 * (y * width + x);
+        if (data[o]! <= data[o + 1]! + 20) continue;
+        const above = height / 2 - y - (x - width / 2);
+        // The line itself is on neither.
+        if (Math.abs(above) > 5) shaded[above > 0 ? "above" : "below"]++;
+      }
+    }
+    expect(shaded.above).toBeGreaterThan(5000);
+    expect(shaded.below).toBe(0);
+  });
+
+  test("a double integral is an area in 2D and a volume in 3D", async () => {
+    await write(
+      "int_0{ArrowRight}^2{ArrowRight}int_0{ArrowRight}^2{ArrowRight}(x+y)dydx",
+    );
+    await expect.element(page.getByText("= 8")).toBeVisible();
+    expect(redIn(await settled())).toBeGreaterThan(1000);
+    await choose("3D");
+    expect(redIn(await settled())).toBeGreaterThan(10_000);
+  });
+
   test("an inequality on the number line", async () => {
     await write("x>2");
     await choose("1D");

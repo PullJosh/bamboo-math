@@ -1406,3 +1406,13 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A restriction is a `Relation`, so its boundary is where one side minus the other is 0. That needs no solving, only a function that changes sign, which works for `sin(xy) + x + y ≥ 1` as well as for a circle.
   - `factor` gives a product of powers in plain `apply` nodes, so finding the parts of `x² − 2xy + y²` that change sign, `x − y`, was a short walk.
 - **Friction**: a `Rational`'s numerator is a string, so testing one for 0 by truthiness is always wrong and nothing says so: `!node.numerator` typechecks. A shared test for a node that's 0 would help.
+
+### 2026-12-24: Drawing double integrals as volumes
+
+- **Structs**: `Integral`, `Condition`, `Relation`
+- **Task**: let the graphing calculator draw `∫₀⁴ ∫₀ˣ (x + y) dy dx` as the solid it measures, and give `compileSurface` a `where`.
+- **Affordances**:
+  - Nested integrals are nested nodes, each with its own variable and bounds, so the region is read straight from them, and the inner integral on its own is already the outer one's integrand, for an area in 2D.
+  - `substituteAll` puts both variables on their axes at once and renames what would be captured, so any two letters work, even `x` and `t`.
+  - A region is a list of `Condition`s, which `compileHolds` tests and `relationsOf` finds the boundaries of, so `where` needed no new struct.
+- **Friction**: `a ≤ x ≤ b` is false when `a > b`, but an integral's bounds can be in either order, so "between" has to be written as an `or` of two chains, which doubles the boundaries.
