@@ -39,6 +39,18 @@ describe("what's graphed", () => {
     await expect.poll(label).toBeNull();
   });
 
+  test("key points too crowded to tell apart aren't marked", async () => {
+    // It crosses the origin among waves a few pixels wide, and is calm farther
+    // out, so it has few enough key points for the rest to be marked.
+    await write("y=sin(12arctan(3x))");
+    expect(redIn(await settled())).toBeGreaterThan(500);
+    expect(document.querySelector(".warning")).toBeNull();
+    const middle = { x: graph.clientWidth / 2, y: graph.clientHeight / 2 };
+    await userEvent.click(graph, { position: middle });
+    await settled();
+    expect(document.querySelector("main .label")).toBeNull();
+  });
+
   test("an equation with z that can't be solved, in 3D", async () => {
     await write("sin(xyz)=z");
     await choose("3D");

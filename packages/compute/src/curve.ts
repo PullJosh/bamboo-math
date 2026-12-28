@@ -1,7 +1,9 @@
 import { eq, keyOf, type Condition, type Node } from "@bamboo-math/structs";
+import { bandsIn, type BandPoint } from "./bands.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { compileHolds, relationsOf } from "./holds.js";
 import { findLimit, provenInfinite } from "./limit.js";
+import { compileRange } from "./range.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet, type SetElement } from "./solveSet.js";
@@ -334,6 +336,8 @@ export interface CurvePoint {
   readonly v: number;
 }
 
+export type { BandPoint };
+
 /** Options for {@link compileCurve}. */
 export interface CurveOptions {
   /**
@@ -356,6 +360,14 @@ export interface CurveSample {
    * each to be drawn as one polyline.
    */
   readonly pieces: readonly (readonly CurvePoint[])[];
+  /**
+   * The stretches where the curve goes up and down
+   * more often than it's sampled, as `cos(2^x)` does past some `x`, in order.
+   * Drawn with a line that has any width, the curve covers everything there
+   * from its lowest value to its highest, so each is to be filled between
+   * them. The pieces, holes, dots and asymptotes leave these stretches out.
+   */
+  readonly bands: readonly (readonly BandPoint[])[];
   /**
    * Points missing from the curve, usually drawn
    * as open circles, such as the hole in `x²/x` at `0`.
@@ -403,6 +415,12 @@ const poleGrowth = 1e6;
  * pole that grows as slowly as a logarithm's. Poles found this way break
  * the curve but give no asymptote, since their place is only estimated.
  *
+ * Where the curve turns back more than about once every two steps,
+ * samples of it would only show a pattern of their own. Those stretches are
+ * given as `bands` instead, which don't depend on where the samples are. They're
+ * found by bounding the curve's values between samples, and by looking closer
+ * wherever the bounds leave room for more than the samples show.
+ *
  * @example
  * ```ts
  * import { compileCurve } from "@bamboo-math/compute";
@@ -426,6 +444,7 @@ export function compileCurve(
   const f = restricted(compileFloat(node, scope, variable), where, scope, [
     variable,
   ]);
+  const between = compileRange(node, scope, variable);
   const boundaries = boundariesOf(node, scope, variable, where);
   const refine = refinerFor(node, scope, variable);
   const proven = asymptoteProver(node, scope, variable);
@@ -482,77 +501,98 @@ export function compileCurve(
   };
 
   return (ranges, step) => {
-    const [from, to] = rangeOf(ranges, variable);
+    const [start, end] = rangeOf(ranges, variable);
+    const places = [start];
+    for (let k = Math.floor(start / step) + 1; k * step < end; k++) {
+      places.push(k * step);
+    }
+    places.push(end);
+    const found = bandsIn(f, between, places, where.length === 0);
+    const more = found.between;
     const pieces: CurvePoint[][] = [];
     const holes: CurvePoint[] = [];
     const dots: CurvePoint[] = [];
     const asymptotes: number[] = [];
 
-    const inside = pointsBetween(
-      f,
-      boundaries,
-      scope,
-      from,
-      to,
-      refine,
-    ).points.filter((p) => p.at > from && p.at < to);
-    for (const p of inside) {
-      if (p.kind === "pole" && proven(p)) asymptotes.push(p.at);
-      if (p.value !== undefined) dots.push({ t: p.at, v: p.value });
-      if (p.kind === "hole") {
-        holes.push({ t: p.at, v: (p.left! + p.right!) / 2 });
-        continue;
-      }
-      // Each side that ends at a finite value the point doesn't have ends
-      // in a hole, beside a pole too: 2^(1/x) runs into (0, 0) from the left.
-      for (const limit of [p.left, p.right]) {
-        if (limit === undefined || !Number.isFinite(limit)) continue;
-        if (p.value !== undefined && same(limit, p.value)) continue;
-        holes.push({ t: p.at, v: limit });
-      }
+    // The pieces are what's outside the bands.
+    let reached = start;
+    for (const band of found.bands) {
+      if (band[0]!.t > reached) sampleFrom(reached, band[0]!.t);
+      reached = band.at(-1)!.t;
     }
+    if (reached < end || start === end) sampleFrom(reached, end);
 
-    /**
-     * Where a piece ends at a special point: its limit from that side, or
-     * the value at the point when they agree, which is exact where the
-     * limit, extrapolated, carries a little noise.
-     */
-    const endAt = (p: SpecialPoint, limit: Limit): Limit =>
-      limit !== undefined && p.value !== undefined && same(limit, p.value)
-        ? p.value
-        : limit;
+    function sampleFrom(from: number, to: number) {
+      const inside = pointsBetween(
+        f,
+        boundaries,
+        scope,
+        from,
+        to,
+        refine,
+      ).points.filter((p) => p.at > from && p.at < to);
+      for (const p of inside) {
+        if (p.kind === "pole" && proven(p)) asymptotes.push(p.at);
+        if (p.value !== undefined) dots.push({ t: p.at, v: p.value });
+        if (p.kind === "hole") {
+          holes.push({ t: p.at, v: (p.left! + p.right!) / 2 });
+          continue;
+        }
+        // Each side that ends at a finite value the point doesn't have ends
+        // in a hole, beside a pole too: 2^(1/x) runs into (0, 0) from the left.
+        for (const limit of [p.left, p.right]) {
+          if (limit === undefined || !Number.isFinite(limit)) continue;
+          if (p.value !== undefined && same(limit, p.value)) continue;
+          holes.push({ t: p.at, v: limit });
+        }
+      }
 
-    // Each stretch between special points is sampled on its own, starting
-    // and ending at its limits there.
-    const ends = [from, ...inside.map((p) => p.at), to];
-    for (let s = 0; s + 1 < ends.length; s++) {
-      const [lo, hi] = [ends[s]!, ends[s + 1]!];
-      const startLimit =
-        s === 0 ? value(lo) : endAt(inside[s - 1]!, inside[s - 1]!.right);
-      const endLimit =
-        s + 1 === ends.length - 1
-          ? value(hi)
-          : endAt(inside[s]!, inside[s]!.left);
-      let inner: CurvePoint[] = [];
-      for (let k = Math.floor(lo / step) + 1; k * step < hi; k++) {
-        inner.push({ t: k * step, v: f(k * step) });
+      /**
+       * Where a piece ends at a special point: its limit from that side, or
+       * the value at the point when they agree, which is exact where the
+       * limit, extrapolated, carries a little noise.
+       */
+      const endAt = (p: SpecialPoint, limit: Limit): Limit =>
+        limit !== undefined && p.value !== undefined && same(limit, p.value)
+          ? p.value
+          : limit;
+
+      // Each stretch between special points is sampled on its own, starting
+      // and ending at its limits there.
+      const ends = [from, ...inside.map((p) => p.at), to];
+      for (let s = 0; s + 1 < ends.length; s++) {
+        const [lo, hi] = [ends[s]!, ends[s + 1]!];
+        const startLimit =
+          s === 0 ? value(lo) : endAt(inside[s - 1]!, inside[s - 1]!.right);
+        const endLimit =
+          s + 1 === ends.length - 1
+            ? value(hi)
+            : endAt(inside[s]!, inside[s]!.left);
+        const sampledAt: number[] = [];
+        for (let k = Math.floor(lo / step) + 1; k * step < hi; k++) {
+          sampledAt.push(k * step);
+        }
+        const extra = more.filter((t) => t > lo && t < hi);
+        if (extra.length > 0) sampledAt.push(...extra);
+        if (extra.length > 0) sampledAt.sort((a, b) => a - b);
+        let inner = sampledAt.map((t): CurvePoint => ({ t, v: f(t) }));
+        // Beside a pole the values can overflow before they reach it, as
+        // 2^(1/x) does for x under 1/1024: those samples are the curve still
+        // climbing toward the pole, not a gap in it.
+        const overflowing = (limit: Limit) => (p: CurvePoint) =>
+          limit !== undefined && !Number.isFinite(limit) && p.v === limit;
+        const fromStart = inner.findIndex((p) => !overflowing(startLimit)(p));
+        inner = inner.slice(fromStart === -1 ? inner.length : fromStart);
+        while (inner.length > 0 && overflowing(endLimit)(inner.at(-1)!)) {
+          inner.pop();
+        }
+        const samples: CurvePoint[] = [
+          { t: lo, v: startLimit ?? NaN },
+          ...inner.map(({ t, v }) => ({ t, v: Number.isFinite(v) ? v : NaN })),
+          { t: hi, v: endLimit ?? NaN },
+        ];
+        sampleStretch(samples);
       }
-      // Beside a pole the values can overflow before they reach it, as
-      // 2^(1/x) does for x under 1/1024: those samples are the curve still
-      // climbing toward the pole, not a gap in it.
-      const overflowing = (limit: Limit) => (p: CurvePoint) =>
-        limit !== undefined && !Number.isFinite(limit) && p.v === limit;
-      const fromStart = inner.findIndex((p) => !overflowing(startLimit)(p));
-      inner = inner.slice(fromStart === -1 ? inner.length : fromStart);
-      while (inner.length > 0 && overflowing(endLimit)(inner.at(-1)!)) {
-        inner.pop();
-      }
-      const samples: CurvePoint[] = [
-        { t: lo, v: startLimit ?? NaN },
-        ...inner.map(({ t, v }) => ({ t, v: Number.isFinite(v) ? v : NaN })),
-        { t: hi, v: endLimit ?? NaN },
-      ];
-      sampleStretch(samples);
     }
 
     function sampleStretch(samples: readonly CurvePoint[]) {
@@ -621,7 +661,7 @@ export function compileCurve(
       finish();
     }
 
-    return { pieces, holes, dots, asymptotes };
+    return { pieces, bands: found.bands, holes, dots, asymptotes };
   };
 }
 

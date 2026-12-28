@@ -1,5 +1,6 @@
 import {
   abs,
+  add,
   call,
   constants,
   divide,
@@ -365,5 +366,109 @@ describe("compileCurve", () => {
       { t: 1, v: 1 },
     ]);
     expect(() => sample({ x: [0, 1] }, 1)).toThrow("needs a range for t");
+  });
+});
+
+describe("bands, where a curve is too dense to sample", () => {
+  const sinOf = (node: Node) => call(constants.sin, node);
+  const cosOf = (node: Node) => call(constants.cos, node);
+  const doubling = power(2, x);
+  const growing = power(constants.e, x);
+
+  const sampled = (node: Node, range: [number, number], step: number) =>
+    compileCurve(node, {}, "x")({ x: range }, step);
+
+  test.each<[string, Node, [number, number], number, [number, number]]>([
+    ["cos(2^x)", cosOf(doubling), [10, 15], 0.01, [-1, 1]],
+    ["where 2^x overflows", cosOf(doubling), [10, 2000], 1, [-1, 1]],
+    [
+      "in time with the samples",
+      sinOf(multiply(2, constants.pi, x)),
+      [0.3, 99.3],
+      1,
+      [-1, 1],
+    ],
+    ["zoomed far out", sinOf(x), [-1e5, 1e5], 100, [-1, 1]],
+    [
+      "less than its bounds",
+      add(sinOf(growing), cosOf(growing)),
+      [8, 12],
+      0.01,
+      [-Math.SQRT2, Math.SQRT2],
+    ],
+    [
+      "poles",
+      call(constants.tan, doubling),
+      [10, 15],
+      0.01,
+      [-Infinity, Infinity],
+    ],
+    [
+      "poles one way",
+      power(call(constants.sec, doubling), 2),
+      [10, 15],
+      0.01,
+      [1, Infinity],
+    ],
+  ])("%s fills from lowest to highest", (_, node, range, step, [low, high]) => {
+    const { pieces, bands } = sampled(node, range, step);
+    expect(pieces).toEqual([]);
+    expect(bands).toHaveLength(1);
+    expect(bands[0]![0]!.t).toBe(range[0]);
+    expect(bands[0]!.at(-1)!.t).toBe(range[1]);
+    for (const band of bands[0]!) {
+      expect(band.low).toBeCloseTo(low, 1);
+      expect(band.high).toBeCloseTo(high, 1);
+    }
+  });
+
+  test("a band as tall as the curve is there", () => {
+    const { bands } = sampled(multiply(x, sinOf(doubling)), [10, 15], 0.01);
+    for (const { t, low, high } of bands[0]!) {
+      expect(Math.abs(high - t)).toBeLessThan(0.3);
+      expect(Math.abs(low + t)).toBeLessThan(0.3);
+    }
+  });
+
+  test("the pieces and bands meet, and cover the range once", () => {
+    const { pieces, bands } = sampled(sinOf(divide(1, x)), [-1, 1], 0.001);
+    expect(pieces).toHaveLength(2);
+    expect(bands).toHaveLength(1);
+    expect(pieces[0]!.at(-1)!.t).toBe(bands[0]![0]!.t);
+    expect(bands[0]!.at(-1)!.t).toBe(pieces[1]![0]!.t);
+  });
+
+  test("where the samples land makes no difference", () => {
+    const heights = [0.01, 0.0103, 0.0119, 0.0127].map((step) => {
+      const { bands } = sampled(cosOf(doubling), [9, 14], step);
+      return bands.flatMap((band) => band.flatMap((p) => [p.low, p.high]));
+    });
+    for (const each of heights) {
+      expect(new Set(each.map((v) => Math.round(v * 20) / 20))).toEqual(
+        new Set([-1, 1]),
+      );
+    }
+  });
+
+  test.each<[string, Node]>([
+    ["a wave", sinOf(x)],
+    ["a parabola", power(x, 2)],
+    ["poles far apart", call(constants.tan, x)],
+    ["a jump", divide(abs(x), x)],
+    // Rounding makes it waver by about 10⁻¹⁶.
+    ["rounding", subtract(add(power(sinOf(x), 2), power(cosOf(x), 2)), 1)],
+  ])("%s has none", (_, node) => {
+    expect(sampled(node, [-10, 10], 0.01).bands).toEqual([]);
+  });
+
+  test("peaks near each other are drawn as high as they go", () => {
+    const { pieces, bands } = sampled(sinOf(x), [0, 100], 0.5);
+    expect(bands).toEqual([]);
+    const heights = pieces[0]!.map(({ v }) => v);
+    const turns = heights.filter(
+      (v, i) => v > (heights[i - 1] ?? 2) && v > (heights[i + 1] ?? 2),
+    );
+    expect(turns).toHaveLength(16);
+    for (const v of turns) expect(v).toBeGreaterThan(0.995);
   });
 });

@@ -14,6 +14,17 @@
   const width = 640;
   const height = 320;
 
+  /**
+   * The bands of a curve, where it goes back and forth more often than it's
+   * sampled, each as one line from end to end so closely that it fills them.
+   */
+  const threaded = ({ sample }: Plot["curves"][number]): CurvePoint[][] =>
+    sample.bands.map((band) =>
+      band.flatMap(({ t, low, high }, i) =>
+        (i % 2 === 0 ? [low, high] : [high, low]).map((v) => ({ t, v })),
+      ),
+    );
+
   /** A curve point in graph coordinates, whichever way its curve runs. */
   const at = (along: "x" | "y", { t, v }: CurvePoint) =>
     along === "x" ? { x: t, y: v } : { x: v, y: t };
@@ -31,7 +42,11 @@
       return [-half, half];
     }
     const ys = plot.curves
-      .flatMap((c) => c.sample.pieces.flat().map((p) => at(c.along, p).y))
+      .flatMap((c) =>
+        [...c.sample.pieces, ...threaded(c)]
+          .flat()
+          .map((p) => at(c.along, p).y),
+      )
       .filter(Number.isFinite)
       .sort((a, b) => a - b);
     if (ys.length === 0) return [-5, 5];
@@ -86,7 +101,7 @@
     plot.curves
       .filter((c) => c.dense)
       .flatMap((c) =>
-        c.sample.pieces.map((piece): ShimmerLine => ({
+        [...c.sample.pieces, ...threaded(c)].map((piece): ShimmerLine => ({
           color: c.color,
           open: c.dashed,
           points: piece
@@ -193,6 +208,13 @@
                 stroke={curve.color}
                 class="curve"
                 class:dashed={curve.dashed}
+              />
+            {/each}
+            {#each threaded(curve) as band, j (j)}
+              <path
+                d={path(curve.along, band)}
+                stroke={curve.color}
+                class="curve"
               />
             {/each}
             {#each curve.sample.dots as dot, j (j)}

@@ -319,3 +319,32 @@ test("a missing range throws", () => {
   const sample = compileRegion(gt("y", "x"), {}, ["x", "y"]);
   expect(() => sample({ x: [0, 1] }, 0.1)).toThrow(/range and step for y/);
 });
+
+describe("a boundary too dense to sample", () => {
+  const wave = call(constants.cos, power(2, "x"));
+  const sampled = (condition: Node) =>
+    compileRegion(condition, {}, ["x", "y"])({ x: [10, 12], y: [-3, 3] }, 0.02);
+  /** The least and greatest y a region's bands have. */
+  const reach = ({ bands }: RegionSample) => {
+    const ys = bands.flat(2).map(([, y]) => y);
+    return [Math.min(...ys), Math.max(...ys)] as const;
+  };
+
+  test.each<[string, Node, number, number]>([
+    ["all of it", lt("y", wave), -1, 1],
+    ["only where it bounds the region", chain(0, "lt", "y", "lt", wave), 0, 1],
+  ])("is given as a band, %s", (_, condition, low, high) => {
+    const sample = sampled(condition);
+    expect(sample.bands).toHaveLength(1);
+    const [least, most] = reach(sample);
+    expect(least).toBeCloseTo(low, 1);
+    expect(most).toBeCloseTo(high, 1);
+  });
+
+  test("the region is filled up to it", () => {
+    const filled = area(sampled(lt("y", wave)));
+    // From −3 to −1, and anything up to 1 where the band covers it.
+    expect(filled).toBeGreaterThan(3.99);
+    expect(filled).toBeLessThan(8.01);
+  });
+});

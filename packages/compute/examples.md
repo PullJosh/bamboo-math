@@ -1773,6 +1773,17 @@ const sample = compileCurve(input, {}, "x");
 
 Compile once and sample as often as the view changes, as when a graph is panned or zoomed.
 
+### Too many waves to sample
+
+```ts run
+const input = call(constants.cos, power(2, "x"));
+const sample = compileCurve(input, {}, "x");
+const { bands } = sample({ x: [0, 20] }, 0.02);
+bands.map((band) => [band[0], band.at(-1)]);
+```
+
+Where a curve goes back and forth more often than it's sampled, joining the samples would draw a pattern that's only from where they land. It's given as a band instead: the lowest and highest the curve goes at each place, to be filled between. The pieces cover the rest.
+
 ### Where a curve stops
 
 ```ts run

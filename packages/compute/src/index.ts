@@ -15,6 +15,7 @@ export { domain, type DomainResult } from "./domain.js";
 export {
   compileCurve,
   specialPoints,
+  type BandPoint,
   type CurvePoint,
   type CurveSample,
   type SpecialPoint,
@@ -27,6 +28,7 @@ export {
 } from "./surface.js";
 export {
   compileRegion,
+  type RegionBand,
   type RegionPoint,
   type RegionSample,
   type RegionSide,

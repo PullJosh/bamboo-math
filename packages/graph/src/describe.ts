@@ -2,7 +2,7 @@
 // leaves the equation out unless it's asked for, since a test may ask for it,
 // and rounds what can only be read roughly.
 import type { LineSet } from "./number-line.js";
-import type { Key, Place, Plot, Stretch, Window } from "./plot.js";
+import type { Band, Key, Place, Plot, Stretch, Window } from "./plot.js";
 import { together } from "./plot.js";
 import { decimal, inline, written, type Ticks } from "./ticks.js";
 
@@ -340,6 +340,50 @@ function sideOf(plot: Plot, line: Stretch, window: Window): string | undefined {
   return before > after ? "below" : "above";
 }
 
+/** Describes where lines go back and forth too closely to see. */
+function describeBands(
+  bands: readonly Band[],
+  reads: Reading,
+  subject: string,
+): string[] {
+  const { window } = reads;
+  // The sides of one that's cut off can come apart by less than shows.
+  const seen = bands.filter((band) => {
+    const [first, last] = [band[0]![0], band.at(-1)![0]];
+    return (
+      Math.abs(last[0] - first[0]) * window.scale[0] >= 4 ||
+      Math.abs(last[1] - first[1]) * window.scale[1] >= 4
+    );
+  });
+  const said = seen.slice(0, mostLines).map((band, i) => {
+    const [[start], [end]] = [band[0]!, band.at(-1)!];
+    // Its two ends at each place are across from each other.
+    const axis = band.every(([a, b]) => a[0] === b[0]) ? "x" : "y";
+    const across = axis === "x" ? "y" : "x";
+    const [t, v] = axis === "x" ? [0, 1] : ([1, 0] as const);
+    const low = band.reduce((least, [a]) => Math.min(least, a[v]), Infinity);
+    const high = band.reduce((most, [, b]) => Math.max(most, b[v]), -Infinity);
+    const tall = (high - low) * window.scale[v];
+    const [least, most] = [on(across, low, reads), on(across, high, reads)];
+    // It's as tall all along, but where it only just gets that close.
+    const level = band.filter(
+      ([a, b]) =>
+        Math.max(a[v] - low, high - b[v]) * window.scale[v] < 0.05 * tall,
+    );
+    const fills =
+      level.length > 0.8 * band.length
+        ? `filling the space between ${least} and ${most}`
+        : `covering at most from ${least} to ${most}`;
+    return `From ${on(axis, start[t], reads)} to ${on(axis, end[t], reads)}, ${i > 0 ? "it" : subject} goes back and forth too closely to see, ${fills}.`;
+  });
+  if (seen.length > mostLines) said.push("There are more such places.");
+  return said;
+}
+
+/** Whether any of a curve is in the window. */
+const isInView = ({ stretches, bands }: Plot["curves"][number]) =>
+  stretches.length > 0 || bands.length > 0;
+
 /** The most lines of one row that are each described. */
 const mostLines = 4;
 
@@ -380,24 +424,28 @@ function describeRegion(
   const what = capital(name);
   const said = equation ? [`${what} shows ${equation}.`] : [];
   const is = equation ? "It is" : `${what} is`;
+  const bands = describeBands(plot.region!.bands, reads, "its boundary");
   if (sides.length === 0) {
-    const drawn = plot.curves.some(({ stretches }) => stretches.length > 0);
+    const drawn = plot.curves.some(isInView);
     if (triangles.length > 0) {
-      return [
-        ...said,
-        `${is} shaded${drawn ? "" : " across the whole graph"}.`,
-      ];
+      const isPart = drawn || bands.length > 0;
+      const where = isPart ? "" : " across the whole graph";
+      return [...said, `${is} shaded${where}.`, ...bands];
     }
+    if (bands.length > 0) return [...said, ...bands];
     return drawn ? said : [...said, `${is} not in view.`];
   }
-  const loop = loopOf(sides, reads);
+  const loop = bands.length === 0 ? loopOf(sides, reads) : undefined;
   if (loop) {
     const covers = isInside(loop.middle, plot.region!.loops);
     const where = covers ? "inside" : "outside";
     return [...said, `${is} shaded ${where} a ${dashes(sides)} ${loop.text}.`];
   }
   const [only] = sides as [Stretch];
-  const side = sides.length === 1 ? sideOf(plot, only, window) : undefined;
+  const side =
+    sides.length === 1 && bands.length === 0
+      ? sideOf(plot, only, window)
+      : undefined;
   if (side) {
     const level = levelAt(only.points, reads);
     if (level) {
@@ -410,7 +458,7 @@ function describeRegion(
     const parts = sides.length > 1 ? ` in ${sides.length} parts` : "";
     said.push(`${is} shaded, with a ${dashes(sides)} boundary${parts}.`);
   }
-  if (sides.length > mostLines) return said;
+  if (sides.length > mostLines) return [...said, ...bands];
   for (const each of sides) {
     const [first, last] = [each.points[0]!, each.points.at(-1)!];
     const upright = Math.abs(last[0] - first[0]) * window.scale[0] < 1;
@@ -418,7 +466,7 @@ function describeRegion(
     const part = sides.length > 1 ? "one part" : "it";
     said.push(describeStretch(each, along, [], reads, part));
   }
-  return said;
+  return [...said, ...bands];
 }
 
 /** Describes a row's curves. */
@@ -444,16 +492,22 @@ function describeCurves(
   const lines = seen.length > 0 ? seen : all;
   const stretches = lines.map(({ stretch }) => stretch);
   const [first] = stretches;
-  const straight = stretches.length === 1 && isStraight(first!.points, window);
+  const allBands = plot.curves.flatMap((curve) => curve.bands);
+  const straight =
+    stretches.length === 1 &&
+    allBands.length === 0 &&
+    isStraight(first!.points, window);
   const what = name ?? (straight ? "the line" : "the curve");
   const said = equation ? [`${capital(what)} shows ${equation}.`] : [];
   const is = equation ? "It is" : `${capital(what)} is`;
+  const bands = describeBands(allBands, reads, equation || first ? "it" : what);
   if (!first) {
+    if (bands.length > 0) return [...said, ...bands];
     return plot.dots.length > 0 ? said : [...said, `${is} not in view.`];
   }
   const level = straight ? levelAt(first.points, reads) : undefined;
   if (level) return [...said, `${is} ${level.way}, at ${level.at}.`];
-  const loop = loopOf(stretches, reads);
+  const loop = bands.length === 0 ? loopOf(stretches, reads) : undefined;
   if (loop) {
     said.push(`${is} a ${loop.text}.`);
     return [...said, crossings(plot, reads, "It")];
@@ -461,7 +515,8 @@ function describeCurves(
   if (first.stroke === "dotted") {
     said.push(`${is} dotted, since it has gaps too small to see.`);
   }
-  if (lines.length > 1) {
+  // What's between its parts can be a place where it can't be followed.
+  if (lines.length > 1 && bands.length === 0) {
     const it = said.length > 0 ? "It" : capital(what);
     const meet = joined(stretches, window).length === 1;
     const parts = meet ? "parts that meet" : "separate parts";
@@ -473,7 +528,8 @@ function describeCurves(
     said.push(describeStretch(stretch, along, keys, reads, subject));
   }
   if (lines.length > mostLines) said.push("The other parts are similar.");
-  const it = lines.length > 1 ? capital(what) : "It";
+  said.push(...bands);
+  const it = lines.length > 1 || bands.length > 0 ? capital(what) : "It";
   return [...said, crossings(plot, reads, it)];
 }
 
@@ -485,7 +541,7 @@ function describePlot(plot: Plot, subject: Subject, reads: Reading): string[] {
   if (plot.curves.length > 0) {
     // A row with both has said its equation, and its curves are its sides.
     const own = region ? { name: "its curve" } : subject;
-    const isDrawn = plot.curves.some(({ stretches }) => stretches.length > 0);
+    const isDrawn = plot.curves.some(isInView);
     if (!region || isDrawn) said.push(...describeCurves(plot, own, reads));
   }
 

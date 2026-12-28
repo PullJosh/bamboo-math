@@ -24,6 +24,24 @@ describe("what's graphed, filled in", () => {
     expect(shaded).toBeLessThan(0.65 * width * height);
   });
 
+  test("a curve with waves too close to see fills where they go", async () => {
+    await write("y=cos(10000x)");
+    const { data, width, height } = await settled();
+    const heights = Array.from({ length: width }, (_, x) => {
+      let count = 0;
+      for (let y = 0; y < height; y++) {
+        const o = 4 * (y * width + x);
+        if (data[o]! > data[o + 1]! + 40) count++;
+      }
+      return count;
+    });
+    const tallest = Math.max(...heights);
+    expect(tallest).toBeGreaterThan(50);
+    expect(tallest).toBeLessThan(0.5 * height);
+    // As tall in every column, but for the numbers on the axis.
+    expect(Math.min(...heights)).toBeGreaterThan(tallest - 25);
+  });
+
   test("a region is a solid in 3D, and is back in 2D", async () => {
     await write("y>x");
     const region = redIn(await settled());

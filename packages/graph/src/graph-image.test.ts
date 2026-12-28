@@ -24,6 +24,23 @@ describe("alt text says what can be seen", () => {
       "From the bottom edge at x = −3, the line rises to the top edge at x = 2. It crosses the x-axis at −0.5, and the y-axis at 1.",
     ],
     ["y = 3", "The line is horizontal, at y = 3."],
+    // Too dense to see, so what it covers is drawn, and said.
+    [
+      "y = cos(100000x)",
+      "From x = −5 to x = 5, the curve goes back and forth too closely to see, filling the space between y = −1 and y = 1.",
+    ],
+    [
+      "x = 2sin(100000y)",
+      "From y = −5 to y = 5, the curve goes back and forth too closely to see, filling the space between x = −2 and x = 2.",
+    ],
+    [
+      "y = x*cos(100000x)",
+      "From x = −5 to x = 5, the curve goes back and forth too closely to see, covering at most from y = −5 to y = 5.",
+    ],
+    [
+      "y < cos(100000x)",
+      "The region is shaded. From x = −5 to x = 5, its boundary goes back and forth too closely to see, filling the space between y = −1 and y = 1.",
+    ],
     ["x = -2", "The line is vertical, at x = −2."],
     [
       "y = -x",
@@ -242,4 +259,16 @@ test.each<[string, Partial<GraphImageOptions>, RegExp]>([
   ["an unknown color", { rows: [{ math: "x", color: "teal" }] }, /#rrggbb/],
 ])("%s throws", (_, options, message) => {
   expect(() => imageOf(["y = x"], 5, options)).toThrow(message);
+});
+
+test("a curve too dense to see is filled, and the same at any size", () => {
+  for (const size of [5, 6.3, 50]) {
+    const { svg } = imageOf(["y = cos(100000x)"], size, {
+      rows: ["y = cos(100000x)"],
+    });
+    const paths = [...svg.matchAll(/<path d="([^"]*)Z" fill="#c74440"\/>/g)];
+    expect(paths).toHaveLength(1);
+    // A rectangle, with nothing else to its outline.
+    expect(paths[0]![1]!.match(/[ML]/g)).toHaveLength(4);
+  }
 });

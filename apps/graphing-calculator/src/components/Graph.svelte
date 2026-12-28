@@ -719,6 +719,7 @@
 
   const noSample: CurveSample = {
     pieces: [],
+    bands: [],
     holes: [],
     dots: [],
     asymptotes: [],
@@ -807,7 +808,7 @@
    */
   async function boundaryStrokes(
     holdsAt: Test,
-    { pieces }: CurveSample,
+    { pieces, bands }: CurveSample,
     along: "x" | "y",
     f: Frame,
   ): Promise<Map<object, Stroke>> {
@@ -820,9 +821,21 @@
       at(t, v - step),
       at(t, v + step),
     ]);
-    const held = await holdsAt.each(tests);
-    return new Map(
-      points.map((point, i) => [
+    // A band is drawn where the relation holds at either end or beside it.
+    const ends = bands.flat();
+    const endTests = ends.flatMap(({ t, low, high }) =>
+      [low - step, low + step, high - step, high + step].map((v) => at(t, v)),
+    );
+    const [held, heldAtEnds] = await Promise.all([
+      holdsAt.each(tests),
+      holdsAt.each(endTests),
+    ]);
+    return new Map<object, Stroke>([
+      ...ends.map((point, i): [object, Stroke] => [
+        point,
+        [0, 1, 2, 3].some((k) => heldAtEnds[4 * i + k]) ? "solid" : "none",
+      ]),
+      ...points.map((point, i): [object, Stroke] => [
         point,
         held[3 * i]
           ? "solid"
@@ -830,7 +843,7 @@
             ? "dashed"
             : "none",
       ]),
-    );
+    ]);
   }
 
   /** The screen coordinate across a curve for value `v`, kept near the canvas. */
@@ -898,10 +911,22 @@
   function drawCurve(
     shapes: Shapes,
     curve: Curve,
-    { pieces }: CurveSample,
+    { pieces, bands }: CurveSample,
     color: string,
     strokes: Map<object, Stroke> | undefined,
   ) {
+    for (const band of bands) {
+      const shown = band.filter((p) => strokes?.get(p) !== "none");
+      drawBand(
+        shapes,
+        shown.map(({ t, low, high }) => [
+          { t, v: low },
+          { t, v: high },
+        ]),
+        curve.along,
+        color,
+      );
+    }
     for (const piece of pieces) {
       // A piece is drawn in runs of one stroke, each its own line.
       let stroke: Stroke = "none";
@@ -943,6 +968,55 @@
       finish();
     }
   }
+
+  /**
+   * Fills what a curve covers where it goes back and forth more often than
+   * there are pixels: between its ends at each place, and the width of a line
+   * past them.
+   */
+  function drawBand(
+    shapes: Shapes,
+    band: readonly (readonly [CurveDot, CurveDot])[],
+    along: "x" | "y",
+    color: string,
+  ) {
+    const { x, y, width, height, scale } = frame;
+    const [t0, v0] = along === "x" ? [x, y] : [y, x];
+    const reach = (along === "x" ? height : width) / scale;
+    const place = ({ t, v }: CurveDot): [number, number] => {
+      const from = Math.min(Math.max(v - v0, -reach), reach);
+      return along === "x" ? [t - t0, from] : [from, t - t0];
+    };
+    const corners = band.map(
+      ([low, high]) => [place(low), place(high)] as const,
+    );
+    const fill = colorOf(color);
+    for (let i = 1; i < corners.length; i++) {
+      const [[a, b], [c, d]] = [corners[i - 1]!, corners[i]!];
+      shapes.triangle(a, b, c, fill);
+      shapes.triangle(b, d, c, fill);
+    }
+    for (const end of [0, 1] as const) {
+      const line = band.map((ends) => ends[end]);
+      for (const part of nearFrame(line, along)) {
+        shapes.line(
+          part.map(([px, py]) => [px, py, 0]),
+          { color: fill, width: 2.5 },
+        );
+      }
+    }
+  }
+
+  /**
+   * What a curve covers in its bands as one line, going from end to end so
+   * closely that it fills them.
+   */
+  const threaded = ({ bands }: CurveSample): CurveDot[][] =>
+    bands.map((band) =>
+      band.flatMap(({ t, low, high }, i) =>
+        (i % 2 === 0 ? [low, high] : [high, low]).map((v) => ({ t, v })),
+      ),
+    );
 
   /** A curve's point `(t, v)` on screen. */
   function onScreen(
@@ -1087,6 +1161,16 @@
           ...(!included && { dash: [8, 6] }),
         },
       );
+    }
+    for (const band of sample.bands) {
+      const upright = band[0]![0][0] === band[0]![1][0];
+      const ends = band.map((pair) => {
+        const [low, high] = pair.map(([x, y]) =>
+          upright ? { t: x, v: y } : { t: y, v: x },
+        );
+        return [low!, high!] as const;
+      });
+      drawBand(shapes, ends, upright ? "x" : "y", color);
     }
     for (const [x, y] of sample.holes) {
       drawMark(shapes, x, y, "#ffffff", color);
@@ -1248,6 +1332,37 @@
     y: number;
   }
 
+  /**
+   * This many key points in a row in fewer pixels than this are crowded: their
+   * dots, 9 pixels wide, would run together.
+   */
+  const crowd = { points: 6, pixels: 40 };
+
+  /**
+   * A curve's key points without those too crowded to tell apart, as where
+   * its waves come ever closer together. A few close together, as where a
+   * parabola just crosses the axis, are marked.
+   */
+  function spacedOut<T extends { t: number }>(
+    keyPoints: readonly T[],
+    { bands }: CurveSample,
+  ): T[] {
+    const inOrder = keyPoints
+      .filter(
+        ({ t }) =>
+          !bands.some((band) => band[0]!.t <= t && t <= band.at(-1)!.t),
+      )
+      .sort((a, b) => a.t - b.t);
+    const crowded = new Set<T>();
+    for (let i = 0; i + crowd.points <= inOrder.length; i++) {
+      const group = inOrder.slice(i, i + crowd.points);
+      if ((group.at(-1)!.t - group[0]!.t) * frame.scale < crowd.pixels) {
+        for (const point of group) crowded.add(point);
+      }
+    }
+    return inOrder.filter((point) => !crowded.has(point));
+  }
+
   /** A curve with more key points than this on screen marks none. */
   const mostKeyPoints = 60;
 
@@ -1313,10 +1428,11 @@
       if (marked.some((m) => m.row === row && near(m, x, y, 1))) return;
       marked.push(found);
     };
-    for (const { item, keyPoints } of drawn) {
-      if (!keyPoints || keyPoints.length > mostKeyPoints) continue;
+    for (const { item, sample, keyPoints } of drawn) {
+      const seen = keyPoints && spacedOut(keyPoints, sample);
+      if (!seen || seen.length > mostKeyPoints) continue;
       const { part: curve, row } = item;
-      for (const { t, v, exactT, exactV } of keyPoints) {
+      for (const { t, v, exactT, exactV } of seen) {
         const [x, y] = curve.along === "x" ? [t, v] : [v, t];
         const [exactX, exactY] =
           curve.along === "x" ? [exactT, exactV] : [exactV, exactT];
@@ -1654,7 +1770,7 @@
       // counts as in view.
       note(c.row, !sweeps(c.part) || dense.length > 0);
       if (!sweeps(c.part)) continue;
-      for (const piece of sample.pieces) {
+      for (const piece of [...sample.pieces, ...threaded(sample)]) {
         for (const part of nearFrame(piece, c.part.along)) {
           shapes.meshes.push(sheet(part, half, colorOf(c.color)));
           note(c.row, distanceTo(part) < half);
@@ -2659,7 +2775,7 @@
       const { part: curve, color } = item;
       const region = regions.findIndex((r) => r.relation === curve.boundary);
       for (const [branch, sample] of dense.entries()) {
-        for (const piece of sample.pieces) {
+        for (const piece of [...sample.pieces, ...threaded(sample)]) {
           const points: [number, number][] = [];
           for (const { t, v } of piece) {
             if (Number.isNaN(v)) continue;

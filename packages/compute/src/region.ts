@@ -9,6 +9,7 @@ import {
   type Relation,
 } from "@bamboo-math/structs";
 import { boundsOf, differenceField, isEquation, type Bound } from "./bounds.js";
+import type { BandPoint } from "./bands.js";
 import { compileCurve, type CurvePoint } from "./curve.js";
 import { denseBranches } from "./dense.js";
 import { compileFloatOf, evaluateFloat } from "./float.js";
@@ -43,6 +44,13 @@ export interface RegionSide {
 }
 
 /**
+ * A stretch of a region's boundary that goes back and forth more often than
+ * it's sampled, from {@link compileRegion}: the two ends of what it covers,
+ * at each place along it.
+ */
+export type RegionBand = readonly (readonly [RegionPoint, RegionPoint])[];
+
+/**
  * A region sampled over a rectangle, ready to draw,
  * from the function {@link compileRegion} returns.
  */
@@ -56,6 +64,13 @@ export interface RegionSample {
   readonly triangles: Uint32Array;
   /** The region's boundary, but for where the rectangle cuts it off. */
   readonly sides: readonly RegionSide[];
+  /**
+   * Where the boundary goes back and forth more often than it's sampled, as
+   * `y < cos(2^x)`'s does past some `x`. A boundary drawn with a line covers
+   * all of it, so each is to be filled. They can go past the rectangle. Only
+   * solved boundaries have them.
+   */
+  readonly bands: readonly RegionBand[];
   /**
    * The holes in its boundaries, as `y < x²/x` has at
    * `(0, 0)`. Only solved boundaries have them.
@@ -86,6 +101,7 @@ const empty: RegionSample = {
   sides: [],
   holes: [],
   dots: [],
+  bands: [],
   asymptotes: [],
 };
 
@@ -222,6 +238,9 @@ const linksOf = (condition: Node): Node[] =>
     operands.slice(1).map((right, i) => eq(operands[i]!, right)),
   );
 
+/** How many places in each step of a band are tested for the region. */
+const tries = 48;
+
 /** A sampler of a region by its boundaries, or nothing if they can't be solved. */
 function solvedRegion(
   condition: Node,
@@ -274,13 +293,27 @@ function solvedRegion(
     const sampled = curves.map((curve) =>
       curve({ [t]: [start, end] }, stepOf[along]! / 4),
     );
+    /** What a curve covers at a place where it's too dense to sample. */
+    const bandAt = (k: number, a: number): BandPoint | undefined => {
+      const band = sampled[k]?.bands.find(
+        (points) => points[0]!.t <= a && a <= points.at(-1)!.t,
+      );
+      if (!band) return undefined;
+      let [first, last] = [0, band.length - 1];
+      while (last - first > 1) {
+        const middle = (first + last) >> 1;
+        if (band[middle]!.t <= a) first = middle;
+        else last = middle;
+      }
+      return a - band[first]!.t < band[last]!.t - a ? band[first] : band[last];
+    };
     // Columns end on what runs straight across, and where a curve starts, stops
     // or has a pole, so nothing starts or stops within one.
     const straight = [
       ...across,
       ...breaks,
-      ...sampled.flatMap(({ pieces }) =>
-        pieces.flatMap((piece) => [piece[0]!.t, piece.at(-1)!.t]),
+      ...sampled.flatMap(({ pieces, bands }) =>
+        [...pieces, ...bands].flatMap((part) => [part[0]!.t, part.at(-1)!.t]),
       ),
     ].filter((a) => a > start && a < end);
     const columns = [
@@ -297,7 +330,18 @@ function solvedRegion(
       const inset = 1e-6 * (right - left);
       const edgesHere = [
         { at: low, left: low, right: low },
-        ...cuts.flatMap((cut) => {
+        ...cuts.flatMap((cut, k) => {
+          const band = bandAt(k, middle);
+          if (band) {
+            const [l, r] = [left + inset, right - inset].map(
+              (a) => bandAt(k, a) ?? band,
+            ) as [BandPoint, BandPoint];
+            return (["low", "high"] as const).map((edge) => ({
+              at: clamped(band[edge]),
+              left: clamped(l[edge]),
+              right: clamped(r[edge]),
+            }));
+          }
           const here = cut(middle);
           if (Number.isNaN(here)) return [];
           const [l, r] = [cut(left + inset), cut(right - inset)];
@@ -329,6 +373,7 @@ function solvedRegion(
     }
 
     const sides: RegionSide[] = [];
+    const bands: RegionBand[] = [];
     const holes: RegionPoint[] = [];
     const dots: RegionPoint[] = [];
     const asymptotes = new Set<number>();
@@ -382,8 +427,76 @@ function solvedRegion(
       finish();
     };
 
+    /**
+     * Adds the parts of a band where the region is on its curve, or beside
+     * it, which is tested at many places in each step.
+     */
+    const addBand = (
+      points: readonly BandPoint[],
+      f: (a: number) => number,
+    ) => {
+      let run: [RegionPoint, RegionPoint][] = [];
+      const finish = () => {
+        if (run.length > 1) bands.push(run);
+        run = [];
+      };
+      const past = high - low;
+      const near = (b: number) =>
+        Math.min(Math.max(b, low - past), high + past);
+      for (const [i, { t: a, low: least, high: most }] of points.entries()) {
+        // Over a few steps, since one can miss some of where it goes.
+        const first = Math.max(Math.min(i - 2, points.length - 6), 0);
+        const from = points[first]!;
+        const to = points[Math.min(first + 5, points.length - 1)]!;
+        let [lowest, highest] = [Infinity, -Infinity];
+        /** Values the region isn't beside, and where it's beside an end. */
+        const left: number[] = [];
+        let [lowestAt, highestAt] = [a, a];
+        for (let k = 0; k < tries; k++) {
+          const place = from.t + ((k + 0.5) / tries) * (to.t - from.t);
+          const b = f(place);
+          if (!Number.isFinite(b)) continue;
+          const isBeside = [0, -1.5, 1.5].some(
+            (way) => holdsAt(...at(place, b + way * wide)) === true,
+          );
+          if (!isBeside) {
+            left.push(b);
+            continue;
+          }
+          if (b < lowest) [lowest, lowestAt] = [b, place];
+          if (b > highest) [highest, highestAt] = [b, place];
+        }
+        /** How far the region goes from `inside` toward `outside` of it. */
+        const follow = (place: number, inside: number, outside: number) => {
+          for (let n = 0; n < 12; n++) {
+            const middle = (inside + outside) / 2;
+            if (holdsAt(...at(place, middle)) === true) inside = middle;
+            else outside = middle;
+          }
+          return inside;
+        };
+        if (lowest <= highest) {
+          const below = left.filter((b) => b < lowest);
+          const above = left.filter((b) => b > highest);
+          lowest =
+            below.length > 0
+              ? follow(lowestAt, lowest, Math.max(...below))
+              : least;
+          highest =
+            above.length > 0
+              ? follow(highestAt, highest, Math.min(...above))
+              : most;
+        }
+        if (lowest <= highest)
+          run.push([at(a, near(lowest)), at(a, near(highest))]);
+        else finish();
+      }
+      finish();
+    };
+
     const ended: RegionPoint[][] = [];
-    for (const found of sampled) {
+    for (const [k, found] of sampled.entries()) {
+      for (const band of found.bands) addBand(band, cuts[k]!);
       for (const piece of found.pieces) {
         const line = piece.filter((p) => !Number.isNaN(p.v));
         addSides(line, (p) => [p.t, p.v], [0, 1.5 * wide], [low, high]);
@@ -427,6 +540,7 @@ function solvedRegion(
       positions: new Float64Array(positions),
       triangles: new Uint32Array(triangles),
       sides,
+      bands,
       holes,
       dots,
       asymptotes: [...asymptotes].map((a) => ({ variable: t, at: a })),

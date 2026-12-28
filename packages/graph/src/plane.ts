@@ -103,6 +103,21 @@ function lineFrom(a: Pixel, b: Pixel, box: Box): number {
   return Math.min(...corners.map((corner) => distanceTo(corner, a, b)));
 }
 
+/** The parts of a line that aren't along an edge of the window. */
+function withoutEdges(points: readonly Place[], { x, y }: Window): Place[][] {
+  const parts: Place[][] = [];
+  let part: Place[] = [];
+  for (const point of [...points, undefined]) {
+    if (point && !(y.includes(point[1]) && !x.includes(point[0]))) {
+      part.push(point);
+      continue;
+    }
+    if (part.length > 1) parts.push(part);
+    part = [];
+  }
+  return parts;
+}
+
 export function drawPlane(
   drawn: readonly Drawn[],
   window: Window,
@@ -184,6 +199,30 @@ export function drawPlane(
     ];
     for (const stretch of stretches) {
       curves.push(stroke(asPixels(stretch, of), color, stretch.stroke));
+    }
+    for (const band of [
+      ...(region?.bands ?? []),
+      ...plot.curves.flatMap((curve) => curve.bands),
+    ]) {
+      const sides = band.map(
+        ([low, high]) => [pixel(low), pixel(high)] as const,
+      );
+      const around = [
+        ...sides.map(([low]) => low),
+        ...sides.map(([, high]) => high).reverse(),
+      ];
+      const d = through(simplified(around), true);
+      curves.push(element("path", { d, fill: color }));
+      // Half a line's width past what it covers, but not past the window.
+      for (const end of [0, 1] as const) {
+        const places = band.map((ends) => ends[end]);
+        for (const points of withoutEdges(places, window)) {
+          curves.push(stroke(simplified(points.map(pixel)), color, "solid"));
+        }
+      }
+      for (let i = 0; i < sides.length; i += 4) {
+        lines.push({ from: sides[i]![0], to: sides[i]![1], of });
+      }
     }
     for (const [places, open] of [
       [plot.holes, true],

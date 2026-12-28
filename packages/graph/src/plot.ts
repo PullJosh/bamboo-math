@@ -30,6 +30,12 @@ export interface Stretch {
   readonly stroke: "solid" | "dashed" | "dotted";
 }
 
+/**
+ * A stretch where a curve goes back and forth too closely to see, within the
+ * window: the lowest and highest place it reaches, all along it.
+ */
+export type Band = readonly (readonly [low: Place, high: Place])[];
+
 /** A place a curve turns or crosses an axis. */
 export interface Key {
   readonly at: Place;
@@ -43,6 +49,7 @@ export interface Key {
 export interface PlottedCurve {
   readonly along: "x" | "y";
   readonly stretches: readonly Stretch[];
+  readonly bands: readonly Band[];
   readonly keys: readonly Key[];
 }
 
@@ -51,6 +58,7 @@ export interface PlottedRegion {
   readonly loops: readonly (readonly Place[])[];
   readonly triangles: readonly Place[];
   readonly sides: readonly Stretch[];
+  readonly bands: readonly Band[];
 }
 
 /** All one row draws in the window. */
@@ -183,6 +191,31 @@ function stretchesOf(
   });
 }
 
+/** The parts of bands in the window, cut off at its edges. */
+function bandsIn(
+  bands: readonly (readonly (readonly [Place, Place])[])[],
+  window: Window,
+): Band[] {
+  const within = ([x, y]: Place): Place => [
+    Math.min(Math.max(x, window.x[0]), window.x[1]),
+    Math.min(Math.max(y, window.y[0]), window.y[1]),
+  ];
+  return bands.flatMap((band) => {
+    const found: [Place, Place][][] = [];
+    let run: [Place, Place][] = [];
+    const finish = () => {
+      if (run.length > 1) found.push(run);
+      run = [];
+    };
+    for (const [low, high] of band) {
+      if (clipSegment(low, high, window)) run.push([within(low), within(high)]);
+      else finish();
+    }
+    finish();
+    return found;
+  });
+}
+
 /** Pixels between samples, and half that for curves. */
 const spacing = 2;
 
@@ -213,6 +246,26 @@ function sampleCurve(curve: Curve, scope: Scope, window: Window) {
       stretchesOf(sample, along, window, () => "dotted"),
     ),
   ];
+  const samples = solid ? [solid, ...dotted] : dotted;
+  const bands = samples.flatMap((sample) =>
+    sample.bands.map((band) =>
+      band
+        .map(({ t, low, high }): [Place, Place] => {
+          const [least, most] = window[along === "x" ? "y" : "x"];
+          const far = most - least;
+          return [
+            at({ t, v: Math.max(low, least - far) }),
+            at({ t, v: Math.min(high, most + far) }),
+          ];
+        })
+        // A boundary is drawn only where its region is on it or beside it.
+        .filter((ends) => ends.some((end) => strokeAt(end) !== undefined)),
+    ),
+  );
+  const isInBand = (t: number) =>
+    samples.some((sample) =>
+      sample.bands.some((band) => band[0]!.t <= t && t <= band.at(-1)!.t),
+    );
   const across = along === "x" ? "y" : "x";
   const keys =
     dense || curve.boundary
@@ -222,7 +275,7 @@ function sampleCurve(curve: Curve, scope: Scope, window: Window) {
           scope,
           along,
         )({ [along]: range }, step)
-          .filter((key) => inWindow(at(key), window))
+          .filter((key) => inWindow(at(key), window) && !isInBand(key.t))
           .map(({ kinds, ...key }): Key => ({
             at: at(key),
             ...(kinds.includes("max") && { turn: "max" }),
@@ -232,9 +285,8 @@ function sampleCurve(curve: Curve, scope: Scope, window: Window) {
               ...(kinds.includes("start") ? [across] : []),
             ] as ("x" | "y")[],
           }));
-  const samples = solid ? [solid, ...dotted] : dotted;
   return {
-    plotted: { along, stretches, keys },
+    plotted: { along, stretches, bands: bandsIn(bands, window), keys },
     holes: solid?.holes.map(at) ?? [],
     dots:
       solid?.dots.map((dot) => ({
@@ -357,6 +409,7 @@ function sampleRegion(
               stroke: included ? "solid" : "dashed",
             })),
           ),
+      bands: flat ? [] : bandsIn(sample.bands, window),
     },
     holes: flat ? [] : sample.holes,
     dots: flat ? [] : sample.dots,
@@ -413,6 +466,7 @@ export function plotRow(
           {
             along: "x",
             stretches: region.region.sides,
+            bands: region.region.bands,
             keys: keysOf(meaning.region!.relation as Relation, scope, window),
           },
         ]
