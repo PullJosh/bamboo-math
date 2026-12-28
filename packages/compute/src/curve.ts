@@ -238,11 +238,17 @@ function refinerFor(
       limit === undefined || !Number.isFinite(limit)
         ? limit
         : (exactly(p.exact, side) ?? limit);
-    return {
-      ...p,
-      left: sharpen(p.left, "left"),
-      right: sharpen(p.right, "right"),
-    };
+    const [left, right] = [sharpen(p.left, "left"), sharpen(p.right, "right")];
+    // A value taken from a side's limit is as exact as that limit now is.
+    const value =
+      p.value === undefined
+        ? undefined
+        : p.value === p.left
+          ? left
+          : p.value === p.right
+            ? right
+            : p.value;
+    return { ...p, value, left, right };
   };
 }
 

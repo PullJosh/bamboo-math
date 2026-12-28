@@ -441,7 +441,7 @@ function describeSolving(problem: SolveProblem, variable: string): string {
     case "noVariable":
       return "This has no x or y to graph.";
     case "degree":
-      return `${variable} is raised to the power ${problem.degree}. Only equations up to ${variable}² can be graphed yet.`;
+      return `This has ${variable} to the power ${problem.degree} and to lower powers, which can't be solved for ${variable} yet.`;
     case "inside":
       return `${variable} is inside ${toDebugString(problem.node)}, so it can't be solved for.`;
   }

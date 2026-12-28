@@ -160,8 +160,12 @@ describe("solveSet", () => {
     );
   });
 
+  test("only the real root of a cube is given", () => {
+    expect(toDebugString(solveSet(eq(power(x, 3), 8), "x").set!)).toBe("{2}");
+  });
+
   test("what solveFor can't solve inside a function is a problem", () => {
-    expect(solveSet(eq(sin(power(x, 3)), 0), "x").problem).toEqual({
+    expect(solveSet(eq(sin(add(power(x, 3), x)), 0), "x").problem).toEqual({
       kind: "degree",
       degree: 3,
     });
@@ -218,7 +222,11 @@ describe("solveSet on inequalities", () => {
       lt(multiply(a, x), 1),
       "otherSymbols",
     ],
-    ["a boundary that can't be solved for", lt(sin(power(x, 3)), 0), "degree"],
+    [
+      "a boundary that can't be solved for",
+      lt(sin(add(power(x, 3), x)), 0),
+      "degree",
+    ],
   ])("%s is a problem", (_, inequality, kind) => {
     expect(solveSet(inequality, "x").problem?.kind).toBe(kind);
   });

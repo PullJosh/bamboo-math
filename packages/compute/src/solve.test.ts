@@ -123,6 +123,38 @@ describe("solveFor", () => {
       "y = 1 ± (x + 2)",
       ["1 + x + 2", "1 - (x + 2)"],
     ],
+    ["a cube", eq(power("y", 3), "x"), "y = root(x, 3)", ["root(x, 3)"]],
+    [
+      "a sum of cubes",
+      eq(add(power("x", 3), power("y", 3)), 1),
+      "y = root(-x^3 + 1, 3)",
+      ["root(-x^3 + 1, 3)"],
+    ],
+    [
+      "a power of a product",
+      eq(power(times("x", "y"), 3), 1),
+      "y = 1 / x",
+      ["1 / x"],
+    ],
+    [
+      "an odd power of a product that's negative",
+      eq(power(times("x", "y"), 3), -8),
+      "y = -2 / x",
+      ["-2 / x"],
+    ],
+    [
+      "an even power of a product",
+      eq(power(times("x", "y"), 4), 1),
+      "y = ±1 / x",
+      ["1 / x", "-(1 / x)"],
+    ],
+    [
+      "a fourth power",
+      eq(power("y", 4), "x"),
+      "y = ±root(x, 4)",
+      ["root(x, 4)", "-root(x, 4)"],
+    ],
+    ["a power that's 0", eq(power("y", 5), 0), "y = 0", ["0"]],
     ["one repeated solution", eq(squared(add("y", "x")), 0), "y = -x", ["-x"]],
   ])("%s", (_name, equation, solved, solutions) => {
     const solving = solveFor(equation, "y");
@@ -136,7 +168,11 @@ describe("solveFor", () => {
     ["not an equation", lt("x", "y"), { kind: "notEquation" }],
     ["no y", eq("x", 2), { kind: "noVariable" }],
     ["y cancels", eq(add("x", "y"), "y"), { kind: "noVariable" }],
-    ["a cubic", eq(power("y", 3), "x"), { kind: "degree", degree: 3 }],
+    [
+      "a cubic with a lower power",
+      eq(add(power("y", 3), "y"), "x"),
+      { kind: "degree", degree: 3 },
+    ],
     [
       "y inside a function",
       eq(call(constants.sin, "y"), "x"),

@@ -1462,3 +1462,10 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - A drawing and its description both come from the same samples, and neither has to look inside a struct: what a row is was settled by then.
   - A struct can be a row as it is, with no text in between, and `writeStrand` gets back what's needed to read its equation aloud.
 - **Friction**: a function's own name, `f` in `f(x) = x²`, is the first operand's `function`, if the relation's first operand is a call of a symbol. Labels need it, and rows find it too, each with its own check.
+
+### 2026-12-28: Solving for one power
+
+- **Structs**: `Apply<"root">`, `Relation`
+- **Task**: have `solveFor` solve equations with one power of the variable, as `(xy)³ = 1`, by taking a root.
+- **Affordances**: a square root is a `root` with the index 2, so square roots and every other root are one case, and an odd `root` of a negative is real, so `∛(1 − x³)` needs no conditions.
+- **Friction**: none in the structs. Compute expands `(xy)³` before solving, so `1/x` is found again by taking exact roots of the top and bottom of `1/x³`.

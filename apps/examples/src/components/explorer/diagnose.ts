@@ -229,7 +229,7 @@ function describeSolving(
     case "noVariable":
       return `${variable} drops out`;
     case "degree":
-      return `${variable} is raised to the power ${problem.degree}; only up to ${variable}² can be solved`;
+      return `it has ${variable} to the power ${problem.degree} and to lower powers, which can't be solved yet`;
     case "inside":
       return [`${variable} is inside `, math(problem.node)];
   }

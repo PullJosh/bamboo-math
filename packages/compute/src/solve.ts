@@ -8,7 +8,7 @@ import {
   integer,
   negate,
   plusMinus,
-  sqrt,
+  root as rootNode,
   symbol,
   withStyle,
   type Node,
@@ -36,9 +36,9 @@ import * as Q from "./q.js";
 import { mapChildren } from "./walk.js";
 
 // Solving an equation for one variable, when it is linear or quadratic in that
-// variable. `left - right` is read as a polynomial in the variable whose
-// coefficients are polynomials in everything else, so `xy + y = 1` is linear
-// in y with coefficient `x + 1`.
+// variable, or has only one power of it, which a root undoes. `left - right`
+// is read as a polynomial in the variable whose coefficients are polynomials
+// in everything else, so `xy + y = 1` is linear in y with coefficient `x + 1`.
 
 /**
  * Why {@link solveFor} couldn't solve an equation
@@ -58,7 +58,7 @@ export type SolveProblem =
   | { readonly kind: "noVariable" }
   /**
    * The variable's highest power, `degree`, is
-   * more than 2.
+   * more than 2, and it has a lower power too, as in `y³ + y = x`.
    */
   | { readonly kind: "degree"; readonly degree: number }
   /**
@@ -81,8 +81,8 @@ export type Solving = (
       readonly solved: Relation;
       /**
        * Each value of the variable, written
-       * without `±`: one for a linear equation, and one or two for a
-       * quadratic. A repeated root is listed once.
+       * without `±`: one for a linear equation or an odd power, and one or
+       * two for a quadratic or an even power. A repeated root is listed once.
        */
       readonly solutions: readonly Node[];
       readonly problem?: undefined;
@@ -97,11 +97,11 @@ export type Solving = (
   /**
    * The conditions under which `solutions` are the
    * equation's solutions: each coefficient that was divided by isn't 0, and
-   * each square root's radicand isn't negative. A condition that is linear in
+   * each even root's radicand isn't negative. A condition that is linear in
    * one symbol is solved for it, as in `x ≠ −1` rather than `x + 1 ≠ 0`.
    *
-   * Empty when nothing was divided by or square-rooted that could be zero or
-   * negative, and when there's a `problem`.
+   * Empty when nothing was divided by that could be zero, or had an even root
+   * taken that could be negative, and when there's a `problem`.
    */
   readonly where: readonly Condition[];
 };
@@ -133,7 +133,8 @@ function equationOf(node: Node): Relation | undefined {
 
 /**
  * The coefficients of `equation`'s `left - right` by powers of `variable`,
- * or why it isn't a polynomial equation in it of degree 1 or 2.
+ * or why it isn't a polynomial equation in it that can be solved: one of
+ * degree 1 or 2, or with only one power of it.
  */
 function coefficientsOf(
   equation: Relation,
@@ -157,7 +158,8 @@ function coefficientsOf(
   const coefficients = Array.from(byPower, (p) => combined(p ?? []));
   const degree = coefficients.length - 1;
   if (degree < 1) return { kind: "noVariable" };
-  if (degree > 2) return { kind: "degree", degree };
+  const isOnePower = coefficients.slice(1, -1).every((p) => p.length === 0);
+  if (degree > 2 && !isOnePower) return { kind: "degree", degree };
   // Make the leading coefficient's first term positive: 2y = …, not -2y = ….
   const lead = coefficients[degree]!;
   return leadingNegative(lead)
@@ -178,9 +180,9 @@ function over(top: Node, bottom: Polynomial): Node {
   return c && Q.isOne(c) ? top : divide(top, nodeOf(bottom));
 }
 
-/** A polynomial's exact square root, if it is one monomial with one. */
-function exactRoot(p: Polynomial): Monomial | undefined {
-  return p.length === 1 ? rootOf(p[0]!, 2) : undefined;
+/** A polynomial's exact `index`th root, if it is one monomial with one. */
+function exactRoot(p: Polynomial, index: number): Monomial | undefined {
+  return p.length === 1 ? rootOf(p[0]!, index) : undefined;
 }
 
 /**
@@ -217,7 +219,7 @@ interface Values {
 const nonZero = (p: Polynomial): Condition[] =>
   constantOf(p) ? [] : [ne(nodeOf(p), 0)];
 
-/** `radicand ≥ 0`, when a square root of it needs it: when it isn't a number. */
+/** `radicand ≥ 0`, when an even root of it needs it: when it isn't a number. */
 const nonNegative = (radicand: Node): Condition[] =>
   freeSymbols(radicand).length === 0 ? [] : [ge(radicand, 0)];
 
@@ -227,32 +229,44 @@ function linear([c, b]: Coefficients): Values {
   return { value, values: [value], where: nonZero(b!) };
 }
 
-/** `ay² + c = 0 → y = ±√(-c/a)`. */
-function squareRoot([c, , a]: Coefficients): Values {
-  const square = scaled(c!, Q.q(-1n));
-  const k = constantOf(a!);
-  const divided = nonZero(a!);
-  const inside = k ? scaled(square, Q.div(Q.ONE, k)) : undefined;
-  if (inside?.length === 0) {
+/** `ayⁿ + c = 0 → y = ⁿ√(-c/a)`, with a `±` when `n` is even. */
+function onePower(coefficients: Coefficients): Values {
+  const index = coefficients.length - 1;
+  const isEven = index % 2 === 0;
+  const a = coefficients[index]!;
+  const power = scaled(coefficients[0]!, Q.q(-1n));
+  const k = constantOf(a);
+  const divided = nonZero(a);
+  if (power.length === 0) {
     return { value: integer(0), values: [integer(0)], where: divided };
   }
-  const root = inside && exactRoot(inside);
+  // `±` the root when both signs of it solve the equation.
+  const signed = (root: Node, where: readonly Condition[]): Values => {
+    const value = isEven ? plusMinus(root) : root;
+    return { value, values: branchesOf(value), where };
+  };
+  const inside = k ? scaled(power, Q.div(Q.ONE, k)) : undefined;
+  const root = inside && exactRoot(inside, index);
   if (root) {
+    const value = monomialNode(root);
     return {
-      value: plusMinus(monomialNode(root)),
-      values: [root, scale(root, Q.q(-1n))].map((m) => monomialNode(m)),
-      // A monomial with a square root that's a monomial is a square, so
+      value: isEven ? plusMinus(value) : value,
+      values: isEven
+        ? [root, scale(root, Q.q(-1n))].map((m) => monomialNode(m))
+        : [value],
+      // A monomial with an even root that's a monomial is an even power, so
       // it's never negative.
       where: divided,
     };
   }
-  const radicand = inside ? nodeOf(inside) : quotient(square, a!);
-  const value = plusMinus(sqrt(radicand));
-  return {
-    value,
-    values: branchesOf(value),
-    where: [...divided, ...nonNegative(radicand)],
-  };
+  // The same for a fraction of two, as `(xy)³ = 1` gives `1/x`.
+  const [top, bottom] = [exactRoot(power, index), exactRoot(a, index)];
+  if (top && bottom) return signed(quotient([top], [bottom]), divided);
+  const radicand = inside ? nodeOf(inside) : quotient(power, a);
+  return signed(rootNode(radicand, index), [
+    ...divided,
+    ...(isEven ? nonNegative(radicand) : []),
+  ]);
 }
 
 /** `ay² + by + c = 0 → y = (-b ± √(b² - 4ac)) / 2a`. */
@@ -265,8 +279,8 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
     const value = quotient(negativeB, twiceA);
     return { value, values: [value], where: divided };
   }
-  const root = exactRoot(discriminant);
-  const radical = root ? monomialNode(root) : sqrt(nodeOf(discriminant));
+  const root = exactRoot(discriminant, 2);
+  const radical = root ? monomialNode(root) : rootNode(nodeOf(discriminant), 2);
   const value = over(plusMinus(nodeOf(negativeB), radical), twiceA);
   const values = root
     ? [root, scale(root, Q.q(-1n))].map((r) =>
@@ -282,9 +296,10 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
 
 /**
  * Solves an equation for `variable` when it is
- * linear or quadratic in that variable, treating every other symbol as a
- * number. For example `xy + y = 1` gives `y = 1/(x + 1)` and `x² + y² = 4`
- * gives `y = ±√(−x² + 4)`.
+ * linear or quadratic in that variable, or has only one power of it, treating
+ * every other symbol as a number. For example `xy + y = 1` gives
+ * `y = 1/(x + 1)`, `x² + y² = 4` gives `y = ±√(−x² + 4)` and `x³ + y³ = 1`
+ * gives `y = ∛(−x³ + 1)`. An odd power gives its one real root.
  *
  * An equation that already has the variable alone on one side, such as
  * `y = 2x + 1`, gives back its other side as written. A `±` on that side is
@@ -338,8 +353,8 @@ export function solveFor(
   const solve =
     coefficients.length === 2
       ? linear
-      : coefficients[1]!.length === 0
-        ? squareRoot
+      : coefficients.length > 3 || coefficients[1]!.length === 0
+        ? onePower
         : quadraticFormula;
   const { value, values, where } = solve(coefficients as Coefficients);
   return {

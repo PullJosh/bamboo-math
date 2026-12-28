@@ -141,7 +141,7 @@ function unionOf(sets: readonly Node[]): Node {
  *   of the solutions of each factor equal to `0`.
  * - An equation whose two sides' difference {@link factor} factors into
  *   more than one factor with the variable in it, by solving each factor
- *   equal to `0`, so `x³ = 8` gives `{2, …}` from `(x − 2)(x² + 2x + 4)`.
+ *   equal to `0`, so `x³ = x` gives `{−1, 0, 1}` from `x(x − 1)(x + 1)`.
  * - An equation of numbers alone that's false, as `1 = 0`, which has no
  *   solutions. One that's true, as `1 = 1`, is a `noVariable` problem.
  *
@@ -419,7 +419,7 @@ function solveAll(equation: Node, v: SymbolNode): SetSolving {
   }
   let [left, right] = equation.operands as [Node, Node];
   // What factors into more than one factor with the variable in it is
-  // solved by its factors, as `x³ − 8 = 0` is `(x − 2)(x² + 2x + 4) = 0`.
+  // solved by its factors, as `x³ − x = 0` is `x(x − 1)(x + 1) = 0`.
   // `factor` gives back what it can't factor by identity, so the product
   // is solved below, not factored again.
   const difference = integerOf(right) === 0n ? left : subtract(left, right);

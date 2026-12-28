@@ -55,6 +55,7 @@ test.each<[string, Dimension, string]>([
   ["y = x^2", 2, "curve along x"],
   ["x = 3", 2, "curve along y"],
   ["sin(x)", 2, "curve along x"],
+  ["(x y)^3 = 1", 2, "curve along x"],
   ["x^2 + y^2 = 9", 2, "curve along x, curve along x"],
   ["y < x", 2, "region"],
   ["(1, 2)", 2, "(1, 2)"],
@@ -143,8 +144,8 @@ test.each<[string, Dimension, boolean]>([
 });
 
 test("a warning from the plane is gone where the number line has a graph", () => {
-  expect(only("x^3 = 8", 2).message?.warning).toBe(true);
-  expect(only("x^3 = 8", 1).message).toBeUndefined();
+  expect(only("x^3 - x = 0", 2).message?.warning).toBe(true);
+  expect(only("x^3 - x = 0", 1).message).toBeUndefined();
 });
 
 test("an inequality in x and y says nothing in 3D, where it's a solid", () => {

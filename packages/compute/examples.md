@@ -252,7 +252,7 @@ Collecting by x instead would leave this unchanged.
 
 ## Solving
 
-`solveFor` solves an equation for a variable when it is linear or quadratic in it, treating every other symbol as a number. It returns the solved equation, variable = …, each value with no ±, and a problem when it can't solve.
+`solveFor` solves an equation for a variable when it is linear or quadratic in it, or has only one power of it, treating every other symbol as a number. It returns the solved equation, variable = …, each value with no ±, and a problem when it can't solve.
 
 ### Linear
 
@@ -275,6 +275,15 @@ const input = eq(add(power("x", 2), power("y", 2)), 16);
 solveFor(input, "y").solved;
 ```
 
+### Another root
+
+```ts run
+const input = eq(add(power("x", 3), power("y", 3)), 1);
+solveFor(input, "y").solved;
+```
+
+An odd power has one real root, so there's no ±.
+
 ### The quadratic formula
 
 ```ts run
@@ -292,11 +301,11 @@ solveFor(input, "y").solutions;
 ### A problem
 
 ```ts run
-const input = eq(power("y", 3), "x");
+const input = eq(add(power("y", 3), "y"), "x");
 solveFor(input, "y").problem;
 ```
 
-Solving for x instead works: x = y³.
+Solving for x instead works: x = y³ + y.
 
 ## Solution sets
 
@@ -350,11 +359,11 @@ Each factor with x in it, equal to 0. |u| = 0, √u = 0 and uⁿ = 0 become u = 
 ### A problem
 
 ```ts run
-const input = eq(call(constants.sin, power("x", 3)), 0);
+const input = eq(call(constants.sin, add(power("x", 3), "x")), 0);
 solveSet(input, "x").problem;
 ```
 
-x³ = kπ is past what `solveFor` solves.
+x³ + x = kπ is past what `solveFor` solves.
 
 ### Elements in a range
 

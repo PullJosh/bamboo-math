@@ -197,6 +197,22 @@ describe("compileCurve", () => {
     expect(sample.holes).toEqual([]);
   });
 
+  test.each([
+    ["⁴√(16 − x⁴)", root(subtract(16, power(x, 4)), 4), 2],
+    [
+      "⁴√(5 − x⁴), at places floats miss",
+      root(subtract(5, power(x, 4)), 4),
+      5 ** 0.25,
+    ],
+  ])("%s ends at 0, with no hole there", (_, node, end) => {
+    const sample = compileCurve(node, {}, "x")({ x: [-4, 4] }, 0.1);
+    expect(sample.holes).toEqual([]);
+    expect(sample.dots.map(roundPoint)).toEqual([
+      { t: round(-end), v: 0 },
+      { t: round(end), v: 0 },
+    ]);
+  });
+
   test("a pole splits the curve, each side running off to infinity", () => {
     const sample = compileCurve(divide(1, x), {}, "x")({ x: [-1, 1] }, 0.25);
     expect(sample.pieces).toHaveLength(2);
