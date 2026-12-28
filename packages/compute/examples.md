@@ -1740,14 +1740,14 @@ A restriction whose boundary can't be solved, or has too many solutions in the r
 
 ## Graphing
 
-`compileCurve` prepares a curve for a graph, and `compileSurface` a surface over two variables. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches` and `compileDenseShare` are for graphs that are only dense with points, such as $(-2)^x$.
+`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds, and `compileSolid` the solid where one in three does. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
 
 ### Sampling a curve
 
 ```ts run
 const input = power("x", 2);
 const sample = compileCurve(input, {}, "x");
-sample(-2, 2, 1).pieces;
+sample({ x: [-2, 2] }, 1).pieces;
 ```
 
 `compileCurve` returns a function that takes a range and a step. A curve with no breaks is one piece, to draw as one line: t is the variable's value and v is the curve's.
@@ -1757,7 +1757,9 @@ sample(-2, 2, 1).pieces;
 ```ts run
 const input = power("x", 2);
 const sample = compileCurve(input, {}, "x");
-[sample(0, 1, 0.5), sample(10, 11, 0.5)].map(({ pieces }) => pieces[0]);
+[sample({ x: [0, 1] }, 0.5), sample({ x: [10, 11] }, 0.5)].map(
+  ({ pieces }) => pieces[0],
+);
 ```
 
 Compile once and sample as often as the view changes, as when a graph is panned or zoomed.
@@ -1767,7 +1769,7 @@ Compile once and sample as often as the view changes, as when a graph is panned 
 ```ts run
 const input = sqrt("x");
 const sample = compileCurve(input, {}, "x");
-const { pieces } = sample(-1, 1, 0.25);
+const { pieces } = sample({ x: [-1, 1] }, 0.25);
 pieces.map((piece) => piece.map(({ t, v }) => [t, v]));
 ```
 
@@ -1778,7 +1780,7 @@ Each piece of a curve starts and ends exactly at a special point, so √x starts
 ```ts run
 const input = divide(1, "x");
 const sample = compileCurve(input, {}, "x");
-const { pieces, asymptotes } = sample(-1, 1, 0.25);
+const { pieces, asymptotes } = sample({ x: [-1, 1] }, 0.25);
 const [left, right] = pieces;
 const ends = [left.at(-1), right[0]].map(({ t, v }) => [t, v]);
 [ends, asymptotes];
@@ -1791,7 +1793,7 @@ A piece next to a pole ends at ±Infinity, the way it runs off, and the pole is 
 ```ts run
 const input = divide(call(constants.sin, "x"), call(constants.sin, "x"));
 const sample = compileCurve(input, {}, "x");
-const { holes } = sample(-4, 4, 0.1);
+const { holes } = sample({ x: [-4, 4] }, 0.1);
 holes.map(({ t, v }) => [t, v]);
 ```
 
@@ -1802,7 +1804,7 @@ Holes are drawn as open circles. Edges and lone points come back as dots, drawn 
 ```ts run
 const input = call(constants.tan, power("x", 3));
 const sample = compileCurve(input, {}, "x");
-const { pieces } = sample(1, 1.3, 0.01);
+const { pieces } = sample({ x: [1, 1.3] }, 0.01);
 pieces.map((piece) => piece.at(-1));
 ```
 
@@ -1813,10 +1815,37 @@ An unsolved pole is found between samples, by bisection where they change sign a
 ```ts run
 const input = subtract(subtract(power("x", 2), multiply.implicit(2, "x")), 3);
 const keyPoints = compileKeyPoints(input, {}, "x");
-keyPoints(-5, 5, 0.1).map(({ kinds, t, v }) => ({ kinds, t, v }));
+keyPoints({ x: [-5, 5] }, 0.1).map(({ kinds, t, v }) => ({ kinds, t, v }));
 ```
 
 The points a graph marks for clicking: where the curve crosses an axis, and where it turns. Each has its exact place too, as exactT and exactV, when it has one.
+
+### Sampling a region
+
+$$ x < y \le 1 $$
+
+```ts run
+const input = chain("x", "lt", "y", "le", 1);
+const sample = compileRegion(input, {}, ["x", "y"]);
+const { triangles, sides } = sample({ x: [-2, 2], y: [-2, 2] }, 0.5);
+[triangles.length > 0, sides.map((side) => side.included)];
+```
+
+`compileRegion` returns a function that takes a range for each variable and a step. The triangles fill the region. Each side is a line to draw along its boundary, and says whether it's part of the region: the one at y = 1 is, and the one along y = x isn't.
+
+### A region that can't be solved
+
+$$ \sin(xy) > 0 $$
+
+```ts run
+const input = gt(call(constants.sin, multiply("x", "y")), 0);
+const sample = compileRegion(input, {}, ["x", "y"]);
+const { sides } = sample({ x: [1, 2], y: [1, 2] }, 0.25);
+const [x, y] = sides[0].line[0];
+(x * y).toFixed(5);
+```
+
+No variable can be solved for here, so the boundary is found between samples, where the inequality starts to fail. Every place on this side is where xy = π. Anything narrower than the step can be missed.
 
 ### Sampling a surface
 
@@ -1908,6 +1937,47 @@ Array.from(new Set(positions.filter((_, i) => i % 3 === 0)));
 
 In place of one step, list the places to sample at along each variable. The ends of the range are always included. These are the values of x, close together near 0 and far apart away from it.
 
+### Sampling a solid
+
+$$ x + y + z < 1 $$
+
+```ts run
+const input = lt(add("x", "y", "z"), 1);
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const box = { x: [0, 2], y: [0, 2], z: [0, 2] };
+const { positions, sides } = sample(box, 2);
+Array.from(sides[0].triangles, (i) =>
+  Array.from(positions.slice(3 * i, 3 * i + 3)),
+);
+```
+
+`compileSolid` returns a function that takes a range for each variable and a step. A side is where the solid itself ends. This one is a single triangle, given here as its corners.
+
+### Where a solid is cut off
+
+```ts run
+const input = gt("z", multiply("x", "y"));
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const box = { x: [-1, 1], y: [-1, 1], z: [-1, 1] };
+const { sides, ends } = sample(box, 0.5);
+[sides.length, sides[0].triangles.length > 0, ends.length > 0];
+```
+
+This solid goes on forever, so the box cuts it off. The ends cover the cuts, and together with the sides they enclose it with no gaps, so it can be drawn filled.
+
+### Whether a side is part of the solid
+
+$$ 0 \le z < 1 $$
+
+```ts run
+const input = chain(0, "le", "z", "lt", 1);
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const box = { x: [-2, 2], y: [-2, 2], z: [-2, 2] };
+sample(box, 0.5).sides.map((side) => side.included);
+```
+
+Each relation that bounds the solid has a side of its own, in order. The one at 0 is included, and the one at 1 isn't.
+
 ### A curve dense with points
 
 ```ts run
@@ -1926,3 +1996,29 @@ const share = compileDenseShare(input, {}, ["x", "y"]);
 ```
 
 The share of the points nearby that solve the inequality, to shade a graph by: ⅔ below −1, ⅓ between −1 and 1, and none above.
+
+### A surface that's only dense
+
+```ts run
+const input = divide(power("x", "x"), "y");
+const sample = compileDenseSurface(input, {}, ["x", "y"]);
+const box = { x: [-2, 2], y: [-2, 2] };
+sample(box, 0.25, [-2, 2]).map(({ numerator, exponents }) => ({
+  numerator,
+  from: Math.min(...exponents),
+  to: Math.max(...exponents),
+}));
+```
+
+Where $x < 0$, $z = x^x/y$ has points only where x is a fraction with an odd denominator, and at each such x it has a whole hyperbola: on one branch if the numerator is even, and on the other if it's odd. Each branch comes as a `surface`, with the exponent at each of its vertices, here x. Draw it where the exponent is such a fraction.
+
+### A solid dense with sheets
+
+```ts run
+const input = lt("y", power("x", "x"));
+const sample = compileDenseSolid(input, {}, ["x", "y", "z"]);
+const box = { x: [-2, 2], y: [-2, 2], z: [-2, 2] };
+sample(box, 0.5).map(({ variable, exponent }) => ({ variable, exponent }));
+```
+
+Where $x < 0$, the solutions of $y < x^x$ are whole half-planes, each at one x. Each sheet's `surface` is ready to draw.

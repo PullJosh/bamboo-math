@@ -12,6 +12,13 @@ export interface Label {
   readonly opacity: number;
   /** What it labels, such as `x2`, the same from one view to the next. */
   readonly of: string;
+  /**
+   * Which side of its axis it's on, as the way the axis runs on screen, and
+   * how far it would move to be on the side 1 from the axis itself. In 1D and
+   * 2D it doesn't change sides.
+   */
+  readonly side: 1 | -1;
+  readonly across: readonly [number, number];
   /** The place on the axis it labels, from the middle of the view. */
   readonly at: Vec3;
   /** Whether it names an axis. */
@@ -59,11 +66,11 @@ export function axes(
 ): { shapes: Shapes; labels: Label[] } {
   const { frame, pose, half, homogeneous } = camera;
   const { scale } = frame;
-  const { line, space, immersion } = pose;
+  const { line, space, immersion, open } = pose;
   const [hx, hy, hz] = half;
   const shapes = new Shapes([frame.x, frame.y, 0], scale);
   const labels: Label[] = [];
-  const plane = 1 - smoothstep(0.55, 1, line);
+  const { plane } = camera;
   const onLine = smoothstep(0.55, 1, line);
 
   /**
@@ -81,9 +88,9 @@ export function axes(
   // The grid is drawn darker and fainter in space, which looks the same on
   // white but doesn't glare over a surface below it.
   const solid = mix(1, 0.3, space);
-  // Immersed, the shaders draw a grid that goes on further instead.
+  // Where it goes on further, the shaders draw the grid instead.
   const [gridX, gridY] = camera.screen;
-  const shownGrid = plane * (1 - immersion);
+  const shownGrid = plane * (1 - camera.ground);
   for (const [step, shade] of [
     [minor, 0.06],
     [major, 0.15],
@@ -111,6 +118,14 @@ export function axes(
       );
     }
   }
+  // Axes. When one is out of view its numbers stay, at the edge of what's
+  // shown. So does its line, except in space, where it would be a line through
+  // somewhere else.
+  const reach = mix(1, 0.7, space);
+  const ax = clamp(-frame.x, camera.edge[0] * reach);
+  const ay = camera.axisY;
+  const xInView = ax === -frame.x ? 1 : 1 - space;
+  const yInView = ay === -frame.y ? 1 : 1 - space;
   // The number line's ticks stand up from it, toward the top of the screen.
   if (onLine > 0) {
     for (const [step, size] of [
@@ -120,8 +135,8 @@ export function axes(
       for (const x of multiples(step, frame.x, hx)) {
         shapes.line(
           [
-            [atX(x), 0, -size / scale],
-            [atX(x), 0, size / scale],
+            [atX(x), ay, -size / scale],
+            [atX(x), ay, size / scale],
           ],
           { color: colorOf("#333333", onLine), width: 1 },
         );
@@ -129,14 +144,6 @@ export function axes(
     }
   }
 
-  // Axes. When one is out of view its numbers stay, at the edge of what's
-  // shown. So does its line, except in space, where it would be a line through
-  // somewhere else.
-  const reach = mix(1, 0.7, space);
-  const ax = clamp(-frame.x, hx * reach);
-  const ay = clamp(-frame.y, hy * reach);
-  const xInView = ax === -frame.x ? 1 : 1 - space;
-  const yInView = ay === -frame.y ? 1 : 1 - space;
   const axis = (from: Vec3, to: Vec3, opacity: number) => {
     if (opacity === 0) return;
     const color = colorOf("#333333", opacity);
@@ -186,13 +193,14 @@ export function axes(
       [nx, ny] = [2 * x - bx, 2 * y - by];
     }
     const apart = Math.hypot(nx - x, ny - y);
-    const legible = mix(1, smoothstep(16, 34, apart), space);
+    const legible = mix(1, smoothstep(16, 34, apart), Math.max(space, open));
     const shown =
       opacity * legible * camera.fade([at[0], at[1], at[2] - frame.z]);
     if (shown <= 0.01) return;
     // Below an axis that lies across the screen, left of one that goes up it.
     let [dx, dy] = [(ny - y) / (apart || 1), -(nx - x) / (apart || 1)];
-    if (dy - 0.6 * dx < 0) [dx, dy] = [-dx, -dy];
+    const side = dy - 0.6 * dx < 0 ? -1 : 1;
+    [dx, dy] = [dx * side, dy * side];
     const by = 11 + (widthOf(text) / 2 - 4) * Math.abs(dx);
     const beside = [x + dx * by, y + dy * by] as const;
     const from = flat ?? beside;
@@ -201,6 +209,8 @@ export function axes(
       x: mix(from[0], beside[0], space),
       y: mix(from[1], beside[1], space),
       opacity: shown,
+      side,
+      across: [dx * side * by * space, dy * side * by * space],
       of: name + text,
       at: [at[0], at[1], at[2] - frame.z],
     });
@@ -235,14 +245,17 @@ export function axes(
     for (const [text, end, opacity] of [
       ["x", [past(camera.screen[0], -frame.x), ay, 0], yInView],
       ["y", [ax, past(camera.screen[1], -frame.y), 0], xInView],
-      ["z", [ax, ay, past(camera.screen[0], 0) * space], xInView * yInView],
+      ["z", [ax, ay, past(camera.edge[0], 0) * space], xInView * yInView],
     ] as const) {
       const [x, y, w] = seen(end);
       const at: Vec3 = [end[0], end[1], end[2] - frame.z];
       const near = camera.fade(at);
       const shown = space * opacity * mix(1, near, immersion);
       if (shown > 0.01 && w > 0.05) {
-        labels.push({ text, x, y, opacity: shown, of: text, at, axis: true });
+        labels.push({
+          ...{ text, x, y, opacity: shown, of: text, at, axis: true },
+          ...{ side: 1, across: [0, 0] },
+        });
       }
     }
   }

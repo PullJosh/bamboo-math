@@ -1,6 +1,6 @@
-# Graphing calculator
+# Bamboo Calc
 
-A graphing calculator in 1D, 2D and 3D, built on the `@bamboo-math/*` packages. It's one page, with a list of expressions beside a graph drawn with WebGPU.
+Bamboo Calc is a graphing calculator in 1D, 2D and 3D, built on the `@bamboo-math/*` packages. It's one page, with a list of expressions beside a graph drawn with WebGPU.
 
 ## Math belongs in the packages
 
@@ -27,3 +27,5 @@ Capturing the mouse (pointer lock) moves the computer's own cursor on a Mac, eve
 ## Copies
 
 `src/components/shimmer.ts` has a copy in `apps/examples`. Change them together.
+
+`public/bamboo-logo.svg` is a copy of the one in `apps/docs/public`.

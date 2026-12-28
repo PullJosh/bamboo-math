@@ -76,6 +76,20 @@ describe("the numbers on the axes", () => {
     expect(names).toEqual(["x", "y", "z"]);
   });
 
+  test("3D ones change sides, by twice how far they are across", () => {
+    const labelAt = (turn: number) =>
+      axes(cameraOf(frame, poseOf(3, { turn, tilt: 1.15 })), 1).labels.find(
+        ({ of }) => of === "x2",
+      )!;
+    const turns = Array.from({ length: 63 }, (_, i) => i / 10);
+    const at = turns.map(labelAt).filter((label) => label !== undefined);
+    expect(new Set(at.map(({ side }) => side))).toEqual(new Set([1, -1]));
+    // On the same side of the axis, whichever it is, they're below or left.
+    for (const { side, across } of at) {
+      expect(side * across[1] - 0.6 * side * across[0]).toBeGreaterThan(0);
+    }
+  });
+
   test("they have no floating-point noise", () => {
     expect(writtenOn("x", 2, { scale: 1000, x: 0.3, width: 500 })).toEqual([
       "0.1",

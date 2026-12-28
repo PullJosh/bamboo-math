@@ -1,11 +1,15 @@
 import { describe, expect, test } from "vitest";
+import type { Vec3 } from "./camera";
 import {
   clipLine,
   colorOf,
   distanceTo,
   distanceToMesh,
+  placedSolid,
   sheet,
+  sheetRows,
   surfaceMesh,
+  vanishing,
   vertexFloats,
   type CurvePoint,
   type Mesh,
@@ -19,7 +23,7 @@ const verticesOf = ({ vertices }: Mesh) =>
     const floats = [
       ...vertices.slice(i * vertexFloats, (i + 1) * vertexFloats),
     ];
-    return { at: floats.slice(0, 3), normal: floats.slice(3) };
+    return { at: floats.slice(0, 3), normal: floats.slice(3, 6) };
   });
 
 test("colors", () => {
@@ -96,6 +100,41 @@ test.each<[string, CurvePoint[], CurvePoint[][]]>([
   expect(clipLine(points, -2, 2)).toEqual(expected);
 });
 
+test.each<[string, Vec3[], number[]]>([
+  [
+    "a plane",
+    [
+      [0, 1, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+    ],
+    [0, 0, 0, 1],
+  ],
+  [
+    "a bent sheet",
+    [
+      [1, 0, 0],
+      [0.6, 0.8, 0],
+      [0, 1, 0],
+    ],
+    [0, 0, 1, 2],
+  ],
+  [
+    "a dome",
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+    [0, 0, 0, 0],
+  ],
+  ["nothing", [], [0, 0, 0, 0]],
+])("where %s vanishes from", (_, normals, expected) => {
+  expect(vanishing(normals.flatMap((n) => [0, 0, 0, ...n, 0]))).toEqual(
+    expected,
+  );
+});
+
 test("a line's sheet goes from below to above, facing across it", () => {
   const mesh = sheet(
     [
@@ -105,13 +144,15 @@ test("a line's sheet goes from below to above, facing across it", () => {
     3,
     style.color,
   );
-  expect(verticesOf(mesh)).toEqual([
+  const vertices = verticesOf(mesh);
+  expect(vertices).toHaveLength(2 * (sheetRows + 1));
+  expect([0, sheetRows, sheetRows + 1].map((i) => vertices[i])).toEqual([
     { at: [0, 0, -3], normal: [-0, 1, 0] },
     { at: [0, 0, 3], normal: [-0, 1, 0] },
     { at: [2, 0, -3], normal: [-0, 1, 0] },
-    { at: [2, 0, 3], normal: [-0, 1, 0] },
   ]);
-  expect(mesh.indices).toHaveLength(6);
+  expect(vertices.at(-1)!.at).toEqual([2, 0, 3]);
+  expect(mesh.indices).toHaveLength(6 * sheetRows);
 });
 
 test.each<[string, [number, number][], number]>([
@@ -175,4 +216,33 @@ describe("a sampled surface", () => {
     const mesh = surfaceMesh(none, [0, 0, 0], 2, style);
     expect(distanceToMesh(mesh)).toBe(Infinity);
   });
+});
+
+test("a solid is placed from an origin, with each of its parts", () => {
+  const triangle = new Uint32Array([0, 1, 2]);
+  const solid = placedSolid(
+    {
+      positions: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      normals: [0, 0, 1, 0, 1, 0, 1, 0, 0],
+      sides: [
+        { triangles: triangle, included: true },
+        { triangles: triangle, included: false },
+      ],
+      ends: triangle,
+    },
+    [1, 1, 1],
+    colorOf("#ff0000"),
+  );
+  expect([...solid.vertices]).toEqual(
+    [
+      [0, 1, 2, 0, 0, 1, 0],
+      [3, 4, 5, 0, 1, 0, 0],
+      [6, 7, 8, 1, 0, 0, 0],
+    ].flat(),
+  );
+  expect(solid.parts.map(({ part }) => part)).toEqual([
+    "end",
+    "closed",
+    "open",
+  ]);
 });

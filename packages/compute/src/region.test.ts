@@ -1,0 +1,214 @@
+import {
+  abs,
+  add,
+  and,
+  call,
+  chain,
+  constants,
+  divide,
+  eq,
+  ge,
+  gt,
+  le,
+  lt,
+  multiply,
+  ne,
+  not,
+  or,
+  power,
+  sqrt,
+  subtract,
+  type Node,
+} from "@bamboo-math/structs";
+import { describe, expect, test } from "vitest";
+import { compileRegion, type RegionSample } from "./index.js";
+import type { Scope } from "./scope.js";
+
+const over = (
+  condition: Node,
+  size = 5,
+  step = 0.1,
+  scope: Scope = {},
+): RegionSample =>
+  compileRegion(condition, scope, ["x", "y"])(
+    { x: [-size, size], y: [-size, size] },
+    step,
+  );
+
+/** The area the triangles fill, each counted whichever way round it is. */
+function area({ positions: p, triangles }: RegionSample): number {
+  let total = 0;
+  for (let i = 0; i < triangles.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => 2 * triangles[i + k]!) as [
+      number,
+      number,
+      number,
+    ];
+    total +=
+      Math.abs(
+        (p[b]! - p[a]!) * (p[c + 1]! - p[a + 1]!) -
+          (p[c]! - p[a]!) * (p[b + 1]! - p[a + 1]!),
+      ) / 2;
+  }
+  return total;
+}
+
+const length = (line: readonly (readonly [number, number])[]) =>
+  line
+    .slice(1)
+    .reduce(
+      (sum, [x, y], i) => sum + Math.hypot(x - line[i]![0], y - line[i]![1]),
+      0,
+    );
+const total = (sample: RegionSample, included: boolean) =>
+  sample.sides
+    .filter((side) => side.included === included)
+    .reduce((sum, side) => sum + length(side.line), 0);
+
+const circle = add(power("x", 2), power("y", 2));
+const product = multiply("x", "y");
+
+describe("solved regions", () => {
+  test.each<[string, Node, number]>([
+    ["y > x", gt("y", "x"), 50],
+    ["x > 2", gt("x", 2), 30],
+    ["x² + y² < 9", lt(circle, 9), 9 * Math.PI],
+    [
+      "0 < y ≤ 4 − x²",
+      chain(0, "lt", "y", "le", subtract(4, power("x", 2))),
+      32 / 3,
+    ],
+    ["xy > 0", gt(product, 0), 50],
+    ["y ≠ x", ne("y", "x"), 100],
+    ["y < √x", lt("y", sqrt("x")), 25 + (2 / 3) * 5 ** 1.5],
+    ["y < 0 or y > 3", or(lt("y", 0), gt("y", 3)), 70],
+    ["not y < 0", not(lt("y", 0)), 50],
+  ])("%s fills its area", (_, condition, expected) => {
+    expect(area(over(condition))).toBeCloseTo(expected, 0);
+  });
+
+  test("sides are included where the relation is", () => {
+    const strict = over(lt("y", "x"));
+    expect(total(strict, false)).toBeCloseTo(10 * Math.SQRT2);
+    expect(total(strict, true)).toBe(0);
+    expect(total(over(le("y", "x")), true)).toBeCloseTo(10 * Math.SQRT2);
+  });
+
+  test("a sliver far thinner than the step is found", () => {
+    const thin = over(and(gt("y", 1), lt("y", 1.001)));
+    expect(area(thin)).toBeCloseTo(0.01, 6);
+  });
+
+  test("holes and asymptotes are the boundary's", () => {
+    const hole = over(lt("y", divide(power("x", 2), "x")));
+    expect(hole.holes).toEqual([[0, 0]]);
+    expect(over(lt("y", divide(1, "x"))).asymptotes).toEqual([
+      { variable: "x", at: 0 },
+    ]);
+  });
+
+  test("a circle's halves don't end in dots, but √x does", () => {
+    expect(over(lt(circle, 9)).dots).toEqual([]);
+    expect(over(lt("y", sqrt("x"))).dots).toEqual([[0, 0]]);
+  });
+});
+
+describe("regions that can't be solved", () => {
+  test("sin(xy) > 0 fills only where it holds, up to its sides", () => {
+    const sample = over(gt(call(constants.sin, product), 0), 3, 0.05);
+    const { positions: p, triangles, sides } = sample;
+    let wrong = 0;
+    for (let i = 0; i < triangles.length; i += 3) {
+      const corners = [0, 1, 2].map((k) => 2 * triangles[i + k]!);
+      const x = corners.reduce((sum, c) => sum + p[c]!, 0) / 3;
+      const y = corners.reduce((sum, c) => sum + p[c + 1]!, 0) / 3;
+      if (Math.sin(x * y) < -0.02) wrong++;
+    }
+    expect(wrong).toBe(0);
+    expect(sides.length).toBeGreaterThan(0);
+    for (const side of sides) {
+      expect(side.included).toBe(false);
+      for (const [x, y] of side.line) {
+        expect(Math.abs(Math.sin(x * y))).toBeLessThan(1e-4);
+      }
+    }
+  });
+
+  test("its area matches counting", () => {
+    let count = 0;
+    const n = 1500;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const [x, y] = [i, j].map((k) => -3 + (6 * (k + 0.5)) / n) as [
+          number,
+          number,
+        ];
+        if (Math.sin(x * y) > 0) count++;
+      }
+    }
+    const sampled = area(over(gt(call(constants.sin, product), 0), 3, 0.05));
+    expect(sampled).toBeCloseTo((36 * count) / n ** 2, 1);
+  });
+
+  test("≥ includes its sides", () => {
+    const sample = over(ge(call(constants.sin, product), 0), 3, 0.05);
+    expect(total(sample, true)).toBeGreaterThan(10);
+    expect(total(sample, false)).toBe(0);
+  });
+
+  test("a closed boundary is one line that ends where it starts", () => {
+    // |x|³ + |y|³ < 8
+    const cubes = add(power(abs("x"), 3), power(abs("y"), 3));
+    const { sides } = over(lt(cubes, 8));
+    expect(sides).toHaveLength(1);
+    const { line } = sides[0]!;
+    expect(line.at(-1)![0]).toBeCloseTo(line[0]![0], 9);
+    expect(line.at(-1)![1]).toBeCloseTo(line[0]![1], 9);
+  });
+
+  test("a pole is never included", () => {
+    // 1/sin(xy) ≥ 0 jumps past 0 without reaching it.
+    const sample = over(
+      ge(divide(1, call(constants.sin, product)), 0),
+      3,
+      0.05,
+    );
+    expect(total(sample, true)).toBe(0);
+    expect(total(sample, false)).toBeGreaterThan(10);
+  });
+
+  test("the triangles don't leave the rectangle", () => {
+    const { positions } = over(gt(call(constants.sin, product), 0), 3, 0.07);
+    expect(positions.every((n) => Math.abs(n) <= 3)).toBe(true);
+  });
+});
+
+test("the scope gives values and definitions, but not the variables", () => {
+  const scope = { a: 2, y: 7, b: multiply("a", "x") };
+  expect(area(over(gt("x", "a"), 5, 0.1, scope))).toBeCloseTo(30);
+  expect(area(over(gt("y", "b"), 5, 0.1, scope))).toBeCloseTo(50, 1);
+});
+
+test("the places to sample at can be listed", () => {
+  const sample = compileRegion(gt("y", "x"), {}, ["x", "y"]);
+  const places = { x: [-1, 0, 1], y: [-1, 0, 1] };
+  expect(area(sample({ x: [-2, 2], y: [-2, 2] }, places))).toBeCloseTo(8);
+});
+
+test("a region that's only dense fills nothing", () => {
+  const sample = over(lt("y", power(-1, "x")));
+  expect(sample.triangles).toHaveLength(0);
+  expect(sample.sides).toEqual([]);
+  // y < xˣ is dense only where x < 0.
+  const part = over(lt("y", power("x", "x")), 2, 0.05);
+  expect(Math.min(...part.positions.filter((_, i) => i % 2 === 0))).toBe(0);
+});
+
+test("an equation fills nothing", () => {
+  expect(over(eq("y", "x")).triangles).toHaveLength(0);
+});
+
+test("a missing range throws", () => {
+  const sample = compileRegion(gt("y", "x"), {}, ["x", "y"]);
+  expect(() => sample({ x: [0, 1] }, 0.1)).toThrow(/range and step for y/);
+});

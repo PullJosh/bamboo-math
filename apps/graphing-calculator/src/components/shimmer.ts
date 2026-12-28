@@ -18,6 +18,11 @@ export interface ShimmerLine {
   readonly points: readonly (readonly [number, number])[];
   readonly color: string;
   /**
+   * Whether it's dashed, as a boundary that isn't part of its region is. The
+   * rays from it aren't.
+   */
+  readonly open?: boolean;
+  /**
    * The dense region it bounds, by its index among the regions, and the
    * branch of that region it's the boundary of: each of its specks is the
    * end of a ray of that branch, drawn into the region from it.
@@ -256,10 +261,11 @@ export function shimmer(
   tint.ctx.globalAlpha = 1;
   const strokeBands = (c: CanvasRenderingContext2D, lineWidth: number) => {
     c.lineWidth = lineWidth;
-    c.lineCap = "round";
     c.lineJoin = "round";
-    for (const { points, color } of lines) {
+    for (const { points, color, open } of lines) {
       c.strokeStyle = color;
+      c.lineCap = open ? "butt" : "round";
+      c.setLineDash(open ? [8, 6] : []);
       c.beginPath();
       points.forEach(([x, y], i) =>
         i === 0 ? c.moveTo(x, y) : c.lineTo(x, y),

@@ -56,6 +56,92 @@ async function releaseMouse() {
   await expect.poll(() => document.pointerLockElement).toBeNull();
 }
 
+test("the button on a row removes it", async () => {
+  const rows = () => document.querySelectorAll("li.row").length;
+  await userEvent.click(page.getByRole("button", { name: "+ Add expression" }));
+  await expect.poll(rows).toBe(2);
+  const remove = page
+    .getByRole("button", { name: "Remove expression" })
+    .first();
+  // Once it has faded in, since the input could only cover it from then on.
+  await userEvent.hover(remove);
+  await expect.poll(() => getComputedStyle(remove.element()).opacity).toBe("1");
+  await userEvent.click(remove, { timeout: 3000 });
+  await expect.poll(rows).toBe(1);
+});
+
+describe("a row's color", () => {
+  const red = [199, 68, 64]; // #c74440
+  const purple = [96, 66, 166]; // #6042a6
+  const teal = [0, 128, 128]; // #008080
+  const swatch = page.getByRole("button", { name: "Change color" });
+  const custom = page.getByLabelText("Custom color");
+
+  test("is picked from its palette, for its graph too", async () => {
+    await write("y=x");
+    const curve = colored(await settled(), red);
+    expect(curve).toBeGreaterThan(500);
+    await userEvent.click(swatch);
+    await expect
+      .element(page.getByRole("radio", { name: "Red" }))
+      .toBeChecked();
+    await choose("Purple");
+    const recolored = await settled();
+    expect(colored(recolored, purple)).toBe(curve);
+    expect(colored(recolored, red)).toBe(0);
+  });
+
+  test("can be any color", async () => {
+    await write("y=x");
+    const curve = colored(await settled(), red);
+    await userEvent.click(swatch);
+    await userEvent.fill(custom, "#008080");
+    expect(colored(await settled(), teal)).toBe(curve);
+    await expect
+      .element(page.getByRole("radio", { name: "Red" }))
+      .not.toBeChecked();
+  });
+
+  test("is picked from the keyboard", async () => {
+    await write("y=x");
+    (swatch.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}{Tab}{ArrowRight}");
+    await expect
+      .element(page.getByRole("radio", { name: "Blue" }))
+      .toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(custom).not.toBeVisible();
+    expect(document.activeElement).toBe(swatch.element());
+  });
+
+  test.each([
+    ["a region", "y>x", "2D"],
+    ["a curve's surface", "y=x", "3D"],
+    ["a surface", "z=sinx", "3D"],
+    ["a solid", "z>xy", "3D"],
+  ])("changes with no moment undrawn: %s", async (_, text, dimension) => {
+    await write(text);
+    await choose(dimension);
+    // Shading is paler than what `redIn` counts.
+    const tinted = ({ data }: Picture, strong: number, weak: number) => {
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + strong]! > data[i + weak]! + 15) count++;
+      }
+      return count;
+    };
+    const before = tinted(await settled(), 0, 2);
+    expect(before).toBeGreaterThan(10_000);
+    await userEvent.click(swatch);
+    await choose("Blue");
+    const now = await pictureOf(graph);
+    expect(tinted(now, 0, 2) + tinted(now, 2, 0)).toBeGreaterThan(before / 2);
+    const after = await settled();
+    expect(tinted(after, 2, 0)).toBeGreaterThan(before / 2);
+    expect(tinted(after, 0, 2)).toBeLessThan(before / 20);
+  });
+});
+
 describe("what's graphed", () => {
   test("a curve in 2D, and the surface it sweeps out in 3D", async () => {
     await write("y=x");
@@ -87,6 +173,20 @@ describe("what's graphed", () => {
   });
 
   test.each([
+    ["a curve's surface", "y=(-2)^x"],
+    ["a solid", "z<(-2)^x"],
+  ])("what's only dense twinkles in 3D: %s", async (_, text) => {
+    await write(text);
+    await choose("3D");
+    await expect
+      .poll(async () => redIn(await pictureOf(graph)), { timeout: 10_000 })
+      .toBeGreaterThan(300);
+    const before = await pictureOf(graph);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(changed(before, await pictureOf(graph))).toBeGreaterThan(0);
+  });
+
+  test.each([
     ["a dome that ends on its rim", "z=sqrt9-x^2{ArrowRight}-y^2"],
     ["a pole", "z=1/(x-y)"],
   ])("a surface that stops or breaks: %s", async (_, text) => {
@@ -96,6 +196,47 @@ describe("what's graphed", () => {
     await choose("Immersive");
     await expect.poll(() => document.pointerLockElement).toBe(graph);
     expect(redIn(await settled())).toBeGreaterThan(5000);
+  });
+
+  test("an inequality with z is a solid, in 3D alone", async () => {
+    await write("z>xy");
+    expect(redIn(await settled())).toBe(0);
+    await choose("3D");
+    expect(redIn(await settled())).toBeGreaterThan(20_000);
+  });
+
+  test("an inequality that can't be solved is shaded", async () => {
+    await write("sinxy>0");
+    const { data, width, height } = await settled();
+    // Shading is paler than what `redIn` counts.
+    let shaded = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i]! > data[i + 1]! + 20) shaded++;
+    }
+    // It holds on about half of the plane.
+    expect(shaded).toBeGreaterThan(0.35 * width * height);
+    expect(shaded).toBeLessThan(0.65 * width * height);
+  });
+
+  test("a region is a solid in 3D, and is back in 2D", async () => {
+    await write("y>x");
+    const region = redIn(await settled());
+    await choose("3D");
+    expect(redIn(await settled())).toBeGreaterThan(20_000);
+    await choose("2D");
+    expect(redIn(await settled())).toBe(region);
+  });
+
+  test("from inside a solid, everything is tinted", async () => {
+    await write("z>-50");
+    await choose("3D");
+    await settled();
+    await choose("Immersive");
+    await expect.poll(() => document.pointerLockElement).toBe(graph);
+    const inside = await settled();
+    // All but the labels and lines in front, and the controls.
+    const pixels = inside.width * inside.height;
+    expect(redIn(inside)).toBeGreaterThan(0.8 * pixels);
   });
 
   test("an integral's area is along its variable's axis", async () => {
@@ -172,6 +313,47 @@ describe("immersive", () => {
     await userEvent.keyboard("{w>}{/w}");
     expect(changed(before, await settled())).toBeGreaterThan(1000);
   });
+
+  test.each(["w", "a", "s", "d", " ", "Shift"])(
+    "a double tap goes faster: %s",
+    async (key) => {
+      // How far the camera goes, by what the GPU is told each frame: how far
+      // past the grid's lines it is in x and y, the grid's step, and its height.
+      let last: number[] | undefined;
+      let gone = 0;
+      const writeBuffer = GPUQueue.prototype.writeBuffer;
+      GPUQueue.prototype.writeBuffer = function (...args) {
+        writeBuffer.apply(this, args);
+        const data = args[2];
+        if (!(data instanceof Float32Array) || data.length !== 52) return;
+        const step = data[27]!;
+        const at = [data[24]!, data[25]!, data[40]!].map((v) => v / step);
+        const moved = at.map((past, i) => past - (last?.[i] ?? past));
+        gone += Math.hypot(
+          ...moved.map((by, i) => (i < 2 ? by - Math.round(by) : by)),
+        );
+        last = at;
+      };
+      const hold = async () => {
+        gone = 0;
+        await userEvent.keyboard(`{${key}>}`);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const far = gone;
+        await userEvent.keyboard(`{/${key}}`);
+        await settled();
+        return far;
+      };
+      try {
+        const slow = await hold();
+        await userEvent.keyboard(`{${key}>}{/${key}}`);
+        expect(await hold()).toBeGreaterThan(2 * slow);
+        // Only until it's let go.
+        expect(await hold()).toBeLessThan(2 * slow);
+      } finally {
+        GPUQueue.prototype.writeBuffer = writeBuffer;
+      }
+    },
+  );
 
   test("letting go of the mouse stops everything but stays", async () => {
     await releaseMouse();

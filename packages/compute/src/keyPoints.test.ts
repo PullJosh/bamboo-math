@@ -37,7 +37,7 @@ const keyPoints = (
   to: number,
   scope: Scope = {},
   step = 0.01,
-) => compileKeyPoints(node, scope, "x")(from, to, step).map(shown);
+) => compileKeyPoints(node, scope, "x")({ x: [from, to] }, step).map(shown);
 
 describe("compileKeyPoints", () => {
   test("a parabola's zeros, start and vertex, solved exactly", () => {
@@ -50,7 +50,7 @@ describe("compileKeyPoints", () => {
 
   test("zeros it can't solve are found between samples", () => {
     const cubic = subtract(subtract(power(x, 3), x), 1);
-    const points = compileKeyPoints(cubic, {}, "x")(-3, 3, 0.01);
+    const points = compileKeyPoints(cubic, {}, "x")({ x: [-3, 3] }, 0.01);
     const zero = points.find((p) => p.kinds.includes("zero"))!;
     expect(zero.exactT).toBeUndefined();
     expect(zero.exactV).toEqual(integer(0));
@@ -69,7 +69,7 @@ describe("compileKeyPoints", () => {
   test("turns it can't solve are found around samples", () => {
     // 4x³ − 9x² + 1 = 0 is a cubic.
     const quartic = add(subtract(power(x, 4), multiply(3, power(x, 3))), x);
-    const points = compileKeyPoints(quartic, {}, "x")(-3, 4, 0.01);
+    const points = compileKeyPoints(quartic, {}, "x")({ x: [-3, 4] }, 0.01);
     const turns = points.filter((p) => !p.kinds.includes("zero"));
     expect(turns.map((p) => p.kinds.join("+"))).toEqual(["min", "max", "min"]);
     const slope = (t: number) => 4 * t ** 3 - 9 * t ** 2 + 1;
@@ -132,9 +132,11 @@ describe("compileKeyPoints", () => {
   test("an irrational value is given exactly", () => {
     // 3x² − 1 = 0 at ±1/√3, where x³ − x − 1 is −1 ∓ 2/(3√3).
     const cubic = subtract(subtract(power(x, 3), x), 1);
-    const turns = compileKeyPoints(cubic, {}, "x")(-3, 3, 0.01).filter(
-      (p) => !p.kinds.includes("zero"),
-    );
+    const turns = compileKeyPoints(
+      cubic,
+      {},
+      "x",
+    )({ x: [-3, 3] }, 0.01).filter((p) => !p.kinds.includes("zero"));
     expect(
       turns.map((p) => [
         p.kinds,

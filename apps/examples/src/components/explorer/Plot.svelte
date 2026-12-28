@@ -88,6 +88,7 @@
       .flatMap((c) =>
         c.sample.pieces.map((piece): ShimmerLine => ({
           color: c.color,
+          open: c.dashed,
           points: piece
             .filter((p) => !Number.isNaN(p.v))
             .map((p) => {

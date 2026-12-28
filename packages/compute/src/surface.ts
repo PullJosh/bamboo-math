@@ -1,12 +1,15 @@
 import {
+  and,
   equals,
   freeSymbols,
+  not,
   subtract,
   symbolKey,
   type Condition,
   type Node,
   type Relation,
 } from "@bamboo-math/structs";
+import { denseBranches } from "./dense.js";
 import { factor } from "./factor/index.js";
 import { compileFloatOf } from "./float.js";
 import { compileHolds, relationsOf } from "./holds.js";
@@ -144,14 +147,14 @@ function boundariesOf(
 }
 
 /** The places to sample at from `from` to `to`, both included. */
-function linesBetween(
+export function linesBetween(
   from: number,
   to: number,
   step: number | readonly number[],
 ): number[] {
   const inner: number[] = [];
   if (typeof step === "number") {
-    if (!(step > 0)) throw new RangeError("A surface's step must be over 0.");
+    if (!(step > 0)) throw new RangeError("The step must be over 0.");
     for (let k = Math.floor(from / step) + 1; k * step < to; k++) {
       inner.push(k * step);
     }
@@ -186,7 +189,7 @@ const sideKey = (p: number, q: number) =>
  * either side, within `tolerance` of each other. It guesses from the values,
  * and halves the stretch whenever a guess doesn't help.
  */
-function signChange(
+export function signChange(
   of: (t: number) => number,
   tolerance: number,
 ): [number, number] {
@@ -228,6 +231,9 @@ function signChange(
  * `heights` is the lowest and highest value to include. The surface is cut
  * off exactly there, so every vertex is finite. Without it, a vertex on a
  * pole has a value of ±∞, in the direction the surface runs off.
+ *
+ * Where a surface is only dense with points, as `z = x^x` is where `x < 0`, it
+ * isn't given: {@link compileDenseSurface} samples that.
  *
  * To draw only the part of a surface over some region, give the region's
  * conditions as `where`.
@@ -283,14 +289,18 @@ export function compileSurface(
     };
   };
   const f = compile(node);
-  const limits = where
+  // Sampled, a dense part would seem whole where the grid has whole numbers.
+  const found = denseBranches(node, outer, variables);
+  const dense = found && "branches" in found ? found.where : undefined;
+  const drawnWhere = dense ? [...where, not(and(...dense))] : where;
+  const limits = drawnWhere
     .flatMap(relationsOf)
     .map((r) => (inline(r, outer, variables) ?? r) as Relation);
   const zeros = boundariesOf(node, outer, variables, [
     ...relations,
     ...limits,
   ]).map(compile);
-  const tests = [...relations, ...where].map((condition) =>
+  const tests = [...relations, ...drawnWhere].map((condition) =>
     compileHolds(condition, outer, variables),
   );
   const inDomain = (a: number, b: number) =>

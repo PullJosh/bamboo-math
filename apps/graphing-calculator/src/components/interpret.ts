@@ -3,6 +3,7 @@
 // expression from evaluating) is compute's; this only sorts rows by their
 // shape.
 import {
+  compileDenseSolid,
   denseBranches,
   evaluateExact,
   evaluateFloat,
@@ -65,11 +66,14 @@ export interface Curve {
   readonly along: "x" | "y";
   readonly node: Node;
   /**
-   * The relation this curve is a boundary of: drawn solid where the
+   * The relation this curve is a boundary of, when some of its solutions are
+   * dense (compute gives any other region's sides): drawn solid where the
    * relation holds on the curve, dashed where it holds only beside it (as
    * for `y < x`), and not at all where it holds on neither side.
    */
   readonly boundary?: Node;
+  /** Whether it's a boundary its relation leaves out, as `<` does. */
+  readonly open?: boolean;
   /**
    * Whether it's only a drawing in the plane, as an integrand is, and not an
    * equation, which in 3D is the surface the curve sweeps out along z.
@@ -97,16 +101,41 @@ export interface Surface {
   readonly shared: boolean;
   /** Where it's drawn, when that's only part of it, as a volume's sides are. */
   readonly where?: readonly Condition[];
+  /**
+   * Whether to draw `only` the part that's dense with points, for one whose
+   * curve in the plane sweeps out the rest or another axis's surface has it, or
+   * `never` that part, for one that another axis's gives it for.
+   */
+  readonly dense?: "only" | "never";
+  /**
+   * The axes whose surfaces each give all of the dense part, if there are more
+   * than one, for each place to be drawn by the one it's least steep for.
+   */
+  readonly denseAxes?: readonly Axis[];
+  /**
+   * For the dense side of a solid, whether it's part of the solid, as for `≤`,
+   * or not, as for `<`.
+   */
+  readonly side?: "closed" | "open";
 }
 
-/**
- * A region to shade: where `relation`, in x and y, holds. Its boundaries,
- * which run along `along` as curves do, cut each line across the graph
- * into stretches where the relation holds throughout or fails throughout.
- */
+/** A solid to fill in 3D: where `relation`, in x, y and z, holds. */
+export interface Solid {
+  readonly relation: Relation;
+  /**
+   * Where each branch of the part that's only dense, if there is one, holds,
+   * and the share of the places there that are solutions.
+   */
+  readonly dense?: readonly {
+    readonly holds: Condition;
+    readonly share: number;
+  }[];
+  /** Whether the row's surfaces show the sides of its dense part. */
+  readonly sided?: boolean;
+}
+
+/** A region to shade: where `relation`, in x and y, holds. */
 export interface Region {
-  readonly along: "x" | "y";
-  readonly boundaries: readonly Node[];
   readonly relation: Node;
   /**
    * Where the relation's solutions are only dense, as for `y < (−1)^x`,
@@ -115,13 +144,20 @@ export interface Region {
    * never filled.
    */
   readonly dense?: DenseRegion;
+  /**
+   * Whether it's only a drawing in the plane, and not a solid in 3D. Its row's
+   * curves are drawn along its sides.
+   */
+  readonly flat?: boolean;
 }
 
 /** The dense part of a region, from compute's `denseBranches`. */
 export interface DenseRegion {
+  readonly along: "x" | "y";
   /**
    * Where each of its branches' links, and where it's dense, cross each
-   * line across the graph, as a region's boundaries do.
+   * line across the graph. They run along `along`, as curves do, and cut each
+   * line into stretches where a branch holds throughout or fails throughout.
    */
   readonly boundaries: readonly Node[];
   /** Where the region is dense; empty for everywhere, with nothing solid. */
@@ -160,6 +196,8 @@ export interface RowMeaning {
   readonly line?: Node;
   /** Surfaces to draw in the row's color, in 3D. */
   readonly surfaces?: readonly Surface[];
+  /** A solid to fill in the row's color, in 3D. */
+  readonly solid?: Solid;
   /** Points in space to draw in the row's color, in 3D. */
   readonly spacePoints?: readonly SpacePoint[];
   /** What to show under the row. */
@@ -394,34 +432,44 @@ function equationCurves(node: Node, scope: Scope): RowMeaning {
 }
 
 /**
- * An inequality in x and y, as a shaded region. Each link of a chain, made
- * an equation, is solved for its boundary.
+ * An inequality in x and y, as a shaded region. Where its solutions are dense,
+ * each link of a chain, made an equation, is a boundary to draw it from.
  */
 function inequalityRegion(node: Relation, scope: Scope): RowMeaning {
   for (const operand of node.operands) {
     const problem = problemWith(operand, scope, ["x", "y"]);
     if (problem) return problem;
   }
+  const isDense = denseBranches(node, scope, ["x", "y"]) !== undefined;
+  // An equation in a chain, or the line `≠` leaves out, is only found solved.
+  const onLine = node.operators.some((o) => o === "eq" || o === "ne");
+  if (!isDense && !onLine) return { region: { relation: node } };
   const links = node.operators.map((_, i) =>
     eq(node.operands[i]!, node.operands[i + 1]!),
   );
   const solved = solveAll(links);
   if ("message" in solved) return solved;
+  if (!isDense) return { region: { relation: node } };
   const { along } = solved;
-  const boundaries = solved.solutions
-    .flat()
-    .map((solution) => ({ along, node: solution, boundary: node }));
+  const dense = denseRegion(node, scope, along);
+  const boundaries = solved.solutions.flatMap((solutions, i) =>
+    solutions.map((solution) => ({
+      along,
+      node: solution,
+      boundary: node,
+      open: isStrict(node.operators[i]!),
+      flat: true,
+    })),
+  );
   for (const boundary of boundaries) {
     const problem = problemWith(boundary.node, scope, [along]);
     if (problem) return problem;
   }
-  const dense = denseRegion(node, scope, along);
   return {
     curves: boundaries,
     region: {
-      along,
-      boundaries: boundaries.map((b) => b.node),
       relation: node,
+      flat: true,
       ...(dense && "boundaries" in dense && { dense }),
     },
     ...(dense && "message" in dense && { message: dense.message }),
@@ -483,7 +531,8 @@ function denseRegion(
     const solving = solveFor(eq(left, right), across);
     if (!solving.problem) boundaries.push(...solving.solutions);
   }
-  return { boundaries, where: found.where, branches, branchBoundaries };
+  const { where } = found;
+  return { along, boundaries, where, branches, branchBoundaries };
 }
 
 /**
@@ -537,7 +586,7 @@ function integralMeaning(node: Integral, scope: Scope): RowMeaning {
   return {
     message,
     curves: [{ along, node: body, flat: true }],
-    region: { along, boundaries: [body, zero], relation: area },
+    region: { relation: area, flat: true },
   };
 }
 
@@ -670,6 +719,49 @@ const needs = (what: string, where: string): RowMeaning => ({
   message: `This needs ${what}. Switch to ${where} to graph it.`,
 });
 
+/** Whether a relation leaves out where its sides are equal. */
+const isStrict = (operator: Relation["operators"][number]) =>
+  operator === "lt" || operator === "gt" || operator === "ne";
+
+/** An inequality in x, y and z, as the solid where it holds. */
+function inequalitySolid(node: Relation, scope: Scope): RowMeaning {
+  for (const operand of node.operands) {
+    const problem = problemWith(operand, scope, axes);
+    if (problem) return problem;
+  }
+  if (node.operators.includes("eq")) {
+    return { message: "An equation in a chain can't be drawn in 3D yet." };
+  }
+  const found = denseBranches(node, scope, axes);
+  if (!found) return { solid: { relation: node } };
+  if ("problem" in found || !compileDenseSolid(node, scope, ["x", "y", "z"])) {
+    return {
+      message:
+        "Its solutions are dense in a way this can't work out, so it isn't drawn.",
+    };
+  }
+  const dense = found.branches.map((branch) => ({
+    holds: and(branch.node as Condition, ...found.where),
+    share: branch.share,
+  }));
+  const solid = { relation: node, dense };
+  // The curves on its dense sides, as the plane shows for a region.
+  const [left, right] = node.operands;
+  if (node.operands.length !== 2) return { solid };
+  const { surfaces = [] } = equationSurfaces(eq(left!, right!), scope);
+  const side = isStrict(node.operators[0]!) ? "open" : "closed";
+  return {
+    solid: { ...solid, sided: surfaces.length > 0 },
+    surfaces: surfaces
+      .filter((surface) => surface.dense !== "never")
+      .map((surface) => ({ ...surface, dense: "only", side })),
+  };
+}
+
+/** What a graph says that `denseBranches` can't find all of. */
+const tangled =
+  "Its solutions are dense in places this can't work out, so only part of it is drawn.";
+
 /**
  * An equation in x, y and z, as the surfaces of its solutions: solved for one
  * coordinate if that has a single value everywhere, and otherwise for each it
@@ -679,9 +771,6 @@ function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
   for (const operand of node.operands) {
     const problem = problemWith(operand, scope, axes);
     if (problem) return problem;
-  }
-  if (node.operators.join() !== "eq") {
-    return { message: "Inequalities with z can't be drawn yet." };
   }
   const solved = (["z", "y", "x"] as const).map((axis) => ({
     axis,
@@ -700,20 +789,49 @@ function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
       ({ solving }) =>
         !solving.problem || solving.problem.kind === "noVariable",
     );
-  const surfaces = shown.flatMap(({ axis, solving }) =>
-    solving.solutions.map((solution) => ({ axis, node: solution, shared })),
+  // Which places have points can differ between axes, as x^3 has them all and
+  // its inverse needn't. They're the same if the exponent is.
+  const exponentOf = ({ axis, solving }: (typeof found)[number]) => {
+    const exponents = solving.solutions.map((solution) => {
+      const others = axes.filter((other) => other !== axis);
+      const dense = denseBranches(solution, scope, others);
+      return dense && "branches" in dense ? toDebugString(dense.exponent) : "";
+    });
+    return new Set(exponents).size === 1 ? exponents[0]! : "";
+  };
+  const [first] = shown as [(typeof shown)[number]];
+  const exponent = exponentOf(first);
+  const alike = exponent
+    ? found.filter((other) => exponentOf(other) === exponent)
+    : [first];
+  const denseAxes =
+    alike.length > 1 ? alike.map(({ axis }) => axis) : undefined;
+  const surfaces = [
+    ...shown,
+    ...alike.filter((other) => !shown.includes(other)),
+  ].flatMap((each) =>
+    each.solving.solutions.map((solution): Surface => ({
+      axis: each.axis,
+      node: solution,
+      shared: shared && shown.includes(each),
+      ...(!alike.includes(each) && { dense: "never" }),
+      ...(!shown.includes(each) && { dense: "only" }),
+      ...(denseAxes && alike.includes(each) && { denseAxes }),
+    })),
   );
   for (const { axis, node: solution } of surfaces) {
     const others = axes.filter((other) => other !== axis);
     const problem = problemWith(solution, scope, others);
     if (problem) return problem;
+    const dense = denseBranches(solution, scope, others);
+    if (dense && "problem" in dense) return { surfaces, message: tangled };
   }
   return { surfaces };
 }
 
 /**
  * What a row that only 3D can show means, or nothing for a row the plane
- * can: an equation with z in it, an expression with y in it, drawn as
+ * can: an equation or inequality with z in it, an expression with y in it, drawn as
  * z = …, a function of two variables, a double integral, drawn as a volume,
  * or points with three coordinates. The plane can show a double integral too,
  * so it's a volume only in 3D.
@@ -751,7 +869,10 @@ function spaceMeaning(
       return equationSurfaces(eq(z, height), scope);
     }
     if (!node.operands.some((operand) => uses(operand, "z", scope))) return;
-    return dimension === 3 ? equationSurfaces(node, scope) : needs("z", "3D");
+    if (dimension !== 3) return needs("z", "3D");
+    return node.operators.join() === "eq"
+      ? equationSurfaces(node, scope)
+      : inequalitySolid(node, scope);
   }
   if (pointsOf(node, 2)) return undefined;
   if (uses(node, "z", scope)) {
@@ -766,6 +887,14 @@ function spaceMeaning(
     ? equationSurfaces(eq(z, node), scope)
     : needs("three dimensions", "3D");
 }
+
+/** Whether `node` is an inequality, or a chain of them, in x or y. */
+const isInequality = (node: Node, scope: Scope): node is Relation =>
+  node.kind === "relation" &&
+  node.operators.join() !== "eq" &&
+  node.operands.some(
+    (operand) => uses(operand, "x", scope) || uses(operand, "y", scope),
+  );
 
 /** `node` with the numbers rows define written in place of their names. */
 function withNumbers(node: Node, scope: Scope): Node {
@@ -845,9 +974,27 @@ export function meaningOf(
   if (space) return space;
   const plane = planeMeaning(node, scope, repeated);
   if (dimension === 1) return { ...plane, ...lineMeaning(node, scope) };
-  if (dimension === 3 && plane.region && node.kind === "relation") {
-    const message = "Inequalities are only shaded where z = 0 yet.";
-    return { ...plane, message };
+  if (dimension === 3 && isInequality(node, scope)) {
+    // Its region stays, for the camera to leave behind on the way to 3D. A
+    // solid needs nothing solved, so why a region can't be drawn is no matter.
+    const inPlane = { curves: plane.curves, region: plane.region };
+    const solid = inequalitySolid(node, scope);
+    if (!solid.solid && plane.region?.flat) {
+      return { ...plane, message: "This is only shaded where z = 0." };
+    }
+    return { ...inPlane, ...solid };
+  }
+  if (dimension === 3 && plane.curves) {
+    // What a curve is dense on sweeps out surfaces that are only dense too.
+    const surfaces = plane.curves
+      .filter((c) => !c.flat && denseBranches(c.node, scope, c.along))
+      .map((c): Surface => ({
+        axis: c.along === "x" ? "y" : "x",
+        node: c.node,
+        shared: false,
+        dense: "only",
+      }));
+    if (surfaces.length > 0) return { ...plane, surfaces };
   }
   return plane;
 }

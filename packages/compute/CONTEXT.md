@@ -1,6 +1,6 @@
 # Compute
 
-Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, and inequalities whose boundaries are solved so, evaluating, testing whether an equation or inequality holds, finding where a curve or surface starts, stops or breaks so it can be sampled for a graph, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
+Functions that manipulate structs in the direction of a CAS: simplifying arithmetic, expanding, factoring, cancelling common factors, combining like terms, collecting, solving equations that are linear or quadratic in a variable or factor into ones that are, and inequalities whose boundaries are solved so, evaluating, testing whether an equation or inequality holds, finding where a curve or surface starts, stops or breaks so it can be sampled for a graph, filling the region or enclosing the solid where an inequality holds, finding a curve's key points, integrating, and finding the curves a graph is dense with points on, as `(−2)^x` is on `±2^x`. Each takes a node and returns a node (or a value), giving back the same node, by identity, where it had nothing to do. See `docs/agents/math-packages.md`.
 
 ## Language
 
@@ -96,6 +96,22 @@ _Avoid_: Edge (a curve's special point, or a side of a triangle), boundary (what
 A line in the plane of a surface's two variables along which it runs off to ±∞ or jumps, from `compileSurface`, as `1/(x − y)` does along `x = y`. Found where a restriction's expression changes sign between samples, never solved for, so unlike an **asymptote** it isn't proven.
 _Avoid_: Asymptote, tear
 
+**Region**:
+All of the plane where a condition in two variables holds, as `y < x²` does below a parabola, from `compileRegion`. It's given as triangles that fill it. Its boundaries are solved for when all of them can be, for one variable, and otherwise found between samples, as a solid's always are, which can miss what's narrower than a step.
+_Avoid_: Area (a number), solid (space's)
+
+**Solid**:
+All of space where a condition in three variables holds, as `z > xy` does above a saddle, from `compileSolid`. It's given as triangles that enclose it with no gaps, and it's everything inside them, not the shell they make.
+_Avoid_: Volume (a number, as an integral gives), region (the plane's), mesh
+
+**Side**:
+The part of a region's or solid's outside where one of its relations is about to fail. It's included when that relation holds on it, as `≤` does.
+_Avoid_: Surface (what an equation gives), boundary
+
+**End**:
+Where the box a solid is sampled in cuts it off, though the solid goes on. Not a side: nothing about the condition changes there.
+_Avoid_: Cap, edge
+
 **Dense branch**:
 A curve that a graph is dense with points on but contains no stretch of, from `denseBranches`. A negative base to a power with the variable in its exponent has a value only where the exponent is a rational with an odd denominator, so `(−2)^x` is `2^x` at some points and `−2^x` at others, each kind arbitrarily close to every x. Each branch is an ordinary expression with restrictions of where it's dense (`x < 0` for `x^x`), sampled by `compileCurve` with `where`, and holds the points where the shared exponent is a fraction in lowest terms with an odd denominator and a numerator of its parity: `2^x` the even ones, `−2^x` the odd. Powers with the same exponent share a sign; powers with different exponents aren't split, since their signs can be tied together.
 _Avoid_: Dotted curve, piece (a piece is a stretch the curve does contain)
@@ -103,6 +119,10 @@ _Avoid_: Dotted curve, piece (a piece is a stretch the curve does contain)
 **Dense share**:
 The share of solutions near a point of a relation whose solutions are only dense there, as `y < (−1)^x`'s are: the shares of the branches that hold, each ⅓ of the exponent's rational values (a third have an even denominator and no value). So ⅔ below y = −1, ⅓ between −1 and 1, and never 1: even where it's highest, most of what's near a point has no value. From `compileDenseShare`; a relation's dense branches are relations, `y < 1` and `y < −1`.
 _Avoid_: Density (says nothing about what it's a share of), fill
+
+**Dense curve**, **dense sheet**:
+One of the whole curves a dense surface is made of, or whole surfaces a dense solid is. `compileDenseSolid` gives some of the sheets, and `compileDenseSurface` gives the exponent at each vertex, to find the curves by. Whether there's a point somewhere, and on which branch, depends only on the shared exponent there, so where the exponent is constant either every point is on the graph or none is: `x^x = yz` is a hyperbola at each x that's a negative fraction with an odd denominator, and `y < x^x` is a half-plane at each. The 2D graph's rays are the same thing one dimension down.
+_Avoid_: Contour, slice (both are cut from something that's there anyway)
 
 **Included boundary**:
 A boundary point of a `≤` or `≥` restriction, which is in the domain, as 0 is for `√x`. A boundary of `≠`, `<` or `>` is not. Whether a special point has a value is read from this, not from the float at that point, which rounding can put just across the boundary.

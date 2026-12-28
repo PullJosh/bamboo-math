@@ -6,6 +6,7 @@
     scrubbableDecimals,
   } from "@bamboo-math/input";
   import { type Strand, type StructsParseResult } from "@bamboo-math/strands";
+  import { colors } from "./colors";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
   import type { Dimension } from "./scene/camera";
@@ -13,15 +14,6 @@
   import { chars } from "./strands";
   import { tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
-
-  const colors = [
-    "#c74440",
-    "#2d70b3",
-    "#388c46",
-    "#6042a6",
-    "#fa7e19",
-    "#000000",
-  ];
 
   interface Row {
     readonly id: number;
@@ -32,7 +24,7 @@
   let nextId = 0;
   const row = (initial: Strand = []): Row => {
     const id = nextId++;
-    return { id, color: colors[id % colors.length]!, initial };
+    return { id, color: colors[id % colors.length]!.value, initial };
   };
 
   let rows: Row[] = $state.raw([row()]);
@@ -171,6 +163,12 @@
       return found.map((surface) => ({ surface, color: r.color, row: r.id }));
     }),
   );
+  const solids = $derived(
+    rows.flatMap((r, i) => {
+      const solid = meanings[i]?.solid;
+      return solid ? [{ solid, color: r.color, row: r.id }] : [];
+    }),
+  );
   /** The rows with something to draw in 3D, but none of it in view. */
   let outOfView: readonly number[] = $state.raw([]);
   const lines = $derived(
@@ -182,7 +180,7 @@
   const regions = $derived(
     rows.flatMap((r, i) => {
       const region = meanings[i]?.region;
-      return region ? [{ region, color: r.color }] : [];
+      return region ? [{ region, color: r.color, row: r.id }] : [];
     }),
   );
   const curves = $derived(
@@ -226,6 +224,10 @@
           {context}
           {plugins}
           onparse={(result) => (parsed = { ...parsed, [r.id]: result })}
+          oncolor={(color) =>
+            (rows = rows.map((other) =>
+              other === r ? { ...r, color } : other,
+            ))}
           onremove={() => (rows = rows.filter((other) => other !== r))}
           onaddslider={(name) => {
             // The new definition goes just above the row that needs it.
@@ -277,6 +279,7 @@
       {points}
       {lines}
       {surfaces}
+      {solids}
       {spacePoints}
       scope={definitions.scope}
     />
@@ -354,12 +357,16 @@
     height: 2rem;
     padding: 0;
     border: 1px solid #ccc;
-    border-radius: 0.375rem;
+    border-radius: 0.5rem;
     background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     cursor: pointer;
   }
   .toggle:hover {
-    background: #f4f4f4;
+    background: #f1f1f1;
+  }
+  .toggle:active {
+    background: #e2e2e2;
   }
   .toggle svg {
     fill: none;
@@ -378,6 +385,13 @@
     border-bottom: 1px solid #e3e3e3;
     background: #fff;
     font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .option:hover {
+    background: #f6f6f6;
+  }
+  .option:active {
+    background: #ececec;
   }
   ol {
     margin: 0;
@@ -399,8 +413,11 @@
     cursor: pointer;
   }
   .add:hover {
-    background: #f6f6f6;
+    background: #f1f1f1;
     color: #333;
+  }
+  .add:active {
+    background: #e6e6e6;
   }
   .graph {
     position: relative;

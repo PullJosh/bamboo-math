@@ -27,7 +27,7 @@ function meanings(rows: readonly string[], dimension: Dimension) {
 /** What a row draws, briefly. */
 function drawn(meaning: RowMeaning): string {
   const { curves = [], surfaces = [], points = [] } = meaning;
-  const { spacePoints = [], region, line } = meaning;
+  const { spacePoints = [], region, line, solid } = meaning;
   return [
     ...curves.map(({ along, boundary }) =>
       boundary ? `boundary along ${along}` : `curve along ${along}`,
@@ -39,6 +39,7 @@ function drawn(meaning: RowMeaning): string {
     ),
     ...spacePoints.map(({ x, y, z }) => `(${x}, ${y}, ${z})`),
     ...(line ? [line.kind] : []),
+    ...(solid ? ["solid"] : []),
   ].join(", ");
 }
 
@@ -50,9 +51,9 @@ test.each<[string, Dimension, string]>([
   ["x = 3", 2, "curve along y"],
   ["sin(x)", 2, "curve along x"],
   ["x^2 + y^2 = 9", 2, "curve along x, curve along x"],
-  ["y < x", 2, "boundary along x, region"],
+  ["y < x", 2, "region"],
   ["(1, 2)", 2, "(1, 2)"],
-  ["x > 2", 1, "boundary along y, region, interval"],
+  ["x > 2", 1, "region, interval"],
   ["x^2 = 4", 1, "curve along y, curve along y, finiteSet"],
   ["3", 1, "finiteSet"],
   ["y = x^2", 3, "curve along x"],
@@ -70,6 +71,25 @@ test.each<[string, Dimension, string]>([
     ].join(", "),
   ],
   ["(1, 2, 3)", 3, "(1, 2, 3)"],
+  ["z > x y", 3, "solid"],
+  ["0 < z <= x", 3, "solid"],
+  // Nothing has to be solved for.
+  ["sin(x y z) > y", 3, "solid"],
+  // What's in the plane is there too, for the camera to leave behind.
+  ["y < x", 3, "region, solid"],
+  // Nor for a region, but what's only a line is found by solving.
+  ["sin(x y) > 0", 2, "region"],
+  ["sin(x y) + y > x", 2, "region"],
+  ["sin(x y) + y > x", 3, "region, solid"],
+  ["sin(x y) != 0", 2, ""],
+  // Dense with points, in space too.
+  ["y < (-1)^x", 3, "boundary along x, region, surface along y, solid"],
+  ["z < (-1)^x", 3, "surface along z, solid"],
+  ["y = x^x", 3, "curve along x, surface along y"],
+  ["y = 2^x", 3, "curve along x"],
+  // The dense part of the second, where the first is steep.
+  ["x^x = y z", 3, "surface along z, surface along y"],
+  ["x^2 = y z", 3, "surface along z"],
 ])("%s in %dD draws %s", (text, dimension, expected) => {
   expect(drawn(only(text, dimension))).toBe(expected);
 });
@@ -80,11 +100,26 @@ test.each<[string, Dimension, string]>([
   ["z = x", 2, "This needs z. Switch to 3D to graph it."],
   ["x y", 2, "This needs three dimensions. Switch to 3D to graph it."],
   ["(1, 2, 3)", 2, "This needs three dimensions. Switch to 3D to graph it."],
-  ["z < x", 3, "Inequalities with z can't be drawn yet."],
-  ["y < x", 3, "Inequalities are only shaded where z = 0 yet."],
+  ["z < x", 2, "This needs z. Switch to 3D to graph it."],
+  ["z = x < 3", 3, "An equation in a chain can't be drawn in 3D yet."],
+  [
+    "z < (-1)^((-1)^x)",
+    3,
+    "Its solutions are dense in a way this can't work out, so it isn't drawn.",
+  ],
+  [
+    "z = (-1)^x + (-1)^y",
+    3,
+    "Its solutions are dense in places this can't work out, so only part of it is drawn.",
+  ],
   ["z + 1", 3, "This isn't an equation, so it has no graph with z."],
 ])("%s in %dD says: %s", (text, dimension, message) => {
   expect(only(text, dimension).message).toBe(message);
+});
+
+test("an inequality in x and y says nothing in 3D, where it's a solid", () => {
+  expect(only("y < x", 3).message).toBeUndefined();
+  expect(only("sin(x y) + y > x", 3).message).toBeUndefined();
 });
 
 describe("integrals", () => {
@@ -179,6 +214,7 @@ describe("rows that use each other", () => {
   test("a name no row defines is missing", () => {
     expect(only("y = a x", 2).missing).toBe("a");
     expect(only("z = a x", 3).missing).toBe("a");
+    expect(only("z > a x", 3).missing).toBe("a");
   });
 
   test("a function of two variables is a surface", () => {

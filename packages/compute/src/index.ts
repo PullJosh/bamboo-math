@@ -25,6 +25,13 @@ export {
   type SurfaceSample,
   type SurfaceStep,
 } from "./surface.js";
+export {
+  compileRegion,
+  type RegionPoint,
+  type RegionSample,
+  type RegionSide,
+} from "./region.js";
+export { compileSolid, type SolidSample, type SolidSide } from "./solid.js";
 export { compileKeyPoints, type KeyPoint } from "./keyPoints.js";
 export {
   compileDenseShare,
@@ -32,6 +39,12 @@ export {
   type DenseBranch,
   type DenseBranches,
 } from "./dense.js";
+export {
+  compileDenseSolid,
+  compileDenseSurface,
+  type DenseSheet,
+  type DenseSurfaceSample,
+} from "./denseSpace.js";
 export {
   elementsBetween,
   solveSet,

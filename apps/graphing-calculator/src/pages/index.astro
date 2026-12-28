@@ -9,11 +9,22 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Graphing Calculator</title>
+    <link rel="icon" type="image/svg+xml" href="/bamboo-logo.svg" />
+    <title>Bamboo Calc</title>
   </head>
   <body>
     <header>
-      <h1>Graphing Calculator</h1>
+      <h1>
+        <img src="/bamboo-logo.svg" alt="" width="22" height="22" />
+        Bamboo Calc
+      </h1>
+      {/* A new tab, since leaving the page loses the expressions. */}
+      <p>
+        Built with{" "}
+        <a href="https://bamboomath.dev/" target="_blank">
+          Bamboo
+        </a>
+      </p>
     </header>
     <div class="app">
       <GraphingCalculator client:only="svelte" />
@@ -42,16 +53,49 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
     margin: 0;
     font-family: system-ui, sans-serif;
   }
+  /* A pale tint of the logo's greens. */
   header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: space-between;
     gap: 1rem;
     padding: 0.5rem 1rem;
-    border-bottom: 1px solid #ccc;
+    border-bottom: 1px solid #ddd;
+    background: white;
+    color: #2b372a;
   }
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #5a6959;
+  }
+  /* The logo's dark green, a touch darker so that small text in it has enough
+     contrast. */
+  header a {
+    color: #44733f;
+    font-weight: 500;
+    text-decoration-color: #66ab6080;
+    text-underline-offset: 0.2em;
+  }
+  header a:hover {
+    text-decoration-color: currentColor;
+  }
+  header a:active {
+    color: #2f522c;
+  }
+  header a:focus-visible {
+    outline: 2px solid #66ab60;
+    outline-offset: 3px;
+    border-radius: 2px;
   }
   .app {
     flex: 1;

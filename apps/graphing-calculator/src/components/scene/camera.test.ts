@@ -131,6 +131,48 @@ describe("moving between views", () => {
     expect(between(from, to, 0.5)).toMatchObject({ immersion: 0.5, z: 2 });
   });
 
+  test.each([
+    [1, 0.01],
+    [2, 0.01],
+    [2, 0.3],
+    [2, 0.7],
+    [2, 1],
+  ] as const)(
+    "from %dD to 3D the plane reaches past the ball, %d of the way",
+    (dimension, part) => {
+      const from = poseOf(dimension, defaultOrbit);
+      const pose = between(from, poseOf(3, defaultOrbit), part);
+      const { half, radius } = cameraOf(frame, pose);
+      expect(half[0]).toBeGreaterThanOrEqual(radius);
+      expect(half[1]).toBeGreaterThanOrEqual(radius);
+    },
+  );
+
+  test("turning between 1D and 2D, only fog ends the plane", () => {
+    const part = between(poseOf(2, above), poseOf(1, above), 0.6);
+    const camera = cameraOf(frame, { ...part, perspective: 0.9, open: 1 });
+    // The fog ends 4800 pixels away, or 96 units, far past the screen's 6.
+    expect(camera.radius).toBeCloseTo(96);
+    expect(camera.half[1]).toBeCloseTo(96);
+    expect(camera.fade([96, 0, 0])).toBeCloseTo(0);
+  });
+
+  test("toward 1D, the fog closes in on the x-axis", () => {
+    // The axis is 2 units above the middle of the view.
+    const low = { ...frame, y: -2 };
+    const shownAt = (part: number, away: number) => {
+      const pose = between(poseOf(2, above), poseOf(1, above), part);
+      return cameraOf(low, { ...pose, open: 1 }).fade([0, 2 + away, 0]);
+    };
+    expect(shownAt(0, 5)).toBeCloseTo(1);
+    // It's gone 9.6 units from the axis, a tenth as far as at first.
+    expect(shownAt(0.9, 9.6)).toBeCloseTo(0);
+    expect(shownAt(0.9, 5)).toBeLessThan(shownAt(0.9, 2));
+    expect(shownAt(0.9, 1)).toBeCloseTo(1);
+    // The axis itself never goes.
+    expect(shownAt(1, 0)).toBe(1);
+  });
+
   test("a snow globe's middle is always on the plane", () => {
     expect(poseOf(3, defaultOrbit, false, 4).z).toBe(0);
   });

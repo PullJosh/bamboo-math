@@ -614,7 +614,8 @@ const specialSection =
     const { points } = specialPoints(node, {}, v, -range, range);
     if (points.length === 0) return undefined;
     const asymptotes = points.some((p) => p.kind === "pole")
-      ? compileCurve(node, {}, v)(-range, range, (2 * range) / 400).asymptotes
+      ? compileCurve(node, {}, v)({ [v]: [-range, range] }, (2 * range) / 400)
+          .asymptotes
       : [];
     return {
       title: "Special points",
@@ -733,7 +734,7 @@ function sampled(
         ? []
         : [
             {
-              sample: compileCurve(node, {}, v)(from, to, step),
+              sample: compileCurve(node, {}, v)({ [v]: [from, to] }, step),
               along,
               color,
               label,
@@ -741,8 +742,7 @@ function sampled(
           ];
     const branches = (dense?.branches ?? []).map((branch): PlotCurve => ({
       sample: compileCurve(branch.node, {}, v, { where: dense!.where })(
-        from,
-        to,
+        { [v]: [from, to] },
         step,
       ),
       dense: true,

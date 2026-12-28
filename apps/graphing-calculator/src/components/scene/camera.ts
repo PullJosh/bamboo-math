@@ -37,6 +37,12 @@ export interface Pose {
    * a graph that goes on until fog hides it.
    */
   readonly immersion: number;
+  /**
+   * From 0, the plane as far as the edges of the screen, or of the ball, to 1,
+   * a plane that goes on until fog hides it, as it does while it turns between
+   * 1D and 2D.
+   */
+  readonly open: number;
   /** The height of the middle of the view. */
   readonly z: number;
 }
@@ -59,7 +65,14 @@ export function poseOf(
   immersed = false,
   z = 0,
 ): Pose {
-  const flat = { perspective: 0, line: 0, space: 0, immersion: 0, z: 0 };
+  const flat = {
+    perspective: 0,
+    line: 0,
+    space: 0,
+    immersion: 0,
+    open: 0,
+    z: 0,
+  };
   switch (dimension) {
     case 1:
       return { ...flat, turn: 0, tilt: Math.PI / 2, line: 1 };
@@ -89,6 +102,7 @@ export function between(a: Pose, b: Pose, t: number): Pose {
     line: mix(a.line, b.line, t),
     space: mix(a.space, b.space, t),
     immersion: mix(a.immersion, b.immersion, t),
+    open: mix(a.open, b.open, t),
     z: mix(a.z, b.z, t),
   };
 }
@@ -107,6 +121,13 @@ export const ballRadius = ({ width, height }: Frame) =>
  * of its own: only real edges are sharp.
  */
 const fadeStart = 0.72;
+
+/**
+ * The radius of the ball as the camera sets off into 3D, in pixels: just large
+ * enough that none of the screen has started to fade. It shrinks from there.
+ */
+export const widestRadius = ({ width, height }: Frame) =>
+  Math.hypot(width, height) / 2 / fadeStart;
 
 /**
  * How far from the camera the fog hides everything, in pixels at the scale of
@@ -140,8 +161,31 @@ export interface Camera {
   readonly radius: number;
   /** How far from the middle it starts to fade, in graph units. */
   readonly fadeStart: number;
-  /** How far the plane's lines are drawn each way before it's all fog. */
+  /**
+   * How far the plane's lines are drawn each way before it's all fog: to the
+   * edges of the screen, or in space past the ball, so that the ball is the
+   * only edge there is to see.
+   */
   readonly screen: readonly [number, number];
+  /**
+   * How much of the grid is the one worked out at each pixel, which goes on
+   * until the fog, from 0 to 1. The rest is lines, as far as `screen`.
+   */
+  readonly ground: number;
+  /**
+   * How far each way the middle of what's shown goes, where the numbers of an
+   * axis that's out of view are kept.
+   */
+  readonly edge: readonly [number, number];
+  /** How far up the x-axis is, or the nearest place to it that's in view. */
+  readonly axisY: number;
+  /**
+   * How far from the x-axis the plane starts to fade, and is gone. Toward 1D,
+   * the fog closes in on the axis, so what's near it shows for longest.
+   */
+  readonly strip: readonly [number, number];
+  /** How much is left of the plane, which goes once the fog has closed in. */
+  readonly plane: number;
   /** Where the camera is, or far off that way with no perspective. */
   readonly eye: Vec3;
   /** Its distance from the middle of the view, in pixels. */
@@ -209,7 +253,7 @@ export function middleFrom(eye: Vec3, frame: Frame, orbit: Orbit) {
 
 export function cameraOf(frame: Frame, pose: Pose): Camera {
   const { width, height, scale } = frame;
-  const { immersion } = pose;
+  const { immersion, open, space } = pose;
   const { right, up, toCamera } = directionsOf(pose);
 
   // With perspective, sizes at the middle of the view stay as they are, and
@@ -218,7 +262,7 @@ export function cameraOf(frame: Frame, pose: Pose): Camera {
   const nearness = pose.perspective / focalLength(frame, immersion);
   const focal = 1 / Math.max(nearness, 1e-6);
   const outside = 3 * Math.max(width, height);
-  const far = mix(outside, fogEnd, immersion);
+  const far = mix(outside, fogEnd, Math.max(immersion, open));
   const near = Math.min(outside, mix(0.9, 0.99, immersion) * focal);
   const depth = (1 + far * nearness) / (near + far);
   // By a pixel as it looks on screen, however far away that is.
@@ -243,41 +287,71 @@ export function cameraOf(frame: Frame, pose: Pose): Camera {
       w,
     ];
   };
-  // Outside 3D the ball is so large that all of the screen is inside it.
-  const whole = Math.hypot(width, height) / fadeStart;
   // Immersed, it grows past the fog, which takes over from it.
   const past = (2 * (fogEnd + focal)) / ball;
   const growth = immersion > 0 ? past ** immersion : 1;
-  const radius = (mix(whole, ball, pose.space) * growth) / scale;
+  // Outside 3D the ball is so large that all of the screen is inside it.
+  const shrunk = mix(widestRadius(frame), ball, space) / scale;
+  // Open, it reaches as far as the fog does, but still starts to fade where it
+  // did, so that things fade all the way out as they do in fog.
+  const opened = Math.max(fogEnd / scale / shrunk, 1) ** open;
+  const radius = shrunk * growth * opened;
+  const fadesFrom = fadeStart * shrunk * growth;
+  // The lines give way to the endless grid before their ends come into view.
+  const turned = smoothstep(0.1, 0.4, Math.abs(pose.tilt));
+  const ground = Math.max(immersion, open * turned);
   const eye = toCamera.map((d) => (d * focal) / scale) as [
     number,
     number,
     number,
   ];
   const fog = [fogStart / scale, fogEnd / scale] as const;
-  const screen = [
-    mix(width / 2, ball, pose.space) / scale,
-    mix(height / 2, ball, pose.space) / scale,
+  const bounded = space === 0 && open === 0;
+  const screen = !bounded
+    ? ([shrunk, shrunk] as const)
+    : ([width / 2 / scale, height / 2 / scale] as const);
+  const edge = [
+    (mix(width / 2, ball, pose.space) * growth) / scale,
+    (mix(height / 2, ball, pose.space) * growth) / scale,
+  ] as const;
+  const reach = edge[1] * mix(1, 0.7, space);
+  const axisY = Math.min(Math.max(-frame.y, -reach), reach);
+  // From far past everything at first, so it does nothing in 2D or 3D.
+  const { line } = pose;
+  const closing = (1 - line) / Math.min(Math.max(4 * line, 1e-6), 1);
+  const strip = [
+    Math.max(fadeStart * widestRadius(frame) * closing, 0.5) / scale,
+    Math.max(fogEnd * closing, 1) / scale,
   ] as const;
   return {
     frame,
     pose,
     matrix,
     radius,
-    fadeStart: fadeStart * radius,
+    fadeStart: fadesFrom,
+    ground,
     screen,
+    edge,
+    axisY,
+    strip,
+    plane: 1 - smoothstep(0.9, 1, line),
     eye,
     focal,
     fog,
     dissolve: [(dissolve[0] * focal) / scale, (dissolve[1] * focal) / scale],
     fade(p) {
       const inBall =
-        1 - smoothstep(fadeStart * radius, radius, Math.hypot(...p));
+        (1 - smoothstep(fadesFrom, radius, Math.hypot(...p))) *
+        (1 - smoothstep(strip[0], strip[1], Math.abs(p[1] - axisY)));
       if (immersion === 0) return inBall;
       const away = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
       return inBall * (1 - immersion * smoothstep(fog[0], fog[1], away));
     },
-    half: [screen[0] * growth, screen[1] * growth, (ball / scale) * growth],
+    half: [
+      bounded ? screen[0] : radius,
+      bounded ? screen[1] : radius,
+      (ball / scale) * growth,
+    ],
     toCamera,
     depthPerPixel,
     homogeneous,

@@ -10,6 +10,7 @@
   import type { HeldTransaction, Input } from "@bamboo-math/input/dom";
   import type { Strand } from "@bamboo-math/strands";
   import { untrack } from "svelte";
+  import { colors } from "./colors";
   import { chars } from "./strands";
 
   interface Props {
@@ -24,6 +25,8 @@
     /** The plugins the row's input is made of. */
     plugins: PluginList;
     onparse: (parsed: StructsParseResult | undefined) => void;
+    /** A color picked for the row, written `#rrggbb`. */
+    oncolor: (color: string) => void;
     onremove: () => void;
     onaddslider: (name: string) => void;
     /** Enter, when the input has no use for it: start a new row. */
@@ -46,12 +49,16 @@
     context,
     plugins,
     onparse,
+    oncolor,
     onremove,
     onaddslider,
     onenter,
     onbackspaceempty,
     onleave,
   }: Props = $props();
+
+  const id = $props.id();
+  const custom = $derived(!colors.some(({ value }) => value === color));
 
   let input: Input | undefined = $state.raw();
   let value: Strand = $state.raw(initial);
@@ -151,8 +158,38 @@
 </script>
 
 <li class="row">
-  <div class="gutter">
-    <span class="swatch" style:background={color}></span>
+  <div class="gutter"></div>
+  <div class="beside">
+    <button
+      class="swatch"
+      style:--color={color}
+      aria-label="Change color"
+      title="Change color"
+      popovertarget="{id}-palette"
+    ></button>
+    <fieldset class="palette" id="{id}-palette" popover="auto">
+      <legend>Color</legend>
+      {#each colors as { name, value } (value)}
+        <label class="choice" style:--color={value} title={name}>
+          <input
+            type="radio"
+            name="{id}-color"
+            aria-label={name}
+            {value}
+            checked={value === color}
+            onchange={() => oncolor(value)}
+          />
+        </label>
+      {/each}
+      <label class="choice custom" class:chosen={custom} title="Custom color">
+        <input
+          type="color"
+          aria-label="Custom color"
+          value={color}
+          oninput={(event) => oncolor(event.currentTarget.value)}
+        />
+      </label>
+    </fieldset>
   </div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="body" {onkeydown} {onkeydowncapture}>
@@ -166,55 +203,58 @@
       aria-label="Expression"
       onchange={() => onparse(input?.parsed)}
     />
-    {#if slider !== undefined}
-      <div class="slider">
-        <span class="bound">{written(min)}</span>
-        <input
-          type="range"
-          {min}
-          {max}
-          step="0.1"
-          value={slider}
-          aria-label="Value"
-          onpointerdown={() => (held = input?.hold())}
-          onpointerup={endDrag}
-          onpointercancel={endDrag}
-          oninput={(event) => setValue(event.currentTarget.valueAsNumber)}
-        />
-        <span class="bound">{written(max)}</span>
-      </div>
-    {/if}
-    {#if message}<p class="message">{message}</p>{/if}
-    {#if missing}
-      <button class="add-slider" onclick={() => onaddslider(missing)}
-        >Add slider: {missing}</button
-      >
-    {/if}
+    <div class="under">
+      {#if slider !== undefined}
+        <div class="slider">
+          <span class="bound">{written(min)}</span>
+          <input
+            type="range"
+            {min}
+            {max}
+            step="0.1"
+            value={slider}
+            aria-label="Value"
+            onpointerdown={() => (held = input?.hold())}
+            onpointerup={endDrag}
+            onpointercancel={endDrag}
+            oninput={(event) => setValue(event.currentTarget.valueAsNumber)}
+          />
+          <span class="bound">{written(max)}</span>
+        </div>
+      {/if}
+      {#if message}<p class="message">{message}</p>{/if}
+      {#if missing}
+        <button class="add-slider" onclick={() => onaddslider(missing)}
+          >Add slider: {missing}</button
+        >
+      {/if}
+    </div>
   </div>
-  <button class="remove" aria-label="Remove expression" onclick={onremove}
-    >×</button
-  >
+  <div class="beside end">
+    <button class="remove" aria-label="Remove expression" onclick={onremove}>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m4 4 8 8M12 4l-8 8" />
+      </svg>
+    </button>
+  </div>
 </li>
 
 <style>
   /*
    * A row is a gutter with the row's color, then the input, which fills the
    * rest of the row: the row is the field, so there's no box around the
-   * input, and a click anywhere in the row's space lands in it.
+   * input, and a click anywhere in the row's space lands in it. What's under
+   * the input, such as a slider, is in a grid row of its own, so the color and
+   * the remove button can line up with the input alone.
    */
   .row {
-    position: relative;
-    display: flex;
-    align-items: stretch;
+    display: grid;
+    grid-template: auto auto / 2.25rem minmax(0, 1fr);
     border-bottom: 1px solid #e3e3e3;
     background: #fff;
   }
   .gutter {
-    flex: none;
-    display: flex;
-    justify-content: center;
-    width: 2.25rem;
-    padding-top: 1rem;
+    grid-area: 1 / 1 / 3 / 2;
     border-right: 1px solid #e3e3e3;
     background: #f6f6f6;
     transition: background 0.1s;
@@ -223,17 +263,136 @@
     background: #2d70b3;
     border-right-color: #2d70b3;
   }
+  /* Centered beside the input, but near the top of a tall one. */
+  .beside {
+    grid-area: 1 / 1;
+    align-self: start;
+    display: grid;
+    place-content: center;
+    height: min(100%, 4rem);
+    /* Leaves out the gutter's border. */
+    margin-right: 1px;
+  }
+  .beside.end {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin-right: 0.35rem;
+    /* Over the input, which is positioned too, but only the button itself
+       takes clicks from it. */
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  /* A dot in the middle of a larger button. */
   .swatch {
+    display: grid;
+    place-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+  .swatch::before {
+    content: "";
     width: 0.8rem;
     height: 0.8rem;
     border-radius: 50%;
+    background: var(--color);
     box-shadow: 0 0 0 2px #fff;
+    transition: scale 0.1s;
+  }
+  .swatch:hover::before {
+    scale: 1.2;
+  }
+  .swatch:active::before {
+    scale: 1.05;
+  }
+  .swatch:focus-visible {
+    outline: 2px solid #2d70b3;
+    outline-offset: -2px;
+  }
+  .row:focus-within .swatch:focus-visible {
+    outline-color: #fff;
+  }
+  .palette {
+    gap: 0.25rem;
+    padding: 0.4rem;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+  .palette:popover-open {
+    display: flex;
+  }
+  /* Beside the dot. Without anchors it's in the middle of the page. */
+  @supports (position-area: inline-end) {
+    .palette {
+      inset: auto;
+      margin: 0 0.25rem;
+      position-area: inline-end;
+      position-try-fallbacks: flip-inline;
+    }
+  }
+  .palette legend,
+  .choice input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .choice {
+    position: relative;
+    display: grid;
+    place-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .choice::before {
+    content: "";
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--color);
+  }
+  .choice.custom::before {
+    background: conic-gradient(
+      in hsl longer hue,
+      hsl(0 75% 55%),
+      hsl(0 75% 55%)
+    );
+  }
+  .choice:hover {
+    background: #e6e6e6;
+  }
+  .choice:active {
+    background: #d4d4d4;
+  }
+  .choice:has(:checked),
+  .choice.chosen {
+    box-shadow: inset 0 0 0 2px #555;
+  }
+  .choice:has(:focus-visible) {
+    outline: 2px solid #2d70b3;
+    outline-offset: 1px;
   }
   .body {
-    flex: 1;
-    min-width: 0;
+    display: contents;
+  }
+  .under {
+    grid-area: 2 / 2;
   }
   .body :global(.math) {
+    grid-area: 1 / 2;
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -288,21 +447,31 @@
   .add-slider:hover {
     background: #f0f0f0;
   }
+  .add-slider:active {
+    background: #e2e2e2;
+  }
   /* Over the input's right padding, shown while the row is in use. */
   .remove {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.35rem;
+    display: grid;
+    pointer-events: auto;
+    place-content: center;
     width: 1.75rem;
     height: 1.75rem;
+    padding: 0;
     border: none;
     border-radius: 0.25rem;
     background: none;
-    font-size: 1.2rem;
     color: #999;
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.1s;
+  }
+  .remove svg {
+    width: 1rem;
+    height: 1rem;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
   }
   .row:hover .remove,
   .row:focus-within .remove {
@@ -311,6 +480,9 @@
   .remove:hover {
     color: #333;
     background: #f0f0f0;
+  }
+  .remove:active {
+    background: #e2e2e2;
   }
   @media (hover: none) {
     .remove {

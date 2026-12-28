@@ -127,7 +127,7 @@ describe("compileCurve with where", () => {
     if (!found || !("branches" in found)) throw new Error("no branches");
     const sample = compileCurve(found.branches[1]!.node, {}, "x", {
       where: found.where,
-    })(-1, 1, 0.25);
+    })({ x: [-1, 1] }, 0.25);
     expect(sample.pieces).toHaveLength(1);
     const piece = sample.pieces[0]!;
     expect(piece[0]!.t).toBe(-1);
@@ -139,7 +139,7 @@ describe("compileCurve with where", () => {
   test("a curve where any of several conditions holds", () => {
     const sample = compileCurve(x, {}, "x", {
       where: [or(lt(x, -1), gt(x, 1))],
-    })(-2, 2, 0.25);
+    })({ x: [-2, 2] }, 0.25);
     expect(sample.pieces).toHaveLength(2);
     const [left, right] = [sample.pieces[0]!, sample.pieces[1]!];
     expect(left[0]!.t).toBe(-2);

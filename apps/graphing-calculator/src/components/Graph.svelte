@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The graph: a grid and axes, shaded regions, each curve sampled twice per
+  // The graph: a grid and axes, regions filled with triangles from compute's
+  // `compileRegion`, each curve sampled twice per
   // pixel with compute's `compileCurve` (which also finds its holes, ends and
   // asymptotes), and points. Drag to pan, scroll to zoom. Curves that are
   // dense with points, as (−2)^x is on 2^x and −2^x, shimmer on a canvas of
@@ -11,9 +12,10 @@
   // equation in x and y is the surface its curve sweeps out along z, and
   // the curve itself isn't shown. Other surfaces are sampled with compute's
   // `compileSurface`, which also finds where they stop and break, and dragging
-  // turns the graph. That's from outside, as a snow globe; the camera can also
-  // be immersed in the graph, where everything goes on into fog. That captures
-  // the mouse, to look around by moving it and fly with keys. Esc lets go of
+  // turns the graph. An inequality is the solid where it holds, sampled with
+  // compute's `compileSolid` and filled. That's from outside, as a snow globe;
+  // the camera can also be immersed in the graph, where everything goes on into
+  // fog. That captures the mouse, to look around by moving it and fly with keys. Esc lets go of
   // it, and then the camera stays still until the graph is clicked.
   // In 1D, each row's set of numbers is on the number line.
   //
@@ -28,6 +30,8 @@
     evaluateFloat,
     type CurveSample,
     type Scope,
+    type RegionSample,
+    type SolidSample,
     type SurfaceSample,
   } from "@bamboo-math/compute";
   import type { ComputeClient } from "@bamboo-math/compute/client";
@@ -47,6 +51,7 @@
     Curve,
     Point,
     Region,
+    Solid,
     SpacePoint,
     Surface,
   } from "./interpret";
@@ -63,6 +68,7 @@
     middleFrom,
     poseOf,
     smoothstep,
+    widestRadius,
     type Camera,
     type Dimension,
     type Frame,
@@ -77,6 +83,8 @@
     colorOf,
     distanceTo,
     distanceToMesh,
+    placedLine,
+    placedSolid,
     Shapes,
     sheet,
     surfaceMesh,
@@ -85,7 +93,7 @@
   } from "./scene/shapes";
 
   interface Props {
-    regions: readonly { region: Region; color: string }[];
+    regions: readonly { region: Region; color: string; row: number }[];
     /**
      * Curves to draw, with the row each is from: where two curves from one
      * row meet end to end, as the halves of a circle do, neither end gets
@@ -97,6 +105,8 @@
     lines: readonly { set: Node; color: string }[];
     /** Surfaces to draw in 3D, besides those the curves sweep out. */
     surfaces: readonly { surface: Surface; color: string; row: number }[];
+    /** Solids to fill in 3D. */
+    solids: readonly { solid: Solid; color: string; row: number }[];
     spacePoints: readonly { point: SpacePoint; color: string; row: number }[];
     scope: Scope;
     /** How many dimensions to show. */
@@ -111,6 +121,7 @@
     points,
     lines,
     surfaces,
+    solids,
     spacePoints,
     scope,
     dimension = $bindable(),
@@ -127,6 +138,10 @@
   type Line = CompiledBy<"compileFloat">;
   type Share = CompiledBy<"compileDenseShare">;
   type SurfaceSampler = CompiledBy<"compileSurface">;
+  type DenseSurface = NonNullable<CompiledBy<"compileDenseSurface">>;
+  type DenseSolid = NonNullable<CompiledBy<"compileDenseSolid">>;
+  type SolidSampler = CompiledBy<"compileSolid">;
+  type RegionSampler = CompiledBy<"compileRegion">;
   /** Something kept in a worker until it's disposed of. */
   type Kept = { dispose(): void };
 
@@ -147,16 +162,16 @@
   }
 
   /**
-   * A region compiled in a worker: what it needs to be solid, and its dense
-   * part's share of solutions, boundaries and branches.
+   * A region compiled in a worker, and its dense part's share of solutions,
+   * boundaries and branches.
    */
   interface CompiledRegion {
     region: Region;
     color: string;
-    holdsAt: Test;
-    boundaries: Line[];
-    /** Whether the region has a solid part at all. */
-    solid: boolean;
+    row: number;
+    sample: RegionSampler;
+    /** As a solid's, for one whose boundaries take too long to find. */
+    coarser: number;
     dense?: {
       share: Share;
       boundaries: Line[];
@@ -171,13 +186,63 @@
     surface: Surface;
     color: string;
     row: number;
-    sample: SurfaceSampler;
+    /** The part that isn't only dense, unless something else draws it. */
+    sample?: SurfaceSampler;
+    dense?: DenseSurface;
+  }
+
+  /** A solid compiled in a worker. */
+  interface CompiledSolid {
+    color: string;
+    row: number;
+    sample: SolidSampler;
+    holdsAt: Test;
+    /** How much of it there is, for the branch of one that's only dense. */
+    share?: number;
+    /**
+     * How many times larger its cells are than usual, for one with so many
+     * sides that sampling it as finely takes too long.
+     */
+    coarser: number;
   }
 
   let compiled: CompiledCurve[] = $state.raw([]);
   let compiledRegions: CompiledRegion[] = $state.raw([]);
   /** What the curves and regions drawn now keep in the workers. */
   let keptNow: Kept[] = [];
+
+  /** The color of each row with something to compile. */
+  const rowColors = $derived(
+    new Map(
+      [...curves, ...regions, ...surfaces, ...solids].map((from) => [
+        from.row,
+        from.color,
+      ]),
+    ),
+  );
+
+  /** `compiled` in its rows' colors now: the same array if it already is. */
+  function recolored<T extends { color: string; row: number }>(
+    compiled: T[],
+  ): T[] {
+    const colorNow = (c: T) => rowColors.get(c.row) ?? c.color;
+    return compiled.every((c) => c.color === colorNow(c))
+      ? compiled
+      : compiled.map((c) => ({ ...c, color: colorNow(c) }));
+  }
+
+  // A new color needs nothing compiled again, so what's drawn stays until
+  // it's drawn in the new one.
+  $effect(() => {
+    void rowColors;
+    untrack(() => {
+      compiled = recolored(compiled);
+      compiledRegions = recolored(compiledRegions);
+      compiledSurfaces = recolored(compiledSurfaces);
+      compiledSolids = recolored(compiledSolids);
+      compiledSheets = recolored(compiledSheets);
+    });
+  });
 
   /** `found`, noted in `kept` to dispose of later. */
   async function keep<T extends Kept>(found: Promise<T>, kept: Kept[]) {
@@ -229,21 +294,20 @@
   }
 
   async function compileRegion(
-    { region, color }: Props["regions"][number],
+    { region, color, row }: Props["regions"][number],
     sent: Region,
     scope: Scope,
     compute: ComputeClient,
     kept: Kept[],
   ): Promise<CompiledRegion> {
     const xy = ["x", "y"];
-    const line = (node: Node) =>
-      keep(compute.compileFloat(node, scope, sent.along), kept);
     const test = (node: Node) =>
       keep(compute.compileHolds(node, scope, xy), kept);
     const dense = sent.dense;
-    const [holdsAt, boundaries, denseCompiled] = await Promise.all([
-      test(sent.relation),
-      Promise.all(sent.boundaries.map(line)),
+    const line = (node: Node) =>
+      keep(compute.compileFloat(node, scope, dense!.along), kept);
+    const [sample, denseCompiled] = await Promise.all([
+      keep(compute.compileRegion(sent.relation, scope, ["x", "y"]), kept),
       dense &&
         Promise.all([
           keep(compute.compileDenseShare(sent.relation, scope, xy), kept),
@@ -258,9 +322,9 @@
     return {
       region,
       color,
-      holdsAt,
-      boundaries,
-      solid: !dense || dense.where.length > 0,
+      row,
+      sample,
+      coarser: 1,
       dense: denseCompiled && {
         share: denseCompiled[0],
         boundaries: denseCompiled[1],
@@ -272,48 +336,113 @@
   }
 
   let compiledSurfaces: CompiledSurface[] = $state.raw([]);
+  let compiledSolids: CompiledSolid[] = $state.raw([]);
+  /** The sheets that solids are only dense with, compiled in a worker. */
+  let compiledSheets: {
+    color: string;
+    row: number;
+    sample?: DenseSolid;
+    /** Whether surfaces show its sides, or only the rims of its sheets do. */
+    sided?: boolean;
+  }[] = $state.raw([]);
   let surfacesKept: Kept[] = [];
   let surfacesKey = "[]";
   let surfacesCompiling = 0;
 
   const axisNames = ["x", "y", "z"] as const;
 
-  // Surfaces are compiled as curves are, but only 3D has any: the ones from
+  // Surfaces and solids are compiled as curves are, but only 3D has any: the ones from
   // before stay while the camera leaves it.
   $effect(() => {
     if (dimension !== 3) return;
-    const given = surfaces;
-    const sent = $state.snapshot({ surfaces, scope }) as {
+    const sent = $state.snapshot({ surfaces, solids, scope }) as {
       surfaces: Props["surfaces"];
+      solids: Props["solids"];
       scope: Scope;
     };
-    const key = given.length > 0 ? JSON.stringify(sent) : "[]";
+    const some = surfaces.length + solids.length > 0;
+    const uncolored = <T,>(given: readonly T[]) =>
+      given.map((from) => ({ ...from, color: undefined }));
+    const key = some
+      ? JSON.stringify([
+          uncolored(sent.surfaces),
+          uncolored(sent.solids),
+          sent.scope,
+        ])
+      : "[]";
     if (key === surfacesKey) return;
     surfacesKey = key;
     const generation = ++surfacesCompiling;
     untrack(eraseSurfaces);
     const compute = graphCompute();
     const kept: Kept[] = [];
-    void settled(
+    const surfacesFound = settled(
       sent.surfaces.map(async ({ surface, color, row }) => {
         const across = acrossAxes(axisNames.indexOf(surface.axis));
         const [u, v] = across.map((axis) => axisNames[axis]!) as [Axis, Axis];
-        const sample = await keep(
-          compute.compileSurface(surface.node, sent.scope, [u, v], {
-            where: surface.where,
-          }),
-          kept,
-        );
-        return { surface, color, row, sample };
+        const [sample, dense] = await Promise.all([
+          surface.dense === "only"
+            ? undefined
+            : keep(
+                compute.compileSurface(surface.node, sent.scope, [u, v], {
+                  where: surface.where,
+                }),
+                kept,
+              ),
+          surface.dense === "never"
+            ? undefined
+            : compute.compileDenseSurface(surface.node, sent.scope, [u, v]),
+        ]);
+        if (dense) kept.push(dense);
+        return { surface, color, row, sample, dense };
       }),
-    ).then((found) => {
-      if (generation !== surfacesCompiling) {
-        for (const k of kept) k.dispose();
-        return;
-      }
-      surfacesKept = kept;
-      compiledSurfaces = found;
-    });
+    );
+    const solidsFound = settled(
+      sent.solids
+        .flatMap(({ solid, color, row }) => [
+          { relation: solid.relation as Node, color, row, share: undefined },
+          ...(solid.dense ?? []).map(({ holds, share }) => ({
+            relation: holds,
+            color,
+            row,
+            share,
+          })),
+        ])
+        .map(async ({ relation, color, row, share }) => {
+          const [sample, holdsAt] = await Promise.all([
+            keep(compute.compileSolid(relation, sent.scope, axisNames), kept),
+            keep(compute.compileHolds(relation, sent.scope, axisNames), kept),
+          ]);
+          return { color, row, sample, holdsAt, share, coarser: 1 };
+        }),
+    );
+    const sheetsFound = settled(
+      sent.solids
+        .filter(({ solid }) => solid.dense)
+        .map(async ({ solid, color, row }) => {
+          const { relation } = solid;
+          const sample = await compute.compileDenseSolid(
+            relation,
+            sent.scope,
+            axisNames,
+          );
+          if (sample) kept.push(sample);
+          return { color, row, sample, sided: solid.sided };
+        }),
+    );
+    void Promise.all([surfacesFound, solidsFound, sheetsFound]).then(
+      (found) => {
+        if (generation !== surfacesCompiling) {
+          for (const k of kept) k.dispose();
+          return;
+        }
+        surfacesKept = kept;
+        // A row's color may have changed since.
+        compiledSurfaces = recolored(found[0]);
+        compiledSolids = recolored(found[1]);
+        compiledSheets = recolored(found[2]);
+      },
+    );
   });
 
   /** Forgets the surfaces drawn, until new ones are. */
@@ -321,6 +450,8 @@
     for (const k of surfacesKept) k.dispose();
     surfacesKept = [];
     compiledSurfaces = [];
+    compiledSolids = [];
+    compiledSheets = [];
     surfacesInView = new Map();
     layers?.space.set(new Shapes());
     compose();
@@ -345,8 +476,8 @@
     }) as { curves: Curve[]; regions: Region[]; scope: Scope };
     const key = JSON.stringify([
       sent,
-      curves.map((c) => [c.color, c.row]),
-      regions.map((r) => r.color),
+      curves.map((c) => c.row),
+      regions.map((r) => r.row),
     ]);
     if (key === compiledKey) return;
     compiledKey = key;
@@ -371,8 +502,9 @@
         return;
       }
       keptNow = kept;
-      compiled = newCurves;
-      compiledRegions = newRegions;
+      // A row's color may have changed since.
+      compiled = recolored(newCurves);
+      compiledRegions = recolored(newRegions);
     });
   });
 
@@ -560,7 +692,7 @@
   /** A light dashed line across the graph at each asymptote. */
   function drawAsymptotes(
     shapes: Shapes,
-    { asymptotes }: CurveSample,
+    asymptotes: readonly number[],
     along: "x" | "y",
   ) {
     const style: LineStyle = {
@@ -641,6 +773,21 @@
     return [toScreenX(x), toScreenY(y)];
   }
 
+  /** An open circle, or a dot where `fill` is `color`. */
+  function drawMark(
+    shapes: Shapes,
+    x: number,
+    y: number,
+    fill: string,
+    color: string,
+  ) {
+    shapes.disc([x - frame.x, y - frame.y, 0], {
+      radius: 4,
+      fill: colorOf(fill),
+      stroke: { color: colorOf(color), width: 2 },
+    });
+  }
+
   /**
    * Open circles where a curve has holes, and dots at its ends, leaving out
    * the ends in `joined`, where it meets another curve from its row.
@@ -660,11 +807,7 @@
         const [px, py] = onScreen(point, along);
         if (marks === dots && joined(px, py)) continue;
         const [x, y] = along === "x" ? [point.t, point.v] : [point.v, point.t];
-        shapes.disc([x - frame.x, y - frame.y, 0], {
-          radius: 4,
-          fill: colorOf(fill),
-          stroke: { color: colorOf(color), width: 2 },
-        });
+        drawMark(shapes, x, y, fill, color);
       }
     }
   }
@@ -681,60 +824,80 @@
     ]);
   }
 
-  /** A stretch of a line of pixels: line `p`, from `from` to `to` across. */
-  interface Stretch {
-    p: number;
-    from: number;
-    to: number;
-    /** The graph point at its middle. */
-    x: number;
-    y: number;
+  /** What a frame shows, and a little past its edges. */
+  function rangesOf(f: Frame) {
+    const past = 8;
+    return {
+      x: [graphX(f, -past), graphX(f, f.width + past)] as const,
+      y: [graphY(f, f.height + past), graphY(f, -past)] as const,
+    };
   }
 
   /**
-   * Where a region's relation holds, as stretches of each line of pixels
-   * across the graph between where its boundaries cross the line: the
-   * relation holds or fails throughout each, so one test at the middle
-   * decides all. Left out is where it's only dense: those solutions
-   * shimmer, and the relation's value there, at the odd pixel that lands on
-   * an integer, would shade a stray line.
+   * A region as sampled in the large frame `f`, for while the camera moves:
+   * more roughly the larger it is, and if that's still too much to work out,
+   * only `near`, which is what's on screen.
    */
-  async function regionFill(
+  function regionAround(
     region: CompiledRegion,
     f: Frame,
-  ): Promise<Stretch[]> {
-    if (!region.solid) return [];
-    const along = region.region.along;
-    const acrossLength = along === "x" ? f.height : f.width;
-    const lines = linesOf(f, along);
-    const values = await Promise.all(
-      region.boundaries.map((b) => b.each(lines)),
-    );
-    const stretches: Stretch[] = [];
-    for (const [p, [t]] of lines.entries()) {
-      const cuts = values
-        .map((vs) => (along === "x" ? screenY(f, vs[p]!) : screenX(f, vs[p]!)))
-        .filter((q) => q > 0 && q < acrossLength)
-        .sort((a, b) => a - b);
-      const edges = [0, ...cuts, acrossLength];
-      for (let i = 0; i + 1 < edges.length; i++) {
-        const [from, to] = [edges[i]!, edges[i + 1]!];
-        if (to <= from) continue;
-        const middle = (from + to) / 2;
-        const [x, y] =
-          along === "x" ? [t, graphY(f, middle)] : [graphX(f, middle), t];
-        stretches.push({ p, from, to, x, y });
-      }
+    near: Frame,
+  ): Promise<RegionSample> {
+    const rough = Math.min(Math.max(f.width / near.width, 2), 5);
+    return region
+      .sample(rangesOf(f), (2 * rough) / f.scale)
+      .catch(() => regionIn(region, near));
+  }
+
+  /** A region as sampled in the frame, and a little past its edges. */
+  async function regionIn(
+    region: CompiledRegion,
+    f: Frame,
+  ): Promise<RegionSample> {
+    const sampled = () =>
+      region.sample(rangesOf(f), (2 * region.coarser) / f.scale);
+    return sampled().catch((error: unknown) => {
+      if (region.coarser > 1) throw error;
+      region.coarser = 3;
+      return sampled();
+    });
+  }
+
+  /** Shades a region, and draws its sides unless its row's curves do. */
+  function drawRegion(
+    shapes: Shapes,
+    { region, color }: CompiledRegion,
+    sample: RegionSample,
+  ) {
+    const { positions, triangles } = sample;
+    const shade = colorOf(color, 0.25);
+    const at = (x: number, y: number) =>
+      [x - frame.x, y - frame.y] as [number, number];
+    const corner = (i: number) => {
+      const p = 2 * triangles[i]!;
+      return at(positions[p]!, positions[p + 1]!);
+    };
+    for (let i = 0; i < triangles.length; i += 3) {
+      shapes.triangle(corner(i), corner(i + 1), corner(i + 2), shade);
     }
-    const middles = stretches.map(({ x, y }): [number, number] => [x, y]);
-    const [held, ...where] = await Promise.all([
-      region.holdsAt.each(middles),
-      ...(region.dense?.where ?? []).map((test) => test.each(middles)),
-    ]);
-    return stretches.filter(
-      (_, i) =>
-        held![i] && !(region.dense && where.every((w) => w[i] === true)),
-    );
+    if (region.flat) return;
+    for (const { variable, at: place } of sample.asymptotes) {
+      drawAsymptotes(shapes, [place], variable as "x" | "y");
+    }
+    for (const { line, included } of sample.sides) {
+      shapes.line(
+        line.map(([x, y]) => [...at(x, y), 0]),
+        {
+          color: colorOf(color),
+          width: 2.5,
+          ...(!included && { dash: [8, 6] }),
+        },
+      );
+    }
+    for (const [x, y] of sample.holes) {
+      drawMark(shapes, x, y, "#ffffff", color);
+    }
+    for (const [x, y] of sample.dots) drawMark(shapes, x, y, color, color);
   }
 
   /**
@@ -749,8 +912,8 @@
     f: Frame,
   ): Promise<ShimmerRegion | undefined> {
     const dense = region.dense;
-    if (!dense) return undefined;
-    const along = region.region.along;
+    const along = region.region.dense?.along;
+    if (!dense || !along) return undefined;
     const length = along === "x" ? f.width : f.height;
     const acrossLength = along === "x" ? f.height : f.width;
     const toScreen = (v: number) =>
@@ -975,23 +1138,76 @@
   /** How many cells across the ball a surface is sampled at. */
   const surfaceCells = 120;
 
+  /** The ranges a surface or solid is sampled over, along each axis. */
+  const ballAround = (f: Frame) => {
+    const half = ballRadius(f) / f.scale;
+    const around = (middle: number): [number, number] => [
+      middle - half,
+      middle + half,
+    ];
+    return { x: around(f.x), y: around(f.y), z: around(0) };
+  };
+
   /** A surface over the ball, from the box around it. */
   function surfaceInBall(
-    { surface, sample }: CompiledSurface,
+    sample: SurfaceSampler,
+    axis: Axis,
     f: Frame,
   ): Promise<SurfaceSample> {
-    const half = ballRadius(f) / f.scale;
-    const around = (axis: number): [number, number] => {
-      const middle = [f.x, f.y, 0][axis]!;
-      return [middle - half, middle + half];
+    const ranges = ballAround(f);
+    const step = (2 * ballRadius(f)) / f.scale / surfaceCells;
+    return sample(ranges, step, ranges[axis]);
+  }
+
+  /** A dense surface's branches, in the ball, or around the middle of `f`. */
+  function denseSurfaceIn(
+    sample: DenseSurface,
+    axis: Axis,
+    f: Frame,
+    wide: boolean,
+  ) {
+    if (!wide) {
+      const ranges = ballAround(f);
+      const step = (2 * ballRadius(f)) / f.scale / surfaceCells;
+      return sample(ranges, step, ranges[axis]);
+    }
+    const { ranges, places } = boxAround(f, 2);
+    return sample(ranges, places, ranges[axis]);
+  }
+
+  /** How many cells across the ball a dense solid's sheets are sampled at. */
+  const sheetCells = 40;
+
+  /** A dense solid's sheets, in the ball, or around the middle of `f`. */
+  function sheetsIn(sample: DenseSolid, f: Frame, wide: boolean) {
+    if (!wide) {
+      return sample(
+        ballAround(f),
+        (2 * ballRadius(f)) / f.scale / sheetCells,
+        110,
+      );
+    }
+    const { ranges, places } = boxAround(f, 3);
+    return sample(ranges, places, 60);
+  }
+
+  /**
+   * The box around a wide frame, and where to look in it for dense graphs: at
+   * one in `every` few of the places a surface is sampled at.
+   */
+  function boxAround(f: Frame, every: number) {
+    const byAxis = <T,>(of: (at: number) => T) => ({
+      x: of(f.x),
+      y: of(f.y),
+      z: of(f.z),
+    });
+    const half = f.width / 2 / f.scale;
+    return {
+      ranges: byAxis((at): [number, number] => [at - half, at + half]),
+      places: byAxis((at) =>
+        placesAround(at).filter((_, i) => i % every === 0),
+      ),
     };
-    const axis = axisNames.indexOf(surface.axis);
-    const [u, v] = acrossAxes(axis);
-    return sample(
-      { [axisNames[u]!]: around(u), [axisNames[v]!]: around(v) },
-      (2 * half) / surfaceCells,
-      around(axis),
-    );
   }
 
   // Immersed, a graph is worked out to beyond the fog around the camera: its
@@ -1039,11 +1255,12 @@
 
   /** A surface around the middle of `f`, a wide frame, in tiles. */
   async function surfaceAround(
-    { surface, sample }: CompiledSurface,
+    sample: SurfaceSampler,
+    axisName: Axis,
     f: Frame,
   ): Promise<SurfaceSample[]> {
     const middle = [f.x, f.y, f.z];
-    const axis = axisNames.indexOf(surface.axis);
+    const axis = axisNames.indexOf(axisName);
     const [u, v] = acrossAxes(axis);
     const [us, vs] = [placesAround(middle[u]!), placesAround(middle[v]!)];
     /** The ranges of `places` that hold the same number of cells. */
@@ -1066,6 +1283,71 @@
         ),
       ),
     );
+  }
+
+  /** How many cells across the ball a solid is sampled at. */
+  const solidCells = 80;
+
+  /** The places to sample a solid at along one axis, out from `middle`. */
+  function solidPlacesAround(middle: number, coarser: number): number[] {
+    // Larger cells than a surface's, since they fill space and not a plane.
+    const cell = 4 * coarser * smallestCell(view.scale);
+    const [smallest, each] = [24 / coarser, 8 / coarser];
+    const out: number[] = [];
+    for (let k = 1; k <= smallest; k++) out.push(k * cell);
+    // Past the fog, as a wide frame is.
+    const reach = (fogEnd + 640) / view.scale;
+    for (let size = 2; out.at(-1)! < reach; size *= 2) {
+      for (let k = 0; k < each; k++) out.push(out.at(-1)! + size * cell);
+    }
+    return [
+      ...out.map((away) => middle - away).reverse(),
+      middle,
+      ...out.map((away) => middle + away),
+    ];
+  }
+
+  /**
+   * A solid as sampled in the ball, or if `wide` around the middle of `f`, and
+   * whether any of it is in the ball.
+   */
+  async function solidIn(
+    solid: CompiledSolid,
+    f: Frame,
+    wide: boolean,
+  ): Promise<{ sample: SolidSample; atMiddle: boolean }> {
+    const middle = [f.x, f.y, f.z];
+    const half = ballRadius(f) / f.scale;
+    const sampled = () => {
+      const { coarser } = solid;
+      const byAxis = <T,>(of: (at: number) => T) =>
+        Object.fromEntries(
+          axisNames.map((name, i) => [name, of(middle[i]!)]),
+        ) as Record<Axis, T>;
+      if (!wide) {
+        return solid.sample(
+          byAxis((at): [number, number] => [at - half, at + half]),
+          ((2 * half) / solidCells) * coarser,
+        );
+      }
+      const places = byAxis((at) => solidPlacesAround(at, coarser));
+      const ranges = Object.fromEntries(
+        axisNames.map((name) => [
+          name,
+          [places[name][0]!, places[name].at(-1)!] as [number, number],
+        ]),
+      );
+      return solid.sample(ranges, places);
+    };
+    const [sample, atMiddle] = await Promise.all([
+      sampled().catch((error: unknown) => {
+        if (solid.coarser > 1) throw error;
+        solid.coarser = 2;
+        return sampled();
+      }),
+      solid.holdsAt(f.x, f.y, f.z),
+    ]);
+    return { sample, atMiddle: atMiddle === true };
   }
 
   /**
@@ -1094,8 +1376,8 @@
     if (shown.join() !== outOfView.join()) outOfView = shown;
   }
 
-  /** Whether a curve is an equation's, which sweeps out a surface in 3D. */
-  const sweeps = ({ boundary, flat }: Curve) => !boundary && !flat;
+  /** Whether a curve is drawn in 3D as the surface it sweeps out. */
+  const sweeps = ({ flat }: Curve) => !flat;
 
   /** The surfaces of a 3D graph, for frame `f`. */
   function drawSpace(
@@ -1104,6 +1386,18 @@
     surfacesDrawn: readonly {
       compiled: CompiledSurface;
       samples: readonly SurfaceSample[];
+      dense: Awaited<ReturnType<DenseSurface>>;
+    }[],
+    solidsDrawn: readonly {
+      compiled: CompiledSolid;
+      sample: SolidSample;
+      atMiddle: boolean;
+    }[],
+    sheetsDrawn: readonly {
+      color: string;
+      row: number;
+      sided?: boolean;
+      sheets: Awaited<ReturnType<DenseSolid>>;
     }[],
     wide: boolean,
   ) {
@@ -1124,7 +1418,7 @@
         }
       }
     }
-    for (const { compiled: c, samples } of surfacesDrawn) {
+    for (const { compiled: c, samples, dense } of surfacesDrawn) {
       const axis = axisNames.indexOf(c.surface.axis);
       const style = {
         color: colorOf(c.color),
@@ -1136,11 +1430,70 @@
         shapes.meshes.push(mesh);
         note(c.row, distanceToMesh(mesh) < half);
       }
+      // What's only dense is a faint film, with some of the curves it's made of
+      // drawn on it by the shader.
+      for (const { surface, exponents, numerator } of dense) {
+        const veil = surfaceMesh(
+          surface,
+          shapes.origin,
+          axis,
+          {
+            levels: axis !== 2 || c.surface.denseAxes !== undefined,
+            // A solid's side has the solid's tint behind it as well.
+            color: colorOf(c.color, c.surface.side ? 0.07 : 0.16),
+          },
+          exponents,
+        );
+        const all = c.surface.denseAxes?.map((a) => axisNames.indexOf(a));
+        const charts = all && { own: axis, all };
+        const open = c.surface.side === "open";
+        shapes.veils.push({ ...veil, numerator, charts, open });
+        note(c.row, distanceToMesh(veil) < half);
+      }
+    }
+    for (const { compiled: c, sample, atMiddle } of solidsDrawn) {
+      const solid = placedSolid(
+        sample,
+        shapes.origin,
+        colorOf(c.color),
+        c.share,
+      );
+      shapes.solids.push(solid);
+      // Either it's all around the middle, or it has a side in view.
+      note(c.row, atMiddle || distanceToMesh(solid) < half);
+    }
+    // Sheets only show nearly edge-on, as the rays in the plane do. Facing the
+    // camera, all of them together are the solid's even tint.
+    for (const { color, sided, sheets } of sheetsDrawn) {
+      for (const { exponent, variable, surface } of sheets) {
+        const axis = axisNames.indexOf(variable as Axis);
+        const twinkle = twinkleOf(exponent);
+        const mesh = surfaceMesh(surface, shapes.origin, axis, {
+          color: colorOf(color, 0.35),
+          levels: false,
+        });
+        shapes.veils.push({ ...mesh, twinkle });
+        for (const rim of sided ? [] : surface.rims) {
+          const points = rim.flatMap(({ at, v }) => [...at, v]);
+          shapes.line(placedLine(points, shapes.origin, axis), {
+            color: colorOf(color, 0.75),
+            width: 1.2,
+            twinkle,
+          });
+        }
+      }
     }
     layers!.space.set(shapes);
     surfacesReach = wide ? undefined : "ball";
     surfacesInView = inView;
+    twinkling = shapes.veils.length > 0;
   }
+
+  /** Whether anything in space twinkles, and so has to be drawn again. */
+  let twinkling = false;
+  /** When what an exponent gives twinkles: as if at random, over 0. */
+  const twinkleOf = (exponent: number) =>
+    Math.abs(Math.sin(exponent * 127.1) * 4375.85) % 1000;
 
   /** The lines of a number line's arrowhead at its end, as offsets. */
   const arrow = [
@@ -1231,76 +1584,140 @@
     );
   }
 
-  /** What the graph was last drawn from when immersed, to tell a change. */
-  let wideDrawn: unknown[] | undefined;
+  /**
+   * What the graph was last drawn from past the screen, when immersed or as
+   * the camera moves, to tell a change.
+   */
+  let farDrawn: unknown[] | undefined;
 
   /** Works out all the graph shows, in the workers, then draws it. */
   async function render() {
-    // The number line needs nothing from the workers, and shows no curves.
-    if (!layers || width === 0 || dimension === 1) return;
+    if (!layers || width === 0) return;
+    // The number line needs nothing from the workers, and shows no curves
+    // once the camera is there.
+    if (dimension === 1 && !move) return;
     const inSpace = dimension === 3;
     const wide = inSpace && immersive;
     // What's drawn far off stays until the camera is out of the fog.
     if (!wide && surfacesReach === undefined && pose.immersion > 0) return;
-    const f = wide ? wideFrame() : { ...view, z: 0, width, height };
+    const near = { ...view, z: 0, width, height };
+    const f = wide ? wideFrame() : (movingFrame() ?? near);
     // Flying needs nothing new until it's far enough for a new wide frame.
     const now = [
       compiled,
       compiledRegions,
       compiledSurfaces,
+      compiledSolids,
+      compiledSheets,
+      dimension,
       JSON.stringify(f),
     ];
-    if (wide && now.every((part, i) => part === wideDrawn?.[i])) return;
-    // What's dense shimmers only in a frame the size of the screen.
-    const denseFrame = wide ? { ...view, z: 0, width, height } : f;
+    const far = f !== near;
+    if (far && now.every((part, i) => part === farDrawn?.[i])) return;
     const surfacesNow = compiledSurfaces;
+    const solidsNow = compiledSolids;
+    const sheetsNow = compiledSheets;
     const curvesNow = compiled;
     const regionsNow = compiledRegions;
-    const [drawn, regionsDrawn, surfacesDrawn] = await Promise.all([
-      settled(
-        curvesNow.map(async (c): Promise<Drawn> => {
-          const along = c.curve.along;
-          const [from, to] = onScreenRange(f, along);
-          const [denseFrom, denseTo] = onScreenRange(denseFrame, along);
-          const [sample, dense, keyPoints] = await Promise.all([
-            c.sample ? c.sample(from, to, 0.5 / f.scale) : noSample,
-            Promise.all(
-              c.dense.map((s) => s(denseFrom, denseTo, 0.5 / denseFrame.scale)),
-            ),
-            wide ? undefined : c.keyPoints?.(from, to, 1 / f.scale),
-          ]);
-          const strokes =
-            c.boundary && (await boundaryStrokes(c.boundary, sample, along, f));
-          return { compiled: c, sample, dense, keyPoints, strokes };
-        }),
-      ),
-      settled(
-        regionsNow.map(async (r) => {
-          const [fill, dense] = await Promise.all([
-            regionFill(r, f),
-            denseRegion(r, denseFrame),
-          ]);
-          return { compiled: r, fill, dense };
-        }),
-      ),
-      settled(
-        (inSpace ? surfacesNow : []).map(async (s) => ({
-          compiled: s,
-          samples: wide
-            ? await surfaceAround(s, f)
-            : [await surfaceInBall(s, f)],
-        })),
-      ),
-    ]);
+    const [drawn, regionsDrawn, surfacesDrawn, solidsDrawn, sheetsDrawn] =
+      await Promise.all([
+        settled(
+          curvesNow.map(async (c): Promise<Drawn> => {
+            const along = c.curve.along;
+            const [from, to] = onScreenRange(f, along);
+            // What's dense shimmers only in a frame the size of the screen.
+            const [nearFrom, nearTo] = onScreenRange(near, along);
+            const [sample, dense, keyPoints] = await Promise.all([
+              c.sample
+                ? c
+                    .sample({ [along]: [from, to] }, 0.5 / f.scale)
+                    .catch((error: unknown) => {
+                      // Too much to work out so far: what's on screen will do.
+                      if (wide || !far) throw error;
+                      return c.sample!(
+                        { [along]: [nearFrom, nearTo] },
+                        0.5 / near.scale,
+                      );
+                    })
+                : noSample,
+              Promise.all(
+                c.dense.map((s) =>
+                  s({ [along]: [nearFrom, nearTo] }, 0.5 / near.scale),
+                ),
+              ),
+              wide
+                ? undefined
+                : c.keyPoints?.(
+                    { [along]: [nearFrom, nearTo] },
+                    1 / near.scale,
+                  ),
+            ]);
+            const strokes =
+              c.boundary &&
+              (await boundaryStrokes(c.boundary, sample, along, f));
+            return { compiled: c, sample, dense, keyPoints, strokes };
+          }),
+        ),
+        settled(
+          regionsNow.map(async (r) => {
+            const [sample, dense] = await Promise.all([
+              wide || !far ? regionIn(r, f) : regionAround(r, f, near),
+              denseRegion(r, near),
+            ]);
+            return { compiled: r, sample, dense };
+          }),
+        ),
+        settled(
+          (inSpace ? surfacesNow : []).map(async (s) => ({
+            compiled: s,
+            samples: !s.sample
+              ? []
+              : wide
+                ? await surfaceAround(s.sample, s.surface.axis, f)
+                : [await surfaceInBall(s.sample, s.surface.axis, near)],
+            dense: s.dense
+              ? await denseSurfaceIn(
+                  s.dense,
+                  s.surface.axis,
+                  wide ? f : near,
+                  wide,
+                )
+              : [],
+          })),
+        ),
+        settled(
+          (inSpace ? solidsNow : []).map(async (s) => ({
+            compiled: s,
+            ...(await solidIn(s, wide ? f : near, wide)),
+          })),
+        ),
+        settled(
+          (inSpace ? sheetsNow : []).map(
+            async ({ color, row, sample, sided }) => ({
+              color,
+              row,
+              sided,
+              sheets: sample
+                ? await sheetsIn(sample, wide ? f : near, wide)
+                : [],
+            }),
+          ),
+        ),
+      ]);
     // Compiled again meanwhile: this is out of date, and another is coming.
     if (curvesNow !== compiled || regionsNow !== compiledRegions) return;
     // Nor is it wanted if the camera has set off out of the fog, or into it.
     if (wide !== (dimension === 3 && immersive)) return;
-    draw(f, drawn, regionsDrawn, denseFrame);
-    if (inSpace && surfacesNow === compiledSurfaces) {
-      frame = f;
-      drawSpace(f, drawn, surfacesDrawn, wide);
-      wideDrawn = wide ? now : undefined;
+    draw(f, drawn, regionsDrawn, near);
+    farDrawn = far && !inSpace ? now : undefined;
+    if (
+      inSpace &&
+      surfacesNow === compiledSurfaces &&
+      solidsNow === compiledSolids
+    ) {
+      frame = wide ? f : near;
+      drawSpace(frame, drawn, surfacesDrawn, solidsDrawn, sheetsDrawn, wide);
+      if (far) farDrawn = now;
     }
     compose();
   }
@@ -1320,7 +1737,7 @@
     drawn: readonly Drawn[],
     regionsDrawn: readonly {
       compiled: CompiledRegion;
-      fill: Stretch[];
+      sample: RegionSample;
       dense: ShimmerRegion | undefined;
     }[],
     denseFrame: Frame,
@@ -1328,21 +1745,17 @@
     frame = f;
     const shapes = new Shapes([f.x, f.y, 0], f.scale);
     const swept = new Shapes([f.x, f.y, 0], f.scale);
-    const shapesOf = (c: CompiledCurve) => (sweeps(c.curve) ? swept : shapes);
-    for (const { compiled: region, fill } of regionsDrawn) {
-      const along = region.region.along;
-      const color = colorOf(region.color, 0.25);
-      const x = (px: number) => (px - f.width / 2) / f.scale;
-      const y = (py: number) => (f.height / 2 - py) / f.scale;
-      for (const { p, from, to } of fill) {
-        if (along === "x") {
-          shapes.rectangle(x(p), y(from), x(p + 1), y(to), color);
-        } else shapes.rectangle(x(from), y(p), x(to), y(p + 1), color);
-      }
+    const shapesOf = (c: CompiledCurve) =>
+      sweeps(c.curve) || c.curve.boundary ? swept : shapes;
+    for (const { compiled: region, sample } of regionsDrawn) {
+      const stays = region.region.flat && !region.region.dense;
+      drawRegion(stays ? shapes : swept, region, sample);
     }
     for (const { compiled: c, sample, dense } of drawn) {
-      drawAsymptotes(shapesOf(c), sample, c.curve.along);
-      for (const d of dense) drawAsymptotes(shapes, d, c.curve.along);
+      drawAsymptotes(shapesOf(c), sample.asymptotes, c.curve.along);
+      for (const d of dense) {
+        drawAsymptotes(shapes, d.asymptotes, c.curve.along);
+      }
     }
     for (const { compiled: c, sample, strokes } of drawn) {
       drawCurve(shapesOf(c), c.curve, sample, c.color, strokes);
@@ -1424,16 +1837,34 @@
     });
   });
 
+  /** Whether the camera is on its way into 3D or out of it. */
+  const crossing = () =>
+    move !== undefined && (shownDimension === 3 || move.from.space > 0);
+
+  /**
+   * The frame to work the plane out for while the camera moves, if it does. As
+   * the plane tilts, more of it comes into view than was on screen, as far as
+   * the ball reaches, or between 1D and 2D, as far as the fog does.
+   */
+  function movingFrame(): Frame | undefined {
+    if (!move) return undefined;
+    const toFog = move.swing > 0 || move.from.open > 0;
+    const reach = toFog ? fogEnd : widestRadius({ ...view, width, height });
+    const size = Math.ceil(2 * reach);
+    return { ...view, z: 0, width: size, height: size };
+  }
+
   /** Moves the camera to where it is now. */
   function moveCamera() {
     const to = poseOf(shownDimension, orbit, shownImmersive, view.z);
     const t = move ? (performance.now() - move.since) / moveTime : 1;
     if (!move || t >= 1) {
+      // What was drawn past the edges, or far off in the fog, can be let go of.
       const outOfFog = pose.immersion > 0 && to.immersion === 0;
+      const letGo = crossing() || move?.swing || outOfFog;
       move = undefined;
       pose = to;
-      // What was drawn far off can be let go of.
-      if (outOfFog) queueMicrotask(redraw);
+      if (letGo) queueMicrotask(redraw);
       return;
     }
     const part = between(move.from, to, smoothstep(0, 1, t));
@@ -1441,10 +1872,16 @@
     pose = {
       ...part,
       perspective: Math.min(part.perspective + swing, 1),
+      // Turning, the plane goes on into the fog.
+      ...(move.swing > 0 && { open: 1 }),
     };
   }
 
   let composing = 0;
+
+  /** Whether whoever is looking prefers that nothing moves on its own. */
+  const holdsStill = () =>
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** Shows the live view in the next frame. */
   function compose() {
@@ -1452,9 +1889,11 @@
     composing = requestAnimationFrame((now) => {
       composing = 0;
       const flying = fly(now);
+      const zoomed = zoomOn();
       moveCamera();
       show();
-      if (move || flying) compose();
+      const twinkles = twinkling && pose.space > 0 && !holdsStill();
+      if (move || flying || zoomed || twinkles) compose();
     });
   }
 
@@ -1499,19 +1938,16 @@
     findOutOfView();
     if (shownDimension === 1) drawLine(frame);
 
-    const plane = 1 - smoothstep(0.55, 1, line);
-    const flat = { opacity: plane, clipped: true };
+    const { plane } = camera;
+    const flat = { opacity: plane, clipped: true, plane: true };
+    // Gone by the time the surfaces it sweeps out are all there.
+    const leaving = 1 - smoothstep(0.05, 0.8, space);
     renderer.draw(
       camera,
       [
-        { layer: layers.axes, opacity: 1 },
+        { layer: layers.axes, opacity: 1, plane: true },
         { layer: layers.plane, ...flat },
-        // Gone by the time the surfaces they sweep out are all there.
-        {
-          layer: layers.curves,
-          ...flat,
-          opacity: plane * (1 - smoothstep(0.05, 0.8, space)),
-        },
+        { layer: layers.curves, ...flat, opacity: plane * leaving },
         { layer: layers.marks, ...flat, rise: space },
         {
           layer: layers.space,
@@ -1525,11 +1961,13 @@
       majorStep(frame.scale),
       minorsIn(majorStep(frame.scale)),
       ratio,
+      holdsStill() ? 0 : (performance.now() / 1000) % 10_000,
     );
     if (fadeCovered(grid.labels)) compose();
+    if (changeSides(grid.labels)) compose();
     writeLabels(grid.labels, ratio);
     void findCovered(grid.labels);
-    placeShimmer(camera, plane);
+    placeShimmer(camera, plane * leaving);
     labels =
       line === 0 && space === 0
         ? shownMarks.map((m) => ({
@@ -1573,6 +2011,31 @@
     return fading;
   }
 
+  /** Which side of its axis each label is on, from -1 to 1 as it changes. */
+  let sides = new Map<string, number>();
+  let sidesAt = 0;
+  /** How long a label takes to change sides, in ms. */
+  const sideTime = 140;
+
+  /** Moves labels to the sides they should be on. Whether any still is. */
+  function changeSides(labels: readonly Label[]): boolean {
+    const now = performance.now();
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const most = still ? 2 : (2 * Math.min(now - sidesAt, 50)) / sideTime;
+    sidesAt = now;
+    let changing = false;
+    const next: typeof sides = new Map();
+    for (const { of, side } of labels) {
+      const was = sides.get(of) ?? side;
+      const left = side - was;
+      const is = was + Math.sign(left) * Math.min(Math.abs(left), most);
+      if (is !== side) changing = true;
+      next.set(of, is);
+    }
+    sides = next;
+    return changing;
+  }
+
   /** Finds which labels surfaces hide in the view just drawn. */
   async function findCovered(labels: readonly Label[]) {
     if (!renderer || pose.space === 0) return;
@@ -1602,9 +2065,21 @@
     const ctx = fitCanvas(labelCanvas, width, height, ratio);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const { text, x, y, opacity: most, axis, of } of labels) {
+    for (const {
+      text,
+      side,
+      across,
+      opacity: most,
+      axis,
+      of,
+      ...on
+    } of labels) {
       const opacity = most * (uncovered.get(of)?.shown ?? 1);
       if (opacity < 0.01) continue;
+      // Partway from one side of its axis to the other, eased at both ends.
+      const now = sides.get(of) ?? side;
+      const moved = 2 * smoothstep(-1, 1, now) - 1 - side;
+      const [x, y] = [on.x + across[0] * moved, on.y + across[1] * moved];
       ctx.globalAlpha = opacity;
       ctx.fillStyle = axis ? "#222" : "#555";
       ctx.font = axis
@@ -1660,10 +2135,17 @@
     const [from, to] = [camera.fadeStart, camera.radius].map(
       (radius) => `${radius * part * f.scale}px`,
     );
-    style.maskImage =
-      camera.pose.space > 0
-        ? `radial-gradient(circle at ${screenX(f, x)}px ${screenY(f, y)}px, #000 ${from}, transparent ${to})`
-        : "";
+    // Toward 1D it fades from the x-axis outward too.
+    const axis = screenY(f, y + camera.axisY);
+    const [shows, gone] = camera.strip.map((away) => away * f.scale);
+    const masks = [
+      camera.pose.space > 0 &&
+        `radial-gradient(circle at ${screenX(f, x)}px ${screenY(f, y)}px, #000 ${from}, transparent ${to})`,
+      camera.pose.line > 0 &&
+        `linear-gradient(transparent ${axis - gone!}px, #000 ${axis - shows!}px, #000 ${axis + shows!}px, transparent ${axis + gone!}px)`,
+    ].filter((mask) => mask !== false);
+    style.maskImage = masks.join();
+    style.maskComposite = "intersect";
   }
 
   /** Whether a drawing is under way, and whether another is wanted after. */
@@ -1734,12 +2216,12 @@
   const keysDown = new Map<string, number>();
   /** How long a press counts for at least, so a tap moves a little, in ms. */
   const shortestPress = 100;
-  /** Whether it's going faster, from a double tap forward until let go. */
-  let fast = false;
+  /** The keys it's going faster for, from a double tap until let go. */
+  const fastKeys = new Set<string>();
   /** The longest from one tap to the next in a double tap, in ms. */
   const doubleTap = 300;
-  let forwardAt = -Infinity;
-  const isForward = (code: string) => code === "KeyW" || code === "ArrowUp";
+  /** The last direction tapped, and when. */
+  let tapped = { way: "", at: -Infinity };
   /** In pixels a second along each axis. */
   let velocity: [number, number, number] = [0, 0, 0];
   let flownAt = 0;
@@ -1751,19 +2233,27 @@
     if (!shownImmersive) return false;
     const { right, toCamera } = directionsOf(orbit);
     const wanted = [0, 0, 0];
+    let speed = flightSpeed;
     for (const key of keysDown.keys()) {
-      const [across, forward, up] = flights[key]!;
+      // A fast key's direction is most of the way it goes, beside another's.
+      const times = fastKeys.has(key) ? 4 : 1;
+      speed = Math.max(speed, flightSpeed * times);
+      const [across, forward, up] = flights[key]!.map((v) => v * times) as [
+        number,
+        number,
+        number,
+      ];
       for (let i = 0; i < 3; i++) {
         wanted[i]! += across * right[i]! - forward * toCamera[i]!;
       }
       wanted[2]! += up;
     }
     const size = Math.hypot(...wanted);
-    const speed = size > 0 ? (flightSpeed * (fast ? 4 : 1)) / size : 0;
+    const rate = size > 0 ? speed / size : 0;
     // It speeds up and slows down over about a fifth of a second.
     const eased = 1 - Math.exp(-passed * 12);
     velocity = velocity.map(
-      (v, i) => v + (wanted[i]! * speed - v) * eased,
+      (v, i) => v + (wanted[i]! * rate - v) * eased,
     ) as typeof velocity;
     if (keysDown.size === 0 && Math.hypot(...velocity) < 3) {
       velocity = [0, 0, 0];
@@ -1780,17 +2270,20 @@
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (isTyping(event.target as HTMLElement)) return;
     event.preventDefault();
-    if (isForward(event.code) && !event.repeat) {
+    if (!event.repeat) {
       const now = performance.now();
-      fast = now - forwardAt < doubleTap;
-      forwardAt = now;
+      const way = flights[event.code]!.join();
+      if (way === tapped.way && now - tapped.at < doubleTap) {
+        fastKeys.add(event.code);
+      } else fastKeys.delete(event.code);
+      tapped = { way, at: now };
     }
     if (keysDown.size === 0) flownAt = performance.now();
     if (!event.repeat) keysDown.set(event.code, performance.now());
     compose();
   }
   function keyup(event: KeyboardEvent) {
-    if (isForward(event.code)) fast = false;
+    fastKeys.delete(event.code);
     const since = keysDown.get(event.code);
     if (since !== undefined) {
       const left = shortestPress - (performance.now() - since);
@@ -1807,9 +2300,10 @@
   const isTyping = (target: HTMLElement) =>
     target.isContentEditable || target.matches("input, textarea, select");
 
-  // New curves, regions or surfaces, or a key point shown or hidden, draw again.
+  // New curves, regions, surfaces or solids, or a key point shown or hidden, draw again.
   $effect(() => {
-    (void compiled, compiledRegions, compiledSurfaces, pinned);
+    void [compiled, compiledRegions, compiledSurfaces, pinned];
+    void [compiledSolids, compiledSheets];
     queueMicrotask(redraw);
   });
 
@@ -1837,6 +2331,7 @@
           lines.push({
             points,
             color,
+            open: curve.open,
             ...(region >= 0 && { bounds: { region, branch } }),
           });
         }
@@ -1897,7 +2392,7 @@
       if (!captured) {
         // The camera stops at once.
         keysDown.clear();
-        fast = false;
+        fastKeys.clear();
         velocity = [0, 0, 0];
         return;
       }
@@ -2014,6 +2509,8 @@
     dragFrom = undefined;
   }
 
+  const clampScale = (scale: number) => Math.min(Math.max(scale, 1e-3), 1e6);
+
   /**
    * Zooms by `factor`, keeping the graph point under (px, py) in place, or in
    * 3D the middle of the ball.
@@ -2023,7 +2520,7 @@
     if (dimension !== 2) py = height / 2;
     const now = { ...view, width, height };
     const [x, y] = [graphX(now, px), graphY(now, py)];
-    const scale = Math.min(Math.max(view.scale * factor, 1e-3), 1e6);
+    const scale = clampScale(view.scale * factor);
     view = {
       ...view,
       scale,
@@ -2031,7 +2528,37 @@
       y: y + (py - height / 2) / scale,
     };
   }
+
+  /** A zoom under way, from one scale to another. */
+  let zooming: { from: number; to: number; since: number } | undefined;
+  /** How long a button's zoom takes, in ms. */
+  const zoomTime = 180;
+
+  /** Zooms about the middle by `factor`, over a moment. */
+  function zoomSmoothly(factor: number) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return zoom(factor);
+    }
+    // Pressed again on the way, it goes on from there to further.
+    const to = clampScale((zooming?.to ?? view.scale) * factor);
+    zooming = { from: view.scale, to, since: performance.now() };
+    compose();
+  }
+
+  /** Zooms on for the time that has passed. Whether it's still going. */
+  function zoomOn(): boolean {
+    if (!zooming) return false;
+    const { from, to, since } = zooming;
+    const t = Math.min((performance.now() - since) / zoomTime, 1);
+    // Fast at first, so that it answers at once.
+    const eased = 1 - (1 - t) ** 3;
+    view.scale = t === 1 ? to : from * (to / from) ** eased;
+    if (t === 1) zooming = undefined;
+    return zooming !== undefined;
+  }
+
   function reset() {
+    zooming = undefined;
     view = { x: 0, y: 0, z: 0, scale: 50 };
     orbit = { ...defaultOrbit };
   }
@@ -2039,6 +2566,7 @@
     event.preventDefault();
     if (immersive && !captured) return;
     const rect = canvas!.getBoundingClientRect();
+    zooming = undefined;
     zoom(
       Math.exp(-event.deltaY * 0.002),
       event.clientX - rect.left,
@@ -2104,7 +2632,7 @@
       {#if captured}
         Move the mouse to look around. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
         <kbd>D</kbd> or arrow keys to fly, <kbd>Space</kbd> up,
-        <kbd>Shift</kbd> down. Double-tap <kbd>W</kbd> to go faster, scroll to
+        <kbd>Shift</kbd> down. Double-tap any of them to go faster, scroll to
         zoom. <kbd>Esc</kbd> to release the mouse.
       {:else if refused}
         The browser didn't let the mouse be captured. If you just pressed
@@ -2143,17 +2671,40 @@
         {/each}
       </fieldset>
     {/if}
-    <button aria-label="Zoom in" disabled={immersive} onclick={() => zoom(1.5)}
-      >+</button
-    >
-    <button
-      aria-label="Zoom out"
-      disabled={immersive}
-      onclick={() => zoom(1 / 1.5)}>−</button
-    >
-    <button aria-label="Reset view" disabled={immersive} onclick={reset}
-      >⌂</button
-    >
+    <div class="buttons">
+      <button
+        aria-label="Zoom in"
+        title="Zoom in"
+        disabled={immersive}
+        onclick={() => zoomSmoothly(1.5)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 3v10M3 8h10" />
+        </svg>
+      </button>
+      <button
+        aria-label="Zoom out"
+        title="Zoom out"
+        disabled={immersive}
+        onclick={() => zoomSmoothly(1 / 1.5)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+      </button>
+    </div>
+    <div class="buttons">
+      <button
+        aria-label="Reset view"
+        title="Reset view"
+        disabled={immersive}
+        onclick={reset}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M2 7.75 8 2.5l6 5.25M3.75 6.5v7h8.5v-7M6.75 13.5V10h2.5v3.5"
+          />
+        </svg>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -2185,11 +2736,11 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 0.25rem;
+    gap: 0.5rem;
   }
   .dimensions {
     display: flex;
-    margin: 0 0 0.25rem;
+    margin: 0;
     padding: 0.125rem;
     border: 1px solid #ccc;
     border-radius: 0.5rem;
@@ -2212,6 +2763,13 @@
     font-size: 0.85rem;
     color: #555;
     cursor: pointer;
+  }
+  .dimensions label:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: #111;
+  }
+  .dimensions label:active {
+    background: rgba(0, 0, 0, 0.12);
   }
   .dimensions label:has(:checked) {
     background: #fff;
@@ -2265,20 +2823,58 @@
     background: #fff;
     font: inherit;
   }
-  .controls button {
-    width: 2rem;
-    height: 2rem;
+  /* Buttons joined in a column, as one shape. */
+  .buttons {
+    display: flex;
+    flex-direction: column;
     border: 1px solid #ccc;
-    border-radius: 0.375rem;
+    border-radius: 0.5rem;
     background: #fff;
-    font-size: 1rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .buttons button {
+    display: grid;
+    place-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    padding: 0;
+    border: none;
+    border-radius: calc(0.5rem - 1px);
+    background: none;
+    color: #444;
     cursor: pointer;
   }
-  .controls button:disabled {
+  .buttons button:not(:last-child) {
+    border-bottom: 1px solid #e3e3e3;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .buttons button:not(:first-child) {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .buttons svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .buttons button:hover:enabled {
+    background: #f1f1f1;
+    color: #111;
+  }
+  .buttons button:active:enabled {
+    background: #e2e2e2;
+  }
+  .buttons button:focus-visible {
+    outline: 2px solid #2d70b3;
+    outline-offset: 1px;
+  }
+  .buttons button:disabled {
     color: #bbb;
     cursor: default;
-  }
-  .controls button:hover:enabled {
-    background: #f4f4f4;
   }
 </style>

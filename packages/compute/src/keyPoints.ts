@@ -10,7 +10,7 @@ import { differentiate } from "./differentiate.js";
 import { exactlyWritten } from "./exact.js";
 import { compileFloat } from "./float.js";
 import { inline } from "./inline.js";
-import { boundarySets } from "./curve.js";
+import { boundarySets, rangeOf } from "./curve.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet } from "./solveSet.js";
@@ -66,8 +66,9 @@ const iterations = 100;
 /**
  * Prepares the key points of the curve
  * `y = node` in `variable`, and returns a function that lists them over a
- * range. Calling that function with `(from, to, step)` gives the points
- * between `from` and `to`, in order, for a curve sampled every `step`.
+ * range. Calling that function with `(ranges, step)`, as in
+ * `({ x: [-5, 5] }, 0.1)`, gives the points in the variable's range, in order,
+ * for a curve sampled every `step`.
  *
  * The key points are the curve's zeros, its start (where the variable is
  * `0`), and its local maxima and minima. Zeros and turning points are solved
@@ -91,7 +92,7 @@ const iterations = 100;
  * import { power, subtract } from "@bamboo-math/structs";
  *
  * const keyPoints = compileKeyPoints(subtract(power("x", 2), 4), {}, "x");
- * keyPoints(-5, 5, 0.1).map((p) => [p.kinds, p.t]);
+ * keyPoints({ x: [-5, 5] }, 0.1).map((p) => [p.kinds, p.t]);
  * // → [[["zero"], -2], [["start", "min"], 0], [["zero"], 2]]
  * ```
  */
@@ -99,7 +100,10 @@ export function compileKeyPoints(
   node: Node,
   scope: Scope,
   variable: string,
-): (from: number, to: number, step: number) => KeyPoint[] {
+): (
+  ranges: Readonly<Record<string, readonly [number, number]>>,
+  step: number,
+) => KeyPoint[] {
   const f = compileFloat(node, scope, variable);
   const written = inline(node, scope, [variable]);
   const zeros = written && solved(written, variable);
@@ -133,7 +137,8 @@ export function compileKeyPoints(
     return values.get(at);
   };
 
-  return (from, to, step) => {
+  return (ranges, step) => {
+    const [from, to] = rangeOf(ranges, variable);
     const found: KeyPoint[] = [];
     const add = (kind: KeyPointKind, t: number, solved?: Node) => {
       const v = f(t);

@@ -1,5 +1,5 @@
 // What the graph is made of, as the numbers the GPU is given: lines, discs,
-// flat rectangles and surfaces. Each is placed from an origin near it, worked
+// flat triangles and surfaces. Each is placed from an origin near it, worked
 // out in doubles, since the GPU's floats are too coarse for a graph zoomed in
 // far from 0.
 import type { Vec3 } from "./camera";
@@ -36,12 +36,13 @@ export class Floats {
   }
 }
 
-/** Floats for each line segment, disc, rectangle and vertex. */
-export const lineFloats = 20;
+/** Floats for each line segment, disc, flat triangle and vertex. */
+export const lineFloats = 21;
 export const discFloats = 13;
-export const rectangleFloats = 8;
-export const vertexFloats = 6;
-export const surfaceFloats = 5;
+export const triangleFloats = 10;
+/** Its place, its normal, and the exponent there, if it's only dense. */
+export const vertexFloats = 7;
+export const surfaceFloats = 13;
 
 export interface LineStyle {
   readonly color: Color;
@@ -49,6 +50,8 @@ export interface LineStyle {
   readonly width: number;
   /** The lengths of each dash and each gap. */
   readonly dash?: readonly [number, number];
+  /** When it glows, for one that twinkles: any number, the same for as one. */
+  readonly twinkle?: number;
 }
 
 export interface DiscStyle {
@@ -72,12 +75,56 @@ export interface Mesh {
   readonly levels: boolean;
 }
 
+/**
+ * What part of the outside of a solid triangles are: a side that isn't part of
+ * the solid itself (`open`, as for `z > xy`), one that is (`closed`), or where
+ * it was cut off (`end`), which isn't shown.
+ */
+export type SolidPart = "end" | "open" | "closed";
+
+/**
+ * A solid, filled with its color, as triangles that together enclose it with
+ * no gaps, each counterclockwise from outside.
+ */
+export interface Solid {
+  readonly vertices: Float32Array;
+  readonly parts: readonly {
+    readonly part: SolidPart;
+    readonly indices: Uint32Array;
+  }[];
+  readonly color: Color;
+  /** How much of it there is, from 0 to 1, for one that isn't whole. */
+  readonly share?: number;
+}
+
+/**
+ * A surface that everything shows through: a branch of one that's only dense, or
+ * with no `numerator`, a sheet of a solid, which shows only nearly edge-on.
+ */
+export interface Veil extends Omit<Mesh, "chart"> {
+  readonly twinkle?: number;
+  /**
+   * For one that's only dense, whether it has points where the exponent has an
+   * even numerator or an odd one. The curves with some of those are drawn.
+   */
+  readonly numerator?: "even" | "odd";
+  /**
+   * The axis this gives the value along, and all that others give the same
+   * along, for each place to be drawn by the one it faces the most.
+   */
+  readonly charts?: { readonly own: number; readonly all: readonly number[] };
+  /** Whether it's dashed, as a side that isn't part of a solid is. */
+  readonly open?: boolean;
+}
+
 /** Shapes to draw together, each a point (x, y, z) from one origin. */
 export class Shapes {
   readonly lines = new Floats();
   readonly discs = new Floats();
-  readonly rectangles = new Floats();
+  readonly triangles = new Floats();
   readonly meshes: Mesh[] = [];
+  readonly solids: Solid[] = [];
+  readonly veils: Veil[] = [];
 
   /** `scale` is the pixels per unit dashes are measured at. */
   constructor(
@@ -87,7 +134,7 @@ export class Shapes {
 
   /** A line through `points`, joined at each. */
   line(points: readonly Vec3[], style: LineStyle) {
-    const { color, width, dash } = style;
+    const { color, width, dash, twinkle } = style;
     let along = 0;
     for (let i = 0; i + 1 < points.length; i++) {
       const [a, b] = [points[i]!, points[i + 1]!];
@@ -98,6 +145,7 @@ export class Shapes {
         along,
         dash?.[0] ?? 0,
         dash ? dash[0] + dash[1] : 0,
+        twinkle ?? -1,
       );
       along += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * this.scale;
     }
@@ -108,9 +156,9 @@ export class Shapes {
     this.discs.push(...(stroke?.color ?? fill), stroke?.width ?? 0);
   }
 
-  /** A rectangle in the xy-plane. */
-  rectangle(x0: number, y0: number, x1: number, y1: number, color: Color) {
-    this.rectangles.push(x0, y0, x1, y1, ...color);
+  /** A triangle in the xy-plane. */
+  triangle(a: CurvePoint, b: CurvePoint, c: CurvePoint, color: Color) {
+    this.triangles.push(...a, ...b, ...c, ...color);
   }
 }
 
@@ -152,27 +200,74 @@ export function clipLine(
 }
 
 /**
+ * Where a surface vanishes from: `[0, 0, 0, 1]` for a plane, which does from
+ * everywhere on it, and `[x, y, z, 2]` for a sheet that's straight only along
+ * that direction, which does from there. Any other is seen from everywhere, and
+ * is all zeros.
+ */
+export function vanishing(vertices: ArrayLike<number>): number[] {
+  const normals: Vec3[] = [];
+  for (let o = 0; o < vertices.length; o += vertexFloats) {
+    const normal = [3, 4, 5].map((k) => vertices[o + k]!) as unknown as Vec3;
+    if (Math.hypot(...normal) > 0.5) normals.push(normal);
+  }
+  const [first] = normals;
+  if (!first) return [0, 0, 0, 0];
+  // The direction across two of its normals, from the two furthest apart.
+  let across: Vec3 = [0, 0, 0];
+  let most = 0;
+  for (const normal of normals) {
+    const product = cross(first, normal);
+    const length = Math.hypot(...product);
+    if (length > most) [across, most] = [product, length];
+  }
+  if (most < 1e-3) return [0, 0, 0, 1];
+  const along = across.map((value) => value / most);
+  const straight = normals.every(
+    (normal) =>
+      Math.abs(normal.reduce((sum, value, k) => sum + value * along[k]!, 0)) <
+      1e-3,
+  );
+  return straight ? [...along, 2] : [0, 0, 0, 0];
+}
+
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+
+/** How many rows of triangles a sheet has. */
+export const sheetRows = 16;
+
+/**
  * The surface a line in the xy-plane sweeps out along z, from `-half` to
- * `half`.
+ * `half`. It has a few rows of triangles, for the shader to bend.
  */
 export function sheet(
   points: readonly (readonly [number, number])[],
   half: number,
   color: Color,
 ): Mesh {
-  const vertices = new Float32Array(points.length * 2 * vertexFloats);
-  const indices = new Uint32Array(Math.max(points.length - 1, 0) * 6);
+  const across = sheetRows + 1;
+  const vertices = new Float32Array(points.length * across * vertexFloats);
+  const cells = Math.max(points.length - 1, 0) * sheetRows;
+  const indices = new Uint32Array(cells * 6);
+  let filled = 0;
   for (const [i, [x, y]] of points.entries()) {
     const before = points[i - 1] ?? points[i]!;
     const after = points[i + 1] ?? points[i]!;
     const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
     const length = Math.hypot(dx, dy) || 1;
     const normal = [-dy / length, dx / length, 0];
-    vertices.set([x, y, -half, ...normal], 2 * i * vertexFloats);
-    vertices.set([x, y, half, ...normal], (2 * i + 1) * vertexFloats);
-    if (i + 1 < points.length) {
-      const v = 2 * i;
-      indices.set([v, v + 1, v + 2, v + 2, v + 1, v + 3], 6 * i);
+    for (let row = 0; row < across; row++) {
+      const v = i * across + row;
+      const z = half * ((2 * row) / sheetRows - 1);
+      vertices.set([x, y, z, ...normal], v * vertexFloats);
+      if (i + 1 === points.length || row === sheetRows) continue;
+      const next = v + across;
+      indices.set([v, v + 1, next, next, v + 1, next + 1], filled);
+      filled += 6;
     }
   }
   return { vertices, indices, color, levels: true };
@@ -213,6 +308,7 @@ export function surfaceMesh(
   origin: Vec3,
   axis: number,
   style: Pick<Mesh, "color" | "chart" | "levels">,
+  exponents?: ArrayLike<number>,
 ): Mesh {
   const order = [...acrossAxes(axis), axis];
   const vertices = new Float32Array((positions.length / 3) * vertexFloats);
@@ -222,12 +318,75 @@ export function surfaceMesh(
       vertices[o + to] = positions[i + k]! - origin[to]!;
       vertices[o + 3 + to] = normals[i + k]!;
     }
+    vertices[o + 6] = exponents?.[i / 3] ?? 0;
   }
   return { vertices, indices: triangles, ...style };
 }
 
+/** A line of `points`, three numbers each as a surface's are, from `origin`. */
+export function placedLine(
+  points: ArrayLike<number>,
+  origin: Vec3,
+  axis: number,
+): Vec3[] {
+  const order = [...acrossAxes(axis), axis];
+  return Array.from({ length: points.length / 3 }, (_, i) => {
+    const place: [number, number, number] = [0, 0, 0];
+    for (const [k, to] of order.entries()) {
+      place[to] = points[3 * i + k]! - origin[to]!;
+    }
+    return place;
+  });
+}
+
+/** A solid as sampled, in graph coordinates. */
+export interface SampledSolid {
+  readonly positions: ArrayLike<number>;
+  readonly normals: ArrayLike<number>;
+  readonly sides: readonly {
+    readonly triangles: Uint32Array;
+    readonly included: boolean;
+  }[];
+  readonly ends: Uint32Array;
+}
+
+/** A sampled solid, placed from `origin`. */
+export function placedSolid(
+  { positions, normals, sides, ends }: SampledSolid,
+  origin: Vec3,
+  color: Color,
+  share?: number,
+): Solid {
+  const vertices = new Float32Array((positions.length / 3) * vertexFloats);
+  for (let i = 0; i < positions.length; i += 3) {
+    const o = (i / 3) * vertexFloats;
+    for (let axis = 0; axis < 3; axis++) {
+      vertices[o + axis] = positions[i + axis]! - origin[axis]!;
+      vertices[o + 3 + axis] = normals[i + axis]!;
+    }
+  }
+  return {
+    vertices,
+    parts: [
+      { part: "end", indices: ends },
+      // One that isn't whole has no sides of its own.
+      ...sides.map(({ triangles, included }) => ({
+        part:
+          share !== undefined
+            ? ("end" as const)
+            : included
+              ? ("closed" as const)
+              : ("open" as const),
+        indices: triangles,
+      })),
+    ],
+    color,
+    share,
+  };
+}
+
 /** How near a mesh's vertices come to the middle. */
-export function distanceToMesh({ vertices }: Mesh): number {
+export function distanceToMesh({ vertices }: Pick<Mesh, "vertices">): number {
   let nearest = Infinity;
   for (let o = 0; o < vertices.length; o += vertexFloats) {
     nearest = Math.min(

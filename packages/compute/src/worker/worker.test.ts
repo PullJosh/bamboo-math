@@ -111,7 +111,7 @@ describe("computeClient", () => {
     expect(await f(3)).toBe(9);
     expect(await f.each([[1], [2], [-4]])).toEqual([1, 4, 16]);
     const sample = await compute.compileCurve(divide(1, x), {}, "x");
-    const { pieces, asymptotes } = await sample(-1, 1, 0.01);
+    const { pieces, asymptotes } = await sample({ x: [-1, 1] }, 0.01);
     expect(pieces).toHaveLength(2);
     expect(asymptotes).toEqual([0]);
   });

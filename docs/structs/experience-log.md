@@ -1416,3 +1416,33 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - `substituteAll` puts both variables on their axes at once and renames what would be captured, so any two letters work, even `x` and `t`.
   - A region is a list of `Condition`s, which `compileHolds` tests and `relationsOf` finds the boundaries of, so `where` needed no new struct.
 - **Friction**: `a ≤ x ≤ b` is false when `a > b`, but an integral's bounds can be in either order, so "between" has to be written as an `or` of two chains, which doubles the boundaries.
+
+### 2026-12-24: Sampling solids
+
+- **Structs**: `Relation`, `System`, `Condition`
+- **Task**: add `compileSolid`, which encloses the solid where a condition in three variables holds, and draw inequalities with it in 3D.
+- **Affordances**:
+  - A chain is one `Relation` with a list of operators, so `0 ≤ z < 1` is two neighboring pairs of operands, and each gives a side with its own strictness. Nothing had to be split up or matched back together.
+  - A relation, a system and `and` all come down to a list of relations that must hold, so one walk covers them, and a side's index is its relation's.
+  - "How far from failing" is one side minus the other, whatever the operator, so `or` is the larger of two, `and` the smaller, and `not` a change of sign.
+- **Friction**: an equation is a `Relation` like any other, so a chain can mix `=` with `<`, as in `z = x < 3`. That holds only on part of a surface and has no solid, and nothing in the struct sets it apart: each caller looks through `operators` for `eq`.
+
+### 2026-12-24: Sampling regions
+
+- **Structs**: `Relation`, `Condition`
+- **Task**: add `compileRegion`, which solves for a region's boundaries when it can and samples otherwise, and draw the calculator's 2D inequalities with it.
+- **Affordances**:
+  - `relationsOf` gives every relation in a condition, and each neighboring pair of operands made an `eq` is one boundary, so chains, `or` and `not` need no code of their own when solving.
+  - The functions that say how far a condition is from failing, written for solids, take any number of variables, so regions use them as they are.
+- **Friction**: `solveFor` gives where its solutions hold as `Condition`s, and finding where they fail means picking out each `ne` by its `operators` and solving it as an `eq`.
+
+### 2026-12-27: Dense surfaces and solids
+
+- **Structs**: `Relation`, `Condition`, `Apply`
+- **Task**: add `compileDenseSurface` and `compileDenseSolid`, which find the whole curves and sheets that graphs such as `x^x = yz` and `y < x^x` are made of where they're only dense.
+- **Affordances**:
+  - `denseBranches` gives the shared exponent as a node, so "where it's constant" is just `eq(exponent, c)`. `solveFor` turns that into a surface, and `substitute` puts it into the branch, which is then an ordinary `where` for `compileSurface`. A sheet of a solid needed no geometry of its own.
+  - Conditions combine with `and` and `not`, so "the branch, where it's dense" and "all but where it's dense" are each one node for the samplers that exist already.
+- **Friction**:
+  - A branch's `node` is typed `Node`, though it's a relation whenever a relation was given, so it's cast to `Condition` to go in an `and`.
+  - Solving for where the exponent is some number needs a symbol nothing else uses, and there's no way to make one, so it has a name nobody would type.

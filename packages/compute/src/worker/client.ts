@@ -153,7 +153,7 @@ const timers = globalThis as unknown as {
  *   () => new Worker(new URL("./compute.worker.ts", import.meta.url), { type: "module" }),
  * );
  * const sample = await compute.compileCurve(power("x", 2), {}, "x");
- * const { pieces } = await sample(-10, 10, 0.01);
+ * const { pieces } = await sample({ x: [-10, 10] }, 0.01);
  * sample.dispose();
  * ```
  */

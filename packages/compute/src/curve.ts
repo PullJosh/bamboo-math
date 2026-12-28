@@ -377,8 +377,9 @@ const poleGrowth = 1e6;
 /**
  * Prepares the curve `y = node` in `variable` for
  * drawing, and returns a function that samples it over a range. Calling
- * that function with `(from, to, step)` samples the curve at every multiple
- * of `step` between `from` and `to`, and at both ends.
+ * that function with `(ranges, step)`, as in `({ x: [-5, 5] }, 0.1)`, samples
+ * the curve at every multiple of `step` in the variable's range, and at both
+ * ends.
  *
  * The samples are cut into pieces at the curve's {@link specialPoints}, and
  * each piece ends exactly at a hole, edge, jump or pole, at the curve's limit
@@ -402,7 +403,7 @@ const poleGrowth = 1e6;
  * import { divide } from "@bamboo-math/structs";
  *
  * const sample = compileCurve(divide(1, "x"), {}, "x");
- * const { pieces, asymptotes } = sample(-2, 2, 1);
+ * const { pieces, asymptotes } = sample({ x: [-2, 2] }, 1);
  * // pieces    → [[(-2, -0.5), (-1, -1), (0, -∞)], [(0, ∞), (1, 1), (2, 0.5)]]
  * // asymptotes → [0]
  * ```
@@ -412,7 +413,10 @@ export function compileCurve(
   scope: Scope,
   variable: string,
   { where = [] }: CurveOptions = {},
-): (from: number, to: number, step: number) => CurveSample {
+): (
+  ranges: Readonly<Record<string, readonly [number, number]>>,
+  step: number,
+) => CurveSample {
   const f = restricted(compileFloat(node, scope, variable), where, scope, [
     variable,
   ]);
@@ -471,7 +475,8 @@ export function compileCurve(
     return pole && t > a.t && t < b.t ? t : undefined;
   };
 
-  return (from, to, step) => {
+  return (ranges, step) => {
+    const [from, to] = rangeOf(ranges, variable);
     const pieces: CurvePoint[][] = [];
     const holes: CurvePoint[] = [];
     const dots: CurvePoint[] = [];
@@ -612,6 +617,16 @@ export function compileCurve(
 
     return { pieces, holes, dots, asymptotes };
   };
+}
+
+/** The range given for a curve's variable. */
+export function rangeOf(
+  ranges: Readonly<Record<string, readonly [number, number]>>,
+  variable: string,
+): readonly [number, number] {
+  const range = ranges[variable];
+  if (!range) throw new TypeError(`The curve needs a range for ${variable}.`);
+  return range;
 }
 
 /** `f`, with no value (NaN) where any of `where` doesn't hold. */

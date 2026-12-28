@@ -188,7 +188,7 @@ const roundPoint = ({ t, v }: CurvePoint): CurvePoint => ({
 
 describe("compileCurve", () => {
   test("a square root starts exactly at its edge, with a dot", () => {
-    const sample = compileCurve(sqrt(x), {}, "x")(-1, 1, 0.3);
+    const sample = compileCurve(sqrt(x), {}, "x")({ x: [-1, 1] }, 0.3);
     expect(sample.pieces).toHaveLength(1);
     expect(sample.pieces[0]![0]).toEqual({ t: 0, v: 0 });
     const piece = sample.pieces[0]!.map(roundPoint);
@@ -198,7 +198,7 @@ describe("compileCurve", () => {
   });
 
   test("a pole splits the curve, each side running off to infinity", () => {
-    const sample = compileCurve(divide(1, x), {}, "x")(-1, 1, 0.25);
+    const sample = compileCurve(divide(1, x), {}, "x")({ x: [-1, 1] }, 0.25);
     expect(sample.pieces).toHaveLength(2);
     expect(sample.pieces[0]!.at(-1)).toEqual({ t: 0, v: -Infinity });
     expect(sample.pieces[1]![0]).toEqual({ t: 0, v: Infinity });
@@ -207,7 +207,7 @@ describe("compileCurve", () => {
 
   test("a pole with a finite limit on one side has a hole there", () => {
     // 2^(1/x) runs into (0, 0) from the left and off to +∞ on the right.
-    const sample = compileCurve(root(2, x), {}, "x")(-1, 1, 0.25);
+    const sample = compileCurve(root(2, x), {}, "x")({ x: [-1, 1] }, 0.25);
     expect(roundPoint(sample.pieces[0]!.at(-1)!)).toEqual({ t: 0, v: 0 });
     expect(sample.holes.map(roundPoint)).toEqual([{ t: 0, v: 0 }]);
     expect(sample.asymptotes).toEqual([0]);
@@ -217,7 +217,11 @@ describe("compileCurve", () => {
     "values overflowing beside a pole are no second pole, every %s",
     (step) => {
       // 2^(1/x) is past the largest float for x under 1/1024.
-      const sample = compileCurve(root(2, x), {}, "x")(-0.01, 0.01, step);
+      const sample = compileCurve(
+        root(2, x),
+        {},
+        "x",
+      )({ x: [-0.01, 0.01] }, step);
       expect(sample.asymptotes).toEqual([0]);
       expect(sample.pieces).toHaveLength(2);
       expect(sample.pieces[1]![0]).toEqual({ t: 0, v: Infinity });
@@ -225,7 +229,11 @@ describe("compileCurve", () => {
   );
 
   test("a hole is an open circle where the pieces meet", () => {
-    const sample = compileCurve(divide(power(x, 2), x), {}, "x")(-1, 1, 0.25);
+    const sample = compileCurve(
+      divide(power(x, 2), x),
+      {},
+      "x",
+    )({ x: [-1, 1] }, 0.25);
     expect(sample.pieces).toHaveLength(2);
     expect(roundPoint(sample.pieces[0]!.at(-1)!)).toEqual({ t: 0, v: 0 });
     expect(roundPoint(sample.pieces[1]![0]!)).toEqual({ t: 0, v: 0 });
@@ -234,7 +242,11 @@ describe("compileCurve", () => {
   });
 
   test("tan x has a pole at every π/2 + kπ, solved exactly", () => {
-    const sample = compileCurve(call(constants.tan, x), {}, "x")(-4, 4, 0.1);
+    const sample = compileCurve(
+      call(constants.tan, x),
+      {},
+      "x",
+    )({ x: [-4, 4] }, 0.1);
     expect(sample.asymptotes.map(round)).toEqual(
       [-Math.PI / 2, Math.PI / 2].map(round),
     );
@@ -243,7 +255,7 @@ describe("compileCurve", () => {
 
   test("sin x / sin x has a hole at every kπ", () => {
     const node = divide(call(constants.sin, x), call(constants.sin, x));
-    const sample = compileCurve(node, {}, "x")(-4, 4, 0.1);
+    const sample = compileCurve(node, {}, "x")({ x: [-4, 4] }, 0.1);
     expect(sample.holes.map(roundPoint)).toEqual([
       { t: round(-Math.PI), v: 1 },
       { t: 0, v: 1 },
@@ -253,7 +265,7 @@ describe("compileCurve", () => {
 
   test("ln|cos x| has a slowly growing pole at every π/2 + kπ", () => {
     const node = call(constants.ln, abs(call(constants.cos, x)));
-    const sample = compileCurve(node, {}, "x")(-4, 4, 0.1);
+    const sample = compileCurve(node, {}, "x")({ x: [-4, 4] }, 0.1);
     expect(sample.asymptotes.map(round)).toEqual(
       [-Math.PI / 2, Math.PI / 2].map(round),
     );
@@ -263,7 +275,7 @@ describe("compileCurve", () => {
 
   test("√(sin x) has a dot at each end of each piece", () => {
     const node = sqrt(call(constants.sin, x));
-    const sample = compileCurve(node, {}, "x")(-4, 4, 0.1);
+    const sample = compileCurve(node, {}, "x")({ x: [-4, 4] }, 0.1);
     expect(sample.dots.map(roundPoint)).toEqual([
       { t: round(-Math.PI), v: 0 },
       { t: 0, v: 0 },
@@ -278,7 +290,7 @@ describe("compileCurve", () => {
     "an unsolved pole with a sign change breaks the curve, but has no asymptote, every %s",
     (step) => {
       const node = call(constants.tan, cubed);
-      const sample = compileCurve(node, {}, "x")(1, 1.3, step);
+      const sample = compileCurve(node, {}, "x")({ x: [1, 1.3] }, step);
       expect(sample.pieces).toHaveLength(2);
       expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(
         Math.cbrt(Math.PI / 2),
@@ -294,7 +306,7 @@ describe("compileCurve", () => {
     // A pole where x³ = 1/8, at x = 1/2, between samples.
     const shifted = subtract(cubed, fraction(1, 8));
     const node = divide(1, power(call(constants.sin, shifted), 2));
-    const sample = compileCurve(node, {}, "x")(-1, 1, 0.3);
+    const sample = compileCurve(node, {}, "x")({ x: [-1, 1] }, 0.3);
     expect(sample.pieces).toHaveLength(2);
     expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(0.5, 6);
     expect(sample.asymptotes).toEqual([]);
@@ -304,7 +316,7 @@ describe("compileCurve", () => {
 
   test("an unsolved pole landing on a sample breaks the curve, but has no asymptote", () => {
     const node = divide(1, power(call(constants.sin, cubed), 2));
-    const sample = compileCurve(node, {}, "x")(-1, 1, 0.1);
+    const sample = compileCurve(node, {}, "x")({ x: [-1, 1] }, 0.1);
     expect(sample.pieces).toHaveLength(2);
     expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(0, 6);
     expect(sample.asymptotes).toEqual([]);
@@ -313,16 +325,29 @@ describe("compileCurve", () => {
   test("an unsolved edge is found numerically", () => {
     // √(sin x³) stops where x³ = π.
     const node = sqrt(call(constants.sin, cubed));
-    const sample = compileCurve(node, {}, "x")(1, 1.8, 0.3);
+    const sample = compileCurve(node, {}, "x")({ x: [1, 1.8] }, 0.3);
     expect(sample.pieces).toHaveLength(1);
     expect(sample.pieces[0]!.at(-1)!.t).toBeCloseTo(Math.cbrt(Math.PI), 9);
   });
 
   test("a smooth curve is one piece through every sample", () => {
-    const sample = compileCurve(call(constants.sin, x), {}, "x")(0, 1, 0.25);
+    const sample = compileCurve(
+      call(constants.sin, x),
+      {},
+      "x",
+    )({ x: [0, 1] }, 0.25);
     expect(sample.pieces.map((p) => p.map((q) => q.t))).toEqual([
       [0, 0.25, 0.5, 0.75, 1],
     ]);
     expect(sample.asymptotes).toEqual([]);
+  });
+
+  test("its range is given by the variable's name", () => {
+    const sample = compileCurve(symbol("t"), {}, "t");
+    expect(sample({ t: [0, 1] }, 1).pieces[0]).toEqual([
+      { t: 0, v: 0 },
+      { t: 1, v: 1 },
+    ]);
+    expect(() => sample({ x: [0, 1] }, 1)).toThrow("needs a range for t");
   });
 });
