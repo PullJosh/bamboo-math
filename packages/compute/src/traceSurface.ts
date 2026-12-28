@@ -52,7 +52,7 @@ const splits: readonly (readonly [readonly number[], readonly number[]])[] = [
  * is often symmetric, with its creases and edges right on multiples of a step,
  * where which side a sample is on is only a matter of rounding.
  */
-const offCenter = (lines: readonly number[]) =>
+export const offCenter = (lines: readonly number[]) =>
   lines.map((t, i) =>
     i === 0 || i + 1 === lines.length ? t : t + 0.137 * (lines[i + 1]! - t),
   );
@@ -60,12 +60,18 @@ const offCenter = (lines: readonly number[]) =>
 /** How many places along an edge are tried for one near a touch. */
 const tries = 6;
 
-/** Traces the surface where `field` is 0, on the grid at `lines`. */
+/**
+ * Traces the surface where `field` is 0, on the grid at `lines`, which are best
+ * {@link offCenter}. `leftOut` has the cells to leave out, by the numbers of
+ * their first grid points.
+ */
 export function traceSurface(
   field: Field,
   lines: readonly [readonly number[], readonly number[], readonly number[]],
+  values: Float64Array,
+  leftOut?: Uint8Array,
 ): TracedSurface {
-  const [xs, ys, zs] = lines.map(offCenter) as [number[], number[], number[]];
+  const [xs, ys, zs] = lines;
   const [nx, ny, nz] = [xs.length, ys.length, zs.length];
   const count = nx * ny * nz;
   const cell = Math.min(
@@ -84,13 +90,6 @@ export function traceSurface(
     place[2] = z;
     return field(place);
   };
-  const values = new Float64Array(count);
-  let filled = 0;
-  for (const x of xs) {
-    for (const y of ys) {
-      for (const z of zs) values[filled++] = valueAt(x, y, z);
-    }
-  }
 
   // Points are numbered: the grid's, and then those found between them.
   const added: number[] = [];
@@ -220,7 +219,7 @@ export function traceSurface(
         for (let k = 0; k + dk < nz; k++) {
           const p = (i * ny + j) * nz + k;
           const [atP, atQ] = [values[p]!, values[p + by]!];
-          if (!(atP * atQ > 0)) continue;
+          if (!(atP * atQ > 0) || leftOut?.[p]) continue;
           const isFirst = i < di || j < dj || k < dk;
           const isLast =
             i + 2 * di >= nx || j + 2 * dj >= ny || k + 2 * dk >= nz;
@@ -324,6 +323,7 @@ export function traceSurface(
   for (let i = 0; i + 1 < nx; i++) {
     for (let j = 0; j + 1 < ny; j++) {
       for (let k = 0; k + 1 < nz; k++) {
+        if (leftOut?.[(i * ny + j) * nz + k]) continue;
         let [over, under, near] = [0, 0, 0];
         for (let c = 0; c < 8; c++) {
           const g =

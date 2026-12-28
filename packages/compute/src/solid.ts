@@ -9,7 +9,12 @@ import {
 import { denseBranches } from "./dense.js";
 import { compileFloatOf } from "./float.js";
 import type { Scope } from "./scope.js";
-import { linesBetween, signChange, type SurfaceStep } from "./surface.js";
+import {
+  linesBetween,
+  signChange,
+  type FilledSpace,
+  type SurfaceStep,
+} from "./surface.js";
 import {
   boxTetrahedra,
   dot,
@@ -20,7 +25,8 @@ import {
   type Four,
   type Three,
 } from "./tetrahedra.js";
-import { traceSurface } from "./traceSurface.js";
+import { offCenter, traceSurface } from "./traceSurface.js";
+import { cellAt, findWaves, through, type Waves } from "./waves.js";
 
 // Sampling the solid where a condition in three variables holds, for a graph.
 // Space is cut into boxes and each box into six tetrahedra, and each
@@ -64,6 +70,12 @@ export interface SolidSample {
    * though the solid itself goes on. They're numbered as a side's are.
    */
   readonly ends: Uint32Array;
+  /**
+   * For an equation, the space its surface goes all through where it goes back
+   * and forth too fast for the grid to follow, as that of `sin(1000xyz) = 0`
+   * does, if it does anywhere. The sides leave it out. It's cut off by the box.
+   */
+  readonly filled?: FilledSpace;
 }
 
 /** The corners of the face across from each corner, in order from outside. */
@@ -120,6 +132,10 @@ const boxEnds = boxTetrahedra.map((corners) =>
  * for any of its variables. Points and lines that stand apart from any surface
  * aren't found.
  *
+ * Where a side goes back and forth too fast for the grid to follow, as that of
+ * `z < sin(1000xy)` does, the solid is filled as far as it goes. An equation's
+ * surface there is given as `filled`, the space it goes all through.
+ *
  * Solutions that are only dense, as those of `y < x^x` are where `x < 0`, fill
  * nothing and aren't part of the solid: {@link compileDenseSolid} samples those.
  *
@@ -170,13 +186,17 @@ export function compileSolid(
       compileFloatOf(node, outer, variables),
     );
     return (ranges, step) => {
-      const traced = traceSurface(difference, linesFor(ranges, step));
+      const lines = linesFor(ranges, step).map(offCenter) as unknown as Lines;
+      const values = valuesOn(difference, lines);
+      const waves = findWaves(difference, lines, values, true);
+      const traced = traceSurface(difference, lines, values, waves?.cells);
       const { positions, normals, triangles } = traced;
       return {
         positions,
         normals,
         sides: triangles.length > 0 ? [{ triangles, included: true }] : [],
         ends: new Uint32Array(),
+        ...(waves && { filled: filledBy(waves, lines) }),
       };
     };
   }
@@ -189,14 +209,96 @@ export function compileSolid(
   const bounds = boundsOf(filled, (node) =>
     compileFloatOf(node, outer, variables),
   );
-  return (ranges, step) => sampleBox(bounds, linesFor(ranges, step));
+  return (ranges, step) => {
+    const lines = linesFor(ranges, step);
+    return sampleBox(
+      bounds.map((bound) => calmed(bound, lines)),
+      lines,
+    );
+  };
+}
+
+type Lines = readonly [number[], number[], number[]];
+
+/** The values of `field` at every point of a grid. */
+function valuesOn(field: Field, [xs, ys, zs]: Lines): Float64Array {
+  const values = new Float64Array(xs.length * ys.length * zs.length);
+  const at = [0, 0, 0];
+  let g = 0;
+  for (const x of xs) {
+    at[0] = x;
+    for (const y of ys) {
+      at[1] = y;
+      for (const z of zs) {
+        at[2] = z;
+        values[g++] = field(at);
+      }
+    }
+  }
+  return values;
+}
+
+/**
+ * `bound`, but where it's met and failed too fast for the grid to follow, met
+ * wherever it is anywhere nearby. So the solid is filled as far as it goes.
+ */
+function calmed(bound: Bound, lines: Lines): SampledBound {
+  const { field, included } = bound;
+  const values = valuesOn(field, lines);
+  const waves = findWaves(field, lines, values, true);
+  if (!waves) return { ...bound, values };
+  const { cells, low, high } = waves;
+  const parts = high.map((h, g) => h / (h - low[g]!));
+  const most = through(lines, parts);
+  const [, ys, zs] = lines;
+  const besides = [0, 1].flatMap((i) =>
+    [0, 1].flatMap((j) =>
+      [0, 1].map((k) => (i * ys.length + j) * zs.length + k),
+    ),
+  );
+  return {
+    included,
+    field: (at) => {
+      const value = cells[cellAt(lines, at)] ? most(at) : NaN;
+      return Number.isNaN(value) ? field(at) : value;
+    },
+    values: values.map((value, g) =>
+      Number.isNaN(parts[g]!) || besides.some((by) => cells[g - by] !== 1)
+        ? value
+        : parts[g]!,
+    ),
+  };
+}
+
+/**
+ * The space a surface goes all through, where the waves of its equation's
+ * difference pass 0.
+ */
+function filledBy({ low, high }: Waves, lines: Lines): FilledSpace {
+  // How far inside it a place is: the part of the waves on the shorter side
+  // of 0, up to a half.
+  const values = high.map((h, g) => {
+    const part = Math.min(h, -low[g]!) / (h - low[g]!);
+    return Number.isNaN(part) ? -0.5 : part;
+  });
+  const { positions, normals, sides, ends } = sampleBox(
+    [{ field: through(lines, values), included: true, values }],
+    lines,
+  );
+  return {
+    positions,
+    normals,
+    triangles: Uint32Array.from([...(sides[0]?.triangles ?? []), ...ends]),
+  };
+}
+
+/** A bound, with its values at every point of a grid. */
+interface SampledBound extends Bound {
+  readonly values: Float64Array;
 }
 
 /** Samples the solid all of `bounds` hold in, on the grid at `lines`. */
-function sampleBox(
-  bounds: readonly Bound[],
-  lines: readonly [number[], number[], number[]],
-): SolidSample {
+function sampleBox(bounds: readonly SampledBound[], lines: Lines): SolidSample {
   const [xs, ys, zs] = lines;
   const [nx, ny, nz] = [xs.length, ys.length, zs.length];
   const smallest = Math.min(
@@ -227,12 +329,16 @@ function sampleBox(
     return valueAt(field, x + nudge[0]!, y + nudge[1]!, z + nudge[2]!) > 0;
   };
 
-  const held = bounds.map(({ field }) => {
+  const held = bounds.map(({ field, values }) => {
     const found = new Uint8Array(nx * ny * nz);
     let g = 0;
     for (const x of xs) {
       for (const y of ys) {
-        for (const z of zs) found[g++] = holdsAt(field, x, y, z) ? 1 : 0;
+        for (const z of zs) {
+          const value = values[g]!;
+          const isClear = Number.isFinite(value) && value !== 0;
+          found[g++] = (isClear ? value > 0 : holdsAt(field, x, y, z)) ? 1 : 0;
+        }
       }
     }
     return found;

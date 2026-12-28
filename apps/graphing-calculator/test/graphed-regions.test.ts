@@ -61,6 +61,22 @@ describe("what's graphed, filled in", () => {
     expect(redIn(await settled())).toBe(region);
   });
 
+  test.each([
+    ["a slab", "z=sin(1000xy)"],
+    ["everything", "sin(1000xyz)=0"],
+  ])(
+    "a surface with waves too fast to see fills all it goes through: %s",
+    async (_, equation) => {
+      await choose("3D");
+      await write(equation);
+      const picture = await settled();
+      expect(redIn(picture)).toBeGreaterThan(50_000);
+      expect(document.body.textContent).not.toContain(
+        "None of this is in view.",
+      );
+    },
+  );
+
   test("from inside a solid, everything is tinted", async () => {
     await write("z>-50");
     await choose("3D");

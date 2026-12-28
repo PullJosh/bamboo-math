@@ -92,6 +92,8 @@
     colorOf,
     distanceTo,
     distanceToMesh,
+    isAround,
+    tintOf,
     placedLine,
     placedSolid,
     Shapes,
@@ -1843,6 +1845,12 @@
         const mesh = surfaceMesh(sample, shapes.origin, axis, style);
         shapes.meshes.push(mesh);
         note(c.row, distanceToMesh(mesh) < half);
+        if (sample.filled) {
+          const filled = surfaceMesh(sample.filled, shapes.origin, axis, style);
+          shapes.meshes.push(filled);
+          shapes.solids.push(tintOf(filled));
+          note(c.row, isAround(filled) || distanceToMesh(filled) < half);
+        }
         // What there is of it with no area.
         const placed = (points: SurfaceSample["points"]) =>
           placedLine(
@@ -1901,6 +1909,15 @@
           });
         }
         note(c.row, distanceToMesh(solid) < half);
+        if (sample.filled) {
+          const filled = surfaceMesh(sample.filled, shapes.origin, 2, {
+            color: colorOf(c.color),
+            levels: true,
+          });
+          shapes.meshes.push(filled);
+          shapes.solids.push(tintOf(filled));
+          note(c.row, isAround(filled) || distanceToMesh(filled) < half);
+        }
         continue;
       }
       shapes.solids.push(solid);

@@ -21,6 +21,7 @@ import * as Q from "./q.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { mapChildren } from "./walk.js";
+import { findWaves, through, type Waves } from "./waves.js";
 
 // Sampling a surface z = f(x, y) for a graph. The plane is cut into
 // triangles, and each triangle is cut again along the boundaries of the
@@ -83,6 +84,13 @@ export interface SurfaceSample {
    * ends at the point it starts from.
    */
   readonly lines: readonly (readonly SurfacePoint[])[];
+  /**
+   * The space the surface goes all through where it goes up and down too fast
+   * for the grid to follow, as `sin(1000xy)` does, if it does anywhere. The
+   * triangles leave it out. It's cut off at the edges of the rectangle and at
+   * the heights.
+   */
+  readonly filled?: FilledSpace;
 }
 
 /**
@@ -90,6 +98,22 @@ export interface SurfaceSample {
  * multiple of a number, or the places listed.
  */
 export type SurfaceStep = number | Readonly<Record<string, readonly number[]>>;
+
+/**
+ * The space that a surface with waves too fast to sample goes all through, by
+ * triangles that enclose it.
+ */
+export interface FilledSpace {
+  /** Three numbers for each vertex, as the surface's own are. */
+  readonly positions: Float64Array;
+  /** Three numbers for each vertex: the unit vector pointing out of it. */
+  readonly normals: Float32Array;
+  /**
+   * Three vertices for each triangle, by number, counterclockwise seen from
+   * outside.
+   */
+  readonly triangles: Uint32Array;
+}
 
 /** Options for {@link compileSurface}. */
 export interface SurfaceOptions {
@@ -285,6 +309,23 @@ export function linesBetween(
   return [...lines, to];
 }
 
+/** A few of the places to sample at just before and just after a range. */
+function placesPast(
+  [from, to]: readonly [number, number],
+  step: number | readonly number[],
+): [number[], number[]] {
+  const few = 4;
+  if (typeof step === "number") {
+    const away = Array.from({ length: few }, (_, k) => (k + 1) * step);
+    return [away.map((by) => from - by).reverse(), away.map((by) => to + by)];
+  }
+  const sorted = [...step].sort((a, b) => a - b);
+  return [
+    sorted.filter((t) => t < from).slice(-few),
+    sorted.filter((t) => t > to).slice(0, few),
+  ];
+}
+
 /** A corner of a piece of a triangle: a point, and the value it nears there. */
 interface Corner {
   readonly p: number;
@@ -367,6 +408,10 @@ export function signChange(
  * A boundary is found where it passes between two neighboring samples, so
  * anything narrower than the grid can be missed, as can a pole where the
  * denominator only touches 0 and doesn't factor, such as `1/(1 − cos x)`.
+ *
+ * Where the surface goes up and down too fast for the grid to follow, as
+ * `sin(1000xy)` does, the space it goes all through is given as `filled`: from
+ * the lowest to the highest it goes.
  *
  * What's left of a surface where it has no area is given as `points` and
  * `lines`, as for `√(−x² − y²)`, which is only a point.
@@ -466,28 +511,58 @@ export function compileSurface(
   };
 
   return (ranges, step, heights) => {
+    // Waves are looked for past the edges too, so that surfaces sampled over
+    // ranges side by side meet.
+    const past: number[] = [];
+    const wide: number[][] = [];
     const [us, vs] = variables.map((name) => {
       const range = ranges[name];
       const lines = typeof step === "number" ? step : step[name];
       if (!range || lines === undefined) {
         throw new TypeError(`The surface needs a range and step for ${name}.`);
       }
-      return linesBetween(range[0], range[1], lines);
+      const own = linesBetween(range[0], range[1], lines);
+      const [before, after] = placesPast(range, lines);
+      past.push(before.length);
+      wide.push([...before, ...own, ...after]);
+      return own;
     }) as [number[], number[]];
-    return sampleGrid({ f, zeros, inDomain, touches, us, vs, heights });
+    const grid = { f, zeros, inDomain, touches, us, vs, heights };
+    const drawnAt = ([a, b]: readonly number[]) => {
+      const value = f(a!, b!);
+      return limits.length === 0 || inDomain(a!, b!) ? value : NaN;
+    };
+    const [wideU, wideV] = wide as [number[], number[]];
+    const values = new Float64Array(wideU.length * wideV.length);
+    let g = 0;
+    for (const u of wideU) for (const v of wideV) values[g++] = drawnAt([u, v]);
+    const all = findWaves(drawnAt, wide, values);
+    const inRange = <T extends Uint8Array | Float64Array>(of: T) => {
+      const own = of.slice(0, us.length * vs.length) as T;
+      for (let p = 0; p < own.length; p++) {
+        const [i, j] = [Math.floor(p / vs.length), p % vs.length];
+        own[p] = of[(i + past[0]!) * wideV.length + j + past[1]!]!;
+      }
+      return own;
+    };
+    const waves = all && {
+      cells: inRange(all.cells),
+      low: inRange(all.low),
+      high: inRange(all.high),
+    };
+    // At the ends there are only points, and no cells.
+    waves?.cells.forEach((_, p) => {
+      if (p % vs.length === vs.length - 1 || p >= (us.length - 1) * vs.length) {
+        waves.cells[p] = 0;
+      }
+    });
+    const isFound = waves?.cells.includes(1);
+    return waves && isFound ? filledWaves(grid, waves) : sampleGrid(grid);
   };
 }
 
-/** Samples `f` on the grid of lines at `us` and `vs`. */
-function sampleGrid({
-  f,
-  zeros,
-  inDomain,
-  touches,
-  us,
-  vs,
-  heights,
-}: {
+/** What {@link sampleGrid} samples. */
+interface Grid {
   readonly f: (a: number, b: number) => number;
   /** Each is 0 along a boundary. */
   readonly zeros: readonly ((a: number, b: number) => number)[];
@@ -500,7 +575,160 @@ function sampleGrid({
   readonly us: readonly number[];
   readonly vs: readonly number[];
   readonly heights: readonly [number, number] | undefined;
-}): SurfaceSample {
+  /** Whether to leave out the cell with this first grid point. */
+  readonly leavesOut?: (g: number) => boolean;
+}
+
+/**
+ * Samples a surface with waves too fast for its grid. Where they are, the
+ * space they fill is between two more surfaces, along the highest and lowest
+ * it goes, with walls around the edges.
+ */
+function filledWaves(grid: Grid, { cells, low, high }: Waves): SurfaceSample {
+  const { us, vs, heights, zeros, inDomain } = grid;
+  const [nu, nv] = [us.length, vs.length];
+  const calm = sampleGrid({ ...grid, leavesOut: (g) => cells[g] === 1 });
+
+  // Boundaries that are as fast as the waves, as those of √sin(1000xy) are,
+  // aren't edges of the space they fill.
+  let [crossed, all] = [0, 0];
+  for (let g = 0; g < cells.length; g++) {
+    if (!cells[g]) continue;
+    all++;
+    const [i, j] = [Math.floor(g / nv), g % nv];
+    for (const zero of zeros) {
+      const signs = [0, 1, 2, 3].map((c) =>
+        Math.sign(zero(us[i + (c & 1)]!, vs[j + (c >> 1)]!)),
+      );
+      if (new Set(signs).size < 2) continue;
+      crossed++;
+      break;
+    }
+  }
+  const isEdged = crossed <= 0.2 * all;
+  const [bottom, top] = heights ?? [-Infinity, Infinity];
+  const ends = [low, high].map((values) => {
+    const within = values.map((v) => Math.min(Math.max(v, bottom), top));
+    const at = through([us, vs], within);
+    return (u: number, v: number) => at([u, v]);
+  }) as [Grid["f"], Grid["f"]];
+  /** Whether the space in a cell is all past the heights. */
+  const isPast = (g: number) => {
+    const corners = [g, g + 1, g + nv, g + nv + 1];
+    return (
+      corners.every((p) => low[p]! >= top) ||
+      corners.every((p) => high[p]! <= bottom)
+    );
+  };
+  const outsides = ends.map((f) =>
+    sampleGrid({
+      ...grid,
+      f,
+      ...(!isEdged && { zeros: [], inDomain: () => true }),
+      heights: undefined,
+      leavesOut: (g) => cells[g] !== 1 || isPast(g),
+    }),
+  );
+
+  // The walls: beside cells that are calm, and along the rims.
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const triangles: number[] = [];
+  /** Adds a wall from `a` to `b`, with the space to its left. */
+  const addWall = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+  ) => {
+    const [du, dv] = [b[0] - a[0], b[1] - a[1]];
+    const length = Math.hypot(du, dv);
+    if (!(length > 0)) return;
+    const from = positions.length / 3;
+    const corners = [a, b].flatMap(([u, v]) =>
+      ends.map((end) => [u, v, end(u, v)]),
+    );
+    if (corners.some(([, , v]) => !Number.isFinite(v))) return;
+    for (const corner of corners) {
+      positions.push(...corner);
+      normals.push(dv / length, -du / length, 0);
+    }
+    triangles.push(from, from + 2, from + 1, from + 1, from + 2, from + 3);
+  };
+  const isIn = (i: number, j: number) => {
+    if (i < 0 || j < 0 || i + 1 >= nu || j + 1 >= nv) return false;
+    return cells[i * nv + j] === 1 && !isPast(i * nv + j);
+  };
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) {
+      const here = [us[i]!, vs[j]!] as const;
+      if (isEdged && !inDomain(...here)) continue;
+      const own = isIn(i, j);
+      if (own !== isIn(i - 1, j)) {
+        const next = [us[i]!, vs[j + 1]!] as const;
+        if (own) addWall(next, here);
+        else addWall(here, next);
+      }
+      if (own !== isIn(i, j - 1)) {
+        const next = [us[i + 1]!, vs[j]!] as const;
+        if (own) addWall(here, next);
+        else addWall(next, here);
+      }
+    }
+  }
+  for (const rim of outsides[1]!.rims) {
+    for (const [i, { at: b }] of rim.entries()) {
+      if (i === 0) continue;
+      const a = rim[i - 1]!.at;
+      const [du, dv] = [b[0] - a[0], b[1] - a[1]];
+      const isLeft = [1e-3, 1e-2, 0.1].some((by) => {
+        const [u, v] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const left = inDomain(u - by * dv, v + by * du);
+        return left && !inDomain(u + by * dv, v - by * du);
+      });
+      if (isLeft) addWall(a, b);
+      else addWall(b, a);
+    }
+  }
+
+  // The lowest is seen from below.
+  const [under, over] = outsides as [SurfaceSample, SurfaceSample];
+  const turned = under.triangles.map(
+    (_, i, from) => from[i - (i % 3) + [0, 2, 1][i % 3]!]!,
+  );
+  const parts = [
+    { ...under, normals: under.normals.map((n) => -n), triangles: turned },
+    over,
+    { positions, normals, triangles },
+  ];
+  let before = 0;
+  const numbered = parts.flatMap((part) => {
+    const moved = Array.from(part.triangles, (p) => p + before);
+    before += part.positions.length / 3;
+    return moved;
+  });
+  if (numbered.length === 0) return calm;
+  return {
+    ...calm,
+    filled: {
+      positions: Float64Array.from(
+        parts.flatMap((p) => Array.from(p.positions)),
+      ),
+      normals: Float32Array.from(parts.flatMap((p) => Array.from(p.normals))),
+      triangles: Uint32Array.from(numbered),
+    },
+  };
+}
+
+/** Samples `f` on the grid of lines at `us` and `vs`. */
+function sampleGrid({
+  f,
+  zeros,
+  inDomain,
+  touches,
+  us,
+  vs,
+  heights,
+  leavesOut,
+}: Grid): SurfaceSample {
   const [low, high] = heights ?? [-Infinity, Infinity];
   const [nu, nv] = [us.length, vs.length];
 
@@ -992,6 +1220,7 @@ function sampleGrid({
   for (let i = 0; i + 1 < nu; i++) {
     for (let j = 0; j + 1 < nv; j++) {
       const a = i * nv + j;
+      if (leavesOut?.(a)) continue;
       const [b, c, d] = [a + nv, a + nv + 1, a + 1];
       const cell = [a, b, c, d];
       if (cell.every((p) => regular[p]) && alikeSigns(cell)) {

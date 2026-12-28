@@ -93,7 +93,10 @@ export interface Solid {
     readonly indices: Uint32Array;
   }[];
   readonly color: Color;
-  /** How much of it there is, from 0 to 1, for one that isn't whole. */
+  /**
+   * How much of it there is, from 0 to 1 for one that isn't whole, and over 1
+   * for one that hides more than others.
+   */
   readonly share?: number;
 }
 
@@ -383,6 +386,33 @@ export function placedSolid(
     color,
     share,
   };
+}
+
+/**
+ * The space inside a closed mesh, which a surface goes all through. There's more
+ * of it than of a solid, since it's as good as opaque.
+ */
+export function tintOf({ vertices, indices, color }: Mesh): Solid {
+  return { vertices, parts: [{ part: "end", indices }], color, share: 6 };
+}
+
+/** Whether a closed mesh goes all around the middle. */
+export function isAround({ vertices, indices }: Mesh): boolean {
+  // The times a ray straight up from just beside the middle goes through it.
+  const [x, y] = [1.7e-4, 2.3e-4];
+  let isIn = false;
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const o = indices[i + k]! * vertexFloats;
+      return [vertices[o]! - x, vertices[o + 1]! - y, vertices[o + 2]!];
+    }) as [number[], number[], number[]];
+    const across = (p: number[], q: number[]) => p[0]! * q[1]! - p[1]! * q[0]!;
+    const [ofC, ofA, ofB] = [across(a, b), across(b, c), across(c, a)];
+    const all = ofA + ofB + ofC;
+    if (all === 0 || Math.min(ofA / all, ofB / all, ofC / all) < 0) continue;
+    if ((ofA * a[2]! + ofB * b[2]! + ofC * c[2]!) / all > 0) isIn = !isIn;
+  }
+  return isIn;
 }
 
 /** How near a mesh's vertices come to the middle. */

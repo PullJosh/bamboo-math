@@ -22,6 +22,7 @@ export {
 } from "./curve.js";
 export {
   compileSurface,
+  type FilledSpace,
   type SurfacePoint,
   type SurfaceSample,
   type SurfaceStep,

@@ -5,6 +5,7 @@ import {
   colorOf,
   distanceTo,
   distanceToMesh,
+  isAround,
   placedSolid,
   sheet,
   sheetRows,
@@ -25,6 +26,24 @@ const verticesOf = ({ vertices }: Mesh) =>
     ];
     return { at: floats.slice(0, 3), normal: floats.slice(3, 6) };
   });
+
+test.each([
+  ["around the middle", [0, 0, 0], true],
+  ["above it", [0, 0, 2], false],
+  ["beside it", [2, 0, 0], false],
+])("a closed mesh %s", (_, [x, y, z], expected) => {
+  // A tetrahedron, 1 or more from its middle to its corners.
+  const corners = [
+    [1, 1, 1],
+    [1, -1, -1],
+    [-1, 1, -1],
+    [-1, -1, 1],
+  ].map(([a, b, c]) => [a! + x!, b! + y!, c! + z!]);
+  const vertices = new Float32Array(4 * vertexFloats);
+  corners.forEach((corner, i) => vertices.set(corner, i * vertexFloats));
+  const indices = new Uint32Array([0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2]);
+  expect(isAround({ vertices, indices, ...style })).toBe(expected);
+});
 
 test("colors", () => {
   expect(colorOf("#ff0033", 0.5)).toEqual([1, 0, 0.2, 0.5]);

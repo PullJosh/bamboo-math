@@ -91,6 +91,9 @@ _Avoid_: Dense part, dense curve (points arbitrarily close together that contain
 **Crowded**:
 Where the lines of an equation that isn't solved, or of an inequality's boundary, are too close together for the grid to follow, as those of `sin(x² + y²) = cos(xy)` are far out. `compileRegion` gives these places as **areas**, rectangles to fill, and its sides leave them out. They're found by counting changes of sign along the grid, and by looking at irregular places inside its cells for turns the grid hides (`crowded.ts`). It's to a traced line what a band is to a solved one.
 
+**Filled space**:
+The space a sampled surface goes all through where it goes up and down too fast for the grid to follow, as `z = sin(1000xy)` does everywhere. `compileSurface` gives it, and `compileSolid` for an equation, as triangles that enclose it, and leaves it out of the surface's own. An inequality's solid is filled as far as it goes instead. How far the waves go is measured at irregular places around each grid point, away from their trend (`waves.ts`). It's to a surface what a band is to a curve.
+
 **Asymptote**:
 A pole a graph draws a line at, from `compileCurve`. Only a proven pole is one: its place solved exactly, as a special point, and its run to ±∞ found by the rules of limits, not estimated from values nearby. A pole found by sampling still ends its pieces at ±∞ but gets no line, since where it is, and whether it's a pole at all, is a guess.
 _Avoid_: Pole (any place the curve runs off to ±∞, proven or not)

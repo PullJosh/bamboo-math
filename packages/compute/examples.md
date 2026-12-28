@@ -2015,6 +2015,17 @@ Array.from(new Set(positions.filter((_, i) => i % 3 === 0)));
 
 In place of one step, list the places to sample at along each variable. The ends of the range are always included. These are the values of x, close together near 0 and far apart away from it.
 
+### Waves too fast to sample
+
+```ts run
+const input = call(constants.sin, multiply(1000, "x", "y"));
+const sample = compileSurface(input, {}, ["x", "y"]);
+const { triangles, filled } = sample({ x: [4, 5], y: [4, 5] }, 0.25);
+[triangles.length, filled!.triangles.length];
+```
+
+Where a surface goes up and down too fast for the grid to follow, triangles through the samples would be a pattern that's only from where they land. The space it goes all through is given instead, as triangles that enclose it: here a slab, from the lowest it goes, −1, to the highest, 1. The surface's own triangles are the rest of it, and here there's none.
+
 ### Sampling a solid
 
 $$ x + y + z < 1 $$
@@ -2058,6 +2069,20 @@ const { sides, ends } = sample({ x: [-2, 2], y: [-2, 2], z: [-2, 2] }, 0.5);
 ```
 
 `compileSolid` takes an equation too. It encloses nothing, so its surface is the one side, found where the equation's two sides are equal, with nothing solved for.
+
+### An equation's surface with waves too fast to sample
+
+```ts run
+const input = eq(
+  call(constants.sin, multiply(1000, "x", "y", "z")),
+  add("x", "y", "z"),
+);
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const { filled } = sample({ x: [-2, 2], y: [-2, 2], z: [-2, 2] }, 0.25);
+filled!.triangles.length > 0;
+```
+
+An equation's surface can go back and forth too fast for the grid as well. This one goes all through the space where x + y + z is between −1 and 1, which is given as `filled`. An inequality's solid has no need of it: its sides are along the farthest it goes.
 
 ### Whether a side is part of the solid
 
