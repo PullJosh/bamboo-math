@@ -1446,3 +1446,10 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A branch's `node` is typed `Node`, though it's a relation whenever a relation was given, so it's cast to `Condition` to go in an `and`.
   - Solving for where the exponent is some number needs a symbol nothing else uses, and there's no way to make one, so it has a name nobody would type.
+
+### 2026-12-28: Surfaces that are only a point
+
+- **Structs**: `Relation`, `Apply`
+- **Task**: have `compileSurface` find the single point of `√(−x² − y²)`, where rounding can put the radicand just under 0.
+- **Affordances**: a restriction's operand is the very subtree it restricts, so putting its bound in place of that subtree (`√0`) gives the value there with no rounding, for `√`, `arcsin` and any other function alike, with no case for each.
+- **Friction**: each caller that needs a chain's neighboring pairs, with the operator between them, zips `operands` and `operators` by index again. A shared list of a relation's links would help.

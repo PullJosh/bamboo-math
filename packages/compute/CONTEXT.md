@@ -96,6 +96,10 @@ _Avoid_: Edge (a curve's special point, or a side of a triangle), boundary (what
 A line in the plane of a surface's two variables along which it runs off to ±∞ or jumps, from `compileSurface`, as `1/(x − y)` does along `x = y`. Found where a restriction's expression changes sign between samples, never solved for, so unlike an **asymptote** it isn't proven.
 _Avoid_: Asymptote, tear
 
+**Lone point**, **lone line**:
+What there is of a sampled surface with none of it around, as all of `√(−x² − y²)` is at the origin, from `compileSurface` as `points` and `lines`. It's where a restriction's `≤` or `≥` only touches its bound. Found by looking between samples for where its expression comes to 0 without changing sign, to within rounding, so unlike a curve's **isolated** point it isn't proven.
+_Avoid_: Isolated point (a curve's special point, solved for exactly)
+
 **Region**:
 All of the plane where a condition in two variables holds, as `y < x²` does below a parabola, from `compileRegion`. It's given as triangles that fill it. Its boundaries are solved for when all of them can be, for one variable, and otherwise found between samples, as a solid's always are, which can miss what's narrower than a step.
 _Avoid_: Area (a number), solid (space's)

@@ -316,6 +316,137 @@ describe("breaks", () => {
   });
 });
 
+describe("where the value neared depends on the direction", () => {
+  const third = divide(1, 3);
+  /**
+   * The open sides that aren't on the edge of the ranges, cut off at a height,
+   * or straight up and down, so the ones at a hole.
+   */
+  const holesIn = (sample: SurfaceSample, half: number, most: number) => {
+    const at = vertices(sample);
+    return openSides(sample).filter((side) => {
+      const [a, b] = side.map((i) => at[Number(i)]!) as [number[], number[]];
+      const both = (k: number, value: number) =>
+        a[k] === value && b[k] === value;
+      if (both(2, most) || both(2, -most)) return false;
+      if ([0, 1].some((k) => both(k, half) || both(k, -half))) return false;
+      return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!) > 1e-9;
+    });
+  };
+
+  test.each<[string, Node]>([
+    ["x/y", divide(x, y)],
+    ["x/y²", divide(x, power(y, 2))],
+    ["x/|y|", divide(x, abs(y))],
+    ["xy/(x² + y²)", divide(multiply(x, y), squares)],
+    ["(x + y)/(x − y)", divide(add(x, y), subtract(x, y))],
+    ["x/(y − x²), along a curve", divide(x, subtract(y, power(x, 2)))],
+    [
+      "(x − ⅓)/(y − ⅓), off the grid",
+      divide(subtract(x, third), subtract(y, third)),
+    ],
+    [
+      "(x − ⅓)/(y − ⅓)², off the grid",
+      divide(subtract(x, third), power(subtract(y, third), 2)),
+    ],
+  ])("%s has no holes", (_, node) => {
+    for (const step of [0.5, 0.47, 0.1]) {
+      const sample = sampled(node, 5, step, [-5, 5]);
+      expect(sample.positions.some(Number.isNaN)).toBe(false);
+      expect(sample.normals.some(Number.isNaN)).toBe(false);
+      expect(holesIn(sample, 5, 5)).toEqual([]);
+    }
+  });
+
+  test("x/y is straight up and down at the origin, to both heights", () => {
+    const sample = sampled(divide(x, y), 1, 0.25, [-3, 3]);
+    const heights = vertices(sample)
+      .filter(([a, b]) => a === 0 && b === 0)
+      .map(([, , v]) => v!);
+    expect(Math.min(...heights)).toBe(-3);
+    expect(Math.max(...heights)).toBe(3);
+  });
+});
+
+describe("what has no area", () => {
+  const third = divide(1, 3);
+  const square = (node: Node, less: Node | number) =>
+    power(subtract(node, less), 2);
+  const none = (node: Node) => sqrt(multiply(-1, node));
+
+  test.each<[string, Node, readonly number[]]>([
+    ["√(−x² − y²)", none(squares), [0, 0, 0]],
+    [
+      "off the grid",
+      add(1, none(add(square(x, third), square(y, divide(7, 10))))),
+      [1 / 3, 0.7, 1],
+    ],
+    [
+      "multiplied out",
+      none(
+        add(power(x, 2), multiply(divide(-2, 3), x), divide(1, 9), power(y, 2)),
+      ),
+      [1 / 3, 0, 0],
+    ],
+    [
+      "at the upper bound of arcsin",
+      call(constants.arcsin, add(1, squares)),
+      [0, 0, Math.PI / 2],
+    ],
+    [
+      "inside a hole in the surface",
+      sqrt(multiply(squares, subtract(squares, 1))),
+      [0, 0, 0],
+    ],
+  ])("a point: %s", (_, node, [a, b, v]) => {
+    for (const step of [0.5, 0.1]) {
+      const { points, lines } = sampled(node, 2, step);
+      expect(lines).toEqual([]);
+      expect(points).toHaveLength(1);
+      expect(points[0]!.at[0]).toBeCloseTo(a!, 9);
+      expect(points[0]!.at[1]).toBeCloseTo(b!, 9);
+      expect(points[0]!.v).toBeCloseTo(v!, 9);
+    }
+  });
+
+  test.each<[string, Node]>([
+    ["just short of 0", none(add(squares, divide(1, 1_000_000)))],
+    ["left out, by a logarithm", call(constants.ln, multiply(-1, squares))],
+    ["part of the surface", sqrt(squares)],
+    ["on the edge of the surface", dome],
+  ])("no point: %s", (_, node) => {
+    const { points, lines } = sampled(node, 2, 0.25);
+    expect(points).toEqual([]);
+    expect(lines).toEqual([]);
+  });
+
+  test("a point past the heights is left out", () => {
+    const node = add(3, none(squares));
+    expect(sampled(node, 1, 0.5, [-2, 2]).points).toEqual([]);
+  });
+
+  test("a line", () => {
+    const node = add(x, none(square(x, y)));
+    const { points, lines } = sampled(node, 1, 0.23);
+    expect(points).toEqual([]);
+    expect(lines).toHaveLength(1);
+    for (const { at, v } of lines[0]!) {
+      expect(at[0]).toBeCloseTo(at[1], 12);
+      expect(v).toBeCloseTo(at[0], 12);
+    }
+    const ends = [lines[0]![0]!.v, lines[0]!.at(-1)!.v].sort((a, b) => a - b);
+    expect(ends[0]).toBeCloseTo(-1);
+    expect(ends[1]).toBeCloseTo(1);
+  });
+
+  test("a line along the edge of the ranges only if it's alone there", () => {
+    const over = (node: Node) =>
+      compileSurface(node, {}, ["x", "y"])({ x: [-1, 0], y: [0, 1] }, 0.5);
+    expect(over(none(power(x, 2))).lines).toHaveLength(1);
+    expect(over(sqrt(x)).lines).toEqual([]);
+  });
+});
+
 describe("where", () => {
   const over = (where: readonly Condition[], scope: Scope = {}) =>
     compileSurface(add(x, y), scope, ["x", "y"], { where })(

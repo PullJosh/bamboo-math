@@ -1886,6 +1886,18 @@ rims[0].map(({ at: [x, y], v }) => [x, y, v]);
 
 A surface's triangles are cut where it stops. A rim is a line it stops along: here a coarse circle, with every point on the real one.
 
+### A surface that's only a point
+
+$$z = \sqrt{-x^2 - y^2}$$
+
+```ts run
+const input = sqrt(subtract(negate(power("x", 2)), power("y", 2)));
+const sample = compileSurface(input, {}, ["x", "y"]);
+sample({ x: [-1, 1], y: [-1, 1] }, 0.5).points;
+```
+
+There's a value only at the origin, so there are no triangles. Points that stand apart from the rest of a surface are listed in points, and lines that do in lines.
+
 ### Part of a surface
 
 $$ z = x + y, \quad 0 \le y \le x \le 1 $$

@@ -17,6 +17,7 @@ import { inline } from "./inline.js";
 import { limitNear } from "./nearby.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
+import { mapChildren } from "./walk.js";
 
 // Sampling a surface z = f(x, y) for a graph. The plane is cut into
 // triangles, and each triangle is cut again along the boundaries of the
@@ -68,6 +69,17 @@ export interface SurfaceSample {
    * `x = y`. A closed line ends at the point it starts from.
    */
   readonly breaks: readonly (readonly (readonly [number, number])[])[];
+  /**
+   * The points of the surface that stand apart from the
+   * rest of it, as all there is of `√(−x² − y²)` does at the origin.
+   */
+  readonly points: readonly SurfacePoint[];
+  /**
+   * The lines of the surface with none of it on either
+   * side, as all there is of `√(−(x − y)²)` is along `x = y`. A closed line
+   * ends at the point it starts from.
+   */
+  readonly lines: readonly (readonly SurfacePoint[])[];
 }
 
 /**
@@ -146,6 +158,98 @@ function boundariesOf(
   return found;
 }
 
+/** Two neighboring operands of a relation, and how they must compare. */
+interface Link {
+  readonly left: Node;
+  readonly right: Node;
+  readonly operator: Relation["operators"][number];
+}
+
+/**
+ * `node` where each of `links` has equal sides, if one side is a number: that
+ * number in place of all of the other side, so `√(−x² − y²)` becomes `√0`.
+ * Rounding could otherwise put it just past where `node` has a value.
+ */
+function whereEqual(node: Node, links: readonly Link[]): Node {
+  const replaced = (n: Node): Node => {
+    for (const { left, right } of links) {
+      if (right.kind === "rational" && equals(left, n)) return right;
+      if (left.kind === "rational" && equals(right, n)) return left;
+    }
+    return mapChildren(n, replaced);
+  };
+  return replaced(node);
+}
+
+/** The eight directions on a grid. */
+const directions = [
+  [1, 0],
+  [1, 1],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+] as const;
+
+/**
+ * Whether the value of `of` at a place is only rounding away from 0, next to
+ * its values `du` and `dv` away, or to how much it changes with no real move.
+ */
+function isRounding(
+  of: (u: number, v: number) => number,
+  u: number,
+  v: number,
+  du: number,
+  dv: number,
+): boolean {
+  const here = of(u, v);
+  let [size, noise] = [0, 0];
+  for (const [i, j] of directions) {
+    const beside = of(u + 1e-9 * i * du, v + 1e-9 * j * dv);
+    noise = Math.max(noise, Math.abs(beside - here) || 0);
+    size = Math.max(size, Math.abs(of(u + i * du, v + j * dv)) || 0);
+  }
+  return Math.abs(here) <= Math.max(1e-12 * size, 4 * noise);
+}
+
+/**
+ * Where `of` comes nearest to 0 around a place, by Newton's method on its
+ * slopes, which it reads from values `du` and `dv` away and then closer. It
+ * finds the lowest place of a quadratic in one step.
+ */
+function nearestToZero(
+  of: (u: number, v: number) => number,
+  from: readonly [number, number],
+  du: number,
+  dv: number,
+): [number, number] | undefined {
+  let [u, v] = from;
+  for (let i = 0, h = 1; i < 60; i++) {
+    const at = (a: number, b: number) => of(u + a * h * du, v + b * h * dv);
+    const here = at(0, 0);
+    const [east, west, north, south] = [
+      at(1, 0),
+      at(-1, 0),
+      at(0, 1),
+      at(0, -1),
+    ];
+    const [gu, gv] = [(east - west) / 2, (north - south) / 2];
+    const [guu, gvv] = [east + west - 2 * here, north + south - 2 * here];
+    const guv = (at(1, 1) - at(1, -1) - at(-1, 1) + at(-1, -1)) / 4;
+    const by = guu * gvv - guv * guv;
+    const [a, b] = [(guv * gv - gvv * gu) / by, (guv * gu - guu * gv) / by];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) break;
+    u += a * h * du;
+    v += b * h * dv;
+    if (Math.hypot(u - from[0], v - from[1]) > 3 * Math.hypot(du, dv)) return;
+    if (Math.max(Math.abs(a), Math.abs(b)) * h < 1e-13) break;
+    if (h > 1e-3) h /= 2;
+  }
+  return [u, v];
+}
+
 /** The places to sample at from `from` to `to`, both included. */
 export function linesBetween(
   from: number,
@@ -171,6 +275,8 @@ export function linesBetween(
 interface Corner {
   readonly p: number;
   readonly v: number;
+  /** The point it's neared from the direction of, where that matters. */
+  readonly toward?: number;
 }
 
 /** A side of a piece along a boundary, with the values at its ends. */
@@ -226,7 +332,9 @@ export function signChange(
  * breaks where it really does however it's sampled. `√(1 − x² − y²)` ends in
  * a rim at height 0 around the unit circle, and `1/(x − y)` breaks along
  * `x = y`. The surface is closed over where it has only a hole, as `x²/x` has
- * along `x = 0`.
+ * along `x = 0`. Where the value neared at a point depends on the direction, as
+ * for `x/y` at the origin, the surface is straight up and down there, from the
+ * lowest value to the highest.
  *
  * `heights` is the lowest and highest value to include. The surface is cut
  * off exactly there, so every vertex is finite. Without it, a vertex on a
@@ -244,6 +352,9 @@ export function signChange(
  * A boundary is found where it passes between two neighboring samples, so
  * anything narrower than the grid can be missed, as can a pole where the
  * denominator only touches 0 and doesn't factor, such as `1/(1 − cos x)`.
+ *
+ * What's left of a surface where it has no area is given as `points` and
+ * `lines`, as for `√(−x² − y²)`, which is only a point.
  *
  * @example
  * ```ts
@@ -306,6 +417,39 @@ export function compileSurface(
   const inDomain = (a: number, b: number) =>
     tests.every((test) => test(a, b) === true);
 
+  // Where the surface only touches a bound of its domain, rounding decides what
+  // the tests say, so within rounding of a bound counts as on it.
+  const links = relations.flatMap(({ operands, operators }) =>
+    operators.map((operator, i) => {
+      const [left, right] = [operands[i]!, operands[i + 1]!];
+      const of = compile(subtract(left, right));
+      return { left, right, operator, of };
+    }),
+  );
+  const isDrawn = drawnWhere.map((condition) =>
+    compileHolds(condition, outer, variables),
+  );
+  const inlined = inline(node, outer, variables) ?? node;
+  const valuesOn = new Map<string, (a: number, b: number) => number>();
+  const touches = (a: number, b: number, du: number, dv: number) => {
+    const on = links.map(({ of }) => isRounding(of, a, b, du, dv));
+    const holds = links.every(({ operator, of }, i) => {
+      if (on[i]) return operator === "le" || operator === "ge";
+      if (operator === "ne") return true;
+      const isLess = operator === "le" || operator === "lt";
+      return isLess ? of(a, b) < 0 : of(a, b) > 0;
+    });
+    if (!holds || !isDrawn.every((test) => test(a, b) === true)) return NaN;
+    const key = on.join();
+    let valueOn = valuesOn.get(key);
+    if (!valueOn) {
+      const equal = links.filter((_, i) => on[i]);
+      valueOn = compile(whereEqual(inlined, equal));
+      valuesOn.set(key, valueOn);
+    }
+    return valueOn(a, b);
+  };
+
   return (ranges, step, heights) => {
     const [us, vs] = variables.map((name) => {
       const range = ranges[name];
@@ -315,7 +459,7 @@ export function compileSurface(
       }
       return linesBetween(range[0], range[1], lines);
     }) as [number[], number[]];
-    return sampleGrid({ f, zeros, inDomain, us, vs, heights });
+    return sampleGrid({ f, zeros, inDomain, touches, us, vs, heights });
   };
 }
 
@@ -324,6 +468,7 @@ function sampleGrid({
   f,
   zeros,
   inDomain,
+  touches,
   us,
   vs,
   heights,
@@ -332,6 +477,11 @@ function sampleGrid({
   /** Each is 0 along a boundary. */
   readonly zeros: readonly ((a: number, b: number) => number)[];
   readonly inDomain: (a: number, b: number) => boolean;
+  /**
+   * The value at a place on a boundary, allowing for rounding, or NaN for
+   * none. `du` and `dv` are about how far it is to the next places sampled.
+   */
+  readonly touches: (a: number, b: number, du: number, dv: number) => number;
   readonly us: readonly number[];
   readonly vs: readonly number[];
   readonly heights: readonly [number, number] | undefined;
@@ -510,6 +660,102 @@ function sampleGrid({
     return Math.abs(here - limit) <= close ? here : limit;
   };
 
+  /** How far apart the finite values among `corners` are, within the heights. */
+  const spreadOf = (corners: readonly Corner[]) => {
+    const finite = corners.map(({ v }) => v).filter(Number.isFinite);
+    if (finite.length === 0) return 0;
+    return Math.min(Math.max(...finite) - Math.min(...finite), high - low);
+  };
+
+  /**
+   * The value neared at `corner` along the side to `other`. Pieces on either
+   * side of a side that isn't on a boundary get the same one, so they meet.
+   */
+  const valueAlong = (corner: Corner, other: Corner): number => {
+    if (alongBoundary(corner.p, other.p)) {
+      // Values can't be followed along a boundary, but one that has run off by
+      // the other end has done so all the way from here.
+      const ranOff = Number.isFinite(corner.v) && !Number.isFinite(other.v);
+      return ranOff ? other.v : corner.v;
+    }
+    const [u, v] = [pointU[corner.p]!, pointV[corner.p]!];
+    const [du, dv] = [pointU[other.p]! - u, pointV[other.p]! - v];
+    const limit = limitNear((t) => f(u + t * du, v + t * dv), 0, 1);
+    return limit === undefined ? corner.v : drawable(limit);
+  };
+
+  // Where along a boundary the surface goes from +∞ to −∞, by its ends.
+  const flips = new Map<number, number>();
+  /**
+   * The point between `a` and `b`, on a boundary, where the surface goes from
+   * running off one way to the other, as (x − 1)/y does at x = 1.
+   */
+  const flipBetween = (a: Corner, b: Corner, mu: number, mv: number) => {
+    const key = sideKey(a.p, b.p);
+    const known = flips.get(key);
+    if (known !== undefined) return known;
+    // Just inside the piece, on its side of every boundary.
+    const beside = (t: number): number => {
+      const [u, v] = between(a.p, b.p, t);
+      const inside = (by: number) =>
+        [u + by * (mu - u), v + by * (mv - v)] as const;
+      let by = 1e-3;
+      const across = () => {
+        const [iu, iv] = inside(by);
+        return zeros.some((zero) => zero(iu, iv) * zero(mu, mv) < 0);
+      };
+      while (by < 0.5 && across()) by *= 2;
+      return f(...inside(by));
+    };
+    const sign = Math.sign(a.v);
+    const [t] = signChange((at) => sign * beside(at), 1e-9);
+    const found = addPoint(a.p, b.p, t);
+    flips.set(key, found);
+    return found;
+  };
+
+  /**
+   * The corners of a piece, with two at each point where the value it nears
+   * depends on the direction it's neared from, as x/y does at the origin: one
+   * for each side of the piece there. The surface is straight up and down
+   * between them, and without that part would have a hole.
+   */
+  const fannedOut = (
+    corners: readonly Corner[],
+    mu: number,
+    mv: number,
+  ): readonly Corner[] => {
+    if (!corners.some(({ p }) => isBoundary(p))) return corners;
+    const spread = spreadOf(corners);
+    return corners.flatMap((corner, i) => {
+      const next = corners[(i + 1) % corners.length]!;
+      const before = corners.at(i - 1)!;
+      const fanned: Corner[] = [];
+      if (isBoundary(corner.p) && before.p !== corner.p) {
+        const [from, to] = [before, next].map((other) => ({
+          p: corner.p,
+          v: valueAlong(corner, other),
+          toward: other.p,
+        })) as [Corner, Corner];
+        if (!alike(from.v, to.v, spread)) fanned.push(from, to);
+        // Straight in from there can be across a boundary that bends away.
+        else fanned.push(alike(corner.v, from.v, spread) ? corner : from);
+      } else fanned.push(corner);
+      const turnsOver =
+        corner.v === -next.v &&
+        !Number.isFinite(corner.v) &&
+        alongBoundary(corner.p, next.p);
+      if (turnsOver) {
+        const p = flipBetween(corner, next, mu, mv);
+        fanned.push(
+          { p, v: corner.v, toward: corner.p },
+          { p, v: next.v, toward: next.p },
+        );
+      }
+      return fanned;
+    });
+  };
+
   // The mesh. A point has a vertex for each value the surface nears there.
   const positions: number[] = [];
   const normals: number[] = [];
@@ -577,6 +823,8 @@ function sampleGrid({
   };
 
   const sides = new Map<number, Side[]>();
+  // The sides along boundaries of pieces with no values.
+  const bare = new Map<number, readonly [number, number]>();
 
   /** Adds what's left of a piece once it's cut off at the heights. */
   const addPiece = (
@@ -597,10 +845,13 @@ function sampleGrid({
         const own = within(a.v) ? [a] : [];
         if (within(a.v) === within(b.v)) return own;
         const [p, q] = within(a.v) ? [a, b] : [b, a];
+        // Straight up and down, it's cut off at the same point.
+        if (p.p === q.p) return [...own, { ...p, v: limit }];
         let point: number;
         if (alongBoundary(p.p, q.p)) {
           // Along a boundary the values are limits, so f can't be followed.
-          const t = Number.isFinite(q.v) ? (limit - p.v) / (q.v - p.v) : 0.5;
+          const part = (limit - p.v) / (q.v - p.v);
+          const t = Number.isFinite(p.v) && Number.isFinite(q.v) ? part : 0.5;
           point = addPoint(p.p, q.p, t);
         } else {
           point = crossing(cuts[name], p.p, q.p, (u, v) => over(f(u, v)));
@@ -611,13 +862,18 @@ function sampleGrid({
     if (kept.length < 3) return;
     const vertices = kept.map((corner) =>
       vertexOf(corner, spread, () => {
-        const { p } = corner;
+        const { p, toward } = corner;
         if (p < values.length && !isBoundary(p)) {
           return gridNormal(Math.floor(p / nv), p % nv);
         }
         // From just inside the piece, where there are values all around.
         const [u, v] = [pointU[p]!, pointV[p]!];
-        const [toU, toV] = [mu - u, mv - v];
+        let [toU, toV] = [mu - u, mv - v];
+        if (toward !== undefined) {
+          // Mostly toward the side it's a corner of.
+          toU = 0.95 * (pointU[toward]! - u) + 0.05 * toU;
+          toV = 0.95 * (pointV[toward]! - v) + 0.05 * toV;
+        }
         const h = 1e-4 * Math.hypot(toU, toV);
         return normalNear(u + 1e-3 * toU, v + 1e-3 * toV, h, h);
       }),
@@ -642,8 +898,17 @@ function sampleGrid({
     for (const piece of pieces) {
       if (piece.length < 3) continue;
       const [mu, mv] = insideOf(piece);
-      if (!inDomain(mu, mv)) continue;
-      let corners = piece.map((p): Corner => ({ p, v: valueFrom(p, mu, mv) }));
+      if (!inDomain(mu, mv)) {
+        for (const [i, p] of piece.entries()) {
+          const q = piece[(i + 1) % piece.length]!;
+          if (p !== q && alongBoundary(p, q)) bare.set(sideKey(p, q), [p, q]);
+        }
+        continue;
+      }
+      let corners: readonly Corner[] = piece.map((p) => ({
+        p,
+        v: valueFrom(p, mu, mv),
+      }));
       if (corners.some(({ v }) => Number.isNaN(v))) {
         // It stops somewhere no restriction says: follow it to there.
         const hasValue = (u: number, v: number) =>
@@ -660,9 +925,8 @@ function sampleGrid({
         });
         if (corners.length < 3) continue;
       }
-      const finite = corners.map(({ v }) => v).filter(Number.isFinite);
-      const spread =
-        finite.length > 0 ? Math.max(...finite) - Math.min(...finite) : 0;
+      corners = fannedOut(corners, mu, mv);
+      const spread = spreadOf(corners);
       for (const [i, a] of corners.entries()) {
         const b = corners[(i + 1) % corners.length]!;
         if (a.p === b.p || !alongBoundary(a.p, b.p)) continue;
@@ -685,6 +949,7 @@ function sampleGrid({
         ? 1
         : 0;
   }
+  const hasNone = (p: number) => Number.isNaN(values[p]!) && isBoundary(p);
   const alikeSigns = (cell: readonly number[]) => {
     for (let k = 0; k < zeros.length; k++) {
       const sign = signAt(cell[0]!, k);
@@ -710,8 +975,16 @@ function sampleGrid({
           continue;
         }
       }
-      addTriangle([a, b, d]);
-      addTriangle([b, c, d]);
+      // From a corner with no value, both ways across it and the diagonal
+      // between them are followed, to miss less of what's neared there.
+      const turned = [a, c].some(hasNone) && ![b, d].some(hasNone);
+      if (turned) {
+        addTriangle([a, b, c]);
+        addTriangle([a, c, d]);
+      } else {
+        addTriangle([a, b, d]);
+        addTriangle([b, c, d]);
+      }
     }
   }
 
@@ -754,6 +1027,80 @@ function sampleGrid({
     v,
   });
 
+  // What there is of the surface with none of it around: lines along
+  // boundaries, and points where a boundary's expression only touches 0.
+  const lone: Side[] = [];
+  /** About how far apart the grid's lines are at a place. */
+  const cellAt = (lines: readonly number[], t: number) => {
+    const next = lines.findIndex((line) => line > t);
+    const i = next === -1 ? lines.length - 1 : Math.max(next, 1);
+    return lines[i]! - lines[i - 1]!;
+  };
+  const loneValue = (u: number, v: number) =>
+    drawable(touches(u, v, cellAt(us, u), cellAt(vs, v)));
+  /** Whether there's surface on either side of a side, even past the ranges. */
+  const goesOn = (p: number, q: number) => {
+    const [u, v] = between(p, q, 0.5);
+    const [du, dv] = [pointU[q]! - pointU[p]!, pointV[q]! - pointV[p]!];
+    return [1e-3, -1e-3].some((by) => inDomain(u - by * dv, v + by * du));
+  };
+  for (const [key, [p, q]] of bare) {
+    if (sides.has(key)) continue;
+    if (Number.isNaN(loneValue(...between(p, q, 0.5)))) continue;
+    if (onBorder(p, q) && goesOn(p, q)) continue;
+    const ends = [p, q].map((end) => ({
+      p: end,
+      v: loneValue(pointU[end]!, pointV[end]!),
+    })) as [Corner, Corner];
+    if (!ends.every(({ v }) => Number.isFinite(v))) continue;
+    lone.push({ ends, spread: Math.abs(ends[0].v - ends[1].v) });
+  }
+
+  const points: SurfacePoint[] = [];
+  for (const [k, each] of zeroValues.entries()) {
+    const zero = zeros[k]!;
+    for (let p = 0; p < values.length; p++) {
+      const size = Math.abs(each[p]!);
+      const [i, j] = [Math.floor(p / nv), p % nv];
+      // Only a place nearer 0 than all those around it is worth a look.
+      let least = true;
+      for (const [di, dj] of directions) {
+        const [ni, nj] = [i + di, j + dj];
+        if (ni < 0 || nj < 0 || ni >= nu || nj >= nv) continue;
+        const beside = each[ni * nv + nj]!;
+        if (!(size <= Math.abs(beside)) || each[p]! * beside < 0) {
+          least = false;
+          break;
+        }
+      }
+      if (!least) continue;
+      const [du, dv] = [cellAt(us, us[i]!), cellAt(vs, vs[j]!)];
+      let at: readonly [number, number] | undefined = [us[i]!, vs[j]!];
+      if (size !== 0) at = nearestToZero(zero, at, du, dv);
+      if (!at) continue;
+      const [u, v] = at;
+      const isOutside = [[u, us, du] as const, [v, vs, dv] as const].some(
+        ([t, lines, cell]) =>
+          t < lines[0]! - 1e-9 * cell || t > lines.at(-1)! + 1e-9 * cell,
+      );
+      if (isOutside) continue;
+      const known = points.some(
+        ({ at: [a, b] }) =>
+          Math.abs(a - u) < 1e-6 * du && Math.abs(b - v) < 1e-6 * dv,
+      );
+      if (known) continue;
+      // It stands alone if it's not 0, and there's no surface, all around.
+      const ring = directions.map(
+        ([a, b]) => [u + 0.1 * a * du, v + 0.1 * b * dv] as const,
+      );
+      const sizes = ring.map((place) => Math.abs(zero(...place)));
+      if (!(Math.min(...sizes) > 1e-9 * Math.max(...sizes))) continue;
+      if (ring.some((place) => inDomain(...place))) continue;
+      const value = drawable(touches(u, v, du, dv));
+      if (value >= low && value <= high) points.push({ at: [u, v], v: value });
+    }
+  }
+
   return {
     positions: Float64Array.from(positions),
     normals: Float32Array.from(normals),
@@ -762,6 +1109,10 @@ function sampleGrid({
       withinHeights(line.map(pointOf), low, high),
     ),
     breaks: linesOf(breaks).map((line) => line.map((c) => pointOf(c).at)),
+    points,
+    lines: linesOf(lone).flatMap((line) =>
+      withinHeights(line.map(pointOf), low, high),
+    ),
   };
 }
 

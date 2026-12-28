@@ -89,6 +89,7 @@
     sheet,
     surfaceMesh,
     type CurvePoint,
+    type DiscStyle,
     type LineStyle,
   } from "./scene/shapes";
 
@@ -616,6 +617,9 @@
   const toGraphX = (px: number) => graphX(frame, px);
   const toGraphY = (py: number) => graphY(frame, py);
 
+  /** A point marked on a curve. */
+  type CurveDot = CurveSample["dots"][number];
+
   /** How a piece of a curve is drawn. */
   type Stroke = "solid" | "dashed" | "none";
 
@@ -789,23 +793,32 @@
   }
 
   /**
+   * Whether a dot of a curve is all there is of it there, and not an end of
+   * one of its pieces.
+   */
+  const isLone = ({ pieces }: CurveSample, { t }: CurveDot) =>
+    !pieces.some(
+      (piece) =>
+        piece.length > 1 && (piece[0]!.t === t || piece.at(-1)!.t === t),
+    );
+
+  /**
    * Open circles where a curve has holes, and dots at its ends, leaving out
-   * the ends in `joined`, where it meets another curve from its row.
+   * the ones in `joined`, where another curve from its row covers it.
    */
   function drawMarks(
     shapes: Shapes,
     { holes, dots }: CurveSample,
     along: "x" | "y",
     color: string,
-    joined: (px: number, py: number) => boolean,
+    joined: (dot: CurveDot) => boolean,
   ) {
     for (const [marks, fill] of [
       [holes, "#ffffff"],
       [dots, color],
     ] as const) {
       for (const point of marks) {
-        const [px, py] = onScreen(point, along);
-        if (marks === dots && joined(px, py)) continue;
+        if (marks === dots && joined(point)) continue;
         const [x, y] = along === "x" ? [point.t, point.v] : [point.v, point.t];
         drawMark(shapes, x, y, fill, color);
       }
@@ -1121,6 +1134,12 @@
     });
   }
 
+  const pointStyle = (color: string): DiscStyle => ({
+    radius: 5,
+    fill: colorOf(color),
+    stroke: { color: colorOf("#ffffff"), width: 1.5 },
+  });
+
   /** A dot at a point, with a white ring so it shows over curves. */
   function drawPoint(
     shapes: Shapes,
@@ -1128,11 +1147,7 @@
     color: string,
   ) {
     const [ox, oy] = shapes.origin;
-    shapes.disc([x - ox, y - oy, z], {
-      radius: 5,
-      fill: colorOf(color),
-      stroke: { color: colorOf("#ffffff"), width: 1.5 },
-    });
+    shapes.disc([x - ox, y - oy, z], pointStyle(color));
   }
 
   /** How many cells across the ball a surface is sampled at. */
@@ -1417,6 +1432,17 @@
           note(c.row, distanceTo(part) < half);
         }
       }
+      // A lone point sweeps out a line.
+      for (const dot of sample.dots.filter((d) => isLone(sample, d))) {
+        const [x, y] = c.curve.along === "x" ? [dot.t, dot.v] : [dot.v, dot.t];
+        const [px, py] = [x - f.x, y - f.y];
+        const line: Vec3[] = [
+          [px, py, -half],
+          [px, py, half],
+        ];
+        shapes.line(line, { color: colorOf(c.color), width: 2.5 });
+        note(c.row, Math.hypot(px, py) < half);
+      }
     }
     for (const { compiled: c, samples, dense } of surfacesDrawn) {
       const axis = axisNames.indexOf(c.surface.axis);
@@ -1429,6 +1455,24 @@
         const mesh = surfaceMesh(sample, shapes.origin, axis, style);
         shapes.meshes.push(mesh);
         note(c.row, distanceToMesh(mesh) < half);
+        // What there is of it with no area.
+        const placed = (points: SurfaceSample["points"]) =>
+          placedLine(
+            points.flatMap(({ at, v }) => [...at, v]),
+            shapes.origin,
+            axis,
+          );
+        for (const place of placed(sample.points)) {
+          shapes.disc(place, pointStyle(c.color));
+          note(c.row, Math.hypot(...place) < half);
+        }
+        for (const line of sample.lines.map(placed)) {
+          shapes.line(line, { color: colorOf(c.color), width: 2.5 });
+          note(
+            c.row,
+            line.some((place) => Math.hypot(...place) < half),
+          );
+        }
       }
       // What's only dense is a faint film, with some of the curves it's made of
       // drawn on it by the shader.
@@ -1760,17 +1804,23 @@
     for (const { compiled: c, sample, strokes } of drawn) {
       drawCurve(shapesOf(c), c.curve, sample, c.color, strokes);
     }
-    for (const { compiled: c, sample } of drawn) {
-      const joined = (px: number, py: number) =>
-        drawn.some(
-          (other) =>
-            other.sample !== sample &&
+    for (const [i, { compiled: c, sample }] of drawn.entries()) {
+      // Two ends that meet need no dot. A lone point needs one, but only one:
+      // both halves of x² + y² = 0 have it.
+      const joined = (dot: CurveDot) => {
+        const [px, py] = onScreen(dot, c.curve.along);
+        const lone = isLone(sample, dot);
+        return drawn.some(
+          (other, k) =>
+            k !== i &&
             other.compiled.row === c.row &&
-            other.sample.dots.some((dot) => {
-              const [qx, qy] = onScreen(dot, other.compiled.curve.along);
-              return Math.hypot(px - qx, py - qy) < 1;
+            other.sample.dots.some((d) => {
+              const [qx, qy] = onScreen(d, other.compiled.curve.along);
+              if (Math.hypot(px - qx, py - qy) >= 1) return false;
+              return !isLone(other.sample, d) || (lone && k < i);
             }),
         );
+      };
       drawMarks(shapesOf(c), sample, c.curve.along, c.color, joined);
     }
     layers!.plane.set(shapes);

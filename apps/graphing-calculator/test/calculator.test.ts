@@ -162,6 +162,26 @@ describe("what's graphed", () => {
     expect(colored(await settled(), red)).toBe(curve);
   });
 
+  test("a lone point in 2D, and the line it sweeps out in 3D", async () => {
+    await write("x^2{ArrowRight}+y^2{ArrowRight}=0");
+    const dot = redIn(await settled());
+    expect(dot).toBeGreaterThan(30);
+    expect(dot).toBeLessThan(150);
+    await choose("3D");
+    expect(redIn(await settled())).toBeGreaterThan(3 * dot);
+  });
+
+  test.each([
+    ["a lone point", "x^2{ArrowRight}+y^2{ArrowRight}+z^2{ArrowRight}=0", 30],
+    ["a lone line", "x^2{ArrowRight}+z^2{ArrowRight}=0", 200],
+  ])("%s in 3D", async (_, text, least) => {
+    await write(text);
+    await choose("3D");
+    const red = redIn(await settled());
+    expect(red).toBeGreaterThan(least);
+    expect(red).toBeLessThan(3000);
+  });
+
   test("a surface, in 3D alone", async () => {
     await write("z=sinx");
     expect(redIn(await settled())).toBe(0);
