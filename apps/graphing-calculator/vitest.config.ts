@@ -49,7 +49,7 @@ export default defineConfig({
           // CI has no one's cursor to move, so there the real lock is tested.
           setupFiles: process.env.CI ? [] : ["test/pointer-lock.ts"],
           // Drawing without a graphics card is slow, more so in CI.
-          testTimeout: 30_000,
+          testTimeout: 60_000,
           browser: {
             enabled: true,
             headless: true,
@@ -62,6 +62,9 @@ export default defineConfig({
                 args: [
                   "--enable-unsafe-webgpu",
                   "--use-webgpu-adapter=swiftshader",
+                  // Linux smooths text with colored edges, which look like a
+                  // graph to tests that count colored pixels.
+                  "--disable-lcd-text",
                   ...onLinux,
                 ],
               },

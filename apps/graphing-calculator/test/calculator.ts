@@ -15,6 +15,7 @@ let calculator: ReturnType<typeof mount>;
 export let graph: HTMLCanvasElement;
 
 beforeEach(async () => {
+  await page.viewport(1000, 700);
   document.body.style.margin = "0";
   const target = document.createElement("div");
   target.style.height = "100vh";
@@ -37,6 +38,12 @@ export async function settled(): Promise<Picture> {
   await idle();
   return pictureOf(graph);
 }
+
+/**
+ * Makes the page shorter for the rest of a test, which draws it that much
+ * faster: for a test that draws a lot, or for long.
+ */
+export const shorten = () => page.viewport(1000, 250);
 
 /** Writes `text` in the first row. */
 export async function write(text: string) {

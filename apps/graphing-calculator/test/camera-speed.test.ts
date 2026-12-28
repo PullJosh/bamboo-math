@@ -1,8 +1,9 @@
 import { beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
-import { choose, graph, settled, write } from "./calculator";
+import { choose, graph, settled, shorten, write } from "./calculator";
 
 beforeEach(async () => {
+  await shorten();
   await write("z=sinx");
   await choose("3D");
   await settled();

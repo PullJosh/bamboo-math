@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
-import { choose, graph, settled, write } from "./calculator";
+import { choose, graph, settled, shorten, write } from "./calculator";
 import { changed, colored, pictureOf, redIn } from "./pictures";
 
 describe("what's graphed", () => {
@@ -65,10 +65,11 @@ describe("what's graphed", () => {
     ["a curve's surface", "y=(-2)^x"],
     ["a solid", "z<(-2)^x"],
   ])("what's only dense twinkles in 3D: %s", async (_, text) => {
+    await shorten();
     await write(text);
     await choose("3D");
     await expect
-      .poll(async () => redIn(await pictureOf(graph)), { timeout: 20_000 })
+      .poll(async () => redIn(await pictureOf(graph)), { timeout: 40_000 })
       .toBeGreaterThan(300);
     const before = await pictureOf(graph);
     await new Promise((resolve) => setTimeout(resolve, 1000));

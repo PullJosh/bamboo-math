@@ -53,4 +53,17 @@ jobs:
       # Its pictures are drawn by WebGPU in software, which is slow enough to
       # keep apart from the rest.
       - run: pnpm test --filter=graphing-calculator
+
+      # What the page looked like when a browser test failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failure-screenshots
+          path: |
+            apps/*/.vitest/attachments/failure-screenshots/
+            packages/*/.vitest/attachments/failure-screenshots/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
       - run: pnpm build

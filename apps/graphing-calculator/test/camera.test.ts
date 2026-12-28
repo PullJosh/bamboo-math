@@ -6,6 +6,7 @@ import {
   hint,
   releaseMouse,
   settled,
+  shorten,
   write,
 } from "./calculator";
 import { changed } from "./pictures";
@@ -32,6 +33,7 @@ describe("a snow globe", () => {
 
 describe("immersive", () => {
   beforeEach(async () => {
+    await shorten();
     await write("z=sinx");
     await choose("3D");
     await settled();
