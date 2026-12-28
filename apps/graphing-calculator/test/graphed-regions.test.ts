@@ -42,6 +42,16 @@ describe("what's graphed, filled in", () => {
     expect(Math.min(...heights)).toBeGreaterThan(tallest - 25);
   });
 
+  test("an equation with lines too close to see fills where they go", async () => {
+    await write("sin(1000xy)=cos(1000x)");
+    const { data } = await settled();
+    let count = 0;
+    for (let o = 0; o < data.length; o += 4) {
+      if (data[o]! > data[o + 1]! + 40) count++;
+    }
+    expect(count / (data.length / 4)).toBeGreaterThan(0.9);
+  });
+
   test("a region is a solid in 3D, and is back in 2D", async () => {
     await write("y>x");
     const region = redIn(await settled());

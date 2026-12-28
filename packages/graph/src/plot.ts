@@ -36,6 +36,12 @@ export interface Stretch {
  */
 export type Band = readonly (readonly [low: Place, high: Place])[];
 
+/**
+ * A rectangle full of lines too close together to see, within the window, by
+ * its corners at the bottom left and top right.
+ */
+export type Area = readonly [from: Place, to: Place];
+
 /** A place a curve turns or crosses an axis. */
 export interface Key {
   readonly at: Place;
@@ -50,6 +56,7 @@ export interface PlottedCurve {
   readonly along: "x" | "y";
   readonly stretches: readonly Stretch[];
   readonly bands: readonly Band[];
+  readonly areas?: readonly Area[];
   readonly keys: readonly Key[];
 }
 
@@ -59,6 +66,7 @@ export interface PlottedRegion {
   readonly triangles: readonly Place[];
   readonly sides: readonly Stretch[];
   readonly bands: readonly Band[];
+  readonly areas: readonly Area[];
 }
 
 /** All one row draws in the window. */
@@ -410,6 +418,7 @@ function sampleRegion(
             })),
           ),
       bands: flat ? [] : bandsIn(sample.bands, window),
+      areas: flat ? [] : sample.areas,
     },
     holes: flat ? [] : sample.holes,
     dots: flat ? [] : sample.dots,
@@ -467,6 +476,7 @@ export function plotRow(
             along: "x",
             stretches: region.region.sides,
             bands: region.region.bands,
+            areas: region.region.areas,
             keys: keysOf(meaning.region!.relation as Relation, scope, window),
           },
         ]

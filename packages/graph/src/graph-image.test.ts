@@ -41,6 +41,14 @@ describe("alt text says what can be seen", () => {
       "y < cos(100000x)",
       "The region is shaded. From x = −5 to x = 5, its boundary goes back and forth too closely to see, filling the space between y = −1 and y = 1.",
     ],
+    [
+      "sin(1000(x^2 + y^2)) = cos(1000x y)",
+      "Lines of the curve too close together to see fill all of the space from x = −5 to x = 5 and from y = −5 to y = 5.",
+    ],
+    [
+      "sin(1000(x^2 + y^2)) < cos(1000x y)",
+      "The region is shaded. Lines of its boundary too close together to see fill all of the space from x = −5 to x = 5 and from y = −5 to y = 5.",
+    ],
     ["x = -2", "The line is vertical, at x = −2."],
     [
       "y = -x",

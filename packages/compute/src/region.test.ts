@@ -320,6 +320,58 @@ test("a missing range throws", () => {
   expect(() => sample({ x: [0, 1] }, 0.1)).toThrow(/range and step for y/);
 });
 
+describe("lines too close together to trace", () => {
+  const rings = add(power("x", 2), power("y", 2));
+  const xy = multiply("x", "y");
+  const waves = [call(constants.sin, rings), call(constants.cos, xy)] as const;
+  /** How much of the window is filled as crowded. */
+  const covered = ({ areas }: RegionSample) =>
+    areas.reduce((sum, [[a, b], [c, d]]) => sum + (c - a) * (d - b), 0);
+
+  test.each<[string, Node, number, number]>([
+    ["an equation's", eq(...waves), 40, 6400],
+    ["an equation's, farther out", eq(...waves), 300, 360_000],
+    ["an inequality's", lt(...waves), 40, 6400],
+    [
+      "only where they bound the region",
+      and(lt(...waves), gt(add("x", "y"), 0)),
+      300,
+      180_000,
+    ],
+    [
+      "only as far as they go",
+      eq(add("x", multiply(3, call(constants.sin, multiply(5000, xy)))), "y"),
+      10,
+      // Between y = x − 3 and y = x + 3.
+      400 - 17 ** 2,
+    ],
+  ])("are filled: %s", (_, condition, size, expected) => {
+    const share = covered(over(condition, size, size / 100)) / expected;
+    expect(share).toBeGreaterThan(0.95);
+    expect(share).toBeLessThan(1.05);
+  });
+
+  test("the rest is still traced", () => {
+    const { areas, sides } = over(eq(...waves), 20, 0.1);
+    const isNear = ([u, v]: readonly [number, number]) => Math.hypot(u, v) < 3;
+    expect(areas.flat().some(isNear)).toBe(false);
+    expect(sides.flatMap(({ line }) => line).some(isNear)).toBe(true);
+  });
+
+  const cubes = add(power("x", 3), power("y", 3));
+  test.each<[string, Node]>([
+    ["a loop that crosses itself", eq(cubes, multiply(3, xy))],
+    ["a grid of lines", eq(call(constants.sin, "x"), call(constants.sin, "y"))],
+    ["lines with poles between", eq(call(constants.tan, xy), 1)],
+    ["lines it only touches", eq(call(constants.sin, xy), 1)],
+    ["an inequality", lt(cubes, multiply(3, xy))],
+  ])("none are, at any size: %s", (_, condition) => {
+    for (const size of [10, 1, 1e-3, 1e-6]) {
+      expect(over(condition, size, size / 112).areas).toEqual([]);
+    }
+  });
+});
+
 describe("a boundary too dense to sample", () => {
   const wave = call(constants.cos, power(2, "x"));
   const sampled = (condition: Node) =>

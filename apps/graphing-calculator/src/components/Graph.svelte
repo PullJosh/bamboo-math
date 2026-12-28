@@ -1018,6 +1018,22 @@
       ),
     );
 
+  /** A rectangle as one line, going up and down it every `step`. */
+  function threadedArea(
+    [[left, bottom], [right, top]]: RegionSample["areas"][number],
+    step: number,
+  ): [number, number][] {
+    const count = Math.max(Math.ceil((right - left) / step), 1);
+    return Array.from({ length: count + 1 }, (_, i) => {
+      const x = left + ((right - left) * i) / count;
+      const ends: [number, number][] = [
+        [x, bottom],
+        [x, top],
+      ];
+      return i % 2 === 0 ? ends : ends.reverse();
+    }).flat();
+  }
+
   /** A curve's point `(t, v)` on screen. */
   function onScreen(
     { t, v }: { t: number; v: number },
@@ -1161,6 +1177,25 @@
           ...(!included && { dash: [8, 6] }),
         },
       );
+    }
+    if (sample.areas.length > 0) {
+      // Lines go through the middle of each pixel of these, so they reach this
+      // much farther.
+      const past = 0.75 / frame.scale;
+      const fill = colorOf(color);
+      const reach = [frame.width / frame.scale, frame.height / frame.scale];
+      for (const [from, to] of sample.areas) {
+        const [left, bottom] = at(from[0] - past, from[1] - past);
+        const [right, top] = at(to[0] + past, to[1] + past);
+        if (left > reach[0]! || right < -reach[0]!) continue;
+        if (bottom > reach[1]! || top < -reach[1]!) continue;
+        const [a, c] = [
+          [left, bottom],
+          [right, top],
+        ] as const;
+        shapes.triangle(a, [right, bottom], c, fill);
+        shapes.triangle(a, c, [left, top], fill);
+      }
     }
     for (const band of sample.bands) {
       const upright = band[0]![0][0] === band[0]![1][0];
@@ -1783,7 +1818,14 @@
     }
     for (const { item: c, sample } of regionsDrawn) {
       note(c.row, false);
-      for (const { line } of sample.sides) {
+      const lines = [
+        ...sample.sides.map(({ line }) => line),
+        ...sample.areas.map((area) => threadedArea(area, 2 / f.scale)),
+        ...sample.bands.map((band) =>
+          band.flatMap(([low, high], i) => (i % 2 ? [high, low] : [low, high])),
+        ),
+      ];
+      for (const line of lines) {
         const part = line.map(([x, y]) => [x - f.x, y - f.y] as const);
         shapes.meshes.push(sheet(part, half, colorOf(c.color)));
         note(c.row, distanceTo(part) < half);

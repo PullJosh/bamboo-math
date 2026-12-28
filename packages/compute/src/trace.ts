@@ -1,3 +1,4 @@
+import { crowdedCells, type Area } from "./crowded.js";
 import { signChange } from "./surface.js";
 
 // Tracing where a function of two variables is 0, for an equation that can't
@@ -14,6 +15,8 @@ export interface Traced {
   readonly lines: readonly (readonly Place[])[];
   /** Points that stand apart, as all there is of `x² + y² + x⁴ + y⁴ = 0`. */
   readonly points: readonly Place[];
+  /** The places it's too crowded to trace, which its lines leave out. */
+  readonly areas: readonly Area[];
 }
 
 /** The ways between neighbors on the grid that are edges of triangles. */
@@ -58,7 +61,7 @@ export function traceZeros(
   us: readonly number[],
   vs: readonly number[],
 ): Traced {
-  const { segments, points } = traceGrid(f, us, vs, 0);
+  const { segments, points, areas } = traceGrid(f, us, vs, 0);
   // The same place found from two cells is a rounding error apart at most.
   const [cellU, cellV] = [
     (us.at(-1)! - us[0]!) / (us.length - 1),
@@ -98,6 +101,7 @@ export function traceZeros(
   return {
     lines: joined(joins).map((line) => line.map((p) => places[p]!)),
     points: points.filter(isAlone),
+    areas,
   };
 }
 
@@ -107,7 +111,11 @@ function traceGrid(
   us: readonly number[],
   vs: readonly number[],
   depth: number,
-): { segments: (readonly [Place, Place])[]; points: Place[] } {
+): {
+  segments: (readonly [Place, Place])[];
+  points: Place[];
+  areas: readonly Area[];
+} {
   // A touch is found from the samples to either side of it, so the grid goes
   // one past the rectangle.
   const [gridU, gridV] = [padded(us), padded(vs)];
@@ -137,6 +145,18 @@ function traceGrid(
       signs[g] = !Number.isFinite(value) ? 0 : beside > 0 ? 1 : -1;
     }
   }
+
+  const crowded =
+    depth === 0 ? crowdedCells(f, gridU, gridV, values, 1) : undefined;
+  /** Whether the cells to both sides of an edge are too crowded to trace. */
+  const isLeftOut = (g: number, w: number) => {
+    if (!crowded?.cells[g]) return false;
+    return w === 2 || crowded.cells[g - (w === 0 ? 1 : nv)] !== 0;
+  };
+  /** Whether any cell around a grid point is. */
+  const isBeside = (g: number) =>
+    crowded !== undefined &&
+    [0, 1, nv, nv + 1].some((by) => crowded.cells[g - by]);
 
   // The places found. Those on the grid have its numbers, and the rest follow.
   const added: Place[] = [];
@@ -251,13 +271,14 @@ function traceGrid(
       for (const [w, [di, dj]] of ways.entries()) {
         if (i + di >= nu || j + dj >= nv) continue;
         const by = di * nv + dj;
+        if (isLeftOut(g, w)) continue;
         if (signs[g]! * signs[g + by]! < 0) {
           crossings[w]![g] = crossing(g, g + by);
         } else if (signs[g] !== signs[g + by] && values[g] !== 0) {
           const [p, q] = signs[g] !== 0 ? [g, g + by] : [g + by, g];
           if (values[p] !== 0) crossings[w]![g] = crossingBeforeEnd(p, q);
         }
-        if (i < di || j < dj) continue;
+        if (i < di || j < dj || isBeside(g)) continue;
         const t = touchBetween(g - by, g, g + by);
         if (t === undefined) continue;
         touched[g] = touched[g - by] = touched[g + by] = 1;
@@ -346,7 +367,7 @@ function traceGrid(
   for (let i = 1; i + 1 < nu; i++) {
     for (let j = 1; j + 1 < nv; j++) {
       const g = i * nv + j;
-      const found = lonePoint(g);
+      const found = isBeside(g) ? undefined : lonePoint(g);
       if (!found) continue;
       // A loop smaller than a cell. The smallest there are look like a point.
       if (found.under) thin.add(g);
@@ -364,7 +385,7 @@ function traceGrid(
   for (let i = 1; i + 2 < nu; i++) {
     for (let j = 1; j + 2 < nv; j++) {
       const g = i * nv + j;
-      if (cells.has(g)) continue;
+      if (cells.has(g) || crowded?.cells[g]) continue;
       cross([
         [g, 0],
         [g + nv, 1],
@@ -400,6 +421,7 @@ function traceGrid(
     ([p, q]) => [placeOf(p), placeOf(q)] as const,
   );
   for (const g of cells) {
+    if (crowded?.cells[g]) continue;
     const [i, j] = [Math.floor(g / nv), g % nv];
     if (i < 1 || j < 1 || i + 2 >= nu || j + 2 >= nv) continue;
     const cut = (from: number, to: number) =>
@@ -417,7 +439,11 @@ function traceGrid(
   }
   // Where lines are too close together to tell apart, what's left over between
   // them looks like points.
-  return { segments: found, points: isTooDense ? [] : points };
+  return {
+    segments: found,
+    points: isTooDense ? [] : points,
+    areas: crowded?.areas ?? [],
+  };
 }
 
 /** Segments joined end to end into lines, each up to where others meet it. */

@@ -224,6 +224,36 @@ export function drawPlane(
         lines.push({ from: sides[i]![0], to: sides[i]![1], of });
       }
     }
+    const areas = [
+      ...(region?.areas ?? []),
+      ...plot.curves.flatMap((curve) => curve.areas ?? []),
+    ];
+    if (areas.length > 0) {
+      // Lines go through the middles of their pixels, so they reach this much
+      // farther. They all turn one way, so where they overlap is filled too.
+      const past = 0.75;
+      const boxes = areas.map(([from, to]): Box => ({
+        left: Math.max(px(from[0]) - past, edge.left),
+        right: Math.min(px(to[0]) + past, edge.right),
+        top: Math.max(py(to[1]) - past, edge.top),
+        bottom: Math.min(py(from[1]) + past, edge.bottom),
+      }));
+      const d = boxes.map(({ left, right, top, bottom }) =>
+        through(
+          [
+            [left, top],
+            [right, top],
+            [right, bottom],
+            [left, bottom],
+          ],
+          true,
+        ),
+      );
+      curves.push(element("path", { d: d.join(""), fill: color }));
+      for (const { left, right, top, bottom } of boxes) {
+        lines.push({ from: [left, top], to: [right, bottom], of });
+      }
+    }
     for (const [places, open] of [
       [plot.holes, true],
       [plot.dots, false],

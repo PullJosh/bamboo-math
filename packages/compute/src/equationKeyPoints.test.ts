@@ -3,6 +3,7 @@ import {
   add,
   call,
   constants,
+  divide,
   eq,
   multiply,
   power,
@@ -118,6 +119,17 @@ describe("compileEquationKeyPoints", () => {
 
   test("a pole is neither", () => {
     expect(keyPoints(eq(call(constants.tan, xy), 1), 2)).toEqual([]);
+  });
+
+  test("none are among lines too close together to see", () => {
+    const rings = add(power("x", 2), power("y", 2));
+    const equation = eq(call(constants.sin, rings), call(constants.cos, xy));
+    expect(keyPoints(equation, 300, 3)).toEqual([]);
+  });
+
+  test("one with no value on an axis has only its others", () => {
+    const equation = eq(add(divide("y", "x"), divide("x", 3)), power("y", 3));
+    expect(() => keyPoints(equation)).not.toThrow();
   });
 
   test("the scope's values are used, but not for the variables", () => {

@@ -28,6 +28,7 @@ export {
 } from "./surface.js";
 export {
   compileRegion,
+  type RegionArea,
   type RegionBand,
   type RegionPoint,
   type RegionSample,

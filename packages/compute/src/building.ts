@@ -84,6 +84,8 @@ export function over(top: Node, bottom: Node): Node {
   // 2x/(2√u) is x/√u, and −(sin x/cos x) is −sin x/cos x.
   const [a, restTop] = coefficientOf(top);
   const [b, restBottom] = coefficientOf(bottom);
+  // Over 0 there's no value, and nothing to reduce.
+  if (Q.isZero(b)) return apply("divide", [top, bottom]);
   const ratio = Q.div(a, b);
   const up = times(Q.toRational(Q.q(ratio.n)), restTop);
   const down = times(Q.toRational(Q.q(ratio.d)), restBottom);

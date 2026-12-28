@@ -299,7 +299,8 @@ export function compileEquationKeyPoints(
       }
     }
 
-    for (const line of traceZeros(f, ...lines).lines) {
+    const { lines: traced, areas } = traceZeros(f, ...lines);
+    for (const line of traced) {
       const [first, last] = [line[0]!, line.at(-1)!];
       const isLoop = first[0] === last[0] && first[1] === last[1];
       // Around twice, for a turn where it starts.
@@ -321,6 +322,15 @@ export function compileEquationKeyPoints(
         }
       }
     }
-    return found.sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
+    // Those among lines too close together to see aren't worth marking.
+    const isCrowded = ({ at }: EquationKeyPoint) =>
+      areas.some((area) =>
+        at.every(
+          (n, i) =>
+            n >= area[0][i]! - cells[i]! && n <= area[1][i]! + cells[i]!,
+        ),
+      );
+    const kept = areas.length > 0 ? found.filter((p) => !isCrowded(p)) : found;
+    return kept.sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
   };
 }

@@ -1900,6 +1900,19 @@ sample({ x: [-3, 3], y: [-3, 3] }, 0.5).sides;
 
 `compileRegion` takes an equation too. Its graph is only the region's sides, found where the equation's two sides are equal, with nothing solved for.
 
+### Lines too close together
+
+```ts run
+const input = eq(
+  call(constants.sin, add(power("x", 2), power("y", 2))),
+  call(constants.cos, multiply("x", "y")),
+);
+const sample = compileRegion(input, {}, ["x", "y"]);
+sample({ x: [100, 101], y: [100, 101] }, 0.25).areas;
+```
+
+Where an equation's lines are closer together than it's sampled, tracing them would draw a pattern that's only from where the samples land. These places are given as areas instead, each by two of its corners, to be filled. The sides are the lines everywhere else.
+
 ### Sampling a surface
 
 $$ z = x + y $$

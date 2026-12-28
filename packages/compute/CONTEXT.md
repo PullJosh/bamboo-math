@@ -88,6 +88,9 @@ _Avoid_: Segment, branch
 A stretch where a sampled curve goes back and forth more often than it's sampled, as `cos(2^x)` does past some `x`, from `compileCurve` and, for a region's boundary, `compileRegion`. It's given as the curve's lowest and highest value at each place, and drawn filled between them, since a line of any width covers all of it. Pieces leave bands out. Turns hidden between samples are found by bounding the values there with interval arithmetic (`range.ts`).
 _Avoid_: Dense part, dense curve (points arbitrarily close together that contain no stretch of a curve)
 
+**Crowded**:
+Where the lines of an equation that isn't solved, or of an inequality's boundary, are too close together for the grid to follow, as those of `sin(x² + y²) = cos(xy)` are far out. `compileRegion` gives these places as **areas**, rectangles to fill, and its sides leave them out. They're found by counting changes of sign along the grid, and by looking at irregular places inside its cells for turns the grid hides (`crowded.ts`). It's to a traced line what a band is to a solved one.
+
 **Asymptote**:
 A pole a graph draws a line at, from `compileCurve`. Only a proven pole is one: its place solved exactly, as a special point, and its run to ±∞ found by the rules of limits, not estimated from values nearby. A pole found by sampling still ends its pieces at ±∞ but gets no line, since where it is, and whether it's a pole at all, is a guess.
 _Avoid_: Pole (any place the curve runs off to ±∞, proven or not)

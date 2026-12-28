@@ -2,7 +2,7 @@
 // leaves the equation out unless it's asked for, since a test may ask for it,
 // and rounds what can only be read roughly.
 import type { LineSet } from "./number-line.js";
-import type { Band, Key, Place, Plot, Stretch, Window } from "./plot.js";
+import type { Area, Band, Key, Place, Plot, Stretch, Window } from "./plot.js";
 import { together } from "./plot.js";
 import { decimal, inline, written, type Ticks } from "./ticks.js";
 
@@ -380,9 +380,36 @@ function describeBands(
   return said;
 }
 
+/** Describes where lines are too close together to see. */
+function describeAreas(
+  areas: readonly Area[],
+  reads: Reading,
+  subject: string,
+): string[] {
+  if (areas.length === 0) return [];
+  const [left, bottom, right, top] = areas.reduce(
+    ([a, b, c, d], [from, to]) => [
+      Math.min(a, from[0]),
+      Math.min(b, from[1]),
+      Math.max(c, to[0]),
+      Math.max(d, to[1]),
+    ],
+    [Infinity, Infinity, -Infinity, -Infinity],
+  );
+  const covered = areas.reduce(
+    (sum, [from, to]) => sum + (to[0] - from[0]) * (to[1] - from[1]),
+    0,
+  );
+  const share = covered / ((right - left) * (top - bottom));
+  const how = share > 0.98 ? "all" : share > 0.5 ? "most" : "parts";
+  return [
+    `Lines of ${subject} too close together to see fill ${how} of the space from ${on("x", left, reads)} to ${on("x", right, reads)} and from ${on("y", bottom, reads)} to ${on("y", top, reads)}.`,
+  ];
+}
+
 /** Whether any of a curve is in the window. */
-const isInView = ({ stretches, bands }: Plot["curves"][number]) =>
-  stretches.length > 0 || bands.length > 0;
+const isInView = ({ stretches, bands, areas }: Plot["curves"][number]) =>
+  stretches.length > 0 || bands.length > 0 || (areas?.length ?? 0) > 0;
 
 /** The most lines of one row that are each described. */
 const mostLines = 4;
@@ -424,7 +451,10 @@ function describeRegion(
   const what = capital(name);
   const said = equation ? [`${what} shows ${equation}.`] : [];
   const is = equation ? "It is" : `${what} is`;
-  const bands = describeBands(plot.region!.bands, reads, "its boundary");
+  const bands = [
+    ...describeBands(plot.region!.bands, reads, "its boundary"),
+    ...describeAreas(plot.region!.areas, reads, "its boundary"),
+  ];
   if (sides.length === 0) {
     const drawn = plot.curves.some(isInView);
     if (triangles.length > 0) {
@@ -496,11 +526,19 @@ function describeCurves(
   const straight =
     stretches.length === 1 &&
     allBands.length === 0 &&
+    !plot.curves.some((curve) => curve.areas?.length) &&
     isStraight(first!.points, window);
   const what = name ?? (straight ? "the line" : "the curve");
   const said = equation ? [`${capital(what)} shows ${equation}.`] : [];
   const is = equation ? "It is" : `${capital(what)} is`;
-  const bands = describeBands(allBands, reads, equation || first ? "it" : what);
+  const bands = [
+    ...describeBands(allBands, reads, equation || first ? "it" : what),
+    ...describeAreas(
+      plot.curves.flatMap((curve) => curve.areas ?? []),
+      reads,
+      what,
+    ),
+  ];
   if (!first) {
     if (bands.length > 0) return [...said, ...bands];
     return plot.dots.length > 0 ? said : [...said, `${is} not in view.`];

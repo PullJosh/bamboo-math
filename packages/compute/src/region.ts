@@ -12,6 +12,7 @@ import { boundsOf, differenceField, isEquation, type Bound } from "./bounds.js";
 import type { BandPoint } from "./bands.js";
 import { compileCurve, type CurvePoint } from "./curve.js";
 import { denseBranches } from "./dense.js";
+import { crowdedCells, type Area } from "./crowded.js";
 import { compileFloatOf, evaluateFloat } from "./float.js";
 import { compileHolds, relationsOf } from "./holds.js";
 import { inline } from "./inline.js";
@@ -51,6 +52,13 @@ export interface RegionSide {
 export type RegionBand = readonly (readonly [RegionPoint, RegionPoint])[];
 
 /**
+ * A rectangle a region's boundary goes all through, from
+ * {@link compileRegion}: the corners where both variables are least, and
+ * greatest.
+ */
+export type RegionArea = Area;
+
+/**
  * A region sampled over a rectangle, ready to draw,
  * from the function {@link compileRegion} returns.
  */
@@ -71,6 +79,13 @@ export interface RegionSample {
    * solved boundaries have them.
    */
   readonly bands: readonly RegionBand[];
+  /**
+   * Where a boundary that isn't solved has lines closer together than a step
+   * or two, as `sin(x² + y²) = cos(xy)` does far out. They're to be filled,
+   * and half a line's width past them. It goes through every half step of
+   * each, and `sides` leaves these places out.
+   */
+  readonly areas: readonly RegionArea[];
   /**
    * The holes in its boundaries, as `y < x²/x` has at
    * `(0, 0)`. Only solved boundaries have them.
@@ -102,6 +117,7 @@ const empty: RegionSample = {
   holes: [],
   dots: [],
   bands: [],
+  areas: [],
   asymptotes: [],
 };
 
@@ -541,6 +557,7 @@ function solvedRegion(
       triangles: new Uint32Array(triangles),
       sides,
       bands,
+      areas: [],
       holes,
       dots,
       asymptotes: [...asymptotes].map((a) => ({ variable: t, at: a })),
@@ -567,10 +584,11 @@ function tracedEquation(
     const [us, vs] = [0, 1].map((i) =>
       linesBetween(ranges[i]![0], ranges[i]![1], steps[i]!),
     ) as [number[], number[]];
-    const { lines, points } = traceZeros(difference, us, vs);
+    const { lines, points, areas } = traceZeros(difference, us, vs);
     return {
       ...empty,
       sides: lines.map((line) => ({ line, included: true })),
+      areas,
       dots: points,
     };
   };
@@ -687,6 +705,22 @@ function sampleTriangles(
     }
     return found;
   });
+  // Where a bound's lines are too close together to follow, they're filled.
+  const crowded = bounds.slice(0, shown).map((_bound, b) => {
+    const values = new Float64Array(nu * nv);
+    let g = 0;
+    for (const u of us) for (const v of vs) values[g++] = valueAt(b, u, v);
+    return crowdedCells(
+      (u, v) => valueAt(b, u, v),
+      us,
+      vs,
+      values,
+      0,
+      // Only where it bounds the region.
+      (u, v) =>
+        bounds.every((_other, other) => other === b || holdsAt(other, u, v)),
+    );
+  });
 
   // The points used: some of the grid's, and those found on boundaries.
   const points: number[] = [];
@@ -740,6 +774,8 @@ function sampleTriangles(
   /** Each side's edges, from a point to the next, by bound. */
   const edges = bounds.map((): [number, number][] => []);
 
+  /** The cell being cut. */
+  let cell = 0;
   /**
    * Cuts a triangle by each bound from `b` on, and adds what's left. `on` is the
    * bound each edge is along, from each corner to the next, or −1.
@@ -748,7 +784,9 @@ function sampleTriangles(
     if (b === count) {
       triangles.push(...corners);
       for (let i = 0; i < 3; i++) {
-        if (on[i]! < 0 || on[i]! >= shown) continue;
+        if (on[i]! < 0 || on[i]! >= shown || crowded[on[i]!]?.cells[cell]) {
+          continue;
+        }
         edges[on[i]!]!.push([corners[i]!, corners[(i + 1) % 3]!]);
       }
       return;
@@ -803,6 +841,13 @@ function sampleTriangles(
       }
       fill(j);
       if (none) continue;
+      // What's under the filled lines doesn't show.
+      if (count === 1 && crowded[0]?.cells[g] === 2) {
+        since = j;
+        fill(j + 1);
+        continue;
+      }
+      cell = g;
       const [a, b] = [gridPoint(i, j), gridPoint(i + 1, j)];
       const [c, d] = [gridPoint(i + 1, j + 1), gridPoint(i, j + 1)];
       cut([a, b, c], [-1, -1, -1], 0);
@@ -831,6 +876,7 @@ function sampleTriangles(
     ...empty,
     positions: new Float64Array(points),
     triangles: new Uint32Array(triangles),
+    areas: crowded.flatMap((each) => each?.areas ?? []),
     sides: sides.flatMap(({ line, included }) => {
       // Cuts right at a corner of the grid are all at the same place.
       const placed = line

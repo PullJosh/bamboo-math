@@ -220,6 +220,11 @@ describe("carrying out derivatives", () => {
 });
 
 describe("what can't be differentiated", () => {
+  test("something over 0 is left as it is, not an error", () => {
+    const input = add(divide("x", 0), power("x", 2));
+    expect(() => differentiate(input, "x")).not.toThrow();
+  });
+
   test.each<[string, Node]>([
     ["a factorial", factorial("x")],
     ["a limit", limit(divide(1, "t"), "t", "x")],
