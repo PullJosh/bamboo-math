@@ -24,7 +24,7 @@ The page is static and the image addresses are a server. `pnpm --filter graphing
 
 ## Tests
 
-`pnpm --filter graphing-calculator test` runs them all. Tests beside the code in `src` run in Node: the camera, the shapes and the image addresses. (What rows mean is tested in `packages/graph`.) Those in `test` run in Chromium, with WebGPU in software (`vitest run --project page`).
+`pnpm --filter graphing-calculator test` runs them all. Tests beside the code in `src` run in Node: the camera, the shapes and the image addresses. (What rows mean is tested in `packages/graph`.) Those in `test` run in Chromium, with WebGPU in software (`vitest run --project 'page*'`), in groups that each get a browser of their own (`vitest.config.ts`).
 
 A shader that doesn't compile leaves the graph black and throws nothing, and no other check notices, so run the browser tests after any change to `shaders.wgsl`. They look at the picture the page draws and fail on anything the GPU reports.
 

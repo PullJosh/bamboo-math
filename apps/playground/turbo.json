@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      // Building runs the tests too, so they count here.
+      "inputs": ["$TURBO_DEFAULT$", ".env*"]
+    }
+  }
+}

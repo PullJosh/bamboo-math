@@ -9,8 +9,18 @@ cd "$CLAUDE_PROJECT_DIR" || exit 0
 # Nothing changed: nothing to check.
 [ -n "$(git status --porcelain)" ] || exit 0
 
+# The graphing calculator's browser tests take about a minute, so they run only
+# if something uncommitted could change them. CI always runs them.
+tests=(pnpm test)
+if [ -z "$(git status --porcelain -- apps/graphing-calculator packages \
+  package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json \
+  ':(exclude,glob)**/*.md' ':(exclude,glob)packages/*/src/**/*.test.ts' \
+  ':(exclude,glob)packages/*/test/**' ':(exclude,glob)packages/*/docs/**')" ]; then
+  tests+=("--filter=!graphing-calculator")
+fi
+
 log=$(mktemp)
-if { pnpm format:check && pnpm typecheck && pnpm test; } >"$log" 2>&1; then
+if { pnpm format:check && pnpm typecheck && "${tests[@]}"; } >"$log" 2>&1; then
   rm -f "$log"
   exit 0
 fi

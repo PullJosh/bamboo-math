@@ -16,19 +16,36 @@ const onLinux =
       ]
     : [];
 
-// Two projects: the scene's math and what rows mean are tested in Node, and
-// the shaders and the page in a browser.
+/**
+ * The page's tests, in groups that each get a browser of their own: files that
+ * share a browser share the one process that draws for it, and wait for it.
+ */
+const pages = {
+  // Flying slows down when frames are slow, so no other file shares its browser.
+  "page: speed": ["test/camera-speed.test.ts"],
+  "page: graphed": ["test/graphed.test.ts"],
+  "page: camera": ["test/camera.test.ts", "test/graphed-regions.test.ts"],
+  // Every other file, so that a new one is never left out.
+  "page: rest": ["test/**/*.test.ts"],
+};
+const grouped = Object.values(pages).slice(0, -1).flat();
+
+// The scene's math and what rows mean are tested in Node, and the shaders and
+// the page in a browser.
 export default defineConfig({
   test: {
     projects: [
       {
         test: { name: "headless", include: ["src/**/*.test.ts"] },
       },
-      {
+      ...Object.entries(pages).map(([name, include], i) => ({
         plugins: [svelte()],
         test: {
-          name: "page",
-          include: ["test/**/*.test.ts"],
+          name,
+          include,
+          exclude: name === "page: rest" ? grouped : [],
+          // CI has too few cores to draw for them all at once.
+          sequence: { groupOrder: process.env.CI ? i : 0 },
           // CI has no one's cursor to move, so there the real lock is tested.
           setupFiles: process.env.CI ? [] : ["test/pointer-lock.ts"],
           // Drawing without a graphics card is slow, more so in CI.
@@ -50,10 +67,10 @@ export default defineConfig({
               },
             }),
             // Only Chromium has WebGPU everywhere the tests run.
-            instances: [{ browser: "chromium" }],
+            instances: [{ browser: "chromium" as const }],
           },
         },
-      },
+      })),
     ],
   },
 });

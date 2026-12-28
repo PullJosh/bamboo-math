@@ -7,7 +7,11 @@
       // The packages' source reaches this task's hash through `^build`, so
       // editing any of it, doc comments included, regenerates the reference.
       "dependsOn": ["^build"],
-      "inputs": ["scripts/reference/**", "tsconfig.json"],
+      "inputs": [
+        "scripts/reference/**",
+        "tsconfig.json",
+        "$TURBO_ROOT$/packages/*/examples.md"
+      ],
       "outputs": ["src/pages/reference/**", "src/reference-sidebar.gen.json"]
     },
     "reference:watch": {
@@ -23,6 +27,10 @@
       // restores a local one from cache, and the output is cached with it.
       "env": ["$TURBO_EXTENDS$", "VERCEL"],
       "outputs": ["$TURBO_EXTENDS$", ".vercel/output/**"]
+    },
+    "test": {
+      // The tests run the packages' examples.
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/*/examples.md"]
     },
     "typecheck": {
       "dependsOn": ["$TURBO_EXTENDS$", "reference"]

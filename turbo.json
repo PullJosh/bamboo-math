@@ -6,7 +6,17 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      // Tests and Markdown notes aren't in what a package builds. Leaving them
+      // out keeps an edit to one from running the tests of every package that
+      // depends on it. (Pages are .mdx, and Markdown in src still counts.)
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "!*.md",
+        "!docs/**",
+        "!src/**/*.test.ts",
+        "!test/**"
+      ],
       "outputs": [
         "dist/**",
         "build/**",
