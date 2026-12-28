@@ -24,7 +24,8 @@
   // functions for what it needs, a batch at a time, then draws. One view is
   // drawn at a time, with the latest asked for next, so the page never waits
   // on the math, and math that runs on too long is stopped: what it was for
-  // isn't drawn.
+  // isn't drawn. When an expression changes, what was drawn of it stays until
+  // the new drawing is ready, so a graph moves smoothly with a slider.
   import {
     elementsBetween,
     evaluateFloat,
@@ -35,7 +36,7 @@
     type SurfaceSample,
   } from "@bamboo-math/compute";
   import type { ComputeClient } from "@bamboo-math/compute/client";
-  import type { Node } from "@bamboo-math/structs";
+  import { symbolKey, type Node, type SymbolNode } from "@bamboo-math/structs";
   import { onDestroy, untrack } from "svelte";
   import {
     fitCanvas,
@@ -151,13 +152,44 @@
   type Kept = { dispose(): void };
 
   /**
+   * One thing to draw, from a row. Its key is all that what's drawn of it
+   * depends on, besides the view and its color.
+   */
+  interface Item<T> {
+    readonly key: string;
+    /** Which thing of its row's it is, whatever it is now. */
+    readonly slot: string;
+    readonly row: number;
+    readonly color: string;
+    readonly part: T;
+    /** A plain copy of `part`, which can be sent to a worker. */
+    readonly sent: T;
+    /** The definitions it uses. */
+    readonly scope: Scope;
+  }
+
+  /** Where a solid, or a branch of its dense part, holds. */
+  interface Filling {
+    readonly relation: Node;
+    /** How much of it there is, for the branch of one that's only dense. */
+    readonly share?: number;
+  }
+
+  /** All the graph should show. */
+  interface Wanted {
+    readonly curves: readonly Item<Curve>[];
+    readonly regions: readonly Item<Region>[];
+    readonly surfaces: readonly Item<Surface>[];
+    readonly fillings: readonly Item<Filling>[];
+    /** The solids with a dense part, whose sheets are drawn. */
+    readonly sheets: readonly Item<Solid>[];
+  }
+
+  /**
    * A curve compiled in a worker, with the branches it's dense on. A curve
    * dense everywhere, as (−2)^x is, has no solid part to draw.
    */
   interface CompiledCurve {
-    curve: Curve;
-    color: string;
-    row: number;
     /** A boundary's key points aren't marked, nor a dense curve's. */
     keyPoints?: KeyPoints;
     sample?: Sampler;
@@ -171,13 +203,11 @@
    * boundaries and branches.
    */
   interface CompiledRegion {
-    region: Region;
-    color: string;
-    row: number;
     sample: RegionSampler;
     /** As a solid's, for one whose boundaries take too long to find. */
     coarser: number;
     dense?: {
+      along: "x" | "y";
       share: Share;
       boundaries: Line[];
       branches: Test[];
@@ -188,9 +218,6 @@
 
   /** A surface compiled in a worker. */
   interface CompiledSurface {
-    surface: Surface;
-    color: string;
-    row: number;
     /** The part that isn't only dense, unless something else draws it. */
     sample?: SurfaceSampler;
     dense?: DenseSurface;
@@ -198,12 +225,8 @@
 
   /** A solid compiled in a worker. */
   interface CompiledSolid {
-    color: string;
-    row: number;
     sample: SolidSampler;
     holdsAt: Test;
-    /** How much of it there is, for the branch of one that's only dense. */
-    share?: number;
     /**
      * How many times larger its cells are than usual, for one with so many
      * sides that sampling it as finely takes too long.
@@ -211,12 +234,7 @@
     coarser: number;
   }
 
-  let compiled: CompiledCurve[] = $state.raw([]);
-  let compiledRegions: CompiledRegion[] = $state.raw([]);
-  /** What the curves and regions drawn now keep in the workers. */
-  let keptNow: Kept[] = [];
-
-  /** The color of each row with something to compile. */
+  /** The color of each row with something to draw. */
   const rowColors = $derived(
     new Map(
       [...curves, ...regions, ...surfaces, ...solids].map((from) => [
@@ -226,28 +244,210 @@
     ),
   );
 
-  /** `compiled` in its rows' colors now: the same array if it already is. */
-  function recolored<T extends { color: string; row: number }>(
-    compiled: T[],
-  ): T[] {
-    const colorNow = (c: T) => rowColors.get(c.row) ?? c.color;
-    return compiled.every((c) => c.color === colorNow(c))
-      ? compiled
-      : compiled.map((c) => ({ ...c, color: colorNow(c) }));
+  const axisNames = ["x", "y", "z"] as const;
+
+  /**
+   * The definitions that `part` uses, and those they use, so that changing
+   * another leaves it as it is.
+   */
+  function scopeOf(part: unknown, scope: Scope): Scope {
+    const used: Record<string, number | Node> = {};
+    const collect = (value: unknown) => {
+      if (typeof value !== "object" || value === null) return;
+      if ((value as { kind?: unknown }).kind === "symbol") {
+        const name = symbolKey(value as SymbolNode);
+        if (Object.hasOwn(scope, name) && !Object.hasOwn(used, name)) {
+          used[name] = scope[name]!;
+          collect(used[name]);
+        }
+      }
+      Object.values(value).forEach(collect);
+    };
+    collect(part);
+    return used;
   }
 
-  // A new color needs nothing compiled again, so what's drawn stays until
-  // it's drawn in the new one.
+  /** The items for `parts`, each from its row. */
+  function itemsOf<T>(
+    kind: keyof Wanted,
+    parts: readonly { part: T; color: string; row: number }[],
+    scope: Scope,
+  ): Item<T>[] {
+    return parts.map(({ part, color, row }, i) => {
+      const sent = $state.snapshot(part) as T;
+      const used = scopeOf(sent, scope);
+      const key = JSON.stringify([kind, row, sent, used]);
+      const before = parts.slice(0, i).filter((other) => other.row === row);
+      const slot = [kind, row, before.length].join();
+      return { key, slot, row, color, part, sent, scope: used };
+    });
+  }
+
+  let wanted: Wanted = {
+    curves: [],
+    regions: [],
+    surfaces: [],
+    fillings: [],
+    sheets: [],
+  };
+  let wantedKeys: ReadonlySet<string> = new Set();
+
   $effect(() => {
-    void rowColors;
+    const defined = $state.snapshot(scope) as Scope;
+    const next: Wanted = {
+      // The ones from before stay while the camera leaves 3D, which alone has
+      // any surfaces and solids.
+      ...wanted,
+      curves: itemsOf(
+        "curves",
+        curves.map(({ curve, ...from }) => ({ ...from, part: curve })),
+        defined,
+      ),
+      regions: itemsOf(
+        "regions",
+        regions.map(({ region, ...from }) => ({ ...from, part: region })),
+        defined,
+      ),
+      ...(dimension === 3 && {
+        surfaces: itemsOf(
+          "surfaces",
+          surfaces.map(({ surface, ...from }) => ({ ...from, part: surface })),
+          defined,
+        ),
+        fillings: itemsOf(
+          "fillings",
+          solids.flatMap(
+            ({
+              solid,
+              ...from
+            }): { part: Filling; color: string; row: number }[] => [
+              { ...from, part: { relation: solid.relation } },
+              ...(solid.dense ?? []).map(({ holds, share }) => ({
+                ...from,
+                part: { relation: holds, share },
+              })),
+            ],
+          ),
+          defined,
+        ),
+        sheets: itemsOf(
+          "sheets",
+          solids
+            .filter(({ solid }) => solid.dense)
+            .map(({ solid, ...from }) => ({ ...from, part: solid })),
+          defined,
+        ),
+      }),
+    };
+    const keys = new Set(
+      Object.values(next).flatMap((items: readonly Item<unknown>[]) =>
+        items.map(({ key }) => key),
+      ),
+    );
+    const same = [...keys].join() === [...wantedKeys].join();
+    if (!same) {
+      wanted = next;
+      wantedKeys = keys;
+      changedQuickly();
+      queueMicrotask(redraw);
+    }
+    const rows = rowColors;
     untrack(() => {
-      compiled = recolored(compiled);
-      compiledRegions = recolored(compiledRegions);
-      compiledSurfaces = recolored(compiledSurfaces);
-      compiledSolids = recolored(compiledSolids);
-      compiledSheets = recolored(compiledSheets);
+      // A row that no longer has anything to draw goes at once.
+      keepShown(({ row }) => rows.has(row));
+      watchForStale();
     });
   });
+
+  // While what's graphed changes many times a second, as when dragging a
+  // slider, what's slow to work out is drawn more roughly, to keep up.
+  let hurried = false;
+  let changedAt = -Infinity;
+  let pointerHeld = false;
+  let calming: ReturnType<typeof setTimeout> | undefined;
+
+  function changedQuickly() {
+    const now = performance.now();
+    if (pointerHeld || now - changedAt < 200) hurried = true;
+    changedAt = now;
+    calmSoon();
+  }
+
+  /** Draws finely again once the changes stop and the pointer is let go. */
+  function calmSoon() {
+    clearTimeout(calming);
+    calming = setTimeout(() => {
+      if (pointerHeld || !hurried) return;
+      hurried = false;
+      redraw();
+    }, 80);
+  }
+
+  function pointerLetGo() {
+    pointerHeld = false;
+    calmSoon();
+  }
+
+  /** How long each slot last took to sample finely, in ms. */
+  const fineTimes = new Map<string, number>();
+
+  /** How many times larger than usual an item's cells should be for now. */
+  function roughnessOf({ slot }: Item<unknown>): number {
+    const time = hurried ? (fineTimes.get(slot) ?? 0) : 0;
+    return time > 200 ? 4 : time > 15 ? 2 : 1;
+  }
+
+  /** What an item has in the workers, and what was last worked out of it. */
+  interface Entry {
+    readonly compiled: Promise<unknown>;
+    /** What to let go of in the workers once it's no longer wanted. */
+    readonly kept: Kept[];
+    /** The view, and all else besides the item, `sampled` is for. */
+    view?: string;
+    sampled?: Promise<unknown>;
+  }
+  const entries = new Map<string, Entry>();
+
+  /**
+   * What `sample` gives for an item compiled by `compile`, each only run if
+   * it hasn't been for this item, `view` and roughness.
+   */
+  function workedOut<T, C, R>(
+    item: Item<T>,
+    compile: (item: Item<T>, kept: Kept[]) => Promise<C>,
+    view: unknown,
+    rough: number,
+    sample: (compiled: C) => Promise<R>,
+  ): Promise<R> {
+    let entry = entries.get(item.key);
+    if (!entry) {
+      const kept: Kept[] = [];
+      entry = { compiled: compile(item, kept), kept };
+      entries.set(item.key, entry);
+    }
+    const key = JSON.stringify([view, rough]);
+    if (entry.view !== key) {
+      entry.view = key;
+      entry.sampled = entry.compiled.then(async (compiled) => {
+        const since = performance.now();
+        try {
+          return await sample(compiled as C);
+        } finally {
+          if (rough === 1) fineTimes.set(item.slot, performance.now() - since);
+        }
+      });
+    }
+    return entry.sampled as Promise<R>;
+  }
+
+  /** Lets go of what the workers keep for items that are no longer wanted. */
+  function forgetUnwanted() {
+    for (const [key, { kept }] of entries) {
+      if (wantedKeys.has(key) && !destroyed) continue;
+      for (const k of kept) k.dispose();
+      entries.delete(key);
+    }
+  }
 
   /** `found`, noted in `kept` to dispose of later. */
   async function keep<T extends Kept>(found: Promise<T>, kept: Kept[]) {
@@ -257,12 +457,10 @@
   }
 
   async function compileCurve(
-    { curve, color, row }: Props["curves"][number],
-    sent: Curve,
-    scope: Scope,
-    compute: ComputeClient,
+    { sent, scope }: Item<Curve>,
     kept: Kept[],
   ): Promise<CompiledCurve> {
+    const compute = graphCompute();
     const found = await compute.denseBranches(sent.node, scope, sent.along);
     const dense = found && "branches" in found ? found : undefined;
     const solid = !dense || dense.where.length > 0;
@@ -287,24 +485,14 @@
         ? keep(compute.compileHolds(sent.boundary, scope, ["x", "y"]), kept)
         : undefined,
     ]);
-    return {
-      curve,
-      color,
-      row,
-      keyPoints,
-      sample,
-      dense: denseSamples,
-      boundary,
-    };
+    return { keyPoints, sample, dense: denseSamples, boundary };
   }
 
   async function compileRegion(
-    { region, color, row }: Props["regions"][number],
-    sent: Region,
-    scope: Scope,
-    compute: ComputeClient,
+    { sent, scope }: Item<Region>,
     kept: Kept[],
   ): Promise<CompiledRegion> {
+    const compute = graphCompute();
     const xy = ["x", "y"];
     const test = (node: Node) =>
       keep(compute.compileHolds(node, scope, xy), kept);
@@ -325,12 +513,10 @@
         ]),
     ]);
     return {
-      region,
-      color,
-      row,
       sample,
       coarser: 1,
       dense: denseCompiled && {
+        along: dense!.along,
         share: denseCompiled[0],
         boundaries: denseCompiled[1],
         branches: denseCompiled[2],
@@ -340,207 +526,167 @@
     };
   }
 
-  let compiledSurfaces: CompiledSurface[] = $state.raw([]);
-  let compiledSolids: CompiledSolid[] = $state.raw([]);
-  /** The sheets that solids are only dense with, compiled in a worker. */
-  let compiledSheets: {
-    color: string;
-    row: number;
-    sample?: DenseSolid;
-    /** Whether surfaces show its sides, or only the rims of its sheets do. */
-    sided?: boolean;
-  }[] = $state.raw([]);
-  let surfacesKept: Kept[] = [];
-  let surfacesKey = "[]";
-  let surfacesCompiling = 0;
-
-  const axisNames = ["x", "y", "z"] as const;
-
-  // Surfaces and solids are compiled as curves are, but only 3D has any: the ones from
-  // before stay while the camera leaves it.
-  $effect(() => {
-    if (dimension !== 3) return;
-    const sent = $state.snapshot({ surfaces, solids, scope }) as {
-      surfaces: Props["surfaces"];
-      solids: Props["solids"];
-      scope: Scope;
-    };
-    const some = surfaces.length + solids.length > 0;
-    const uncolored = <T,>(given: readonly T[]) =>
-      given.map((from) => ({ ...from, color: undefined }));
-    const key = some
-      ? JSON.stringify([
-          uncolored(sent.surfaces),
-          uncolored(sent.solids),
-          sent.scope,
-        ])
-      : "[]";
-    if (key === surfacesKey) return;
-    surfacesKey = key;
-    const generation = ++surfacesCompiling;
-    untrack(eraseSurfaces);
+  async function compileSurface(
+    { sent, scope }: Item<Surface>,
+    kept: Kept[],
+  ): Promise<CompiledSurface> {
     const compute = graphCompute();
-    const kept: Kept[] = [];
-    const surfacesFound = settled(
-      sent.surfaces.map(async ({ surface, color, row }) => {
-        const across = acrossAxes(axisNames.indexOf(surface.axis));
-        const [u, v] = across.map((axis) => axisNames[axis]!) as [Axis, Axis];
-        const [sample, dense] = await Promise.all([
-          surface.dense === "only"
-            ? undefined
-            : keep(
-                compute.compileSurface(surface.node, sent.scope, [u, v], {
-                  where: surface.where,
-                }),
-                kept,
-              ),
-          surface.dense === "never"
-            ? undefined
-            : compute.compileDenseSurface(surface.node, sent.scope, [u, v]),
-        ]);
-        if (dense) kept.push(dense);
-        return { surface, color, row, sample, dense };
-      }),
-    );
-    const solidsFound = settled(
-      sent.solids
-        .flatMap(({ solid, color, row }) => [
-          { relation: solid.relation as Node, color, row, share: undefined },
-          ...(solid.dense ?? []).map(({ holds, share }) => ({
-            relation: holds,
-            color,
-            row,
-            share,
-          })),
-        ])
-        .map(async ({ relation, color, row, share }) => {
-          const [sample, holdsAt] = await Promise.all([
-            keep(compute.compileSolid(relation, sent.scope, axisNames), kept),
-            keep(compute.compileHolds(relation, sent.scope, axisNames), kept),
-          ]);
-          return { color, row, sample, holdsAt, share, coarser: 1 };
-        }),
-    );
-    const sheetsFound = settled(
-      sent.solids
-        .filter(({ solid }) => solid.dense)
-        .map(async ({ solid, color, row }) => {
-          const { relation } = solid;
-          const sample = await compute.compileDenseSolid(
-            relation,
-            sent.scope,
-            axisNames,
-          );
-          if (sample) kept.push(sample);
-          return { color, row, sample, sided: solid.sided };
-        }),
-    );
-    void Promise.all([surfacesFound, solidsFound, sheetsFound]).then(
-      (found) => {
-        if (generation !== surfacesCompiling) {
-          for (const k of kept) k.dispose();
-          return;
-        }
-        surfacesKept = kept;
-        // A row's color may have changed since.
-        compiledSurfaces = recolored(found[0]);
-        compiledSolids = recolored(found[1]);
-        compiledSheets = recolored(found[2]);
-      },
-    );
-  });
+    const across = acrossAxes(axisNames.indexOf(sent.axis));
+    const [u, v] = across.map((axis) => axisNames[axis]!) as [Axis, Axis];
+    const [sample, dense] = await Promise.all([
+      sent.dense === "only"
+        ? undefined
+        : keep(
+            compute.compileSurface(sent.node, scope, [u, v], {
+              where: sent.where,
+            }),
+            kept,
+          ),
+      sent.dense === "never"
+        ? undefined
+        : compute.compileDenseSurface(sent.node, scope, [u, v]),
+    ]);
+    if (dense) kept.push(dense);
+    return { sample, dense };
+  }
 
-  /** Forgets the surfaces drawn, until new ones are. */
-  function eraseSurfaces() {
-    for (const k of surfacesKept) k.dispose();
-    surfacesKept = [];
-    compiledSurfaces = [];
-    compiledSolids = [];
-    compiledSheets = [];
-    surfacesInView = new Map();
-    layers?.space.set(new Shapes());
+  async function compileFilling(
+    { sent, scope }: Item<Filling>,
+    kept: Kept[],
+  ): Promise<CompiledSolid> {
+    const compute = graphCompute();
+    const [sample, holdsAt] = await Promise.all([
+      keep(compute.compileSolid(sent.relation, scope, axisNames), kept),
+      keep(compute.compileHolds(sent.relation, scope, axisNames), kept),
+    ]);
+    return { sample, holdsAt, coarser: 1 };
+  }
+
+  async function compileSheets(
+    { sent, scope }: Item<Solid>,
+    kept: Kept[],
+  ): Promise<DenseSolid | undefined> {
+    const sample = await graphCompute().compileDenseSolid(
+      sent.relation,
+      scope,
+      axisNames,
+    );
+    if (sample) kept.push(sample);
+    return sample;
+  }
+
+  // What was last worked out for the plane and for space, which is what their
+  // layers show.
+  let planeShown: PlaneDrawing | undefined;
+  let spaceShown: SpaceDrawing | undefined;
+
+  /** What was worked out, in its rows' colors now. */
+  function recolored<T extends { item: Item<unknown> }>(
+    drawn: readonly T[],
+  ): T[] {
+    return drawn.map((d) => {
+      const color = rowColors.get(d.item.row) ?? d.item.color;
+      return { ...d, item: { ...d.item, color } };
+    });
+  }
+
+  function showPlane() {
+    if (!layers || !planeShown) return;
+    const live = frame;
+    const { f, near, curves, regions } = planeShown;
+    draw(f, recolored(curves), recolored(regions), near);
+    frame = live;
     compose();
   }
 
-  /** What the curves and regions compiled last were, to tell a real change. */
-  let compiledKey = "";
-  /** Counts compilings, so only the latest one's result is used. */
-  let compiling = 0;
+  function showSpace() {
+    if (!layers || !spaceShown) return;
+    const live = frame;
+    const { f, wide, curves, surfaces, fillings, sheets } = spaceShown;
+    frame = f;
+    drawSpace(
+      f,
+      recolored(curves),
+      recolored(surfaces),
+      recolored(fillings),
+      recolored(sheets),
+      wide,
+    );
+    frame = live;
+    compose();
+  }
 
-  // Each curve and region compiled in a worker when they change. What was
-  // drawn of the old ones is erased at once, so the graph never shows what
-  // the expressions no longer say. One that fails to compile, as one that
-  // runs on too long does, isn't drawn.
+  // A new color needs nothing worked out again.
   $effect(() => {
-    const given = { curves, regions, scope };
-    // Plain copies, which can be sent to a worker.
-    const sent = $state.snapshot({
-      curves: curves.map((c) => c.curve),
-      regions: regions.map((r) => r.region),
-      scope,
-    }) as { curves: Curve[]; regions: Region[]; scope: Scope };
-    const key = JSON.stringify([
-      sent,
-      curves.map((c) => c.row),
-      regions.map((r) => r.row),
-    ]);
-    if (key === compiledKey) return;
-    compiledKey = key;
-    const generation = ++compiling;
-    untrack(erase);
-    const compute = graphCompute();
-    const kept: Kept[] = [];
-    void Promise.all([
-      settled(
-        given.curves.map((c, i) =>
-          compileCurve(c, sent.curves[i]!, sent.scope, compute, kept),
-        ),
-      ),
-      settled(
-        given.regions.map((r, i) =>
-          compileRegion(r, sent.regions[i]!, sent.scope, compute, kept),
-        ),
-      ),
-    ]).then(([newCurves, newRegions]) => {
-      if (generation !== compiling) {
-        for (const k of kept) k.dispose();
-        return;
-      }
-      keptNow = kept;
-      // A row's color may have changed since.
-      compiled = recolored(newCurves);
-      compiledRegions = recolored(newRegions);
+    void rowColors;
+    untrack(() => {
+      showPlane();
+      showSpace();
     });
   });
 
+  /** Everything in a drawing. */
+  const itemsIn = (drawing: PlaneDrawing | SpaceDrawing | undefined) =>
+    Object.values(drawing ?? {}).flatMap((part: unknown) =>
+      Array.isArray(part) ? (part as { item: Item<unknown> }[]) : [],
+    );
+
+  /** Takes what `keeps` is false for off the graph. */
+  function keepShown(keeps: (item: Item<unknown>) => boolean) {
+    const kept = <D extends PlaneDrawing | SpaceDrawing>(drawing: D): D =>
+      Object.fromEntries(
+        Object.entries(drawing).map(([name, part]) => [
+          name,
+          Array.isArray(part)
+            ? (part as { item: Item<unknown> }[]).filter((d) => keeps(d.item))
+            : (part as unknown),
+        ]),
+      ) as unknown as D;
+    const drops = (drawing: PlaneDrawing | SpaceDrawing | undefined) =>
+      itemsIn(drawing).some(({ item }) => !keeps(item));
+    if (planeShown && drops(planeShown)) {
+      planeShown = kept(planeShown);
+      showPlane();
+    }
+    // While the camera leaves 3D, what's in space stays.
+    if (dimension === 3 && spaceShown && drops(spaceShown)) {
+      spaceShown = kept(spaceShown);
+      showSpace();
+    }
+  }
+
+  let staleTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How long the last drawing took to work out, in ms. */
+  let lastTook = 0;
+
   /**
-   * Forgets the curves and regions drawn, and what was drawn of them, and
-   * shows the graph without them until the new ones are drawn.
+   * What's drawn of an expression from before it changed is only shown for so
+   * long, in case the new one is very slow. One that's slow but keeps coming,
+   * as when dragging a slider, gets long enough not to blink.
    */
-  function erase() {
-    for (const k of keptNow) k.dispose();
-    keptNow = [];
-    compiled = [];
-    compiledRegions = [];
-    layers?.plane.set(new Shapes());
-    layers?.curves.set(new Shapes());
-    // The curves' sheets are among the surfaces, which are drawn again soon.
-    layers?.space.set(new Shapes());
-    marked = [];
-    shownMarks = [];
-    shimmerFrame = undefined;
-    shimmering = { frame, lines: [], regions: [] };
-    compose();
+  function watchForStale() {
+    if (staleTimer !== undefined) return;
+    const isWanted = ({ key }: Item<unknown>) => wantedKeys.has(key);
+    const all = [
+      ...itemsIn(planeShown),
+      ...(dimension === 3 ? itemsIn(spaceShown) : []),
+    ];
+    if (all.every(({ item }) => isWanted(item))) return;
+    staleTimer = setTimeout(
+      () => {
+        staleTimer = undefined;
+        keepShown(isWanted);
+      },
+      Math.max(500, 2 * lastTook),
+    );
   }
 
   onDestroy(() => {
-    // A compiling still under way disposes of what it made.
-    compiling++;
-    surfacesCompiling++;
-    for (const k of [...keptNow, ...surfacesKept]) k.dispose();
-    keptNow = [];
-    surfacesKept = [];
     destroyed = true;
+    clearTimeout(calming);
+    clearTimeout(staleTimer);
+    // A drawing still under way lets go of what it used when it's done.
+    if (!rendering) forgetUnwanted();
     cancelAnimationFrame(composing);
     renderer?.destroy();
   });
@@ -859,20 +1005,25 @@
     region: CompiledRegion,
     f: Frame,
     near: Frame,
+    rough: number,
   ): Promise<RegionSample> {
-    const rough = Math.min(Math.max(f.width / near.width, 2), 5);
+    const larger = Math.min(Math.max(f.width / near.width, 2), 5);
     return region
-      .sample(rangesOf(f), (2 * rough) / f.scale)
-      .catch(() => regionIn(region, near));
+      .sample(rangesOf(f), (2 * Math.max(larger, rough)) / f.scale)
+      .catch(() => regionIn(region, near, rough));
   }
 
   /** A region as sampled in the frame, and a little past its edges. */
   async function regionIn(
     region: CompiledRegion,
     f: Frame,
+    rough: number,
   ): Promise<RegionSample> {
     const sampled = () =>
-      region.sample(rangesOf(f), (2 * region.coarser) / f.scale);
+      region.sample(
+        rangesOf(f),
+        (2 * Math.max(region.coarser, rough)) / f.scale,
+      );
     return sampled().catch((error: unknown) => {
       if (region.coarser > 1) throw error;
       region.coarser = 3;
@@ -883,7 +1034,7 @@
   /** Shades a region, and draws its sides unless its row's curves do. */
   function drawRegion(
     shapes: Shapes,
-    { region, color }: CompiledRegion,
+    { part: region, color }: Item<Region>,
     sample: RegionSample,
   ) {
     const { positions, triangles } = sample;
@@ -925,12 +1076,11 @@
    * these rays. Its share of solutions at each pixel tints it.
    */
   async function denseRegion(
-    region: CompiledRegion,
+    { dense }: CompiledRegion,
     f: Frame,
-  ): Promise<ShimmerRegion | undefined> {
-    const dense = region.dense;
-    const along = region.region.dense?.along;
-    if (!dense || !along) return undefined;
+  ): Promise<Omit<ShimmerRegion, "color"> | undefined> {
+    if (!dense) return undefined;
+    const { along } = dense;
     const length = along === "x" ? f.width : f.height;
     const acrossLength = along === "x" ? f.height : f.width;
     const toScreen = (v: number) =>
@@ -1045,7 +1195,6 @@
     }
     if (!any) return undefined;
     return {
-      color: region.color,
       along,
       lines: length,
       rays,
@@ -1078,11 +1227,46 @@
 
   /** A curve as worked out for one frame. */
   interface Drawn {
-    compiled: CompiledCurve;
+    item: Item<Curve>;
     sample: CurveSample;
     dense: CurveSample[];
     keyPoints: Awaited<ReturnType<KeyPoints>> | undefined;
     strokes: Map<object, Stroke> | undefined;
+  }
+
+  /** What was worked out for the plane, to draw. */
+  interface PlaneDrawing {
+    /** The frame it's for, and the one what shimmers is for. */
+    readonly f: Frame;
+    readonly near: Frame;
+    readonly curves: readonly Drawn[];
+    readonly regions: readonly {
+      item: Item<Region>;
+      sample: RegionSample;
+      dense: Omit<ShimmerRegion, "color"> | undefined;
+    }[];
+  }
+
+  /** What was worked out for space, to draw. */
+  interface SpaceDrawing {
+    readonly f: Frame;
+    /** Whether it goes on past the fog, for an immersed camera. */
+    readonly wide: boolean;
+    readonly curves: readonly Drawn[];
+    readonly surfaces: readonly {
+      item: Item<Surface>;
+      samples: readonly SurfaceSample[];
+      dense: Awaited<ReturnType<DenseSurface>>;
+    }[];
+    readonly fillings: readonly {
+      item: Item<Filling>;
+      sample: SolidSample;
+      atMiddle: boolean;
+    }[];
+    readonly sheets: readonly {
+      item: Item<Solid>;
+      sheets: Awaited<ReturnType<DenseSolid>>;
+    }[];
   }
 
   /**
@@ -1091,9 +1275,9 @@
    */
   function keyPointsOnScreen(drawn: readonly Drawn[]): Marked[] {
     const marked: Marked[] = [];
-    for (const { compiled, keyPoints } of drawn) {
+    for (const { item, keyPoints } of drawn) {
       if (!keyPoints || keyPoints.length > mostKeyPoints) continue;
-      const { curve, row } = compiled;
+      const { part: curve, row } = item;
       for (const { t, v, exactT, exactV } of keyPoints) {
         const [x, y] = curve.along === "x" ? [t, v] : [v, t];
         const [exactX, exactY] =
@@ -1172,9 +1356,10 @@
     sample: SurfaceSampler,
     axis: Axis,
     f: Frame,
+    rough: number,
   ): Promise<SurfaceSample> {
     const ranges = ballAround(f);
-    const step = (2 * ballRadius(f)) / f.scale / surfaceCells;
+    const step = ((2 * ballRadius(f)) / f.scale / surfaceCells) * rough;
     return sample(ranges, step, ranges[axis]);
   }
 
@@ -1334,11 +1519,12 @@
     solid: CompiledSolid,
     f: Frame,
     wide: boolean,
+    rough: number,
   ): Promise<{ sample: SolidSample; atMiddle: boolean }> {
     const middle = [f.x, f.y, f.z];
     const half = ballRadius(f) / f.scale;
     const sampled = () => {
-      const { coarser } = solid;
+      const coarser = Math.max(solid.coarser, rough);
       const byAxis = <T,>(of: (at: number) => T) =>
         Object.fromEntries(
           axisNames.map((name, i) => [name, of(middle[i]!)]),
@@ -1402,22 +1588,9 @@
   function drawSpace(
     f: Frame,
     drawn: readonly Drawn[],
-    surfacesDrawn: readonly {
-      compiled: CompiledSurface;
-      samples: readonly SurfaceSample[];
-      dense: Awaited<ReturnType<DenseSurface>>;
-    }[],
-    solidsDrawn: readonly {
-      compiled: CompiledSolid;
-      sample: SolidSample;
-      atMiddle: boolean;
-    }[],
-    sheetsDrawn: readonly {
-      color: string;
-      row: number;
-      sided?: boolean;
-      sheets: Awaited<ReturnType<DenseSolid>>;
-    }[],
+    surfacesDrawn: SpaceDrawing["surfaces"],
+    solidsDrawn: SpaceDrawing["fillings"],
+    sheetsDrawn: SpaceDrawing["sheets"],
     wide: boolean,
   ) {
     const shapes = new Shapes([f.x, f.y, f.z], f.scale);
@@ -1425,20 +1598,20 @@
     const inView = new Map<number, boolean>();
     const note = (row: number, isInView: boolean) =>
       inView.set(row, isInView || inView.get(row) === true);
-    for (const { compiled: c, sample } of drawn) {
+    for (const { item: c, sample, dense } of drawn) {
       // What's drawn in the plane or as a shimmer isn't looked for, so its row
       // counts as in view.
-      note(c.row, !sweeps(c.curve) || c.dense.length > 0);
-      if (!sweeps(c.curve)) continue;
+      note(c.row, !sweeps(c.part) || dense.length > 0);
+      if (!sweeps(c.part)) continue;
       for (const piece of sample.pieces) {
-        for (const part of nearFrame(piece, c.curve.along)) {
+        for (const part of nearFrame(piece, c.part.along)) {
           shapes.meshes.push(sheet(part, half, colorOf(c.color)));
           note(c.row, distanceTo(part) < half);
         }
       }
       // A lone point sweeps out a line.
       for (const dot of sample.dots.filter((d) => isLone(sample, d))) {
-        const [x, y] = c.curve.along === "x" ? [dot.t, dot.v] : [dot.v, dot.t];
+        const [x, y] = c.part.along === "x" ? [dot.t, dot.v] : [dot.v, dot.t];
         const [px, py] = [x - f.x, y - f.y];
         const line: Vec3[] = [
           [px, py, -half],
@@ -1448,12 +1621,12 @@
         note(c.row, Math.hypot(px, py) < half);
       }
     }
-    for (const { compiled: c, samples, dense } of surfacesDrawn) {
-      const axis = axisNames.indexOf(c.surface.axis);
+    for (const { item: c, samples, dense } of surfacesDrawn) {
+      const axis = axisNames.indexOf(c.part.axis);
       const style = {
         color: colorOf(c.color),
-        chart: c.surface.shared ? axis : undefined,
-        levels: axis !== 2 || c.surface.shared,
+        chart: c.part.shared ? axis : undefined,
+        levels: axis !== 2 || c.part.shared,
       };
       for (const sample of samples) {
         const mesh = surfaceMesh(sample, shapes.origin, axis, style);
@@ -1486,25 +1659,25 @@
           shapes.origin,
           axis,
           {
-            levels: axis !== 2 || c.surface.denseAxes !== undefined,
+            levels: axis !== 2 || c.part.denseAxes !== undefined,
             // A solid's side has the solid's tint behind it as well.
-            color: colorOf(c.color, c.surface.side ? 0.07 : 0.16),
+            color: colorOf(c.color, c.part.side ? 0.07 : 0.16),
           },
           exponents,
         );
-        const all = c.surface.denseAxes?.map((a) => axisNames.indexOf(a));
+        const all = c.part.denseAxes?.map((a) => axisNames.indexOf(a));
         const charts = all && { own: axis, all };
-        const open = c.surface.side === "open";
+        const open = c.part.side === "open";
         shapes.veils.push({ ...veil, numerator, charts, open });
         note(c.row, distanceToMesh(veil) < half);
       }
     }
-    for (const { compiled: c, sample, atMiddle } of solidsDrawn) {
+    for (const { item: c, sample, atMiddle } of solidsDrawn) {
       const solid = placedSolid(
         sample,
         shapes.origin,
         colorOf(c.color),
-        c.share,
+        c.part.share,
       );
       shapes.solids.push(solid);
       // Either it's all around the middle, or it has a side in view.
@@ -1512,7 +1685,8 @@
     }
     // Sheets only show nearly edge-on, as the rays in the plane do. Facing the
     // camera, all of them together are the solid's even tint.
-    for (const { color, sided, sheets } of sheetsDrawn) {
+    for (const { item, sheets } of sheetsDrawn) {
+      const { color, part } = item;
       for (const { exponent, variable, surface } of sheets) {
         const axis = axisNames.indexOf(variable as Axis);
         const twinkle = twinkleOf(exponent);
@@ -1521,7 +1695,7 @@
           levels: false,
         });
         shapes.veils.push({ ...mesh, twinkle });
-        for (const rim of sided ? [] : surface.rims) {
+        for (const rim of part.sided ? [] : surface.rims) {
           const points = rim.flatMap(({ at, v }) => [...at, v]);
           shapes.line(placedLine(points, shapes.origin, axis), {
             color: colorOf(color, 0.75),
@@ -1640,7 +1814,7 @@
 
   /** Works out all the graph shows, in the workers, then draws it. */
   async function render() {
-    if (!layers || width === 0) return;
+    if (!layers || width === 0 || destroyed) return;
     // The number line needs nothing from the workers, and shows no curves
     // once the camera is there.
     if (dimension === 1 && !move) return;
@@ -1651,123 +1825,167 @@
     const near = { ...view, z: 0, width, height };
     const f = wide ? wideFrame() : (movingFrame() ?? near);
     // Flying needs nothing new until it's far enough for a new wide frame.
-    const now = [
-      compiled,
-      compiledRegions,
-      compiledSurfaces,
-      compiledSolids,
-      compiledSheets,
-      dimension,
-      JSON.stringify(f),
-    ];
+    const items = wanted;
+    const now = [items, dimension, JSON.stringify(f)];
     const far = f !== near;
     if (far && now.every((part, i) => part === farDrawn?.[i])) return;
-    const surfacesNow = compiledSurfaces;
-    const solidsNow = compiledSolids;
-    const sheetsNow = compiledSheets;
-    const curvesNow = compiled;
-    const regionsNow = compiledRegions;
-    const [drawn, regionsDrawn, surfacesDrawn, solidsDrawn, sheetsDrawn] =
-      await Promise.all([
-        settled(
-          curvesNow.map(async (c): Promise<Drawn> => {
-            const along = c.curve.along;
-            const [from, to] = onScreenRange(f, along);
-            // What's dense shimmers only in a frame the size of the screen.
-            const [nearFrom, nearTo] = onScreenRange(near, along);
-            const [sample, dense, keyPoints] = await Promise.all([
-              c.sample
-                ? c
-                    .sample({ [along]: [from, to] }, 0.5 / f.scale)
-                    .catch((error: unknown) => {
-                      // Too much to work out so far: what's on screen will do.
-                      if (wide || !far) throw error;
-                      return c.sample!(
-                        { [along]: [nearFrom, nearTo] },
-                        0.5 / near.scale,
-                      );
-                    })
-                : noSample,
-              Promise.all(
-                c.dense.map((s) =>
-                  s({ [along]: [nearFrom, nearTo] }, 0.5 / near.scale),
-                ),
-              ),
-              wide
-                ? undefined
-                : c.keyPoints?.(
-                    { [along]: [nearFrom, nearTo] },
-                    1 / near.scale,
+    const since = performance.now();
+    const seen = [f, near, wide];
+    const [
+      curvesDrawn,
+      regionsDrawn,
+      surfacesDrawn,
+      fillingsDrawn,
+      sheetsDrawn,
+    ] = await Promise.all([
+      settled(
+        items.curves.map(async (item): Promise<Drawn> => {
+          const { along } = item.part;
+          const [from, to] = onScreenRange(f, along);
+          // What's dense shimmers only in a frame the size of the screen.
+          const [nearFrom, nearTo] = onScreenRange(near, along);
+          const found = await workedOut(
+            item,
+            compileCurve,
+            seen,
+            1,
+            async (c) => {
+              const [sample, dense, keyPoints] = await Promise.all([
+                c.sample
+                  ? c
+                      .sample({ [along]: [from, to] }, 0.5 / f.scale)
+                      .catch((error: unknown) => {
+                        // Too much to work out so far: what's on screen will do.
+                        if (wide || !far) throw error;
+                        return c.sample!(
+                          { [along]: [nearFrom, nearTo] },
+                          0.5 / near.scale,
+                        );
+                      })
+                  : noSample,
+                Promise.all(
+                  c.dense.map((s) =>
+                    s({ [along]: [nearFrom, nearTo] }, 0.5 / near.scale),
                   ),
-            ]);
-            const strokes =
-              c.boundary &&
-              (await boundaryStrokes(c.boundary, sample, along, f));
-            return { compiled: c, sample, dense, keyPoints, strokes };
-          }),
-        ),
-        settled(
-          regionsNow.map(async (r) => {
-            const [sample, dense] = await Promise.all([
-              wide || !far ? regionIn(r, f) : regionAround(r, f, near),
-              denseRegion(r, near),
-            ]);
-            return { compiled: r, sample, dense };
-          }),
-        ),
-        settled(
-          (inSpace ? surfacesNow : []).map(async (s) => ({
-            compiled: s,
-            samples: !s.sample
-              ? []
-              : wide
-                ? await surfaceAround(s.sample, s.surface.axis, f)
-                : [await surfaceInBall(s.sample, s.surface.axis, near)],
-            dense: s.dense
-              ? await denseSurfaceIn(
-                  s.dense,
-                  s.surface.axis,
-                  wide ? f : near,
-                  wide,
-                )
-              : [],
-          })),
-        ),
-        settled(
-          (inSpace ? solidsNow : []).map(async (s) => ({
-            compiled: s,
-            ...(await solidIn(s, wide ? f : near, wide)),
-          })),
-        ),
-        settled(
-          (inSpace ? sheetsNow : []).map(
-            async ({ color, row, sample, sided }) => ({
-              color,
-              row,
-              sided,
-              sheets: sample
-                ? await sheetsIn(sample, wide ? f : near, wide)
-                : [],
-            }),
+                ),
+                wide
+                  ? undefined
+                  : c.keyPoints?.(
+                      { [along]: [nearFrom, nearTo] },
+                      1 / near.scale,
+                    ),
+              ]);
+              const strokes =
+                c.boundary &&
+                (await boundaryStrokes(c.boundary, sample, along, f));
+              return { sample, dense, keyPoints, strokes };
+            },
+          );
+          return { item, ...found };
+        }),
+      ),
+      settled(
+        items.regions.map(async (item) => {
+          const rough = roughnessOf(item);
+          const found = await workedOut(
+            item,
+            compileRegion,
+            seen,
+            rough,
+            async (r) => {
+              const [sample, dense] = await Promise.all([
+                wide || !far
+                  ? regionIn(r, f, rough)
+                  : regionAround(r, f, near, rough),
+                denseRegion(r, near),
+              ]);
+              return { sample, dense };
+            },
+          );
+          return { item, ...found };
+        }),
+      ),
+      settled(
+        (inSpace ? items.surfaces : []).map(async (item) => {
+          const rough = roughnessOf(item);
+          const found = await workedOut(
+            item,
+            compileSurface,
+            seen,
+            rough,
+            async (s) => {
+              const { axis } = item.part;
+              return {
+                samples: !s.sample
+                  ? []
+                  : wide
+                    ? await surfaceAround(s.sample, axis, f)
+                    : [await surfaceInBall(s.sample, axis, near, rough)],
+                dense: s.dense
+                  ? await denseSurfaceIn(s.dense, axis, wide ? f : near, wide)
+                  : [],
+              };
+            },
+          );
+          return { item, ...found };
+        }),
+      ),
+      settled(
+        (inSpace ? items.fillings : []).map(async (item) => {
+          const rough = roughnessOf(item);
+          const found = await workedOut(
+            item,
+            compileFilling,
+            seen,
+            rough,
+            (s) => solidIn(s, wide ? f : near, wide, rough),
+          );
+          return { item, ...found };
+        }),
+      ),
+      settled(
+        (inSpace ? items.sheets : []).map(async (item) => ({
+          item,
+          sheets: await workedOut(
+            item,
+            compileSheets,
+            seen,
+            1,
+            async (sample) =>
+              sample ? sheetsIn(sample, wide ? f : near, wide) : [],
           ),
-        ),
-      ]);
-    // Compiled again meanwhile: this is out of date, and another is coming.
-    if (curvesNow !== compiled || regionsNow !== compiledRegions) return;
-    // Nor is it wanted if the camera has set off out of the fog, or into it.
+        })),
+      ),
+    ]);
+    forgetUnwanted();
+    if (destroyed) return;
+    // Not wanted if the camera has set off out of the fog, or into it.
     if (wide !== (dimension === 3 && immersive)) return;
-    draw(f, drawn, regionsDrawn, near);
-    farDrawn = far && !inSpace ? now : undefined;
-    if (
-      inSpace &&
-      surfacesNow === compiledSurfaces &&
-      solidsNow === compiledSolids
-    ) {
-      frame = wide ? f : near;
-      drawSpace(frame, drawn, surfacesDrawn, solidsDrawn, sheetsDrawn, wide);
-      if (far) farDrawn = now;
+    // If an expression has changed meanwhile, this is still newer than what's
+    // drawn, and another is coming. But a row with nothing to draw now stays
+    // empty.
+    const remaining = <T extends { item: Item<unknown> }>(found: T[]) =>
+      found.filter(({ item }) => rowColors.has(item.row));
+    const curves = remaining(curvesDrawn);
+    planeShown = { f, near, curves, regions: remaining(regionsDrawn) };
+    showPlane();
+    if (inSpace) {
+      const spaceLeft = dimension === 3;
+      spaceShown = {
+        f: wide ? f : near,
+        wide,
+        curves,
+        surfaces: spaceLeft ? remaining(surfacesDrawn) : surfacesDrawn,
+        fillings: spaceLeft ? remaining(fillingsDrawn) : fillingsDrawn,
+        sheets: spaceLeft ? remaining(sheetsDrawn) : sheetsDrawn,
+      };
+      showSpace();
     }
-    compose();
+    farDrawn = far ? now : undefined;
+    lastTook = performance.now() - since;
+    clearTimeout(staleTimer);
+    staleTimer = undefined;
+    watchForStale();
   }
 
   /** The view the shimmer was last drawn for. */
@@ -1783,49 +2001,45 @@
   function draw(
     f: Frame,
     drawn: readonly Drawn[],
-    regionsDrawn: readonly {
-      compiled: CompiledRegion;
-      sample: RegionSample;
-      dense: ShimmerRegion | undefined;
-    }[],
+    regionsDrawn: PlaneDrawing["regions"],
     denseFrame: Frame,
   ) {
     frame = f;
     const shapes = new Shapes([f.x, f.y, 0], f.scale);
     const swept = new Shapes([f.x, f.y, 0], f.scale);
-    const shapesOf = (c: CompiledCurve) =>
-      sweeps(c.curve) || c.curve.boundary ? swept : shapes;
-    for (const { compiled: region, sample } of regionsDrawn) {
-      const stays = region.region.flat && !region.region.dense;
+    const shapesOf = (c: Item<Curve>) =>
+      sweeps(c.part) || c.part.boundary ? swept : shapes;
+    for (const { item: region, sample } of regionsDrawn) {
+      const stays = region.part.flat && !region.part.dense;
       drawRegion(stays ? shapes : swept, region, sample);
     }
-    for (const { compiled: c, sample, dense } of drawn) {
-      drawAsymptotes(shapesOf(c), sample.asymptotes, c.curve.along);
+    for (const { item: c, sample, dense } of drawn) {
+      drawAsymptotes(shapesOf(c), sample.asymptotes, c.part.along);
       for (const d of dense) {
-        drawAsymptotes(shapes, d.asymptotes, c.curve.along);
+        drawAsymptotes(shapes, d.asymptotes, c.part.along);
       }
     }
-    for (const { compiled: c, sample, strokes } of drawn) {
-      drawCurve(shapesOf(c), c.curve, sample, c.color, strokes);
+    for (const { item: c, sample, strokes } of drawn) {
+      drawCurve(shapesOf(c), c.part, sample, c.color, strokes);
     }
-    for (const [i, { compiled: c, sample }] of drawn.entries()) {
+    for (const [i, { item: c, sample }] of drawn.entries()) {
       // Two ends that meet need no dot. A lone point needs one, but only one:
       // both halves of x² + y² = 0 have it.
       const joined = (dot: CurveDot) => {
-        const [px, py] = onScreen(dot, c.curve.along);
+        const [px, py] = onScreen(dot, c.part.along);
         const lone = isLone(sample, dot);
         return drawn.some(
           (other, k) =>
             k !== i &&
-            other.compiled.row === c.row &&
+            other.item.row === c.row &&
             other.sample.dots.some((d) => {
-              const [qx, qy] = onScreen(d, other.compiled.curve.along);
+              const [qx, qy] = onScreen(d, other.item.part.along);
               if (Math.hypot(px - qx, py - qy) >= 1) return false;
               return !isLone(other.sample, d) || (lone && k < i);
             }),
         );
       };
-      drawMarks(shapesOf(c), sample, c.curve.along, c.color, joined);
+      drawMarks(shapesOf(c), sample, c.part.along, c.color, joined);
     }
     layers!.plane.set(shapes);
     layers!.curves.set(swept);
@@ -1844,8 +2058,10 @@
       pin.y = found.y;
       return [{ ...found, id: pin.id }];
     });
-    const denseRegions = regionsDrawn.flatMap(({ compiled: r, dense }) =>
-      dense ? [{ relation: r.region.relation, drawn: dense }] : [],
+    const denseRegions = regionsDrawn.flatMap(({ item: r, dense }) =>
+      dense
+        ? [{ relation: r.part.relation, drawn: { ...dense, color: r.color } }]
+        : [],
     );
     frame = shimmerFrame = denseFrame;
     shimmering = {
@@ -2354,10 +2570,9 @@
   const isTyping = (target: HTMLElement) =>
     target.isContentEditable || target.matches("input, textarea, select");
 
-  // New curves, regions, surfaces or solids, or a key point shown or hidden, draw again.
+  // A key point shown or hidden draws again.
   $effect(() => {
-    void [compiled, compiledRegions, compiledSurfaces, pinned];
-    void [compiledSolids, compiledSheets];
+    void pinned;
     queueMicrotask(redraw);
   });
 
@@ -2370,8 +2585,8 @@
     regions: readonly { relation: Node }[],
   ): ShimmerLine[] {
     const lines: ShimmerLine[] = [];
-    for (const { compiled: c, dense } of drawn) {
-      const { curve, color } = c;
+    for (const { item, dense } of drawn) {
+      const { part: curve, color } = item;
       const region = regions.findIndex((r) => r.relation === curve.boundary);
       for (const [branch, sample] of dense.entries()) {
         for (const piece of sample.pieces) {
@@ -2630,6 +2845,9 @@
 </script>
 
 <svelte:window
+  onpointerdowncapture={() => (pointerHeld = true)}
+  onpointerupcapture={pointerLetGo}
+  onpointercancelcapture={pointerLetGo}
   onkeydown={keydown}
   onkeyup={keyup}
   onblur={() => keysDown.clear()}
