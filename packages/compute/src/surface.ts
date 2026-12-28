@@ -125,15 +125,20 @@ function signChanging(node: Node): Node[] {
   }
 }
 
-/** The arguments of every `sign` in `node`, which jumps where they're 0. */
-function signArguments(node: Node): Node[] {
-  if (node.kind === "call") return node.args.flatMap(signArguments);
+/**
+ * The arguments of every `sign` in `node`, which jumps where they're 0, and of
+ * every `abs`, which has a crease there.
+ */
+function turningArguments(node: Node): Node[] {
+  if (node.kind === "call") return node.args.flatMap(turningArguments);
   if (node.kind !== "apply") return [];
-  const inner = node.args.flatMap(signArguments);
-  return node.operator === "sign" ? [...inner, node.args[0]!] : inner;
+  const inner = node.args.flatMap(turningArguments);
+  return node.operator === "sign" || node.operator === "abs"
+    ? [...inner, node.args[0]!]
+    : inner;
 }
 
-/** Expressions that are 0 along each place where `node` may stop or break. */
+/** Expressions that are 0 along each place where `node` may stop, break or crease. */
 function boundariesOf(
   node: Node,
   scope: Scope,
@@ -147,7 +152,7 @@ function boundariesOf(
         isZero(right) ? operands[i]! : subtract(operands[i]!, right),
       ),
   );
-  zeros.push(...signArguments(inline(node, scope, variables) ?? node));
+  zeros.push(...turningArguments(inline(node, scope, variables) ?? node));
   const found: Node[] = [];
   for (const part of zeros.flatMap((zero) => signChanging(factor(zero)))) {
     const varies = freeSymbols(part).some((s) =>
@@ -328,7 +333,8 @@ export function signChange(
  * every multiple of `step` in each variable's range, and at both ends.
  *
  * Triangles are cut along the boundaries of the expression's
- * {@link restrictions}, and where a `sign` jumps, so the surface ends and
+ * {@link restrictions}, and where a `sign` jumps or an absolute value has a
+ * crease, so the surface ends and
  * breaks where it really does however it's sampled. `√(1 − x² − y²)` ends in
  * a rim at height 0 around the unit circle, and `1/(x − y)` breaks along
  * `x = y`. The surface is closed over where it has only a hole, as `x²/x` has
@@ -768,11 +774,20 @@ function sampleGrid({
   ): number => {
     let own = verticesAt.get(p);
     if (!own) verticesAt.set(p, (own = []));
-    const known = own.find((i) => alike(positions[3 * i + 2]!, v, spread));
+    // Along a crease, as |x| has at 0, each side has vertices of its own, to
+    // be lit as it faces. Only a boundary can be one.
+    const facing = own.length === 0 || isBoundary(p) ? normal() : undefined;
+    const known = own.find(
+      (i) =>
+        alike(positions[3 * i + 2]!, v, spread) &&
+        (!facing ||
+          facing.reduce((sum, n, k) => sum + n * normals[3 * i + k]!, 0) >
+            creased),
+    );
     if (known !== undefined) return known;
     const added = positions.length / 3;
     positions.push(pointU[p]!, pointV[p]!, v);
-    normals.push(...normal());
+    normals.push(...(facing ?? normal()));
     own.push(added);
     return added;
   };
@@ -874,8 +889,16 @@ function sampleGrid({
           toU = 0.95 * (pointU[toward]! - u) + 0.05 * toU;
           toV = 0.95 * (pointV[toward]! - v) + 0.05 * toV;
         }
-        const h = 1e-4 * Math.hypot(toU, toV);
-        return normalNear(u + 1e-3 * toU, v + 1e-3 * toV, h, h);
+        // Further in if that's across a boundary that bends into the piece.
+        let part = 1e-3;
+        while (
+          part < 1 &&
+          !Number.isFinite(f(u + part * toU, v + part * toV))
+        ) {
+          part = Math.min(4 * part, 1);
+        }
+        const h = 0.1 * part * Math.hypot(toU, toV);
+        return normalNear(u + part * toU, v + part * toV, h, h);
       }),
     );
     for (let i = 1; i + 1 < vertices.length; i++) {
@@ -1132,6 +1155,9 @@ const alike = (a: number, b: number, spread: number) =>
     Number.isFinite(b) &&
     Math.abs(a - b) <=
       1e-3 * spread + 1e-12 * Math.max(Math.abs(a), Math.abs(b)));
+
+/** The cosine of the angle normals differ by on the two sides of a crease. */
+const creased = 0.9;
 
 /** The unit normal of a surface with these slopes, pointing up. */
 function unitNormal(du: number, dv: number): [number, number, number] {

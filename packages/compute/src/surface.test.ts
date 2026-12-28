@@ -62,8 +62,18 @@ const areas = (sample: SurfaceSample) => {
 const area = (sample: SurfaceSample) =>
   areas(sample).reduce((sum, each) => sum + each, 0);
 
-/** The sides of triangles that no other triangle shares. */
-const openSides = ({ triangles }: SurfaceSample) => {
+/**
+ * The sides of triangles that no other triangle shares. The two sides of a
+ * crease have vertices of their own in the same places, which count as one.
+ */
+const openSides = (sample: SurfaceSample) => {
+  const first = new Map<string, number>();
+  const placeOf = vertices(sample).map((at, i) => {
+    const key = at.join();
+    if (!first.has(key)) first.set(key, i);
+    return first.get(key)!;
+  });
+  const triangles = sample.triangles.map((i) => placeOf[i]!);
   const count = new Map<string, number>();
   for (let i = 0; i < triangles.length; i += 3) {
     const [a, b, c] = triangles.slice(i, i + 3) as unknown as number[];
@@ -365,6 +375,61 @@ describe("where the value neared depends on the direction", () => {
       .map(([, , v]) => v!);
     expect(Math.min(...heights)).toBe(-3);
     expect(Math.max(...heights)).toBe(3);
+  });
+});
+
+describe("normals beside a crease or a rim", () => {
+  /** How near each triangle's own normal is to its vertices', at worst. */
+  const worstFacing = (sample: SurfaceSample) => {
+    const at = vertices(sample);
+    let worst = 1;
+    for (let from = 0; from < sample.triangles.length; from += 3) {
+      const corners = [...sample.triangles.slice(from, from + 3)];
+      const [a, b, c] = corners.map((i) => at[i]!) as [
+        number[],
+        number[],
+        number[],
+      ];
+      const [p, q] = [b, c].map((to) => to.map((n, k) => n - a[k]!)) as [
+        number[],
+        number[],
+      ];
+      const across = [
+        p[1]! * q[2]! - p[2]! * q[1]!,
+        p[2]! * q[0]! - p[0]! * q[2]!,
+        p[0]! * q[1]! - p[1]! * q[0]!,
+      ];
+      for (const i of corners) {
+        const dot = across.reduce(
+          (sum, n, k) => sum + n * sample.normals[3 * i + k]!,
+          0,
+        );
+        worst = Math.min(worst, dot / Math.hypot(...across));
+      }
+    }
+    return worst;
+  };
+
+  test.each<[string, Node]>([
+    ["√(x²)", sqrt(power(x, 2))],
+    ["|x|", abs(x)],
+    ["|x − ⅓|, off the grid", abs(subtract(x, divide(1, 3)))],
+    ["|x − y|", abs(subtract(x, y))],
+    ["|x| + |y|", add(abs(x), abs(y))],
+  ])("each side of the crease of 5%s faces its own way", (_, node) => {
+    const sample = sampled(multiply(5, node), 1, 0.25);
+    expect(sample.rims).toEqual([]);
+    expect(sample.breaks).toEqual([]);
+    expect(worstFacing(sample)).toBeCloseTo(1, 4);
+  });
+
+  test("a rim faces outward, even where its chords cut across it", () => {
+    const sample = sampled(sqrt(subtract(squares, 1)), 2, 0.3);
+    const rim = vertices(sample).flatMap((at, i) =>
+      at[2]! < 1e-6 ? [sample.normals[3 * i + 2]!] : [],
+    );
+    expect(rim.length).toBeGreaterThan(20);
+    for (const up of rim) expect(up).toBeLessThan(0.5);
   });
 });
 
