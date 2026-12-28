@@ -13,6 +13,10 @@ Judgement calls for review. Mechanical rules (formatting, shadowed names, export
 - **Native first.** The math input behaves like a native text field (mouse, focus, selection, keys) wherever it can. A change that departs from native behaviour names the math-specific reason it has to.
 - **Pointer targets have a keyboard way too.** A pointer target in an overlay is never the only way to make an edit: whatever a click or drag does can also be done by typing, a key handler or an action, since overlays are hidden from screen readers and take no focus (input ADR 0032). Flag a plugin whose edit only the pointer can make.
 
+## App UI
+
+- **Hover and pressed styles.** Every link and button in an app has both a `:hover` and an `:active` style.
+
 ## Tests
 
 - **Tables.** Cases that share a shape are one `test.each` table, with expected values written out by hand, not computed by the code under test.
