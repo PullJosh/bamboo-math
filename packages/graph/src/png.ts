@@ -12,13 +12,15 @@ export interface PngOptions {
 }
 
 /**
- * Draws an SVG from
- * {@link @bamboo-math/graph!graphImage | graphImage} as a PNG, in Node.
+ * Draws an SVG from `graphImage` as a PNG, in Node.
  * It's marked with its scale, so documents show it at the size it was made
  * for.
  *
  * It needs `@resvg/resvg-js`, which isn't installed with this package. In a
  * browser, draw the SVG on a canvas instead.
+ *
+ * @param svg - The `svg` of an image.
+ * @returns The PNG file's bytes.
  *
  * @example
  * ```ts

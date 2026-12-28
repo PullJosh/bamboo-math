@@ -65,7 +65,9 @@ export const rowContext: Context = {
  * variable it runs along.
  */
 export interface Curve {
+  /** The variable the curve is a function of. */
   readonly along: "x" | "y";
+  /** The other coordinate, as an expression in that variable. */
   readonly node: Node;
   /**
    * The relation this curve is a boundary of, when some of its solutions are
@@ -93,7 +95,9 @@ const isAxis = (name: string) => axes.includes(name as Axis);
  * other two.
  */
 export interface Surface {
+  /** The coordinate `node` gives. */
   readonly axis: Axis;
+  /** That coordinate, as an expression in the other two. */
   readonly node: Node;
   /**
    * Whether the same surface is also given along every other axis it
@@ -123,6 +127,7 @@ export interface Surface {
 
 /** A solid to fill in 3D: where `relation`, in x, y and z, holds. */
 export interface Solid {
+  /** The inequality whose solutions fill it. */
   readonly relation: Relation;
   /**
    * Where each branch of the part that's only dense, if there is one, holds,
@@ -138,6 +143,7 @@ export interface Solid {
 
 /** A region to shade: where `relation`, in x and y, holds. */
 export interface Region {
+  /** The inequality, or several together, whose solutions are shaded. */
   readonly relation: Node;
   /**
    * Where the relation's solutions are only dense, as for `y < (−1)^x`,
@@ -155,6 +161,7 @@ export interface Region {
 
 /** The dense part of a region, from compute's `denseBranches`. */
 export interface DenseRegion {
+  /** The variable its boundaries are functions of. */
   readonly along: "x" | "y";
   /**
    * Where each of its branches' links, and where it's dense, cross each
@@ -178,17 +185,21 @@ export interface DenseRegion {
 
 /** A point to draw, in graph coordinates. */
 export interface Point {
+  /** How far along x it is. */
   readonly x: number;
+  /** How far along y it is. */
   readonly y: number;
 }
 
 /** A point in space, in graph coordinates. */
 export interface SpacePoint extends Point {
+  /** How far along z it is. */
   readonly z: number;
 }
 
 /** What a row says under its input. */
 export interface Message {
+  /** The message, ready to show. */
   readonly text: string;
   /**
    * Whether it's why the row, or part of it, can't be graphed or worked out,
@@ -202,6 +213,10 @@ export interface Message {
   readonly needs?: 2 | 3;
 }
 
+/**
+ * What a row draws, and what it says, from {@link rowMeaning}. Only what the
+ * row has is there: a row that only defines something has nothing to draw.
+ */
 export interface RowMeaning {
   /** Curves to draw in the row's color: two for `y = ±…`. */
   readonly curves?: readonly Curve[];
@@ -262,7 +277,15 @@ function definitionOf(node: Node): Definition | undefined {
   }
 }
 
-/** The definitions every row can use, and the names defined twice. */
+/**
+ * The definitions every row can use, and the names defined twice. A row
+ * defines something when it's `a = …` or `f(x) = …`, for any name but x, y
+ * and z. Pass both on to {@link rowMeaning}.
+ *
+ * @param results - Every row's struct, or `undefined` for one with none yet.
+ * @returns `scope` has each name's value, the last one where there are
+ * several, and `repeated` has the names with several.
+ */
 export function rowScope(results: readonly (Node | undefined)[]): {
   scope: Scope;
   repeated: Set<string>;
@@ -980,6 +1003,16 @@ function lineMeaning(
  * definitions. What it draws in the plane is always there, since the camera
  * can pass over it; what's only on the number line, or only in space, is
  * worked out only there.
+ *
+ * This is for an app that draws its own graphs. To make a finished image, use
+ * {@link graphImage}.
+ *
+ * @param parsed - The row, as `parseStructs` from `@bamboo-math/strands`
+ * reads it with {@link rowContext}, or `undefined` for one not read yet.
+ * @param scope - What every row defines, from {@link rowScope}.
+ * @param repeated - The names defined twice, from {@link rowScope}. The rows
+ * that define them say so, and draw nothing.
+ * @param dimension - How many dimensions are shown.
  */
 export function rowMeaning(
   parsed: StructsParseResult | undefined,

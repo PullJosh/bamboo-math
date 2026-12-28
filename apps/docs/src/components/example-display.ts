@@ -22,6 +22,8 @@ export type Display =
   | { kind: "record"; fields: { name: string; value: Display }[] }
   /** A list of objects or tuples, as a table. `columns` is empty for tuples. */
   | { kind: "table"; columns: string[]; rows: Display[][] }
+  /** An image from graph, with its alt text, which is shown under it too. */
+  | { kind: "image"; svg: string; alt: string; width: number; height: number }
   /** Too big to show here: the JSON panel shows it, open. */
   | { kind: "json" }
   /** The input itself came back: there was nothing to do. */

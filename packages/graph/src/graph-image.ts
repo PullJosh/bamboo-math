@@ -33,6 +33,7 @@ export type GraphMath = string | Node;
 
 /** A row of a graph, with how it looks. */
 export interface GraphRow {
+  /** What the row says, such as `"y = x^2"`. */
   readonly math: GraphMath;
   /**
    * `#rrggbb`, or a name in {@link graphColors}
@@ -114,6 +115,7 @@ export interface GraphImageOptions {
 export interface GraphProblem {
   /** Which row, counting from 0. */
   readonly row: number;
+  /** What's wrong, in a sentence to show to whoever wrote the row. */
   readonly message: string;
 }
 

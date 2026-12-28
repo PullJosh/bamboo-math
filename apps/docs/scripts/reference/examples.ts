@@ -526,7 +526,7 @@ function renderExample(
       ? [`unwritten={${JSON.stringify(unwritten)}}`]
       : []),
     ...(figure.result?.kind === "json" ? ["jsonOpen"] : []),
-    ...(ran
+    ...(ran && runsInEditor(ran.block, scope)
       ? [`editor={${JSON.stringify(editorLink(ran.block, scope))}}`]
       : []),
   ];
@@ -566,6 +566,15 @@ function renderExample(
     "</Example>",
     "",
   ].join("\n");
+}
+
+/** Whether the editor, which has only structs and compute, can run the block. */
+function runsInEditor(block: Block, scope: Scope): boolean {
+  const packages = ["@bamboo-math/structs", "@bamboo-math/compute"];
+  return [...identifiersIn(block.code)].every((name) => {
+    const from = scope.from.get(name);
+    return from === undefined || packages.includes(from);
+  });
 }
 
 /** The editor's address, opened on the block's code. */

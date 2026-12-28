@@ -257,6 +257,21 @@ function DisplayView({ display }: { display: Display }): ReactNode {
           </table>
         </div>
       );
+    case "image":
+      return (
+        <figure className="ml-example-image">
+          <img
+            alt={display.alt}
+            height={display.height}
+            src={`data:image/svg+xml,${encodeURIComponent(display.svg)}`}
+            width={display.width}
+          />
+          {/* Screen readers have read it as the image's own already. */}
+          <figcaption aria-hidden="true">
+            <span>Alt text</span> {display.alt}
+          </figcaption>
+        </figure>
+      );
     case "json":
       return (
         <span className="ml-example-muted">

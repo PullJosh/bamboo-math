@@ -24,6 +24,10 @@ const perMeter = 96 / 0.0254;
  * one it should look like it has, so that documents show it at the size it
  * was made for. Use it on a PNG drawn larger to print sharply.
  *
+ * @param png - The PNG file's bytes, which are left as they are.
+ * @param scale - How many of its pixels there are to each one it's shown as.
+ * @returns The marked PNG file's bytes.
+ *
  * @example
  * ```ts
  * import { withPngScale } from "@bamboo-math/graph";

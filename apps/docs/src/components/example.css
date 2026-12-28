@@ -214,6 +214,32 @@
   font-size: 0.8125rem;
 }
 
+/* An image of a graph, which is on white in dark mode too, as on paper. */
+.ml-example-image {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+  margin: 0;
+}
+.ml-example-image img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--vocs-radius-sm);
+}
+.ml-example-image figcaption {
+  max-width: 36rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--vocs-text-color-secondary);
+}
+.ml-example-image figcaption span {
+  margin-right: 0.25rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  color: var(--vocs-text-color-heading);
+}
+
 /* What the code threw: its name beside the label, its message below. It's
    as wide as its message, up to the card's width, and reads from the left. */
 .ml-example-error {

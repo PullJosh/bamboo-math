@@ -110,8 +110,9 @@ const maxRows = 40;
 /**
  * How a value is shown: a struct as math (or as `toDebugString` text where
  * strands can't write it), a list with structs in it item by item, a flat
- * object field by field, a list of objects or tuples as a table, a short
- * value as JavaScript writes it, and anything bigger as its JSON.
+ * object field by field, a list of objects or tuples as a table, an image of
+ * a graph as itself, a short value as JavaScript writes it, and anything
+ * bigger as its JSON.
  */
 export function toDisplay(
   shown: unknown,
@@ -201,6 +202,11 @@ export function toDisplay(
       return { kind: "json" };
     }
 
+    if (isGraphImage(value)) {
+      const { alt, height, svg, width } = value;
+      return { alt, height, kind: "image", svg, width };
+    }
+
     if (isPlainObject(value)) {
       const entries = Object.entries(value as object).filter(
         ([, v]) => v !== undefined,
@@ -250,13 +256,14 @@ export function toDisplay(
 
 /**
  * Whether a value's JSON adds something to its display: whether the display
- * doesn't already show the whole value as text.
+ * doesn't already show the whole value as text, or as the image it is.
  */
 export function showsJson(value: unknown, display: Display | undefined) {
   return (
     typeof value === "object" &&
     value !== null &&
     display?.kind !== "value" &&
+    display?.kind !== "image" &&
     !(
       display?.kind === "record" &&
       display.fields.every((field) => field.value.kind === "value")
@@ -281,6 +288,21 @@ function isPlainObject(value: unknown): boolean {
   );
 }
 
+/** Whether a value is an image of a graph, from graph's `graphImage`. */
+function isGraphImage(
+  value: unknown,
+): value is { alt: string; height: number; svg: string; width: number } {
+  if (!isPlainObject(value)) return false;
+  const { alt, height, svg, width } = value as Record<string, unknown>;
+  return (
+    typeof svg === "string" &&
+    svg.startsWith("<svg") &&
+    typeof alt === "string" &&
+    typeof width === "number" &&
+    typeof height === "number"
+  );
+}
+
 function containsNode(value: unknown, writer: Writer): boolean {
   if (writer.isNode(value)) return true;
   if (typeof value !== "object" || value === null) return false;
@@ -300,6 +322,7 @@ export function oneLine(value: unknown): string {
     return `[Function ${value.name || "anonymous"}]`;
   }
   if (Array.isArray(value)) return `[${value.map(oneLine).join(", ")}]`;
+  if (value instanceof Set) return `new Set(${oneLine([...value])})`;
   const entries = Object.entries(value as object).filter(
     ([, v]) => v !== undefined,
   );
@@ -317,6 +340,7 @@ function jsonReplacer(_key: string, value: unknown): unknown {
   if (typeof value === "number" && !Number.isFinite(value)) {
     return String(value);
   }
+  if (value instanceof Set) return [...value];
   return value;
 }
 
