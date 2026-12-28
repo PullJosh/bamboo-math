@@ -77,7 +77,7 @@ A solution of a restriction's boundary where a curve isn't simply continuous: a 
 _Avoid_: Singularity, discontinuity (a special point needn't be either)
 
 **Key point**:
-A point on a curve a graph marks for clicking, from `compileKeyPoints`: a **zero**, where its value is 0; its **start**, where its variable is 0 (for y as a function of x, the y-intercept); and a local **max** or **min**. Found exactly by solving where they can be, and by sampling where they can't. Poles, ends and holes are special points, not key points.
+A point on a curve a graph marks for clicking, from `compileKeyPoints`: a **zero**, where its value is 0; its **start**, where its variable is 0 (for y as a function of x, the y-intercept); and a local **max** or **min**. Found exactly by solving where they can be, and by sampling where they can't. `compileEquationKeyPoints` gives those of an equation's curve, which can turn in either variable: where it meets an axis, and its highest, lowest, leftmost and rightmost points. Poles, ends and holes are special points, not key points.
 _Avoid_: Intercept (says which axis, which depends on the variable), critical point (includes points that don't turn, as x³'s at 0)
 
 **Piece**:

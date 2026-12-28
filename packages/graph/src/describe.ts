@@ -272,7 +272,8 @@ function crossings(plot: Plot, reads: Reading, subject: string): string {
     const at = axis === "x" ? 0 : 1;
     // A curve turns back from an axis only if it's the one it runs along.
     const touches = (key: (typeof found)[number]) =>
-      key.turn !== undefined && key.along === axis;
+      key.touches?.includes(axis) ??
+      (key.turn !== undefined && key.along === axis);
     return [false, true].map((touching) => {
       const values = found
         .filter((key) => key.crosses.includes(axis))

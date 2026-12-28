@@ -34,6 +34,10 @@ export {
 export { compileSolid, type SolidSample, type SolidSide } from "./solid.js";
 export { compileKeyPoints, type KeyPoint } from "./keyPoints.js";
 export {
+  compileEquationKeyPoints,
+  type EquationKeyPoint,
+} from "./equationKeyPoints.js";
+export {
   compileDenseShare,
   denseBranches,
   type DenseBranch,

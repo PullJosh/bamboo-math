@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { choose, graph, settled, shorten, write } from "./calculator";
 import { changed, colored, pictureOf, redIn } from "./pictures";
 
@@ -18,6 +18,25 @@ describe("what's graphed", () => {
     expect(curve).toBeGreaterThan(500);
     await choose("3D");
     expect(redIn(await settled())).toBeGreaterThan(10 * curve);
+  });
+
+  test.each([
+    ["solved", "y=x^3"],
+    ["that can't be solved", "x^3{ArrowRight}+y^3{ArrowRight}=3xy"],
+  ])("clicking a key point shows and hides it: a curve %s", async (_, text) => {
+    await write(text);
+    await settled();
+    // Each crosses the axes at the origin, in the middle of the graph.
+    const middle = {
+      x: graph.clientWidth / 2,
+      y: graph.clientHeight / 2,
+    };
+    const label = () => document.querySelector("main .label");
+    expect(label()).toBeNull();
+    await userEvent.click(graph, { position: middle });
+    await expect.poll(label).not.toBeNull();
+    await userEvent.click(graph, { position: middle });
+    await expect.poll(label).toBeNull();
   });
 
   test("an equation with z that can't be solved, in 3D", async () => {

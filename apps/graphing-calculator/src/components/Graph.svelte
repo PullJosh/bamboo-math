@@ -38,7 +38,12 @@
     type SurfaceSample,
   } from "@bamboo-math/compute";
   import type { ComputeClient } from "@bamboo-math/compute/client";
-  import { symbolKey, type Node, type SymbolNode } from "@bamboo-math/structs";
+  import {
+    symbolKey,
+    type Node,
+    type Relation,
+    type SymbolNode,
+  } from "@bamboo-math/structs";
   import { onDestroy, untrack } from "svelte";
   import {
     fitCanvas,
@@ -142,6 +147,7 @@
   >;
   type Sampler = CompiledBy<"compileCurve">;
   type KeyPoints = CompiledBy<"compileKeyPoints">;
+  type EquationKeyPoints = CompiledBy<"compileEquationKeyPoints">;
   type Test = CompiledBy<"compileHolds">;
   type Line = CompiledBy<"compileFloat">;
   type Share = CompiledBy<"compileDenseShare">;
@@ -208,6 +214,8 @@
    */
   interface CompiledRegion {
     sample: RegionSampler;
+    /** For an equation's curve. */
+    keyPoints?: EquationKeyPoints;
     /** As a solid's, for one whose boundaries take too long to find. */
     coarser: number;
     dense?: {
@@ -506,8 +514,17 @@
     const dense = sent.dense;
     const line = (node: Node) =>
       keep(compute.compileFloat(node, scope, dense!.along), kept);
-    const [sample, denseCompiled] = await Promise.all([
+    const [sample, keyPoints, denseCompiled] = await Promise.all([
       keep(compute.compileRegion(sent.relation, scope, ["x", "y"]), kept),
+      sent.curve
+        ? keep(
+            compute.compileEquationKeyPoints(sent.relation as Relation, scope, [
+              "x",
+              "y",
+            ]),
+            kept,
+          )
+        : undefined,
       dense &&
         Promise.all([
           keep(compute.compileDenseShare(sent.relation, scope, xy), kept),
@@ -521,6 +538,7 @@
     ]);
     return {
       sample,
+      keyPoints,
       coarser: 1,
       dense: denseCompiled && {
         along: dense!.along,
@@ -1252,6 +1270,7 @@
       item: Item<Region>;
       sample: RegionSample;
       dense: Omit<ShimmerRegion, "color"> | undefined;
+      keyPoints: Awaited<ReturnType<EquationKeyPoints>> | undefined;
     }[];
   }
 
@@ -1283,8 +1302,17 @@
    * Each curve's key points on screen, once each per row: the halves of a
    * circle share their ends.
    */
-  function keyPointsOnScreen(drawn: readonly Drawn[]): Marked[] {
+  function keyPointsOnScreen(
+    drawn: readonly Drawn[],
+    regionsDrawn: PlaneDrawing["regions"],
+  ): Marked[] {
     const marked: Marked[] = [];
+    const mark = (found: Marked) => {
+      const { row, x, y } = found;
+      if (Math.abs(toScreenY(y)) > 1e4 || Math.abs(toScreenX(x)) > 1e4) return;
+      if (marked.some((m) => m.row === row && near(m, x, y, 1))) return;
+      marked.push(found);
+    };
     for (const { item, keyPoints } of drawn) {
       if (!keyPoints || keyPoints.length > mostKeyPoints) continue;
       const { part: curve, row } = item;
@@ -1292,12 +1320,14 @@
         const [x, y] = curve.along === "x" ? [t, v] : [v, t];
         const [exactX, exactY] =
           curve.along === "x" ? [exactT, exactV] : [exactV, exactT];
-        if (Math.abs(toScreenY(y)) > 1e4 || Math.abs(toScreenX(x)) > 1e4) {
-          continue;
-        }
-        if (!marked.some((m) => m.row === row && near(m, x, y, 1))) {
-          marked.push({ row, x, y, exactX, exactY });
-        }
+        mark({ row, x, y, exactX, exactY });
+      }
+    }
+    for (const { item, keyPoints } of regionsDrawn) {
+      if (!keyPoints || keyPoints.length > mostKeyPoints) continue;
+      for (const { at, exact } of keyPoints) {
+        const [[x, y], [exactX, exactY]] = [at, exact];
+        mark({ row: item.row, x, y, exactX, exactY });
       }
     }
     return marked;
@@ -1929,13 +1959,16 @@
             seen,
             rough,
             async (r) => {
-              const [sample, dense] = await Promise.all([
+              const [sample, dense, keyPoints] = await Promise.all([
                 wide || !far
                   ? regionIn(r, f, rough)
                   : regionAround(r, f, near, rough),
                 denseRegion(r, near),
+                wide
+                  ? undefined
+                  : r.keyPoints?.(rangesOf(near), (4 * rough) / near.scale),
               ]);
-              return { sample, dense };
+              return { sample, dense, keyPoints };
             },
           );
           return { item, ...found };
@@ -2080,7 +2113,7 @@
     }
     layers!.plane.set(shapes);
     layers!.curves.set(swept);
-    marked = keyPointsOnScreen(drawn);
+    marked = keyPointsOnScreen(drawn, regionsDrawn);
     shownMarks = pinned.flatMap((pin) => {
       const found = marked
         .filter((m) => m.row === pin.row && near(m, pin.x, pin.y, 6))

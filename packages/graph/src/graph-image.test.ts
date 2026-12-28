@@ -36,7 +36,11 @@ describe("alt text says what can be seen", () => {
     // These can't be solved for x or y, or not without losing solutions.
     [
       "x^4 + y^4 = x^2 + y^2 + 12",
-      "The curve is a closed loop from about x = −2 to about x = 2 and from about y = −2 to about y = 2.",
+      "The curve is a closed loop from about x = −2 to about x = 2 and from about y = −2 to about y = 2. It crosses the x-axis at −2 and 2, and the y-axis at −2 and 2.",
+    ],
+    [
+      "x^6 + x^2 + y^4 = 8y",
+      "The curve is a closed loop from about x = −1.3 to about x = 1.3 and from y = 0 to y = 2. It crosses the y-axis at 0 and 2. It touches the x-axis at 0.",
     ],
     ["cos(x) = x", "The line is vertical, at about x = 0.7."],
     [

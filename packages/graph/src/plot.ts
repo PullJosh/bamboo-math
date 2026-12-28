@@ -2,17 +2,16 @@
 // cut off exactly at the window's edges, each region's outline, and marks.
 import {
   compileCurve,
+  compileEquationKeyPoints,
   compileHolds,
   compileKeyPoints,
   compileRegion,
   denseBranches,
-  elementsBetween,
-  solveSet,
   type CurveSample,
   type RegionSample,
   type Scope,
 } from "@bamboo-math/compute";
-import { integer, substitute, type Node } from "@bamboo-math/structs";
+import type { Relation } from "@bamboo-math/structs";
 import type { Curve, Region, RowMeaning } from "./rows.js";
 
 export type Place = readonly [x: number, y: number];
@@ -37,6 +36,8 @@ export interface Key {
   /** Whether it's furthest up (or right, for x as a function of y) nearby. */
   readonly turn?: "max" | "min";
   readonly crosses: readonly ("x" | "y")[];
+  /** The axes it turns back from, of those a curve along neither crosses. */
+  readonly touches?: readonly ("x" | "y")[];
 }
 
 export interface PlottedCurve {
@@ -260,6 +261,12 @@ function placesIn([from, to]: Range, scale: number): number[] {
   );
 }
 
+/** The places to sample a region or an equation's curve at. */
+const stepsIn = ({ x, y, scale }: Window) => ({
+  x: placesIn(x, scale[0]),
+  y: placesIn(y, scale[1]),
+});
+
 /**
  * The loops around a region's triangles. Triangles filled one by one show
  * hairlines between them, so the edges two share are left out and the rest
@@ -327,10 +334,7 @@ function sampleRegion(
 ) {
   const sample = compileRegion(relation, scope, ["x", "y"])(
     { x: window.x, y: window.y },
-    {
-      x: placesIn(window.x, window.scale[0]),
-      y: placesIn(window.y, window.scale[1]),
-    },
+    stepsIn(window),
   );
   const { positions, triangles } = sample;
   const middles: Place[] = [];
@@ -365,16 +369,26 @@ function sampleRegion(
   };
 }
 
-/** Where an equation's curve crosses the axes, as far as can be solved. */
-function intercepts(equation: Node, scope: Scope, window: Window): Key[] {
-  return (["x", "y"] as const).flatMap((axis) => {
-    const other = axis === "x" ? "y" : "x";
-    const { set } = solveSet(substitute(equation, other, integer(0)), axis);
-    const found = set && elementsBetween(set, scope, ...window[axis]);
-    return (found ?? []).map(({ at }): Key => ({
-      at: axis === "x" ? [at, 0] : [0, at],
-      crosses: [axis],
-    }));
+/** The key points of an equation's curve that isn't solved. */
+function keysOf(equation: Relation, scope: Scope, window: Window): Key[] {
+  const found = compileEquationKeyPoints(equation, scope, ["x", "y"])(
+    { x: window.x, y: window.y },
+    stepsIn(window),
+  );
+  return found.map(({ at, zeros, turns }): Key => {
+    const turnOf = (axis: "x" | "y") =>
+      turns.find(({ variable }) => variable === axis)?.kind;
+    const turn = turnOf("y");
+    // On the x-axis y is 0, and it turns back from there if y does.
+    const crosses = (["x", "y"] as const).filter((axis) =>
+      zeros.includes(axis === "x" ? "y" : "x"),
+    );
+    return {
+      at,
+      ...(turn && { turn }),
+      crosses,
+      touches: crosses.filter((axis) => turnOf(axis === "x" ? "y" : "x")),
+    };
   });
 }
 
@@ -399,7 +413,7 @@ export function plotRow(
           {
             along: "x",
             stretches: region.region.sides,
-            keys: intercepts(meaning.region!.relation, scope, window),
+            keys: keysOf(meaning.region!.relation as Relation, scope, window),
           },
         ]
       : [];

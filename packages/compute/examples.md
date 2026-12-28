@@ -1749,7 +1749,7 @@ A restriction whose boundary can't be solved, or has too many solutions in the r
 
 ## Graphing
 
-`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, and `compileSolid` the solid where an inequality in three holds or the surface of an equation in them. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
+`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, and `compileSolid` the solid where an inequality in three holds or the surface of an equation in them. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking, and `compileEquationKeyPoints` those on an equation's curve. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
 
 ### Sampling a curve
 
@@ -1828,6 +1828,24 @@ keyPoints({ x: [-5, 5] }, 0.1).map(({ kinds, t, v }) => ({ kinds, t, v }));
 ```
 
 The points a graph marks for clicking: where the curve crosses an axis, and where it turns. Each has its exact place too, as exactT and exactV, when it has one.
+
+### Key points of an equation that can't be solved
+
+$$x^3 + y^3 = 3xy$$
+
+```ts run
+const input = eq(
+  add(power("x", 3), power("y", 3)),
+  multiply.implicit(3, "x", "y"),
+);
+const keyPoints = compileEquationKeyPoints(input, {}, ["x", "y"]);
+keyPoints({ x: [-3, 3], y: [-3, 3] }, 0.1).map(({ zeros, turns }) => ({
+  zeros,
+  turns,
+}));
+```
+
+`compileEquationKeyPoints` finds them for a curve that isn't solved for either variable. This one crosses both axes at the origin, and its loop has a highest point and a rightmost one.
 
 ### Sampling a region
 
