@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@bamboo-math/compute": "workspace:*",
+    "@bamboo-math/graph": "workspace:*",
     "@bamboo-math/input": "workspace:*",
     "@bamboo-math/input-react": "workspace:*",
     "@bamboo-math/input-svelte": "workspace:*",

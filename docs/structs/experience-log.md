@@ -1453,3 +1453,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Task**: have `compileSurface` find the single point of `√(−x² − y²)`, where rounding can put the radicand just under 0.
 - **Affordances**: a restriction's operand is the very subtree it restricts, so putting its bound in place of that subtree (`√0`) gives the value there with no rounding, for `√`, `arcsin` and any other function alike, with no case for each.
 - **Friction**: each caller that needs a chain's neighboring pairs, with the operator between them, zips `operands` and `operators` by index again. A shared list of a relation's links would help.
+
+### 2026-12-28: Images of graphs
+
+- **Structs**: `Relation`, `Condition`, `Call`
+- **Task**: add `graphImage`, which draws rows of math and describes them in words.
+- **Affordances**:
+  - A drawing and its description both come from the same samples, and neither has to look inside a struct: what a row is was settled by then.
+  - A struct can be a row as it is, with no text in between, and `writeStrand` gets back what's needed to read its equation aloud.
+- **Friction**: a function's own name, `f` in `f(x) = x²`, is the first operand's `function`, if the relation's first operand is a call of a symbol. Labels need it, and rows find it too, each with its own check.

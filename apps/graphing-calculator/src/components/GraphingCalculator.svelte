@@ -6,11 +6,17 @@
     scrubbableDecimals,
   } from "@bamboo-math/input";
   import { type Strand, type StructsParseResult } from "@bamboo-math/strands";
-  import { colors } from "./colors";
   import ExpressionRow from "./ExpressionRow.svelte";
   import Graph from "./Graph.svelte";
+  import ImageEditor, { type ImageRow } from "./ImageEditor.svelte";
+  import type { PlaneView } from "../image/window";
   import type { Dimension } from "./scene/camera";
-  import { context, meaningOf, scopeOf } from "./interpret";
+  import {
+    graphColors as colors,
+    rowContext as context,
+    rowMeaning,
+    rowScope,
+  } from "@bamboo-math/graph";
   import { chars } from "./strands";
   import { tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
@@ -134,10 +140,10 @@
   /** How many dimensions the graph shows. */
   let dimension: Dimension = $state(2);
 
-  const definitions = $derived(scopeOf(rows.map((r) => parsed[r.id]?.result)));
+  const definitions = $derived(rowScope(rows.map((r) => parsed[r.id]?.result)));
   const meanings = $derived(
     rows.map((r) =>
-      meaningOf(
+      rowMeaning(
         parsed[r.id],
         definitions.scope,
         definitions.repeated,
@@ -189,6 +195,31 @@
       return found.map((curve) => ({ curve, color: r.color, row: r.id }));
     }),
   );
+
+  /** What an image is being made of, while the image editor is open. */
+  let imaging:
+    | {
+        rows: ImageRow[];
+        unfinished: number[];
+        view: PlaneView;
+        dimension: 1 | 2;
+      }
+    | undefined = $state.raw();
+
+  function makeImage(view: PlaneView) {
+    if (dimension === 3) return;
+    const found: ImageRow[] = [];
+    const unfinished: number[] = [];
+    for (const [i, r] of rows.entries()) {
+      const parse = parsed[r.id];
+      const text = rowViews[r.id]?.text() ?? "";
+      const number = i + 1;
+      if (parse?.result) {
+        found.push({ number, node: parse.result, text, color: r.color });
+      } else if (text.trim()) unfinished.push(number);
+    }
+    imaging = { rows: found, unfinished, view, dimension };
+  }
 </script>
 
 <div
@@ -284,6 +315,7 @@
       {solids}
       {spacePoints}
       scope={definitions.scope}
+      onimage={makeImage}
     />
     <button
       class="toggle"
@@ -301,6 +333,9 @@
     </button>
   </main>
 </div>
+{#if imaging}
+  <ImageEditor {...imaging} onclose={() => (imaging = undefined)} />
+{/if}
 
 <style>
   .calculator {

@@ -9,3 +9,4 @@
 - [Parse Plain Text](./packages/parse-plain-text/CONTEXT.md): `parsePlainText`, which reads math written as plain text into beads
 - [Structs](./packages/structs/CONTEXT.md): shared data types for math expressions, relations, sets, and objects
 - [Compute](./packages/compute/CONTEXT.md): functions that manipulate structs: simplifying, expanding, factoring, solving and evaluating
+- [Graph](./packages/graph/CONTEXT.md): what a row of math draws on a graph, and finished images of graphs with alt text

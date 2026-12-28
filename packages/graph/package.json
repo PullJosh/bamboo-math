@@ -1,0 +1,67 @@
+{
+  "name": "@bamboo-math/graph",
+  "version": "0.1.0",
+  "license": "MIT AND OFL-1.1",
+  "description": "Graphs of math: what an equation or inequality draws, and polished images of it with alt text.",
+  "keywords": [
+    "math",
+    "graph",
+    "svg",
+    "alt text",
+    "experimental"
+  ],
+  "homepage": "https://bamboomath.dev/reference/graph",
+  "bugs": "https://tangled.org/pulljosh.com/bamboo-math/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://tangled.org/pulljosh.com/bamboo-math",
+    "directory": "packages/graph"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./png": {
+      "types": "./dist/png.d.ts",
+      "default": "./dist/png.js"
+    }
+  },
+  "files": [
+    "dist",
+    "licenses",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "generate-glyphs": "node scripts/generate-glyphs.js",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "vitest run --dir src"
+  },
+  "dependencies": {
+    "@bamboo-math/compute": "workspace:*",
+    "@bamboo-math/input": "workspace:*",
+    "@bamboo-math/parse-plain-text": "workspace:*",
+    "@bamboo-math/strands": "workspace:*",
+    "@bamboo-math/structs": "workspace:*"
+  },
+  "peerDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "peerDependenciesMeta": {
+    "@resvg/resvg-js": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "fontkitten": "^1.0.3",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}

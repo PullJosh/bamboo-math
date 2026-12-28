@@ -11,7 +11,7 @@ Scope decisions so far:
 - **Units are first class.** Quantities with units are structs, and `compute` converts, combines and checks them.
 - **Geometry, statistics and probability, number theory and K–5 number work, and integrals and series are all in scope.**
 - **`structs` and `compute` are about correct calculation, not about matching how a lesson writes things.** Notation that only exists to teach or assess, such as blanks (`□`), number names, unit form, and a strategy recorded as a chain of equations, stays with the app or `check`.
-- **Graph-producing computation goes in a new package** (called `graph` below until it has a name). It produces only the data values needed to draw: what to plot for relations, points, curves, surfaces and inequalities on a number line, in a coordinate plane, or in 3D space, in Cartesian, polar, cylindrical or spherical coordinates. It never draws, and it doesn't lay out diagrams, data displays or geometric figures; that is application code.
+- **Graphing has its own package**, `@bamboo-math/graph`. It works out what to plot for relations, points, curves, surfaces and inequalities on a number line, in a coordinate plane, or in 3D space, in Cartesian, polar, cylindrical or spherical coordinates. It also draws finished images of graphs, as SVG with alt text, since every app that puts a graph on paper or in a page needs the same thing. It doesn't draw interactive graphs, and it doesn't lay out diagrams, data displays or geometric figures; that is application code.
 
 Band tags show where each item first matters: **K2**, **35** (grades 3–5), **68** (grades 6–8), **A1G** (Algebra 1 and Geometry), **A2P** (Algebra 2, Trigonometry, Precalculus), **CS** (AP Calculus and Statistics). ✅ marks what exists today.
 
@@ -242,17 +242,19 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 - [ ] Inference: confidence intervals and test statistics, degrees of freedom (including Welch's), and p-values with the tail chosen by `H_a`. **CS**
 - [ ] Seeded random simulation. **CS**
 
-## graph (new package)
+## graph
 
-The data values needed to draw relations, points, curves, surfaces and inequalities in a coordinate space. It never draws. Data displays (box plots, histograms), geometric figures, K–5 visual models and algorithm layouts are left to apps: they draw them from numbers `compute` gives, such as a five-number summary or a regression line.
+The data values needed to draw relations, points, curves, surfaces and inequalities in a coordinate space, and finished images of them. Data displays (box plots, histograms), geometric figures, K–5 visual models and algorithm layouts are left to apps: they draw them from numbers `compute` gives, such as a five-number summary or a regression line.
 
-- [ ] **Decide:** whether `compileCurve` and `specialPoints` move here from `compute`, or stay in `compute` and are called from here.
+- ✅ **Decided:** sampling (`compileCurve`, `compileRegion` and the rest) stays in `compute`, which runs it in workers, and is called from here.
+- ✅ Images of the plane and the number line, with alt text: `graphImage`.
+- [ ] Images of graphs in 3D.
 
 ### Spaces and scales
 
 - [ ] Spaces: number line, Cartesian plane, 3D Cartesian space, polar plane, and cylindrical and spherical space. Convert between them. **K2 → CS**
 - [ ] Nice axis ranges from the features of what's plotted (intercepts, vertex, extrema, intersections, asymptotes), so the interesting part is in the window. **A1G**
-- [ ] Tick values: nice steps, steps that fit fractional labels (from their LCD), multiples of `π/n` with exact labels `\frac{kπ}{n}`, and log scales. Tick values and their exact labels are data; formatting them is the app's job. **35 → A2P**
+- [ ] Tick values: nice steps, steps that fit fractional labels (from their LCD), multiples of `π/n` with exact labels `\frac{kπ}{n}`, and log scales. Images have all but log scales, for a step that's given. **35 → A2P**
 
 ### Number lines
 

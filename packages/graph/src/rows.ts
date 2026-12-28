@@ -1,5 +1,5 @@
-// What each row of the calculator means: a definition, curves to plot, or a
-// value to show. The math (solving, evaluating, and finding what keeps an
+// What each row of a graph means: a definition, curves to plot, or a value to
+// show. The math (solving, evaluating, and finding what keeps an
 // expression from evaluating) is compute's; this only sorts rows by their
 // shape.
 import {
@@ -42,13 +42,15 @@ import {
   type SymbolNode,
 } from "@bamboo-math/structs";
 import type { StructsParseResult } from "@bamboo-math/strands";
-import type { Dimension } from "./scene/camera";
+
+/** How many dimensions a graph shows: a number line, the plane, or space. */
+export type Dimension = 1 | 2 | 3;
 
 /**
  * What symbols mean in every row: `f`, `g` and `h` name functions, called
  * with parentheses, beside the known functions such as `sin`.
  */
-export const context: Context = {
+export const rowContext: Context = {
   functions: [
     ...defaultFunctions,
     { name: "f", parenthesesRequired: true },
@@ -193,6 +195,11 @@ export interface Message {
    * rather than a result such as `= 8`.
    */
   readonly warning?: boolean;
+  /**
+   * The dimensions the row needs to be graphed, when that's more than are
+   * shown.
+   */
+  readonly needs?: 2 | 3;
 }
 
 export interface RowMeaning {
@@ -256,7 +263,7 @@ function definitionOf(node: Node): Definition | undefined {
 }
 
 /** The definitions every row can use, and the names defined twice. */
-export function scopeOf(results: readonly (Node | undefined)[]): {
+export function rowScope(results: readonly (Node | undefined)[]): {
   scope: Scope;
   repeated: Set<string>;
 } {
@@ -306,7 +313,7 @@ function problemWith(
   const described = warning(describe(problem));
   if (problem.kind !== "unknown") return described;
   const { name, subscript } = problem.symbol;
-  const isFunction = context.functions?.some((f) => f.name === name);
+  const isFunction = rowContext.functions?.some((f) => f.name === name);
   return subscript || isFunction || isAxis(name)
     ? described
     : { ...described, missing: name };
@@ -733,8 +740,13 @@ function planeMeaning(
 }
 
 /** What a row that needs more dimensions than are shown says. */
-const needs = (what: string, where: string): RowMeaning =>
-  warning(`This needs ${what}. Switch to ${where} to graph it.`);
+const needs = (what: string, dimension: 2 | 3) => ({
+  message: {
+    text: `This needs ${what}. Switch to ${dimension}D to graph it.`,
+    warning: true,
+    needs: dimension,
+  },
+});
 
 /** Whether a relation leaves out where its sides are equal. */
 const isStrict = (operator: Relation["operators"][number]) =>
@@ -856,7 +868,7 @@ function spaceMeaning(
 ): RowMeaning | undefined {
   const triples = pointsOf(node, 3);
   if (triples) {
-    if (dimension !== 3) return needs("three dimensions", "3D");
+    if (dimension !== 3) return needs("three dimensions", 3);
     const found = coordinates(triples, scope);
     if (!Array.isArray(found)) return found;
     return {
@@ -876,12 +888,12 @@ function spaceMeaning(
         value.params.map(symbolKey),
       );
       if (problem) return problem;
-      if (dimension !== 3) return needs("three dimensions", "3D");
+      if (dimension !== 3) return needs("three dimensions", 3);
       const height = call(definition.symbol, symbol("x"), symbol("y"));
       return equationSurfaces(eq(z, height), scope);
     }
     if (!node.operands.some((operand) => uses(operand, "z", scope))) return;
-    if (dimension !== 3) return needs("z", "3D");
+    if (dimension !== 3) return needs("z", 3);
     return node.operators.join() === "eq"
       ? equationSurfaces(node, scope)
       : inequalitySolid(node, scope);
@@ -897,7 +909,7 @@ function spaceMeaning(
   }
   return dimension === 3
     ? equationSurfaces(eq(z, node), scope)
-    : needs("three dimensions", "3D");
+    : needs("three dimensions", 3);
 }
 
 /** Whether `node` is an inequality, or a chain of them, in x or y. */
@@ -935,17 +947,17 @@ function lineMeaning(
   node: Node,
   scope: Scope,
 ): Pick<RowMeaning, "line" | "message"> {
-  if (pointsOf(node, 2)) return needs("two dimensions", "2D");
+  if (pointsOf(node, 2)) return needs("two dimensions", 2);
   if (node.kind === "relation") {
     const definition = definitionOf(node);
     if (definition) {
       if (definition.value.kind === "lambda") {
-        return needs("two dimensions", "2D");
+        return needs("two dimensions", 2);
       }
-      return pointsOf(definition.value, 2) ? needs("two dimensions", "2D") : {};
+      return pointsOf(definition.value, 2) ? needs("two dimensions", 2) : {};
     }
     if (node.operands.some((operand) => uses(operand, "y", scope))) {
-      return needs("y", "2D");
+      return needs("y", 2);
     }
     if (!node.operands.some((operand) => uses(operand, "x", scope))) return {};
     for (const operand of node.operands) {
@@ -958,7 +970,7 @@ function lineMeaning(
       ? { line: set, message: undefined }
       : warning("This can't be solved for x yet, to draw in 1D.");
   }
-  if (uses(node, "x", scope)) return needs("two dimensions", "2D");
+  if (uses(node, "x", scope)) return needs("two dimensions", 2);
   if (problemWith(node, scope)) return {};
   return { line: finiteSet(node) };
 }
@@ -969,7 +981,7 @@ function lineMeaning(
  * can pass over it; what's only on the number line, or only in space, is
  * worked out only there.
  */
-export function meaningOf(
+export function rowMeaning(
   parsed: StructsParseResult | undefined,
   scope: Scope,
   repeated: ReadonlySet<string>,

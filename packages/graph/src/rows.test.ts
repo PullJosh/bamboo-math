@@ -10,18 +10,23 @@ import {
   resolveGrammar,
 } from "@bamboo-math/strands";
 import { describe, expect, test } from "vitest";
-import { context, meaningOf, scopeOf, type RowMeaning } from "./interpret";
-import type { Dimension } from "./scene/camera";
+import {
+  rowContext,
+  rowMeaning,
+  rowScope,
+  type Dimension,
+  type RowMeaning,
+} from "./rows.js";
 
 const { parselets } = resolveGrammar([defaultGrammar()]);
 
 /** What each row means beside the others, written as plain text. */
 function meanings(rows: readonly string[], dimension: Dimension) {
   const parsed = rows.map((text) =>
-    parseStructs(parsePlainText(text).result ?? [], parselets, context),
+    parseStructs(parsePlainText(text).result ?? [], parselets, rowContext),
   );
-  const { scope, repeated } = scopeOf(parsed.map(({ result }) => result));
-  return parsed.map((row) => meaningOf(row, scope, repeated, dimension));
+  const { scope, repeated } = rowScope(parsed.map(({ result }) => result));
+  return parsed.map((row) => rowMeaning(row, scope, repeated, dimension));
 }
 
 /** What a row draws, briefly. */
@@ -114,9 +119,11 @@ test.each<[string, Dimension, string]>([
   ],
   ["z + 1", 3, "This isn't an equation, so it has no graph with z."],
 ])("%s in %dD says: %s", (text, dimension, message) => {
+  const needs = /Switch to (\d)D/.exec(message)?.[1];
   expect(only(text, dimension).message).toEqual({
     text: message,
     warning: true,
+    ...(needs && { needs: Number(needs) }),
   });
 });
 
@@ -257,10 +264,11 @@ describe("rows that use each other", () => {
   });
 
   test("a name defined twice isn't guessed at", () => {
-    const { repeated } = scopeOf(
+    const { repeated } = rowScope(
       ["a = 1", "a = 2", "b = 3"].map(
         (text) =>
-          parseStructs(parsePlainText(text).result!, parselets, context).result,
+          parseStructs(parsePlainText(text).result!, parselets, rowContext)
+            .result,
       ),
     );
     expect([...repeated]).toEqual(["a"]);
@@ -274,9 +282,9 @@ test("an empty row says nothing, and an unfinished one says so", () => {
       .slice(0, 2)
       .concat(parsePlainText("x + 1").result!.slice(1, 2)),
     parselets,
-    context,
+    rowContext,
   );
-  expect(meaningOf(unfinished, {}, new Set(), 2).message?.text).toBe(
+  expect(rowMeaning(unfinished, {}, new Set(), 2).message?.text).toBe(
     "This isn't finished yet.",
   );
 });

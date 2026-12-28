@@ -135,8 +135,9 @@ export interface Scope {
 const require = createRequire(import.meta.url);
 
 /**
- * The exports of the package and of every math package it depends on. Each
- * name must come from one package, so the imports a page adds are certain.
+ * The exports of the package and of every math package it depends on. A name
+ * two packages export, as strands and structs do `fraction`, is left out, so
+ * the imports a page adds are certain.
  */
 export async function scopeFor(pkg: Package): Promise<Scope> {
   const json = JSON.parse(
@@ -149,6 +150,7 @@ export async function scopeFor(pkg: Package): Promise<Scope> {
     pkg.name,
   ];
   const scope: Scope = { from: new Map(), values: new Map() };
+  const shared = new Set<string>();
   for (const name of names) {
     // Resolved from the docs app, which depends on every package.
     const module = (await import(require.resolve(name))) as Record<
@@ -157,8 +159,11 @@ export async function scopeFor(pkg: Package): Promise<Scope> {
     >;
     for (const [exported, value] of Object.entries(module)) {
       const other = scope.from.get(exported);
-      if (other && other !== name) {
-        throw new Error(`${other} and ${name} both export ${exported}.`);
+      if (shared.has(exported) || (other && other !== name)) {
+        shared.add(exported);
+        scope.from.delete(exported);
+        scope.values.delete(exported);
+        continue;
       }
       scope.from.set(exported, name);
       scope.values.set(exported, value);

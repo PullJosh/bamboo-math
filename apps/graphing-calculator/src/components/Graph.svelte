@@ -46,6 +46,7 @@
     type ShimmerRegion,
   } from "./shimmer";
   import { graphCompute } from "./compute";
+  import type { PlaneView } from "../image/window";
   import type {
     Axis,
     Curve,
@@ -54,7 +55,7 @@
     Solid,
     SpacePoint,
     Surface,
-  } from "./interpret";
+  } from "@bamboo-math/graph";
   import KeyPointLabel from "./KeyPointLabel.svelte";
   import { axes, majorStep, minorsIn, type Label } from "./scene/axes";
   import {
@@ -114,6 +115,8 @@
     dimension: Dimension;
     /** The rows with something to draw in 3D, but none of it in view. */
     outOfView?: readonly number[];
+    /** Asks for an image of the graph, given the part of the plane in view. */
+    onimage: (view: PlaneView) => void;
   }
 
   let {
@@ -127,6 +130,7 @@
     scope,
     dimension = $bindable(),
     outOfView = $bindable([]),
+    onimage,
   }: Props = $props();
 
   /** What a compute function compiled in a worker is. */
@@ -2752,6 +2756,33 @@
           <path
             d="M2 7.75 8 2.5l6 5.25M3.75 6.5v7h8.5v-7M6.75 13.5V10h2.5v3.5"
           />
+        </svg>
+      </button>
+    </div>
+    <div class="buttons">
+      <button
+        aria-label="Make an image"
+        aria-haspopup="dialog"
+        title={dimension === 3
+          ? "Images can't show 3D graphs yet"
+          : "Make an image"}
+        disabled={dimension === 3}
+        onclick={() => {
+          const [across, up] = [
+            width / view.scale / 2,
+            height / view.scale / 2,
+          ];
+          onimage({
+            x: [view.x - across, view.x + across],
+            y: [view.y - up, view.y + up],
+          });
+        }}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M1.75 5.5a1 1 0 0 1 1-1h2.1l1.1-1.75h4.1l1.1 1.75h2.1a1 1 0 0 1 1 1v6.75a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"
+          />
+          <circle cx="8" cy="8.6" r="2.4" />
         </svg>
       </button>
     </div>

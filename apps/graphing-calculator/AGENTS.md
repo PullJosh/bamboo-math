@@ -6,6 +6,12 @@ Bamboo Calc is a graphing calculator in 1D, 2D and 3D, built on the `@bamboo-mat
 
 This app is UI: it wires inputs, layout and drawing to the packages, and the packages do the math (parsing, evaluating, solving, sampling curves). When a feature needs math that no package provides, stop and report back to the user: what you were building, which capability is missing, which package you expected it in, and why the existing API can't do it. The fix belongs in the package, not here.
 
+## Images
+
+The camera button opens `ImageEditor.svelte`, which makes an image of the graph with `graphImage` from `@bamboo-math/graph`. The same images have addresses, such as `/v1/graph.png?eq=y=x^2`, served by `src/pages/v1` and documented in `docs/image-urls.md`. `src/image/url.ts` writes and reads them for both.
+
+People keep these links in tests and web pages, so a link must always give the same image. Add parameters, but don't change what one means or its default, here or in `graphImage`. A test in `url.test.ts` holds one link still.
+
 ## The scene is portable
 
 `src/components/scene` draws the graph and is meant to be ported to Rust (with `wgpu`) for a handheld calculator. Keep it free of Svelte and the page: plain numbers, typed arrays and WGSL, with only `renderer.ts` touching the canvas.
@@ -14,9 +20,11 @@ This app is UI: it wires inputs, layout and drawing to the packages, and the pac
 
 `pnpm --filter graphing-calculator dev` serves it at http://localhost:5176. WebGPU needs localhost or HTTPS.
 
+The page is static and the image addresses are a server. `pnpm --filter graphing-calculator build` makes a Node server, run with `preview`; on Vercel, which sets `VERCEL`, it makes a Vercel function.
+
 ## Tests
 
-`pnpm --filter graphing-calculator test` runs them all. Tests beside the code in `src` run in Node: the camera, the shapes and what rows mean. Those in `test` run in Chromium, with WebGPU in software (`vitest run --project page`).
+`pnpm --filter graphing-calculator test` runs them all. Tests beside the code in `src` run in Node: the camera, the shapes and the image addresses. (What rows mean is tested in `packages/graph`.) Those in `test` run in Chromium, with WebGPU in software (`vitest run --project page`).
 
 A shader that doesn't compile leaves the graph black and throws nothing, and no other check notices, so run the browser tests after any change to `shaders.wgsl`. They look at the picture the page draws and fail on anything the GPU reports.
 

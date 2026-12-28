@@ -11,7 +11,7 @@
     type Strand,
   } from "@bamboo-math/strands";
   import type { Node } from "@bamboo-math/structs";
-  import { context } from "./interpret";
+  import { rowContext as context } from "@bamboo-math/graph";
   import { chars } from "./strands";
 
   interface Props {
