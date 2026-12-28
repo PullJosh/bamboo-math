@@ -18,6 +18,7 @@ import {
   type Node,
 } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
+import { expand } from "./expand.js";
 import type { Scope } from "./scope.js";
 import { compileSurface, type SurfaceSample } from "./surface.js";
 
@@ -502,6 +503,48 @@ describe("what has no area", () => {
     const ends = [lines[0]![0]!.v, lines[0]!.at(-1)!.v].sort((a, b) => a - b);
     expect(ends[0]).toBeCloseTo(-1);
     expect(ends[1]).toBeCloseTo(1);
+  });
+
+  const circle = subtract(squares, 1);
+  test.each<[string, Node, (a: number, b: number) => number, boolean]>([
+    ["a circle", none(power(circle, 2)), (a, b) => Math.hypot(a, b) - 1, true],
+    [
+      "a circle, multiplied out",
+      none(expand(power(circle, 2))),
+      (a, b) => Math.hypot(a, b) - 1,
+      true,
+    ],
+    [
+      "a parabola, multiplied out",
+      none(expand(square(y, power(x, 2)))),
+      (a, b) => b - a ** 2,
+      false,
+    ],
+  ])("a line that bends: %s", (_, node, off, isClosed) => {
+    for (const step of [0.5, 0.23, 0.0833]) {
+      const { points, lines } = sampled(node, 2, step);
+      expect(points).toEqual([]);
+      expect(lines).toHaveLength(1);
+      const [line] = lines;
+      for (const { at, v } of line!) {
+        expect(off(...at)).toBeCloseTo(0, 9);
+        expect(v).toBe(0);
+      }
+      const [first, last] = [line![0]!.at, line!.at(-1)!.at];
+      if (isClosed) expect(last).toEqual(first);
+      else
+        expect([first[0], last[0]].map(Math.abs)).toEqual([
+          expect.closeTo(Math.SQRT2, 9),
+          expect.closeTo(Math.SQRT2, 9),
+        ]);
+    }
+  });
+
+  test("no line where a surface's edge bends past its triangles", () => {
+    const node = sqrt(multiply(squares, circle));
+    for (const step of [0.5, 0.23]) {
+      expect(sampled(node, 4, step).lines).toEqual([]);
+    }
   });
 
   test("a line along the edge of the ranges only if it's alone there", () => {

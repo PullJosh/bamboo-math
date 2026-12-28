@@ -15,6 +15,9 @@ import { compileFloatOf } from "./float.js";
 import { compileHolds, relationsOf } from "./holds.js";
 import { inline } from "./inline.js";
 import { limitNear } from "./nearby.js";
+import { polynomialNode } from "./output.js";
+import { polynomialOf, scaled, squareRootOf } from "./polynomial.js";
+import * as Q from "./q.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { mapChildren } from "./walk.js";
@@ -120,6 +123,12 @@ function signChanging(node: Node): Node[] {
     case "root":
     case "divide":
       return signChanging(first);
+    case "add": {
+      // A square that's been multiplied out, which `factor` can miss.
+      const terms = polynomialOf(node);
+      const root = squareRootOf(terms) ?? squareRootOf(scaled(terms, Q.q(-1n)));
+      return root ? signChanging(factor(polynomialNode(root))) : [node];
+    }
     default:
       return [node];
   }
@@ -1061,16 +1070,40 @@ function sampleGrid({
   };
   const loneValue = (u: number, v: number) =>
     drawable(touches(u, v, cellAt(us, u), cellAt(vs, v)));
-  /** Whether there's surface on either side of a side, even past the ranges. */
-  const goesOn = (p: number, q: number) => {
+  /**
+   * The place on the boundary beside the middle of a side along it, which only
+   * follows it roughly where it bends, or nothing if it isn't near there.
+   */
+  const middleOf = (p: number, q: number) => {
     const [u, v] = between(p, q, 0.5);
     const [du, dv] = [pointU[q]! - pointU[p]!, pointV[q]! - pointV[p]!];
-    return [1e-3, -1e-3].some((by) => inDomain(u - by * dv, v + by * du));
+    const across = (t: number) => [u - t * dv, v + t * du] as const;
+    for (const [k, zero] of zeros.entries()) {
+      if (signAt(p, k) !== 0 || signAt(q, k) !== 0) continue;
+      if (isRounding(zero, u, v, du || dv, dv || du)) return across(0);
+      const [one, other] = [-0.25, 0.25].map((t) => zero(...across(t)));
+      if (!(one! * other! < 0)) continue;
+      const [near] = signChange(
+        (t) => Math.sign(one!) * zero(...across(t / 2 - 0.25)),
+        1e-16,
+      );
+      return across(near / 2 - 0.25);
+    }
   };
   for (const [key, [p, q]] of bare) {
     if (sides.has(key)) continue;
-    if (Number.isNaN(loneValue(...between(p, q, 0.5)))) continue;
-    if (onBorder(p, q) && goesOn(p, q)) continue;
+    const middle = middleOf(p, q);
+    if (!middle || Number.isNaN(loneValue(...middle))) continue;
+    // There can be surface beside it that no piece has: past the edge of the
+    // ranges, or between the side and a boundary that bends away from it.
+    const [du, dv] = [pointU[q]! - pointU[p]!, pointV[q]! - pointV[p]!];
+    // By the size of a cell, since a side can be too short to tell from rounding.
+    const cell = Math.min(cellAt(us, middle[0]), cellAt(vs, middle[1]));
+    const besideIt = [1e-3, -1e-3].some((part) => {
+      const by = (part * cell) / Math.hypot(du, dv);
+      return inDomain(middle[0] - by * dv, middle[1] + by * du);
+    });
+    if (besideIt) continue;
     const ends = [p, q].map((end) => ({
       p: end,
       v: loneValue(pointU[end]!, pointV[end]!),
@@ -1116,7 +1149,10 @@ function sampleGrid({
       const ring = directions.map(
         ([a, b]) => [u + 0.1 * a * du, v + 0.1 * b * dv] as const,
       );
-      const sizes = ring.map((place) => Math.abs(zero(...place)));
+      // With both signs, it's on a line instead.
+      const beside = ring.map((place) => zero(...place));
+      if (new Set(beside.map(Math.sign)).size > 1) continue;
+      const sizes = beside.map(Math.abs);
       if (!(Math.min(...sizes) > 1e-9 * Math.max(...sizes))) continue;
       if (ring.some((place) => inDomain(...place))) continue;
       const value = drawable(touches(u, v, du, dv));

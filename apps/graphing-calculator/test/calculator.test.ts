@@ -174,6 +174,11 @@ describe("what's graphed", () => {
   test.each([
     ["a lone point", "x^2{ArrowRight}+y^2{ArrowRight}+z^2{ArrowRight}=0", 30],
     ["a lone line", "x^2{ArrowRight}+z^2{ArrowRight}=0", 200],
+    [
+      "a lone circle",
+      "(x^2{ArrowRight}+y^2{ArrowRight}-1)^2{ArrowRight}+z^2{ArrowRight}=0",
+      200,
+    ],
   ])("%s in 3D", async (_, text, least) => {
     await write(text);
     await choose("3D");

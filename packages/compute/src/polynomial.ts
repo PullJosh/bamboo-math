@@ -349,6 +349,31 @@ export const minus = (a: Polynomial, b: Polynomial): Monomial[] =>
   combined([...a, ...b.map(negated)]);
 
 /**
+ * The polynomial `p` is the square of, if there is one, as `x² + y² − 1` is for
+ * `x⁴ + 2x²y² + y⁴ − 2x² − 2y² + 1`. Found a term at a time, as in long
+ * division: each is what's left over twice the first. `p` is as `combined`
+ * gives it.
+ */
+export function squareRootOf(p: Polynomial): Monomial[] | undefined {
+  const first = p[0] && rootOf(p[0], 2);
+  if (!first) return undefined;
+  const root = [first];
+  const half = Q.div(Q.ONE, Q.mul(Q.q(2n), first.coefficient));
+  const inverse = first.factors.map((f) => ({ ...f, exponent: -f.exponent }));
+  let rest = minus(p, times(root, root));
+  while (rest.length > 0) {
+    const next = multiplyMonomials(rest[0]!, monomial(half, inverse));
+    const isWhole = next.factors.every((f) => f.exponent > 0);
+    // Each term comes after the last, or it isn't a square.
+    if (!isWhole || compareMonomials(root.at(-1)!, next) >= 0) return undefined;
+    // What's left loses next(2 root + next).
+    rest = minus(rest, times([next], [...scaled(root, Q.q(2n)), next]));
+    root.push(next);
+  }
+  return root;
+}
+
+/**
  * `node` multiplied out as a polynomial, reading through the operations
  * `isPolynomialOperation` names. Anything else, such as `sin x` or `1/x`, is
  * an opaque atom.
