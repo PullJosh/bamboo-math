@@ -14,6 +14,12 @@ import { compileCurve, type CurvePoint } from "./curve.js";
 import { denseBranches } from "./dense.js";
 import { crowdedCells, type Area } from "./crowded.js";
 import { compileFloatOf, evaluateFloat } from "./float.js";
+import {
+  grainOf,
+  joinedGrain,
+  type GrainOptions,
+  type RegionGrain,
+} from "./grain.js";
 import { compileHolds, relationsOf } from "./holds.js";
 import { inline } from "./inline.js";
 import type { Scope } from "./scope.js";
@@ -87,6 +93,11 @@ export interface RegionSample {
    */
   readonly areas: readonly RegionArea[];
   /**
+   * How the boundary's lines go in `areas`, if asked for, to draw them there as
+   * waves that can be seen.
+   */
+  readonly grain?: RegionGrain;
+  /**
    * The holes in its boundaries, as `y < x²/x` has at
    * `(0, 0)`. Only solved boundaries have them.
    */
@@ -151,6 +162,10 @@ const empty: RegionSample = {
  * To make the samples closer in some places than others, `step` can instead
  * list the places to sample at along each variable, as `{ x: […], y: […] }`.
  *
+ * With `grain`, the sample also has which way the boundary's lines go where
+ * they're too close together to see, and how evenly they're spaced, for waves
+ * that are `long` from one to the next.
+ *
  * @example
  * ```ts
  * import { compileRegion } from "@bamboo-math/compute";
@@ -168,6 +183,7 @@ export function compileRegion(
 ): (
   ranges: Readonly<Record<string, readonly [number, number]>>,
   step: SurfaceStep,
+  grain?: GrainOptions,
 ) => RegionSample {
   // The variables are what the function is given, whatever the scope says.
   const outer = Object.fromEntries(
@@ -182,7 +198,7 @@ export function compileRegion(
         ? tracedEquation(condition, outer, variables)
         : (solvedRegion(condition, dense, outer, variables) ??
           sampledRegion(condition, dense, outer, variables));
-  return (ranges, step) => {
+  return (ranges, step, grain) => {
     const each = variables.map((name) => {
       const range = ranges[name];
       const places = typeof step === "number" ? step : step[name];
@@ -191,11 +207,15 @@ export function compileRegion(
       }
       return [range, places] as const;
     }) as [readonly [Ranges[0], Lines[0]], readonly [Ranges[1], Lines[1]]];
-    return sample([each[0][0], each[1][0]], [each[0][1], each[1][1]]);
+    return sample([each[0][0], each[1][0]], [each[0][1], each[1][1]], grain);
   };
 }
 
-type Sampler = (ranges: Ranges, steps: Lines) => RegionSample;
+type Sampler = (
+  ranges: Ranges,
+  steps: Lines,
+  grain?: GrainOptions,
+) => RegionSample;
 
 /** Where a condition's relations may start or stop holding, solved. */
 interface Boundaries {
@@ -580,7 +600,7 @@ function tracedEquation(
     place[1] = v;
     return field(place);
   };
-  return (ranges, steps) => {
+  return (ranges, steps, grain) => {
     const [us, vs] = [0, 1].map((i) =>
       linesBetween(ranges[i]![0], ranges[i]![1], steps[i]!),
     ) as [number[], number[]];
@@ -589,6 +609,8 @@ function tracedEquation(
       ...empty,
       sides: lines.map((line) => ({ line, included: true })),
       areas,
+      ...(grain &&
+        areas.length > 0 && { grain: grainOf(difference, areas, grain) }),
       dots: points,
     };
   };
@@ -662,11 +684,11 @@ function sampledRegion(
       included: false,
     });
   }
-  return (ranges, steps) => {
+  return (ranges, steps, grain) => {
     const [us, vs] = [0, 1].map((i) =>
       linesBetween(ranges[i]![0], ranges[i]![1], steps[i]!),
     ) as [number[], number[]];
-    return sampleTriangles(bounds, shown, us, vs);
+    return sampleTriangles(bounds, shown, us, vs, grain);
   };
 }
 
@@ -676,6 +698,7 @@ function sampleTriangles(
   shown: number,
   us: readonly number[],
   vs: readonly number[],
+  grain?: GrainOptions,
 ): RegionSample {
   const [nu, nv] = [us.length, vs.length];
   const count = bounds.length;
@@ -877,6 +900,15 @@ function sampleTriangles(
     positions: new Float64Array(points),
     triangles: new Uint32Array(triangles),
     areas: crowded.flatMap((each) => each?.areas ?? []),
+    ...(grain && {
+      grain: joinedGrain(
+        crowded.flatMap((each, b) =>
+          each && each.areas.length > 0
+            ? [grainOf((u, v) => valueAt(b, u, v), each.areas, grain)]
+            : [],
+        ),
+      ),
+    }),
     sides: sides.flatMap(({ line, included }) => {
       // Cuts right at a corner of the grid are all at the same place.
       const placed = line

@@ -16,6 +16,7 @@ import {
   discFloats,
   lineFloats,
   triangleFloats,
+  waveFloats,
   surfaceFloats,
   vanishing,
   vertexFloats,
@@ -105,10 +106,11 @@ export class Layer {
   readonly lines: Buffer;
   readonly discs: Buffer;
   readonly triangles: Buffer;
+  readonly waves: Buffer;
   readonly vertices: Buffer;
   readonly indices: Buffer;
   readonly surfaces: Buffer;
-  counts = { lines: 0, discs: 0, triangles: 0 };
+  counts = { lines: 0, discs: 0, triangles: 0, waves: 0 };
   meshes: Placed[] = [];
   /** The parts of every solid. */
   solids: Placed[] = [];
@@ -120,6 +122,7 @@ export class Layer {
     this.lines = vertices();
     this.discs = vertices();
     this.triangles = vertices();
+    this.waves = vertices();
     this.vertices = vertices();
     this.indices = new Buffer(device, usages.index);
     this.surfaces = vertices();
@@ -131,10 +134,12 @@ export class Layer {
     this.lines.write(shapes.lines.data, shapes.lines.length);
     this.discs.write(shapes.discs.data, shapes.discs.length);
     this.triangles.write(shapes.triangles.data, shapes.triangles.length);
+    this.waves.write(shapes.waves.data, shapes.waves.length);
     this.counts = {
       lines: shapes.lines.length / lineFloats,
       discs: shapes.discs.length / discFloats,
       triangles: shapes.triangles.length / triangleFloats,
+      waves: shapes.waves.length / waveFloats,
     };
     const { meshes, solids, veils } = shapes;
     const parts = solids.flatMap((solid) => solid.parts);
@@ -236,7 +241,7 @@ const summed: GPUBlendState = {
   alpha: { srcFactor: "one", dstFactor: "one" },
 };
 
-type FlatShape = "ground" | "line" | "disc" | "triangle";
+type FlatShape = "ground" | "line" | "disc" | "triangle" | "wave";
 
 /** What solids need, made once there's one to draw. */
 interface TintTargets {
@@ -432,6 +437,7 @@ export class Renderer {
       line: [3, 3, 3, 3, 4, 4, 1],
       disc: [3, 1, 4, 4, 1],
       triangle: [2, 2, 2, 4],
+      wave: [2, 2, 2, 3, 3, 4, 1],
     };
     const flats = (nearest: boolean) => {
       const of = (name: FlatShape) =>
@@ -441,6 +447,7 @@ export class Renderer {
         line: of("line"),
         disc: of("disc"),
         triangle: of("triangle"),
+        wave: of("wave"),
       };
     };
     this.#nearest = flats(true);
@@ -775,6 +782,7 @@ export class Renderer {
         pass.setBindGroup(1, this.#layerGroup, [i * layerStride]);
         for (const [shape, buffer, count] of [
           ["triangle", layer.triangles, layer.counts.triangles],
+          ["wave", layer.waves, layer.counts.waves],
           ["line", layer.lines, layer.counts.lines],
           ["disc", layer.discs, layer.counts.discs],
         ] as const) {

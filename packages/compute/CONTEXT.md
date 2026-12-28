@@ -85,11 +85,14 @@ An unbroken stretch of a sampled curve, drawn as one polyline. Pieces end exactl
 _Avoid_: Segment, branch
 
 **Band**:
-A stretch where a sampled curve goes back and forth more often than it's sampled, as `cos(2^x)` does past some `x`, from `compileCurve` and, for a region's boundary, `compileRegion`. It's given as the curve's lowest and highest value at each place, and drawn filled between them, since a line of any width covers all of it. Pieces leave bands out. Turns hidden between samples are found by bounding the values there with interval arithmetic (`range.ts`).
+A stretch where a sampled curve goes back and forth more often than it's sampled, as `cos(2^x)` does past some `x`, from `compileCurve` and, for a region's boundary, `compileRegion`. It's given as the curve's lowest and highest value at each place, and drawn as a wave between them that's long enough to see, or filled, since a line of any width covers nearly all of it. Pieces leave bands out. Turns hidden between samples are found by bounding the values there with interval arithmetic (`range.ts`).
 _Avoid_: Dense part, dense curve (points arbitrarily close together that contain no stretch of a curve)
 
 **Crowded**:
 Where the lines of an equation that isn't solved, or of an inequality's boundary, are too close together for the grid to follow, as those of `sin(x² + y²) = cos(xy)` are far out. `compileRegion` gives these places as **areas**, rectangles to fill, and its sides leave them out. They're found by counting changes of sign along the grid, and by looking at irregular places inside its cells for turns the grid hides (`crowded.ts`). It's to a traced line what a band is to a solved one.
+
+**Grain**:
+Which way the lines in crowded areas go, and how evenly they're spaced, which `compileRegion` gives when asked, to draw them as waves that can be seen (`grain.ts`). Each place has a **phase**, how many of those waves it is from some place, which is the same all along a line, and a **share**, how much of each wave is on one side of its line: a half where lines are even, and near 0 or 1 where they come in pairs, as at a wave's ends. It's measured from the function around each place, so it's of the real lines, but for how far apart they are. Where lines cross each other they have no grain.
 
 **Filled space**:
 The space a sampled surface goes all through where it goes up and down too fast for the grid to follow, as `z = sin(1000xy)` does everywhere. `compileSurface` gives it, and `compileSolid` for an equation, as triangles that enclose it, and leaves it out of the surface's own. An inequality's solid is filled as far as it goes instead. How far the waves go is measured at irregular places around each grid point, away from their trend (`waves.ts`). It's to a surface what a band is to a curve.

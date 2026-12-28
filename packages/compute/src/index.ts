@@ -35,6 +35,7 @@ export {
   type RegionSample,
   type RegionSide,
 } from "./region.js";
+export { type GrainOptions, type RegionGrain } from "./grain.js";
 export { compileSolid, type SolidSample, type SolidSide } from "./solid.js";
 export { compileKeyPoints, type KeyPoint } from "./keyPoints.js";
 export {

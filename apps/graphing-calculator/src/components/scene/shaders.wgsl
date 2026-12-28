@@ -370,6 +370,58 @@ fn triangleFragment(in: TriangleOut) -> @location(0) vec4f {
   return painted(in.color, shown(in.point), in.position);
 }
 
+// Triangles in the xy-plane covered by waves: lines so close together that they
+// leave only slivers between them. Each wave is a line's way out and back, so
+// there are two gaps in it. The wider of them shows where it's wider than
+// the lines are.
+
+struct WaveOut {
+  @builtin(position) position: vec4f,
+  @location(0) point: vec3f,
+  @location(1) @interpolate(flat) color: vec4f,
+  // How many waves it is to here, and how much of each is in one of its gaps.
+  @location(2) phase: f32,
+  @location(3) share: f32,
+  // How much of a wave its line is wide.
+  @location(4) @interpolate(flat) cover: f32,
+}
+
+@vertex
+fn waveVertex(
+  @builtin(vertex_index) corner: u32,
+  @location(0) a: vec2f,
+  @location(1) b: vec2f,
+  @location(2) c: vec2f,
+  @location(3) phases: vec3f,
+  @location(4) shares: vec3f,
+  @location(5) color: vec4f,
+  @location(6) cover: f32,
+) -> WaveOut {
+  var out: WaveOut;
+  let i = min(corner, 2u);
+  out.point = place(vec3f(array(a, b, c)[i], 0));
+  out.position = camera.matrix * vec4f(out.point, 1);
+  out.color = color;
+  out.phase = phases[i];
+  out.share = shares[i];
+  out.cover = cover;
+  return out;
+}
+
+@fragment
+fn waveFragment(in: WaveOut) -> @location(0) vec4f {
+  let perPixel = max(length(vec2f(dpdx(in.phase), dpdy(in.phase))), 1e-6);
+  if (outside(in.point)) { discard; }
+  let isFirst = in.share > 0.5;
+  let wide = select(1 - in.share, in.share, isFirst) - in.cover;
+  // From the middle of the gap.
+  let away = abs(fract(in.phase + select(0.0, 0.5, isFirst)) - 0.5);
+  // How much of the pixel is in it.
+  let gap = clamp((wide / 2 - away) / perPixel + 0.5, 0, 1) * step(0, wide)
+    * min(wide / perPixel, 1);
+  return painted(in.color, (1 - gap) * shown(in.point), in.position);
+}
+
 // Surfaces.
 
 struct SurfaceOut {

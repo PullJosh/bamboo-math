@@ -12,6 +12,7 @@ import {
   surfaceMesh,
   vanishing,
   vertexFloats,
+  waveIn,
   type CurvePoint,
   type Mesh,
 } from "./shapes";
@@ -43,6 +44,46 @@ test.each([
   corners.forEach((corner, i) => vertices.set(corner, i * vertexFloats));
   const indices = new Uint32Array([0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2]);
   expect(isAround({ vertices, indices, ...style })).toBe(expected);
+});
+
+describe("a wave between a band's ends", () => {
+  const between = (from: number, to: number) =>
+    waveIn(
+      [
+        [
+          [from, -from],
+          [from, from],
+        ],
+        [
+          [to, -to],
+          [to, to],
+        ],
+      ],
+      0.5,
+    );
+
+  test("it goes to both, and no further", () => {
+    const wave = between(1, 3);
+    for (const [t, v] of wave) {
+      expect(t).toBeGreaterThanOrEqual(1);
+      expect(t).toBeLessThanOrEqual(3);
+      expect(Math.abs(v)).toBeLessThanOrEqual(t + 1e-9);
+    }
+    const at = (t: number) => wave.find(([other]) => other === t)![1];
+    // Crests are a wave apart, and troughs halfway between them.
+    expect([1, 1.5, 2].map(at)).toEqual([1, 1.5, 2]);
+    expect([1.25, 1.75].map(at)).toEqual([-1.25, -1.75]);
+  });
+
+  test("it stays where it is when the band starts elsewhere", () => {
+    const later = between(1.6, 3);
+    const same = between(1, 3).filter(([t]) => t >= 1.6);
+    expect(later).toHaveLength(same.length);
+    for (const [i, [t, v]] of later.entries()) {
+      expect(t).toBeCloseTo(same[i]![0], 9);
+      expect(v).toBeCloseTo(same[i]![1], 9);
+    }
+  });
 });
 
 test("colors", () => {

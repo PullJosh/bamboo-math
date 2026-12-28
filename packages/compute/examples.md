@@ -1913,6 +1913,22 @@ sample({ x: [100, 101], y: [100, 101] }, 0.25).areas;
 
 Where an equation's lines are closer together than it's sampled, tracing them would draw a pattern that's only from where the samples land. These places are given as areas instead, each by two of its corners, to be filled. The sides are the lines everywhere else.
 
+### Which way lines too close together go
+
+```ts run
+const difference = add("x", multiply(-1, "y"));
+const input = eq(
+  add("x", "y"),
+  call(constants.sin, multiply(1000, difference)),
+);
+const sample = compileRegion(input, {}, ["x", "y"]);
+const ranges = { x: [-1, 1], y: [-1, 1] };
+const { grain } = sample(ranges, 0.1, { long: 0.2, past: 0 });
+[grain!.positions.length / 2, grain!.phases.length, grain!.shares.length];
+```
+
+This wave goes back and forth across the line y = −x, so its lines are diagonal. The grain says so, for drawing them as waves 0.2 long in place of the real ones, which are too short to see. A vertex's phase is how many waves it is across the lines, so it's the same all along one. Its share is how much of each wave is on one side of its line, so there are gaps to leave where it's near 0 or 1.
+
 ### Sampling a surface
 
 $$ z = x + y $$

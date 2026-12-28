@@ -99,6 +99,7 @@
     Shapes,
     sheet,
     surfaceMesh,
+    waveIn,
     type CurvePoint,
     type DiscStyle,
     type LineStyle,
@@ -940,7 +941,7 @@
             part.map(([x, y]) => [x, y, 0]),
             {
               color: colorOf(color),
-              width: 2.5,
+              width: curveWidth,
               ...(stroke === "dashed" && { dash: [8, 6] }),
             },
           );
@@ -971,10 +972,26 @@
     }
   }
 
+  /** How wide curves are, in pixels. */
+  const curveWidth = 2.5;
   /**
-   * Fills what a curve covers where it goes back and forth more often than
-   * there are pixels: between its ends at each place, and the width of a line
-   * past them.
+   * How long a wave can be seen to be, in pixels. Curves with shorter ones are
+   * drawn as if theirs were this long, which leaves only slivers near the ends
+   * of each wave uncovered. It's whole on the screen, so that all look the same.
+   */
+  const waveLength = () => {
+    const ratio = window.devicePixelRatio || 1;
+    return Math.round(3.5 * ratio) / ratio;
+  };
+  /**
+   * The pixels between a curve's samples. A curve that turns about once every
+   * two is a band, so a wave's are just as long before it as in it.
+   */
+  const curveStep = 0.75;
+
+  /**
+   * Draws where a curve goes back and forth too often to see, as a wave that
+   * goes as far each way.
    */
   function drawBand(
     shapes: Shapes,
@@ -985,28 +1002,18 @@
     const { x, y, width, height, scale } = frame;
     const [t0, v0] = along === "x" ? [x, y] : [y, x];
     const reach = (along === "x" ? height : width) / scale;
-    const place = ({ t, v }: CurveDot): [number, number] => {
-      const from = Math.min(Math.max(v - v0, -reach), reach);
-      return along === "x" ? [t - t0, from] : [from, t - t0];
-    };
-    const corners = band.map(
-      ([low, high]) => [place(low), place(high)] as const,
+    const place = ({ t, v }: CurveDot): CurvePoint => [
+      t,
+      Math.min(Math.max(v - v0, -reach), reach),
+    ];
+    const wave = waveIn(
+      band.map(([low, high]) => [place(low), place(high)]),
+      waveLength() / scale,
     );
-    const fill = colorOf(color);
-    for (let i = 1; i < corners.length; i++) {
-      const [[a, b], [c, d]] = [corners[i - 1]!, corners[i]!];
-      shapes.triangle(a, b, c, fill);
-      shapes.triangle(b, d, c, fill);
-    }
-    for (const end of [0, 1] as const) {
-      const line = band.map((ends) => ends[end]);
-      for (const part of nearFrame(line, along)) {
-        shapes.line(
-          part.map(([px, py]) => [px, py, 0]),
-          { color: fill, width: 2.5 },
-        );
-      }
-    }
+    shapes.line(
+      wave.map(([t, v]) => (along === "x" ? [t - t0, v, 0] : [v, t - t0, 0])),
+      { color: colorOf(color), width: curveWidth },
+    );
   }
 
   /**
@@ -1141,6 +1148,11 @@
       region.sample(
         rangesOf(f),
         (2 * Math.max(region.coarser, rough)) / f.scale,
+        // Lines are half a width past the middles of the pixels they're in.
+        {
+          long: waveLength() / f.scale,
+          past: (curveWidth / 2 - 0.5) / f.scale,
+        },
       );
     return sampled().catch((error: unknown) => {
       if (region.coarser > 1) throw error;
@@ -1175,28 +1187,30 @@
         line.map(([x, y]) => [...at(x, y), 0]),
         {
           color: colorOf(color),
-          width: 2.5,
+          width: curveWidth,
           ...(!included && { dash: [8, 6] }),
         },
       );
     }
-    if (sample.areas.length > 0) {
-      // Lines go through the middle of each pixel of these, so they reach this
-      // much farther.
-      const past = 0.75 / frame.scale;
+    if (sample.grain) {
+      const { positions, phases, shares, triangles } = sample.grain;
+      const cover = curveWidth / waveLength();
       const fill = colorOf(color);
-      const reach = [frame.width / frame.scale, frame.height / frame.scale];
-      for (const [from, to] of sample.areas) {
-        const [left, bottom] = at(from[0] - past, from[1] - past);
-        const [right, top] = at(to[0] + past, to[1] + past);
-        if (left > reach[0]! || right < -reach[0]!) continue;
-        if (bottom > reach[1]! || top < -reach[1]!) continue;
-        const [a, c] = [
-          [left, bottom],
-          [right, top],
-        ] as const;
-        shapes.triangle(a, [right, bottom], c, fill);
-        shapes.triangle(a, c, [left, top], fill);
+      const corner = (p: number) =>
+        at(positions[2 * p]!, positions[2 * p + 1]!);
+      for (let i = 0; i < triangles.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => triangles[i + k]!) as [
+          number,
+          number,
+          number,
+        ];
+        shapes.wave(
+          [corner(a), corner(b), corner(c)],
+          [phases[a]!, phases[b]!, phases[c]!],
+          [shares[a]!, shares[b]!, shares[c]!],
+          fill,
+          cover,
+        );
       }
     }
     for (const band of sample.bands) {
@@ -1799,7 +1813,7 @@
         [px, py, -half],
         [px, py, half],
       ];
-      shapes.line(line, { color: colorOf(c.color), width: 2.5 });
+      shapes.line(line, { color: colorOf(c.color), width: curveWidth });
       note(c.row, Math.hypot(px, py) < half);
     };
     for (const { item: c, sample, dense } of drawn) {
@@ -1863,7 +1877,7 @@
           note(c.row, Math.hypot(...place) < half);
         }
         for (const line of sample.lines.map(placed)) {
-          shapes.line(line, { color: colorOf(c.color), width: 2.5 });
+          shapes.line(line, { color: colorOf(c.color), width: curveWidth });
           note(
             c.row,
             line.some((place) => Math.hypot(...place) < half),
@@ -2022,7 +2036,7 @@
         shapes.disc(place(x, lane), {
           radius: 6,
           fill: colorOf(closed ? color : "#ffffff"),
-          stroke: { color: colorOf(color), width: 2.5 },
+          stroke: { color: colorOf(color), width: curveWidth },
         });
       for (const [lower, upper, lowerClosed, upperClosed] of intervals) {
         if (Number.isFinite(lower)) dot(lower, lowerClosed);
@@ -2094,13 +2108,13 @@
               const [sample, dense, keyPoints] = await Promise.all([
                 c.sample
                   ? c
-                      .sample({ [along]: [from, to] }, 0.5 / f.scale)
+                      .sample({ [along]: [from, to] }, curveStep / f.scale)
                       .catch((error: unknown) => {
                         // Too much to work out so far: what's on screen will do.
                         if (wide || !far) throw error;
                         return c.sample!(
                           { [along]: [nearFrom, nearTo] },
-                          0.5 / near.scale,
+                          curveStep / near.scale,
                         );
                       })
                   : noSample,

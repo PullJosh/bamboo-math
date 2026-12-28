@@ -36,10 +36,11 @@ export class Floats {
   }
 }
 
-/** Floats for each line segment, disc, flat triangle and vertex. */
+/** Floats for each line segment, disc, flat triangle, waved one and vertex. */
 export const lineFloats = 21;
 export const discFloats = 13;
 export const triangleFloats = 10;
+export const waveFloats = 17;
 /** Its place, its normal, and the exponent there, if it's only dense. */
 export const vertexFloats = 7;
 export const surfaceFloats = 13;
@@ -125,6 +126,7 @@ export class Shapes {
   readonly lines = new Floats();
   readonly discs = new Floats();
   readonly triangles = new Floats();
+  readonly waves = new Floats();
   readonly meshes: Mesh[] = [];
   readonly solids: Solid[] = [];
   readonly veils: Veil[] = [];
@@ -163,10 +165,60 @@ export class Shapes {
   triangle(a: CurvePoint, b: CurvePoint, c: CurvePoint, color: Color) {
     this.triangles.push(...a, ...b, ...c, ...color);
   }
+
+  /**
+   * A triangle in the xy-plane that's covered by waves, but for the gaps
+   * between their lines. `phases` has how many waves it is to each corner,
+   * `shares` how much of a wave is on one side of its line there, and `cover`
+   * is how much of a wave its line is wide.
+   */
+  wave(
+    corners: readonly [CurvePoint, CurvePoint, CurvePoint],
+    phases: Vec3,
+    shares: Vec3,
+    color: Color,
+    cover: number,
+  ) {
+    this.waves.push(...corners[0], ...corners[1], ...corners[2]);
+    this.waves.push(...phases, ...shares, ...color, cover);
+  }
 }
 
 /** A point of a curve: where along it, and its value there. */
 export type CurvePoint = readonly [t: number, v: number];
+
+/** How far through a wave each of its points is, closest where it turns. */
+const wavePhases = [0, 0.02, 0.05, 0.1, 0.175, 0.25, 0.325, 0.4, 0.45, 0.48];
+
+/**
+ * A wave that goes between the two ends of a band, `long` from one crest to the
+ * next. Its crests are at multiples of that, wherever the band starts.
+ */
+export function waveIn(
+  band: readonly (readonly [low: CurvePoint, high: CurvePoint])[],
+  long: number,
+): CurvePoint[] {
+  const points: CurvePoint[] = [];
+  const [from, to] = [band[0]![0][0], band.at(-1)![0][0]];
+  let i = 1;
+  for (let half = Math.floor((2 * from) / long); half * long < 2 * to; half++) {
+    for (const phase of wavePhases) {
+      const t = (half / 2 + phase) * long;
+      if (t < from || t > to) continue;
+      while (i < band.length - 1 && band[i]![0][0] < t) i++;
+      const [[[t0, low0], [, high0]], [[t1, low1], [, high1]]] = [
+        band[i - 1]!,
+        band[i]!,
+      ];
+      const part = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+      const low = low0 + part * (low1 - low0);
+      const high = high0 + part * (high1 - high0);
+      const up = 0.5 + 0.5 * Math.cos(2 * Math.PI * (half / 2 + phase));
+      points.push([t, low + up * (high - low)]);
+    }
+  }
+  return points;
+}
 
 /** The parts of a line through `points` with values between `low` and `high`. */
 export function clipLine(
