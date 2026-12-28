@@ -111,6 +111,15 @@ describe("solved regions", () => {
     expect(over(lt(circle, 9)).dots).toEqual([]);
     expect(over(lt("y", sqrt("x"))).dots).toEqual([[0, 0]]);
   });
+
+  test("a circle's edge has no gap, whether or not it's included", () => {
+    const squares = add(power("x", 2), power("y", 2));
+    for (const condition of [le(squares, 9), lt(squares, 9)]) {
+      for (const { line } of over(condition).sides) {
+        expect([line[0]![0], line.at(-1)![0]]).toEqual([-3, 3]);
+      }
+    }
+  });
 });
 
 describe("regions that can't be solved", () => {

@@ -341,6 +341,11 @@ function solvedRegion(
         );
         return beside ? "beside" : "none";
       });
+      // Where a curve starts straight up, as the edge of x² + y² < 9 does at
+      // −3, the region is beside it only from the next point on, which it's
+      // drawn from all the same. The last point always goes with the run
+      // before it.
+      if (kinds[0] === "none") kinds[0] = kinds[1];
       let run: CurvePoint[] = [];
       let kind: (typeof kinds)[number] = "none";
       const finish = () => {
