@@ -33,6 +33,16 @@ describe("alt text says what can be seen", () => {
       "x^2 + y^2 = 9",
       "The curve is a circle centered at (0, 0) with radius 3. It crosses the x-axis at −3 and 3, and the y-axis at −3 and 3.",
     ],
+    // These can't be solved for x or y, or not without losing solutions.
+    [
+      "x^4 + y^4 = x^2 + y^2 + 12",
+      "The curve is a closed loop from about x = −2 to about x = 2 and from about y = −2 to about y = 2.",
+    ],
+    ["cos(x) = x", "The line is vertical, at about x = 0.7."],
+    [
+      "x y = 0",
+      "The curve has 2 separate parts. From the bottom edge at x = 0, one part goes up in a straight line to the top edge at x = 0. From the left edge at y = 0, one part runs level in a straight line to the right edge at y = 0. The curve passes through the origin.",
+    ],
     [
       "y = 1/x",
       "The curve has 2 separate parts. From the left edge at about y = −0.2, one part falls to the bottom edge at about x = −0.2. From the top edge at about x = 0.2, one part falls to the right edge at about y = 0.2. A dashed vertical line marks an asymptote at x = 0.",

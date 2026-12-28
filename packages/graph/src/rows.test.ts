@@ -57,6 +57,17 @@ test.each<[string, Dimension, string]>([
   ["sin(x)", 2, "curve along x"],
   ["(x y)^3 = 1", 2, "curve along x"],
   ["x^2 + y^2 = 9", 2, "curve along x, curve along x"],
+  ["(x + y)^3 = 1", 2, "curve along x"],
+  // Dividing by x would lose the line x = 0.
+  ["x y = 0", 2, "curve along y, curve along x"],
+  ["x y = x", 2, "curve along y, curve along x"],
+  ["x y^2 + y = 1", 2, "region"],
+  ["x y = 1", 2, "curve along x"],
+  // What can't be solved is only its sides.
+  ["x^3 + y^3 = 3x y", 2, "region"],
+  ["y = sin(x y)", 2, "region"],
+  ["cos(x) = x", 2, "region"],
+  ["x^3 + y^3 = 3x y", 3, "region"],
   ["y < x", 2, "region"],
   ["(1, 2)", 2, "(1, 2)"],
   ["x > 2", 1, "region, interval"],
@@ -130,7 +141,7 @@ test.each<[string, Dimension, string]>([
 
 test.each<[string, Dimension, boolean]>([
   ["y = a x", 2, true],
-  ["y = sin(x y)", 2, true],
+  ["x^3 - x != y^3 - y", 2, true],
   ["1/0", 2, true],
   ["(1, 1/0)", 2, true],
   // Results, though nothing is drawn for them.
@@ -144,8 +155,8 @@ test.each<[string, Dimension, boolean]>([
 });
 
 test("a warning from the plane is gone where the number line has a graph", () => {
-  expect(only("x^3 - x = 0", 2).message?.warning).toBe(true);
-  expect(only("x^3 - x = 0", 1).message).toBeUndefined();
+  expect(only("x^3 - x != 0", 2).message?.warning).toBe(true);
+  expect(only("x^3 - x != 0", 1).message).toBeUndefined();
 });
 
 test("an inequality in x and y says nothing in 3D, where it's a solid", () => {

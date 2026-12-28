@@ -18,6 +18,7 @@ import {
   power,
   sqrt,
   subtract,
+  symbol,
   type Node,
 } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
@@ -189,6 +190,103 @@ describe("regions that can't be solved", () => {
   test("the triangles don't leave the rectangle", () => {
     const { positions } = over(gt(call(constants.sin, product), 0), 3, 0.07);
     expect(positions.every((n) => Math.abs(n) <= 3)).toBe(true);
+  });
+});
+
+describe("equations", () => {
+  const sin = (node: Node) => call(constants.sin, node);
+  const cubic = add(power("y", 3), "y", power("x", 2));
+  /** The furthest any point of the curve is from solving `f = 0`. */
+  const furthest = (
+    sample: RegionSample,
+    f: (x: number, y: number) => number,
+  ) =>
+    Math.max(
+      ...sample.sides.flatMap(({ line }) =>
+        line.map(([x, y]) => Math.abs(f(x, y))),
+      ),
+    );
+
+  test("is only its curve", () => {
+    const sample = over(eq(add(power("y", 3), "y"), power("x", 3)));
+    expect(sample.triangles).toHaveLength(0);
+    expect(sample.sides).toHaveLength(1);
+    expect(sample.sides[0]!.included).toBe(true);
+    expect(furthest(sample, (x, y) => y ** 3 + y - x ** 3)).toBeLessThan(1e-9);
+    expect(total(sample, true)).toBeGreaterThan(14);
+  });
+
+  test("crosses itself", () => {
+    // Two loops, each as far as 3 from the origin.
+    const x2 = power("x", 2);
+    const y2 = power("y", 2);
+    const sample = over(
+      eq(power(add(x2, y2), 2), multiply(9, subtract(x2, y2))),
+      5,
+      0.05,
+    );
+    expect(total(sample, true)).toBeCloseTo(15.73, 1);
+  });
+
+  test("that only touches 0 is drawn like one that crosses it", () => {
+    const squared = over(eq(power(cubic, 2), 0));
+    const crossing = over(eq(cubic, 0));
+    expect(squared.sides).toHaveLength(1);
+    expect(total(squared, true)).toBeCloseTo(total(crossing, true), 1);
+  });
+
+  test("has no line along a pole", () => {
+    const tan = call(constants.tan, product);
+    const sample = over(eq(tan, 1), 3, 0.05);
+    const worst = furthest(sample, (x, y) => Math.tan(x * y) - 1);
+    expect(worst).toBeLessThan(1e-6);
+  });
+
+  test("folds back in tips narrower than the samples", () => {
+    // Each branch but the first turns back where xy is an odd π/2 and more.
+    const sample = over(eq("y", sin(product)), 10, 0.1);
+    const f = (x: number, y: number) => y - Math.sin(x * y);
+    expect(furthest(sample, f)).toBeLessThan(1e-9);
+    expect(sample.dots).toEqual([]);
+    // No line stops short of the edge.
+    for (const { line } of sample.sides) {
+      for (const [x] of [line[0]!, line.at(-1)!]) {
+        expect(Math.abs(x)).toBeCloseTo(10, 9);
+      }
+    }
+  });
+
+  test("has points that stand apart", () => {
+    const sample = over(
+      eq(add(power(sin(symbol("x")), 2), power(sin(subtract("y", 1)), 2)), 0),
+      3,
+      0.07,
+    );
+    expect(sample.sides).toEqual([]);
+    const places = sample.dots.map((p) => p.map((n) => n.toFixed(4)).join());
+    expect(places.sort()).toEqual(["0.0000,-2.1416", "0.0000,1.0000"]);
+  });
+
+  test("goes on to the edge of where it has values", () => {
+    // y is e^(y − 3)/x, which is closer to 0 than the samples are.
+    const ln = (node: string) => call(constants.ln, node);
+    const { sides } = over(
+      eq(add(ln("x"), ln("y")), subtract("y", 3)),
+      5,
+      0.13,
+    );
+    const low = sides.flatMap(({ line }) => line).filter(([, y]) => y < 0.1);
+    expect(Math.max(...low.map(([x]) => x))).toBe(5);
+  });
+
+  test("with no solutions, or that's always true, has no curve", () => {
+    const cos = call(constants.cos, product);
+    for (const equation of [
+      eq(sin(product), 2),
+      eq(add(power(sin(product), 2), power(cos, 2)), 1),
+    ]) {
+      expect(over(equation)).toMatchObject({ sides: [], dots: [] });
+    }
   });
 });
 

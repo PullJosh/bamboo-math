@@ -12,6 +12,14 @@ describe("what's graphed", () => {
     expect(redIn(await settled())).toBeGreaterThan(10 * curve);
   });
 
+  test("an equation that can't be solved, in 2D and 3D", async () => {
+    await write("x^3{ArrowRight}+y^3{ArrowRight}=3xy");
+    const curve = redIn(await settled());
+    expect(curve).toBeGreaterThan(500);
+    await choose("3D");
+    expect(redIn(await settled())).toBeGreaterThan(10 * curve);
+  });
+
   test("a curve isn't on the plane too in 3D, and is back in 2D", async () => {
     const red = [199, 68, 64]; // #c74440
     await write("y=x");

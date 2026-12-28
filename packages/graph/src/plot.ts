@@ -6,10 +6,13 @@ import {
   compileKeyPoints,
   compileRegion,
   denseBranches,
+  elementsBetween,
+  solveSet,
   type CurveSample,
   type RegionSample,
   type Scope,
 } from "@bamboo-math/compute";
+import { integer, substitute, type Node } from "@bamboo-math/structs";
 import type { Curve, Region, RowMeaning } from "./rows.js";
 
 export type Place = readonly [x: number, y: number];
@@ -362,6 +365,19 @@ function sampleRegion(
   };
 }
 
+/** Where an equation's curve crosses the axes, as far as can be solved. */
+function intercepts(equation: Node, scope: Scope, window: Window): Key[] {
+  return (["x", "y"] as const).flatMap((axis) => {
+    const other = axis === "x" ? "y" : "x";
+    const { set } = solveSet(substitute(equation, other, integer(0)), axis);
+    const found = set && elementsBetween(set, scope, ...window[axis]);
+    return (found ?? []).map(({ at }): Key => ({
+      at: axis === "x" ? [at, 0] : [0, at],
+      crosses: [axis],
+    }));
+  });
+}
+
 /** Whether two places are within a pixel of each other. */
 export const together = (a: Place, b: Place, { scale }: Window) =>
   Math.hypot((a[0] - b[0]) * scale[0], (a[1] - b[1]) * scale[1]) < 1;
@@ -376,6 +392,17 @@ export function plotRow(
     sampleCurve(curve, scope, window),
   );
   const region = meaning.region && sampleRegion(meaning.region, scope, window);
+  const isCurve = meaning.region?.curve === true;
+  const traced: PlottedCurve[] =
+    region && isCurve
+      ? [
+          {
+            along: "x",
+            stretches: region.region.sides,
+            keys: intercepts(meaning.region!.relation, scope, window),
+          },
+        ]
+      : [];
   // Two ends that meet, as a circle's halves do, need no dot. A lone point
   // needs one, but only one.
   const dots = curves.flatMap(({ dots: own }, i) =>
@@ -401,8 +428,8 @@ export function plotRow(
     ...(region?.asymptotes ?? []),
   ];
   return {
-    curves: curves.map(({ plotted }) => plotted),
-    ...(region && { region: region.region }),
+    curves: [...curves.map(({ plotted }) => plotted), ...traced],
+    ...(region && !isCurve && { region: region.region }),
     points: shown((meaning.points ?? []).map(({ x, y }): Place => [x, y])),
     holes: shown([
       ...curves.flatMap(({ holes }) => holes),

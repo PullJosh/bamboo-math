@@ -252,7 +252,7 @@ Collecting by x instead would leave this unchanged.
 
 ## Solving
 
-`solveFor` solves an equation for a variable when it is linear or quadratic in it, or has only one power of it, treating every other symbol as a number. It returns the solved equation, variable = …, each value with no ±, and a problem when it can't solve.
+`solveFor` solves an equation for a variable when it is linear or quadratic in it, or has only one power of it, or of it plus something, treating every other symbol as a number. It returns the solved equation, variable = …, each value with no ±, and a problem when it can't solve.
 
 ### Linear
 
@@ -1749,7 +1749,7 @@ A restriction whose boundary can't be solved, or has too many solutions in the r
 
 ## Graphing
 
-`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds, and `compileSolid` the solid where one in three does. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
+`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, and `compileSolid` the solid where one in three does. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
 
 ### Sampling a curve
 
@@ -1855,6 +1855,21 @@ const [x, y] = sides[0].line[0];
 ```
 
 No variable can be solved for here, so the boundary is found between samples, where the inequality starts to fail. Every place on this side is where xy = π. Anything narrower than the step can be missed.
+
+### An equation that can't be solved
+
+$$x^3 + y^3 = 3xy$$
+
+```ts run
+const input = eq(
+  add(power("x", 3), power("y", 3)),
+  multiply.implicit(3, "x", "y"),
+);
+const sample = compileRegion(input, {}, ["x", "y"]);
+sample({ x: [-3, 3], y: [-3, 3] }, 0.5).sides;
+```
+
+`compileRegion` takes an equation too. Its graph is only the region's sides, found where the equation's two sides are equal, with nothing solved for.
 
 ### Sampling a surface
 

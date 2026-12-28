@@ -36,7 +36,7 @@ import * as Q from "./q.js";
 import { mapChildren } from "./walk.js";
 
 // Solving an equation for one variable, when it is linear or quadratic in that
-// variable, or has only one power of it, which a root undoes. `left - right`
+// variable, or has only one power of it or of it plus something, which a root undoes. `left - right`
 // is read as a polynomial in the variable whose coefficients are polynomials
 // in everything else, so `xy + y = 1` is linear in y with coefficient `x + 1`.
 
@@ -58,7 +58,7 @@ export type SolveProblem =
   | { readonly kind: "noVariable" }
   /**
    * The variable's highest power, `degree`, is
-   * more than 2, and it has a lower power too, as in `y³ + y = x`.
+   * more than 2, and a root alone can't undo it, as in `y³ + y = x`.
    */
   | { readonly kind: "degree"; readonly degree: number }
   /**
@@ -134,7 +134,7 @@ function equationOf(node: Node): Relation | undefined {
 /**
  * The coefficients of `equation`'s `left - right` by powers of `variable`,
  * or why it isn't a polynomial equation in it that can be solved: one of
- * degree 1 or 2, or with only one power of it.
+ * degree 1 or 2, or one power of it plus something, as `(x + y)³ = 1` is.
  */
 function coefficientsOf(
   equation: Relation,
@@ -158,13 +158,36 @@ function coefficientsOf(
   const coefficients = Array.from(byPower, (p) => combined(p ?? []));
   const degree = coefficients.length - 1;
   if (degree < 1) return { kind: "noVariable" };
-  const isOnePower = coefficients.slice(1, -1).every((p) => p.length === 0);
-  if (degree > 2 && !isOnePower) return { kind: "degree", degree };
+  if (degree > 2 && !shiftOf(coefficients)) return { kind: "degree", degree };
   // Make the leading coefficient's first term positive: 2y = …, not -2y = ….
   const lead = coefficients[degree]!;
   return leadingNegative(lead)
     ? coefficients.map((p) => scaled(p, Q.q(-1n)))
     : coefficients;
+}
+
+/**
+ * The `s` that makes these the coefficients of `a(y + s)ⁿ + c`, if there is
+ * one: 0 for `ay³ + c`. Only a number `a` has an `s` other than 0 here.
+ */
+function shiftOf(coefficients: Coefficients): Polynomial | undefined {
+  const degree = coefficients.length - 1;
+  const between = coefficients.slice(1, -1);
+  if (between.every((p) => p.length === 0)) return [];
+  const a = constantOf(coefficients[degree]!);
+  if (!a) return undefined;
+  const s = scaled(
+    coefficients[degree - 1]!,
+    Q.div(Q.ONE, Q.mul(a, Q.q(BigInt(degree)))),
+  );
+  // Each coefficient going down from aⁿ's: a · C(n, k) · sᵏ.
+  let expected: Polynomial = scaled([monomial(Q.ONE, [])], a);
+  for (let k = 1; k < degree; k++) {
+    const ratio = Q.div(Q.q(BigInt(degree - k + 1)), Q.q(BigInt(k)));
+    expected = scaled(times(expected, s), ratio);
+    if (minus(coefficients[degree - k]!, expected).length > 0) return undefined;
+  }
+  return s;
 }
 
 /** `top / bottom`, divided out when `bottom` is a number. */
@@ -269,6 +292,29 @@ function onePower(coefficients: Coefficients): Values {
   ]);
 }
 
+/** `a(y + s)ⁿ + c = 0 → y = −s + ⁿ√(−c/a)`, given the coefficients multiplied out. */
+function shiftedPower(coefficients: Coefficients): Values {
+  const s = shiftOf(coefficients)!;
+  if (s.length === 0) return onePower(coefficients);
+  const a = coefficients.at(-1)!;
+  let power = a;
+  for (let i = 1; i < coefficients.length; i++) power = times(power, s);
+  const { values, where } = onePower([
+    minus(coefficients[0]!, power),
+    ...coefficients.slice(1, -1).map(() => []),
+    a,
+  ]);
+  const back = scaled(s, Q.q(-1n));
+  const each = values.map((v) =>
+    nodeOf(combined([...polynomialOf(v), ...back])),
+  );
+  return {
+    value: values.length === 1 ? each[0]! : plusMinus(nodeOf(back), values[0]!),
+    values: each,
+    where,
+  };
+}
+
 /** `ay² + by + c = 0 → y = (-b ± √(b² - 4ac)) / 2a`. */
 function quadraticFormula([c, b, a]: Coefficients): Values {
   const discriminant = minus(times(b!, b!), scaled(times(a!, c!), Q.q(4n)));
@@ -296,10 +342,11 @@ function quadraticFormula([c, b, a]: Coefficients): Values {
 
 /**
  * Solves an equation for `variable` when it is
- * linear or quadratic in that variable, or has only one power of it, treating
- * every other symbol as a number. For example `xy + y = 1` gives
+ * linear or quadratic in that variable, or has only one power of it, or of it plus
+ * something, treating every other symbol as a number. For example `xy + y = 1` gives
  * `y = 1/(x + 1)`, `x² + y² = 4` gives `y = ±√(−x² + 4)` and `x³ + y³ = 1`
- * gives `y = ∛(−x³ + 1)`. An odd power gives its one real root.
+ * gives `y = ∛(−x³ + 1)`. `(x + y)³ = 8`
+ * gives `y = −x + 2`. An odd power gives its one real root.
  *
  * An equation that already has the variable alone on one side, such as
  * `y = 2x + 1`, gives back its other side as written. A `±` on that side is
@@ -354,7 +401,7 @@ export function solveFor(
     coefficients.length === 2
       ? linear
       : coefficients.length > 3 || coefficients[1]!.length === 0
-        ? onePower
+        ? shiftedPower
         : quadraticFormula;
   const { value, values, where } = solve(coefficients as Coefficients);
   return {

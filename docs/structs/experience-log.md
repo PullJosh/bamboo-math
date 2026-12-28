@@ -1469,3 +1469,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Task**: have `solveFor` solve equations with one power of the variable, as `(xy)³ = 1`, by taking a root.
 - **Affordances**: a square root is a `root` with the index 2, so square roots and every other root are one case, and an odd `root` of a negative is real, so `∛(1 − x³)` needs no conditions.
 - **Friction**: none in the structs. Compute expands `(xy)³` before solving, so `1/x` is found again by taking exact roots of the top and bottom of `1/x³`.
+
+### 2026-12-28: Graphing equations that can't be solved
+
+- **Structs**: `Relation`, `Condition`, `Apply<"multiply">`
+- **Task**: have `compileRegion` trace an equation's curve, and `graph` choose between solving, factoring and tracing.
+- **Affordances**:
+  - An equation is a `Relation` like an inequality, so everything between a row and the screen that carries an inequality's region carries an equation's curve with no new type.
+  - `solveFor`'s `where` says exactly what was divided by, so asking whether solutions were lost is solving each `≠` as an equation and putting its solutions back.
+- **Friction**: a `where` of `x ≠ 0` can mean that the equation has no solutions there (`xy = 1`), or that the solutions given aren't all of them (`xy = x`). The two look the same, and each caller has to put x = 0 back in to tell.

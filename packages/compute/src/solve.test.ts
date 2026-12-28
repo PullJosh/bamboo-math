@@ -155,6 +155,24 @@ describe("solveFor", () => {
       ["root(x, 4)", "-root(x, 4)"],
     ],
     ["a power that's 0", eq(power("y", 5), 0), "y = 0", ["0"]],
+    [
+      "a power of a sum",
+      eq(power(add("x", "y"), 3), 1),
+      "y = -x + 1",
+      ["-x + 1"],
+    ],
+    [
+      "a power of a sum with a root",
+      eq(power(add(times(2, "y"), "x"), 3), "x"),
+      "y = -1/2 · x + root(1/8 · x, 3)",
+      ["-1/2 · x + root(1/8 · x, 3)"],
+    ],
+    [
+      "an even power of a sum",
+      eq(power(subtract("y", "x"), 4), "x"),
+      "y = x ± root(x, 4)",
+      ["x + root(x, 4)", "x - root(x, 4)"],
+    ],
     ["one repeated solution", eq(squared(add("y", "x")), 0), "y = -x", ["-x"]],
   ])("%s", (_name, equation, solved, solutions) => {
     const solving = solveFor(equation, "y");

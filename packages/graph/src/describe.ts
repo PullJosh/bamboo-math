@@ -427,9 +427,20 @@ function describeCurves(
   reads: Reading,
 ): string[] {
   const { window } = reads;
-  const lines = plot.curves.flatMap(({ along, stretches, keys }) =>
+  const all = plot.curves.flatMap(({ along, stretches, keys }) =>
     acrossHoles(stretches, window).map((stretch) => ({ along, stretch, keys })),
   );
+  // Where a curve that's only sampled crosses itself, a scrap of it too small
+  // to see can be a line of its own.
+  const seen = all.filter(
+    ({ stretch: { points } }) =>
+      !points.every(
+        ([x, y]) =>
+          Math.abs(x - points[0]![0]) * window.scale[0] < 4 &&
+          Math.abs(y - points[0]![1]) * window.scale[1] < 4,
+      ),
+  );
+  const lines = seen.length > 0 ? seen : all;
   const stretches = lines.map(({ stretch }) => stretch);
   const [first] = stretches;
   const straight = stretches.length === 1 && isStraight(first!.points, window);

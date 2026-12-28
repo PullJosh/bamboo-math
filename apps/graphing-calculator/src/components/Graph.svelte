@@ -1,6 +1,7 @@
 <script lang="ts">
   // The graph: a grid and axes, regions filled with triangles from compute's
-  // `compileRegion`, each curve sampled twice per
+  // `compileRegion`, which also traces equations that can't be solved, each
+  // curve sampled twice per
   // pixel with compute's `compileCurve` (which also finds its holes, ends and
   // asymptotes), and points. Drag to pan, scroll to zoom. Curves that are
   // dense with points, as (−2)^x is on 2^x and −2^x, shimmer on a canvas of
@@ -602,11 +603,12 @@
   function showSpace() {
     if (!layers || !spaceShown) return;
     const live = frame;
-    const { f, wide, curves, surfaces, fillings, sheets } = spaceShown;
+    const { f, wide, curves, regions, surfaces, fillings, sheets } = spaceShown;
     frame = f;
     drawSpace(
       f,
       recolored(curves),
+      recolored(regions),
       recolored(surfaces),
       recolored(fillings),
       recolored(sheets),
@@ -1253,6 +1255,8 @@
     /** Whether it goes on past the fog, for an immersed camera. */
     readonly wide: boolean;
     readonly curves: readonly Drawn[];
+    /** Those that are only a curve, for the surfaces they sweep out. */
+    readonly regions: PlaneDrawing["regions"];
     readonly surfaces: readonly {
       item: Item<Surface>;
       samples: readonly SurfaceSample[];
@@ -1588,6 +1592,7 @@
   function drawSpace(
     f: Frame,
     drawn: readonly Drawn[],
+    regionsDrawn: SpaceDrawing["regions"],
     surfacesDrawn: SpaceDrawing["surfaces"],
     solidsDrawn: SpaceDrawing["fillings"],
     sheetsDrawn: SpaceDrawing["sheets"],
@@ -1598,6 +1603,16 @@
     const inView = new Map<number, boolean>();
     const note = (row: number, isInView: boolean) =>
       inView.set(row, isInView || inView.get(row) === true);
+    /** The line a lone point sweeps out. */
+    const upright = (x: number, y: number, c: Item<unknown>) => {
+      const [px, py] = [x - f.x, y - f.y];
+      const line: Vec3[] = [
+        [px, py, -half],
+        [px, py, half],
+      ];
+      shapes.line(line, { color: colorOf(c.color), width: 2.5 });
+      note(c.row, Math.hypot(px, py) < half);
+    };
     for (const { item: c, sample, dense } of drawn) {
       // What's drawn in the plane or as a shimmer isn't looked for, so its row
       // counts as in view.
@@ -1609,17 +1624,19 @@
           note(c.row, distanceTo(part) < half);
         }
       }
-      // A lone point sweeps out a line.
       for (const dot of sample.dots.filter((d) => isLone(sample, d))) {
         const [x, y] = c.part.along === "x" ? [dot.t, dot.v] : [dot.v, dot.t];
-        const [px, py] = [x - f.x, y - f.y];
-        const line: Vec3[] = [
-          [px, py, -half],
-          [px, py, half],
-        ];
-        shapes.line(line, { color: colorOf(c.color), width: 2.5 });
-        note(c.row, Math.hypot(px, py) < half);
+        upright(x, y, c);
       }
+    }
+    for (const { item: c, sample } of regionsDrawn) {
+      note(c.row, false);
+      for (const { line } of sample.sides) {
+        const part = line.map(([x, y]) => [x - f.x, y - f.y] as const);
+        shapes.meshes.push(sheet(part, half, colorOf(c.color)));
+        note(c.row, distanceTo(part) < half);
+      }
+      for (const [x, y] of sample.dots) upright(x, y, c);
     }
     for (const { item: c, samples, dense } of surfacesDrawn) {
       const axis = axisNames.indexOf(c.part.axis);
@@ -1975,6 +1992,7 @@
         f: wide ? f : near,
         wide,
         curves,
+        regions: remaining(regionsDrawn).filter(({ item }) => item.part.curve),
         surfaces: spaceLeft ? remaining(surfacesDrawn) : surfacesDrawn,
         fillings: spaceLeft ? remaining(fillingsDrawn) : fillingsDrawn,
         sheets: spaceLeft ? remaining(sheetsDrawn) : sheetsDrawn,

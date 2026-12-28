@@ -6,8 +6,9 @@ import {
   symbolKey,
   type Condition,
   type Node,
+  type Relation,
 } from "@bamboo-math/structs";
-import { boundsOf, type Bound } from "./bounds.js";
+import { boundsOf, type Bound, type Field } from "./bounds.js";
 import { compileCurve, type CurvePoint } from "./curve.js";
 import { denseBranches } from "./dense.js";
 import { compileFloatOf, evaluateFloat } from "./float.js";
@@ -16,6 +17,7 @@ import { inline } from "./inline.js";
 import type { Scope } from "./scope.js";
 import { solveFor } from "./solve.js";
 import { linesBetween, signChange, type SurfaceStep } from "./surface.js";
+import { traceZeros } from "./trace.js";
 
 // Sampling the region of the plane where a condition holds, for a graph.
 //
@@ -62,6 +64,7 @@ export interface RegionSample {
   /**
    * Where a boundary stops, as `y < √x`'s does at
    * `(0, 0)`. Only solved boundaries have them, and not where two meet.
+   * For an equation, the solutions that stand apart from any line.
    */
   readonly dots: readonly RegionPoint[];
   /**
@@ -96,7 +99,14 @@ const empty: RegionSample = {
  * The condition can be an inequality, a chain such as `0 < y < x²`, a system,
  * or any of these combined with `and`, `or` and `not`.
  *
- * Its boundaries are solved for when they can be, all for the same variable,
+ * It can also be a single equation, such as `y³ + y = x³ + x`, whose graph is
+ * its sides alone, with nothing between them. Nothing has to be solved for, so
+ * this draws equations {@link solveFor} can't solve. The curve is found where
+ * the two sides of the equation cross or touch between neighboring samples.
+ * One that can be solved is better drawn with {@link compileCurve}, which
+ * finds exactly where it starts, stops and breaks.
+ *
+ * An inequality's boundaries are solved for when they can be, all for the same variable,
  * and drawn as {@link compileCurve} draws curves. Then even a part of the
  * region far narrower than `step` is found, as between `y = x²` and
  * `y = 1.001x²`. When they can't, as for `sin(xy) > 0`, they're found where
@@ -136,8 +146,10 @@ export function compileRegion(
   const sample =
     dense?.length === 0
       ? () => empty
-      : (solvedRegion(condition, dense, outer, variables) ??
-        sampledRegion(condition, dense, outer, variables));
+      : isEquation(condition)
+        ? tracedEquation(condition, outer, variables)
+        : (solvedRegion(condition, dense, outer, variables) ??
+          sampledRegion(condition, dense, outer, variables));
   return (ranges, step) => {
     const each = variables.map((name) => {
       const range = ranges[name];
@@ -150,6 +162,10 @@ export function compileRegion(
     return sample([each[0][0], each[1][0]], [each[0][1], each[1][1]]);
   };
 }
+
+/** Whether `node` is one equation. */
+const isEquation = (node: Node): node is Relation =>
+  node.kind === "relation" && node.operators.join() === "eq";
 
 type Sampler = (ranges: Ranges, steps: Lines) => RegionSample;
 
@@ -418,6 +434,38 @@ function solvedRegion(
       holes,
       dots,
       asymptotes: [...asymptotes].map((a) => ({ variable: t, at: a })),
+    };
+  };
+}
+
+/** A sampler of an equation's curve, by where its two sides are equal. */
+function tracedEquation(
+  { operands }: Relation,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  const [left, right] = [operands[0]!, operands[1]!].map((side) =>
+    compileFloatOf(side, scope, variables),
+  ) as [Field, Field];
+  const place = [0, 0];
+  const difference = (u: number, v: number) => {
+    place[0] = u;
+    place[1] = v;
+    const [a, b] = [left(place), right(place)];
+    if (!Number.isFinite(a - b)) return a - b;
+    // Sides as near as rounding leaves equal ones are equal.
+    const least = 1e-15 * Math.max(Math.abs(a), Math.abs(b));
+    return Math.abs(a - b) <= least ? 0 : a - b;
+  };
+  return (ranges, steps) => {
+    const [us, vs] = [0, 1].map((i) =>
+      linesBetween(ranges[i]![0], ranges[i]![1], steps[i]!),
+    ) as [number[], number[]];
+    const { lines, points } = traceZeros(difference, us, vs);
+    return {
+      ...empty,
+      sides: lines.map((line) => ({ line, included: true })),
+      dots: points,
     };
   };
 }

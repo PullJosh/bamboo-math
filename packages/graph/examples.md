@@ -54,6 +54,14 @@ graphImage({ rows: ["y = 1/(x - 1)"], x: [-5, 5], y: [-5, 5] });
 graphImage({ rows: ["x^2 + y^2 = 9"], x: [-5, 5], y: [-5, 5] });
 ```
 
+### An equation that can't be solved for y
+
+```ts run
+graphImage({ rows: ["x^3 + y^3 = 3xy"], x: [-3, 3], y: [-3, 3] });
+```
+
+It's drawn where its two sides are equal, without solving it.
+
 ### A system of inequalities
 
 ```ts run

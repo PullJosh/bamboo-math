@@ -5,17 +5,21 @@
 import {
   compileDenseSolid,
   denseBranches,
+  elementsBetween,
   evaluateExact,
   evaluateFloat,
   evaluationProblems,
+  factor,
   holds,
   integrate,
   relationsOf,
+  restrictions,
   solveFor,
   solveSet,
   type EvaluationProblem,
   type Scope,
   type SolveProblem,
+  type Solving,
 } from "@bamboo-math/compute";
 import {
   and,
@@ -23,12 +27,14 @@ import {
   chain,
   defaultFunctions,
   eq,
+  equals,
   finiteSet,
   freeSymbols,
   integer,
   lambda,
   or,
   spellRational,
+  subtract,
   substitute,
   substituteAll,
   symbol,
@@ -157,6 +163,12 @@ export interface Region {
    * curves are drawn along its sides.
    */
   readonly flat?: boolean;
+  /**
+   * Whether `relation` is an equation, one that can't be solved for x or y.
+   * It has nothing to shade: its curve is the region's sides, as
+   * `compileRegion` gives them, and in 3D is the surface they sweep out.
+   */
+  readonly curve?: boolean;
 }
 
 /** The dense part of a region, from compute's `denseBranches`. */
@@ -453,27 +465,124 @@ function describeSolving(problem: SolveProblem, variable: string): string {
  */
 function solveAll(
   equations: readonly Node[],
-): { along: "x" | "y"; solutions: Node[][] } | { message: Message } {
+):
+  | { along: "x" | "y"; solutions: Node[][]; solvings: readonly Solving[] }
+  | { message: Message } {
   const forY = equations.map((equation) => solveFor(equation, "y"));
   const problemY = forY.find((solving) => solving.problem)?.problem;
   if (!problemY) {
-    return { along: "x", solutions: forY.map((s) => [...s.solutions]) };
+    const solutions = forY.map((s) => [...s.solutions]);
+    return { along: "x", solutions, solvings: forY };
   }
   const forX = equations.map((equation) => solveFor(equation, "x"));
   const problemX = forX.find((solving) => solving.problem)?.problem;
   if (!problemX) {
-    return { along: "y", solutions: forX.map((s) => [...s.solutions]) };
+    const solutions = forX.map((s) => [...s.solutions]);
+    return { along: "y", solutions, solvings: forX };
   }
   return problemY.kind === "noVariable"
     ? warning(describeSolving(problemX, "x"))
     : warning(describeSolving(problemY, "y"));
 }
 
-/** An equation in x and y, drawn as the curves of its solutions. */
-function equationCurves(node: Node, scope: Scope): RowMeaning {
+/**
+ * Whether solving `node` divided by something that's 0 where the equation has
+ * solutions, which are then lost: `xy = x` gives `y = 1`, but x = 0 solves it
+ * too.
+ */
+function losesSolutions(
+  node: Node,
+  { where }: Solving,
+  along: "x" | "y",
+  scope: Scope,
+): boolean {
+  const across = along === "x" ? "y" : "x";
+  const written = withNumbers(node, scope);
+  return where.flatMap(relationsOf).some((relation) => {
+    if (relation.operators.join() !== "ne") return false;
+    const [left, right] = relation.operands as [Node, Node];
+    const { set } = solveSet(withNumbers(eq(left, right), scope), along);
+    // Any that go on forever repeat, so some of them will do.
+    const zeros =
+      set &&
+      (elementsBetween(set, {}, -Infinity, Infinity) ??
+        elementsBetween(set, {}, -10, 10));
+    return zeros?.some(({ exact }) => {
+      const there = substitute(written, along, exact);
+      const { solutions, problem } = solveFor(there, across);
+      if (!problem) {
+        return solutions.some((s) => Number.isFinite(evaluateFloat(s, scope)));
+      }
+      // With nothing left to solve for, it holds all along the line or nowhere.
+      return problem.kind !== "noVariable"
+        ? true
+        : [0.7234, 1.3177].every(
+            (value) => holds(there, { ...scope, [across]: value }) === true,
+          );
+    });
+  });
+}
+
+/**
+ * The curves of an equation whose sides differ by a product, each factor's
+ * solved on its own: `xy = x` is `x(y − 1) = 0`, the lines x = 0 and y = 1.
+ */
+function factoredCurves(node: Relation, scope: Scope): RowMeaning | undefined {
+  const written = withNumbers(node, scope) as Relation;
+  const [left, right] = written.operands as [Node, Node];
+  const isZero = (side: Node) => equals(side, integer(0));
+  const difference = isZero(right) ? left : subtract(left, right);
+  // Factors can have values where the equation has none.
+  if (["x", "y"].some((v) => restrictions(difference, scope, v).length > 0)) {
+    return undefined;
+  }
+  const product = factor(difference);
+  if (product.kind !== "apply" || product.operator !== "multiply") return;
+  const found: Curve[] = [];
+  for (const part of product.args) {
+    if (!uses(part, "x", scope) && !uses(part, "y", scope)) continue;
+    const equation = eq(part, 0);
+    const solved = solveAll([equation]);
+    if ("message" in solved) return undefined;
+    const { along, solvings, solutions } = solved;
+    if (losesSolutions(equation, solvings[0]!, along, scope)) return undefined;
+    const drawn = curves(solutions.flat(), along, scope);
+    if (!drawn.curves) return undefined;
+    found.push(...drawn.curves);
+  }
+  return found.length > 0 ? { curves: found } : undefined;
+}
+
+/**
+ * An equation in x and y, drawn as the curves of its solutions, or where its
+ * sides are equal if those can't be found, or not all of them.
+ */
+function equationCurves(node: Relation, scope: Scope): RowMeaning {
   const solved = solveAll([node]);
-  if ("message" in solved) return solved;
-  return curves(solved.solutions.flat(), solved.along, scope);
+  if (
+    "solutions" in solved &&
+    !losesSolutions(node, solved.solvings[0]!, solved.along, scope)
+  ) {
+    return curves(solved.solutions.flat(), solved.along, scope);
+  }
+  for (const operand of node.operands) {
+    const problem = problemWith(operand, scope, ["x", "y"]);
+    if (problem) return problem;
+  }
+  const factored = factoredCurves(node, scope);
+  if (factored) return factored;
+  const names = freeSymbols(node).map(symbolKey);
+  const cancels = ["x", "y"].every(
+    (name) =>
+      !names.includes(name) ||
+      solveFor(node, name).problem?.kind === "noVariable",
+  );
+  if ("message" in solved && cancels) return solved;
+  return {
+    region: { relation: node, curve: true },
+    // Only its solid lines are drawn, as x^y = y^x has for x > 0.
+    ...(denseBranches(node, scope, ["x", "y"]) && warning(tangled)),
+  };
 }
 
 /** What a graph says that `denseBranches` can't find all of. */
