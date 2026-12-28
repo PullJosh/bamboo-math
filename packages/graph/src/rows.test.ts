@@ -44,7 +44,7 @@ function drawn(meaning: RowMeaning): string {
     ),
     ...spacePoints.map(({ x, y, z }) => `(${x}, ${y}, ${z})`),
     ...(line ? [line.kind] : []),
-    ...(solid ? ["solid"] : []),
+    ...(solid ? [solid.surface ? "traced" : "solid"] : []),
   ].join(", ");
 }
 
@@ -92,6 +92,22 @@ test.each<[string, Dimension, string]>([
   ["0 < z <= x", 3, "solid"],
   // Nothing has to be solved for.
   ["sin(x y z) > y", 3, "solid"],
+  ["x^3 + y^3 + z^3 = 3x y z + z", 3, "traced"],
+  ["sin(x y z) = z", 3, "traced"],
+  ["z^3 + z = x", 3, "surface along x"],
+  // Dividing by x or y loses where they're 0.
+  ["x y z = 0", 3, "surface along x, surface along y, surface along z"],
+  ["x y z = x", 3, "surface along x, surface along z"],
+  [
+    "(x^2 + y^2 - 4) z = 0",
+    3,
+    "part along y, part along y, part along x, part along x, surface along z",
+  ],
+  // Here that's only the line x = y = 0, which z = y/x goes straight up at.
+  ["x z = y", 3, "surface along z"],
+  ["x y z = 1", 3, "surface along z"],
+  // Some factors can be solved for and some can't.
+  ["(z - x) (sin(x y z) - z) = 0", 3, "surface along z, traced"],
   // What's in the plane is there too, for the camera to leave behind.
   ["y < x", 3, "region, solid"],
   // Nor for a region, but what's only a line is found by solving.

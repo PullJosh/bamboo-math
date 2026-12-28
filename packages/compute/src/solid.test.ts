@@ -121,7 +121,7 @@ describe("the solid is closed, and as large as it should be", () => {
     ["the whole cube but a line", gt(power(subtract(x, y), 2), 0), 1, 0.25, 8],
     ["above a hole", gt(z, divide(power(x, 2), x)), 1, 0.25, 4],
     ["nothing", gt(z, 9), 1, 0.3, 0],
-    ["only a surface", eq(z, x), 1, 0.25, 0],
+    ["only part of a surface", chain(z, "eq", x, "lt", y), 1, 0.25, 0],
     ["not a condition", add(x, y), 1, 0.25, 0],
   ])("%s", (_, node, half, step, volume) => {
     const sample = sampled(node, half, step);
@@ -210,4 +210,109 @@ test("a wall where values stop faces straight out, whatever the slope there", ()
   expect(wall.length).toBeGreaterThan(100);
   const least = Math.min(...wall.map((i) => Math.abs(normals[3 * i]!)));
   expect(least).toBeCloseTo(1);
+});
+
+describe("an equation's surface", () => {
+  /** How many triangles have each edge, by the places it goes between. */
+  const edgesOf = ({ positions, sides }: SolidSample) => {
+    const counts = new Map<string, number>();
+    const name = (i: number) =>
+      vertex(positions, i)
+        .map((t) => (Math.round(t * 1e7) + 0).toString())
+        .join();
+    for (const { triangles } of sides) {
+      for (let i = 0; i < triangles.length; i += 3) {
+        const three = [...triangles.slice(i, i + 3)].map(name);
+        for (const k of [0, 1, 2]) {
+          const key = [three[k]!, three[(k + 1) % 3]!].sort().join(" ");
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+      }
+    }
+    return [...counts.values()];
+  };
+  const areaOf = ({ positions, sides }: SolidSample) => {
+    let area = 0;
+    for (const { triangles } of sides) {
+      for (let i = 0; i < triangles.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) =>
+          vertex(positions, triangles[i + k]!),
+        ) as [Point, Point, Point];
+        const [u, v] = [b, c].map((p) => p.map((t, axis) => t - a[axis]!)) as [
+          number[],
+          number[],
+        ];
+        area +=
+          Math.hypot(
+            u[1]! * v[2]! - u[2]! * v[1]!,
+            u[2]! * v[0]! - u[0]! * v[2]!,
+            u[0]! * v[1]! - u[1]! * v[0]!,
+          ) / 2;
+      }
+    }
+    return area;
+  };
+  const furthest = ({ positions }: SolidSample, f: (p: Point) => number) => {
+    let most = 0;
+    for (let i = 0; i < positions.length / 3; i++) {
+      most = Math.max(most, Math.abs(f(vertex(positions, i))));
+    }
+    return most;
+  };
+  const cubes = add(power(x, 3), power(y, 3), power(z, 3));
+  const xyz = multiply(x, y, z);
+
+  test("one that can't be solved for any variable", () => {
+    const sample = sampled(eq(cubes, add(multiply(3, xyz), z)), 3, 0.25);
+    expect(areaOf(sample)).toBeGreaterThan(36);
+    const f = ([a, b, c]: Point) =>
+      a ** 3 + b ** 3 + c ** 3 - 3 * a * b * c - c;
+    expect(furthest(sample, f)).toBeLessThan(1e-9);
+    expect(sample.sides).toHaveLength(1);
+    expect(sample.ends).toHaveLength(0);
+  });
+
+  test("a sphere has no gaps, its area, and normals out from the middle", () => {
+    const sample = sampled(eq(squares, 4), 3, 0.2);
+    expect(edgesOf(sample).every((count) => count === 2)).toBe(true);
+    expect(areaOf(sample)).toBeCloseTo(16 * Math.PI, 0);
+    for (let i = 0; i < sample.positions.length / 3; i++) {
+      const [at, normal] = [sample.positions, sample.normals].map((of) =>
+        vertex(of, i),
+      ) as [Point, Point];
+      const along = at.reduce((sum, t, axis) => sum + t * normal[axis]!, 0);
+      expect(along).toBeCloseTo(2, 3);
+    }
+  });
+
+  // These only come down to 0, with no change of sign.
+  test("one its sides only touch on", () => {
+    const sample = sampled(eq(power(subtract(squares, 4), 2), 0), 3, 0.2);
+    expect(edgesOf(sample).every((count) => count === 2)).toBe(true);
+    expect(areaOf(sample)).toBeCloseTo(16 * Math.PI, 0);
+  });
+
+  test("a pole isn't one", () => {
+    expect(sampled(eq(divide(1, subtract(x, y)), 0), 3, 0.25).sides).toEqual(
+      [],
+    );
+    // Only x − y = 1/2 is.
+    const sample = sampled(eq(divide(1, subtract(x, y)), 2), 3, 0.25);
+    expect(furthest(sample, ([a, b]) => a - b - 0.5)).toBeLessThan(1e-9);
+  });
+
+  test("one that stops where its sides stop having values", () => {
+    // √x = y is half a parabola, from x = 0 on, with a height of 6.
+    const sample = sampled(eq(sqrt(x), y), 3, 0.2);
+    expect(furthest(sample, ([a, b]) => Math.sqrt(a) - b)).toBeLessThan(1e-6);
+    // Its length up to x = 3.
+    const length =
+      (2 * Math.sqrt(3) * Math.sqrt(13) + Math.asinh(2 * Math.sqrt(3))) / 4;
+    expect(areaOf(sample)).toBeGreaterThan(6 * length * 0.98);
+    expect(areaOf(sample)).toBeLessThan(6 * length * 1.01);
+  });
+
+  test("one with no solutions", () => {
+    expect(sampled(eq(squares, -1), 3, 0.5).sides).toEqual([]);
+  });
 });

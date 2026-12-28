@@ -38,7 +38,7 @@ const padded = (lines: readonly number[]) => [
  * Where `along`, over 0 at 0 and under it at 1, is 0, or nothing if it only
  * jumps past 0 or has a pole there: near a real 0 the values are too.
  */
-function zeroOf(along: (t: number) => number): number | undefined {
+export function zeroOf(along: (t: number) => number): number | undefined {
   const [before, after] = signChange(along, 1e-13);
   const least = Math.min(Math.abs(along(before)), Math.abs(along(after)));
   const most = Math.max(Math.abs(along(0)), Math.abs(along(1)));

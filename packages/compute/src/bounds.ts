@@ -1,6 +1,7 @@
 import {
   isCondition,
   type Node,
+  type Relation,
   type RelationOperator,
 } from "@bamboo-math/structs";
 
@@ -82,5 +83,24 @@ function together(bounds: readonly Bound[]): Bound {
   return {
     field: (at) => Math.min(...bounds.map(({ field }) => field(at))),
     included: bounds.every(({ included }) => included),
+  };
+}
+
+/** Whether `node` is one equation. */
+export const isEquation = (node: Node): node is Relation =>
+  node.kind === "relation" && node.operators.join() === "eq";
+
+/** How much greater the left of an equation is than the right. */
+export function differenceField(
+  { operands }: Relation,
+  compile: (node: Node) => Field,
+): Field {
+  const [left, right] = [compile(operands[0]!), compile(operands[1]!)];
+  return (at) => {
+    const [a, b] = [left(at), right(at)];
+    if (!Number.isFinite(a - b)) return a - b;
+    // Sides as near as rounding leaves equal ones are equal.
+    const least = 1e-15 * Math.max(Math.abs(a), Math.abs(b));
+    return Math.abs(a - b) <= least ? 0 : a - b;
   };
 }

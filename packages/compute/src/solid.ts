@@ -1,9 +1,26 @@
 import { and, not, type Condition, type Node } from "@bamboo-math/structs";
-import { boundsOf, type Bound, type Field } from "./bounds.js";
+import {
+  boundsOf,
+  differenceField,
+  isEquation,
+  type Bound,
+  type Field,
+} from "./bounds.js";
 import { denseBranches } from "./dense.js";
 import { compileFloatOf } from "./float.js";
 import type { Scope } from "./scope.js";
 import { linesBetween, signChange, type SurfaceStep } from "./surface.js";
+import {
+  boxTetrahedra,
+  dot,
+  edgeKey,
+  faceNormal,
+  prismTetrahedra,
+  unit,
+  type Four,
+  type Three,
+} from "./tetrahedra.js";
+import { traceSurface } from "./traceSurface.js";
 
 // Sampling the solid where a condition in three variables holds, for a graph.
 // Space is cut into boxes and each box into six tetrahedra, and each
@@ -49,24 +66,6 @@ export interface SolidSample {
   readonly ends: Uint32Array;
 }
 
-type Four = readonly [number, number, number, number];
-type Three = readonly [number, number, number];
-
-/**
- * The six tetrahedra a box is cut into, which meet those of the boxes beside
- * it face to face. Each corner is a number whose bits are its place on each
- * axis. Corners are in the order that makes the volume positive, as they are
- * in every tetrahedron here.
- */
-const boxTetrahedra: readonly Four[] = [
-  [0, 1, 3, 7],
-  [0, 5, 1, 7],
-  [0, 3, 2, 7],
-  [0, 2, 6, 7],
-  [0, 4, 5, 7],
-  [0, 6, 4, 7],
-];
-
 /** The corners of the face across from each corner, in order from outside. */
 const faces: readonly Three[] = [
   [1, 2, 3],
@@ -94,47 +93,6 @@ const boxEnds = boxTetrahedra.map((corners) =>
   }),
 );
 
-/** One number for the edge between two points, whichever is first. */
-const edgeKey = (p: number, q: number) =>
-  Math.min(p, q) * 2 ** 26 + Math.max(p, q);
-
-/**
- * Three tetrahedra that fill a prism between the triangles `u` and `w`. Each
- * of its flat sides is cut from its lowest corner, so prisms that share a side
- * cut it the same way.
- */
-function prismTetrahedra(u: Three, w: Three): Four[] {
-  let [low, high] = [u, w];
-  if (Math.min(...w) < Math.min(...u)) {
-    [low, high] = [
-      [w[0], w[2], w[1]],
-      [u[0], u[2], u[1]],
-    ];
-  }
-  const first = low.indexOf(Math.min(...low));
-  const [u0, u1, u2] = [0, 1, 2].map((i) => low[(first + i) % 3]!) as [
-    number,
-    number,
-    number,
-  ];
-  const [w0, w1, w2] = [0, 1, 2].map((i) => high[(first + i) % 3]!) as [
-    number,
-    number,
-    number,
-  ];
-  return Math.min(u1, w2) < Math.min(u2, w1)
-    ? [
-        [u0, u1, u2, w2],
-        [u0, u1, w2, w1],
-        [u0, w1, w2, w0],
-      ]
-    : [
-        [u0, u1, u2, w1],
-        [u0, w1, u2, w2],
-        [u0, w1, w2, w0],
-      ];
-}
-
 /**
  * Prepares the solid where `condition` holds, in three
  * `variables`, for drawing, and returns a function that samples it inside a
@@ -154,8 +112,13 @@ function prismTetrahedra(u: Three, w: Three): Four[] {
  *
  * The solid ends where a side of a relation has no value, as
  * `z < √(1 − x² − y²)` does around a cylinder, and where one jumps past the
- * other at a pole. A condition that holds only on a surface, as an equation
- * does, has no solid.
+ * other at a pole.
+ *
+ * An equation holds only on a surface, so it encloses nothing: the surface is
+ * given as its one side, facing where the left of the equation is greater, with
+ * no `ends`. So `x³ + y³ + z³ = 3xyz + z` can be drawn, which can't be solved
+ * for any of its variables. Points and lines that stand apart from any surface
+ * aren't found.
  *
  * Solutions that are only dense, as those of `y < x^x` are where `x < 0`, fill
  * nothing and aren't part of the solid: {@link compileDenseSolid} samples those.
@@ -190,6 +153,33 @@ export function compileSolid(
   const outer = Object.fromEntries(
     Object.entries(scope).filter(([name]) => !variables.includes(name)),
   );
+  const linesFor = (
+    ranges: Readonly<Record<string, readonly [number, number]>>,
+    step: SurfaceStep,
+  ) =>
+    variables.map((name) => {
+      const range = ranges[name];
+      const places = typeof step === "number" ? step : step[name];
+      if (!range || places === undefined) {
+        throw new TypeError(`The solid needs a range and step for ${name}.`);
+      }
+      return linesBetween(range[0], range[1], places);
+    }) as [number[], number[], number[]];
+  if (isEquation(condition)) {
+    const difference = differenceField(condition, (node) =>
+      compileFloatOf(node, outer, variables),
+    );
+    return (ranges, step) => {
+      const traced = traceSurface(difference, linesFor(ranges, step));
+      const { positions, normals, triangles } = traced;
+      return {
+        positions,
+        normals,
+        sides: triangles.length > 0 ? [{ triangles, included: true }] : [],
+        ends: new Uint32Array(),
+      };
+    };
+  }
   const found = denseBranches(condition, outer, variables);
   const dense = found && "branches" in found ? found.where : undefined;
   // Sampled, it would seem to be there at whole numbers, which are on the grid.
@@ -199,17 +189,7 @@ export function compileSolid(
   const bounds = boundsOf(filled, (node) =>
     compileFloatOf(node, outer, variables),
   );
-  return (ranges, step) => {
-    const lines = variables.map((name) => {
-      const range = ranges[name];
-      const places = typeof step === "number" ? step : step[name];
-      if (!range || places === undefined) {
-        throw new TypeError(`The solid needs a range and step for ${name}.`);
-      }
-      return linesBetween(range[0], range[1], places);
-    }) as [number[], number[], number[]];
-    return sampleBox(bounds, lines);
-  };
+  return (ranges, step) => sampleBox(bounds, linesFor(ranges, step));
 }
 
 /** Samples the solid all of `bounds` hold in, on the grid at `lines`. */
@@ -498,25 +478,4 @@ function sampleBox(
     sides: sides.filter((side) => side.triangles.length > 0),
     ends: new Uint32Array(ends),
   };
-}
-
-const dot = (a: Three, b: Three) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-/** `v` with a length of 1, or nothing if it has no direction. */
-function unit(v: Three): Three | undefined {
-  const length = Math.hypot(...v);
-  if (!(length > 0) || !Number.isFinite(length)) return undefined;
-  return [v[0] / length, v[1] / length, v[2] / length];
-}
-
-/** The direction a triangle faces, or nothing if it has no area. */
-function faceNormal(
-  points: readonly number[],
-  [a, b, c]: readonly number[],
-): Three | undefined {
-  const from = (p: number, axis: number) =>
-    points[3 * p + axis]! - points[3 * a! + axis]!;
-  const [ux, uy, uz] = [from(b!, 0), from(b!, 1), from(b!, 2)];
-  const [vx, vy, vz] = [from(c!, 0), from(c!, 1), from(c!, 2)];
-  return unit([uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]);
 }

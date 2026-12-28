@@ -1478,3 +1478,10 @@ These were chosen during the initial design discussion, with known doubts. Revis
   - An equation is a `Relation` like an inequality, so everything between a row and the screen that carries an inequality's region carries an equation's curve with no new type.
   - `solveFor`'s `where` says exactly what was divided by, so asking whether solutions were lost is solving each `≠` as an equation and putting its solutions back.
 - **Friction**: a `where` of `x ≠ 0` can mean that the equation has no solutions there (`xy = 1`), or that the solutions given aren't all of them (`xy = x`). The two look the same, and each caller has to put x = 0 back in to tell.
+
+### 2026-12-28: Graphing surfaces that can't be solved for
+
+- **Structs**: `Relation`, `Apply<"multiply">`
+- **Task**: have `compileSolid` trace an equation's surface, and `graph` choose between solving, factoring and tracing in 3D.
+- **Affordances**: the equation goes where an inequality did, as in 2D, and factors that can't be solved multiply back together into one equation to trace.
+- **Friction**: making a `≠` from `solveFor`'s `where` into its equation means copying the relation with other operators.

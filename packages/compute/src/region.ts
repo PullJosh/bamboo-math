@@ -8,7 +8,7 @@ import {
   type Node,
   type Relation,
 } from "@bamboo-math/structs";
-import { boundsOf, type Bound, type Field } from "./bounds.js";
+import { boundsOf, differenceField, isEquation, type Bound } from "./bounds.js";
 import { compileCurve, type CurvePoint } from "./curve.js";
 import { denseBranches } from "./dense.js";
 import { compileFloatOf, evaluateFloat } from "./float.js";
@@ -162,10 +162,6 @@ export function compileRegion(
     return sample([each[0][0], each[1][0]], [each[0][1], each[1][1]]);
   };
 }
-
-/** Whether `node` is one equation. */
-const isEquation = (node: Node): node is Relation =>
-  node.kind === "relation" && node.operators.join() === "eq";
 
 type Sampler = (ranges: Ranges, steps: Lines) => RegionSample;
 
@@ -440,22 +436,18 @@ function solvedRegion(
 
 /** A sampler of an equation's curve, by where its two sides are equal. */
 function tracedEquation(
-  { operands }: Relation,
+  equation: Relation,
   scope: Scope,
   variables: readonly [string, string],
 ): Sampler {
-  const [left, right] = [operands[0]!, operands[1]!].map((side) =>
+  const field = differenceField(equation, (side) =>
     compileFloatOf(side, scope, variables),
-  ) as [Field, Field];
+  );
   const place = [0, 0];
   const difference = (u: number, v: number) => {
     place[0] = u;
     place[1] = v;
-    const [a, b] = [left(place), right(place)];
-    if (!Number.isFinite(a - b)) return a - b;
-    // Sides as near as rounding leaves equal ones are equal.
-    const least = 1e-15 * Math.max(Math.abs(a), Math.abs(b));
-    return Math.abs(a - b) <= least ? 0 : a - b;
+    return field(place);
   };
   return (ranges, steps) => {
     const [us, vs] = [0, 1].map((i) =>

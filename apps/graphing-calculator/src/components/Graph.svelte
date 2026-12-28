@@ -14,7 +14,8 @@
   // the curve itself isn't shown. Other surfaces are sampled with compute's
   // `compileSurface`, which also finds where they stop and break, and dragging
   // turns the graph. An inequality is the solid where it holds, sampled with
-  // compute's `compileSolid` and filled. That's from outside, as a snow globe;
+  // compute's `compileSolid` and filled. An equation that can't be solved is
+  // sampled so too, for its surface. That's from outside, as a snow globe;
   // the camera can also be immersed in the graph, where everything goes on into
   // fog. That captures the mouse, to look around by moving it and fly with keys. Esc lets go of
   // it, and then the camera stays still until the graph is clicked.
@@ -174,6 +175,8 @@
     readonly relation: Node;
     /** How much of it there is, for the branch of one that's only dense. */
     readonly share?: number;
+    /** Whether it's an equation, with only a surface. */
+    readonly surface?: boolean;
   }
 
   /** All the graph should show. */
@@ -322,7 +325,10 @@
               solid,
               ...from
             }): { part: Filling; color: string; row: number }[] => [
-              { ...from, part: { relation: solid.relation } },
+              {
+                ...from,
+                part: { relation: solid.relation, surface: solid.surface },
+              },
               ...(solid.dense ?? []).map(({ holds, share }) => ({
                 ...from,
                 part: { relation: holds, share },
@@ -1696,6 +1702,19 @@
         colorOf(c.color),
         c.part.share,
       );
+      if (c.part.surface) {
+        for (const { triangles } of sample.sides) {
+          const { vertices, color } = solid;
+          shapes.meshes.push({
+            vertices,
+            indices: triangles,
+            color,
+            levels: true,
+          });
+        }
+        note(c.row, distanceToMesh(solid) < half);
+        continue;
+      }
       shapes.solids.push(solid);
       // Either it's all around the middle, or it has a side in view.
       note(c.row, atMiddle || distanceToMesh(solid) < half);

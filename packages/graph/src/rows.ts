@@ -26,12 +26,14 @@ import {
   call,
   chain,
   defaultFunctions,
+  divide,
   eq,
   equals,
   finiteSet,
   freeSymbols,
   integer,
   lambda,
+  multiply,
   or,
   spellRational,
   subtract,
@@ -135,6 +137,12 @@ export interface Surface {
 export interface Solid {
   /** The inequality whose solutions fill it. */
   readonly relation: Relation;
+  /**
+   * Whether `relation` is an equation, one that can't be solved for x, y or z.
+   * It has nothing to fill: its surface is the solid's one side, as
+   * `compileSolid` gives it.
+   */
+  readonly surface?: boolean;
   /**
    * Where each branch of the part that's only dense, if there is one, holds,
    * and the share of the places there that are solutions.
@@ -524,23 +532,37 @@ function losesSolutions(
 }
 
 /**
- * The curves of an equation whose sides differ by a product, each factor's
- * solved on its own: `xy = x` is `x(y − 1) = 0`, the lines x = 0 and y = 1.
+ * The factors with any of `variables` in them that an equation's sides differ
+ * by, each of which is 0 on part of its graph, or nothing if there's only the
+ * one.
  */
-function factoredCurves(node: Relation, scope: Scope): RowMeaning | undefined {
+function factorsOf(
+  node: Relation,
+  scope: Scope,
+  variables: readonly string[],
+): Node[] | undefined {
   const written = withNumbers(node, scope) as Relation;
   const [left, right] = written.operands as [Node, Node];
   const isZero = (side: Node) => equals(side, integer(0));
   const difference = isZero(right) ? left : subtract(left, right);
   // Factors can have values where the equation has none.
-  if (["x", "y"].some((v) => restrictions(difference, scope, v).length > 0)) {
+  if (variables.some((v) => restrictions(difference, scope, v).length > 0)) {
     return undefined;
   }
   const product = factor(difference);
   if (product.kind !== "apply" || product.operator !== "multiply") return;
+  return product.args.filter((part) =>
+    variables.some((name) => uses(part, name, scope)),
+  );
+}
+
+/**
+ * The curves of an equation whose sides differ by a product, each factor's
+ * solved on its own: `xy = x` is `x(y − 1) = 0`, the lines x = 0 and y = 1.
+ */
+function factoredCurves(node: Relation, scope: Scope): RowMeaning | undefined {
   const found: Curve[] = [];
-  for (const part of product.args) {
-    if (!uses(part, "x", scope) && !uses(part, "y", scope)) continue;
+  for (const part of factorsOf(node, scope, ["x", "y"]) ?? []) {
     const equation = eq(part, 0);
     const solved = solveAll([equation]);
     if ("message" in solved) return undefined;
@@ -918,12 +940,86 @@ function inequalitySolid(node: Relation, scope: Scope): RowMeaning {
   };
 }
 
+/** Values with nothing special about them, to try an equation at. */
+const samples = [
+  [integer(7234), integer(-13177)],
+  [integer(-5419), integer(8923)],
+].map((pair) => pair.map((n) => divide(n, 10_000)));
+
 /**
- * An equation in x, y and z, as the surfaces of its solutions: solved for one
- * coordinate if that has a single value everywhere, and otherwise for each it
- * can be, so that where one is steep another isn't.
+ * Whether solving `node` for `axis` divided by something that's 0 all over a
+ * surface where the equation holds, which is then lost: `xyz = x` gives
+ * `z = 1/y`, but x = 0 solves it too.
+ */
+function losesSurface(
+  node: Node,
+  { where }: Solving,
+  axis: Axis,
+  scope: Scope,
+): boolean {
+  const written = withNumbers(node, scope);
+  const others = axes.filter((other) => other !== axis);
+  return where.flatMap(relationsOf).some((relation) => {
+    if (relation.operators.join() !== "ne") return false;
+    const divisor = withNumbers(relation, scope) as Relation;
+    const equation = { ...divisor, operators: ["eq"] } as Relation;
+    const parts = factorsOf(equation, scope, others) ?? [
+      subtract(divisor.operands[0]!, divisor.operands[1]!),
+    ];
+    return parts.some((part) =>
+      // Points of the surface where this is 0, at a place along one axis.
+      others.some((across) => {
+        const along = others.find((other) => other !== across)!;
+        return samples.every(([t, height]) => {
+          const at = (n: Node) =>
+            substituteAll(n, [
+              [symbol(along), t!],
+              [symbol(axis), height!],
+            ]);
+          return solveFor(eq(at(part), 0), across).solutions.some(
+            (solution) =>
+              holds(substitute(at(written), across, solution), scope) === true,
+          );
+        });
+      }),
+    );
+  });
+}
+
+/**
+ * An equation in x, y and z, as the surfaces of its solutions. If they can't be
+ * solved for, or not all of them, each factor of it gives its own, and what
+ * can't be solved at all is drawn where its sides are equal.
  */
 function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
+  const solved = solvedSurfaces(node, scope);
+  if (solved !== "unsolved") return solved;
+  const traced = (relation: Relation): RowMeaning => ({
+    solid: { relation, surface: true },
+    ...(denseBranches(relation, scope, axes) && warning(tangled)),
+  });
+  const factors = factorsOf(node, scope, axes) ?? [];
+  if (factors.length < 2) return traced(node);
+  const surfaces: Surface[] = [];
+  const unsolved: Node[] = [];
+  for (const part of factors) {
+    const found = solvedSurfaces(eq(part, 0), scope);
+    if (found === "unsolved") unsolved.push(part);
+    else if (found.surfaces && !found.message) surfaces.push(...found.surfaces);
+    else return traced(node);
+  }
+  return {
+    ...(surfaces.length > 0 && { surfaces }),
+    ...(unsolved.length > 0 && traced(eq(multiply(...unsolved), 0))),
+  };
+}
+
+/**
+ * The surfaces of an equation's solutions, unless they can't all be found:
+ * solved for one coordinate if that has a single value everywhere, and otherwise for each it
+ * can be, so that where one is steep another isn't.
+ */
+function solvedSurfaces(node: Relation, scope: Scope): RowMeaning | "unsolved" {
   for (const operand of node.operands) {
     const problem = problemWith(operand, scope, axes);
     if (problem) return problem;
@@ -935,9 +1031,17 @@ function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
   const found = solved.filter(({ solving }) => !solving.problem);
   const single = found.find(({ solving }) => solving.solutions.length === 1);
   const shown = single ? [single] : found;
-  if (shown.length === 0) {
-    const [{ axis, solving }] = solved as [(typeof solved)[number]];
-    return warning(describeSolving(solving.problem!, axis));
+  const isLeft = ({ solving }: (typeof solved)[number]) =>
+    solving.problem?.kind !== "noVariable";
+  // Everything cancels, as in z − z = 1.
+  if (!solved.some(isLeft)) {
+    return warning(describeSolving(solved[0]!.solving.problem!, "z"));
+  }
+  if (
+    shown.length === 0 ||
+    shown.some(({ axis, solving }) => losesSurface(node, solving, axis, scope))
+  ) {
+    return "unsolved";
   }
   const shared =
     !single &&

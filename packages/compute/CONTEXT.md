@@ -105,7 +105,7 @@ All of the plane where a condition in two variables holds, as `y < x²` does bel
 _Avoid_: Area (a number), solid (space's)
 
 **Solid**:
-All of space where a condition in three variables holds, as `z > xy` does above a saddle, from `compileSolid`. It's given as triangles that enclose it with no gaps, and it's everything inside them, not the shell they make.
+All of space where a condition in three variables holds, as `z > xy` does above a saddle, from `compileSolid`. It's given as triangles that enclose it with no gaps, and it's everything inside them, not the shell they make. An equation's has nothing inside: it's only a side.
 _Avoid_: Volume (a number, as an integral gives), region (the plane's), mesh
 
 **Side**:

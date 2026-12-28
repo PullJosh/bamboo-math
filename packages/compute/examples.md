@@ -1749,7 +1749,7 @@ A restriction whose boundary can't be solved, or has too many solutions in the r
 
 ## Graphing
 
-`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, and `compileSolid` the solid where one in three does. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
+`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, and `compileSolid` the solid where an inequality in three holds or the surface of an equation in them. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
 
 ### Sampling a curve
 
@@ -2000,6 +2000,22 @@ const { sides, ends } = sample(box, 0.5);
 ```
 
 This solid goes on forever, so the box cuts it off. The ends cover the cuts, and together with the sides they enclose it with no gaps, so it can be drawn filled.
+
+### An equation's surface
+
+$$x^3 + y^3 + z^3 = 3xyz + z$$
+
+```ts run
+const input = eq(
+  add(power("x", 3), power("y", 3), power("z", 3)),
+  add(multiply.implicit(3, "x", "y", "z"), "z"),
+);
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const { sides, ends } = sample({ x: [-2, 2], y: [-2, 2], z: [-2, 2] }, 0.5);
+[sides.length, ends.length];
+```
+
+`compileSolid` takes an equation too. It encloses nothing, so its surface is the one side, found where the equation's two sides are equal, with nothing solved for.
 
 ### Whether a side is part of the solid
 
