@@ -15,7 +15,7 @@ Judgement calls for review. Mechanical rules (formatting, shadowed names, export
 
 ## App UI
 
-- **Hover and pressed styles.** Every link and button in an app has both a `:hover` and an `:active` style.
+- **Hover and pressed styles.** Every link and button in an app has both a `:hover` and an `:active` style. That goes for controls that look like buttons, too, such as the options of a segmented control. Plain radio buttons and checkboxes, and their labels, don't need either.
 
 ## Tests
 

@@ -542,15 +542,6 @@
     min-height: 1.5rem;
     cursor: pointer;
   }
-  .choice:hover {
-    color: #000;
-    text-decoration: underline;
-    text-decoration-color: #bbb;
-    text-underline-offset: 0.2em;
-  }
-  .choice:active {
-    text-decoration-color: currentColor;
-  }
   .choice input {
     margin: 0;
     accent-color: #2d70b3;
