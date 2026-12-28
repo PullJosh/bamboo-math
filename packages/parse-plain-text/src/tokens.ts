@@ -6,9 +6,10 @@ export interface PlainTextToken {
   /**
    * - `number`: digits, with at most one decimal point.
    * - `word`: a name the parselets know, such as `pi`, `sqrt` or `sin`.
+   * - `script`: a run of raised or lowered characters, such as `⁻¹` or `₁₀`.
    * - `symbol`: anything else: a letter, an operator or a bracket.
    */
-  readonly kind: "number" | "word" | "symbol";
+  readonly kind: "number" | "word" | "script" | "symbol";
   /** The token as written. */
   readonly value: string;
   /** The offset of its first character. */
@@ -65,6 +66,38 @@ export const wordChars: Readonly<Record<string, string>> = {
   Omega: "Ω",
 };
 
+/** Pairs up the characters of two strings. */
+const zip = (from: string, to: string): ReadonlyMap<string, string> =>
+  new Map([...from].map((char, i) => [char, [...to][i]!]));
+
+/** Raised characters, and what each is a small copy of. */
+const raised = zip(
+  "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂᵝᵞᵟᵠᵡᶿ",
+  "0123456789+−=()abcdefghijklmnoprstuvwxyzABDEGHIJKLMNOPRTUVWβγδφχθ",
+);
+
+/** Lowered characters, and what each is a small copy of. */
+const lowered = zip(
+  "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ",
+  "0123456789+−=()aehijklmnoprstuvxβγρφχ",
+);
+
+const scriptRuns = [raised, lowered].map(
+  (chars) => new RegExp(`^[${[...chars.keys()].join("")}]+`, "u"),
+);
+
+/** What a `script` token says, and whether it's raised or lowered. */
+export function scriptIn({ value }: PlainTextToken): {
+  sign: "^" | "_";
+  text: string;
+} {
+  const chars = raised.has(value[0]!) ? raised : lowered;
+  return {
+    sign: chars === raised ? "^" : "_",
+    text: Array.from(value, (char) => chars.get(char)!).join(""),
+  };
+}
+
 /** Words that are read only when they stand alone, not inside a longer one. */
 const wholeWords = new Set([
   ...Object.keys(wordChars),
@@ -91,6 +124,9 @@ const pairs = (open: string, close: string) =>
     ? close === "}" || close === ":}"
     : open !== "|" && (close === ")" || close === "]");
 
+/** Characters that show nothing, as copied math has between a function and its argument. */
+const invisible = /^[\u200B-\u200D\u2060-\u2064]+/;
+
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /**
@@ -115,7 +151,10 @@ export function tokenizePlainText(text: string): PlainTextToken[] {
     const last = tokens.at(-1);
     if (last === undefined) return false;
     if (last.kind !== "symbol") return true;
-    return last.partner !== undefined || /^[\p{L}!'′)\]}]$/u.test(last.value);
+    return (
+      last.partner !== undefined ||
+      /^[\p{L}\p{No}!'’′″‴)\]}]$/u.test(last.value)
+    );
   };
   const pair = (at: number) => {
     const index = tokens.length - 1;
@@ -132,9 +171,19 @@ export function tokenizePlainText(text: string): PlainTextToken[] {
       i += space[0].length;
       continue;
     }
+    const unseen = invisible.exec(rest);
+    if (unseen) {
+      i += unseen[0].length;
+      continue;
+    }
     const number = /^(\d+(\.\d+)?|\.\d+)/.exec(rest);
     if (number) {
       add("number", number[0]);
+      continue;
+    }
+    const script = scriptRuns.map((run) => run.exec(rest)?.[0]).find(Boolean);
+    if (script) {
+      add("script", script);
       continue;
     }
     if (/^[A-Za-z]/.test(rest)) {

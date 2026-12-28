@@ -53,7 +53,8 @@ describe("characters", () => {
     ["f'(x)", c("f′(x)")],
     ["n!", c("n!")],
     ["2 × 3 ÷ 4", c("2×3÷4")],
-    ["x² ∈ ℝ", c("x²∈ℝ")],
+    ["x ∈ ℝ", c("x∈ℝ")],
+    ["√", c("√")],
     ["x+", c("x+")],
     ["=", c("=")],
     ["(x", c("(x")],
@@ -116,6 +117,24 @@ describe("scripts", () => {
     ["a_(n+1)", [...c("a"), sub("n+1")]],
     ["sin^2(x)", [...c("sin"), sup("2"), ...c("(x)")]],
     ["(x+1)^2", [...c("(x+1)"), sup("2")]],
+    ["x²", [...c("x"), sup("2")]],
+    [
+      "x² + y² < z²",
+      [...c("x"), sup("2"), ...c("+y"), sup("2"), ...c("<z"), sup("2")],
+    ],
+    ["x²y³", [...c("x"), sup("2"), ...c("y"), sup("3")]],
+    ["x⁻¹⁰", [...c("x"), sup("−10")]],
+    ["2ˣ⁺ⁿ", [...c("2"), sup("x+n")]],
+    ["f⁽ⁿ⁾(x)", [...c("f"), sup("(n)"), ...c("(x)")]],
+    ["x₁₀", [...c("x"), sub("10")]],
+    ["x₁²", [...c("x"), bead(subsup, {}, { sub: c("1"), sup: c("2") })]],
+    ["x_1²", [...c("x"), bead(subsup, {}, { sub: c("1"), sup: c("2") })]],
+    ["x²^3", [...c("x"), sup([...c("2"), sup("3")])]],
+    ["1/x²", [frac("1", [...c("x"), sup("2")])]],
+    ["x²/2", [frac([...c("x"), sup("2")], "2")]],
+    ["sin²(x)", [...c("sin"), sup("2"), ...c("(x)")]],
+    ["|x²|", [...c("|x"), sup("2"), ...c("|")]],
+    ["(1/2)²", [...c("("), frac("1", "2"), ...c(")"), sup("2")]],
   ]);
 });
 
@@ -123,6 +142,8 @@ describe("structures", () => {
   cases([
     ["sqrt(x+1)", [root("x+1")]],
     ["2sqrt2", [...c("2"), root("2")]],
+    ["√(x+1)", [root("x+1")]],
+    ["2√2x", [...c("2"), root("2"), ...c("x")]],
     ["root(3)(x)", [root("x", "3")]],
     [
       "sum_(i=1)^n i",
@@ -178,6 +199,65 @@ describe("structures", () => {
       ],
     ],
   ]);
+});
+
+describe("characters that write more than themselves", () => {
+  const italic = (text: string) =>
+    Array.from(text, (letter) =>
+      letter === "h"
+        ? "ℎ"
+        : String.fromCodePoint(0x1d44e + letter.charCodeAt(0) - 97),
+    ).join("");
+  cases([
+    ["½", [frac("1", "2")]],
+    ["⅔x", [frac("2", "3"), ...c("x")]],
+    ["⅒", [frac("1", "10")]],
+    ["2½", [...c("2"), frac("1", "2")]],
+    ["x^½", [...c("x"), sup([frac("1", "2")])]],
+    ["½²", [...c("("), frac("1", "2"), ...c(")"), sup("2")]],
+    ["(½)²", [...c("("), frac("1", "2"), ...c(")"), sup("2")]],
+    ["f(½)", [...c("f("), frac("1", "2"), ...c(")")]],
+    ["|½|", [...c("|"), frac("1", "2"), ...c("|")]],
+    ["½/x", [frac([frac("1", "2")], "x")]],
+    ["1⁄2", [frac("1", "2")]],
+    ["∛x", [root("x", "3")]],
+    ["2∛(x+1)", [...c("2"), root("x+1", "3")]],
+    ["∜16", [root("16", "4")]],
+    ["∛", c("∛")],
+    ["f″(x)", c("f′′(x)")],
+    ["f’(x)", c("f′(x)")],
+    ["x ⩽ y ≧ z", c("x≤y≥z")],
+    ["Aᵀ", [...c("A"), sup("T")]],
+    [
+      "∫₀¹ x² dx",
+      [
+        bead(integral, {}, { lower: c("0"), upper: c("1") }),
+        ...c("x"),
+        sup("2"),
+        ...c("dx"),
+      ],
+    ],
+    [
+      "∑_(i=1)^n i",
+      [bead(sum, {}, { lower: c("i=1"), upper: c("n") }), ...c("i")],
+    ],
+    [`${italic("h")}+${italic("xy")}`, c("h+xy")],
+    [`${italic("dy")}/${italic("dx")}`, [frac("dy", "dx")]],
+    ["5µ", c("5μ")],
+    ["f\u2061(x)", c("f(x)")],
+    ["2\u2062x", c("2x")],
+    // Different characters, and a different meaning.
+    ["ϕ+ϵ", c("ϕ+ϵ")],
+    ["𝐱", [{ ...c("x")[0]!, properties: { value: "𝐱" } }]],
+  ]);
+});
+
+test("a script's range covers its characters", () => {
+  expect(parsePlainText("x⁻¹").sourceMap[0]!.range).toEqual({
+    path: [],
+    start: 0,
+    end: 3,
+  });
 });
 
 test.each(["1/", "/2", "x^", "1//2"])("doesn't read whole: %s", (text) => {

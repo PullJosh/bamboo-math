@@ -9,12 +9,14 @@ It reads what strands' `serializePlainText` writes (AsciiMath's spellings, root 
 - **A slash takes a whole product before it and one operand after it.** `2x/3` is one fraction, and `1/2x` is ½x. A function's call is one operand, so `1/sin(x)` has it all below the bar.
 - **Parentheses that only group are dropped**: around a fraction's parts, a script or a root's contents, and around a fraction beside a factor, as in `(1/2)x`. After a letter or number they stay, since `f(1/2)` may be a call.
 - **Names are read only where they stand alone** (`pi`, `sum`), except functions and roots, which are found in a run of letters (`2sqrt2`).
+- **Raised and lowered characters are scripts**: `x²` is `x^2`, and `x₁` is `x_1`. A run of them is one script, and says just what's written, so `f⁽ⁿ⁾` keeps its parentheses. Likewise `√` is `sqrt`.
+- **A character that stands for more is read as what it stands for**: `½` is a fraction, `∛x` a root with its index, `∑` and `∫` the beads, `″` two primes, and an italic `𝑥` the letter. Only where there's one sensible reading: a bold `𝐱` and a `ϕ` stay, since they can differ from `x` and `φ`, and an en dash stays, since it can mean a range.
 - **`+-` is ±**, as AsciiMath reads it. `+ -` with a space is a plus and a minus.
 
 ## Language
 
 **Token**:
-One item of plain text: a number, a known word, or one symbol. Each keeps its character offsets and whether whitespace came before it.
+One item of plain text: a number, a known word, a run of raised or lowered characters, or one symbol. Each keeps its character offsets and whether whitespace came before it.
 _Avoid_: Lexeme, char (a char bead is a bead)
 
 **Partner**:

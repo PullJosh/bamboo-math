@@ -21,7 +21,9 @@ import {
  * name or group after it, so `2x/3` is all one fraction, and `1/2x` is ½
  * times x. Parentheses that only group a fraction's parts or a script are
  * dropped. Greek letters are read by name, as `pi`, and only where the name
- * stands alone, so `pix` is three letters.
+ * stands alone, so `pix` is three letters. Raised and lowered characters are
+ * scripts, so `x²` is `x^2`, and `√` is `sqrt`. Other characters
+ * with one reading get it: `½` is a fraction, and `∛x` a cube root.
  *
  * Every range in the result (each issue's, each fragment's and each source
  * map entry's) counts characters of `text`, with an empty `path`, so
