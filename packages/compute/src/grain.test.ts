@@ -79,6 +79,45 @@ describe("which way lines too close to see go", () => {
     }
   });
 
+  // From waves about as long as they're drawn to some a millionth of that.
+  test.each([10, 100, 1000, 10_000])("circles out to %d", (far) => {
+    const grain = grainOf(
+      (u, v) => Math.sin(30 * (u * u + v * v)) - 0.9,
+      [
+        [
+          [0.2 * far, 0.3 * far],
+          [far, 0.7 * far],
+        ],
+      ],
+      { long: far / 50, past: 0 },
+    );
+    for (const { middle, change, share } of trianglesOf(grain)) {
+      const [u, v] = middle;
+      const [p, q] = change;
+      const size = Math.hypot(u, v) * Math.hypot(p, q);
+      expect(size).toBeGreaterThan(0);
+      expect(Math.abs(p * v - q * u)).toBeLessThan(0.05 * size);
+      // sin is over 0.9 for this much of each wave.
+      expect(Math.abs(share - Math.acos(0.9) / Math.PI)).toBeLessThan(0.1);
+    }
+  });
+
+  test("no place is left out by chance", () => {
+    const grain = grainOf(
+      (u, v) => Math.sin(30 * (u * u + v * v)) - 0.9,
+      [
+        [
+          [-1000, -700],
+          [1000, -100],
+        ],
+      ],
+      { long: 5.4, past: 0 },
+    );
+    const found = trianglesOf(grain);
+    expect(found.length).toBeGreaterThan(15_000);
+    expect(found.filter(({ share }) => share === 0.5)).toEqual([]);
+  });
+
   test("nothing's said where they cross each other", () => {
     const grain = grainOf(
       (u, v) => Math.sin(3000 * u) * Math.sin(3000 * v),

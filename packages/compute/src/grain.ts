@@ -45,6 +45,10 @@ const cellSize = 2;
 /** How many places around a point its direction is from, and how far away. */
 const slopes = 24;
 const slopeReach = 1;
+/** The longest step to measure a slope with, in waves drawn. */
+const firstStep = 1e-3;
+/** The shortest, for the size of the numbers: any less is mostly rounding. */
+const leastStep = 1e-12;
 /** How many places across the lines the share is from, and how far away. */
 const depths = 96;
 const depthReach = 2;
@@ -127,7 +131,7 @@ export function grainOf(
   );
 
   // Shares are the same across the lines but for what few samples can tell.
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 6; pass++) {
     const evened = shares.slice();
     for (let p = 0; p < count; p++) {
       const [x, y] = [across[2 * p]!, across[2 * p + 1]!];
@@ -217,8 +221,8 @@ function directionAt(
   v: number,
   long: number,
 ): Pair | undefined {
-  // Far less than any wave that numbers can tell apart.
-  const step = 1e-6 * long;
+  const least = leastStep * Math.max(Math.abs(u), Math.abs(v), long);
+  let step = firstStep * long;
   let [xx, xy, yy] = [0, 0, 0];
   for (let k = 0; k < slopes; k++) {
     const away =
@@ -226,7 +230,27 @@ function directionAt(
     const turn = 2 * Math.PI * irregular[2 * k + 1]!;
     const [a, b] = [u + away * Math.cos(turn), v + away * Math.sin(turn)];
     const here = f(a, b);
-    const [x, y] = [f(a + step, b) - here, f(a, b + step) - here];
+    const change = (by: number): Pair => [
+      f(a + by, b) - here,
+      f(a, b + by) - here,
+    ];
+    // Steps are short enough where parts of one change it by as much of what
+    // the whole does. Several are tried, as a step of nearly whole waves can
+    // have a part that is too. The next place starts from what did here.
+    let [x, y] = [0, 0];
+    for (let by = step; by > least; by /= 8) {
+      const whole = change(by);
+      const enough = 0.02 * Math.hypot(...whole);
+      const isEven = [0.5, 0.382, 0.17].every((part) => {
+        const [p, q] = change(part * by);
+        return Math.hypot(part * whole[0] - p, part * whole[1] - q) <= enough;
+      });
+      if (isEven) {
+        [x, y] = whole;
+        step = by;
+        break;
+      }
+    }
     const size = x * x + y * y;
     if (!(size > 0 && size < Infinity)) continue;
     xx += (x * x) / size;
