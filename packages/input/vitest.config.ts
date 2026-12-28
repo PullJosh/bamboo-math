@@ -20,6 +20,7 @@ export default defineConfig({
         test: {
           name: "dom",
           include: ["src/dom/**/*.test.ts"],
+          setupFiles: ["./vitest.dom-setup.ts"],
           browser: {
             enabled: true,
             headless: true,
@@ -40,6 +41,17 @@ export default defineConfig({
               // `input` events.
               insertText: ({ page }, text: string) =>
                 page.keyboard.insertText(text),
+              // Waits for the frame commands go to, found by name as Vitest
+              // finds it, to be the one at `url`.
+              waitForFrame: async ({ page }, url: string) => {
+                const deadline = Date.now() + 10_000;
+                while (page.frame("vitest-iframe")?.url() !== url) {
+                  if (Date.now() > deadline) {
+                    throw new Error(`Playwright never found the frame ${url}`);
+                  }
+                  await new Promise((resolve) => setTimeout(resolve, 5));
+                }
+              },
             },
             instances: [
               { browser: "chromium" },
