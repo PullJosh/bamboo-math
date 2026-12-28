@@ -188,7 +188,10 @@ describe("what's graphed", () => {
     await expect
       .element(page.getByText("This needs z. Switch to 3D to graph it."))
       .toBeVisible();
+    const warning = page.getByRole("img", { name: "Warning" });
+    await expect.element(warning).toBeVisible();
     await choose("3D");
+    await expect.element(warning).not.toBeInTheDocument();
     expect(redIn(await settled())).toBeGreaterThan(20_000);
   });
 
@@ -282,6 +285,7 @@ describe("what's graphed", () => {
       "int_0{ArrowRight}^2{ArrowRight}int_0{ArrowRight}^2{ArrowRight}(x+y)dydx",
     );
     await expect.element(page.getByText("= 8")).toBeVisible();
+    expect(document.querySelector(".warning")).toBeNull();
     expect(redIn(await settled())).toBeGreaterThan(1000);
     await choose("3D");
     expect(redIn(await settled())).toBeGreaterThan(10_000);

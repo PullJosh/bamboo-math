@@ -11,12 +11,13 @@
   import type { Strand } from "@bamboo-math/strands";
   import { untrack } from "svelte";
   import { colors } from "./colors";
+  import type { Message } from "./interpret";
   import { chars } from "./strands";
 
   interface Props {
     initial: Strand;
     color: string;
-    message: string | undefined;
+    message: Message | undefined;
     /** The number a slider under the row shows, if it has one. */
     slider: number | undefined;
     /** A name the row needs, which a button can define with a slider. */
@@ -222,7 +223,22 @@
           <span class="bound">{written(max)}</span>
         </div>
       {/if}
-      {#if message}<p class="message">{message}</p>{/if}
+      {#if message}
+        <p class="message">
+          {#if message.warning}
+            <svg
+              class="warning"
+              viewBox="0 0 16 16"
+              role="img"
+              aria-label="Warning"
+            >
+              <path class="triangle" d="M8 2 14.5 13.5h-13z" />
+              <path d="M8 6.25v3.5M8 11.6v.1" />
+            </svg>
+          {/if}
+          <span>{message.text}</span>
+        </p>
+      {/if}
       {#if missing}
         <button class="add-slider" onclick={() => onaddslider(missing)}
           >Add slider: {missing}</button
@@ -411,10 +427,27 @@
     margin-inline: 0.75rem 2.25rem;
   }
   .message {
+    display: flex;
+    gap: 0.35rem;
     margin-top: -0.25rem;
     margin-bottom: 0.6rem;
     font-size: 0.8rem;
     color: #666;
+  }
+  /* Beside the first line of a message that wraps. */
+  .warning {
+    flex: none;
+    width: 1rem;
+    height: 1lh;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .warning .triangle {
+    fill: #b45309;
+    stroke: #b45309;
   }
   .slider {
     display: flex;

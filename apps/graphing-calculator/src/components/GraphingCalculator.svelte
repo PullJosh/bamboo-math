@@ -218,7 +218,9 @@
           initial={r.initial}
           color={r.color}
           message={meanings[i]?.message ??
-            (outOfView.includes(r.id) ? "None of this is in view." : undefined)}
+            (outOfView.includes(r.id)
+              ? { text: "None of this is in view." }
+              : undefined)}
           slider={meanings[i]?.slider}
           missing={meanings[i]?.missing}
           {context}

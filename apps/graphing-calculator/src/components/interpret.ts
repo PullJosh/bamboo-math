@@ -185,6 +185,16 @@ export interface SpacePoint extends Point {
   readonly z: number;
 }
 
+/** What a row says under its input. */
+export interface Message {
+  readonly text: string;
+  /**
+   * Whether it's why the row, or part of it, can't be graphed or worked out,
+   * rather than a result such as `= 8`.
+   */
+  readonly warning?: boolean;
+}
+
 export interface RowMeaning {
   /** Curves to draw in the row's color: two for `y = ±…`. */
   readonly curves?: readonly Curve[];
@@ -201,7 +211,7 @@ export interface RowMeaning {
   /** Points in space to draw in the row's color, in 3D. */
   readonly spacePoints?: readonly SpacePoint[];
   /** What to show under the row. */
-  readonly message?: string;
+  readonly message?: Message;
   /**
    * The value of a definition written as just a number, as in `a = −2.5`,
    * which a slider under the row can change.
@@ -210,6 +220,11 @@ export interface RowMeaning {
   /** A name the row needs that no row defines, which can be given a slider. */
   readonly missing?: string;
 }
+
+/** Why a row, or part of it, can't be graphed or worked out. */
+const warning = (text: string): { readonly message: Message } => ({
+  message: { text, warning: true },
+});
 
 /** A definition a row makes, by name. */
 interface Definition {
@@ -288,13 +303,13 @@ function problemWith(
 ): RowMeaning | undefined {
   const [problem] = evaluationProblems(node, scope, { variables });
   if (!problem) return undefined;
-  const message = describe(problem);
-  if (problem.kind !== "unknown") return { message };
+  const described = warning(describe(problem));
+  if (problem.kind !== "unknown") return described;
   const { name, subscript } = problem.symbol;
   const isFunction = context.functions?.some((f) => f.name === name);
   return subscript || isFunction || isAxis(name)
-    ? { message }
-    : { message, missing: name };
+    ? described
+    : { ...described, missing: name };
 }
 
 /**
@@ -314,11 +329,11 @@ function writtenNumber(node: Node): number | undefined {
 }
 
 /** A value to show under a row: exact when it can be, else approximate. */
-function valueOf(node: Node, scope: Scope): string {
+function valueOf(node: Node, scope: Scope): Message {
   const value = evaluateExact(node, scope);
-  if (!value) return "This has no real value.";
+  if (!value) return warning("This has no real value.").message;
   const sign = value.kind === "approximate" ? "≈" : "=";
-  return `${sign} ${toDebugString(value)}`;
+  return { text: `${sign} ${toDebugString(value)}` };
 }
 
 /** Whether `node` needs a value for `name` to be evaluated. */
@@ -379,7 +394,7 @@ function coordinates(
   );
   return found.flat().every(Number.isFinite)
     ? found
-    : { message: "A coordinate isn't a real number." };
+    : warning("A coordinate isn't a real number.");
 }
 
 /** Points in the plane, or why one can't be drawn. */
@@ -408,7 +423,7 @@ function describeSolving(problem: SolveProblem, variable: string): string {
  */
 function solveAll(
   equations: readonly Node[],
-): { along: "x" | "y"; solutions: Node[][] } | { message: string } {
+): { along: "x" | "y"; solutions: Node[][] } | { message: Message } {
   const forY = equations.map((equation) => solveFor(equation, "y"));
   const problemY = forY.find((solving) => solving.problem)?.problem;
   if (!problemY) {
@@ -420,8 +435,8 @@ function solveAll(
     return { along: "y", solutions: forX.map((s) => [...s.solutions]) };
   }
   return problemY.kind === "noVariable"
-    ? { message: describeSolving(problemX, "x") }
-    : { message: describeSolving(problemY, "y") };
+    ? warning(describeSolving(problemX, "x"))
+    : warning(describeSolving(problemY, "y"));
 }
 
 /** An equation in x and y, drawn as the curves of its solutions. */
@@ -430,6 +445,10 @@ function equationCurves(node: Node, scope: Scope): RowMeaning {
   if ("message" in solved) return solved;
   return curves(solved.solutions.flat(), solved.along, scope);
 }
+
+/** What a graph says that `denseBranches` can't find all of. */
+const tangled =
+  "Its solutions are dense in places this can't work out, so only part of it is drawn.";
 
 /**
  * An inequality in x and y, as a shaded region. Where its solutions are dense,
@@ -485,23 +504,20 @@ function denseRegion(
   node: Relation,
   scope: Scope,
   along: "x" | "y",
-): DenseRegion | { message: string } | undefined {
+): DenseRegion | { message: Message } | undefined {
   const found = denseBranches(node, scope, ["x", "y"]);
   if (!found) return undefined;
   if ("problem" in found) {
-    return {
-      message:
-        "Its solutions are dense in places this can't work out, so only part of it is drawn.",
-    };
+    return warning(tangled);
   }
   const across = along === "x" ? "y" : "x";
   // The solutions are whole rays across the graph only when which branch
   // applies is decided along it; otherwise they lie on curves this doesn't
   // draw.
   if (freeSymbols(found.exponent).some((s) => symbolKey(s) === across)) {
-    return {
-      message: `Its solutions depend on ${across} through a power, which can't be drawn yet.`,
-    };
+    return warning(
+      `Its solutions depend on ${across} through a power, which can't be drawn yet.`,
+    );
   }
   const boundaries: Node[] = [];
   const branches: Relation[] = [];
@@ -545,8 +561,8 @@ function truthOf(node: Relation, scope: Scope): RowMeaning {
     if (problem) return problem;
   }
   const truth = holds(node, scope);
-  if (truth === undefined) return { message: "This has no real value." };
-  return { message: truth ? "This is true." : "This is false." };
+  if (truth === undefined) return warning("This has no real value.");
+  return { message: { text: truth ? "This is true." : "This is false." } };
 }
 
 /** Where `node` is between two others, whichever is larger. */
@@ -563,10 +579,12 @@ function integralMeaning(node: Integral, scope: Scope): RowMeaning {
   if (!node.bounds) {
     const found = integrate(node, { scope });
     if (found.problem) {
-      return { message: "No antiderivative of this could be found." };
+      return warning("No antiderivative of this could be found.");
     }
     return {
-      message: `= ${toDebugString(found.value)}. This is a family of curves, one for each ${toDebugString(found.constant!)}; give it bounds, as ∫₀ˣ, to draw one.`,
+      message: {
+        text: `= ${toDebugString(found.value)}. This is a family of curves, one for each ${toDebugString(found.constant!)}; give it bounds, as ∫₀ˣ, to draw one.`,
+      },
     };
   }
   const problem = problemWith(node, scope);
@@ -677,9 +695,9 @@ function planeMeaning(
         : inequalityRegion(node, scope);
     }
     if (repeated.has(definition.name)) {
-      return {
-        message: `${toDebugString(definition.symbol)} is defined more than once.`,
-      };
+      return warning(
+        `${toDebugString(definition.symbol)} is defined more than once.`,
+      );
     }
     if (definition.value.kind === "lambda") {
       const [param, ...rest] = definition.value.params;
@@ -715,9 +733,8 @@ function planeMeaning(
 }
 
 /** What a row that needs more dimensions than are shown says. */
-const needs = (what: string, where: string): RowMeaning => ({
-  message: `This needs ${what}. Switch to ${where} to graph it.`,
-});
+const needs = (what: string, where: string): RowMeaning =>
+  warning(`This needs ${what}. Switch to ${where} to graph it.`);
 
 /** Whether a relation leaves out where its sides are equal. */
 const isStrict = (operator: Relation["operators"][number]) =>
@@ -730,15 +747,14 @@ function inequalitySolid(node: Relation, scope: Scope): RowMeaning {
     if (problem) return problem;
   }
   if (node.operators.includes("eq")) {
-    return { message: "An equation in a chain can't be drawn in 3D yet." };
+    return warning("An equation in a chain can't be drawn in 3D yet.");
   }
   const found = denseBranches(node, scope, axes);
   if (!found) return { solid: { relation: node } };
   if ("problem" in found || !compileDenseSolid(node, scope, ["x", "y", "z"])) {
-    return {
-      message:
-        "Its solutions are dense in a way this can't work out, so it isn't drawn.",
-    };
+    return warning(
+      "Its solutions are dense in a way this can't work out, so it isn't drawn.",
+    );
   }
   const dense = found.branches.map((branch) => ({
     holds: and(branch.node as Condition, ...found.where),
@@ -757,10 +773,6 @@ function inequalitySolid(node: Relation, scope: Scope): RowMeaning {
       .map((surface) => ({ ...surface, dense: "only", side })),
   };
 }
-
-/** What a graph says that `denseBranches` can't find all of. */
-const tangled =
-  "Its solutions are dense in places this can't work out, so only part of it is drawn.";
 
 /**
  * An equation in x, y and z, as the surfaces of its solutions: solved for one
@@ -781,7 +793,7 @@ function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
   const shown = single ? [single] : found;
   if (shown.length === 0) {
     const [{ axis, solving }] = solved as [(typeof solved)[number]];
-    return { message: describeSolving(solving.problem!, axis) };
+    return warning(describeSolving(solving.problem!, axis));
   }
   const shared =
     !single &&
@@ -824,7 +836,7 @@ function equationSurfaces(node: Relation, scope: Scope): RowMeaning {
     const problem = problemWith(solution, scope, others);
     if (problem) return problem;
     const dense = denseBranches(solution, scope, others);
-    if (dense && "problem" in dense) return { surfaces, message: tangled };
+    if (dense && "problem" in dense) return { surfaces, ...warning(tangled) };
   }
   return { surfaces };
 }
@@ -876,7 +888,7 @@ function spaceMeaning(
   }
   if (pointsOf(node, 2)) return undefined;
   if (uses(node, "z", scope)) {
-    return { message: "This isn't an equation, so it has no graph with z." };
+    return warning("This isn't an equation, so it has no graph with z.");
   }
   if (!uses(node, "y", scope)) {
     return dimension === 3 && node.kind === "integral"
@@ -944,7 +956,7 @@ function lineMeaning(
     // The message is cleared, since the plane's may say it can't be solved.
     return set
       ? { line: set, message: undefined }
-      : { message: "This can't be solved for x yet, to draw in 1D." };
+      : warning("This can't be solved for x yet, to draw in 1D.");
   }
   if (uses(node, "x", scope)) return needs("two dimensions", "2D");
   if (problemWith(node, scope)) return {};
@@ -967,7 +979,7 @@ export function meaningOf(
   const node = parsed.result;
   if (!node) {
     return parsed.issues.length > 0 && parsed.fragments.length > 0
-      ? { message: "This isn't finished yet." }
+      ? warning("This isn't finished yet.")
       : {};
   }
   const space = spaceMeaning(node, scope, repeated, dimension);
@@ -980,7 +992,7 @@ export function meaningOf(
     const inPlane = { curves: plane.curves, region: plane.region };
     const solid = inequalitySolid(node, scope);
     if (!solid.solid && plane.region?.flat) {
-      return { ...plane, message: "This is only shaded where z = 0." };
+      return { ...plane, ...warning("This is only shaded where z = 0.") };
     }
     return { ...inPlane, ...solid };
   }

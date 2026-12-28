@@ -114,7 +114,30 @@ test.each<[string, Dimension, string]>([
   ],
   ["z + 1", 3, "This isn't an equation, so it has no graph with z."],
 ])("%s in %dD says: %s", (text, dimension, message) => {
-  expect(only(text, dimension).message).toBe(message);
+  expect(only(text, dimension).message).toEqual({
+    text: message,
+    warning: true,
+  });
+});
+
+test.each<[string, Dimension, boolean]>([
+  ["y = a x", 2, true],
+  ["y = sin(x y)", 2, true],
+  ["1/0", 2, true],
+  ["(1, 1/0)", 2, true],
+  // Results, though nothing is drawn for them.
+  ["1 + 2", 2, false],
+  ["2 + 2 = 5", 2, false],
+  ["int_0^4 x dx", 2, false],
+])("whether what %s in %dD says is a warning: %s", (text, dimension, warns) => {
+  const { message } = only(text, dimension);
+  expect(message?.text).toBeTruthy();
+  expect(message?.warning ?? false).toBe(warns);
+});
+
+test("a warning from the plane is gone where the number line has a graph", () => {
+  expect(only("x^3 = 8", 2).message?.warning).toBe(true);
+  expect(only("x^3 = 8", 1).message).toBeUndefined();
 });
 
 test("an inequality in x and y says nothing in 3D, where it's a solid", () => {
@@ -134,7 +157,7 @@ describe("integrals", () => {
     ["int_0^4 int_0^4 (x+t) dx dt", 2, "= 64", "curve along x, region"],
   ])("%s in %dD says %s and draws %s", (text, dimension, message, expected) => {
     const meaning = only(text, dimension);
-    expect(meaning.message).toBe(message);
+    expect(meaning.message?.text).toBe(message);
     expect(drawn(meaning)).toBe(expected);
   });
 
@@ -165,7 +188,7 @@ describe("integrals", () => {
 
   test("a double integral is a volume in 3D: a top, a base and sides", () => {
     const row = only("int_0^4 int_0^4 (x+y) dy dx", 3);
-    expect(row.message).toBe("= 64");
+    expect(row.message?.text).toBe("= 64");
     expect(over(row, "z", [1, 2])).toEqual([3, 0]);
     expect(over(row, "z", [5, 2])).toEqual([undefined, undefined]);
     // At y = 0 the top is at z = x, and at y = 4 it's at x + 4.
@@ -220,7 +243,7 @@ describe("rows that use each other", () => {
   test("a function of two variables is a surface", () => {
     const rows = ["f(x, y) = x y"];
     expect(drawn(meanings(rows, 3)[0]!)).toBe("surface along z");
-    expect(meanings(rows, 2)[0]!.message).toBe(
+    expect(meanings(rows, 2)[0]!.message?.text).toBe(
       "This needs three dimensions. Switch to 3D to graph it.",
     );
   });
@@ -253,7 +276,7 @@ test("an empty row says nothing, and an unfinished one says so", () => {
     parselets,
     context,
   );
-  expect(meaningOf(unfinished, {}, new Set(), 2).message).toBe(
+  expect(meaningOf(unfinished, {}, new Set(), 2).message?.text).toBe(
     "This isn't finished yet.",
   );
 });
