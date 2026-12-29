@@ -1,6 +1,6 @@
 # Every way of writing math is a format, made of pieces that read and write
 
-- **Status:** Accepted; `defineFormat`, LaTeX, plain text and the clipboard are built; the braille formats aren't
+- **Status:** Accepted; `defineFormat`, LaTeX, plain text, the clipboard and the braille formats are built
 - **Date:** 2026-12-29
 - **Supersedes in part:** ADR 0003's bead serializers on bead types, and its fixed list of what a copy puts on the clipboard; its rules for how plain text and LaTeX are written, and pasting the lossless beads first, stand
 - **Restores:** ADR 0001's "each of these packages will also write its own form back out"

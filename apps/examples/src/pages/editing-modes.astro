@@ -1,0 +1,157 @@
+---
+import "@bamboo-math/input/dom/defaults.css";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Editing Modes</title>
+  </head>
+  <body>
+    <a href="/">Back to Examples</a>
+    <main>
+      <h1>Editing Modes</h1>
+
+      <p>
+        One input whose contents can be edited as drawn math, LaTeX, Nemeth
+        braille or Unified English Braille. Undo works across them. In the
+        input, Alt+Shift+F (Option+Shift+F on a Mac) goes to the next mode, and
+        in a braille mode Alt+Shift+O copies the text as Braille ASCII.
+      </p>
+
+      <p>
+        The choices below aren't part of the input. They and the input share the
+        store of its <code>editingMode</code> preference, so each follows the
+        other.
+      </p>
+
+      <fieldset id="modes">
+        <legend>Edit as</legend>
+      </fieldset>
+
+      <p>
+        <span id="math"></span>
+      </p>
+
+      <h2>
+        <code>input.issues</code>
+      </h2>
+      <p id="issues"></p>
+
+      <h2>
+        <code>input.value</code>, written in each format
+      </h2>
+      <dl id="written"></dl>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  #math {
+    font-size: 1.5rem;
+    width: 100%;
+    max-width: 32rem;
+  }
+  /* Room for the preview of the math below a text field. */
+  #math-line {
+    min-height: 11rem;
+  }
+  #modes {
+    max-width: fit-content;
+  }
+  #modes label + label {
+    margin-inline-start: 1rem;
+  }
+  #written dd {
+    margin: 0 0 0.75rem;
+    font-family: ui-monospace, monospace;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import {
+    memoryPreferenceStore,
+    richMode,
+    textMode,
+  } from "@bamboo-math/input";
+  import { createInput } from "@bamboo-math/input/dom";
+  import { latex } from "@bamboo-math/latex";
+  import { nemeth } from "@bamboo-math/nemeth";
+  import { bead, char, fraction, subsup } from "@bamboo-math/strands";
+  import { knownFunctions } from "@bamboo-math/structs";
+  import { ueb } from "@bamboo-math/ueb";
+
+  const modes = [
+    richMode("math", { label: "Math" }),
+    textMode("latex", { label: "LaTeX", format: latex() }),
+    textMode("nemeth", { label: "Nemeth", format: nemeth() }),
+    textMode("ueb", { label: "UEB", format: ueb() }),
+  ];
+  const store = memoryPreferenceStore("math");
+
+  const chars = (text: string) =>
+    [...text].map((value) => bead(char, { value }));
+
+  const input = createInput("#math", {
+    label: "Example",
+    modes,
+    preferenceOptions: { editingMode: { store } },
+    value: [
+      ...chars("y="),
+      bead(
+        fraction,
+        {},
+        {
+          numerator: [
+            ...chars("x"),
+            bead(subsup, {}, { sup: chars("2") }),
+            ...chars("+1"),
+          ],
+          denominator: chars("2"),
+        },
+      ),
+    ],
+  });
+
+  const choices = modes.map((mode) => {
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "mode";
+    radio.value = mode.name;
+    radio.addEventListener("change", () => store.set(mode.name));
+    label.append(radio, ` ${mode.label}`);
+    document.querySelector("#modes")!.append(label);
+    return radio;
+  });
+
+  const written = modes.flatMap((mode) => {
+    if (mode.kind === "rich") return [];
+    const term = document.createElement("dt");
+    const text = document.createElement("dd");
+    term.textContent = mode.label;
+    document.querySelector("#written")!.append(term, text);
+    return [{ format: mode.format, text }];
+  });
+
+  const show = () => {
+    for (const radio of choices) {
+      radio.checked = radio.value === input.editingMode.name;
+    }
+    // The names the input finds in runs of letters, such as sin.
+    const names = {
+      functions: knownFunctions,
+      symbols: input.config.grammar?.names.symbols,
+    };
+    for (const { format, text } of written) {
+      text.textContent = format.write(input.value, { names }).result;
+    }
+    document.querySelector("#issues")!.textContent =
+      input.issues.length > 0 ? JSON.stringify(input.issues) : "None";
+  };
+  show();
+  input.on("input", show);
+  store.subscribe(show);
+</script>

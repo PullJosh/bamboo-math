@@ -65,6 +65,9 @@ importers:
 
   apps/docs:
     devDependencies:
+      '@bamboo-math/braille':
+        specifier: workspace:*
+        version: link:../../packages/braille
       '@bamboo-math/compute':
         specifier: workspace:*
         version: link:../../packages/compute
@@ -83,6 +86,9 @@ importers:
       '@bamboo-math/latex':
         specifier: workspace:*
         version: link:../../packages/latex
+      '@bamboo-math/nemeth':
+        specifier: workspace:*
+        version: link:../../packages/nemeth
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
@@ -95,6 +101,9 @@ importers:
       '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
+      '@bamboo-math/ueb':
+        specifier: workspace:*
+        version: link:../../packages/ueb
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
@@ -194,6 +203,9 @@ importers:
       '@bamboo-math/latex':
         specifier: workspace:*
         version: link:../../packages/latex
+      '@bamboo-math/nemeth':
+        specifier: workspace:*
+        version: link:../../packages/nemeth
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
@@ -206,6 +218,9 @@ importers:
       '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
+      '@bamboo-math/ueb':
+        specifier: workspace:*
+        version: link:../../packages/ueb
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
