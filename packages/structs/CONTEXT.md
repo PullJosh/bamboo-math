@@ -103,6 +103,10 @@ _Avoid_: Sum (that's terms joined by `+`), series, sigma
 A product over an index, `∏_{n=1}^5 n²`: `body` multiplied together as `variable`, its index, steps by one from `lower` to `upper`, its `bounds`. The index is bound in the body, as a summation's is. A product written out with factors is a `multiply` apply, not a `product`.
 _Avoid_: Multiplication (that's `multiply`), pi
 
+**Piecewise**:
+A value given by cases, `{ −x if x < 0; x if x ≥ 0 }`: each case a `value` and the condition it applies under. The first case whose condition holds gives the value, so overlapping cases are allowed and the earlier one wins. `otherwise` is the value where none holds, and without it there's no value there. A last condition written out is a case, and neither form is turned into the other.
+_Avoid_: Cases (those are its parts), else, default
+
 **Substitute**:
 Put nodes in for free symbols, respecting binders: bound symbols are left alone, and a binder's variable is renamed (with a numbered subscript) where a replacement would be captured. A derivative's variables can't be substituted before differentiating, since `d/dx x²` at 3 is 6, not `d/dx 9`, so `substitute` throws there. Packages should substitute with it, not by replacing symbols with `mapNodes`.
 _Avoid_: Replace (that's `replaceAt`, by path), plug in

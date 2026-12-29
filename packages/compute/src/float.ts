@@ -6,11 +6,13 @@ import {
   type Integral,
   type Limit,
   type Node,
+  type Piecewise,
   type SymbolNode,
   symbolKey,
 } from "@bamboo-math/structs";
 import { carriedOut } from "./differentiate.js";
 import { geometricRatio, ratioMargin } from "./geometric.js";
+import { compileTruth, domainTest } from "./holds.js";
 import { findLimit } from "./limit.js";
 import { integralBetween, integrate } from "./integrate/index.js";
 import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
@@ -21,6 +23,7 @@ import {
   rootExponent,
 } from "./realPower.js";
 import type { Scope } from "./scope.js";
+import { undefinedTest } from "./undefinedSides.js";
 
 // Floating-point evaluation. An expression is compiled once into a function
 // of one variable, so evaluating it at many points, as a graph does, doesn't
@@ -104,6 +107,12 @@ const literal = (node: Node): number | undefined =>
  * terms, as in `∑_{n=1}^0 n`, a sum is `0` and a product is `1`. A sum to
  * `∞` has a value where its terms are geometric, as in `∑_{n=0}^∞ xⁿ`, and
  * get smaller. Any other sum to `∞` is `NaN`, even one that converges.
+ *
+ * A piecewise function has the value of its first case whose condition
+ * holds, or else its `otherwise`. A condition with an undefined side doesn't
+ * hold, as `1/x > 0` doesn't at `0`. The function is `NaN` where no case
+ * holds and there's no `otherwise`, and where a condition that comes first
+ * can't be told for another reason, such as a symbol with no value.
  *
  * @param variable - The name of the variable the function takes.
  *   Defaults to `"x"`.
@@ -271,6 +280,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
       case "summation":
       case "product":
         return compileOverIndex(node, params, pending);
+      case "piecewise":
+        return compilePiecewise(node, params, pending);
       case "call": {
         if (node.function.kind === "functionDerivative") {
           return compileDerivative(node, params, pending);
@@ -412,6 +423,52 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         total = isSum ? total + term : total * term;
       }
       return total;
+    };
+  };
+
+  /**
+   * The value of the first case that holds. One with an undefined side
+   * doesn't hold, but one that can't be told for another reason leaves the
+   * whole without a value.
+   */
+  const compilePiecewise = (
+    node: Piecewise,
+    params: readonly string[],
+    pending: ReadonlySet<string>,
+  ): Compiled => {
+    // Innermost first, as the names bound twice are looked up.
+    const names = [...params].reverse().concat(variables);
+    const cases = node.cases.map(({ value, condition }) => ({
+      condition,
+      value: compile(value, params, pending),
+      test: compileTruth<Parameters<Compiled>>(condition, (side) => ({
+        value: compile(side, params, pending),
+        inDomain: () => {
+          const test = domainTest(side, scope, names);
+          return (v, l) => test(...[...l].reverse(), ...v);
+        },
+      })),
+    }));
+    const otherwise = node.otherwise
+      ? compile(node.otherwise, params, pending)
+      : noValue;
+    // Compiled the first time a condition can't be told.
+    const undefinedTests: ReturnType<typeof undefinedTest>[] = [];
+    return (v, l) => {
+      for (const [i, { value, test, condition }] of cases.entries()) {
+        const holding = test(v, l);
+        if (holding) return value(v, l);
+        if (holding === undefined) {
+          const isUndefined = (undefinedTests[i] ??= undefinedTest(
+            condition,
+            scope,
+            variables,
+            params,
+          ));
+          if (!isUndefined(...[...l].reverse(), ...v)) return NaN;
+        }
+      }
+      return otherwise(v, l);
     };
   };
 

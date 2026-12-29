@@ -1518,3 +1518,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - ∞ is a constant like π, so whether a bound is infinite is a check on its name wherever a sum is read.
   - The friction in the entry before this one is gone: `substitute` now gives the shape builders do, and compute's `canonicalShape` over its result with it. Its `inline` still renames captured indexes itself.
+
+### 2026-12-28: Piecewise functions
+
+- **Structs**: `Piecewise`, `Condition`
+- **Task**: add `Piecewise`, read it from LaTeX, plain text and the input, and have compute evaluate it.
+- **Affordances**:
+  - A case's condition is the `Condition` that already existed, so testing which case holds is `holds`, and chains, systems and `or` work in a case with no more code.
+  - An optional `otherwise` beside the cases, not a last case with a special condition, means code that reads conditions never meets one that isn't a relation or logic.
+- **Friction**:
+  - `children` gives values and conditions alike, so a walk that expects numbers, as compute's `evaluationProblems` does, has to know a piecewise's shape to keep from reporting its conditions as not being numbers.
+  - A piecewise can break at the edge of any condition, and code that finds breaks from operators alone misses them without failing: an integral over a narrow case came out as 0. Each such place has to be told to stop at the new kind.

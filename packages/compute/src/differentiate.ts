@@ -129,7 +129,7 @@ function derive(
       return deriveSum(node, variable, dependent, has);
     default:
       throw new TypeError(
-        `Can't differentiate a ${node.kind}${node.kind === "limit" || node.kind === "product" ? " yet" : ""}.`,
+        `Can't differentiate a ${node.kind}${["limit", "product", "piecewise"].includes(node.kind) ? " yet" : ""}.`,
       );
   }
 }

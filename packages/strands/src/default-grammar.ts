@@ -31,6 +31,8 @@ import {
   defineNameParselet,
   type NameParseletOptions,
 } from "./syntax/name/parse.js";
+import { piecewiseParselet } from "./syntax/piecewise/parse.js";
+import { piecewiseWriter } from "./syntax/piecewise/write.js";
 import { radicalParselet } from "./syntax/radical/parse.js";
 import { scriptParselet } from "./syntax/script/parse.js";
 import { systemParselet } from "./syntax/system/parse.js";
@@ -281,6 +283,20 @@ export const systemsGrammar = defineGrammarPiece("systems", () => ({
 }));
 
 /**
+ * The grammar piece for {@link piecewise} beads,
+ * read as a value given by cases. It claims the `piecewise` bead type.
+ *
+ * Each case's condition must be one, such as `x < 0` or `0 < x < 2`, and
+ * anything else there is a `notACondition` issue. The `otherwise` slot, when
+ * the bead has one, is the value where no case applies.
+ */
+export const piecewiseGrammar = defineGrammarPiece("piecewise", () => ({
+  beadTypes: ["piecewise"],
+  parselets: [piecewiseParselet],
+  writers: [piecewiseWriter],
+}));
+
+/**
  * The grammar piece for {@link integral} beads,
  * read with the integrand and differential after them as integrals:
  * indefinite without bounds, and definite with both. It claims the
@@ -377,8 +393,8 @@ export const derivativesGrammar = defineGrammarPiece("derivatives", () => ({
  * piece, which an input parses with when it isn't given a grammar. Pass
  * `false` for a piece to leave it out, or an object to configure it.
  *
- * Limit and piecewise beads aren't read by any built-in piece yet, so
- * they are reported as `unsupported`. The limits piece only writes them.
+ * Limit beads aren't read by any built-in piece yet, so they are reported
+ * as `unsupported`. The limits piece only writes them.
  *
  * @example
  * ```ts
@@ -399,6 +415,7 @@ export const defaultGrammar = defineGrammarPreset("defaultGrammar", [
   radicalsGrammar,
   matricesGrammar,
   systemsGrammar,
+  piecewiseGrammar,
   integralsGrammar,
   sumsGrammar,
   productsGrammar,

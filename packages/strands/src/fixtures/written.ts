@@ -17,8 +17,9 @@ const grammar = resolveGrammar([defaultGrammar()]);
 
 /**
  * A strand as text: `[n/d]` for a fraction, `^{…}` and `_{…}` for scripts,
- * `lim_{…}` for a limit, `∑_{…}^{…}` for a sum, `∏_{…}^{…}` for a product, `{…;…}` for a system's lines and `[…,…;…,…]` for a
- * matrix's cells.
+ * `lim_{…}` for a limit, `∑_{…}^{…}` for a sum, `∏_{…}^{…}` for a product,
+ * `{…;…}` for a system's lines, `{… if …;… otherwise}` for cases, and
+ * `[…,…;…,…]` for a matrix's cells.
  */
 export function text(strand: Strand): string {
   return strand
@@ -51,6 +52,17 @@ export function text(strand: Strand): string {
         case "system": {
           const lines = b.slots.equations as { equation: Strand }[];
           return `{${lines.map(({ equation }) => text(equation)).join(";")}}`;
+        }
+        case "piecewise": {
+          const { separator } = b.properties as { separator: string };
+          const lines = (
+            b.slots.cases as { value: Strand; condition: Strand }[]
+          ).map(
+            ({ value, condition }) =>
+              `${text(value)} ${separator} ${text(condition)}`,
+          );
+          if (b.slots.otherwise) lines.push(`${slot("otherwise")} otherwise`);
+          return `{${lines.join(";")}}`;
         }
         case "matrix": {
           const rows = b.slots.cells as { entry: Strand }[][];

@@ -5,7 +5,9 @@ import {
   symbolKey,
   type Node,
 } from "@bamboo-math/structs";
+import { casesIn } from "./cases.js";
 import { holds, relationsOf } from "./holds.js";
+import { inline } from "./inline.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { linksOf, setWhere, type SetSolving } from "./solveSet.js";
@@ -53,8 +55,9 @@ export type DomainResult =
  * It can't always be found, and then `problem` says why, as for
  * {@link solveSet}: `otherSymbols` when a restriction depends on a symbol
  * without a number, as `x − a ≠ 0` does without one for `a`; `endless` when
- * a restriction's boundaries go on forever, as `tan x`'s do; or the problem
- * solving a boundary.
+ * a restriction's boundaries go on forever, as `tan x`'s do; `inside` for a
+ * piecewise function of the variable, whose domain isn't found yet; or the
+ * problem solving a boundary.
  *
  * @param variable - The name of the variable. Defaults to `"x"`.
  *
@@ -71,6 +74,9 @@ export function domain(
   scope: Scope = {},
   variable = "x",
 ): DomainResult {
+  const written = inline(node, scope, [variable]);
+  const cases = written && casesIn(written, variable);
+  if (cases) return { problem: { kind: "inside", node: cases } };
   const found = restrictions(node, scope, variable).map((r) =>
     withNumbers(r, scope, variable),
   );

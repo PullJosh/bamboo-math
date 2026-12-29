@@ -21,6 +21,7 @@ const nodeKinds: ReadonlySet<string> = new Set([
   "limit",
   "summation",
   "product",
+  "piecewise",
   "vector",
   "matrix",
   "tuple",

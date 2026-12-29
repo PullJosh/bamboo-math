@@ -96,6 +96,7 @@ const nodeKinds: ReadonlySet<string> = new Set([
   "integral",
   "summation",
   "product",
+  "piecewise",
   "limit",
   "vector",
   "matrix",

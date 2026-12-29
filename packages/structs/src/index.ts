@@ -22,6 +22,8 @@ export {
   type Node,
   type NodeKind,
   type NodeOf,
+  type Piecewise,
+  type PiecewiseCase,
   type Product,
   type Rational,
   type Relation,

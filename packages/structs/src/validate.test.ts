@@ -13,6 +13,7 @@ import {
   finiteSet,
   fraction,
   functionDerivative,
+  piecewise,
   grouped,
   integer,
   interval,
@@ -219,6 +220,11 @@ describe("validate", () => {
       "a function's derivative of a fractional order",
       functionDerivative("f", 1.5),
       [{ kind: "derivativeOrder", path: [] }],
+    ],
+    [
+      "a piecewise value with no cases",
+      piecewise([], 0),
+      [{ kind: "piecewiseCases", path: [] }],
     ],
     [
       "a negate wrapping a positive literal",

@@ -363,8 +363,9 @@ const piecewiseSeparators = [",", ";", "space", "if"] as const;
 
 /**
  * A bead for a piecewise function: a column slot
- * array named `cases`, each case a `value` slot and a `condition` slot. Its
- * `separator` property is how each case's value is separated from its
+ * array named `cases`, each case a `value` slot and a `condition` slot, and
+ * below it an optional `otherwise` slot, for the value where no case applies.
+ * Its `separator` property is how each case's value is separated from its
  * condition when it is written: `","`, `";"`, `"space"` or `"if"`.
  */
 export const piecewise = defineBeadType({
@@ -372,19 +373,23 @@ export const piecewise = defineBeadType({
   properties: objectSchema<{
     separator: (typeof piecewiseSeparators)[number];
   }>({ separator: isOneOf(piecewiseSeparators) }),
-  layout: colArray("cases", row(slot("value"), slot("condition"))),
+  layout: col(
+    colArray("cases", row(slot("value"), slot("condition"))),
+    optional("otherwise"),
+  ),
   serialize: {
-    plainText: (bead, write) => ({
-      text: `{${bead.slots.cases
-        .map((_, item) => {
-          const value = write({ array: "cases", item, slot: "value" }).text;
-          const condition = write({ array: "cases", item, slot: "condition" });
-          const word = bead.properties.separator === "if" ? "if " : "";
-          return `(${value}, ${word}${condition.text})`;
-        })
-        .join(",")}:}`,
-      closed: true,
-    }),
+    plainText: (bead, write) => {
+      const rows = bead.slots.cases.map((_, item) => {
+        const value = write({ array: "cases", item, slot: "value" }).text;
+        const condition = write({ array: "cases", item, slot: "condition" });
+        const word = bead.properties.separator === "if" ? "if " : "";
+        return `(${value}, ${word}${condition.text})`;
+      });
+      if (bead.slots.otherwise) {
+        rows.push(`(${write({ slot: "otherwise" }).text}, otherwise)`);
+      }
+      return { text: `{${rows.join(",")}:}`, closed: true };
+    },
     latex: (bead, write) => {
       const separator = {
         ",": ", & ",
@@ -398,6 +403,13 @@ export const piecewise = defineBeadType({
           separator +
           write({ array: "cases", item, slot: "condition" }),
       );
+      if (bead.slots.otherwise) {
+        rows.push(
+          write({ slot: "otherwise" }) +
+            (bead.properties.separator === "if" ? " & " : separator) +
+            "\\text{otherwise}",
+        );
+      }
       return `\\begin{cases}${rows.join("\\\\")}\\end{cases}`;
     },
   },

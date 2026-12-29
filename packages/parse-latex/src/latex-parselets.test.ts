@@ -242,6 +242,73 @@ describe("environments", () => {
         ),
       ],
     ],
+    [
+      "\\begin{cases}1 & \\text{if } x>0\\\\0 & \\text{otherwise}\\end{cases}",
+      [
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [{ value: chars("1"), condition: chars("x>0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ],
+    ],
+    [
+      "\\begin{cases}1, & x>0\\\\0, & \\text{ otherwise}.\\end{cases}",
+      [
+        bead(
+          piecewise,
+          { separator: "," },
+          {
+            cases: [{ value: chars("1"), condition: chars("x>0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ],
+    ],
+    [
+      "\\begin{cases}1 & x>0\\\\0 & \\text{else}\\\\\\end{cases}",
+      [
+        bead(
+          piecewise,
+          { separator: "space" },
+          {
+            cases: [{ value: chars("1"), condition: chars("x>0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ],
+    ],
+    [
+      "\\begin{cases}1 & x>0\\\\0 & \\text{elsewhere}\\end{cases}",
+      [
+        bead(
+          piecewise,
+          { separator: "space" },
+          {
+            cases: [{ value: chars("1"), condition: chars("x>0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ],
+    ],
+    [
+      "\\begin{cases}1, & \\text{if } x>0\\\\0, & \\text{if } x\\le0\\end{cases}",
+      [
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [
+              { value: chars("1"), condition: chars("x>0") },
+              { value: chars("0"), condition: chars("x≤0") },
+            ],
+          },
+        ),
+      ],
+    ],
   ])("%s", (latex, expected) => {
     expect(beadsOf(latex)).toEqual(expected);
   });
@@ -264,6 +331,20 @@ describe("issues", () => {
     ["\\begin{pmatrix}1&2\\\\3\\end{pmatrix}", "raggedRows"],
     ["\\begin{pmatrix}1\\end{bmatrix}", "unmatchedBracket"],
     ["\\begin{pmatrix}1", "unmatchedBracket"],
+    [
+      "\\begin{cases}0 & \\text{otherwise}\\\\1 & x>0\\end{cases}",
+      "unsupported",
+    ],
+    ["\\begin{cases}0 & \\text{otherwise}\\end{cases}", "unsupported"],
+    [
+      "\\begin{cases}\\text{otherwise} & 0\\\\1 & x>0\\end{cases}",
+      "unsupported",
+    ],
+    [
+      "\\begin{cases}1 & x>0\\\\0 & x\\text{otherwise}\\end{cases}",
+      "unsupported",
+    ],
+    ["\\begin{pmatrix}\\text{otherwise}\\end{pmatrix}", "unsupported"],
     ["x&y", "unexpected"],
   ])("%s is %s", (latex, kind) => {
     const { result, issues } = parsed(latex);

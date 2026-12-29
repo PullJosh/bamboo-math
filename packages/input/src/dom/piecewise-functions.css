@@ -13,6 +13,7 @@
   padding: 0.1em 0;
 }
 
-[data-bamboo] .bamboo-piecewise-separator {
+[data-bamboo] .bamboo-piecewise-separator,
+[data-bamboo] .bamboo-piecewise-otherwise {
   font-size: 0.8em;
 }

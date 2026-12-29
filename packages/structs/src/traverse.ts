@@ -85,6 +85,18 @@ export function children(node: Node): [Node, PathStep[]][] {
         [node.bounds.lower, ["bounds", "lower"]],
         [node.bounds.upper, ["bounds", "upper"]],
       ];
+    case "piecewise":
+      return [
+        ...node.cases.flatMap(
+          ({ value, condition }, i): [Node, PathStep[]][] => [
+            [value, ["cases", i, "value"]],
+            [condition, ["cases", i, "condition"]],
+          ],
+        ),
+        ...(node.otherwise
+          ? ([[node.otherwise, ["otherwise"]]] as [Node, PathStep[]][])
+          : []),
+      ];
     case "vector":
       return list("entries", node.entries);
     case "matrix":

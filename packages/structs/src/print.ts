@@ -196,6 +196,16 @@ function printUngrouped(node: Node, context: Context): string {
       const body = wrap(node.body, afterName, context);
       return `${sign}_{${start}}^${wrap(upper, atomic, context)} ${body}`;
     }
+    case "piecewise": {
+      const cases = node.cases.map(
+        ({ value, condition }) =>
+          `${print(value, context)} if ${print(condition, context)}`,
+      );
+      if (node.otherwise) {
+        cases.push(`${print(node.otherwise, context)} otherwise`);
+      }
+      return `{ ${cases.join("; ")} }`;
+    }
     case "vector": {
       const separator = node.orientation === "column" ? "; " : ", ";
       const entries = node.entries

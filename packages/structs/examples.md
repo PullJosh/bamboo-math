@@ -1293,7 +1293,7 @@ The unit circle. Two bindings, one condition.
 
 ## Functions
 
-A `call` applies a function to arguments. The function can be a symbol, a built-in constant like sin, or a `lambda`.
+A `call` applies a function to arguments. The function can be a symbol, a built-in constant like sin, or a `lambda`. A `piecewise` value is given by cases, each with the condition it applies under.
 
 ### Call
 
@@ -1528,6 +1528,48 @@ $$
 ```ts run
 call(lambda(["x"], power("x", 2)), 3);
 ```
+
+### Piecewise function
+
+$$
+f(x) = \begin{cases} -x & \text{if } x < 0 \\ x & \text{if } x \ge 0 \end{cases}
+$$
+
+```ts run
+eq(
+  call("f", "x"),
+  piecewise([
+    [negate("x"), lt("x", 0)],
+    ["x", ge("x", 0)],
+  ]),
+);
+```
+
+The first case whose condition holds gives the value. Where none holds, there's no value.
+
+### Piecewise function with an otherwise
+
+$$
+\begin{cases} \frac{1}{20} & \text{if } 20 \le x \le 40 \\ 0 & \text{otherwise} \end{cases}
+$$
+
+```ts run
+piecewise([[fraction(1, 20), chain(20, "le", "x", "le", 40)]], 0);
+```
+
+`otherwise` is the value where no case applies. A last condition written out, like x ≥ 0 above, stays a case.
+
+### A value on part of the line
+
+$$
+\begin{cases} x^2 & \text{if } x > 0 \end{cases}
+$$
+
+```ts run
+piecewise([[power("x", 2), gt("x", 0)]]);
+```
+
+One case and no `otherwise` restricts where the expression has a value.
 
 ## Calculus
 
@@ -2563,6 +2605,12 @@ validate(functionDerivative("f", 0));
 
 The order is a positive whole number.
 
+### A piecewise value with no cases
+
+```ts run
+validate(piecewise([], 0));
+```
+
 ### Wrong number of arguments
 
 $$
@@ -2746,14 +2794,6 @@ $$
 Structs has no way to represent this yet.
 
 A `summation` only steps its index by one from a lower bound to an upper one, and so does a `product`.
-
-### Piecewise functions
-
-$$
-f(x) = \begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases}
-$$
-
-Structs has no way to represent this yet.
 
 ### Set membership and subsets
 

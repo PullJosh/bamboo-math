@@ -345,6 +345,8 @@ function kindOf(node: Node, variables: readonly string[]): string {
       return "a sum";
     case "product":
       return "a product";
+    case "piecewise":
+      return "a piecewise function";
     case "derivative":
     case "functionDerivative":
       return "a derivative";

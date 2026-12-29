@@ -457,6 +457,18 @@ function helperCandidates(
           like(node.bounds.upper),
         ),
       ];
+    case "piecewise":
+      return [
+        call(
+          "piecewise",
+          {
+            array: node.cases.map(({ value, condition }) => ({
+              array: [like(value), like(condition)],
+            })),
+          },
+          ...(node.otherwise ? [like(node.otherwise)] : []),
+        ),
+      ];
     case "vector":
       return [
         call("vector", { array: node.entries.map(like) }),

@@ -49,6 +49,7 @@ const half = bead(
 const cases = (
   separator: "," | ";" | "space" | "if",
   rows: [string, string][],
+  otherwise?: string,
 ) =>
   bead(
     piecewise,
@@ -58,6 +59,7 @@ const cases = (
         value: chars(value),
         condition: chars(condition),
       })),
+      ...(otherwise !== undefined && { otherwise: chars(otherwise) }),
     },
   );
 
@@ -142,6 +144,14 @@ describe("plain text written from beads reads back as them", () => {
       ),
     ],
     ["a piecewise function with commas", strand(cases(",", [["1", "x>0"]]))],
+    [
+      "a piecewise function with an otherwise, separated by if",
+      strand(cases("if", [["1", "x>0"]], "0")),
+    ],
+    [
+      "a piecewise function with an otherwise, separated by ,",
+      strand(cases(",", [["1", "x>0"]], "0")),
+    ],
     [
       "a system",
       strand(

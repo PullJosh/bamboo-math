@@ -92,7 +92,9 @@ export type ProblemKind =
    * A function derivative whose order isn't a
    * positive integer.
    */
-  | "derivativeOrder";
+  | "derivativeOrder"
+  /** A piecewise value with no cases. */
+  | "piecewiseCases";
 
 /**
  * Where in a tree a validation rule is looking.
@@ -309,6 +311,16 @@ const rules: Rules = {
         yield {
           kind: "derivativeVariables",
           message: "A derivative needs a variable",
+        };
+      }
+    },
+  ],
+  piecewise: [
+    function* hasCase(node) {
+      if (node.cases.length === 0) {
+        yield {
+          kind: "piecewiseCases",
+          message: "A piecewise value needs a case",
         };
       }
     },

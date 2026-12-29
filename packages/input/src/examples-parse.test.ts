@@ -7,11 +7,14 @@ import {
   divide,
   eq,
   fraction,
+  ge,
   grouped,
   integer,
   integral,
+  lt,
   multiply,
   negate,
+  piecewise,
   plusMinus,
   power,
   root,
@@ -37,7 +40,7 @@ import { examples } from "./fixtures/index.js";
 // Every example strand parses (#161): the realistic strands in the example
 // fixtures, end to end through `parseStructs` with the default parselets.
 // Expected structs are written by hand from #150's mappings. Examples using a
-// bead no built-in grammar piece reads yet (a limit, a piecewise function)
+// bead no built-in grammar piece reads yet (a limit)
 // or a fixture bead type with no parselet (accents, prescripts, the tuple
 // bead, long division) are expected to give issues and fragments instead.
 
@@ -128,8 +131,13 @@ const expectations: Record<string, Expected> = {
     fragments: [fragment(symbol("A"), 0, 1)],
   },
   Piecewise: {
-    issues: [unsupported("piecewise", 4, 5)],
-    fragments: [fragment(abs(x), 0, 3)],
+    result: eq(
+      abs(x),
+      piecewise([
+        [x, ge(x, integer(0))],
+        [negate(x), lt(x, integer(0))],
+      ]),
+    ),
   },
   "Piecewise with an optional condition": {
     // No grammar piece claims the fixture's piecewise bead type, so the bead

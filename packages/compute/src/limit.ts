@@ -20,6 +20,7 @@ import {
   keyOf,
 } from "@bamboo-math/structs";
 import { cancel } from "./cancel.js";
+import { casesIn } from "./cases.js";
 import { carryOut, differentiate } from "./differentiate.js";
 import { exactNumber } from "./exact.js";
 import * as E from "./exactNumber.js";
@@ -64,7 +65,8 @@ export type LimitProblem =
   | { readonly kind: "oscillates" }
   /**
    * Neither the rules nor estimating from nearby
-   * values could settle it. Also given when `point` has no value.
+   * values could settle it. Also given when `point` has no value, and for a
+   * piecewise function of the variable, whose limits aren't found yet.
    */
   | { readonly kind: "unknown" };
 
@@ -649,7 +651,7 @@ function prepared(
   scope: Scope,
 ): Node | undefined {
   const written = inline(node, scope, [symbolKey(variable)]);
-  if (!written) return undefined;
+  if (!written || casesIn(written, symbolKey(variable))) return undefined;
   try {
     return carryOut(written);
   } catch {

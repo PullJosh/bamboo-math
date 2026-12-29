@@ -194,6 +194,71 @@ describe("structures", () => {
       ],
     ],
     [
+      "{(1, if x>0),(0, otherwise):}",
+      [
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [{ value: c("1"), condition: c("x>0") }],
+            otherwise: c("0"),
+          },
+        ),
+      ],
+    ],
+    [
+      '{(1, if x>0),(0, "otherwise"):}',
+      [
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [{ value: c("1"), condition: c("x>0") }],
+            otherwise: c("0"),
+          },
+        ),
+      ],
+    ],
+    [
+      "{(1,x>0),(0,else):}",
+      [
+        bead(
+          piecewise,
+          { separator: "," },
+          {
+            cases: [{ value: c("1"), condition: c("x>0") }],
+            otherwise: c("0"),
+          },
+        ),
+      ],
+    ],
+    // Anywhere but the last case, the letters are only letters.
+    [
+      "{(0, else),(1, x>0):}",
+      [
+        bead(
+          piecewise,
+          { separator: "," },
+          {
+            cases: [
+              { value: c("0"), condition: c("else") },
+              { value: c("1"), condition: c("x>0") },
+            ],
+          },
+        ),
+      ],
+    ],
+    [
+      "{(0, else):}",
+      [
+        bead(
+          piecewise,
+          { separator: "," },
+          { cases: [{ value: c("0"), condition: c("else") }] },
+        ),
+      ],
+    ],
+    [
       "{(x+y=1),(x-y=3):}",
       [
         bead(

@@ -67,6 +67,8 @@ export function inline(
       }
       case "apply":
       case "relation":
+      case "system":
+      case "piecewise":
         return mapChildren(n, (child) => walk(child, hide, pending));
       case "summation":
       case "product":

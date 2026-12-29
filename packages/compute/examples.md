@@ -1264,6 +1264,15 @@ integrate(input, "x").problem;
 
 e^(x²) has no antiderivative written with the usual functions.
 
+### A piecewise function
+
+```ts run
+const input = piecewise([[1, gt("x", 0)]], 0);
+integrate(input, "x", { from: -1, to: 1 });
+```
+
+Integrals, limits, derivatives and domains of a piecewise function aren't worked out yet.
+
 ### Definite
 
 ```ts run
@@ -1558,6 +1567,42 @@ evaluationProblems(input);
 ```
 
 Any other sum to ∞ has no value yet, even one that converges, as this one does. It's never estimated.
+
+### A piecewise function
+
+```ts run
+const input = piecewise(
+  [
+    [negate("x"), lt("x", 0)],
+    [sqrt("x"), le("x", 4)],
+  ],
+  2,
+);
+[-3, 2, 9].map((x) => evaluateExact(input, { x }));
+```
+
+The first case that holds gives the value, and `otherwise` gives it where none does.
+
+### A piecewise function with an undefined condition
+
+```ts run
+const input = piecewise([
+  [1, gt(divide(1, "x"), 0)],
+  [2, eq("x", 0)],
+]);
+evaluateExact(input, { x: 0 });
+```
+
+A condition with an undefined side, as `1/x > 0` has at `0`, doesn't hold, so the next case is tried.
+
+### A piecewise function with no case that holds
+
+```ts run
+const f = compileFloat(piecewise([[power("x", 2), gt("x", 0)]]));
+[2, -2].map(f);
+```
+
+Without an `otherwise`, there's no value where no case holds.
 
 ### Not a number
 

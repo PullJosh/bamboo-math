@@ -24,7 +24,6 @@ import {
   bead,
   limit,
   parseStructs,
-  piecewise,
   resolveGrammar,
   product,
   sum,
@@ -150,7 +149,6 @@ describe("defaults()", () => {
     ["a sum", bead(sum)],
     ["a product", bead(product)],
     ["a limit", bead(limit)],
-    ["a piecewise function", bead(piecewise, { separator: "," })],
   ])("defaultGrammar() parses %s as unsupported", (_, unsupported) => {
     expect(parseStructs([unsupported], parselets, {}).issues).toEqual([
       {

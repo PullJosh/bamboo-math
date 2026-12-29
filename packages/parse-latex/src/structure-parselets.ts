@@ -182,16 +182,21 @@ function consumeEnvironmentName(reader: LatexReader): string | undefined {
   return name;
 }
 
-/** One cell of an environment: its beads, and whether `\text{if}` began it. */
+/**
+ * One cell of an environment: its beads, whether `\text{if}` began it, and
+ * whether it was `\text{otherwise}`, which leaves it no beads.
+ */
 interface Cell {
   beads: Strand;
   startsWithIf: boolean;
+  isOtherwise: boolean;
 }
 
 /**
  * Reads the cells of an environment up to its `\end{name}`, consuming them:
  * cells are split by `&` and rows by `\\`, and a `\\` right before `\end` is
- * ignored. A cell may be empty, and may start with `\text{if}`, for `cases`.
+ * ignored. A cell may be empty, and for `cases` it may start with `\text{if}`
+ * or be `\text{otherwise}`.
  */
 function parseRows(reader: LatexReader, name: string): Cell[][] | undefined {
   const endsCell = (token: LatexToken) =>
@@ -199,14 +204,15 @@ function parseRows(reader: LatexReader, name: string): Cell[][] | undefined {
   const rows: Cell[][] = [];
   let row: Cell[] = [];
   for (;;) {
-    const startsWithIf = consumeTextIf(reader);
+    const isOtherwise = consumeOtherwise(reader, endsCell);
+    const startsWithIf = !isOtherwise && consumeTextIf(reader);
     const next = reader.peek();
     const beads =
       next !== undefined && endsCell(next) ? [] : parseUntil(reader, undefined);
     if (beads === undefined) return undefined;
     const after = reader.consume(endsCell);
     if (after === undefined) return declineUnclosed(reader);
-    row.push({ beads, startsWithIf });
+    row.push({ beads, startsWithIf, isOtherwise });
     if (isChar("&")(after)) continue;
     rows.push(row);
     row = [];
@@ -219,17 +225,50 @@ function parseRows(reader: LatexReader, name: string): Cell[][] | undefined {
   return rows;
 }
 
+/** Whether `\text{words}` is next. The spaces in it are already dropped. */
+const isTextNext = (reader: LatexReader, words: string): boolean =>
+  ["text", "{", ...words, "}"].every((part, offset) => {
+    const token = reader.peek(offset);
+    return (
+      token !== undefined &&
+      (offset === 0 ? isCommand(part)(token) : isChar(part)(token))
+    );
+  });
+
 /** Takes `\text{if}` if it's next, and says whether it was. */
 function consumeTextIf(reader: LatexReader): boolean {
-  const spelled = ["text", "{", "i", "f", "}"];
-  const matches = spelled.every((part, offset) => {
-    const token = reader.peek(offset);
-    return offset === 0
-      ? token !== undefined && isCommand(part)(token)
-      : token !== undefined && isChar(part)(token);
-  });
-  if (matches) for (const _ of spelled) reader.consume();
+  const matches = isTextNext(reader, "if");
+  if (matches) consumeCount(reader, "if".length + 3);
   return matches;
+}
+
+/** The ways of writing "otherwise" as the condition of the last case. */
+const otherwiseWords = ["otherwise", "else", "elsewhere"];
+
+/**
+ * Takes `\text{otherwise}`, or another word for it, if it's all of the cell
+ * that's next, and says whether it was. A period may end it, inside the
+ * braces or after them.
+ */
+function consumeOtherwise(
+  reader: LatexReader,
+  endsCell: (token: LatexToken) => boolean,
+): boolean {
+  const word = otherwiseWords
+    .flatMap((one) => [one, `${one}.`])
+    .find((one) => isTextNext(reader, one));
+  if (word === undefined) return false;
+  let length = word.length + 3;
+  const next = reader.peek(length);
+  if (next !== undefined && isChar(".")(next)) length++;
+  const after = reader.peek(length);
+  if (after !== undefined && !endsCell(after)) return false;
+  consumeCount(reader, length);
+  return true;
+}
+
+function consumeCount(reader: LatexReader, count: number): void {
+  for (let i = 0; i < count; i++) reader.consume();
 }
 
 /** The matrix environments. The beads don't keep which brackets it had. */
@@ -243,12 +282,16 @@ const matrixEnvironments = ["matrix", "pmatrix", "bmatrix"];
  * - `cases` with two cells in every row writes a piecewise bead, each row a
  *   value and a condition, as in `\begin{cases}x, & x>0\\0, & x\le0\end{cases}`.
  *   Its separator is `if` when every condition starts with `\text{if}`, `,`
- *   when every value ends with a comma, and a space otherwise.
+ *   when every value ends with a comma, and a space otherwise. A comma that
+ *   ends a value is never part of it. When the last condition is
+ *   `\text{otherwise}`, `\text{else}` or `\text{elsewhere}`, its value is the
+ *   bead's `otherwise`.
  * - `cases` with one cell in every row writes a system bead, one equation a
  *   row.
  *
  * Rows of different lengths are a `raggedRows`. Any other environment, and
- * `\text{if}` anywhere but the start of a condition, is `unsupported`.
+ * `\text{if}` anywhere but the start of a condition, is `unsupported`, and so
+ * is `\text{otherwise}` anywhere but after another case, as the last one.
  */
 export const environmentParselet: LatexParselet = defineLeafParselet({
   parse(reader) {
@@ -266,7 +309,7 @@ export const environmentParselet: LatexParselet = defineLeafParselet({
     }
     const cells = rows.flat();
     if (name !== "cases" || width > 2) {
-      if (name === "cases" || cells.some((cell) => cell.startsWithIf)) {
+      if (name === "cases" || cells.some(hasWords)) {
         return reader.decline("unsupported");
       }
       const grid = rows.map((row) =>
@@ -275,7 +318,7 @@ export const environmentParselet: LatexParselet = defineLeafParselet({
       return [bead(matrix, {}, { cells: grid })];
     }
     if (width === 1) {
-      if (cells.some((cell) => cell.startsWithIf)) {
+      if (cells.some(hasWords)) {
         return reader.decline("unsupported");
       }
       const equations = cells.map(({ beads }) => ({ equation: beads }));
@@ -283,32 +326,43 @@ export const environmentParselet: LatexParselet = defineLeafParselet({
     }
     const values = rows.map(([value]) => value!);
     const conditions = rows.map(([, condition]) => condition!);
-    if (values.some((value) => value.startsWithIf)) {
+    const otherwiseAt = conditions.findIndex((cell) => cell.isOtherwise);
+    const isMisplaced =
+      otherwiseAt === 0 ||
+      (otherwiseAt > 0 && otherwiseAt < conditions.length - 1);
+    if (values.some(hasWords) || isMisplaced) {
       return reader.decline("unsupported");
     }
     return [piecewiseBead(values, conditions)];
   },
 });
 
+/** Whether a cell has words only a condition may have. */
+const hasWords = (cell: Cell) => cell.startsWithIf || cell.isOtherwise;
+
 /**
  * A piecewise bead of values and their conditions, with the separator
  * they're written with taken out of them: `if` when every condition starts
  * with `\text{if}`, `,` when every value ends with a comma, and a space
- * otherwise.
+ * otherwise. A last condition of `\text{otherwise}` has no "if" to look for.
  */
 function piecewiseBead(values: readonly Cell[], conditions: readonly Cell[]) {
   const endsWithComma = ({ beads }: Cell) =>
     beads.at(-1)?.type === "char" && beads.at(-1)?.properties.value === ",";
-  const separator = conditions.every((cell) => cell.startsWithIf)
+  const separator = conditions.every(hasWords)
     ? "if"
     : values.every(endsWithComma)
       ? ","
       : "space";
-  const cases = values.map((value, i) => ({
-    value: separator === "," ? value.beads.slice(0, -1) : value.beads,
+  const written = values.map((value) =>
+    endsWithComma(value) ? value.beads.slice(0, -1) : value.beads,
+  );
+  const otherwise = conditions.at(-1)!.isOtherwise ? written.pop() : undefined;
+  const cases = written.map((value, i) => ({
+    value,
     condition: conditions[i]!.beads,
   }));
-  return bead(piecewise, { separator }, { cases });
+  return bead(piecewise, { separator }, { cases, otherwise });
 }
 
 /**

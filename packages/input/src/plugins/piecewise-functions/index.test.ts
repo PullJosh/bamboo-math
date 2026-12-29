@@ -61,6 +61,20 @@ describe("piecewise", () => {
     );
   });
 
+  test("an otherwise is the last case, with no if", () => {
+    const step = bead(
+      piecewise,
+      { separator: "if" },
+      {
+        cases: [{ value: chars("1"), condition: chars("x>0") }],
+        otherwise: chars("0"),
+      },
+    );
+    expect(read([step])).toBe(
+      "StartLayout Enlarged left brace, 1st Case, 1, if, x greater than 0, 2nd Case, 0, otherwise, EndLayout",
+    );
+  });
+
   test("if is said whatever separator is drawn", () => {
     const comma = bead(
       piecewise,

@@ -25,12 +25,14 @@ const piecewiseSeparators = { ",": ",", ";": ";", space: "", if: "if" };
 
 /**
  * Draws a brace before a column of cases, each a value, the separator, and a
- * condition.
+ * condition. The value where none of them holds, if there is one, comes last,
+ * with "otherwise" for its condition.
  *
  * Reads a piecewise function as a layout of cases: "StartLayout Enlarged
  * left brace, 1st Case, x squared, if, x less than 0, 2nd Case, x, if, x
  * greater than 0, EndLayout". Brief says "StartLayout" and superbrief
- * "Layout". Each case says "if" whatever separator is drawn.
+ * "Layout". Each case says "if" whatever separator is drawn, and the last
+ * says "otherwise" where it's drawn: "3rd Case, 0, otherwise".
  */
 export const piecewiseBead = defineBead({
   ...piecewise,
@@ -47,10 +49,18 @@ export const piecewiseBead = defineBead({
         { class: "bamboo-piecewise-condition" },
       ),
     ]).flat();
+    // "otherwise" sits where the conditions do, with no separator before it.
+    const otherwise = bead.slots.otherwise
+      ? [
+          renderSlot("otherwise", { class: "bamboo-piecewise-value" }),
+          h("span", { class: "bamboo-piecewise-separator" }),
+          h("span", { class: "bamboo-piecewise-otherwise" }, "otherwise"),
+        ]
+      : [];
     return beside(
       [
         mark("{", { class: "bamboo-piecewise-brace" }),
-        cells(cases, {
+        cells([...cases, ...otherwise], {
           columns: 3,
           align: "start",
           class: "bamboo-piecewise-cases",
@@ -64,6 +74,7 @@ export const piecewiseBead = defineBead({
     slots: {
       value: { name: "value", short: "value" },
       condition: { name: "condition", short: "cond" },
+      otherwise: { name: "otherwise", short: "otherwise" },
     },
     arrays: { cases: { item: "case" } },
     speech: (bead, { verbosity }) => {
@@ -80,6 +91,14 @@ export const piecewiseBead = defineBead({
           readSlot({ array: "cases", item, slot: "condition" }, { cell: true }),
         );
       });
+      if (bead.slots.otherwise !== null) {
+        speech.push(
+          `, ${ordinal(bead.slots.cases.length + 1)} Case`,
+          ",",
+          readSlot("otherwise", { cell: true }),
+          ", otherwise",
+        );
+      }
       speech.push(", EndLayout");
       return speech;
     },
@@ -89,13 +108,12 @@ export const piecewiseBead = defineBead({
 /**
  * The plugin that brings the bead type for a
  * piecewise function, drawn as a brace before a column of cases, each a value
- * and a condition.
+ * and a condition. A last value can have "otherwise" for its condition.
  *
  * Each case is read with "if" between its value and condition, whatever
  * separator the bead draws. It brings no shorthand or key to make one, so a
  * piecewise function only gets into the contents from code or a paste; once
- * there, Enter adds a case. The default grammar doesn't parse piecewise
- * functions yet. Its styles are in
+ * there, Enter adds a case. Its styles are in
  * `@bamboo-math/input/dom/piecewise-functions.css`.
  */
 export const piecewiseFunctions = definePlugin("piecewiseFunctions", () => ({

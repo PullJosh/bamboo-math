@@ -60,7 +60,7 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 ### Functions and sequences
 
 - ✅ Calls, lambdas, known trig, log and exp functions, function derivatives.
-- [ ] Piecewise functions: a `cases` node of (expression, condition) pairs, including `otherwise`. **A1G**
+- ✅ Piecewise functions: cases of a value and a condition, with an optional `otherwise`.
 - [ ] A function defined by a table of values, with non-uniform inputs allowed. **68 → CS**
 - [ ] Sequences: terms with index subscripts (`a_n`, which context may already cover), explicit and recursive definitions with a starting term and a domain (`a_n = a_{n−1}(1.035)` with `a_0 = 5000`, for `n ≥ 1`), and a list with an ellipsis (`12, 6, 3, \tfrac32, …`). **35 → A2P**
 
@@ -171,7 +171,7 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 - [ ] Asymptotes: vertical, horizontal and slant. Holes. Some of this already exists in `specialPoints`. **A2P**
 - [ ] Average rate of change over an interval. **A1G**
 - [ ] Identify a transformation of a parent function (shifts, stretches, reflections). **A1G**
-- [ ] Evaluate piecewise functions and table-defined functions. **A1G → CS**
+- [ ] Evaluate table-defined functions. Evaluating piecewise functions is done; their derivatives, limits, integrals and domains aren't. **A1G → CS**
 
 ### Sequences and series
 

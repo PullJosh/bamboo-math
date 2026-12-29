@@ -22,11 +22,13 @@ import {
   emptySet,
   eq,
   equals,
+  children,
   finiteSet,
   fraction,
   freeSymbols,
   functionDerivative,
   grouped,
+  ge,
   gt,
   identical,
   integer,
@@ -34,6 +36,7 @@ import {
   lambda,
   integral,
   product,
+  piecewise,
   summation,
   limit,
   logBase,
@@ -361,6 +364,20 @@ describe("canonical shapes", () => {
 });
 
 describe("traversal", () => {
+  test("a piecewise value's children are its values, conditions and otherwise", () => {
+    const node = piecewise([[1, gt("x", 0)]], "y");
+    expect(children(node)).toEqual([
+      [integer(1), ["cases", 0, "value"]],
+      [gt("x", 0), ["cases", 0, "condition"]],
+      [symbol("y"), ["otherwise"]],
+    ]);
+    expect(piecewise([[1, gt("x", 0)]])).not.toHaveProperty("otherwise");
+    expect(equals(node, piecewise([[1, gt("x", 0)]]))).toBe(false);
+    expect(
+      equals(node, piecewise([[1, gt("x", 0)]], "y", { separator: "comma" })),
+    ).toBe(true);
+  });
+
   const tree = eq(add(multiply(2, "x"), 1), 7);
 
   test("visits every node with its path", () => {
@@ -709,6 +726,14 @@ describe("toDebugString", () => {
     [summation(power("n", 2), "n", 1, 5), "∑_{n = 1}^5 n^2"],
     [product(add("n", 1), "n", 1, 5), "∏_{n = 1}^5 (n + 1)"],
     [summation(add("n", 1), "n", 0, constants.infinity), "∑_{n = 0}^∞ (n + 1)"],
+    [
+      piecewise([
+        [negate("x"), lt("x", 0)],
+        ["x", ge("x", 0)],
+      ]),
+      "{ -x if x < 0; x if x ≥ 0 }",
+    ],
+    [piecewise([[1, gt("x", 0)]], 0), "{ 1 if x > 0; 0 otherwise }"],
     // Rationals, from their value and formatting choices.
     [integer(-3), "-3"],
     [rational(-1, 2), "-1/2"],

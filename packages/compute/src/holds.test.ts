@@ -85,6 +85,8 @@ describe("holds", () => {
       true,
     ],
     ["sin π = 0", eq(call(constants.sin, constants.pi), 0), {}, true],
+    ["below ∞", lt(x, constants.infinity), { x: 5 }, true],
+    ["below −∞", lt(x, negate(constants.infinity)), { x: 5 }, false],
     ["π > 3", gt(constants.pi, 3), {}, true],
     ["π < 3", lt(constants.pi, 3), {}, false],
     [
@@ -131,6 +133,11 @@ describe("holds", () => {
 
   test.each<[string, Node, Scope]>([
     ["a side with no value", gt(divide(1, x), 0), { x: 0 }],
+    [
+      "a side with no value and an inexact part",
+      gt(add(constants.e, divide(1, x)), 0),
+      { x: 0 },
+    ],
     ["a symbol the scope doesn't give", gt(x, 0), {}],
     ["an even root of a negative", ge(sqrt(x), 0), { x: -1 }],
     ["a side that isn't a number", eq(tuple(1, 2), 1), {}],
@@ -140,7 +147,6 @@ describe("holds", () => {
       {},
     ],
     ["a system with an undefined relation", system(lt(5, 3), gt(x, 0)), {}],
-    ["infinity", gt(constants.infinity, power(10, 300)), {}],
     ["an expression", add(x, 1), { x: 1 }],
     [
       "an or with nothing true and one side undefined",
@@ -222,6 +228,15 @@ describe("compileHolds", () => {
       {},
       [-0.005, -1e6],
       false,
+    ],
+    ["below ∞", lt(y, constants.infinity), {}, [0, 5], true],
+    ["a literal 1/0", lt(y, divide(1, 0)), {}, [0, 5], undefined],
+    [
+      "division by a 0 from the scope",
+      lt(y, divide(x, a)),
+      { a: 0 },
+      [1, 5],
+      undefined,
     ],
     ["1/0 still has no value", lt(y, divide(1, x)), {}, [0, 5], undefined],
     ["an even root of a negative", ge(sqrt(x), y), {}, [-1, 0], undefined],

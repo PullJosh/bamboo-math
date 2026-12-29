@@ -16,6 +16,9 @@ import type {
   Integral,
   Summation,
   Product,
+  Condition,
+  Piecewise,
+  PiecewiseStyle,
   Limit,
   Matrix,
   MatrixStyle,
@@ -940,6 +943,37 @@ export function product(
     body: toNode(body),
     variable: toSymbol(variable),
     bounds: { lower: toNode(lower), upper: toNode(upper) },
+  };
+}
+
+/**
+ * A value given by cases, each a value and the
+ * condition it applies under: `piecewise([[negate("x"), lt("x", 0)], ["x",
+ * ge("x", 0)]])` is `−x` if `x < 0` and `x` if `x ≥ 0`. The first case that
+ * holds gives the value. `otherwise` is the value where none does; leave it
+ * out for no value there.
+ *
+ * @example
+ * ```ts
+ * import { chain, piecewise } from "@bamboo-math/structs";
+ *
+ * // 0.05 for 20 ≤ x ≤ 40, and 0 otherwise.
+ * piecewise([[0.05, chain(20, "le", "x", "le", 40)]], 0);
+ * ```
+ */
+export function piecewise(
+  cases: readonly (readonly [value: NodeLike, condition: Condition])[],
+  otherwise?: NodeLike,
+  style?: PiecewiseStyle,
+): Piecewise {
+  return {
+    kind: "piecewise",
+    cases: cases.map(([value, condition]) => ({
+      value: toNode(value),
+      condition,
+    })),
+    ...(otherwise !== undefined && { otherwise: toNode(otherwise) }),
+    ...(style && { style }),
   };
 }
 

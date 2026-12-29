@@ -367,6 +367,24 @@ describe("matrix, piecewise and system", () => {
     expect(Math.abs((grid.top + grid.bottom) / 2 - axis)).toBeLessThan(0.5);
   });
 
+  test("a piecewise function's otherwise starts where its conditions do", () => {
+    const { element } = inLine([
+      bead(
+        piecewise,
+        { separator: "if" },
+        {
+          cases: [{ value: x, condition: chars("x>0") }],
+          otherwise: chars("0"),
+        },
+      ),
+    ]);
+    const word = box(element, ".bamboo-piecewise-otherwise");
+    const condition = box(element, ".bamboo-piecewise-condition");
+    expect(element.textContent).toContain("otherwise");
+    expect(word.top).toBeGreaterThan(condition.top);
+    expect(Math.abs(word.left - condition.left)).toBeLessThan(0.5);
+  });
+
   test("a matrix's cells in a row share a baseline", () => {
     const { element } = inLine([twoByTwo]);
     // The x and the ½ sit on one line: the line the ½'s cell holds.

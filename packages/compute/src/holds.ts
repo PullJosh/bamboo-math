@@ -1,4 +1,5 @@
 import {
+  freeSymbols,
   isCondition,
   type Node,
   type Relation,
@@ -95,23 +96,53 @@ function logicOf(
   }
 }
 
+/** Whether `node` is `∞` or `−∞`. */
+function isInfinity(node: Node): boolean {
+  if (node.kind === "apply" && node.operator === "negate") {
+    return isInfinity(node.args[0]!);
+  }
+  return node.kind === "constant" && node.name === "infinity";
+}
+
 /**
  * The order of each pair of neighbouring operands, exactly when every
  * operand has an exact value, or else in floating point. Nothing when an
  * operand has no real value.
  */
-function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
-  const exact = operands.map((operand) => exactNumber(operand, scope));
-  if (exact.some((value) => "reason" in value && value.reason === "noValue")) {
-    return undefined;
-  }
+function orders(
+  operands: readonly Node[],
+  scope: Scope,
+  locals?: ReadonlyMap<string, E.ExactNumber>,
+  pending?: ReadonlySet<string>,
+): Order[] | undefined {
+  const exact = operands.map((operand) =>
+    exactNumber(operand, scope, locals, pending),
+  );
+  // ∞ isn't a number, but `x < ∞` can be told.
+  const hasNoValue = exact.some(
+    (value, i) =>
+      "reason" in value &&
+      value.reason === "noValue" &&
+      !isInfinity(operands[i]!),
+  );
+  if (hasNoValue) return undefined;
   if (exact.every((value): value is E.ExactNumber => !("reason" in value))) {
     const signs = exact.slice(1).map((b, i) => E.signOf(E.sub(exact[i]!, b)));
     // A difference too near 0 to tell the sign of is compared in floats.
     if (!signs.includes(undefined)) return signs as Order[];
   }
-  const floats = operands.map((operand) => evaluateFloat(operand, scope));
+  const values: Record<string, number | Node> = { ...scope };
+  for (const [name, value] of locals ?? []) values[name] = E.toNumber(value);
+  const floats = operands.map((operand) => evaluateFloat(operand, values));
   if (floats.some(Number.isNaN)) return undefined;
+  // An infinite side is too large for a float, or else has no value.
+  const hasPole = operands.some(
+    (operand, i) =>
+      !Number.isFinite(floats[i]) &&
+      !isInfinity(operand) &&
+      !domainTest(operand, values, [])(),
+  );
+  if (hasPole) return undefined;
   return floats.slice(1).map((b, i) => compareFloats(floats[i]!, b));
 }
 
@@ -131,6 +162,8 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
  * floating point, where values that agree to about 12 significant digits
  * count as equal. So `e·e = e²` holds, and so does `∛2 · 10⁻¹³ = 0`.
  *
+ * `∞` compares as larger than every number, so `x < ∞` holds.
+ *
  * Returns `undefined` when it can't tell: when a side has no real value, as
  * `1/x` has none at `x = 0`, when `scope` is missing a symbol, or when `node`
  * isn't a condition. {@link evaluationProblems} on each side says why.
@@ -145,21 +178,34 @@ function orders(operands: readonly Node[], scope: Scope): Order[] | undefined {
  * ```
  */
 export function holds(node: Node, scope: Scope = {}): boolean | undefined {
+  return holdsWith(node, scope);
+}
+
+/**
+ * {@link holds} inside a lambda, a sum or a definition, with what
+ * `exactNumber` knows there: the values of the names bound around `node`, and
+ * the definitions being worked out.
+ */
+export function holdsWith(
+  node: Node,
+  scope: Scope,
+  locals?: ReadonlyMap<string, E.ExactNumber>,
+  pending?: ReadonlySet<string>,
+): boolean | undefined {
+  const each = (part: Node) => holdsWith(part, scope, locals, pending);
   const logic = logicOf(node);
-  if (logic) {
-    return logic.combine(logic.args.map((arg) => holds(arg, scope)));
-  }
+  if (logic) return logic.combine(logic.args.map(each));
   if (node.kind === "system") {
     let result = true;
     for (const relation of node.relations) {
-      const each = holds(relation, scope);
-      if (each === undefined) return undefined;
-      result &&= each;
+      const holding = each(relation);
+      if (holding === undefined) return undefined;
+      result &&= holding;
     }
     return result;
   }
   if (node.kind !== "relation") return undefined;
-  const found = orders(node.operands, scope);
+  const found = orders(node.operands, scope, locals, pending);
   if (!found) return undefined;
   return node.operators.every((operator, i) => satisfies[operator](found[i]!));
 }
@@ -194,19 +240,43 @@ export function compileHolds(
   scope: Scope,
   variables: readonly string[],
 ): (...values: number[]) => boolean | undefined {
+  return compileTruth(node, (side) => ({
+    value: compileFloat(side, scope, variables),
+    inDomain: () => domainTest(side, scope, variables),
+  }));
+}
+
+/** One side of a relation, compiled to functions of `Args`. */
+export interface CompiledSide<Args extends readonly unknown[]> {
+  readonly value: (...args: Args) => number;
+  /**
+   * Compiles a test of whether the side's restrictions hold, called the first
+   * time the side isn't finite.
+   */
+  readonly inDomain: () => (...args: Args) => boolean;
+}
+
+/**
+ * {@link compileHolds} with each side compiled by `compileSide`, for
+ * functions that take something other than the variables' values.
+ */
+export function compileTruth<Args extends readonly unknown[]>(
+  node: Node,
+  compileSide: (side: Node) => CompiledSide<Args>,
+): (...args: Args) => boolean | undefined {
   const logic = logicOf(node);
   if (logic) {
-    const tests = logic.args.map((arg) => compileHolds(arg, scope, variables));
-    return (...values) => logic.combine(tests.map((test) => test(...values)));
+    const tests = logic.args.map((arg) => compileTruth(arg, compileSide));
+    return (...args) => logic.combine(tests.map((test) => test(...args)));
   }
   if (node.kind === "system") {
     const tests = node.relations.map((relation) =>
-      compileHolds(relation, scope, variables),
+      compileTruth(relation, compileSide),
     );
-    return (...values) => {
+    return (...args) => {
       let result = true;
       for (const test of tests) {
-        const each = test(...values);
+        const each = test(...args);
         if (each === undefined) return undefined;
         result &&= each;
       }
@@ -214,21 +284,19 @@ export function compileHolds(
     };
   }
   if (node.kind !== "relation") return () => undefined;
-  const sides = node.operands.map((operand) =>
-    compileFloat(operand, scope, variables),
-  );
+  const sides = node.operands.map(compileSide);
   const checks = node.operators.map((operator) => satisfies[operator]);
   // Each side's restrictions, compiled the first time a side isn't finite.
-  const domains: ((...values: number[]) => boolean)[] = [];
-  const inDomain = (i: number, values: number[]) => {
-    domains[i] ??= domainTest(node.operands[i]!, scope, variables);
-    return domains[i](...values);
+  const domains: ((...args: Args) => boolean)[] = [];
+  const inDomain = (i: number, args: Args) => {
+    domains[i] ??= sides[i]!.inDomain();
+    return domains[i](...args);
   };
-  return (...values) => {
-    const found = sides.map((side) => side(...values));
+  return (...args) => {
+    const found = sides.map((side) => side.value(...args));
     for (const [i, value] of found.entries()) {
       if (Number.isNaN(value)) return undefined;
-      if (!Number.isFinite(value) && !inDomain(i, values)) return undefined;
+      if (!Number.isFinite(value) && !inDomain(i, args)) return undefined;
     }
     return checks.every((check, i) =>
       check(compareFloats(found[i]!, found[i + 1]!)),
@@ -238,14 +306,21 @@ export function compileHolds(
 
 /**
  * Whether `node` has a value at a point by its restrictions in each of
- * `variables`, compiled: false where one fails or can't be told.
+ * `variables` and each number in `scope`, compiled: false where one fails or
+ * can't be told.
  */
-function domainTest(
+export function domainTest(
   node: Node,
   scope: Scope,
   variables: readonly string[],
 ): (...values: number[]) => boolean {
-  const tests = variables
+  // With none of the variables in it, `1/0` has no restrictions to test.
+  if (!isInfinity(node) && !freeSymbols(node).length) {
+    const value = exactNumber(node, scope);
+    if ("reason" in value && value.reason === "noValue") return () => false;
+  }
+  const given = Object.keys(scope).filter((n) => typeof scope[n] === "number");
+  const tests = [...new Set([...variables, ...given])]
     .flatMap((v) => restrictions(node, scope, v))
     .map((r) => compileHolds(r, scope, variables));
   return (...values) => tests.every((test) => test(...values) === true);

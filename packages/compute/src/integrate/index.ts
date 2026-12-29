@@ -15,6 +15,7 @@ import {
   type SymbolNode,
 } from "@bamboo-math/structs";
 import { sum } from "../building.js";
+import { casesIn } from "../cases.js";
 import * as Q from "../q.js";
 import { carryOut } from "../differentiate.js";
 import { evaluateExact, exactlyWritten } from "../exact.js";
@@ -77,6 +78,8 @@ export type IntegralProblem =
   /**
    * It couldn't be settled, as when a bound has no
    * value or an improper integral has no antiderivative to take limits of.
+   * A piecewise function of the variable gives this too, since its breaks
+   * aren't found yet.
    */
   | { readonly kind: "unknown" };
 
@@ -280,8 +283,11 @@ function prepared(
   if (problem) return { problem };
   const written = inline(inner, scope, [symbolKey(x)]);
   if (!written) return undefined;
-  // One too long to write out may break somewhere that can't be seen.
-  if (hasIndexed(written, x)) return undefined;
+  // One too long to write out may break somewhere that can't be seen, and so
+  // may a piecewise function.
+  if (hasIndexed(written, x) || casesIn(written, symbolKey(x))) {
+    return undefined;
+  }
   try {
     return { node: carryOut(written) };
   } catch (error) {

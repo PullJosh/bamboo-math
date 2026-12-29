@@ -6,6 +6,7 @@ import {
 } from "@bamboo-math/structs";
 import { approximateOf, evaluateFloat } from "./float.js";
 import { geometricRatio } from "./geometric.js";
+import { holdsWith } from "./holds.js";
 import { carriedOut } from "./differentiate.js";
 import * as E from "./exactNumber.js";
 import { findLimit } from "./limit.js";
@@ -13,6 +14,7 @@ import { integrate } from "./integrate/index.js";
 import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
+import { undefinedTest } from "./undefinedSides.js";
 
 // Exact evaluation: an expression's value as an exact number (a rational, or
 // a sum of rational multiples of πᵏ√r), worked out on bigints, when it has
@@ -265,6 +267,19 @@ export function exactNumber(
     case "summation":
     case "product":
       return overIndex(node);
+    case "piecewise": {
+      for (const { value, condition } of node.cases) {
+        const holding = holdsWith(condition, scope, locals, pending);
+        if (holding) return ev(value);
+        if (holding === undefined) {
+          const names = [...locals.keys()];
+          const isUndefined = undefinedTest(condition, scope, [], names);
+          const numbers = [...locals.values()].map(E.toNumber).reverse();
+          if (!isUndefined(...numbers)) return fail("noValue");
+        }
+      }
+      return node.otherwise ? ev(node.otherwise) : fail("noValue");
+    }
     case "integral": {
       if (!node.bounds) return fail("noValue");
       const values: Record<string, number | Node> = { ...scope };
@@ -514,6 +529,10 @@ export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
  * A sum to `∞` whose terms are geometric has its exact value too, so
  * `∑_{n=0}^∞ 1/2ⁿ` is `2`. No other sum to `∞` has a value yet, even one
  * that converges.
+ *
+ * A piecewise function has the value of its first case whose condition
+ * holds, tested as {@link holds} tests it. A condition with an undefined
+ * side doesn't hold.
  *
  * Returns `undefined` when the expression has no real value, as for `1/0`,
  * `√−1` or a symbol `scope` doesn't give.

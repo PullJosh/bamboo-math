@@ -1,11 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  bead,
-  limit,
-  parseStructs,
-  piecewise,
-  type Strand,
-} from "../../index.js";
+import { bead, limit, parseStructs, type Strand } from "../../index.js";
 import { defaultGrammarParselets } from "../../fixtures/default-grammar-parselets.js";
 
 // Bead types no built-in grammar piece reads yet, through `parseStructs`.
@@ -20,15 +14,15 @@ describe("unsupported beads", () => {
   const parsedStrand = (strand: Strand) =>
     parseStructs(strand, defaultGrammarParselets, {});
 
-  test.each([
-    ["limit", bead(limit)],
-    ["piecewise", bead(piecewise, { separator: "," })],
-  ])("a %s bead is unsupported", (_, unsupported) => {
-    const { result, issues, fragments } = parsedStrand([unsupported]);
-    expect(result).toBeUndefined();
-    expect(issues).toEqual([
-      { kind: "unsupported", range: range(0, 1), beadType: unsupported.type },
-    ]);
-    expect(fragments).toEqual([]);
-  });
+  test.each([["limit", bead(limit)]])(
+    "a %s bead is unsupported",
+    (_, unsupported) => {
+      const { result, issues, fragments } = parsedStrand([unsupported]);
+      expect(result).toBeUndefined();
+      expect(issues).toEqual([
+        { kind: "unsupported", range: range(0, 1), beadType: unsupported.type },
+      ]);
+      expect(fragments).toEqual([]);
+    },
+  );
 });

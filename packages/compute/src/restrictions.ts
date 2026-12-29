@@ -56,6 +56,9 @@ import type { Scope } from "./scope.js";
  * to `∞` has its first term's conditions, and its ratio must be between `−1`
  * and `1`: `∑_{n=0}^∞ xⁿ` gives `−1 < x < 1`.
  *
+ * A piecewise function's conditions, and those of its values, aren't listed
+ * yet.
+ *
  * The domain is read from the expression as written, so `x²/x` has the
  * restriction `x ≠ 0` even though it simplifies to `x`. Conditions that
  * don't contain `variable` are left out, and nothing is simplified: `1/x²`

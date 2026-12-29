@@ -193,6 +193,20 @@ describe("serializePlainText", () => {
       "{(1, x>0):}",
     ],
     [
+      "a piecewise function with an otherwise",
+      strand(
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [{ value: chars("x"), condition: chars("x≥0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ),
+      "{(x, if x>=0),(0, otherwise):}",
+    ],
+    [
       "a system",
       strand(
         bead(
@@ -294,6 +308,34 @@ describe("serializeLatex", () => {
         ),
       ),
       "\\begin{cases}x & \\text{if }x\\ge0\\end{cases}",
+    ],
+    [
+      "a piecewise function with an otherwise",
+      strand(
+        bead(
+          piecewise,
+          { separator: "if" },
+          {
+            cases: [{ value: chars("x"), condition: chars("x≥0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ),
+      "\\begin{cases}x & \\text{if }x\\ge0\\\\0 & \\text{otherwise}\\end{cases}",
+    ],
+    [
+      "a piecewise function with commas and an otherwise",
+      strand(
+        bead(
+          piecewise,
+          { separator: "," },
+          {
+            cases: [{ value: chars("x"), condition: chars("x≥0") }],
+            otherwise: chars("0"),
+          },
+        ),
+      ),
+      "\\begin{cases}x, & x\\ge0\\\\0, & \\text{otherwise}\\end{cases}",
     ],
     [
       "a system",

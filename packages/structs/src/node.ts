@@ -32,6 +32,7 @@ export type Node =
   | Integral
   | Summation
   | Product
+  | Piecewise
   | Vector
   | Matrix
   | Tuple;
@@ -875,6 +876,46 @@ export interface Product {
   readonly bounds: { readonly lower: Node; readonly upper: Node };
   /** The brackets the product was written inside. */
   readonly style?: Grouped;
+}
+
+/**
+ * A value given by cases, such as
+ * `{ −x if x < 0; x if x ≥ 0 }`. Build one with {@link piecewise}.
+ *
+ * Its value is that of the first case whose condition holds, so where two
+ * cases overlap the earlier one wins. Where none holds it's `otherwise`, and
+ * without an `otherwise` it has no value there.
+ */
+export interface Piecewise {
+  /** Identifies the node as a {@link Piecewise}. */
+  readonly kind: "piecewise";
+  /** The cases, in the order written. */
+  readonly cases: readonly PiecewiseCase[];
+  /**
+   * The value where no case's condition holds, if
+   * one was given. Left out, there's no value there. A last condition
+   * written out, such as `x ≥ 0`, is a case and not an `otherwise`.
+   */
+  readonly otherwise?: Node;
+  /** How the cases were written. */
+  readonly style?: PiecewiseStyle;
+}
+
+/** One case of a {@link Piecewise}: `−x if x < 0`. */
+export interface PiecewiseCase {
+  /** The value where the condition holds. */
+  readonly value: Node;
+  /** When the case applies. */
+  readonly condition: Condition;
+}
+
+/** How a {@link Piecewise} was written. */
+export interface PiecewiseStyle extends Grouped {
+  /**
+   * What was written between each value and its
+   * condition. Left out, it's the word "if".
+   */
+  readonly separator?: "comma" | "semicolon" | "space";
 }
 
 // Collections

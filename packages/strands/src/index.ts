@@ -31,6 +31,7 @@ export {
   namesGrammar,
   numbersGrammar,
   operatorsGrammar,
+  piecewiseGrammar,
   productsGrammar,
   radicalsGrammar,
   scriptsGrammar,

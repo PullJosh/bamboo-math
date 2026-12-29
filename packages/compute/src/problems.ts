@@ -1,6 +1,7 @@
 import {
   call,
   freeSymbols,
+  isCondition,
   lambda,
   toDebugString,
   type Node,
@@ -123,12 +124,49 @@ export function evaluationProblems(
   if (exact && variables.length > 0) {
     throw new TypeError("evaluationProblems can't check variables exactly.");
   }
+  const { problems, walk } = checkerFor(scope, variables);
+  walk(node, new Set(), new Set());
+  if (exact && problems.length === 0) {
+    const value = exactNumber(node, scope);
+    if ("reason" in value)
+      problems.push({ kind: value.reason, node: value.node });
+  }
+  return problems;
+}
+
+/**
+ * Whether everything in `condition` is known, so that a side with no value at
+ * a point has none there, rather than one that isn't worked out. `bound` has
+ * the names bound around it, which definitions don't see.
+ */
+export function isConditionKnown(
+  condition: Node,
+  scope: Scope,
+  variables: readonly string[],
+  bound: readonly string[],
+): boolean {
+  const checker = checkerFor(scope, variables);
+  checker.walkCondition(condition, new Set(bound), new Set());
+  // A sum that diverges is known to have no value.
+  return (
+    !checker.isUnsettled() &&
+    checker.problems.every(({ kind }) => kind === "diverges")
+  );
+}
+
+/** Looks for problems in what it walks, adding them to `problems`. */
+function checkerFor(scope: Scope, variables: readonly string[]) {
   // The scope without the values it gives the variables, which are ignored.
   const withoutVariables = Object.fromEntries(
     Object.entries(scope).filter(([name]) => !variables.includes(name)),
   );
   const problems: EvaluationProblem[] = [];
   const seen = new Set<string>();
+  /**
+   * Whether a limit, an integral or a sum depends on a variable's value, so
+   * that it may turn out not to be worked out.
+   */
+  let unsettled = false;
   const report = (key: string, problem: EvaluationProblem) => {
     if (seen.has(key)) return;
     seen.add(key);
@@ -201,6 +239,7 @@ export function evaluationProblems(
         // With everything it needs, a limit that doesn't exist has no value.
         const free = freeSymbols(n).map(symbolKey);
         const given = !free.some((s) => bound.has(s) || variables.includes(s));
+        unsettled ||= !given;
         if (problems.length === before && given) {
           if (findLimit(n, { scope }).problem) {
             report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
@@ -221,6 +260,7 @@ export function evaluationProblems(
         // With everything it needs, an integral with no value has none.
         const free = freeSymbols(n).map(symbolKey);
         const given = !free.some((s) => bound.has(s) || variables.includes(s));
+        unsettled ||= !given;
         if (problems.length === before && given) {
           if (integrate(n, { scope }).problem) {
             report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
@@ -238,6 +278,7 @@ export function evaluationProblems(
         const given = ![n.bounds.lower, n.bounds.upper]
           .flatMap((b) => freeSymbols(b).map(symbolKey))
           .some((s) => bound.has(s) || variables.includes(s));
+        unsettled ||= !given;
         if (problems.length === before && given) {
           // A bound with no value itself, as √−1, isn't reported, like any
           // other part of the expression.
@@ -277,6 +318,13 @@ export function evaluationProblems(
         }
         return;
       }
+      case "piecewise":
+        for (const { value, condition } of n.cases) {
+          walk(value, bound, pending);
+          walkCondition(condition, bound, pending);
+        }
+        if (n.otherwise) walk(n.otherwise, bound, pending);
+        return;
       case "call": {
         if (n.function.kind === "functionDerivative") {
           derivativeOf(n, bound, pending);
@@ -325,13 +373,23 @@ export function evaluationProblems(
         report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
     }
   };
-  walk(node, new Set(), new Set());
-  if (exact && problems.length === 0) {
-    const value = exactNumber(node, scope);
-    if ("reason" in value)
-      problems.push({ kind: value.reason, node: value.node });
-  }
-  return problems;
+  /** A condition isn't a number, but the sides of its relations are. */
+  const walkCondition = (
+    n: Node,
+    bound: ReadonlySet<string>,
+    pending: ReadonlySet<string>,
+  ): void => {
+    if (n.kind === "relation") {
+      n.operands.forEach((side) => walk(side, bound, pending));
+    } else if (n.kind === "system") {
+      n.relations.forEach((each) => walkCondition(each, bound, pending));
+    } else if (n.kind === "apply" && isCondition(n)) {
+      n.args.forEach((each) => walkCondition(each, bound, pending));
+    } else {
+      report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
+    }
+  };
+  return { problems, walk, walkCondition, isUnsettled: () => unsettled };
 }
 
 const numericOperators = new Set([

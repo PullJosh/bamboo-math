@@ -63,14 +63,16 @@ export const isBareCall = (node: Node, w: StructsWriteHelpers): boolean =>
 
 /**
  * Whether a factor can follow another with nothing between them: it starts
- * with a letter, a bracket, a root, an integral sign or a sigma, as `π`, `(x + 1)`
- * and `√2` do, not a
- * digit or a fraction, which would run into the number before it.
+ * with a letter, a bracket, a root, a sign such as an integral or a sigma, or
+ * the brace of cases, as `π`, `(x + 1)` and `√2` do, not a digit or a
+ * fraction, which would run into the number before it.
  */
 export function startsWithLetterOrBracket(strand: Strand): boolean {
   const [first] = strand;
   if (!first) return false;
-  if (["radical", "integral", "sum", "product"].includes(first.type))
+  if (
+    ["radical", "integral", "sum", "product", "piecewise"].includes(first.type)
+  )
     return true;
   if (first.type !== "char") return false;
   const value = (first.properties as { value: string }).value;
