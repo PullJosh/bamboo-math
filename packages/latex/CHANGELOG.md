@@ -1,4 +1,4 @@
-# @bamboo-math/parse-latex
+# @bamboo-math/latex
 
 ## 0.1.0
 

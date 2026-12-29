@@ -14,7 +14,7 @@
     parseStructs,
     resolveGrammar,
   } from "@bamboo-math/strands";
-  import { parseLatex } from "@bamboo-math/parse-latex";
+  import { latex } from "@bamboo-math/latex";
 
   const { parselets } = resolveGrammar([defaultGrammar()]);
   const latexInput = document.getElementById("latex-input");
@@ -22,7 +22,7 @@
   latexInput!.addEventListener("input", (event) => {
     const input = event.target as HTMLInputElement;
     console.log(input.value);
-    const { result: strand, issues } = parseLatex(input.value);
+    const { result: strand, issues } = latex().read(input.value);
     if (!strand) {
       console.log(issues);
       return;

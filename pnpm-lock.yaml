@@ -47,6 +47,9 @@ importers:
       '@bamboo-math/input':
         specifier: workspace:*
         version: link:../../packages/input
+      '@bamboo-math/latex':
+        specifier: workspace:*
+        version: link:../../packages/latex
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
@@ -77,12 +80,12 @@ importers:
       '@bamboo-math/input-svelte':
         specifier: workspace:*
         version: link:../../packages/input-svelte
+      '@bamboo-math/latex':
+        specifier: workspace:*
+        version: link:../../packages/latex
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
-      '@bamboo-math/parse-latex':
-        specifier: workspace:*
-        version: link:../../packages/parse-latex
       '@bamboo-math/parse-plain-text':
         specifier: workspace:*
         version: link:../../packages/parse-plain-text
@@ -188,12 +191,12 @@ importers:
       '@bamboo-math/input-svelte':
         specifier: workspace:*
         version: link:../../packages/input-svelte
+      '@bamboo-math/latex':
+        specifier: workspace:*
+        version: link:../../packages/latex
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
-      '@bamboo-math/parse-latex':
-        specifier: workspace:*
-        version: link:../../packages/parse-latex
       '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../../packages/strands
@@ -433,12 +436,12 @@ importers:
 
   packages/input:
     dependencies:
+      '@bamboo-math/latex':
+        specifier: workspace:*
+        version: link:../latex
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../parse
-      '@bamboo-math/parse-latex':
-        specifier: workspace:*
-        version: link:../parse-latex
       '@bamboo-math/parse-plain-text':
         specifier: workspace:*
         version: link:../parse-plain-text
@@ -555,7 +558,17 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/parse:
+  packages/latex:
+    dependencies:
+      '@bamboo-math/parse':
+        specifier: workspace:*
+        version: link:../parse
+      '@bamboo-math/strands':
+        specifier: workspace:*
+        version: link:../strands
+      '@bamboo-math/structs':
+        specifier: workspace:*
+        version: link:../structs
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -564,18 +577,8 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/parse-latex:
-    dependencies:
-      '@bamboo-math/parse':
-        specifier: workspace:*
-        version: link:../parse
-      '@bamboo-math/strands':
-        specifier: workspace:*
-        version: link:../strands
+  packages/parse:
     devDependencies:
-      '@bamboo-math/structs':
-        specifier: workspace:*
-        version: link:../structs
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

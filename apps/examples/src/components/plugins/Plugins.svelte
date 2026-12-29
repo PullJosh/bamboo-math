@@ -7,7 +7,7 @@
     type PluginList,
   } from "@bamboo-math/input";
   import { createInput, type Input } from "@bamboo-math/input/dom";
-  import { parseLatex } from "@bamboo-math/parse-latex";
+  import { latex } from "@bamboo-math/latex";
   import type { Strand } from "@bamboo-math/strands";
   import { defaultFunctions } from "@bamboo-math/structs";
   import { onMount } from "svelte";
@@ -41,7 +41,7 @@
     },
     { name: "Nothing", latex: "" },
   ];
-  const contentsOf = (latex: string): Strand => parseLatex(latex).result ?? [];
+  const contentsOf = (text: string): Strand => latex().read(text).result ?? [];
 
   const startingPlugins = pluginsFrom(startingSettings);
 

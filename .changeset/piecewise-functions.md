@@ -3,7 +3,7 @@
 "@bamboo-math/strands": minor
 "@bamboo-math/compute": minor
 "@bamboo-math/input": minor
-"@bamboo-math/parse-latex": minor
+"@bamboo-math/latex": minor
 "@bamboo-math/parse-plain-text": minor
 ---
 

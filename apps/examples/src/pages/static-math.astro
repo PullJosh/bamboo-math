@@ -7,12 +7,12 @@ import "@bamboo-math/input/fonts/stix-two.css";
 import { renderStatic } from "@bamboo-math/input";
 import { MathStatic as ReactMathStatic } from "@bamboo-math/input-react";
 import { MathStatic as SvelteMathStatic } from "@bamboo-math/input-svelte";
-import { parseLatex } from "@bamboo-math/parse-latex";
+import { latex } from "@bamboo-math/latex";
 
 /** A strand from LaTeX, which these examples always parse. */
-function math(latex: string) {
-  const { result } = parseLatex(latex);
-  if (!result) throw new Error(`Couldn't parse ${latex}`);
+function math(text: string) {
+  const { result } = latex().read(text);
+  if (!result) throw new Error(`Couldn't read ${text}`);
   return result;
 }
 
@@ -80,10 +80,10 @@ const series = math(
 <script>
   // Only the input needs JavaScript; the static math above doesn't.
   import { createInput } from "@bamboo-math/input/dom";
-  import { parseLatex } from "@bamboo-math/parse-latex";
+  import { latex } from "@bamboo-math/latex";
 
   createInput("#math-input", {
-    value: parseLatex(
+    value: latex().read(
       String.raw`\sum_{n=0}^{\infty}\frac{x^n}{n!}+\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
     ).result,
     readOnly: true,

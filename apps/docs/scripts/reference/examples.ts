@@ -30,7 +30,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import ts from "typescript";
 
-import { parseLatex } from "@bamboo-math/parse-latex";
+import { latex } from "@bamboo-math/latex";
 import katex from "katex";
 
 import type {
@@ -473,8 +473,8 @@ function renderExample(
   const math: HandWritten[] = [];
   const before = example.before.replace(
     /^\$\$\n([\s\S]*?)\n\$\$\s*$/gm,
-    (_whole, latex: string) => {
-      math.push(handWritten(latex));
+    (_whole, text: string) => {
+      math.push(handWritten(text));
       return "";
     },
   );
@@ -589,14 +589,14 @@ function editorLink(block: Block, scope: Scope): string {
 }
 
 /**
- * Math written by hand, as the strand `parseLatex` reads, for a read-only
+ * Math written by hand, as the strand `latex().read` gives, for a read-only
  * input to draw, or as KaTeX's HTML where it can't read it all.
  */
-function handWritten(latex: string): HandWritten {
-  const { issues, result } = parseLatex(latex);
+function handWritten(text: string): HandWritten {
+  const { issues, result } = latex().read(text);
   if (result && issues.length === 0) return { strand: result };
   return {
-    html: katex.renderToString(latex, {
+    html: katex.renderToString(text, {
       displayMode: true,
       // Examples write emoji and other symbols KaTeX has no metrics for.
       strict: "ignore",

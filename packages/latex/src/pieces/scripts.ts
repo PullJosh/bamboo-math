@@ -1,0 +1,71 @@
+import { defineLeafParselet } from "@bamboo-math/parse";
+import { bead, subsup, type Strand } from "@bamboo-math/strands";
+import {
+  defineLatexPiece,
+  defineLatexWriter,
+  type LatexPart,
+} from "../format.js";
+import {
+  isChar,
+  parseArgument,
+  type LatexParselet,
+  type LatexReader,
+} from "../reading.js";
+
+/**
+ * Reads the run of `^` and `_` scripts that's next, at most one of each, in
+ * either order, and returns their arguments. A second script of the same kind,
+ * as in `x^2^3`, is a `doubleScript`, as it is for LaTeX.
+ */
+export function parseScripts(
+  reader: LatexReader,
+): { sup: Strand | null; sub: Strand | null } | undefined {
+  let sup: Strand | null = null;
+  let sub: Strand | null = null;
+  for (;;) {
+    const script = reader.consume(
+      (token) => isChar("^")(token) || isChar("_")(token),
+    );
+    if (script === undefined) break;
+    const isSub = isChar("_")(script);
+    if ((isSub ? sub : sup) !== null) return reader.decline("doubleScript");
+    const argument = parseArgument(reader);
+    if (argument === undefined) return undefined;
+    if (isSub) sub = argument;
+    else sup = argument;
+  }
+  return { sup, sub };
+}
+
+/** Scripts as LaTeX, each left out if it's `null`: `_{1}^{2}`. */
+export const writtenScripts = (
+  sub: LatexPart | null,
+  sup: LatexPart | null,
+): LatexPart => [
+  sub === null ? "" : ["_{", sub, "}"],
+  sup === null ? "" : ["^{", sup, "}"],
+];
+
+const scriptParselet: LatexParselet = defineLeafParselet({
+  parse(reader) {
+    const next = reader.peek();
+    if (next === undefined || !(isChar("^")(next) || isChar("_")(next))) {
+      return undefined;
+    }
+    const scripts = parseScripts(reader);
+    return scripts && [bead(subsup, {}, scripts)];
+  },
+});
+
+/**
+ * Subscripts and superscripts, written `x_{1}^{2}`. They read in either order,
+ * and `x^23` puts only the 2 in the superscript.
+ */
+export const scriptsLatex = defineLatexPiece("scripts", () => ({
+  parselets: [scriptParselet],
+  writers: {
+    subsup: defineLatexWriter(subsup, (b, write) =>
+      writtenScripts(b.slots.sub && write("sub"), b.slots.sup && write("sup")),
+    ),
+  },
+}));

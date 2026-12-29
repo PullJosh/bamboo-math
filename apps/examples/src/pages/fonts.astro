@@ -54,14 +54,14 @@ const fonts = [
 <script>
   import { defaults } from "@bamboo-math/input";
   import { createInput } from "@bamboo-math/input/dom";
-  import { parseLatex } from "@bamboo-math/parse-latex";
+  import { latex } from "@bamboo-math/latex";
 
   const select = document.querySelector<HTMLSelectElement>("#font")!;
   const code = document.querySelector("#code")!;
 
   const input = createInput("#math-input", {
     plugins: [defaults()],
-    value: parseLatex(
+    value: latex().read(
       String.raw`f(x)=\sum_{n=0}^{\infty}\frac{x^n}{n!}+\int_0^1\sqrt{\frac{1}{1+x^2}}dx+\begin{pmatrix}1&2\\3&4\end{pmatrix}`,
     ).result,
   });

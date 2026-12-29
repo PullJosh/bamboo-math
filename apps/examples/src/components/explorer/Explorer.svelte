@@ -1,11 +1,10 @@
 <script lang="ts">
   // A math explorer: one input, and everything the packages can say about
   // what's typed in it, worked out in a worker as you type.
-  import { parseLatex } from "@bamboo-math/parse-latex";
+  import { latex } from "@bamboo-math/latex";
   import {
     defaultGrammar,
     resolveGrammar,
-    serializeLatex,
     type Strand,
     type StructsParseResult,
   } from "@bamboo-math/strands";
@@ -13,7 +12,6 @@
   import "@bamboo-math/input/fonts/stix-two.css";
   import type { Input } from "@bamboo-math/input/dom";
   import { functionsOf, type Node } from "@bamboo-math/structs";
-  import { beadTypes } from "../shared/conversions";
   import { onDestroy, tick, untrack } from "svelte";
   import { context, type Phrase, type Section } from "./diagnose";
   import { examples } from "./examples";
@@ -31,8 +29,8 @@
 
   /** The entry in the address, if there's one that reads as LaTeX. */
   function fromAddress(): Strand | undefined {
-    const latex = new URLSearchParams(location.search).get("latex");
-    return latex === null ? undefined : parseLatex(latex).result;
+    const text = new URLSearchParams(location.search).get("latex");
+    return text === null ? undefined : latex().read(text).result;
   }
 
   function toAddress(strand: Strand) {
@@ -41,7 +39,7 @@
     else {
       url.searchParams.set(
         "latex",
-        serializeLatex(strand, beadTypes, { names: latexNames }),
+        latex().write(strand, { names: latexNames }).result,
       );
     }
     history.replaceState(null, "", url);

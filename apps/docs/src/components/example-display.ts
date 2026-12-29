@@ -35,7 +35,7 @@ export type Display =
   | { kind: "error"; label?: string; message: string; name: string };
 
 /**
- * Math written by hand in an example's prose: the strand `parseLatex` reads
+ * Math written by hand in an example's prose: the strand `latex().read` gives
  * from its LaTeX, or KaTeX's HTML where it can't read it, such as notation
  * the input has no way to write.
  */

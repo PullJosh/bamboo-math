@@ -1,5 +1,5 @@
 import type { ParseResult } from "@bamboo-math/parse";
-import { parseLatex } from "@bamboo-math/parse-latex";
+import { latex } from "@bamboo-math/latex";
 import { parsePlainText } from "@bamboo-math/parse-plain-text";
 import {
   bead,
@@ -40,6 +40,9 @@ export const beadsMimeType = "application/x-math-beads+json";
  * Desmos and MathLive do.
  */
 export const latexMimeType = "application/x-latex";
+
+/** What pasted LaTeX is read with. */
+const latexFormat = latex();
 
 /**
  * The slots a slot range covers, copied out of a
@@ -179,7 +182,7 @@ function moved(
 /**
  * Pastes clipboard content at the selection. Beads the input copied are
  * inserted as `insert` does, and so is LaTeX under `latexMimeType`, read into
- * beads with parse-latex, and plain text, read with parse-plain-text, each
+ * beads with `@bamboo-math/latex`, and plain text, read with parse-plain-text, each
  * when it reads whole into bead types the input has. Plain text that doesn't
  * is inserted as chars, one per character, leaving out whitespace. A block
  * overwrites whole slots of the nearest
@@ -200,7 +203,7 @@ export function pasteClipboard<S extends Snapshot>(
   }
   const beads =
     copied?.beads ??
-    readBeads(content[latexMimeType], parseLatex, config) ??
+    readBeads(content[latexMimeType], latexFormat.read, config) ??
     plainTextBeads(content["text/plain"] ?? "", config);
   if (beads.length === 0) return undefined;
   return insert(state, beads, config);

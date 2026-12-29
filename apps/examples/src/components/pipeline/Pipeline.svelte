@@ -269,7 +269,7 @@
   {#if isOn(0) && isOn(1)}
     <div class="step" aria-hidden="true">
       <span class="line"></span>
-      <code>parse(tokenizeLatex(latex), …)</code>
+      <code>latex().read(text)</code>
     </div>
   {/if}
 

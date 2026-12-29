@@ -1,12 +1,9 @@
 import { defineLeafParselet } from "@bamboo-math/parse";
+import { char, chars } from "@bamboo-math/strands";
 import { knownFunctions } from "@bamboo-math/structs";
-import {
-  awaitedCloser,
-  charBeads,
-  isChar,
-  type LatexParselet,
-} from "./parselets.js";
-import type { LatexToken } from "./tokens.js";
+import { defineLatexPiece, defineLatexWriter } from "../format.js";
+import { isAwaitedCloser, type LatexParselet } from "../reading.js";
+import type { LatexToken } from "../tokens.js";
 
 /**
  * Characters that are LaTeX syntax, not math: grouping, scripts and cells.
@@ -20,7 +17,7 @@ const syntaxChars = new Set(["{", "}", "^", "_", "&", "~", "#", "$"]);
  * the input types for them, `−` and `⋅`, and a function such as `\sin` writes
  * the letters of its name, which beads read as that function.
  */
-export const defaultSymbols: Readonly<Record<string, string>> = {
+const defaultSymbols: Readonly<Record<string, string>> = {
   // Characters the input types as others
   "-": "−",
   "'": "′",
@@ -122,26 +119,99 @@ export const defaultSymbols: Readonly<Record<string, string>> = {
   ...Object.fromEntries(knownFunctions.map((name) => [`\\${name}`, name])),
 };
 
+/**
+ * The LaTeX of each character that isn't written as itself. `defaultSymbols`
+ * reads every command here back as its character.
+ */
+const writtenSymbols: Readonly<Record<string, string>> = {
+  "−": "-",
+  "×": "\\times",
+  "⋅": "\\cdot",
+  "·": "\\cdot",
+  "÷": "\\div",
+  "±": "\\pm",
+  "∓": "\\mp",
+  "≠": "\\ne",
+  "≤": "\\le",
+  "≥": "\\ge",
+  "≈": "\\approx",
+  "→": "\\to",
+  "∈": "\\in",
+  "∪": "\\cup",
+  "∩": "\\cap",
+  "∖": "\\setminus",
+  "↦": "\\mapsto",
+  "∂": "\\partial",
+  "∞": "\\infty",
+  "∅": "\\emptyset",
+  "…": "\\ldots",
+  "′": "'",
+  "{": "\\{",
+  "}": "\\}",
+  "%": "\\%",
+  "#": "\\#",
+  $: "\\$",
+  "&": "\\&",
+  _: "\\_",
+  "~": "\\sim",
+  "\\": "\\backslash",
+  α: "\\alpha",
+  β: "\\beta",
+  γ: "\\gamma",
+  δ: "\\delta",
+  ϵ: "\\epsilon",
+  ε: "\\varepsilon",
+  ζ: "\\zeta",
+  η: "\\eta",
+  θ: "\\theta",
+  ϑ: "\\vartheta",
+  ι: "\\iota",
+  κ: "\\kappa",
+  λ: "\\lambda",
+  μ: "\\mu",
+  ν: "\\nu",
+  ξ: "\\xi",
+  π: "\\pi",
+  ρ: "\\rho",
+  σ: "\\sigma",
+  ς: "\\varsigma",
+  τ: "\\tau",
+  υ: "\\upsilon",
+  ϕ: "\\phi",
+  φ: "\\varphi",
+  χ: "\\chi",
+  ψ: "\\psi",
+  ω: "\\omega",
+  Γ: "\\Gamma",
+  Δ: "\\Delta",
+  Θ: "\\Theta",
+  Λ: "\\Lambda",
+  Ξ: "\\Xi",
+  Π: "\\Pi",
+  Σ: "\\Sigma",
+  Υ: "\\Upsilon",
+  Φ: "\\Phi",
+  Ψ: "\\Psi",
+  Ω: "\\Omega",
+};
+
 /** A token as it's written in `symbols`: `\times`, or `x`. */
 function written(token: LatexToken): string {
   return token.kind === "command" ? `\\${token.name}` : token.value;
 }
 
 /**
- * Makes a parselet for tokens that write char beads: each command in
- * `symbols` writes the characters it's given, and any other character that
- * isn't LaTeX syntax writes itself, unless `symbols` gives it others. A
- * `]` that an enclosing root's index is waiting for is left to it.
+ * Makes a parselet for tokens that write char beads: each token in `symbols`
+ * writes the characters it's given, and any other character that isn't LaTeX
+ * syntax writes itself.
  */
-export function defineSymbolParselet(
+const symbolParselet = (
   symbols: Readonly<Record<string, string>>,
-): LatexParselet {
-  return defineLeafParselet({
+): LatexParselet =>
+  defineLeafParselet({
     parse(reader) {
       const token = reader.peek();
-      if (token === undefined) return undefined;
-      const awaited = reader.scope(awaitedCloser);
-      if (awaited !== undefined && isChar(awaited)(token)) return undefined;
+      if (token === undefined || isAwaitedCloser(reader)) return undefined;
       const text = Object.hasOwn(symbols, written(token))
         ? symbols[written(token)]!
         : token.kind === "char" && !syntaxChars.has(token.value)
@@ -149,7 +219,37 @@ export function defineSymbolParselet(
           : undefined;
       if (text === undefined) return undefined;
       reader.consume();
-      return charBeads(text);
+      return chars(text);
     },
   });
-}
+
+/**
+ * Char beads. `x` and `+` are written as themselves, and others as commands,
+ * such as `×` as `\times` and `π` as `\pi`. LaTeX's own syntax is escaped, as in
+ * `50\%`. A function such as `\sin` reads as the letters of its name.
+ *
+ * Its options are more tokens to read as characters, keyed by the token as
+ * written in LaTeX, such as `"\\degree"` or `"*"`, with the characters each one
+ * writes, such as `"°"` or `"⋅"`. An entry replaces the default for the same
+ * token. They change only how LaTeX is read, not how it's written.
+ *
+ * @example
+ * ```ts
+ * import { defaultLatex, latex } from "@bamboo-math/latex";
+ *
+ * const format = latex([defaultLatex({ symbols: { "\\degree": "°" } })]);
+ * const { result } = format.read("90\\degree");
+ * ```
+ */
+export const symbolsLatex = defineLatexPiece(
+  "symbols",
+  (symbols?: Readonly<Record<string, string>>) => ({
+    parselets: [symbolParselet({ ...defaultSymbols, ...symbols })],
+    writers: {
+      char: defineLatexWriter(
+        char,
+        ({ properties: { value } }) => writtenSymbols[value] ?? value,
+      ),
+    },
+  }),
+);

@@ -1,10 +1,8 @@
-import type { SourceRange } from "@bamboo-math/parse";
-
 /**
- * One token of LaTeX math, as made by
- * {@link tokenizeLatex}: either a command such as `\frac` or `\{`, or a
- * single character. Each token records where it is in the text, as UTF-16
- * offsets.
+ * One token of LaTeX math, which LaTeX parselets read: either a command such
+ * as `\frac` or `\{`, or a single character. Each token records where it is in
+ * the text, as UTF-16 offsets. Spaces, comments, and commands that only change
+ * how the math looks, such as `\,` and `\left`, make no tokens.
  */
 export type LatexToken =
   | {
@@ -137,28 +135,4 @@ export function tokenizeLatex(text: string): LatexToken[] {
     tokens.push({ kind: "char", value, start, end: i });
   }
   return tokens;
-}
-
-/**
- * The range of the LaTeX text covered by a source
- * range from parsing `tokens`, such as an issue's range, as character
- * offsets, so it can be highlighted in the text.
- *
- * An empty range sits at the start of the token after it, or at the end of
- * the last token if there's none after it. The range's `path` is dropped: the
- * LaTeX parselets never parse nested sources, so it's always empty.
- */
-export function textRangeOf(
-  tokens: readonly LatexToken[],
-  range: SourceRange,
-): SourceRange {
-  if (range.start === range.end) {
-    const at = tokens[range.start]?.start ?? tokens.at(-1)?.end ?? 0;
-    return { path: [], start: at, end: at };
-  }
-  return {
-    path: [],
-    start: tokens[range.start]!.start,
-    end: tokens[range.end - 1]!.end,
-  };
 }

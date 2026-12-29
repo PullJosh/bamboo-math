@@ -1,5 +1,5 @@
 ---
-"@bamboo-math/parse-latex": patch
+"@bamboo-math/latex": patch
 ---
 
-`parseLatex` reads long LaTeX, where a few thousand characters used to throw a `RangeError`.
+Long LaTeX is read, where a few thousand characters used to throw a `RangeError`.

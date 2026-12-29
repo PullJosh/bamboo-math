@@ -1,7 +1,7 @@
 // The packages' conversions between LaTeX, strands and structs, as the
 // example apps call them: each with its options, and the code that call is.
 // With no options, each is what the packages ship.
-import { parseLatex } from "@bamboo-math/parse-latex";
+import { defaultLatex, latex } from "@bamboo-math/latex";
 import {
   char,
   defaultGrammar,
@@ -13,7 +13,6 @@ import {
   piecewise,
   radical,
   resolveGrammar,
-  serializeLatex,
   serializePlainText,
   subsup,
   sum,
@@ -80,17 +79,18 @@ const symbolsOf = (settings: LatexSettings) =>
   );
 
 export function readLatex(
-  latex: string,
+  text: string,
   settings: LatexSettings = defaultLatexSettings,
 ): Parsed<Strand> {
   const symbols = symbolsOf(settings);
-  const { result, issues, fragments } = parseLatex(
-    latex,
-    Object.keys(symbols).length > 0 ? { symbols } : undefined,
-  );
+  const format =
+    Object.keys(symbols).length > 0
+      ? latex([defaultLatex({ symbols })])
+      : latex();
+  const { result, issues, fragments } = format.read(text);
   const notes: Note[] = issues.map((issue) => ({
     label: issue.kind,
-    // parseLatex counts the range in characters of the LaTeX.
+    // A format counts the range in characters of the LaTeX.
     detail: `characters ${issue.range.start}–${issue.range.end}`,
   }));
   if (!result && fragments.length > 0) {
@@ -99,14 +99,14 @@ export function readLatex(
     });
   }
   if (result) return { value: [...result], notes };
-  if (latex.trim() === "") return { waiting: "The LaTeX is empty.", notes };
+  if (text.trim() === "") return { waiting: "The LaTeX is empty.", notes };
   return { error: "The LaTeX doesn't read whole.", notes };
 }
 
 export function latexCallCode(settings: LatexSettings): string {
   const symbols = symbolsOf(settings);
-  if (Object.keys(symbols).length === 0) return "parseLatex(latex);";
-  return `parseLatex(latex, { symbols: ${JSON.stringify(symbols)} });`;
+  if (Object.keys(symbols).length === 0) return "latex().read(text);";
+  return `latex([defaultLatex({ symbols: ${JSON.stringify(symbols)} })]).read(text);`;
 }
 
 // Strand → struct
@@ -272,10 +272,10 @@ export function strandToLatex(
   strand: Strand,
   settings: StructsSettings = defaultStructsSettings,
 ): string {
-  return serializeLatex(strand, beadTypes, {
+  return latex().write(strand, {
     names: {
       functions: functionsOf(contextOf(settings)).map(({ name }) => name),
       symbols: grammarOf(settings).names.symbols,
     },
-  });
+  }).result;
 }

@@ -12,6 +12,7 @@ import {
   colArray,
   defaultGrammar,
   defineBeadType,
+  defineFormat,
   defineGrammarPiece,
   defineGrammarPreset,
   fractionsGrammar,
@@ -28,9 +29,23 @@ import {
   scriptsGrammar,
   slot,
   systemsGrammar,
+  type FormatToken,
   type StructsParselet,
   type StructsWriter,
 } from "@bamboo-math/strands";
+import {
+  defaultLatex,
+  defineLatexPiece,
+  defineLatexPreset,
+  defineLatexWriter,
+  fractionsLatex,
+  groupsLatex,
+  isCommand,
+  latex,
+  parseArgument,
+  symbolsLatex,
+  type LatexParselet,
+} from "@bamboo-math/latex";
 import {
   beside,
   bracketDepth,
@@ -155,6 +170,84 @@ export const myGrammar = defineGrammarPreset("myGrammar", [
 ]);
 
 export const myConfiguredGrammar = myGrammar({ binomials: { strict: true } });
+
+export const binomialLatexParselet: LatexParselet = defineLeafParselet({
+  parse(reader) {
+    if (!reader.consume(isCommand("binom"))) return undefined;
+    const n = parseArgument(reader);
+    const k = n && parseArgument(reader);
+    return n && k && [bead(binomial, {}, { n, k })];
+  },
+});
+
+// A flat format, with a piece, a writer and a preset.
+
+export const myFormat = defineFormat("myFormat", {
+  tokenize: (text): (FormatToken & { value: string })[] =>
+    [...text].map((value, i) => ({ value, start: i, end: i + 1 })),
+  join: (beads): string => beads.map(({ written }) => written).join(""),
+  contents: (slots) => slots.join(""),
+  text: (written) => written,
+});
+
+export const defineMyPiece = myFormat.definePiece;
+export const defineMyPreset = myFormat.definePreset;
+export const defineMyWriter = myFormat.defineWriter;
+
+export const binomialFormatWriter = myFormat.defineWriter(
+  binomial,
+  (_, write) => `C(${write("n")},${write({ slot: "k" })})`,
+);
+
+export const binomialsFormat = myFormat.definePiece(
+  "binomials",
+  (_options?: { strict?: boolean }) => ({
+    writers: { binomial: binomialFormatWriter },
+  }),
+);
+
+export const defaultMyFormat = myFormat.definePreset("defaultMyFormat", [
+  binomialsFormat,
+]);
+
+export const myFormatPieces = [
+  binomialsFormat(),
+  defaultMyFormat({ binomials: { strict: true } }),
+];
+
+export const myConfiguredFormat = myFormat([defaultMyFormat()]);
+
+// LaTeX, with a piece and a preset of its own.
+
+export const binomialLatex = defineLatexPiece(
+  "binomial",
+  (_options?: { display?: boolean }) => ({
+    parselets: [binomialLatexParselet],
+    writers: {
+      binomial: defineLatexWriter(binomial, (_, write) => [
+        "\\binom{",
+        write("n"),
+        "}{",
+        write("k"),
+        "}",
+      ]),
+    },
+  }),
+);
+
+export const myLatexPreset = defineLatexPreset("myLatex", [
+  groupsLatex,
+  symbolsLatex,
+  fractionsLatex,
+  binomialLatex,
+]);
+
+export const latexPieces = [
+  defaultLatex({ symbols: { "\\degree": "°" }, fractions: false }),
+  binomialLatex({ display: true }),
+];
+
+export const myLatex = latex(latexPieces);
 
 // A bead, a plugin and a preset.
 

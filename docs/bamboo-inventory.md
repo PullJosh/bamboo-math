@@ -35,12 +35,12 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 - **Text always goes through strands.** LaTeX and plain text parse to beads, never straight to structs. So what math means is decided in one place (root ADR 0001).
 - **The four conversions into and out of math:**
 
-  | From → to       | Function                               | Works on unfinished math?              |
-  | --------------- | -------------------------------------- | -------------------------------------- |
-  | text → strand   | `parseLatex`, `parsePlainText`         | partly: returns fragments              |
-  | strand → text   | `serializeLatex`, `serializePlainText` | yes: writes the beads as typed         |
-  | strand → struct | `parseStructs`                         | partly: returns issues and fragments   |
-  | struct → strand | `writeStrand`                          | partly: leaves out what it can't write |
+  | From → to       | Function                              | Works on unfinished math?              |
+  | --------------- | ------------------------------------- | -------------------------------------- |
+  | text → strand   | `latex().read`, `parsePlainText`      | partly: returns fragments              |
+  | strand → text   | `latex().write`, `serializePlainText` | yes: writes the beads as typed         |
+  | strand → struct | `parseStructs`                        | partly: returns issues and fragments   |
+  | struct → strand | `writeStrand`                         | partly: leaves out what it can't write |
 
 - **Serializing is not writing.** Serializing (bead → text) never looks at meaning. Writing (struct → bead) is the reverse of parsing. To get LaTeX from a computed result, you do both: write, then serialize.
 - **Everything is plain data.** Beads, structs, selections, undo history, bead drawings, speech and key presses are all JSON-like values. That leaves room for collaborative editing (CRDTs) and ports to other languages, and lets most tests run without a browser.
@@ -54,7 +54,7 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 | `parse`                       | generic parser core, no knowledge of math |
 | `strands`                     | beads, layouts, grammars, serializers     |
 | `structs`                     | math meaning as data                      |
-| `parse-latex`                 | LaTeX → strand                            |
+| `latex`                       | LaTeX → strand, strand → LaTeX            |
 | `parse-plain-text`            | plain text → strand                       |
 | `input`                       | the editor, static math, speech, fonts    |
 | `input-react`, `input-svelte` | thin wrappers                             |
@@ -225,12 +225,12 @@ comma 10, relation 20, sum 30, product 40, **implicit product 45**, unary minus 
 
 ## 6. LaTeX and plain text
 
-### LaTeX (`parse-latex`)
+### LaTeX (`latex`)
 
 - **Understands:** `\frac` (and `\dfrac`, `\tfrac`, `\cfrac`), `\sqrt[n]`, scripts, `\sum`, `\int`, `\lim`, `matrix`/`pmatrix`/`bmatrix`, `cases`, Greek, common operators, relations and arrows, and `\name` for every known function.
 - **Ignores:** spacing, `\left`/`\right`, `\big…`, `\displaystyle`, comments.
 - **Doesn't know:** `\text`, `\mathbb`, `\binom`, `\prod`, `\iint`, `\langle`, `align`, `array`, `vmatrix`, `\degree`, and others. One unknown command makes the whole result undefined, though you still get fragments.
-- **The only extension point is `symbols`**, which adds or overrides a single token.
+- **It's made of pieces**, as grammars are. `defineLatexPiece` adds one that reads and writes a construct, and the symbols piece's options add or override a single token.
 
 Surprising:
 

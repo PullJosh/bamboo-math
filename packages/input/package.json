@@ -76,8 +76,8 @@
     "zod": "^4.6.5"
   },
   "dependencies": {
+    "@bamboo-math/latex": "workspace:*",
     "@bamboo-math/parse": "workspace:*",
-    "@bamboo-math/parse-latex": "workspace:*",
     "@bamboo-math/parse-plain-text": "workspace:*",
     "@bamboo-math/strands": "workspace:*",
     "@bamboo-math/structs": "workspace:*",
