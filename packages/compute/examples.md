@@ -1809,7 +1809,7 @@ A restriction whose boundary can't be solved, or has too many solutions in the r
 
 ## Graphing
 
-`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, and `compileSolid` the solid where an inequality in three holds or the surface of an equation in them. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking, and `compileEquationKeyPoints` those on an equation's curve. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
+`compileCurve` prepares a curve for a graph, `compileSurface` a surface over two variables, `compileRegion` the region where an inequality in two variables holds or the curve of an equation in them, `compileSolid` the solid where an inequality in three holds or the surface of an equation in them, and `compileSet` the parts of a number line in a set. Each does its solving once and returns a function that samples any range, giving unbroken pieces that are ready to draw. `compileKeyPoints` finds the points on a curve worth marking, and `compileEquationKeyPoints` those on an equation's curve. `denseBranches`, `compileDenseShare`, `compileDenseSurface` and `compileDenseSolid` are for graphs that are only dense with points, such as $(-2)^x$.
 
 ### Sampling a curve
 
@@ -1989,6 +1989,54 @@ const { grain } = sample(ranges, 0.1, { long: 0.2, past: 0 });
 
 This wave goes back and forth across the line y = −x, so its lines are diagonal. The grain says so, for drawing them as waves 0.2 long in place of the real ones, which are too short to see. A vertex's phase is how many waves it is across the lines, so it's the same all along one. Its share is how much of each wave is on one side of its line, so there are gaps to leave where it's near 0 or 1.
 
+### Where two equations meet
+
+$$ x = y = 2 $$
+
+```ts run
+const input = chain("x", "eq", "y", "eq", 2);
+const sample = compileRegion(input, {}, ["x", "y"]);
+sample({ x: [-3, 3], y: [-3, 3] }, 0.25).dots;
+```
+
+Two equations that both have to hold give the points where their curves meet. One with an inequality, as in y = x < 3, gives its curve only where the inequality holds.
+
+### What ≠ leaves out
+
+$$ \sin(xy) \neq 0 $$
+
+```ts run
+const input = ne(call(constants.sin, multiply("x", "y")), 0);
+const sample = compileRegion(input, {}, ["x", "y"]);
+const { sides } = sample({ x: [1, 2], y: [1, 2] }, 0.25);
+sides.map((side) => side.included);
+```
+
+This holds everywhere but on a curve, which is given as a side that isn't included.
+
+### An equation that fills an area
+
+```ts run
+const input = eq(abs("x"), "x");
+const sample = compileRegion(input, {}, ["x", "y"]);
+const { triangles } = sample({ x: [-2, 2], y: [-2, 2] }, 0.5);
+triangles.length > 0;
+```
+
+|x| = x holds for every x that isn't negative, so its graph has area.
+
+### Numbers that can't be solved for
+
+$$ \cos x = x $$
+
+```ts run
+const equation = eq(call(constants.cos, "x"), "x");
+const input = setBuilder("x", [["x", constants.reals]], [equation]);
+compileSet(input, {})([-5, 5], 0.02).numbers.map(({ at }) => at);
+```
+
+`compileSet` returns a function that takes a range and the smallest distance that matters, such as a pixel. It lists the set's separate numbers and its intervals, found between samples where they can't be solved for.
+
 ### Sampling a surface
 
 $$ z = x + y $$
@@ -2145,6 +2193,30 @@ const { sides, ends } = sample({ x: [-2, 2], y: [-2, 2], z: [-2, 2] }, 0.5);
 ```
 
 `compileSolid` takes an equation too. It encloses nothing, so its surface is the one side, found where the equation's two sides are equal, with nothing solved for.
+
+### Lines and points in space
+
+$$ x = y = z $$
+
+```ts run
+const input = chain("x", "eq", "y", "eq", "z");
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const { sides, lines } = sample({ x: [-1, 1], y: [-1, 1], z: [-1, 1] }, 0.5);
+[sides.length, lines.length];
+```
+
+Two equations meet along lines, and three at points. An equation that holds only on a line or at a point, as |x| + |z| = 0 does, gives those too.
+
+### A surface left out of a solid
+
+```ts run
+const input = ne("z", "x");
+const sample = compileSolid(input, {}, ["x", "y", "z"]);
+const { sheets } = sample({ x: [-1, 1], y: [-1, 1], z: [-1, 1] }, 0.5);
+sheets.map((sheet) => sheet.included);
+```
+
+A sheet is a surface with nothing between its two sides. This plane is left out of a solid that's everywhere else. One that is included is all there is of a solid, as of (x − z)² ≤ 0.
 
 ### An equation's surface with waves too fast to sample
 

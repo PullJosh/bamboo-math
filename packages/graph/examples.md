@@ -187,6 +187,18 @@ graphImage({ rows: ["-1 < x <= 3"], dimension: 1, x: [-5, 5] });
 graphImage({ rows: ["x^2 = 4"], dimension: 1, x: [-5, 5] });
 ```
 
+### One that can't be solved
+
+```ts run
+graphImage({ rows: ["sin(x) > 0", "cos(x) = x"], dimension: 1, x: [-7, 7] });
+```
+
+### Numbers in a list
+
+```ts run
+graphImage({ rows: ["1, 2, 5/2"], dimension: 1, x: [0, 4] });
+```
+
 ### In fractions
 
 ```ts run

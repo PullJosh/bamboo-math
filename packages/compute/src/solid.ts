@@ -1,4 +1,11 @@
-import { and, not, type Condition, type Node } from "@bamboo-math/structs";
+import {
+  and,
+  not,
+  type Condition,
+  type Node,
+  type Relation,
+  type RelationOperator,
+} from "@bamboo-math/structs";
 import {
   boundsOf,
   differenceField,
@@ -7,7 +14,11 @@ import {
   type Field,
 } from "./bounds.js";
 import { denseBranches } from "./dense.js";
+import { compileFlat, valuesOn, type Flat } from "./flat.js";
 import { compileFloatOf } from "./float.js";
+import { compileLevels, type Leveled } from "./level.js";
+import { splitLinks, type Links } from "./links.js";
+import { loneZeros } from "./lone.js";
 import type { Scope } from "./scope.js";
 import {
   linesBetween,
@@ -73,9 +84,24 @@ export interface SolidSample {
   /**
    * For an equation, the space its surface goes all through where it goes back
    * and forth too fast for the grid to follow, as that of `sin(1000xyz) = 0`
-   * does, if it does anywhere. The sides leave it out. It's cut off by the box.
+   * does, if it does anywhere, or that it holds all through, as `|x| = x` does
+   * where x ≥ 0. The sides leave it out. It's cut off by the box.
    */
   readonly filled?: FilledSpace;
+  /**
+   * Surfaces with nothing between them: those left out of the solid, as `z ≠ x`
+   * leaves out a plane, which aren't included, and those that are all there
+   * is of it, as of `(x − z)² ≤ 0`, which are.
+   */
+  readonly sheets: readonly SolidSide[];
+  /**
+   * Lines that are part of it, three numbers for each place along one: where
+   * two equations both hold, as `x = y = z` does, or all there is of
+   * `x² + z² ≤ 0`.
+   */
+  readonly lines: readonly Float64Array[];
+  /** Points that are part of it, three numbers for each. */
+  readonly points: Float64Array;
 }
 
 /** The corners of the face across from each corner, in order from outside. */
@@ -129,8 +155,12 @@ const boxEnds = boxTetrahedra.map((corners) =>
  * An equation holds only on a surface, so it encloses nothing: the surface is
  * given as its one side, facing where the left of the equation is greater, with
  * no `ends`. So `x³ + y³ + z³ = 3xyz + z` can be drawn, which can't be solved
- * for any of its variables. Points and lines that stand apart from any surface
- * aren't found.
+ * for any of its variables. Points and lines that stand apart from any surface,
+ * as all there is of `|x| + |z| = 0`, are in `points` and `lines`.
+ *
+ * An equation with other relations, as in `z = xy < 3`, gives its surface only
+ * where they hold. Two equations, as in `x = y = z`, give the lines where they
+ * meet, and three give points.
  *
  * Where a side goes back and forth too fast for the grid to follow, as that of
  * `z < sin(1000xy)` does, the solid is filled as far as it goes. An equation's
@@ -181,21 +211,108 @@ export function compileSolid(
       }
       return linesBetween(range[0], range[1], places);
     }) as [number[], number[], number[]];
+  const links = splitLinks(condition, outer, variables);
+  if (links === "never") return () => empty;
+  const calm = calmSolid(condition, links, outer, variables);
+  const levelsOn =
+    links &&
+    links.equations.length + links.exclusions.length > 0 &&
+    compileLevels(links, outer, variables);
+  return (ranges, step) => {
+    const lines = linesFor(ranges, step);
+    const leveled = levelsOn && levelsOn(lines);
+    return leveled
+      ? leveledSolid(leveled, outer, variables, lines)
+      : calm(lines);
+  };
+}
+
+/** Samples a condition with a relation that's equal all through some space. */
+function leveledSolid(
+  { links, level }: Leveled,
+  scope: Scope,
+  variables: readonly [string, string, string],
+  lines: Lines,
+): SolidSample {
+  if (links.equations.length > 0) {
+    const flat = compileFlat(links, scope, variables)(lines);
+    return withFlat(empty, [{ flat, as: "side" }]);
+  }
+  const { exclusions, inequalities } = links;
+  const bounds = boundsOf(and(...inequalities), (node) =>
+    compileFloatOf(node, scope, variables),
+  );
+  const solid = sampleBox(
+    bounds.map((bound) => ({ ...bound, values: valuesOn(bound.field, lines) })),
+    lines,
+  );
+  const fills = level.some(({ link }) => link.operators[0] === "eq");
+  // Surfaces of its own elsewhere, as (|x| − x)(x + y) = 0 has.
+  const surfaces = level.map(({ link, rest }) => {
+    const equation: Relation = { ...link, operators: ["eq"] };
+    const others = inequalities.filter((each) => each !== link);
+    const flat = compileFlat(
+      { equations: [equation], exclusions, inequalities: others },
+      scope,
+      variables,
+      rest,
+    )(lines);
+    const as = link.operators[0] !== "eq" ? "open" : "side";
+    return { flat, as } as const;
+  });
+  const left = exclusions.map((link) => {
+    const equation: Relation = { ...link, operators: ["eq"] };
+    const flat = compileFlat(
+      { equations: [equation], exclusions: [], inequalities },
+      scope,
+      variables,
+    )(lines);
+    return { flat, as: "open" } as const;
+  });
+  // An equation's sides are surfaces, with what it fills between them.
+  const sample = fills
+    ? {
+        ...solid,
+        sides: solid.sides.filter(({ included }) => included),
+        ends: new Uint32Array(),
+        filled: allOf(solid),
+      }
+    : solid;
+  return withFlat(sample, [...surfaces, ...left]);
+}
+
+/** Prepares a solid with no relation equal all through some space. */
+function calmSolid(
+  condition: Node,
+  links: Links | undefined,
+  outer: Scope,
+  variables: readonly [string, string, string],
+): (lines: Lines) => SolidSample {
+  if (links && links.equations.length > 0 && !isEquation(condition)) {
+    const flat = compileFlat(links, outer, variables);
+    return (lines) => withFlat(empty, [{ flat: flat(lines), as: "side" }]);
+  }
   if (isEquation(condition)) {
     const difference = differenceField(condition, (node) =>
       compileFloatOf(node, outer, variables),
     );
-    return (ranges, step) => {
-      const lines = linesFor(ranges, step).map(offCenter) as unknown as Lines;
+    return (grid) => {
+      const lines = grid.map(offCenter) as unknown as Lines;
       const values = valuesOn(difference, lines);
       const waves = findWaves(difference, lines, values, true);
       const traced = traceSurface(difference, lines, values, waves?.cells);
       const { positions, normals, triangles } = traced;
+      const lone = waves
+        ? { points: [], lines: [] }
+        : loneZeros(difference, lines, values, positions);
       return {
         positions,
         normals,
         sides: triangles.length > 0 ? [{ triangles, included: true }] : [],
         ends: new Uint32Array(),
+        sheets: [],
+        lines: lone.lines.map((line) => new Float64Array(line.flat())),
+        points: new Float64Array(lone.points.flat()),
         ...(waves && { filled: filledBy(waves, lines) }),
       };
     };
@@ -203,40 +320,113 @@ export function compileSolid(
   const found = denseBranches(condition, outer, variables);
   const dense = found && "branches" in found ? found.where : undefined;
   // Sampled, it would seem to be there at whole numbers, which are on the grid.
-  const filled = dense
-    ? and(condition as Condition, not(and(...dense)))
+  // What `≠` leaves out has no volume, so it's found on its own.
+  const solid = links?.exclusions.length
+    ? and(...links.inequalities)
     : condition;
+  const filled = dense ? and(solid as Condition, not(and(...dense))) : solid;
+  const exclusions = (links?.exclusions ?? []).map((link) =>
+    compileFlat(
+      {
+        equations: [{ ...link, operators: ["eq"] }],
+        exclusions: [],
+        inequalities: links!.inequalities,
+      },
+      outer,
+      variables,
+    ),
+  );
+  /** Where each inequality with one of `operators` comes to be equal. */
+  const equalFor = (...operators: RelationOperator[]) =>
+    (dense ? [] : (links?.inequalities ?? [])).flatMap((link, i) =>
+      operators.includes(link.operators[0]!)
+        ? compileFlat(
+            {
+              equations: [{ ...link, operators: ["eq"] }],
+              exclusions: links!.exclusions,
+              inequalities: links!.inequalities.filter((_, k) => k !== i),
+            },
+            outer,
+            variables,
+          )
+        : [],
+    );
+  // With no volume at all, that's all there is of it.
+  const equal = equalFor("le", "ge");
+  // And with no sides, all it leaves out, as (x − y)² > 0 does a plane.
+  const unequal = equalFor("lt", "gt");
   const bounds = boundsOf(filled, (node) =>
     compileFloatOf(node, outer, variables),
   );
-  return (ranges, step) => {
-    const lines = linesFor(ranges, step);
-    return sampleBox(
+  return (lines) => {
+    const sample = sampleBox(
       bounds.map((bound) => calmed(bound, lines)),
       lines,
+    );
+    if (dense?.length === 0) return sample;
+    if (sample.sides.length === 0 && sample.ends.length === 0) {
+      return withFlat(
+        sample,
+        equal.map((flat) => ({ flat: flat(lines), as: "closed" })),
+      );
+    }
+    const left = [...exclusions, ...(sample.sides.length === 0 ? unequal : [])];
+    return withFlat(
+      sample,
+      left.map((flat) => ({ flat: flat(lines), as: "open" })),
     );
   };
 }
 
-type Lines = readonly [number[], number[], number[]];
+const empty: SolidSample = {
+  positions: new Float64Array(),
+  normals: new Float32Array(),
+  sides: [],
+  ends: new Uint32Array(),
+  sheets: [],
+  lines: [],
+  points: new Float64Array(),
+};
 
-/** The values of `field` at every point of a grid. */
-function valuesOn(field: Field, [xs, ys, zs]: Lines): Float64Array {
-  const values = new Float64Array(xs.length * ys.length * zs.length);
-  const at = [0, 0, 0];
-  let g = 0;
-  for (const x of xs) {
-    at[0] = x;
-    for (const y of ys) {
-      at[1] = y;
-      for (const z of zs) {
-        at[2] = z;
-        values[g++] = field(at);
-      }
-    }
+/**
+ * `sample` with what else there is that has no volume: an equation's surface,
+ * as its side, or sheets that are part of the solid (`closed`) or left out of
+ * it (`open`), whose lines and points can't be seen.
+ */
+function withFlat(
+  sample: SolidSample,
+  found: readonly { flat: Flat; as: "side" | "closed" | "open" }[],
+): SolidSample {
+  const positions = [...sample.positions];
+  const normals = [...sample.normals];
+  const sides = [...sample.sides];
+  const sheets = [...sample.sheets];
+  const kept = found.filter(({ as }) => as !== "open");
+  for (const { flat, as } of found) {
+    const first = positions.length / 3;
+    for (const t of flat.positions) positions.push(t);
+    for (const t of flat.normals) normals.push(t);
+    if (flat.triangles.length === 0) continue;
+    const triangles = Uint32Array.from(flat.triangles, (p) => first + p);
+    (as === "side" ? sides : sheets).push({
+      triangles,
+      included: as !== "open",
+    });
   }
-  return values;
+  return {
+    ...sample,
+    positions: new Float64Array(positions),
+    normals: new Float32Array(normals),
+    sides,
+    sheets,
+    lines: kept.flatMap(({ flat }) =>
+      flat.lines.map((line) => new Float64Array(line.flat())),
+    ),
+    points: new Float64Array(kept.flatMap(({ flat }) => flat.points.flat())),
+  };
 }
+
+type Lines = readonly [number[], number[], number[]];
 
 /**
  * `bound`, but where it's met and failed too fast for the grid to follow, met
@@ -281,16 +471,24 @@ function filledBy({ low, high }: Waves, lines: Lines): FilledSpace {
     const part = Math.min(h, -low[g]!) / (h - low[g]!);
     return Number.isNaN(part) ? -0.5 : part;
   });
-  const { positions, normals, sides, ends } = sampleBox(
-    [{ field: through(lines, values), included: true, values }],
-    lines,
-  );
-  return {
-    positions,
-    normals,
-    triangles: Uint32Array.from([...(sides[0]?.triangles ?? []), ...ends]),
-  };
+  const bound = { field: through(lines, values), included: true, values };
+  return allOf(sampleBox([bound], lines));
 }
+
+/** A solid as the space inside it. */
+const allOf = ({
+  positions,
+  normals,
+  sides,
+  ends,
+}: SolidSample): FilledSpace => ({
+  positions,
+  normals,
+  triangles: Uint32Array.from([
+    ...sides.flatMap((side) => [...side.triangles]),
+    ...ends,
+  ]),
+});
 
 /** A bound, with its values at every point of a grid. */
 interface SampledBound extends Bound {
@@ -579,6 +777,7 @@ function sampleBox(bounds: readonly SampledBound[], lines: Lines): SolidSample {
   }));
   const ends = found.slice(1, firstSide).flatMap((each) => triangles(each));
   return {
+    ...empty,
     positions: new Float64Array(positions),
     normals: new Float32Array(normals),
     sides: sides.filter((side) => side.triangles.length > 0),

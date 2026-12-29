@@ -1,4 +1,5 @@
 import {
+  abs,
   add,
   and,
   chain,
@@ -121,7 +122,6 @@ describe("the solid is closed, and as large as it should be", () => {
     ["the whole cube but a line", gt(power(subtract(x, y), 2), 0), 1, 0.25, 8],
     ["above a hole", gt(z, divide(power(x, 2), x)), 1, 0.25, 4],
     ["nothing", gt(z, 9), 1, 0.3, 0],
-    ["only part of a surface", chain(z, "eq", x, "lt", y), 1, 0.25, 0],
     ["not a condition", add(x, y), 1, 0.25, 0],
   ])("%s", (_, node, half, step, volume) => {
     const sample = sampled(node, half, step);
@@ -312,7 +312,123 @@ describe("an equation's surface", () => {
     expect(areaOf(sample)).toBeLessThan(6 * length * 1.01);
   });
 
+  test("only where all else in its chain holds", () => {
+    // Half of a slanted square 2 across and 2√2 long.
+    const sample = sampled(chain(z, "eq", x, "lt", y), 1, 0.25);
+    expect(areaOf(sample)).toBeCloseTo(2 * Math.SQRT2, 5);
+    expect(furthest(sample, ([a, , c]) => a - c)).toBeLessThan(1e-9);
+    expect(sampled(chain(z, "eq", x, "lt", y, "eq", 9), 1, 0.25)).toMatchObject(
+      { sides: [], lines: [] },
+    );
+  });
+
   test("one with no solutions", () => {
     expect(sampled(eq(squares, -1), 3, 0.5).sides).toEqual([]);
   });
+});
+
+describe("what has no volume", () => {
+  /** The places along each line, as triples. */
+  const linesOf = ({ lines }: SolidSample) =>
+    lines.map((line) =>
+      Array.from({ length: line.length / 3 }, (_, i) => vertex(line, i)),
+    );
+  const lengthOf = (sample: SolidSample) =>
+    linesOf(sample).reduce(
+      (sum, line) =>
+        sum +
+        line
+          .slice(1)
+          .reduce(
+            (all, p, i) =>
+              all + Math.hypot(...p.map((t, axis) => t - line[i]![axis]!)),
+            0,
+          ),
+      0,
+    );
+
+  test("two equations are the lines where they meet", () => {
+    const sample = sampled(chain(x, "eq", y, "eq", z), 1, 0.23);
+    expect(sample.sides).toEqual([]);
+    expect(lengthOf(sample)).toBeCloseTo(2 * Math.sqrt(3), 6);
+    for (const [a, b, c] of linesOf(sample).flat()) {
+      expect(Math.hypot(a - b, b - c)).toBeLessThan(1e-9);
+    }
+    // A circle around the sphere, 1 from the middle and up from there.
+    const circle = sampled(and(eq(squares, 2), eq(z, 1)), 2, 0.2);
+    expect(lengthOf(circle)).toBeCloseTo(2 * Math.PI, 1);
+  });
+
+  test("three are points", () => {
+    const { points, lines } = sampled(
+      and(eq(z, x), eq(x, y), eq(add(x, y), 1)),
+      1,
+      0.23,
+    );
+    expect(lines).toEqual([]);
+    expect([...points].map((t) => t.toFixed(6))).toEqual(
+      Array(3).fill("0.500000"),
+    );
+  });
+
+  test("a line stops where all else stops holding", () => {
+    const sample = sampled(chain(x, "eq", y, "eq", z, "lt", 0), 1, 0.23);
+    expect(lengthOf(sample)).toBeCloseTo(Math.sqrt(3), 6);
+  });
+
+  // None has a surface, and neither point nor line is on the grid.
+  test.each<[string, Node]>([
+    ["an equation's", eq(add(abs(subtract(x, 0.1)), abs(y), abs(z)), 0)],
+    ["≤'s", le(add(power(subtract(x, 0.1), 2), power(y, 2), power(z, 2)), 0)],
+  ])("%s lone point", (_, condition) => {
+    const { points, lines, sides } = sampled(condition, 1, 0.23);
+    expect([sides, lines]).toEqual([[], []]);
+    expect(points).toHaveLength(3);
+    expect(points[0]).toBeCloseTo(0.1, 6);
+    expect(Math.hypot(points[1]!, points[2]!)).toBeLessThan(1e-6);
+  });
+
+  test.each<[string, Node]>([
+    ["an equation's", eq(add(abs(subtract(x, 0.1)), abs(z)), 0)],
+    ["≤'s", le(add(power(subtract(x, 0.1), 2), power(z, 2)), 0)],
+  ])("%s lone line", (_, condition) => {
+    const sample = sampled(condition, 1, 0.23);
+    expect(sample.points).toHaveLength(0);
+    expect(lengthOf(sample)).toBeCloseTo(2, 5);
+    for (const [a, , c] of linesOf(sample).flat()) {
+      expect(Math.hypot(a - 0.1, c)).toBeLessThan(1e-6);
+    }
+  });
+
+  test.each<[string, Node, boolean]>([
+    ["what ≠ leaves out", ne(z, x), false],
+    ["what a strict one leaves out", gt(power(subtract(x, z), 2), 0), false],
+    ["all there is of ≤", le(power(subtract(x, z), 2), 0), true],
+  ])("a sheet: %s", (_, condition, included) => {
+    const { sheets, sides, positions } = sampled(condition, 1, 0.23);
+    expect(sides).toEqual([]);
+    expect(sheets.map((sheet) => sheet.included)).toEqual([included]);
+    const places = [...sheets[0]!.triangles].map((p) => vertex(positions, p));
+    expect(places.length).toBeGreaterThan(100);
+    for (const [a, , c] of places) expect(Math.abs(a - c)).toBeLessThan(1e-6);
+  });
+});
+
+test.each<[string, Node]>([
+  ["|x| = x", eq(abs(x), x)],
+  ["x = |x|", eq(x, abs(x))],
+])("%s fills the space it holds all through", (_, condition) => {
+  const { filled, sides, positions } = sampled(condition, 1.01, 0.23);
+  expect(sides).toHaveLength(1);
+  // Its one side is right where it starts, not only near it on the grid.
+  for (const p of sides[0]!.triangles) {
+    expect(positions[3 * p]).toBeCloseTo(0, 6);
+  }
+  const xs = [...filled!.triangles].map((p) => filled!.positions[3 * p]!);
+  expect(Math.min(...xs)).toBeCloseTo(0, 6);
+  expect(Math.max(...xs)).toBe(1.01);
+});
+
+test("one that holds only on a surface fills nothing", () => {
+  expect(sampled(eq(z, x), 1, 0.25).filled).toBeUndefined();
 });

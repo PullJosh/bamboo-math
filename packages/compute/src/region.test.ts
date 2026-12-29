@@ -400,3 +400,132 @@ describe("a boundary too dense to sample", () => {
     expect(filled).toBeLessThan(8.01);
   });
 });
+
+test.each<[string, Node, number]>([
+  ["an equation", eq(abs("x"), "x"), 18],
+  ["an inequality", le(abs("x"), "x"), 18],
+  ["an identity", le("x", "x"), 36],
+  [
+    "one a float can't quite tell",
+    eq(
+      add(
+        power(call(constants.sin, symbol("x")), 2),
+        power(call(constants.cos, symbol("x")), 2),
+      ),
+      1,
+    ),
+    36,
+  ],
+  ["one only near it", eq(add(power("x", 20), 1), 1), 0],
+  ["one that's never so", lt("x", "x"), 0],
+])("fills where both sides are the same: %s", (_, condition, filled) => {
+  expect(area(over(condition, 3, 0.1))).toBeCloseTo(filled, 1);
+});
+
+// The grid has no line at 0, where the edge is.
+test.each<[string, Node, boolean, number]>([
+  ["|x| = x", eq(abs("x"), "x"), true, 1],
+  ["x = |x|", eq("x", abs("x")), true, 1],
+  ["x ≠ |x|", ne("x", abs("x")), false, -1],
+])("%s has one line for its edge", (_, condition, included, side) => {
+  const sample = over(condition, 3.01, 0.137);
+  expect(sample.dots).toEqual([]);
+  expect(sample.sides).toHaveLength(1);
+  expect(sample.sides[0]!.included).toBe(included);
+  for (const [x] of sample.sides[0]!.line) expect(x).toBeCloseTo(0, 6);
+  expect(area(sample)).toBeCloseTo(3.01 * 6.02, 4);
+  const xs = sample.positions.filter((_x, i) => i % 2 === 0);
+  expect(Math.max(...xs.map((x) => side * x))).toBeCloseTo(3.01);
+  expect(Math.min(...xs.map((x) => side * x))).toBeCloseTo(0, 6);
+});
+
+test("an equation that fills an area is cut down by the rest of its chain", () => {
+  const sample = over(chain("x", "eq", abs("x"), "lt", 2), 3.01, 0.137);
+  expect(area(sample)).toBeCloseTo(2 * 6.02, 4);
+  expect(sample.sides.map(({ included }) => included)).toEqual([true, false]);
+  // Where another equation has to hold too, there's only its curve.
+  const ray = over(chain("y", "eq", abs("x"), "eq", "x"), 3.01, 0.137);
+  expect(ray.triangles).toHaveLength(0);
+  expect(total(ray, true)).toBeCloseTo(3.01 * Math.SQRT2, 4);
+});
+
+test("an equation can fill an area and have a curve elsewhere", () => {
+  const input = eq(multiply(subtract(abs("x"), "x"), add("x", "y")), 0);
+  const { sides } = over(input, 3.01, 0.137);
+  expect(sides).toHaveLength(2);
+  for (const [x, y] of sides[1]!.line) {
+    expect(x).toBeLessThan(0);
+    expect(x + y).toBeCloseTo(0, 6);
+  }
+});
+
+describe("what has no area", () => {
+  const sin = (node: Node) => call(constants.sin, node);
+  const place = ([x, y]: readonly number[]) =>
+    [x!, y!].map((n) => Number(n.toFixed(4)) + 0).join();
+  const dotsOf = (condition: Node) =>
+    over(condition, 3, 0.07).dots.map(place).sort();
+  const holesOf = (condition: Node) =>
+    over(condition, 3, 0.07).holes.map(place).sort();
+  const squares = add(power("x", 2), power("y", 2));
+
+  test("≠ leaves out lines, solved or not", () => {
+    for (const condition of [
+      ne(sin(product), 0),
+      ne(sin(symbol("x")), 0),
+      ne(subtract(power("x", 3), "x"), 0),
+    ]) {
+      const sample = over(condition, 3, 0.07);
+      expect(area(sample)).toBeCloseTo(36);
+      expect(total(sample, false)).toBeGreaterThan(5);
+      expect(total(sample, true)).toBe(0);
+    }
+  });
+
+  test("or a point, or a hole in a curve", () => {
+    expect(holesOf(ne(add(abs("x"), abs("y")), 0))).toEqual(["0,0"]);
+    expect(holesOf(ne(squares, 0))).toEqual(["0,0"]);
+    expect(holesOf(gt(squares, 0))).toEqual(["0,0"]);
+    expect(holesOf(chain("y", "eq", "x", "ne", 2))).toEqual(["2,2"]);
+    expect(holesOf(chain(add(power("y", 3), "y"), "eq", "x", "ne", 2))).toEqual(
+      ["2,1"],
+    );
+  });
+
+  test("two equations are the points where they meet", () => {
+    expect(dotsOf(chain("x", "eq", "y", "eq", 2))).toEqual(["2,2"]);
+    expect(dotsOf(and(eq(squares, 5), eq("y", power("x", 2))))).toEqual(
+      // y² + y = 5 at y = (√21 − 1)/2.
+      ["-1.3384,1.7913", "1.3384,1.7913"],
+    );
+    // The line only touches the circle.
+    expect(dotsOf(and(eq(squares, 4), eq("y", 2)))).toEqual(["0,2"]);
+  });
+
+  test("≤ can hold only where it's equal", () => {
+    expect(dotsOf(le(squares, 0))).toEqual(["0,0"]);
+    expect(dotsOf(le(add(abs(subtract("x", 1)), abs("y")), 0))).toEqual([
+      "1,0",
+    ]);
+    const line = over(le(power(subtract("x", "y"), 2), 0));
+    expect(line.triangles).toHaveLength(0);
+    expect(total(line, true)).toBeCloseTo(10 * Math.SQRT2);
+  });
+
+  test("a curve stops where the rest of its chain does", () => {
+    const sample = over(chain("y", "eq", sin(product), "lt", "x"), 3, 0.05);
+    expect(sample.sides.length).toBeGreaterThan(0);
+    for (const { line, included } of sample.sides) {
+      expect(included).toBe(true);
+      for (const [x, y] of line) {
+        expect(Math.abs(y - Math.sin(x * y))).toBeLessThan(1e-3);
+        expect(y).toBeLessThan(x + 1e-9);
+      }
+    }
+  });
+
+  test("links with no variables only say whether the rest can hold", () => {
+    expect(total(over(chain("x", "eq", 2, "lt", 3)), true)).toBeCloseTo(10);
+    expect(over(chain("x", "eq", 2, "gt", 3)).sides).toEqual([]);
+  });
+});

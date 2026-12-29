@@ -73,6 +73,17 @@ test.each<[string, Dimension, string]>([
   ["x > 2", 1, "region, interval"],
   ["x^2 = 4", 1, "curve along y, curve along y, finiteSet"],
   ["3", 1, "finiteSet"],
+  // What can't be solved, or not so that it can be listed, is still a set.
+  ["cos(x) = x", 1, "region, setBuilder"],
+  ["2^x = 8", 1, "region, setBuilder"],
+  ["sin(x) > 0", 1, "region, setBuilder"],
+  ["sin(x^2) = 0", 1, "region, setBuilder"],
+  // Only some of the numbers everywhere solve it, not all of them.
+  ["(-1)^x > 0", 1, "region, setBuilder"],
+  ["1, 2, 3", 1, "finiteSet"],
+  ["{1, 2, 3}", 1, "finiteSet"],
+  ["[1, 3)", 1, "interval"],
+  ["{(1, 2), (3, 4)}", 2, "(1, 2), (3, 4)"],
   ["y = x^2", 3, "curve along x"],
   ["z = x + y", 3, "surface along z"],
   ["x + y = z", 3, "surface along z"],
@@ -114,7 +125,25 @@ test.each<[string, Dimension, string]>([
   ["sin(x y) > 0", 2, "region"],
   ["sin(x y) + y > x", 2, "region"],
   ["sin(x y) + y > x", 3, "region, solid"],
-  ["sin(x y) != 0", 2, ""],
+  ["sin(x y) != 0", 2, "region"],
+  // One that holds wherever it has a value is filled, as x ≤ x is.
+  ["x = x", 1, "region, constant"],
+  ["x = x", 2, "region"],
+  ["x - x = 0", 2, "region"],
+  ["z = z", 3, "solid"],
+  ["|x| = x", 3, "traced"],
+  ["x = |x|", 3, "traced"],
+  ["|x - 50| = x - 50", 3, "traced"],
+  // What doesn't depend on x, y or z only says whether the rest can hold.
+  ["x + y - y = x", 2, "region"],
+  ["x = 2 < 3", 2, "curve along y"],
+  ["x = 2 = 2", 3, "curve along y"],
+  // An equation in a chain, only where the rest holds.
+  ["z = x < 3", 3, "surface along z"],
+  ["y = x < 3", 3, "region, surface along y"],
+  ["z^3 + z = sin(x y z) < 3", 3, "traced"],
+  ["x = y = z", 3, "traced"],
+  ["x = y = 2", 2, "region"],
   // Dense with points, in space too.
   ["y < (-1)^x", 3, "boundary along x, region, surface along y, solid"],
   ["z < (-1)^x", 3, "surface along z, solid"],
@@ -129,12 +158,15 @@ test.each<[string, Dimension, string]>([
 
 test.each<[string, Dimension, string]>([
   ["y = x", 1, "This needs y. Switch to 2D to graph it."],
+  ["1, 2, 3", 2, "This is a set of numbers. Switch to 1D to graph it."],
+  ["{1, 2}", 3, "This is a set of numbers. Switch to 1D to graph it."],
+  ["{1, 1/0}", 1, "This isn't a real number."],
+  ["f(x) = y", 1, "y isn't defined."],
   ["(1, 2)", 1, "This needs two dimensions. Switch to 2D to graph it."],
   ["z = x", 2, "This needs z. Switch to 3D to graph it."],
   ["x y", 2, "This needs three dimensions. Switch to 3D to graph it."],
   ["(1, 2, 3)", 2, "This needs three dimensions. Switch to 3D to graph it."],
   ["z < x", 2, "This needs z. Switch to 3D to graph it."],
-  ["z = x < 3", 3, "An equation in a chain can't be drawn in 3D yet."],
   [
     "z < (-1)^((-1)^x)",
     3,
@@ -157,7 +189,6 @@ test.each<[string, Dimension, string]>([
 
 test.each<[string, Dimension, boolean]>([
   ["y = a x", 2, true],
-  ["x^3 - x != y^3 - y", 2, true],
   ["1/0", 2, true],
   ["(1, 1/0)", 2, true],
   // Results, though nothing is drawn for them.
@@ -170,9 +201,23 @@ test.each<[string, Dimension, boolean]>([
   expect(message?.warning ?? false).toBe(warns);
 });
 
+test.each<[string, 1 | 2 | 3]>([
+  ["x = x + 1", 1],
+  ["x = x + 1", 2],
+  ["z = z + 1", 3],
+  ["x > x", 2],
+  ["x = 2 > 3", 1],
+  ["x = 2 > 3", 2],
+  ["z < 3 < 2", 3],
+])("%s in %dD says it's never true", (text, dimension) => {
+  const { message, ...rest } = only(text, dimension);
+  expect(message?.text).toBe("This is never true.");
+  expect(rest).toEqual({});
+});
+
 test("a warning from the plane is gone where the number line has a graph", () => {
-  expect(only("x^3 - x != 0", 2).message?.warning).toBe(true);
-  expect(only("x^3 - x != 0", 1).message).toBeUndefined();
+  expect(only("(-2)^x = 5", 2).message?.warning).toBe(true);
+  expect(only("cos(x) = x", 1).message).toBeUndefined();
 });
 
 test("an inequality in x and y says nothing in 3D, where it's a solid", () => {
@@ -274,6 +319,29 @@ describe("rows that use each other", () => {
     expect(only("z = a x", 3).missing).toBe("a");
     expect(only("z > a x", 3).missing).toBe("a");
   });
+
+  test.each<[string, Dimension, string]>([
+    ["P = (1, 2)", 2, "(1, 2)"],
+    ["P = (1, 2), (3, 4)", 2, "(1, 2), (3, 4)"],
+    ["P = (1, 2, 3)", 3, "(1, 2, 3)"],
+    ["P = (1, 2, 3), (4, 5, 6)", 3, "(1, 2, 3), (4, 5, 6)"],
+    ["P = {1, 2}", 1, "finiteSet"],
+    ["P = 1, 2", 1, "finiteSet"],
+  ])("%s is drawn in %dD, and so is P", (text, dimension, expected) => {
+    expect(meanings([text, "P"], dimension).map(drawn)).toEqual([
+      expected,
+      expected,
+    ]);
+  });
+
+  test.each<Dimension>([1, 2, 3])(
+    "a name defined twice says so in %dD",
+    (d) => {
+      expect(meanings(["a = 1", "a = 2"], d)[0]!.message?.text).toBe(
+        "a is defined more than once.",
+      );
+    },
+  );
 
   test("a function of two variables is a surface", () => {
     const rows = ["f(x, y) = x y"];

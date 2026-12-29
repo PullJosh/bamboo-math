@@ -1,7 +1,8 @@
 <script lang="ts">
-  // A key point's coordinates, shown as static math: exact where compute
-  // knows them, as π/2, and to 4 places where it doesn't. Static math takes
-  // no tab stop, and screen readers hear it as an input reads it.
+  // A key point's coordinates, or a number's value on the number line, shown as
+  // static math: exact where compute knows them, as π/2, and to 4 places where
+  // it doesn't. Static math takes no tab stop, and screen readers hear it as an
+  // input reads it.
   import { MathStatic } from "@bamboo-math/input-svelte";
   import "@bamboo-math/input/fonts/stix-two.css";
   import {
@@ -16,9 +17,10 @@
 
   interface Props {
     x: number;
-    y: number;
+    /** Nothing for a number on the number line. */
+    y?: number;
     exactX: Node | undefined;
-    exactY: Node | undefined;
+    exactY?: Node;
     /** Where the point is on the graph, in pixels. */
     left: number;
     top: number;
@@ -40,13 +42,17 @@
       : chars(decimal(value));
   }
 
-  const value = $derived([
-    ...chars("("),
-    ...coordinate(x, exactX),
-    ...chars(","),
-    ...coordinate(y, exactY),
-    ...chars(")"),
-  ]);
+  const value = $derived(
+    y === undefined
+      ? coordinate(x, exactX)
+      : [
+          ...chars("("),
+          ...coordinate(x, exactX),
+          ...chars(","),
+          ...coordinate(y, exactY),
+          ...chars(")"),
+        ],
+  );
 </script>
 
 <div class="label" style:left="{left}px" style:top="{top}px">

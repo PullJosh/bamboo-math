@@ -166,6 +166,20 @@ describe("a number line", () => {
     ],
     ["x^2 = 4", "It is marked with closed dots at −2 and 2."],
     ["x > 9", "It is not in view."],
+    ["cos(x) = x", "It is marked with a closed dot at about 0.7."],
+    [
+      "sin(x) > 0",
+      "It is shaded from an open circle at about −3.1 to the left, with an arrow, and shaded from an open circle at 0 to an open circle at about 3.1.",
+    ],
+    ["{1, 2, 3}", "It is marked with closed dots at 1, 2 and 3."],
+    [
+      "sin(1000x) = 0",
+      "It is marked with dots too close together to tell apart from −5 to 5.",
+    ],
+    [
+      "(-1)^x > 0",
+      "It is lightly shaded from −5 to 5, where only some of the numbers are in it.",
+    ],
   ])("%s", (row, expected) => {
     expect(shows([row], 5, { dimension: 1 })).toBe(expected);
   });

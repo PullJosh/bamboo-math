@@ -1,9 +1,5 @@
 // Draws an image of a number line, with each row's set of numbers on it.
-import {
-  elementsBetween,
-  evaluateFloat,
-  type Scope,
-} from "@bamboo-math/compute";
+import { compileSet, type Scope, type SetSample } from "@bamboo-math/compute";
 import type { Node } from "@bamboo-math/structs";
 import type { Range } from "./plot.js";
 import {
@@ -17,49 +13,35 @@ import {
 import { lettering, line } from "./text.js";
 import { thinned, written, type Ticks } from "./ticks.js";
 
-export interface Interval {
-  readonly from: number;
-  readonly to: number;
-  readonly fromClosed: boolean;
-  readonly toClosed: boolean;
-}
-
-/** The part of a set of numbers in the window. */
-export interface LineSet {
-  readonly intervals: readonly Interval[];
+/**
+ * The part of a set of numbers in the window. An interval that goes past it
+ * has its ends past it too.
+ */
+export type LineSet = Pick<SetSample, "intervals" | "crowded" | "dense"> & {
   readonly numbers: readonly number[];
-}
+};
 
 export function lineSet(
   set: Node,
   scope: Scope,
   [low, high]: Range,
-  /** The most separate numbers that can be told apart. */
-  most: number,
+  /** How many numbers a pixel is. */
+  step: number,
 ): LineSet {
-  const intervals: Interval[] = [];
-  const numbers: number[] = [];
-  const collect = (part: Node) => {
-    if (part.kind === "apply" && part.operator === "union") {
-      part.args.forEach(collect);
-    } else if (part.kind === "interval") {
-      const from = evaluateFloat(part.lower, scope);
-      const to = evaluateFloat(part.upper, scope);
-      if (to < low || from > high) return;
-      const { lowerClosed: fromClosed, upperClosed: toClosed } = part;
-      intervals.push({ from, to, fromClosed, toClosed });
-    } else if (part.kind === "constant" && part.name === "reals") {
-      const ends = { fromClosed: false, toClosed: false };
-      intervals.push({ from: -Infinity, to: Infinity, ...ends });
-    } else {
-      const found = elementsBetween(part, scope, low, high);
-      if (found && found.length <= most) {
-        numbers.push(...found.map(({ at }) => at));
-      }
-    }
+  // A little past the window, for what goes on past it to be told from what
+  // stops at its edge.
+  const past = 2 * step;
+  const sample = compileSet(set, scope)([low - past, high + past], step);
+  const isIn = ({ from, to }: { readonly from: number; readonly to: number }) =>
+    to >= low && from <= high;
+  return {
+    intervals: sample.intervals.filter(isIn),
+    numbers: sample.numbers
+      .map(({ at }) => at)
+      .filter((at) => at >= low && at <= high),
+    crowded: sample.crowded.filter(([from, to]) => isIn({ from, to })),
+    dense: sample.dense.filter(isIn),
   };
-  collect(set);
-  return { intervals, numbers };
 }
 
 export interface DrawnLine {
@@ -73,16 +55,18 @@ export const lineMargin = 36;
 const laneHeight = 20;
 const numberSize = 14;
 
+/** Whether any of a set is a line, and not only separate numbers. */
+const isLong = ({ intervals, crowded, dense }: LineSet) =>
+  intervals.length + crowded.length + dense.length > 0;
+
 /**
  * Which lane above the line each row is in. One with intervals has its own
  * when there are more than one, so that none hides another.
  */
 function lanesOf(drawn: readonly DrawnLine[]): number[] {
-  const alone = drawn.filter(({ set }) => set.intervals.length > 0).length <= 1;
+  const alone = drawn.filter(({ set }) => isLong(set)).length <= 1;
   let next = 1;
-  return drawn.map(({ set }) =>
-    alone || set.intervals.length === 0 ? 0 : next++,
-  );
+  return drawn.map(({ set }) => (alone || !isLong(set) ? 0 : next++));
 }
 
 export function lineHeight(drawn: readonly DrawnLine[], ticks: Ticks): number {
@@ -136,6 +120,24 @@ export function drawLine(
   const sets = drawn.flatMap(({ set, color, label }, i) => {
     const at = y - laneHeight * lanes[i]!;
     const parts: string[] = [];
+    // What there's only some of, or too much of to tell apart, is lighter.
+    for (const [from, to] of [
+      ...set.crowded,
+      ...set.dense.map((part) => [part.from, part.to] as const),
+    ]) {
+      const [start, end] = [
+        Math.max(px(from), left - past),
+        Math.min(px(to), right + past),
+      ];
+      parts.push(
+        element("path", {
+          d: straight([start, at], [end, at]),
+          stroke: color,
+          "stroke-width": 4.5,
+          "stroke-opacity": 0.45,
+        }),
+      );
+    }
     for (const { from, to } of set.intervals) {
       // One without an end goes on to an arrow past the window's.
       const start = from < window[0] ? left - past : px(from);
@@ -163,16 +165,18 @@ export function drawLine(
         ),
       );
     }
-    for (const { from, to, fromClosed, toClosed } of set.intervals) {
-      if (from >= window[0])
-        parts.push(circle([px(from), at], color, !fromClosed, 5));
-      if (to <= window[1])
-        parts.push(circle([px(to), at], color, !toClosed, 5));
+    for (const { from, to, fromIncluded, toIncluded } of set.intervals) {
+      if (from >= window[0] && fromIncluded !== undefined)
+        parts.push(circle([px(from), at], color, !fromIncluded, 5));
+      if (to <= window[1] && toIncluded !== undefined)
+        parts.push(circle([px(to), at], color, !toIncluded, 5));
     }
     parts.push(...set.numbers.map((x) => circle([px(x), at], color, false, 5)));
     const [first] = [
       ...set.intervals.map(({ from }) => Math.max(from, window[0])),
       ...set.numbers,
+      ...set.crowded.map(([from]) => Math.max(from, window[0])),
+      ...set.dense.map(({ from }) => Math.max(from, window[0])),
     ].sort((a, b) => a - b);
     if (label && first !== undefined) {
       const it = line(label, 15);

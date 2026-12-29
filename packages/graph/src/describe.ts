@@ -654,24 +654,44 @@ export function describeLine(
 ): string {
   const read = reader(ticks);
   const said = rows.map(({ set, subject: { name, equation } }) => {
-    const parts = set.intervals.map(({ from, to, fromClosed, toClosed }) => {
-      const end = (at: number, closed: boolean) =>
-        `${closed ? "a closed dot" : "an open circle"} at ${read(at)}`;
+    const parts = set.intervals.map((interval) => {
+      const { from, to, fromIncluded, toIncluded } = interval;
+      const end = (at: number, included: boolean | undefined) =>
+        included === undefined
+          ? read(at)
+          : `${included ? "a closed dot" : "an open circle"} at ${read(at)}`;
       const [starts, ends] = [from >= window[0], to <= window[1]];
       if (starts && ends) {
-        return `shaded from ${end(from, fromClosed)} to ${end(to, toClosed)}`;
+        return `shaded from ${end(from, fromIncluded)} to ${end(to, toIncluded)}`;
       }
       if (starts) {
-        return `shaded from ${end(from, fromClosed)} to the right, with an arrow`;
+        return `shaded from ${end(from, fromIncluded)} to the right, with an arrow`;
       }
       if (ends) {
-        return `shaded from ${end(to, toClosed)} to the left, with an arrow`;
+        return `shaded from ${end(to, toIncluded)} to the left, with an arrow`;
       }
       return "shaded all the way across, with arrows at both ends";
     });
     if (set.numbers.length > 0) {
       const dots = set.numbers.length > 1 ? "closed dots" : "a closed dot";
       parts.push(`marked with ${dots} at ${list(set.numbers.map(read))}`);
+    }
+    const across = (from: number, to: number) => {
+      const [first, last] = [
+        Math.max(from, window[0]),
+        Math.min(to, window[1]),
+      ];
+      return `from ${read(first)} to ${read(last)}`;
+    };
+    for (const [from, to] of set.crowded) {
+      parts.push(
+        `marked with dots too close together to tell apart ${across(from, to)}`,
+      );
+    }
+    for (const { from, to } of set.dense) {
+      parts.push(
+        `lightly shaded ${across(from, to)}, where only some of the numbers are in it`,
+      );
     }
     const what = capital(name ?? "it");
     const shows = equation ? `${what} shows ${equation}. ` : "";

@@ -403,11 +403,13 @@ export interface SampledSolid {
     readonly included: boolean;
   }[];
   readonly ends: Uint32Array;
+  /** Surfaces of it with nothing between them, or left out of it. */
+  readonly sheets?: SampledSolid["sides"];
 }
 
 /** A sampled solid, placed from `origin`. */
 export function placedSolid(
-  { positions, normals, sides, ends }: SampledSolid,
+  { positions, normals, sides, ends, sheets }: SampledSolid,
   origin: Vec3,
   color: Color,
   share?: number,
@@ -434,6 +436,17 @@ export function placedSolid(
               : ("open" as const),
         indices: triangles,
       })),
+      // What's left out of it as a surface is a side facing both ways, which
+      // encloses nothing.
+      ...(share === undefined ? (sheets ?? []) : [])
+        .filter(({ included }) => !included)
+        .map(({ triangles }) => ({
+          part: "open" as const,
+          indices: Uint32Array.from([
+            ...triangles,
+            ...Uint32Array.from(triangles).reverse(),
+          ]),
+        })),
     ],
     color,
     share,

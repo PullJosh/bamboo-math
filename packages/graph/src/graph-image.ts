@@ -241,6 +241,7 @@ function shapeOf(x: Range, y: Range): number {
 /** What an image says about a message written for an interactive graph. */
 function problemOf({ text, needs }: Message, dimension: 1 | 2): string {
   if (needs === undefined) return text;
+  if (needs === 1) return "This can only be drawn on a number line.";
   return dimension === 1
     ? "This can't be drawn on a number line."
     : "This needs three dimensions, which images can't show yet.";
@@ -345,7 +346,7 @@ export function graphImage(options: GraphImageOptions): GraphImage {
     const scale = (width - 2 * lineMargin) / (x[1] - x[0]);
     const ticks = axisTicks(x, scale, options.xStep, "x");
     const sets = named.map((each): LineSet =>
-      lineSet(each.meaning.line!, scope, x, width / 8),
+      lineSet(each.meaning.line!, scope, x, 1 / scale),
     );
     const drawn = named.map(({ row, label }, i) => ({
       set: sets[i]!,

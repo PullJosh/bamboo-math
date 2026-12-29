@@ -1486,6 +1486,17 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Affordances**: the equation goes where an inequality did, as in 2D, and factors that can't be solved multiply back together into one equation to trace.
 - **Friction**: making a `≠` from `solveFor`'s `where` into its equation means copying the relation with other operators.
 
+### 2026-12-28: Graphing what has no area or volume
+
+- **Structs**: `Relation`, `Condition`, `SetBuilder`
+- **Task**: have the number line, the plane and space draw the same conditions, among them `≠`, chains with equations, and `≤` that only holds where it's equal.
+- **Affordances**:
+  - A condition that can't be solved is still a set, as a set-builder over the reals, so the number line takes solved and unsolved rows alike.
+  - Splitting a chain, a system and an `and` all give the same thing, a list of relations with one operator each, and the rest of the work only needs that.
+- **Friction**:
+  - There's no builder for a relation from an operator in a variable, only one for each operator, so one link of a chain is made as `{ ...eq(a, b), operators: [operator] }`.
+  - The shared list of a relation's links that earlier entries wish for is now written once more, in compute's `links.ts`, and again in graph.
+
 ### 2026-12-28: Products over an index, and evaluating them and sums
 
 - **Structs**: `Summation`, `Product`

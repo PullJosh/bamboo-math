@@ -278,6 +278,27 @@ describe("a sampled surface", () => {
   });
 });
 
+test("a surface left out of a solid is a side facing both ways", () => {
+  const triangles = new Uint32Array([0, 1, 2]);
+  const { parts } = placedSolid(
+    {
+      positions: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      normals: [0, 0, 1, 0, 1, 0, 1, 0, 0],
+      sides: [],
+      ends: new Uint32Array(),
+      sheets: [
+        { triangles, included: false },
+        // One that's part of it is drawn as a surface instead.
+        { triangles, included: true },
+      ],
+    },
+    [0, 0, 0],
+    colorOf("#ff0000"),
+  );
+  const open = parts.filter(({ part }) => part === "open");
+  expect(open.map(({ indices }) => [...indices])).toEqual([[0, 1, 2, 2, 1, 0]]);
+});
+
 test("a solid is placed from an origin, with each of its parts", () => {
   const triangle = new Uint32Array([0, 1, 2]);
   const solid = placedSolid(

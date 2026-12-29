@@ -22,9 +22,11 @@ import {
   type Solving,
 } from "@bamboo-math/compute";
 import {
+  add,
   and,
   call,
   chain,
+  constants,
   defaultFunctions,
   divide,
   eq,
@@ -35,6 +37,7 @@ import {
   lambda,
   multiply,
   or,
+  setBuilder,
   spellRational,
   subtract,
   substitute,
@@ -138,9 +141,10 @@ export interface Solid {
   /** The inequality whose solutions fill it. */
   readonly relation: Relation;
   /**
-   * Whether `relation` is an equation, one that can't be solved for x, y or z.
-   * It has nothing to fill: its surface is the solid's one side, as
-   * `compileSolid` gives it.
+   * Whether `relation` is an equation, one that can't be solved for x, y or z, or
+   * a chain with one in it. It has nothing to fill: its surface is the solid's
+   * one side, and the lines and points where equations meet its others, as
+   * `compileSolid` gives them.
    */
   readonly surface?: boolean;
   /**
@@ -227,10 +231,10 @@ export interface Message {
    */
   readonly warning?: boolean;
   /**
-   * The dimensions the row needs to be graphed, when that's more than are
-   * shown.
+   * The dimensions the row needs to be graphed, when those shown are too few,
+   * or too many for a set of numbers.
    */
-  readonly needs?: 2 | 3;
+  readonly needs?: Dimension;
 }
 
 /**
@@ -244,7 +248,10 @@ export interface RowMeaning {
   readonly region?: Region;
   /** Points to draw in the row's color. */
   readonly points?: readonly Point[];
-  /** A set of numbers to draw on the number line, in 1D. */
+  /**
+   * A set of numbers to draw on the number line, in 1D, for `compileSet` to
+   * list. What can't be solved is a set-builder, as {x | cos x = x} is.
+   */
   readonly line?: Node;
   /** Surfaces to draw in the row's color, in 3D. */
   readonly surfaces?: readonly Surface[];
@@ -275,6 +282,22 @@ interface Definition {
   /** The symbol it defines, to show. */
   readonly symbol: SymbolNode;
   readonly value: Node;
+}
+
+/**
+ * What a row says, with a list of values for a name as one: in
+ * `P = (1, 2), (3, 4)`, both points are P's.
+ */
+function rowNode(node: Node): Node {
+  if (node.kind !== "tuple" || node.style?.brackets !== "none") return node;
+  const [first, ...rest] = node.elements;
+  if (first?.kind !== "relation" || first.operators.join() !== "eq") {
+    return node;
+  }
+  if (rest.some((element) => element.kind === "relation")) return node;
+  const [name, value] = first.operands as [Node, Node];
+  if (name.kind !== "symbol" || isAxis(symbolKey(name))) return node;
+  return eq(name, { ...node, elements: [value, ...rest] });
 }
 
 /** The definition a parsed row makes, if it's `a = …` or `f(x) = …`. */
@@ -313,7 +336,7 @@ export function rowScope(results: readonly (Node | undefined)[]): {
   const scope: Record<string, Node> = {};
   const repeated = new Set<string>();
   for (const node of results) {
-    const definition = node && definitionOf(node);
+    const definition = node && definitionOf(rowNode(node));
     if (!definition) continue;
     if (definition.name in scope) repeated.add(definition.name);
     scope[definition.name] = definition.value;
@@ -423,10 +446,50 @@ function isPoint(node: Node, count: number): node is Node & { kind: "tuple" } {
  */
 function pointsOf(node: Node, count: number): (readonly Node[])[] | undefined {
   if (isPoint(node, count)) return [node.elements];
-  if (node.kind === "tuple" && node.style?.brackets === "none") {
-    const found = node.elements.filter((element) => isPoint(element, count));
-    if (found.length === node.elements.length) {
-      return found.map((point) => point.elements);
+  const elements = listed(node);
+  const found = elements?.filter((element) => isPoint(element, count));
+  return elements && found!.length === elements.length
+    ? found!.map((point) => point.elements)
+    : undefined;
+}
+
+/** What's listed in `1, 2, 3` or `{1, 2, 3}`, or nothing if it isn't a list. */
+function listed(node: Node): readonly Node[] | undefined {
+  if (node.kind === "finiteSet" && node.elements.length > 0) {
+    return node.elements;
+  }
+  return node.kind === "tuple" && node.style?.brackets === "none"
+    ? node.elements
+    : undefined;
+}
+
+/**
+ * The set of numbers a row is written as: a list of them, as in `1, 2, 3` or
+ * `{1, 2, 3}`, or an interval, as in `[1, 3)`. Nothing if it's anything else.
+ */
+function numbersOf(node: Node): Node | undefined {
+  if (node.kind === "interval") return node;
+  const elements = listed(node);
+  const isNumber = ({ kind }: Node) =>
+    kind !== "tuple" && kind !== "relation" && kind !== "interval";
+  return elements?.every(isNumber) ? finiteSet(...elements) : undefined;
+}
+
+/** Why a set of numbers can't be drawn, if it can't. */
+function problemWithNumbers(set: Node, scope: Scope): RowMeaning | undefined {
+  const infinite = (node: Node) =>
+    Math.abs(evaluateFloat(node, scope)) === Infinity;
+  const ends =
+    set.kind === "interval"
+      ? [set.lower, set.upper].filter((end) => !infinite(end))
+      : set.kind === "finiteSet"
+        ? set.elements
+        : [];
+  for (const end of ends) {
+    const problem = problemWith(end, scope);
+    if (problem) return problem;
+    if (!Number.isFinite(evaluateFloat(end, scope))) {
+      return warning("This isn't a real number.");
     }
   }
   return undefined;
@@ -622,16 +685,26 @@ function inequalityRegion(node: Relation, scope: Scope): RowMeaning {
     const problem = problemWith(operand, scope, ["x", "y"]);
     if (problem) return problem;
   }
-  const isDense = denseBranches(node, scope, ["x", "y"]) !== undefined;
-  // An equation in a chain, or the line `≠` leaves out, is only found solved.
-  const onLine = node.operators.some((o) => o === "eq" || o === "ne");
-  if (!isDense && !onLine) return { region: { relation: node } };
+  const branches = denseBranches(node, scope, ["x", "y"]);
+  if (!branches) return { region: { relation: node } };
+  if ("problem" in branches) {
+    return { region: { relation: node }, ...warning(tangled) };
+  }
   const links = node.operators.map((_, i) =>
     eq(node.operands[i]!, node.operands[i + 1]!),
   );
   const solved = solveAll(links);
-  if ("message" in solved) return solved;
-  if (!isDense) return { region: { relation: node } };
+  if ("message" in solved) {
+    // Its solid part's sides are found without being solved for, and its dense
+    // part has none to draw, as (−1)^x > 0 hasn't.
+    const isAlongY = freeSymbols(branches.exponent).some(
+      (s) => symbolKey(s) === "y",
+    );
+    const dense = denseRegion(node, scope, isAlongY ? "y" : "x");
+    return dense && "boundaries" in dense
+      ? { region: { relation: node, dense } }
+      : { region: { relation: node }, ...(dense ?? warning(tangled)) };
+  }
   const { along } = solved;
   const dense = denseRegion(node, scope, along);
   const boundaries = solved.solutions.flatMap((solutions, i) =>
@@ -726,6 +799,72 @@ function truthOf(node: Relation, scope: Scope): RowMeaning {
   const truth = holds(node, scope);
   if (truth === undefined) return warning("This has no real value.");
   return { message: { text: truth ? "This is true." : "This is false." } };
+}
+
+/** Places with nothing special about them, to tell where a relation holds. */
+const places = [1, 10, 100].flatMap((far) =>
+  [0.7234, -0.7234].flatMap((x) =>
+    [1.3177, -1.3177].flatMap((y) =>
+      [0.5419, -0.5419].map((z) => ({ x: far * x, y: far * y, z: far * z })),
+    ),
+  ),
+);
+
+/** Whether a relation holds at each of those that it can be told at. */
+const truths = (node: Relation, scope: Scope): boolean[] =>
+  places.flatMap((place) => holds(node, { ...scope, ...place }) ?? []);
+
+/** What a relation that nothing solves says. */
+const never = warning("This is never true.");
+
+/**
+ * A relation in x, y or z without what doesn't depend on them: `x = 2 < 3` is
+ * `x = 2`, and `x = x`, which holds wherever it has a value, is made `≤`, to be
+ * filled. "never" if that's what keeps it from holding anywhere.
+ */
+function settledRelation(node: Relation, scope: Scope): Relation | "never" {
+  const varies = node.operands.map((operand) =>
+    axes.some((axis) => uses(operand, axis, scope)),
+  );
+  if (!varies.includes(true)) return node;
+  const [first, last] = [varies.indexOf(true), varies.lastIndexOf(true)];
+  // The number beside the first and the last is still a side of theirs.
+  const start = Math.max(first - 1, 0);
+  const end = Math.min(last + 1, varies.length - 1);
+  const constant = node.operators.flatMap((operator, i): Relation[] =>
+    varies[i] || varies[i + 1]
+      ? []
+      : [
+          {
+            ...eq(node.operands[i]!, node.operands[i + 1]!),
+            operators: [operator],
+          },
+        ],
+  );
+  const known = constant.map((link) => holds(link, scope));
+  if (known.includes(false)) return "never";
+  // One that uses a name no row defines says so.
+  if (known.includes(undefined)) return node;
+  const kept: Relation = {
+    ...node,
+    operands: node.operands.slice(start, end + 1),
+    operators: node.operators.slice(start, end),
+  };
+  if (kept.operators.length !== 1) return kept;
+  const sides = eq(kept.operands[0]!, kept.operands[1]!);
+  const cancels = axes
+    .filter((axis) => kept.operands.some((side) => uses(side, axis, scope)))
+    .every((axis) => solveFor(sides, axis).problem?.kind === "noVariable");
+  if (!cancels) return kept;
+  const found = truths(kept, scope);
+  if (found.length === 0) return kept;
+  if (found.every(Boolean) && kept.operators[0] === "eq") {
+    // Both sides on each, so that rounding makes no holes, and it's still only
+    // where both have values.
+    const both = add(kept.operands[0]!, kept.operands[1]!);
+    return { ...eq(both, both), operators: ["le"] };
+  }
+  return found.some(Boolean) ? kept : "never";
 }
 
 /** Where `node` is between two others, whichever is larger. */
@@ -876,6 +1015,8 @@ function planeMeaning(
     }
     const pairs = pointsOf(definition.value, 2);
     if (pairs) return points(pairs, scope);
+    const numbers = numbersOf(definition.value);
+    if (numbers) return problemWithNumbers(numbers, scope) ?? forNumberLine;
     const slider = writtenNumber(definition.value);
     if (slider !== undefined) return { slider };
     const problem = problemWith(definition.value, scope);
@@ -886,6 +1027,8 @@ function planeMeaning(
   // as y = …; one with no variables shows its value.
   const pairs = pointsOf(node, 2);
   if (pairs) return points(pairs, scope);
+  const numbers = numbersOf(node);
+  if (numbers) return problemWithNumbers(numbers, scope) ?? forNumberLine;
   if (node.kind === "integral" && !uses(node, "x", scope)) {
     return integralMeaning(node, scope);
   }
@@ -904,9 +1047,51 @@ const needs = (what: string, dimension: 2 | 3) => ({
   },
 });
 
+/** What a set of numbers says where there's more than a number line. */
+const forNumberLine: RowMeaning = {
+  message: {
+    text: "This is a set of numbers. Switch to 1D to graph it.",
+    warning: true,
+    needs: 1,
+  },
+};
+
 /** Whether a relation leaves out where its sides are equal. */
 const isStrict = (operator: Relation["operators"][number]) =>
   operator === "lt" || operator === "gt" || operator === "ne";
+
+/**
+ * A chain with an equation in it, as `z = x < 3` is, in space: the equation's
+ * surfaces where the rest holds, or where two equations meet.
+ */
+function chainSurfaces(node: Relation, scope: Scope): RowMeaning {
+  const links = node.operators.map((operator, i): Relation => ({
+    ...eq(node.operands[i]!, node.operands[i + 1]!),
+    operators: [operator],
+  }));
+  const [equation, ...more] = links.filter(
+    ({ operators }) => operators[0] === "eq",
+  );
+  const rest = links.filter(({ operators }) => operators[0] !== "eq");
+  const isSmooth = rest.every(({ operators }) => operators[0] !== "ne");
+  if (more.length === 0 && isSmooth) {
+    const solved = solvedSurfaces(equation!, scope);
+    if (solved !== "unsolved" && solved.surfaces && !solved.message) {
+      const surfaces = solved.surfaces.map((surface) => ({
+        ...surface,
+        where: rest,
+      }));
+      // What's dense of one is drawn everywhere, not only where the rest holds.
+      if (!surfaces.some(({ dense, denseAxes }) => dense ?? denseAxes)) {
+        return { surfaces };
+      }
+    }
+  }
+  return {
+    solid: { relation: node, surface: true },
+    ...(denseBranches(node, scope, axes) && warning(tangled)),
+  };
+}
 
 /** An inequality in x, y and z, as the solid where it holds. */
 function inequalitySolid(node: Relation, scope: Scope): RowMeaning {
@@ -914,9 +1099,7 @@ function inequalitySolid(node: Relation, scope: Scope): RowMeaning {
     const problem = problemWith(operand, scope, axes);
     if (problem) return problem;
   }
-  if (node.operators.includes("eq")) {
-    return warning("An equation in a chain can't be drawn in 3D yet.");
-  }
+  if (node.operators.includes("eq")) return chainSurfaces(node, scope);
   const found = denseBranches(node, scope, axes);
   if (!found) return { solid: { relation: node } };
   if ("problem" in found || !compileDenseSolid(node, scope, ["x", "y", "z"])) {
@@ -1104,8 +1287,9 @@ function spaceMeaning(
   repeated: ReadonlySet<string>,
   dimension: Dimension,
 ): RowMeaning | undefined {
-  const triples = pointsOf(node, 3);
-  if (triples) {
+  const defined = definitionOf(node);
+  const triples = pointsOf(defined?.value ?? node, 3);
+  if (triples && !(defined && repeated.has(defined.name))) {
     if (dimension !== 3) return needs("three dimensions", 3);
     const found = coordinates(triples, scope);
     if (!Array.isArray(found)) return found;
@@ -1178,22 +1362,49 @@ function withNumbers(node: Node, scope: Scope): Node {
 }
 
 /**
+ * Where on the number line `node`, a relation in x, holds: the set solving it
+ * gives, if that can be listed, and otherwise one that says only that it holds,
+ * to be sampled.
+ */
+function solutionSet(node: Relation, scope: Scope): Node {
+  const { set } = solveSet(withNumbers(node, scope), "x");
+  const isListed = (part: Node): boolean =>
+    part.kind === "apply" && part.operator === "union"
+      ? part.args.every(isListed)
+      : part.kind === "interval" ||
+        (part.kind === "constant" && part.name === "reals") ||
+        elementsBetween(part, scope, 0, 0) !== undefined;
+  const isEquation = node.operators.every((operator) => operator === "eq");
+  // An inequality that's true only at some of the numbers everywhere, as
+  // (−1)^x > 0 is, isn't told apart from one that's true at them all.
+  const isDense = !isEquation && denseBranches(node, scope, "x");
+  if (set && !isDense && isListed(set)) return set;
+  return setBuilder("x", [["x", constants.reals]], [node]);
+}
+
+/**
  * What a row draws on the number line, and what it says there: the solutions
- * of an equation or inequality in x, or the place of a number.
+ * of an equation or inequality in x, a set of numbers, or the place of one.
+ * `plane` is what it means in the plane.
  */
 function lineMeaning(
   node: Node,
   scope: Scope,
+  plane: RowMeaning,
 ): Pick<RowMeaning, "line" | "message"> {
-  if (pointsOf(node, 2)) return needs("two dimensions", 2);
+  const definition = definitionOf(node);
+  const value = definition?.value ?? node;
+  if (pointsOf(value, 2)) {
+    return plane.points ? needs("two dimensions", 2) : {};
+  }
+  const numbers = numbersOf(value);
+  if (numbers) {
+    return plane.message?.needs === 1
+      ? { line: numbers, message: undefined }
+      : {};
+  }
+  if (definition) return plane.curves ? needs("two dimensions", 2) : {};
   if (node.kind === "relation") {
-    const definition = definitionOf(node);
-    if (definition) {
-      if (definition.value.kind === "lambda") {
-        return needs("two dimensions", 2);
-      }
-      return pointsOf(definition.value, 2) ? needs("two dimensions", 2) : {};
-    }
     if (node.operands.some((operand) => uses(operand, "y", scope))) {
       return needs("y", 2);
     }
@@ -1202,11 +1413,13 @@ function lineMeaning(
       const problem = problemWith(operand, scope, ["x"]);
       if (problem?.message) return { message: problem.message };
     }
-    const { set } = solveSet(withNumbers(node, scope), "x");
-    // The message is cleared, since the plane's may say it can't be solved.
-    return set
-      ? { line: set, message: undefined }
-      : warning("This can't be solved for x yet, to draw in 1D.");
+    const dense = denseBranches(node, scope, "x");
+    // The plane's message is cleared, since it may say it can't be solved.
+    return {
+      line: solutionSet(node, scope),
+      message:
+        dense && "problem" in dense ? warning(tangled).message : undefined,
+    };
   }
   if (uses(node, "x", scope)) return needs("two dimensions", 2);
   if (problemWith(node, scope)) return {};
@@ -1236,16 +1449,27 @@ export function rowMeaning(
   dimension: Dimension,
 ): RowMeaning {
   if (!parsed) return {};
-  const node = parsed.result;
-  if (!node) {
+  if (!parsed.result) {
     return parsed.issues.length > 0 && parsed.fragments.length > 0
       ? warning("This isn't finished yet.")
       : {};
   }
+  const written = rowNode(parsed.result);
+  // The name of a point, or of several, or of a set of numbers, draws them.
+  const named = written.kind === "symbol" && scope[symbolKey(written)];
+  const isDrawn =
+    typeof named === "object" &&
+    (named.kind === "tuple" || numbersOf(named) !== undefined);
+  const settled =
+    written.kind === "relation" && !definitionOf(written)
+      ? settledRelation(written, scope)
+      : written;
+  if (settled === "never") return never;
+  const node = isDrawn ? named : settled;
   const space = spaceMeaning(node, scope, repeated, dimension);
   if (space) return space;
   const plane = planeMeaning(node, scope, repeated);
-  if (dimension === 1) return { ...plane, ...lineMeaning(node, scope) };
+  if (dimension === 1) return { ...plane, ...lineMeaning(node, scope, plane) };
   if (dimension === 3 && isInequality(node, scope)) {
     // Its region stays, for the camera to leave behind on the way to 3D. A
     // solid needs nothing solved, so why a region can't be drawn is no matter.
@@ -1255,6 +1479,15 @@ export function rowMeaning(
       return { ...plane, ...warning("This is only shaded where z = 0.") };
     }
     return { ...inPlane, ...solid };
+  }
+  if (dimension === 3 && plane.region?.curve) {
+    // One that holds all over some of the plane, as |x| = x does, fills space,
+    // whose sides are drawn with it instead of the curve swept out.
+    const relation = plane.region.relation as Relation;
+    if (truths(relation, scope).includes(true)) {
+      const { region: _, ...others } = plane;
+      return { ...others, solid: { relation, surface: true } };
+    }
   }
   if (dimension === 3 && plane.curves) {
     // What a curve is dense on sweeps out surfaces that are only dense too.

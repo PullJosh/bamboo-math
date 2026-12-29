@@ -8,7 +8,14 @@ import {
   type Node,
   type Relation,
 } from "@bamboo-math/structs";
-import { boundsOf, differenceField, isEquation, type Bound } from "./bounds.js";
+import { clipped, distance, zerosAlong, type Place } from "./along.js";
+import {
+  boundsOf,
+  type Field,
+  differenceField,
+  isEquation,
+  type Bound,
+} from "./bounds.js";
 import type { BandPoint } from "./bands.js";
 import { compileCurve, type CurvePoint } from "./curve.js";
 import { denseBranches } from "./dense.js";
@@ -22,6 +29,8 @@ import {
 } from "./grain.js";
 import { compileHolds, relationsOf } from "./holds.js";
 import { inline } from "./inline.js";
+import { compileLevels, type Leveled } from "./level.js";
+import { splitLinks, type Links } from "./links.js";
 import type { Scope } from "./scope.js";
 import { solveFor } from "./solve.js";
 import { linesBetween, signChange, type SurfaceStep } from "./surface.js";
@@ -143,7 +152,8 @@ const empty: RegionSample = {
  * or any of these combined with `and`, `or` and `not`.
  *
  * It can also be a single equation, such as `y³ + y = x³ + x`, whose graph is
- * its sides alone, with nothing between them. Nothing has to be solved for, so
+ * its sides alone, with nothing between them, unless it holds all over some
+ * area, as `|x| = x` does. Nothing has to be solved for, so
  * this draws equations {@link solveFor} can't solve. The curve is found where
  * the two sides of the equation cross or touch between neighboring samples.
  * One that can be solved is better drawn with {@link compileCurve}, which
@@ -191,13 +201,7 @@ export function compileRegion(
   );
   const found = denseBranches(condition, outer, variables);
   const dense = found && "branches" in found ? found.where : undefined;
-  const sample =
-    dense?.length === 0
-      ? () => empty
-      : isEquation(condition)
-        ? tracedEquation(condition, outer, variables)
-        : (solvedRegion(condition, dense, outer, variables) ??
-          sampledRegion(condition, dense, outer, variables));
+  const sample = samplerOf(condition, dense, outer, variables);
   return (ranges, step, grain) => {
     const each = variables.map((name) => {
       const range = ranges[name];
@@ -216,6 +220,345 @@ type Sampler = (
   steps: Lines,
   grain?: GrainOptions,
 ) => RegionSample;
+
+/** The sampler that suits a condition, given where it's only dense. */
+function samplerOf(
+  condition: Node,
+  dense: readonly Condition[] | undefined,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  if (dense?.length === 0) return () => empty;
+  const links = splitLinks(condition, scope, variables);
+  if (links === "never") return () => empty;
+  if (!links || dense) {
+    return calmSampler(condition, dense, links, scope, variables);
+  }
+  if (links.equations.length + links.exclusions.length === 0) {
+    return calmSampler(condition, dense, links, scope, variables);
+  }
+  const levelsOn = compileLevels(links, scope, variables);
+  const calm = calmSampler(condition, dense, links, scope, variables);
+  return (ranges, steps, grain) => {
+    const grid = ranges.map(([from, to], i) =>
+      linesBetween(from, to, steps[i]!),
+    );
+    const leveled = levelsOn(grid);
+    const sampler = leveled ? filledSampler(leveled, scope, variables) : calm;
+    return sampler(ranges, steps, grain);
+  };
+}
+
+/** A sampler of a condition with a relation that's equal all over some area. */
+function filledSampler(
+  { links, level }: Leveled,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  if (links.equations.length > 0) return tracedLinks(links, scope, variables);
+  const { exclusions, inequalities } = links;
+  const region = sampledRegion(
+    and(...inequalities),
+    undefined,
+    scope,
+    variables,
+  );
+  // Curves of its own elsewhere, as (|x| − x)(x + y) = 0 has.
+  const curves = level.map(({ link, rest }) => {
+    const isEqual = link.operators[0] === "eq";
+    const others = inequalities.filter((each) => each !== link);
+    const equation: Relation = { ...link, operators: ["eq"] };
+    const sampler = tracedLinks(
+      { equations: [equation], exclusions, inequalities: others },
+      scope,
+      variables,
+      rest,
+    );
+    return { isEqual, sampler };
+  });
+  return withExclusions(
+    links,
+    (ranges, steps, grain) => {
+      const sample = region(ranges, steps, grain);
+      const found = curves.map(({ isEqual, sampler }) => ({
+        isEqual,
+        part: sampler(ranges, steps),
+      }));
+      // One beside a side is only where rounding makes the side uneven.
+      const near = ranges.map(([from, to], axis) => {
+        const step = steps[axis]!;
+        const by = typeof step === "number" ? step : (to - from) / step.length;
+        return 1.5 * by;
+      });
+      const isApart = (dot: RegionPoint) =>
+        !sample.sides.some(({ line }) =>
+          line.some((p) =>
+            p.every((t, axis) => Math.abs(t - dot[axis]!) < near[axis]!),
+          ),
+        );
+      const dots = (equal: boolean) =>
+        found
+          .flatMap(({ isEqual, part }) => (isEqual === equal ? part.dots : []))
+          .filter(isApart);
+      return {
+        ...sample,
+        sides: [
+          ...sample.sides,
+          ...found.flatMap(({ isEqual, part }) =>
+            part.sides.map(({ line }) => ({ line, included: isEqual })),
+          ),
+        ],
+        dots: distinct([...sample.dots, ...dots(true)]),
+        holes: distinct([...sample.holes, ...dots(false)]),
+      };
+    },
+    scope,
+    variables,
+  );
+}
+
+/** The sampler for a condition with no relation equal all over some area. */
+function calmSampler(
+  condition: Node,
+  dense: readonly Condition[] | undefined,
+  links: Links | undefined,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  if (isEquation(condition)) return tracedEquation(condition, scope, variables);
+  if (links && links.equations.length > 1) {
+    return tracedLinks(links, scope, variables);
+  }
+  const solved = solvedRegion(condition, dense, scope, variables);
+  if (!links)
+    return solved ?? sampledRegion(condition, dense, scope, variables);
+  if (links.equations.length > 0) {
+    return solved
+      ? onlyEquation(links, solved, scope, variables)
+      : tracedLinks(links, scope, variables);
+  }
+  return withEqual(
+    links,
+    solved ??
+      withExclusions(
+        links,
+        sampledRegion(and(...links.inequalities), dense, scope, variables),
+        scope,
+        variables,
+      ),
+    scope,
+    variables,
+  );
+}
+
+/**
+ * A sampler of an equation's solved curve, cut down to where all else holds. It
+ * leaves out the sides of what cuts it down, which it has none of, and has the
+ * holes `≠` leaves in it.
+ */
+function onlyEquation(
+  { equations, exclusions }: Links,
+  sampler: Sampler,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  const compile = (node: Node) => compileFloatOf(node, scope, variables);
+  const [field, ...lefts] = [...equations, ...exclusions].map((link) =>
+    differenceField(link, compile),
+  );
+  return (ranges, steps, grain) => {
+    const sample = sampler(ranges, steps, grain);
+    const sides = sample.sides.filter(({ included }) => included);
+    if (lefts.length === 0) return { ...sample, sides };
+    // Each stops short of a hole, so they're looked for in all of the curve.
+    const whole = tracedEquation(equations[0]!, scope, variables);
+    const traced = whole(ranges, steps).sides;
+    const holes = traced.flatMap(({ line }) =>
+      lefts.flatMap((left) => zerosAlong(line, left, [field!]).points),
+    );
+    const isBeside = (hole: Place) => {
+      const [u, v] = [0, 1].map((axis) => {
+        const step = steps[axis]!;
+        const [from, to] = ranges[axis]!;
+        return (
+          2 * (typeof step === "number" ? step : (to - from) / step.length)
+        );
+      }) as [number, number];
+      return sides.some(({ line }) =>
+        line.some(
+          ([x, y]) => Math.abs(x - hole[0]!) < u && Math.abs(y - hole[1]!) < v,
+        ),
+      );
+    };
+    return {
+      ...sample,
+      sides,
+      holes: distinct([
+        ...sample.holes,
+        ...(holes.filter(isBeside) as unknown as RegionPoint[]),
+      ]),
+    };
+  };
+}
+
+/** How much area a sampled region has. */
+function areaOf({ positions: p, triangles }: RegionSample): number {
+  let area = 0;
+  for (let i = 0; i < triangles.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => 2 * triangles[i + k]!) as [
+      number,
+      number,
+      number,
+    ];
+    area +=
+      Math.abs(
+        (p[b]! - p[a]!) * (p[c + 1]! - p[a + 1]!) -
+          (p[c]! - p[a]!) * (p[b + 1]! - p[a + 1]!),
+      ) / 2;
+  }
+  return area;
+}
+
+/**
+ * A sampler that finds what there is of a region with no area, where each `≤`
+ * only comes to be equal, as `x² + y² ≤ 0` does at one point.
+ */
+function withEqual(
+  { equations, exclusions, inequalities }: Links,
+  sampler: Sampler,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  const others = [...equations, ...exclusions];
+  const parts = inequalities.flatMap((link, i) =>
+    link.operators[0] === "le" || link.operators[0] === "ge"
+      ? tracedLinks(
+          {
+            equations: [{ ...link, operators: ["eq"] }],
+            exclusions: others,
+            inequalities: inequalities.filter((_, k) => k !== i),
+          },
+          scope,
+          variables,
+        )
+      : [],
+  );
+  if (parts.length === 0) return sampler;
+  return (ranges, steps, grain) => {
+    const sample = sampler(ranges, steps, grain);
+    const all = ranges.reduce((area, [from, to]) => area * (to - from), 1);
+    if (areaOf(sample) > 1e-9 * all || sample.areas.length > 0) return sample;
+    const found = parts.map((part) => part(ranges, steps));
+    const sides = found.flatMap((part) => part.sides);
+    const dots = distinct(found.flatMap((part) => part.dots));
+    if (sides.length + dots.length === 0) return sample;
+    // Where a solved boundary is nearly a point, it's lines too short to see.
+    return { ...empty, sides, dots, holes: found.flatMap((p) => p.holes) };
+  };
+}
+
+/** A sampler that also finds what each `≠` leaves out of a region. */
+function withExclusions(
+  { exclusions, inequalities }: Links,
+  sampler: Sampler,
+  scope: Scope,
+  variables: readonly [string, string],
+): Sampler {
+  const parts = exclusions.map((link) =>
+    tracedLinks(
+      {
+        equations: [{ ...link, operators: ["eq"] }],
+        exclusions: [],
+        inequalities,
+      },
+      scope,
+      variables,
+    ),
+  );
+  if (parts.length === 0) return sampler;
+  return (ranges, steps, grain) => {
+    const sample = sampler(ranges, steps, grain);
+    const found = parts.map((part) => part(ranges, steps));
+    return {
+      ...sample,
+      sides: [
+        ...sample.sides,
+        ...found
+          .flatMap((part) => part.sides)
+          .map(({ line }) => ({ line, included: false })),
+      ],
+      holes: [...sample.holes, ...distinct(found.flatMap((part) => part.dots))],
+    };
+  };
+}
+
+/** `points` without repeats. */
+const distinct = (points: readonly RegionPoint[]) =>
+  points.filter(
+    (p, i) =>
+      points.findIndex(
+        (q) => distance(p, q) <= 1e-9 * Math.max(1, ...p.map(Math.abs)),
+      ) === i,
+  );
+
+/**
+ * A sampler of equations that all have to hold, with whatever else does: the
+ * first one's curve, or where it meets the others, cut down to where the rest
+ * holds. `instead` is what to trace in place of the first one's difference.
+ */
+function tracedLinks(
+  { equations, exclusions, inequalities }: Links,
+  scope: Scope,
+  variables: readonly [string, string],
+  instead?: Field,
+): Sampler {
+  const compile = (node: Node) => compileFloatOf(node, scope, variables);
+  const [first, ...rest] = equations.map((e) => differenceField(e, compile));
+  const lefts = exclusions.map((link) => differenceField(link, compile));
+  const curve = tracedEquation(equations[0]!, scope, variables, instead);
+  const tests = inequalities.map((link) =>
+    compileHolds(link, scope, variables),
+  );
+  const isIn = ([u, v]: Place) => tests.every((test) => test(u!, v!) === true);
+  const isLeftOut = (at: Place) => lefts.some((field) => isNear(field, at));
+  return (ranges, steps) => {
+    const { sides, dots, areas } = curve(ranges, steps);
+    let lines: Place[][] = sides.map(({ line }) => [...line]);
+    let points: Place[] = [...dots];
+    for (const [i, field] of rest.entries()) {
+      const others = [first!, ...rest.slice(0, i)];
+      const found = lines.map((line) => zerosAlong(line, field, others));
+      points = [
+        ...points.filter((at) => isNear(field, at)),
+        ...found.flatMap((each) => each.points),
+      ];
+      lines = found.flatMap((each) => each.lines);
+    }
+    const kept = lines.flatMap((line) => clipped(line, isIn));
+    const holes = kept.flatMap((line) =>
+      lefts.flatMap((field) => zerosAlong(line, field, [first!]).points),
+    );
+    const isShown = (at: Place) => isIn(at) && !isLeftOut(at);
+    return {
+      ...empty,
+      sides: kept
+        // One `≠` leaves out all along isn't there at all.
+        .filter((line) => !line.every(isLeftOut))
+        .map((line) => ({
+          line: line as unknown as RegionPoint[],
+          included: true,
+        })),
+      dots: distinct(points.filter(isShown) as unknown as RegionPoint[]),
+      holes: distinct(holes as unknown as RegionPoint[]),
+      // A place where nothing can be told apart is where all of it is.
+      areas: rest.length > 0 ? [] : areas,
+    };
+  };
+}
+
+/** Whether a function is 0 at a place, or as near as finding it comes. */
+const isNear = (field: (at: Place) => number, at: Place) =>
+  Math.abs(field(at)) <= 1e-7 * Math.max(1, ...at.map(Math.abs));
 
 /** Where a condition's relations may start or stop holding, solved. */
 interface Boundaries {
@@ -254,15 +597,15 @@ function boundariesOf(
       return true;
     });
     if (!solved) continue;
-    const distinct = (nodes: readonly Node[]) =>
+    const once = (nodes: readonly Node[]) =>
       nodes.filter(
         (node, i) => nodes.findIndex((other) => equals(node, other)) === i,
       );
     return {
       along,
-      curves: distinct(curves),
-      across: distinct(across),
-      breaks: distinct(breaks),
+      curves: once(curves),
+      across: once(across),
+      breaks: once(breaks),
     };
   }
   return undefined;
@@ -531,6 +874,8 @@ function solvedRegion(
     };
 
     const ended: RegionPoint[][] = [];
+    /** Points of the region with no more of a boundary there. */
+    const lone: RegionPoint[] = [];
     for (const [k, found] of sampled.entries()) {
       for (const band of found.bands) addBand(band, cuts[k]!);
       for (const piece of found.pieces) {
@@ -540,7 +885,25 @@ function solvedRegion(
       const places = (points: readonly CurvePoint[]) =>
         points.map((p) => at(p.t, p.v));
       holes.push(...places(found.holes));
-      ended.push(places(found.dots));
+      // A point that's all there is of a boundary there stands apart.
+      const isEnd = ({ t: a }: CurvePoint) =>
+        found.pieces.some(
+          (piece) =>
+            piece.length > 1 && (piece[0]!.t === a || piece.at(-1)!.t === a),
+        );
+      ended.push(places(found.dots.filter(isEnd)));
+      for (const p of places(found.dots.filter((dot) => !isEnd(dot)))) {
+        const isPart = holdsAt(...p) === true;
+        const isBeside = [0, 1].some((axis) =>
+          [-1.5, 1.5].some((way) => {
+            const near: [number, number] = [p[0], p[1]];
+            near[axis]! += way * stepOf[axis]!;
+            return holdsAt(...near) === true;
+          }),
+        );
+        // One all around it doesn't show it.
+        if (isPart !== isBeside) (isPart ? lone : holes).push(p);
+      }
       for (const a of found.asymptotes) asymptotes.add(a);
     }
     // Two curves that end at one place, as the halves of a circle do, don't
@@ -557,6 +920,8 @@ function solvedRegion(
         ),
       );
     }
+
+    dots.push(...distinct(lone));
 
     // What runs straight across. Beside a break, the region can come as near as
     // it likes without reaching it, so only just beside it counts.
@@ -578,7 +943,7 @@ function solvedRegion(
       sides,
       bands,
       areas: [],
-      holes,
+      holes: distinct(holes),
       dots,
       asymptotes: [...asymptotes].map((a) => ({ variable: t, at: a })),
     };
@@ -590,10 +955,10 @@ function tracedEquation(
   equation: Relation,
   scope: Scope,
   variables: readonly [string, string],
-): Sampler {
-  const field = differenceField(equation, (side) =>
+  field: Field = differenceField(equation, (side) =>
     compileFloatOf(side, scope, variables),
-  );
+  ),
+): Sampler {
   const place = [0, 0];
   const difference = (u: number, v: number) => {
     place[0] = u;

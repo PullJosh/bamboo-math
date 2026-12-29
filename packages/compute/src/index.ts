@@ -60,6 +60,12 @@ export {
   type SetElement,
   type SetSolving,
 } from "./solveSet.js";
+export {
+  compileSet,
+  type SetInterval,
+  type SetNumber,
+  type SetSample,
+} from "./set.js";
 export { cancel, cancelWhere } from "./cancel.js";
 export { differentiate } from "./differentiate.js";
 export { findLimit, type LimitProblem, type LimitResult } from "./limit.js";

@@ -19,7 +19,8 @@
   // the camera can also be immersed in the graph, where everything goes on into
   // fog. That captures the mouse, to look around by moving it and fly with keys. Esc lets go of
   // it, and then the camera stays still until the graph is clicked.
-  // In 1D, each row's set of numbers is on the number line.
+  // In 1D, each row's set of numbers is on the number line, as compute's
+  // `compileSet` lists it. Its numbers and ends show what they are when clicked.
   //
   // The math runs in web workers, through compute's client: each curve and
   // region is compiled there once, and each view asks the compiled
@@ -28,14 +29,13 @@
   // on the math, and math that runs on too long is stopped: what it was for
   // isn't drawn. When an expression changes, what was drawn of it stays until
   // the new drawing is ready, so a graph moves smoothly with a slider.
-  import {
-    elementsBetween,
-    evaluateFloat,
-    type CurveSample,
-    type Scope,
-    type RegionSample,
-    type SolidSample,
-    type SurfaceSample,
+  import type {
+    CurveSample,
+    Scope,
+    SetSample,
+    RegionSample,
+    SolidSample,
+    SurfaceSample,
   } from "@bamboo-math/compute";
   import type { ComputeClient } from "@bamboo-math/compute/client";
   import {
@@ -113,9 +113,9 @@
      * a dot.
      */
     curves: readonly { curve: Curve; color: string; row: number }[];
-    points: readonly { point: Point; color: string }[];
+    points: readonly { point: Point; color: string; row: number }[];
     /** Sets of numbers to draw on the number line, in 1D. */
-    lines: readonly { set: Node; color: string }[];
+    lines: readonly { set: Node; color: string; row: number }[];
     /** Surfaces to draw in 3D, besides those the curves sweep out. */
     surfaces: readonly { surface: Surface; color: string; row: number }[];
     /** Solids to fill in 3D. */
@@ -124,7 +124,7 @@
     scope: Scope;
     /** How many dimensions to show. */
     dimension: Dimension;
-    /** The rows with something to draw in 3D, but none of it in view. */
+    /** The rows with something to draw, but none of it in view. */
     outOfView?: readonly number[];
     /** Asks for an image of the graph, given the part of the plane in view. */
     onimage: (view: PlaneView) => void;
@@ -159,6 +159,7 @@
   type DenseSolid = NonNullable<CompiledBy<"compileDenseSolid">>;
   type SolidSampler = CompiledBy<"compileSolid">;
   type RegionSampler = CompiledBy<"compileRegion">;
+  type SetSampler = CompiledBy<"compileSet">;
   /** Something kept in a worker until it's disposed of. */
   type Kept = { dispose(): void };
 
@@ -196,6 +197,8 @@
     readonly fillings: readonly Item<Filling>[];
     /** The solids with a dense part, whose sheets are drawn. */
     readonly sheets: readonly Item<Solid>[];
+    /** The sets of numbers on the number line. */
+    readonly sets: readonly Item<Node>[];
   }
 
   /**
@@ -252,7 +255,7 @@
   /** The color of each row with something to draw. */
   const rowColors = $derived(
     new Map(
-      [...curves, ...regions, ...surfaces, ...solids].map((from) => [
+      [...curves, ...regions, ...surfaces, ...solids, ...lines].map((from) => [
         from.row,
         from.color,
       ]),
@@ -304,6 +307,7 @@
     surfaces: [],
     fillings: [],
     sheets: [],
+    sets: [],
   };
   let wantedKeys: ReadonlySet<string> = new Set();
 
@@ -321,6 +325,11 @@
       regions: itemsOf(
         "regions",
         regions.map(({ region, ...from }) => ({ ...from, part: region })),
+        defined,
+      ),
+      sets: itemsOf(
+        "sets",
+        lines.map(({ set, ...from }) => ({ ...from, part: set })),
         defined,
       ),
       ...(dimension === 3 && {
@@ -603,8 +612,14 @@
     return sample;
   }
 
-  // What was last worked out for the plane and for space, which is what their
-  // layers show.
+  const compileSet = (
+    { sent, scope }: Item<Node>,
+    kept: Kept[],
+  ): Promise<SetSampler> => keep(graphCompute().compileSet(sent, scope), kept);
+
+  // What was last worked out for the number line, the plane and space, which is
+  // what their layers show.
+  let lineShown: LineDrawing | undefined;
   let planeShown: PlaneDrawing | undefined;
   let spaceShown: SpaceDrawing | undefined;
 
@@ -649,20 +664,21 @@
   $effect(() => {
     void rowColors;
     untrack(() => {
+      compose();
       showPlane();
       showSpace();
     });
   });
 
   /** Everything in a drawing. */
-  const itemsIn = (drawing: PlaneDrawing | SpaceDrawing | undefined) =>
+  const itemsIn = (drawing: Drawing | undefined) =>
     Object.values(drawing ?? {}).flatMap((part: unknown) =>
       Array.isArray(part) ? (part as { item: Item<unknown> }[]) : [],
     );
 
   /** Takes what `keeps` is false for off the graph. */
   function keepShown(keeps: (item: Item<unknown>) => boolean) {
-    const kept = <D extends PlaneDrawing | SpaceDrawing>(drawing: D): D =>
+    const kept = <D extends Drawing>(drawing: D): D =>
       Object.fromEntries(
         Object.entries(drawing).map(([name, part]) => [
           name,
@@ -671,8 +687,12 @@
             : (part as unknown),
         ]),
       ) as unknown as D;
-    const drops = (drawing: PlaneDrawing | SpaceDrawing | undefined) =>
+    const drops = (drawing: Drawing | undefined) =>
       itemsIn(drawing).some(({ item }) => !keeps(item));
+    if (lineShown && drops(lineShown)) {
+      lineShown = kept(lineShown);
+      compose();
+    }
     if (planeShown && drops(planeShown)) {
       planeShown = kept(planeShown);
       showPlane();
@@ -697,6 +717,7 @@
     if (staleTimer !== undefined) return;
     const isWanted = ({ key }: Item<unknown>) => wantedKeys.has(key);
     const all = [
+      ...(dimension === 1 ? itemsIn(lineShown) : []),
       ...itemsIn(planeShown),
       ...(dimension === 3 ? itemsIn(spaceShown) : []),
     ];
@@ -1020,7 +1041,7 @@
    * What a curve covers in its bands as one line, going from end to end so
    * closely that it fills them.
    */
-  const threaded = ({ bands }: CurveSample): CurveDot[][] =>
+  const threaded = ({ bands }: Pick<CurveSample, "bands">): CurveDot[][] =>
     bands.map((band) =>
       band.flatMap(({ t, low, high }, i) =>
         (i % 2 === 0 ? [low, high] : [high, low]).map((v) => ({ t, v })),
@@ -1440,6 +1461,17 @@
     }[];
   }
 
+  /** What was worked out for the number line, to draw. */
+  interface LineDrawing {
+    /** How far along the line it was looked for. */
+    readonly range: { readonly from: number; readonly to: number };
+    readonly sets: readonly { item: Item<Node>; sample: SetSample }[];
+  }
+
+  const noLine: LineDrawing = { range: { from: 0, to: 0 }, sets: [] };
+
+  type Drawing = LineDrawing | PlaneDrawing | SpaceDrawing;
+
   /** What was worked out for space, to draw. */
   interface SpaceDrawing {
     readonly f: Frame;
@@ -1508,6 +1540,17 @@
   /** The key points drawn last, for clicking. */
   let marked: Marked[] = [];
 
+  /** A number marked on the number line, and how many lanes up it is. */
+  interface LineMark {
+    row: number;
+    x: number;
+    exact?: Node;
+    lane: number;
+  }
+  /** Those drawn last, and those whose values are shown. */
+  let lineMarked: LineMark[] = [];
+  let linePinned: { id: number; row: number; x: number }[] = $state.raw([]);
+
   /**
    * The key points whose coordinates are shown, where each was last found.
    * Each is found again by its row and place as the view moves, and moved
@@ -1518,8 +1561,13 @@
   let nextPin = 0;
 
   /** The shown key points, with where each is on screen. */
-  let labels: (Marked & { id: number; left: number; top: number })[] =
-    $state.raw([]);
+  let labels: (Omit<Marked, "y"> & {
+    /** Nothing on the number line. */
+    y?: number;
+    id: number;
+    left: number;
+    top: number;
+  })[] = $state.raw([]);
 
   /** A key point: a soft gray dot, darker when its coordinates show. */
   function drawKeyPoint(shapes: Shapes, { x, y }: Marked, shown: boolean) {
@@ -1770,22 +1818,119 @@
 
   /** Whether each row with surfaces drawn has any of them in view. */
   let surfacesInView = new Map<number, boolean>();
+  /** The same for what each row draws in the plane. */
+  let planeInView = new Map<number, boolean>();
 
-  /** Finds the rows with none of what they draw in view, in 3D. */
+  /** Finds the rows with none of what they draw in view. */
   function findOutOfView() {
-    const found = new Map(shownDimension === 3 ? surfacesInView : []);
-    if (shownDimension === 3) {
+    const found = new Map<number, boolean>();
+    const note = (row: number, isInView: boolean) =>
+      found.set(row, isInView || found.get(row) === true);
+    if (shownDimension === 1) {
+      const [left, right] = onScreenRange(frame, "x");
+      for (const { item, sample } of lineShown?.sets ?? []) {
+        const { intervals, numbers, crowded, dense } = sample;
+        const parts = [
+          ...[...intervals, ...dense].map(
+            ({ from, to }) => [from, to] as const,
+          ),
+          ...numbers.map(({ at }) => [at, at] as const),
+          ...crowded,
+        ];
+        note(
+          item.row,
+          parts.some(([from, to]) => from <= right && to >= left),
+        );
+      }
+    } else if (shownDimension === 2) {
+      for (const [row, isInView] of planeInView) note(row, isInView);
+      for (const { point, row } of points) {
+        const [x, y] = [toScreenX(point.x), toScreenY(point.y)];
+        note(row, x >= 0 && x <= frame.width && y >= 0 && y <= frame.height);
+      }
+    } else {
+      for (const [row, isInView] of surfacesInView) note(row, isInView);
       const radius = ballRadius(frame) / frame.scale;
-      for (const { point, row } of spacePoints) {
+      for (const { point, row } of [
+        ...spacePoints,
+        ...points.map((from) => ({ ...from, point: { ...from.point, z: 0 } })),
+      ]) {
         const [x, y] = [point.x - frame.x, point.y - frame.y];
-        const near = Math.hypot(x, y, point.z) < radius;
-        found.set(row, near || found.get(row) === true);
+        note(row, Math.hypot(x, y, point.z) < radius);
       }
     }
     const rows = [...found].flatMap(([row, inView]) => (inView ? [] : [row]));
     // Immersed, what's out of view is a turn or a flight away.
     const shown = immersive ? [] : rows;
     if (shown.join() !== outOfView.join()) outOfView = shown;
+  }
+
+  /** Whether any of a line through `places` in the plane is on screen in `f`. */
+  function isOnScreen(
+    places: readonly (readonly [number, number])[],
+    f: Frame,
+  ) {
+    const [left, right] = onScreenRange(f, "x");
+    const [low, high] = onScreenRange(f, "y");
+    return places.some(([x, y], i) => {
+      // As far as the box around each part, which is near enough for short ones.
+      const [px, py] = places[i - 1] ?? [x, y];
+      return (
+        Math.max(x, px) >= left &&
+        Math.min(x, px) <= right &&
+        Math.max(y, py) >= low &&
+        Math.min(y, py) <= high
+      );
+    });
+  }
+
+  /** Whether each row has any of what it draws in the plane on screen in `f`. */
+  function findPlaneInView(
+    drawn: readonly Drawn[],
+    regionsDrawn: PlaneDrawing["regions"],
+    f: Frame,
+  ) {
+    planeInView = new Map();
+    const note = (row: number, isInView: () => boolean) =>
+      planeInView.set(row, planeInView.get(row) === true || isInView());
+    for (const { item, sample, dense } of drawn) {
+      const { along } = item.part;
+      const place = (t: number, v: number): [number, number] =>
+        along === "x" ? [t, v] : [v, t];
+      note(item.row, () =>
+        [sample, ...dense].some(
+          ({ pieces, bands, dots }) =>
+            [...pieces, ...threaded({ bands })]
+              .map((piece) => piece.filter(({ v }) => !Number.isNaN(v)))
+              .some((piece) =>
+                isOnScreen(
+                  piece.map(({ t, v }) => place(t, v)),
+                  f,
+                ),
+              ) || dots.some(({ t, v }) => isOnScreen([place(t, v)], f)),
+        ),
+      );
+    }
+    for (const { item, sample, dense } of regionsDrawn) {
+      note(item.row, () => {
+        if (dense) return true;
+        const { positions, triangles, sides, areas, bands, dots } = sample;
+        const at = (p: number): [number, number] => [
+          positions[2 * p]!,
+          positions[2 * p + 1]!,
+        ];
+        for (let i = 0; i < triangles.length; i += 3) {
+          const corners = [0, 1, 2].map((k) => at(triangles[i + k]!));
+          if (isOnScreen([...corners, corners[0]!], f)) return true;
+        }
+        return (
+          sides.some(({ line }) => isOnScreen(line, f)) ||
+          areas.some((area) => isOnScreen(area, f)) ||
+          bands.some((band) => isOnScreen(band.flat(), f)) ||
+          dots.some((dot) => isOnScreen([dot], f))
+        );
+      });
+    }
   }
 
   /** Whether a curve is drawn in 3D as the surface it sweeps out. */
@@ -1912,9 +2057,29 @@
         colorOf(c.color),
         c.part.share,
       );
+      const { vertices, color } = solid;
+      // What there is of it with no volume. What ≠ leaves out is one of its
+      // sides, and what's part of it is as an equation's surface.
+      for (const { triangles, included } of sample.sheets) {
+        if (included) {
+          const mesh = { vertices, indices: triangles, color, levels: true };
+          shapes.meshes.push(mesh);
+        }
+      }
+      for (const at of sample.lines) {
+        const line = placedLine([...at], shapes.origin, 2);
+        shapes.line(line, { color: colorOf(c.color), width: curveWidth });
+        note(
+          c.row,
+          line.some((place) => Math.hypot(...place) < half),
+        );
+      }
+      for (const place of placedLine([...sample.points], shapes.origin, 2)) {
+        shapes.disc(place, pointStyle(c.color));
+        note(c.row, Math.hypot(...place) < half);
+      }
       if (c.part.surface) {
         for (const { triangles } of sample.sides) {
-          const { vertices, color } = solid;
           shapes.meshes.push({
             vertices,
             indices: triangles,
@@ -1972,6 +2137,9 @@
   const twinkleOf = (exponent: number) =>
     Math.abs(Math.sin(exponent * 127.1) * 4375.85) % 1000;
 
+  /** The pixels between the rows stacked on the number line. */
+  const laneHeight = 18;
+
   /** The lines of a number line's arrowhead at its end, as offsets. */
   const arrow = [
     [-9, 6],
@@ -1984,7 +2152,7 @@
     const shapes = new Shapes([f.x, 0, 0], f.scale);
     const half = f.width / 2 / f.scale;
     const place = (x: number, lane: number, px = 0, py = 0) =>
-      [x - f.x + px / f.scale, 0, (lane * 18 + py) / f.scale] as [
+      [x - f.x + px / f.scale, 0, (lane * laneHeight + py) / f.scale] as [
         number,
         number,
         number,
@@ -1992,57 +2160,59 @@
     // Rows with intervals are stacked up from the line, so none hides
     // another. Rows of only points are on the line itself.
     let lanes = 0;
-    for (const { set, color } of lines) {
-      const intervals: [number, number, boolean, boolean][] = [];
-      const numbers: number[] = [];
-      const collect = (part: Node) => {
-        if (part.kind === "apply" && part.operator === "union") {
-          part.args.forEach(collect);
-        } else if (part.kind === "interval") {
-          const [lower, upper] = [part.lower, part.upper].map((end) =>
-            evaluateFloat(end, scope),
-          ) as [number, number];
-          intervals.push([lower, upper, part.lowerClosed, part.upperClosed]);
-        } else if (part.kind === "constant" && part.name === "reals") {
-          intervals.push([-Infinity, Infinity, false, false]);
-        } else {
-          const found = elementsBetween(part, scope, f.x - half, f.x + half);
-          // Too close together to tell apart, they'd only be a smear.
-          if (found && found.length < f.width / 4) {
-            numbers.push(...found.map(({ at }) => at));
-          }
-        }
-      };
-      collect(set);
-      const lane = intervals.length > 0 ? lanes++ : 0;
+    lineMarked = [];
+    const { range, sets } = lineShown ?? noLine;
+    for (const { item, sample } of recolored(sets)) {
+      const { intervals, numbers, crowded, dense } = sample;
+      const isLong = intervals.length + crowded.length + dense.length > 0;
+      const lane = isLong ? lanes++ : 0;
+      const { color, row } = item;
       const style = { color: colorOf(color), width: 5 };
       const [left, right] = [f.x - half, f.x + half];
-      for (const [lower, upper] of intervals) {
-        if (upper < left || lower > right) continue;
-        const ends = [Math.max(lower, left), Math.min(upper, right)] as const;
+      const draw = (from: number, to: number, style: LineStyle) => {
+        if (to < left || from > right) return;
+        const ends = [Math.max(from, left), Math.min(to, right)] as const;
         shapes.line([place(ends[0], lane), place(ends[1], lane)], style);
-        for (const [end, edge, way] of [
-          [lower, left, -1],
-          [upper, right, 1],
+      };
+      // What there's only some of, or too much of to tell apart, is lighter.
+      for (const [from, to] of [
+        ...crowded,
+        ...dense.map((part) => [part.from, part.to] as const),
+      ]) {
+        draw(from, to, { ...style, color: colorOf(color, 0.45) });
+      }
+      const dot = (x: number, included: boolean, exact: Node | undefined) => {
+        shapes.disc(place(x, lane), {
+          radius: 6,
+          fill: colorOf(included ? color : "#ffffff"),
+          stroke: { color: colorOf(color), width: curveWidth },
+        });
+        lineMarked.push({ row, x, exact, lane });
+      };
+      for (const { from, to } of intervals) {
+        draw(from, to, style);
+        // One that was still going where the looking stopped goes on too.
+        for (const [goesOn, edge, way] of [
+          [from <= range.from, left, -1],
+          [to >= range.to, right, 1],
         ] as const) {
-          if (Number.isFinite(end)) continue;
+          if (!goesOn) continue;
           shapes.line(
             arrow.map(([px, py]) => place(edge, lane, way * (px - 3), py)),
             { ...style, width: 3 },
           );
         }
       }
-      const dot = (x: number, closed: boolean) =>
-        shapes.disc(place(x, lane), {
-          radius: 6,
-          fill: colorOf(closed ? color : "#ffffff"),
-          stroke: { color: colorOf(color), width: curveWidth },
-        });
-      for (const [lower, upper, lowerClosed, upperClosed] of intervals) {
-        if (Number.isFinite(lower)) dot(lower, lowerClosed);
-        if (Number.isFinite(upper)) dot(upper, upperClosed);
+      for (const { from, to, ...ends } of intervals) {
+        const { fromIncluded, toIncluded, exactFrom, exactTo } = ends;
+        if (Number.isFinite(from) && fromIncluded !== undefined) {
+          dot(from, fromIncluded, exactFrom);
+        }
+        if (Number.isFinite(to) && toIncluded !== undefined) {
+          dot(to, toIncluded, exactTo);
+        }
       }
-      for (const x of numbers) dot(x, true);
+      for (const { at, exact } of numbers) dot(at, true, exact);
     }
     layers!.line.set(shapes);
   }
@@ -2053,6 +2223,8 @@
     lines: ShimmerLine[];
     regions: ShimmerRegion[];
   } = $state.raw({ frame, lines: [], regions: [] });
+  /** Whether the plane it's on is seen at all, which it isn't in 1D or 3D. */
+  let shimmerSeen = $state(true);
 
   /** What fulfilled of `work`, leaving out what failed. */
   async function settled<T>(work: Promise<T>[]): Promise<T[]> {
@@ -2067,12 +2239,42 @@
    */
   let farDrawn: unknown[] | undefined;
 
+  /** Works out the sets on the number line, in the workers. */
+  async function workOutLine() {
+    // As far again past each side of the screen, to drag into view.
+    const { x, scale } = view;
+    const range = { from: x - width / scale, to: x + width / scale };
+    const sets = await settled(
+      wanted.sets.map(async (item) => {
+        const rough = roughnessOf(item);
+        const sample = await workedOut(item, compileSet, range, rough, (s) =>
+          s([range.from, range.to], rough / scale),
+        );
+        return { item, sample };
+      }),
+    );
+    if (destroyed) return;
+    lineShown = {
+      range,
+      sets: sets.filter(({ item }) => rowColors.has(item.row)),
+    };
+    compose();
+  }
+
   /** Works out all the graph shows, in the workers, then draws it. */
   async function render() {
     if (!layers || width === 0 || destroyed) return;
-    // The number line needs nothing from the workers, and shows no curves
-    // once the camera is there.
-    if (dimension === 1 && !move) return;
+    if (dimension === 1) {
+      await workOutLine();
+      // No curves show once the camera is there.
+      if (!move || destroyed) {
+        forgetUnwanted();
+        clearTimeout(staleTimer);
+        staleTimer = undefined;
+        watchForStale();
+        return;
+      }
+    }
     const inSpace = dimension === 3;
     const wide = inSpace && immersive;
     // What's drawn far off stays until the camera is out of the fog.
@@ -2303,6 +2505,7 @@
     layers!.plane.set(shapes);
     layers!.curves.set(swept);
     marked = keyPointsOnScreen(drawn, regionsDrawn);
+    findPlaneInView(drawn, regionsDrawn, denseFrame);
     shownMarks = pinned.flatMap((pin) => {
       const found = marked
         .filter((m) => m.row === pin.row && near(m, pin.x, pin.y, 6))
@@ -2504,7 +2707,31 @@
             left: toScreenX(m.x),
             top: toScreenY(m.y),
           }))
-        : [];
+        : line === 1 && shownDimension === 1
+          ? lineLabels()
+          : [];
+  }
+
+  /** Where a number marked on the number line is on screen. */
+  const lineMarkAt = ({ x, lane }: LineMark): [number, number] => [
+    toScreenX(x),
+    height / 2 - lane * laneHeight,
+  ];
+
+  /** The numbers on the number line whose values are shown. */
+  function lineLabels(): typeof labels {
+    return linePinned.flatMap((pin) => {
+      const away = (m: LineMark) => Math.abs(toScreenX(m.x) - toScreenX(pin.x));
+      const found = lineMarked
+        .filter((m) => m.row === pin.row && away(m) < 6)
+        .sort((a, b) => away(a) - away(b))[0];
+      if (!found) return [];
+      // Mutated in place, as a key point's is, so it follows a slider.
+      pin.x = found.x;
+      const [left, top] = lineMarkAt(found);
+      const { row, x, exact } = found;
+      return [{ id: pin.id, row, x, exactX: exact, left, top }];
+    });
   }
 
   /**
@@ -2647,7 +2874,8 @@
       p.map((value, i) => value - corner[i]!),
     ) as [number[], number[]];
     const { style } = shimmerCanvas;
-    style.visibility = opacity > 0 ? "visible" : "hidden";
+    shimmerSeen = opacity > 0;
+    style.visibility = shimmerSeen ? "visible" : "hidden";
     style.opacity = String(opacity);
     style.transformOrigin = "0 0";
     style.transform = `matrix3d(${[
@@ -2831,7 +3059,8 @@
 
   // A key point shown or hidden draws again.
   $effect(() => {
-    void pinned;
+    (void pinned, linePinned);
+    compose();
     queueMicrotask(redraw);
   });
 
@@ -2871,7 +3100,8 @@
   // Dense curves shimmer on a canvas of their own, redrawn as the view
   // moves.
   $effect(() => {
-    if (!shimmerCanvas || shimmering.frame.width === 0) return;
+    if (!shimmerCanvas || !shimmerSeen) return;
+    if (shimmering.frame.width === 0) return;
     const { frame: f, lines, regions } = shimmering;
     return shimmer(shimmerCanvas, f.width, f.height, lines, regions);
   });
@@ -2904,6 +3134,22 @@
       .sort(
         (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
       )[0];
+  }
+
+  /** The number marked on the number line nearest the pointer, in the same way. */
+  function lineMarkNear(event: PointerEvent): LineMark | undefined {
+    if (dimension !== 1) return undefined;
+    const rect = canvas!.getBoundingClientRect();
+    const away = (m: LineMark) => {
+      const [x, y] = lineMarkAt(m);
+      return Math.hypot(
+        x - (event.clientX - rect.left),
+        y - (event.clientY - rect.top),
+      );
+    };
+    return lineMarked
+      .filter((m) => away(m) < 10)
+      .sort((a, b) => away(a) - away(b))[0];
   }
 
   /** How far moving the mouse a pixel turns the camera, in radians. */
@@ -2995,7 +3241,8 @@
       return;
     }
     if (!dragFrom) {
-      canvas!.style.cursor = keyPointAt(event) ? "pointer" : "";
+      const over = keyPointAt(event) ?? lineMarkNear(event);
+      canvas!.style.cursor = over ? "pointer" : "";
       return;
     }
     const moved = Math.hypot(
@@ -3024,6 +3271,16 @@
     const clicked = dragFrom && !dragged;
     dragFrom = undefined;
     if (!clicked) return;
+    const number = lineMarkNear(event);
+    if (number) {
+      const { row, x } = number;
+      const isIt = (p: { row: number; x: number }) =>
+        p.row === row && Math.abs(toScreenX(p.x) - toScreenX(x)) < 1;
+      linePinned = linePinned.some(isIt)
+        ? linePinned.filter((p) => !isIt(p))
+        : [...linePinned, { id: nextPin++, row, x }];
+      return;
+    }
     const hit = keyPointAt(event);
     if (!hit) return;
     const pin = pinned.find(

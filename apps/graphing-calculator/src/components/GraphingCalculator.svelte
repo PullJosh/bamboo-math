@@ -154,7 +154,7 @@
   const points = $derived(
     rows.flatMap((r, i) => {
       const found = meanings[i]?.points ?? [];
-      return found.map((point) => ({ point, color: r.color }));
+      return found.map((point) => ({ point, color: r.color, row: r.id }));
     }),
   );
   const spacePoints = $derived(
@@ -175,12 +175,12 @@
       return solid ? [{ solid, color: r.color, row: r.id }] : [];
     }),
   );
-  /** The rows with something to draw in 3D, but none of it in view. */
+  /** The rows with something to draw, but none of it in view. */
   let outOfView: readonly number[] = $state.raw([]);
   const lines = $derived(
     rows.flatMap((r, i) => {
       const set = meanings[i]?.line;
-      return set ? [{ set, color: r.color }] : [];
+      return set ? [{ set, color: r.color, row: r.id }] : [];
     }),
   );
   const regions = $derived(
