@@ -8,6 +8,7 @@ import {
   subsup,
   type Strand,
 } from "@bamboo-math/strands";
+import { ueb } from "@bamboo-math/ueb";
 import { richMode, textMode } from "../index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import { createInput, helpSections, type Input } from "./index.js";
@@ -17,6 +18,7 @@ import "./defaults.css";
 // in either is shown in the one the format writes.
 
 const braille = textMode("nemeth", { label: "Nemeth", format: nemeth() });
+const english = textMode("ueb", { label: "UEB", format: ueb() });
 const squared: Strand = [...chars("x"), bead(subsup, {}, { sup: chars("2") })];
 
 const cleanups: (() => void)[] = [];
@@ -34,7 +36,7 @@ function mount(value: Strand = []): {
   const element = document.createElement("span");
   document.body.append(element);
   const input = createInput(element, {
-    modes: [braille, richMode("math")],
+    modes: [braille, english, richMode("math")],
     platform: "other",
     value,
   });
@@ -101,6 +103,18 @@ describe("typing", () => {
     expect(field.value).toBe("⠭⠘⠆");
     expect(input.value).toEqual(squared);
   });
+});
+
+test("going to another code writes the same math in it", async () => {
+  const { input, field } = mount([...squared, ...chars("+asinx")]);
+  expect(field.value).toBe("⠭⠘⠆⠐⠬⠁⠎⠊⠝⠀⠭");
+  input.act((tx) => tx.preferences.set("editingMode", "ueb"));
+  expect(field.value).toBe("⠭⠔⠼⠃⠐⠖⠁⠀⠎⠊⠝⠀⠭");
+  input.focus();
+  await userEvent.keyboard('"7#a');
+  expect(input.value).toEqual([...squared, ...chars("+asinx=1")]);
+  input.act((tx) => tx.preferences.set("editingMode", "nemeth"));
+  expect(field.value).toBe("⠭⠘⠆⠐⠬⠁⠎⠊⠝⠀⠭⠀⠨⠅⠀⠼⠂");
 });
 
 describe("copying as Braille ASCII", () => {

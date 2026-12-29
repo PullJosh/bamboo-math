@@ -101,7 +101,7 @@ Each example gives Braille ASCII, then Unicode braille. ⠀ (U+2800) is a braill
 | x²/2                   | `?x^2"/2#` ⠹⠭⠘⠆⠐⠌⠆⠼         | `(x9#b./#b)` ⠷⠭⠔⠼⠃⠨⠌⠼⠃⠾   | Nemeth 14.9.1; GTM 7.3 (Abraham same)                         |
 | (1/2)/3                | `,??1/2#,/3,#` ⠠⠹⠹⠂⠌⠆⠼⠠⠌⠒⠠⠼ | `(#a/b./#c)` ⠷⠼⠁⠌⠃⠨⠌⠼⠉⠾   | Nemeth 13-23; GTM 6.4 (Abraham same)                          |
 | 3½                     | `#3_?1/2_#` ⠼⠒⠸⠹⠂⠌⠆⠸⠼       | `#c#a/b` ⠼⠉⠼⠁⠌⠃           | Nemeth 13-18; GTM 6.2 (Abraham differs for Nemeth, see below) |
-| empty numerator over 2 | `?=/2#` ⠹⠿⠌⠆⠼               | `($#d./#b)` ⠷⠫⠼⠙⠨⠌⠼⠃⠾     | 2.5 (built)                                                   |
+| empty numerator over 2 | `?=/2#` ⠹⠿⠌⠆⠼               | `($#d:./#b)` ⠷⠫⠼⠙⠱⠨⠌⠼⠃⠾   | 2.5, GTM 14.1.2 (built)                                       |
 
 **Nemeth (Rule 13), confirmed:**
 
@@ -329,6 +329,6 @@ These cells need an explicit owner so that routing can map them back to a positi
 1. **Which single-line grid convention**: MathCAT's Nemeth `⣍` (8-dot only), row-wrapped enlarged brackets (works in 6 dots, both codes), or something else. **Provisional**, test with braille readers.
 2. **Integral limits**: scripts form (GTM's advice, Abraham, most common) or modified form (strictly matches our drawing). **Provisional.**
 3. **UEB grade 1 strategy**: whole field as a grade 1 passage (implied or with `;;;`), or per-symbol indicators.
-4. **Empty-slot placeholder**: Nemeth `=` (⠿) and UEB `$#d` (⠫⠼⠙), or something else.
+4. **Empty-slot placeholder**: Nemeth `=` (⠿) and UEB `$#d:` (⠫⠼⠙⠱), or something else.
 5. **Function-name recognition**: share the "known names" heuristic planned for speech, so that Nemeth spacing and the numeric-subscript shortcut work for `sin`, `log` and friends.
 6. **Mixed numbers**: whether a digit run directly before a digits-only fraction is a mixed number (both codes have special forms) or a product.

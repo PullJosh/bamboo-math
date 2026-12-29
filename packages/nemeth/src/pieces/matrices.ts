@@ -53,7 +53,10 @@ export const matricesNemeth = defineNemethPiece("matrices", () => ({
         kind: "rows",
         rows: b.slots.cells.map((cells, row) =>
           cells.map((_, col) =>
-            write({ array: "cells", row, col, slot: "entry" }),
+            write(
+              { array: "cells", row, col, slot: "entry" },
+              { beforeRow: true },
+            ),
           ),
         ),
         open: "@,(",

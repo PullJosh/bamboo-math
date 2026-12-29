@@ -57,6 +57,7 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 | `latex`                       | LaTeX → strand, strand → LaTeX            |
 | `plain-text`                  | plain text → strand, strand → plain text  |
 | `nemeth`                      | Nemeth braille → strand, strand → Nemeth  |
+| `ueb`                         | UEB math → strand, strand → UEB           |
 | `braille`                     | braille cells, shared by braille formats  |
 | `input`                       | the editor, static math, speech, fonts    |
 | `input-react`, `input-svelte` | thin wrappers                             |
@@ -267,6 +268,16 @@ Surprising:
 - **`x1` is x₁**, and x times 1 is `x"1`.
 - **Spaces around `.k`, `.1` and `"k` decide what they mean.** Without them, `.k` is κ. Every other space can be left out.
 - **An empty slot is `=`** (⠿), but nothing at all also reads as one.
+
+### UEB braille (`ueb`)
+
+- **Works as Nemeth does**: either spelling in, Unicode braille out, every bead type, and pieces made with `defineUebPiece`.
+- **All grade 1.** There are no contractions, and no indicators to say so.
+
+Surprising:
+
+- **A letter from a to j after a number needs `;`**: `#b;a` is 2a, and `#ba` is 21.
+- **A superscript takes one item**, so `x9n"6#a` is xⁿ + 1.
 
 ---
 

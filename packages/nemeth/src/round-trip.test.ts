@@ -81,6 +81,10 @@ describe("beads inside beads", () => {
       strand(cases("space", [["sin", "x>sin"]], "cos"), "+1"),
     ],
     [
+      "systems in the entries of a grid",
+      strand(grid([equations("a=b", "c=d"), equations("e=f")], ["1", "2"])),
+    ],
+    [
       "a fraction of fractions in a row",
       strand(equations(strand(frac(frac("1", "x"), frac("x", "2")), "=1"))),
     ],
