@@ -1,5 +1,7 @@
 import {
+  call,
   freeSymbols,
+  lambda,
   toDebugString,
   type Node,
   type SymbolNode,
@@ -8,8 +10,9 @@ import {
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { integrate } from "./integrate/index.js";
-import { exactNumber } from "./exact.js";
+import { exactNumber, numberValue } from "./exact.js";
 import { evaluateFloat, realFunctions } from "./float.js";
+import { geometricRatio, ratioMargin } from "./geometric.js";
 import { maxIndexTerms, termCount } from "./overIndex.js";
 import type { Scope } from "./scope.js";
 
@@ -41,9 +44,15 @@ export type EvaluationProblem =
   /**
    * `node` can't be a real number, as an equation,
    * a set or `i` can't, and nor can a sum over an index whose bounds aren't
-   * whole numbers.
+   * whole numbers. A sum to `∞` whose terms aren't geometric is here too,
+   * since it isn't worked out even when it converges.
    */
   | { readonly kind: "notANumber"; readonly node: Node }
+  /**
+   * `node` is a geometric sum to `∞` that doesn't approach any number, as
+   * `∑_{n=0}^∞ 2ⁿ` doesn't: its ratio isn't between `−1` and `1`.
+   */
+  | { readonly kind: "diverges"; readonly node: Node }
   /**
    * `node` is the first part of the expression with
    * no exact value. Reported only with the `exact` option of
@@ -222,8 +231,10 @@ export function evaluationProblems(
       case "summation":
       case "product": {
         const before = problems.length;
+        const hidden = [...bound, ...variables];
         walk(n.bounds.lower, bound, pending);
         walk(n.bounds.upper, bound, pending);
+        const geometric = geometricRatio(n, scope, hidden);
         const given = ![n.bounds.lower, n.bounds.upper]
           .flatMap((b) => freeSymbols(b).map(symbolKey))
           .some((s) => bound.has(s) || variables.includes(s));
@@ -233,13 +244,37 @@ export function evaluationProblems(
           const values = [n.bounds.lower, n.bounds.upper].map((b) =>
             evaluateFloat(b, withoutVariables),
           ) as [number, number];
-          if (values.some((v) => !Number.isNaN(v) && !Number.isInteger(v))) {
+          const whole = geometric ? values.slice(0, 1) : values;
+          if (whole.some((v) => !Number.isNaN(v) && !Number.isInteger(v))) {
             report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
-          } else if (termCount(...values) > maxIndexTerms) {
+          } else if (!geometric && termCount(...values) > maxIndexTerms) {
             report(`large ${toDebugString(n)}`, { kind: "tooLarge", node: n });
           }
         }
         walk(n.body, new Set(bound).add(symbolKey(n.variable)), pending);
+        if (geometric && problems.length === before) {
+          const free = freeSymbols(n).map(symbolKey);
+          if (free.some((s) => hidden.includes(s))) return;
+          // Terms with no value aren't reported, like any other part.
+          const first = numberValue(
+            call(lambda([n.variable], n.body), n.bounds.lower),
+            withoutVariables,
+          );
+          const ratio = numberValue(geometric, withoutVariables);
+          const large = Math.abs(ratio) >= 1 - ratioMargin;
+          if (
+            large &&
+            Number.isFinite(ratio) &&
+            Number.isFinite(first) &&
+            first !== 0 &&
+            Number.isNaN(numberValue(n, withoutVariables))
+          ) {
+            report(`diverges ${toDebugString(n)}`, {
+              kind: "diverges",
+              node: n,
+            });
+          }
+        }
         return;
       }
       case "call": {

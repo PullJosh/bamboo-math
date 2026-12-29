@@ -205,6 +205,8 @@ function describeProblem(problem: EvaluationProblem): Phrase {
       ];
     case "notANumber":
       return [math(problem.node), ` isn't a real number`];
+    case "diverges":
+      return [math(problem.node), ` diverges`];
     case "noValue":
       return [math(problem.node), ` has no real value`];
     case "inexact":

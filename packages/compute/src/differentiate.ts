@@ -10,21 +10,22 @@ import {
   identical,
   integer,
   root,
+  substitute,
   substituteAll,
   subtract,
   symbol,
   withStyle,
   type Call,
   type Node,
+  type Summation,
   type SymbolNode,
   symbolKey,
 } from "@bamboo-math/structs";
 import { cancel } from "./cancel.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
-import { isOverIndex } from "./overIndex.js";
 import { tidied } from "./likeTerms.js";
-import { one, over, pow, sum, times, zero } from "./building.js";
+import { isNumber, one, over, pow, sum, times, zero } from "./building.js";
 import { negated, styledRational } from "./output.js";
 import { isRational } from "./polynomial.js";
 import * as Q from "./q.js";
@@ -124,11 +125,43 @@ function derive(
       return deriveApply(node.operator, node.args, d, has, node);
     case "call":
       return deriveCall(node, d, has);
+    case "summation":
+      return deriveSum(node, variable, dependent, has);
     default:
       throw new TypeError(
-        `Can't differentiate a ${node.kind}${node.kind === "limit" || isOverIndex(node) ? " yet" : ""}.`,
+        `Can't differentiate a ${node.kind}${node.kind === "limit" || node.kind === "product" ? " yet" : ""}.`,
       );
   }
+}
+
+/**
+ * A sum over an index, term by term: d/dx ∑ xⁿ/n! is ∑ n xⁿ⁻¹/n!. The first
+ * term is left out where its derivative is 0, as the one of a constant is, so
+ * that the result has a value everywhere the sum does: 0 · x⁻¹ has none at 0.
+ */
+function deriveSum(
+  node: Summation,
+  variable: SymbolNode,
+  dependent: readonly string[],
+  has: (n: Node) => boolean,
+): Node {
+  const { lower, upper } = node.bounds;
+  if (has(lower) || has(upper) || equals(node.variable, variable)) {
+    throw new TypeError(
+      "Can't differentiate a sum whose bounds have the variable in them.",
+    );
+  }
+  // The index is its own inside the sum, whatever its name means outside.
+  const outer = dependent.filter((name) => name !== symbolKey(node.variable));
+  const d = (n: Node) => tidied(derive(n, variable, outer));
+  const body = d(node.body);
+  if (isNumber(body, 0n)) return zero();
+  if (!isRational(lower) || lower.denominator !== "1") return { ...node, body };
+  const first = d(substitute(node.body, node.variable, lower));
+  const from = isNumber(first, 0n)
+    ? integer(BigInt(lower.numerator) + 1n)
+    : lower;
+  return { ...node, bounds: { lower: from, upper }, body };
 }
 
 /** Whether a derivative is written anywhere in `n`. */
@@ -346,16 +379,19 @@ const sameOr = (before: Node, after: Node) =>
  * unless the `dependent` option lists it. An equation is
  * differentiated on both sides, as implicit differentiation needs, and
  * without a `dependent` option every symbol in it but the variable depends
- * on the variable. A vector or tuple is differentiated entry by entry. Derivatives already written in the
- * expression are carried out first.
+ * on the variable. A vector or tuple is differentiated entry by entry.
+ * Derivatives already written in the expression are carried out first.
+ *
+ * A sum over an index is differentiated term by term, so `∑_{n=0}^∞ xⁿ` gives `∑_{n=1}^∞ n xⁿ⁻¹`; one between whole
+ * bounds with up to 100 terms is written out instead.
  *
  * The result has its arithmetic done, like terms combined and a quotient's
  * numerator multiplied out, but it isn't factored or cancelled. Use
  * {@link factor} and {@link cancel} for that.
  *
  * @throws {TypeError} For something these rules can't differentiate, such
- *   as a factorial or a limit, and for a definition in the scope that refers
- *   back to itself.
+ *   as a factorial, a limit or a sum with the variable in its bounds, and for
+ *   a definition in the scope that refers back to itself.
  *
  * @example
  * ```ts

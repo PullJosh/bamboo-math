@@ -1,6 +1,5 @@
 import {
   add,
-  canonicalShape,
   equals,
   freeSymbols,
   integer,
@@ -16,7 +15,7 @@ import { carryOut } from "./differentiate.js";
 import { evaluateFloat } from "./float.js";
 import { termCount, type OverIndex } from "./overIndex.js";
 import type { Scope } from "./scope.js";
-import { mapChildren, rewriteBottomUp } from "./walk.js";
+import { mapChildren } from "./walk.js";
 
 /**
  * The most terms of sums and products over an index that are written out in
@@ -149,11 +148,7 @@ export function inline(
     if (termCount(from, to) > room) return undefined;
     try {
       return Array.from({ length: termCount(from, to) }, (_, i) =>
-        // A number in place of the index can leave a −n as a −(2).
-        rewriteBottomUp(
-          substitute(n.body, n.variable, integer(from + i)),
-          canonicalShape,
-        ),
+        substitute(n.body, n.variable, integer(from + i)),
       );
     } catch (error) {
       // A number can't go in for a derivative's variable, as in ∑ d/dn n².

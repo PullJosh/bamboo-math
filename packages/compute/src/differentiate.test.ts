@@ -15,8 +15,10 @@ import {
   multiply,
   negate,
   power,
+  product,
   sqrt,
   subtract,
+  summation,
   symbol,
   toDebugString,
   type Node,
@@ -32,7 +34,7 @@ import {
 } from "./index.js";
 import type { Scope } from "./scope.js";
 
-const { sin, cos, tan, ln, log, arctan, arcsin, e } = constants;
+const { sin, cos, tan, ln, log, arctan, arcsin, e, infinity } = constants;
 const { sinh, cosh, tanh, sech, csch, coth } = constants;
 const f = symbol("f");
 
@@ -228,8 +230,57 @@ describe("what can't be differentiated", () => {
   test.each<[string, Node]>([
     ["a factorial", factorial("x")],
     ["a limit", limit(divide(1, "t"), "t", "x")],
+    ["a sum with the variable in a bound", summation("n", "n", 1, "x")],
+    ["a sum whose index is the variable", summation("y", "x", 1, "k")],
+    ["a product over an index", product(add("x", "n"), "n", 1, "k")],
   ])("throws for %s", (_, node) => {
-    expect(() => differentiate(node, "x")).toThrow(TypeError);
+    expect(() => differentiate(node, "x", { dependent: ["y"] })).toThrow(
+      TypeError,
+    );
+  });
+
+  test.each<[string, Node, Node]>([
+    [
+      "a series, without the constant term",
+      summation(divide(power("x", "n"), factorial("n")), "n", 0, infinity),
+      summation(
+        divide(multiply("n", power("x", subtract("n", 1))), factorial("n")),
+        "n",
+        1,
+        infinity,
+      ),
+    ],
+    [
+      "a first term that isn't constant, kept",
+      summation(power("x", "n"), "n", 1, "k"),
+      summation(multiply("n", power("x", subtract("n", 1))), "n", 1, "k"),
+    ],
+    [
+      "a bound that isn't a number",
+      summation(multiply("n", power("x", 2)), "n", "a", "b"),
+      summation(multiply(2, "n", "x"), "n", "a", "b"),
+    ],
+    ["no x in it", summation("n", "n", 1, "k"), integer(0)],
+    [
+      "with x around it",
+      multiply("x", summation(multiply("a", "n"), "n", 1, "k")),
+      summation(multiply("a", "n"), "n", 1, "k"),
+    ],
+    [
+      "few enough terms to write out",
+      summation(power("x", "n"), "n", 0, 2),
+      add(1, multiply(2, "x")),
+    ],
+  ])("a sum over an index: %s", (_, node, expected) => {
+    expect(toDebugString(differentiate(node, "x"))).toBe(
+      toDebugString(expected),
+    );
+  });
+
+  test("a sum's derivative is right at 0, where 0 · x⁻¹ isn't", () => {
+    const sum = summation(power("x", "n"), "n", 0, "k");
+    const slope = compileFloat(differentiate(sum, "x"), { k: 3 });
+    expect([0, 2].map(slope)).toEqual([1, 17]);
   });
 });
 

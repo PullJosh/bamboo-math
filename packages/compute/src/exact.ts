@@ -5,6 +5,7 @@ import {
   symbolKey,
 } from "@bamboo-math/structs";
 import { approximateOf, evaluateFloat } from "./float.js";
+import { geometricRatio } from "./geometric.js";
 import { carriedOut } from "./differentiate.js";
 import * as E from "./exactNumber.js";
 import { findLimit } from "./limit.js";
@@ -120,8 +121,34 @@ export function exactNumber(
     const out = carriedOut(node, scope, [...locals.keys()]);
     return out ? ev(out) : fail("noValue");
   };
-  /** A sum's or a product's value, worked out term by term. */
+  /** A geometric sum to infinity: its first term over 1 less its ratio. */
+  const geometricSum = (n: OverIndex, ratio: Node) => {
+    const from = ev(n.bounds.lower);
+    if ("reason" in from) return from;
+    const lower = E.rationalOf(from);
+    if (!lower || !Q.isInteger(lower)) return fail("noValue");
+    const inner = new Map(locals).set(symbolKey(n.variable), from);
+    const a = exactNumber(n.body, scope, inner, pending);
+    if ("reason" in a) return a;
+    const r = ev(ratio);
+    if ("reason" in r) return r;
+    // Every term is 0, whatever the ratio.
+    if (a.length === 0) return a;
+    const one = E.exactOf(Q.ONE);
+    const room = E.signOf(E.sub(one, absolute(r)));
+    if (room === undefined) return fail("inexact");
+    if (room <= 0) return fail("noValue");
+    const inverse = E.reciprocal(E.sub(one, r));
+    if (!inverse) return fail("inexact");
+    return E.product(a, inverse) ?? fail("tooLarge");
+  };
+  /**
+   * A sum's or a product's value, worked out term by term, or by its ratio
+   * if it's a geometric sum to infinity.
+   */
   const overIndex = (n: OverIndex): E.ExactNumber | ExactFailure => {
+    const ratio = geometricRatio(n, scope, [...locals.keys()]);
+    if (ratio) return geometricSum(n, ratio);
     const bounds = all([n.bounds.lower, n.bounds.upper]);
     if ("reason" in bounds) return bounds;
     const [from, to] = bounds.map(E.rationalOf);
@@ -483,6 +510,10 @@ export function exactlyWritten(node: Node, scope: Scope): Node | undefined {
  * holds an approximate number or is too large to work out exactly, comes back
  * as an approximate number with up to 15 significant digits. Call
  * {@link evaluationProblems} with `{ exact: true }` to find out why.
+ *
+ * A sum to `∞` whose terms are geometric has its exact value too, so
+ * `∑_{n=0}^∞ 1/2ⁿ` is `2`. No other sum to `∞` has a value yet, even one
+ * that converges.
  *
  * Returns `undefined` when the expression has no real value, as for `1/0`,
  * `√−1` or a symbol `scope` doesn't give.

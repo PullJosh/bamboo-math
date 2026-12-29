@@ -2477,6 +2477,20 @@ const before = limit(multiply("a", "x"), "x", 2);
 
 Putting x in for a would be captured by the limit's x, so that x is renamed first.
 
+### substitute gives the shape builders do
+
+$$
+x - n \quad\longrightarrow\quad x - 2
+$$
+
+```ts run
+const before = subtract("x", "n");
+const after = substitute(before, "n", 2);
+({ before, after, same: equals(after, subtract("x", 2)) });
+```
+
+The minus on n joins the number put in for it, as it does when the builders write x − 2.
+
 ### substitute into a definite integral
 
 $$

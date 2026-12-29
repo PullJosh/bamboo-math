@@ -7,12 +7,14 @@ import {
   ge,
   gt,
   ne,
+  substitute,
   type Node,
   type Relation,
   symbolKey,
 } from "@bamboo-math/structs";
 import { carryOut } from "./differentiate.js";
 import { numberValue } from "./exact.js";
+import { geometricRatio } from "./geometric.js";
 import { inline } from "./inline.js";
 import {
   baseNeeds,
@@ -50,7 +52,9 @@ import type { Scope } from "./scope.js";
  *
  * A sum or a product over an index has the conditions of each of its terms,
  * when its bounds are whole numbers and it has at most 100 of them. A longer
- * one, or one with `variable` in its bounds, has none listed.
+ * one, or one with `variable` in its bounds, has none listed. A geometric sum
+ * to `∞` has its first term's conditions, and its ratio must be between `−1`
+ * and `1`: `∑_{n=0}^∞ xⁿ` gives `−1 < x < 1`.
  *
  * The domain is read from the expression as written, so `x²/x` has the
  * restriction `x ≠ 0` even though it simplifies to `x`. Conditions that
@@ -124,6 +128,18 @@ export function restrictions(
           else baseRestriction(a!, powerExponent(b!, valueOf(b!)));
           return;
       }
+      return;
+    }
+    const ratio = geometricRatio(n, scope, [variable]);
+    if (ratio && n.kind === "summation") {
+      // Its first term and its ratio need values, and so does the whole sum.
+      try {
+        walk(substitute(n.body, n.variable, n.bounds.lower));
+      } catch (error) {
+        if (!(error instanceof TypeError)) throw error;
+      }
+      walk(ratio);
+      add(chain(-1, "lt", ratio, "lt", 1));
       return;
     }
     if (n.kind === "call") {

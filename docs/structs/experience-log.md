@@ -1496,3 +1496,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - `substitute` can leave a shape no builder makes: a number put in for `n` in `x − n` gives a `negate` of a rational, and each caller has to run `canonicalShape` over the result.
   - `substitute` renames an index that would be captured, but code that writes definitions into a body with its own walk, as compute's `inline` does, has to do that renaming again, since `fresh` is private to it.
+
+### 2026-12-28: Geometric sums to infinity, and derivatives of sums
+
+- **Structs**: `Summation`, `Apply<"power">`, `Call`
+- **Task**: have compute find the ratio of a geometric sum from how its term is written, and differentiate a sum term by term.
+- **Affordances**:
+  - The ratio of a term is the product of its factors' ratios, so reading it is one `case` for each operator, and subtraction and `√` need none of their own.
+  - The derivative of a sum is the same node with another `body`, and the first term is one `substitute`.
+- **Friction**:
+  - ∞ is a constant like π, so whether a bound is infinite is a check on its name wherever a sum is read.
+  - The friction in the entry before this one is gone: `substitute` now gives the shape builders do, and compute's `canonicalShape` over its result with it. Its `inline` still renames captured indexes itself.

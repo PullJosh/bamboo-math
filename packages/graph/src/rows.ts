@@ -333,6 +333,8 @@ function describe(problem: EvaluationProblem): string {
     case "notANumber":
     case "noValue":
       return "This isn't a real number.";
+    case "diverges":
+      return "This sum doesn't approach a number.";
     case "inexact":
       return "This has no exact value.";
     case "tooLarge":

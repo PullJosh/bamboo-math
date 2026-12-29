@@ -10,6 +10,7 @@ import {
   symbolKey,
 } from "@bamboo-math/structs";
 import { carriedOut } from "./differentiate.js";
+import { geometricRatio, ratioMargin } from "./geometric.js";
 import { findLimit } from "./limit.js";
 import { integralBetween, integrate } from "./integrate/index.js";
 import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
@@ -100,7 +101,9 @@ const literal = (node: Node): number | undefined =>
  *
  * A sum or a product over an index is worked out term by term, so it has a
  * value only between whole bounds, and only with up to 10,000 terms. With no
- * terms, as in `∑_{n=1}^0 n`, a sum is `0` and a product is `1`.
+ * terms, as in `∑_{n=1}^0 n`, a sum is `0` and a product is `1`. A sum to
+ * `∞` has a value where its terms are geometric, as in `∑_{n=0}^∞ xⁿ`, and
+ * get smaller. Any other sum to `∞` is `NaN`, even one that converges.
  *
  * @param variable - The name of the variable the function takes.
  *   Defaults to `"x"`.
@@ -370,16 +373,32 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
     };
   };
 
-  /** A sum or a product, worked out term by term at each call. */
+  /**
+   * A sum or a product, worked out term by term at each call, or by its
+   * ratio if it's a geometric sum to infinity.
+   */
   const compileOverIndex = (
     node: OverIndex,
     params: readonly string[],
     pending: ReadonlySet<string>,
   ): Compiled => {
     const lower = compile(node.bounds.lower, params, pending);
-    const upper = compile(node.bounds.upper, params, pending);
     const inner = [...params, symbolKey(node.variable)];
     const body = compile(node.body, inner, pending);
+    const geometric = geometricRatio(node, scope, [...variables, ...params]);
+    if (geometric) {
+      const ratio = compile(geometric, params, pending);
+      return (v, l) => {
+        const from = lower(v, l);
+        if (!Number.isInteger(from)) return NaN;
+        const [a, r] = [body(v, [...l, from]), ratio(v, l)];
+        if (!Number.isFinite(r)) return NaN;
+        // Every term is 0, whatever the ratio.
+        if (a === 0) return 0;
+        return Math.abs(r) < 1 - ratioMargin ? a / (1 - r) : NaN;
+      };
+    }
+    const upper = compile(node.bounds.upper, params, pending);
     const isSum = node.kind === "summation";
     return (v, l) => {
       const [from, to] = [lower(v, l), upper(v, l)];

@@ -176,7 +176,7 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 ### Sequences and series
 
 - [ ] Classify a sequence as arithmetic or geometric, find the nth term, and convert between explicit and recursive forms. **A1G**
-- [ ] Finite arithmetic and geometric sums, and infinite geometric sums, by their formulas. Evaluating sigma notation with finite bounds is done. **A2P**
+- [ ] Finite arithmetic and geometric sums by their formulas. Evaluating sigma notation with finite bounds, and infinite geometric sums, is done. **A2P**
 - [ ] Repeating decimal → fraction (also by series). **68 → A2P**
 
 ### Trigonometry

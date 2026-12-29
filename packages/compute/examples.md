@@ -938,6 +938,20 @@ differentiate(input);
 
 The derivative of a lone symbol names a quantity, so it's left as it is.
 
+### A sum over an index
+
+```ts run
+const input = summation(
+  divide(power("x", "n"), factorial("n")),
+  "n",
+  0,
+  constants.infinity,
+);
+differentiate(input, "x");
+```
+
+Each term is differentiated in its place. The first term here is a constant, so the sum starts one later.
+
 ### Evaluating a derivative
 
 ```ts run
@@ -1522,10 +1536,28 @@ The variable can be in a term or in a bound.
 
 ```ts run
 const input = summation(divide(1, power(2, "n")), "n", 0, constants.infinity);
+evaluateExact(input);
+```
+
+A geometric sum to ∞ is its first term divided by 1 minus the ratio.
+
+### A sum to infinity that diverges
+
+```ts run
+const input = summation(power(2, "n"), "n", 0, constants.infinity);
 evaluationProblems(input);
 ```
 
-A sum to ∞ has no value yet, even one that converges.
+A geometric sum diverges unless its ratio is between −1 and 1.
+
+### A sum to infinity that isn't geometric
+
+```ts run
+const input = summation(divide(1, power("n", 2)), "n", 1, constants.infinity);
+evaluationProblems(input);
+```
+
+Any other sum to ∞ has no value yet, even one that converges, as this one does. It's never estimated.
 
 ### Not a number
 

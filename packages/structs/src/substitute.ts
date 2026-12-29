@@ -1,4 +1,4 @@
-import { symbol, toNode, type NodeLike } from "./build.js";
+import { canonicalShape, symbol, toNode, type NodeLike } from "./build.js";
 import { equals } from "./equality.js";
 import type { Node, SymbolNode } from "./node.js";
 import { toDebugString } from "./print.js";
@@ -45,6 +45,11 @@ function fresh(s: SymbolNode, avoid: readonly SymbolNode[]): SymbolNode {
  * the parameters of a function definition such as `f(x) = x²`. When a replacement would be
  * captured by a binder, the bound symbol is renamed first, to the same name
  * with a numbered subscript.
+ *
+ * Each node a replacement goes into has the shape the builders would give
+ * it: with `n ↦ 2`, `x − n` gives `x + (−2)`, whose second term is the
+ * rational −2. A sum put in for a term of a sum is spread among its terms,
+ * unless it's grouped.
  *
  * Parts of the tree with nothing replaced in them come back unchanged, as
  * the same objects.
@@ -106,10 +111,10 @@ export function substituteAll(
     }
     const binder = binderOf(node);
     if (binder) return bound(node, binder, active);
-    return replaceEach(
-      node,
-      changesTo(children(node), (child) => walk(child, active)),
-    );
+    const changes = changesTo(children(node), (child) => walk(child, active));
+    return changes.length === 0
+      ? node
+      : canonicalShape(replaceEach(node, changes));
   };
 
   /**

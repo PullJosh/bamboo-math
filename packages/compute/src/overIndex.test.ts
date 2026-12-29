@@ -1,12 +1,14 @@
 import {
   add,
   approximate,
+  chain,
   constants,
   derivative,
   divide,
   factorial,
   fraction,
   gt,
+  interval,
   integer,
   lambda,
   call,
@@ -25,6 +27,7 @@ import {
   type Node,
 } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
+import { domain } from "./domain.js";
 import { evaluateExact } from "./exact.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { integrate } from "./integrate/index.js";
@@ -116,7 +119,6 @@ describe("evaluating sums and products over an index", () => {
 
   test.each<[string, Node, Scope]>([
     ["a bound that isn't whole", summation(n, n, 1, fraction(5, 2)), {}],
-    ["an infinite bound", summation(power(2, negate(n)), n, 0, infinity), {}],
     ["a term with no value", summation(divide(1, n), n, -1, 1), {}],
     [
       "a term with no value after an inexact one",
@@ -157,11 +159,11 @@ test.each<[string, Node, Scope, readonly string[], EvaluationProblem[]]>([
     [{ kind: "unknown", symbol: n }],
   ],
   [
-    "an infinite bound",
+    "a geometric sum to infinity, which has a value at some x",
     summation(power(x, n), n, 0, infinity),
     {},
     ["x"],
-    [{ kind: "notANumber", node: summation(power(x, n), n, 0, infinity) }],
+    [],
   ],
   [
     "a bound that isn't whole",
@@ -241,6 +243,153 @@ describe("operations that read a sum's terms", () => {
     expect(integrate(long, x, { from: 0, to: 300 }).problem).toEqual({
       kind: "unknown",
     });
+  });
+});
+
+describe("geometric sums to infinity", () => {
+  const series = (body: Node, from: Node | number = 0) =>
+    summation(body, n, from, infinity);
+  const half = fraction(1, 2);
+
+  test.each<[string, Node, Scope, Node]>([
+    ["1/2ⁿ", series(divide(1, power(2, n))), {}, integer(2)],
+    ["a fraction to the n", series(power(half, n)), {}, integer(2)],
+    ["2⁻ⁿ", series(power(2, negate(n))), {}, integer(2)],
+    ["a negative ratio", series(power(negate(half), n)), {}, rational(2, 3)],
+    [
+      "a first term that isn't 1, from 1",
+      series(multiply(3, power(fraction(1, 10), n)), 1),
+      {},
+      rational(1, 3),
+    ],
+    [
+      "n in two powers",
+      series(divide(power(2, n), power(3, add(n, 1)))),
+      {},
+      integer(1),
+    ],
+    [
+      "a multiple of n in the power",
+      series(power(half, multiply(2, subtract(n, 1))), 1),
+      {},
+      rational(4, 3),
+    ],
+    [
+      "a root of a power",
+      series(sqrt(power(fraction(1, 4), n))),
+      {},
+      integer(2),
+    ],
+    ["a symbol's value", series(power("r", n)), { r: half }, integer(2)],
+    [
+      "a function's value",
+      series(call(f, n)),
+      { f: lambda([x], power(half, x)) },
+      integer(2),
+    ],
+    [
+      "a bound the scope gives as infinity",
+      summation(power(half, n), n, 0, "k"),
+      { k: infinity },
+      integer(2),
+    ],
+    ["a ratio of 0", series(power(0, n)), {}, integer(1)],
+    [
+      "terms that are all 0",
+      series(multiply(x, power(2, n))),
+      { x: 0 },
+      integer(0),
+    ],
+    [
+      "inside another sum",
+      summation(series(divide("k", power(2, n))), "k", 1, 3),
+      {},
+      integer(12),
+    ],
+  ])("%s", (_, node, scope, expected) => {
+    expect(evaluateExact(node, scope)).toEqual(expected);
+    expect(evaluateFloat(node, scope)).toBeCloseTo(evaluateFloat(expected), 9);
+    expect(evaluationProblems(node, scope)).toEqual([]);
+  });
+
+  test("an inexact ratio gives an approximate value", () => {
+    const value = evaluateExact(series(power(constants.e, negate(n))))!;
+    expect(value.kind).toBe("approximate");
+    expect(evaluateFloat(value)).toBeCloseTo(1 / (1 - Math.exp(-1)), 12);
+  });
+
+  test.each<[string, Node, Scope]>([
+    ["a ratio over 1", series(power(2, n)), {}],
+    ["a ratio of 1", series(integer(3)), {}],
+    ["a ratio of −1", series(power(-1, n)), {}],
+    ["a ratio from the scope", series(power("r", n)), { r: -2 }],
+    [
+      "a ratio that rounds to under 1",
+      series(
+        power(
+          add(
+            power(call(constants.sin, 1), 2),
+            power(call(constants.cos, 1), 2),
+          ),
+          n,
+        ),
+      ),
+      {},
+    ],
+  ])("%s diverges", (_, node, scope) => {
+    expect(evaluateExact(node, scope)).toBeUndefined();
+    expect(evaluateFloat(node, scope)).toBeNaN();
+    expect(evaluationProblems(node, scope)).toEqual([
+      { kind: "diverges", node },
+    ]);
+  });
+
+  test.each<[string, Node]>([
+    ["the harmonic series", series(divide(1, n), 1)],
+    ["1/n², which converges", series(divide(1, power(n, 2)), 1)],
+    ["1/n!, which converges", series(divide(1, factorial(n)))],
+    ["n/2ⁿ, which converges", series(divide(n, power(2, n)))],
+    ["1/2^(n²)", series(power(half, power(n, 2)))],
+    ["nⁿ", series(power(n, n), 1)],
+    ["a product to infinity", product(power(half, n), n, 0, infinity)],
+  ])("%s isn't guessed", (_, node) => {
+    expect(evaluateExact(node)).toBeUndefined();
+    expect(evaluateFloat(node)).toBeNaN();
+    expect(evaluationProblems(node)).toEqual([{ kind: "notANumber", node }]);
+  });
+
+  test("terms with no value give the sum none", () => {
+    const nothing = [
+      series(divide(power(0, n), power(0, n))),
+      series(power(fraction(-1, 4), divide(n, 2))),
+      series(power(half, n), half),
+    ];
+    for (const node of nothing) {
+      expect(evaluateExact(node)).toBeUndefined();
+      expect(evaluateFloat(node)).toBeNaN();
+    }
+  });
+
+  test("a graph has a value only where the ratio is under 1", () => {
+    const node = series(power(x, n));
+    expect([0, 0.5, -0.5, 1, -1, 2].map(compileFloat(node))).toEqual([
+      1,
+      2,
+      1 / 1.5,
+      NaN,
+      NaN,
+      NaN,
+    ]);
+    expect(restrictions(node)).toEqual([chain(-1, "lt", x, "lt", 1)]);
+    expect(domain(node).set).toEqual(interval("(", -1, 1, ")"));
+  });
+
+  test("a definition isn't captured by the index", () => {
+    // f(x) = nˣ with the scope's n, a half. It isn't worked out, but nor is
+    // it taken for the index.
+    const scope = { f: lambda([x], power(n, x)), n: 0.5 };
+    const compiled = compileFloat(series(call(f, n)), scope);
+    expect(compiled(0)).toBeNaN();
   });
 });
 
