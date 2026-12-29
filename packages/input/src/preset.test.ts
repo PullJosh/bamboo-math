@@ -13,6 +13,7 @@ import {
 import { type PluginBeads } from "./plugin.js";
 import { bead, row, slot } from "@bamboo-math/strands";
 import { rename, replace } from "./compose.js";
+import { unreadBead } from "./unread.js";
 
 // Presets, replace and rename (ADR 0029), through the core entry point. Each
 // test plugin brings one key handler whose key is its label, so the help
@@ -63,7 +64,7 @@ describe("definePreset", () => {
     }));
     const preset = definePreset("preset", [a, stars]);
     expect(resolvePlugins([preset({ "acme/star": false })])).toMatchObject({
-      beadTypes: [],
+      beadTypes: [unreadBead],
       keyHandlers: [{ keys: ["a"] }],
       shorthands: [],
       runReaders: [],
@@ -189,7 +190,7 @@ describe("definePreset", () => {
     expectTypeOf<PluginBeads<ReturnType<typeof sky>>>().toEqualTypeOf<
       typeof star | typeof moon
     >();
-    expect(resolvePlugins([sky()]).beadTypes).toEqual([moon, star]);
+    expect(resolvePlugins([sky()]).beadTypes).toEqual([unreadBead, moon, star]);
   });
 
   test("requires is satisfied by a plugin inside a preset", () => {

@@ -164,6 +164,7 @@ describe("the config's clipboard", () => {
     ],
     join: (beads): string => beads.map(({ written }) => written).join(""),
     contents: (slots) => slots.join(""),
+    unread: (text) => text,
     text: (written) => `<${written}>`,
   });
   const angleCharacters = angle.definePiece("characters", () => ({

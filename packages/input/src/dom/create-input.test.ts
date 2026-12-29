@@ -28,6 +28,7 @@ import {
   row,
   rowArray,
   slot as layoutSlot,
+  unread,
 } from "@bamboo-math/strands";
 import { backspace } from "../plugins/editing/delete.js";
 import { replace } from "../compose.js";
@@ -40,6 +41,7 @@ import { chars } from "../fixtures/index.js";
 import { recordEvents } from "./events.test-helper.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import "./defaults.css";
+import { unreadBead } from "../unread.js";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -631,6 +633,20 @@ describe("bead types defined with defineBead", () => {
   });
 });
 
+test("an unread bead is drawn in an input with no plugins", () => {
+  const element = document.createElement("span");
+  document.body.append(element);
+  const input = createInput(element, {
+    plugins: [],
+    value: [bead(unread, { format: "latex", text: "\\foo" })],
+  });
+  expect(element.querySelector("[data-bamboo-unread]")?.textContent).toBe(
+    "\\foo",
+  );
+  input.destroy();
+  element.remove();
+});
+
 describe("plugins", () => {
   const star = defineBead({
     name: "acme/star",
@@ -678,7 +694,7 @@ describe("plugins", () => {
     const { element, input } = mountPlugins({ plugins });
     expect(input.plugins).toBe(plugins);
     expect(input.config).toMatchObject({
-      beadTypes: [star],
+      beadTypes: [unreadBead, star],
       keyHandlers: [starKey],
       shorthands: [],
       runReaders: [twinkle],
@@ -706,7 +722,7 @@ describe("plugins", () => {
     input.plugins = plugins;
     expect(input.plugins).toBe(plugins);
     expect(input.config).toMatchObject({
-      beadTypes: [moon],
+      beadTypes: [unreadBead, moon],
       keyHandlers: [],
       runReaders: [],
     });

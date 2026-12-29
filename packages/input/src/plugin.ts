@@ -7,6 +7,7 @@ import {
   type WithFallback,
 } from "./compose.js";
 import type { FormatPiece } from "@bamboo-math/strands";
+import { unreadBead } from "./unread.js";
 import { didYouMean } from "./did-you-mean.js";
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
@@ -420,7 +421,7 @@ export function resolvePlugins<Plugins extends PluginList>(
   checkPlugins(all, plugins);
   const config: InputConfig = {
     beadTypes: overridden(
-      plugins.flatMap((plugin) => plugin.beads ?? []),
+      [unreadBead, ...plugins.flatMap((plugin) => plugin.beads ?? [])],
       [
         ...plugins.map((plugin) => plugin.overrides),
         overrides as UntypedOverrides | undefined,
@@ -506,7 +507,17 @@ function checkPlugins(
   const names = new Set(all.map(({ name }) => name));
   const beadTypePlugins = new Map<string, string>();
   for (const plugin of plugins) {
-    for (const { name } of plugin.beads ?? []) {
+    for (const definition of plugin.beads ?? []) {
+      const { name } = definition;
+      // The same one is fine, as when a config's bead types are reused.
+      if (definition === unreadBead) continue;
+      if (name === unreadBead.name) {
+        throw new Error(
+          `The plugin "${plugin.name}" has a bead type named "${name}", ` +
+            `which every input already has. Give yours another name, or ` +
+            `change how the built-in one is drawn or read with overrides.`,
+        );
+      }
       const earlier = beadTypePlugins.get(name);
       if (earlier !== undefined) {
         throw new Error(

@@ -215,6 +215,7 @@ describe("override types", () => {
       } satisfies Overrides<typeof sky>,
     }));
     expect(resolvePlugins([sky(), french()]).beadTypes).toMatchObject([
+      { name: "unread" },
       { name: "acme/star", read: { name: "étoile" } },
       { name: "acme/pair", read: { name: "paire" } },
     ]);

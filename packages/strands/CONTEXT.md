@@ -24,6 +24,10 @@ _Avoid_: Node type, kind, component
 A way of writing a strand as one line of text, such as LaTeX, defined with `defineFormat`. It reads text into beads and writes beads as text, and never says what they mean. It's made of format pieces, each with the parselets and writers for one construct; a writer describes only its own bead, and the format's `join` does everything that depends on a bead's neighbors (root ADR 0006). The input's glossary has the words around it.
 _Avoid_: Serializer, codec, notation
 
+**Unread bead**:
+A bead that holds text a flat format couldn't read, with the format's name. A format makes them only when it's asked to recover, as an editor for the text does; what's around one keeps its structure. Its own format writes the text back exactly, any other leaves it out, and contents that hold one don't parse. Every input knows the bead type without a plugin.
+_Avoid_: Error node, unknown bead, raw bead
+
 **Closed**:
 Said of plain text that nothing written beside it can split: one number (`12.5`), one letter or constant (`x`, `pi`), anything in its own brackets (`(x+1)`), or a keyword with bracketed arguments (`sqrt(x+1)`). `2x`, `xy`, `1/2` and `x+1` are not closed. A slot that isn't closed is written in parentheses, and so is a bead that isn't closed when what's beside it would stick to it, as in `(1/2)x`.
 _Avoid_: Token, atom, atomic

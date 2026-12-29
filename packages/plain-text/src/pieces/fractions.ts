@@ -79,6 +79,20 @@ const slashParselet: PlainTextParselet = defineInfixParselet({
   },
 });
 
+/** A slash with nothing before it, which is a problem to recover from. */
+const leadingSlashParselet: PlainTextParselet = defineLeafParselet({
+  parse(reader) {
+    if (!reader.context.recovering || reader.juxtaposed) return undefined;
+    if (reader.consume(isSlash) === undefined) return undefined;
+    const denominator = parseDenominator(reader, []);
+    return (
+      denominator && [
+        bead(fraction, {}, { denominator: ungrouped(denominator) }),
+      ]
+    );
+  },
+});
+
 /**
  * After a space and another operand, a number starts its own fraction, so
  * `2 1/3` is a mixed number and `x 1/2` is x times ½.
@@ -138,7 +152,12 @@ const fractionCharParselet: PlainTextParselet = defineLeafParselet({
  * `2x/3` is one fraction and `1/2x` is ½x. `½` reads as a fraction too.
  */
 export const fractionsPlainText = definePlainTextPiece("fractions", () => ({
-  parselets: [slashParselet, spacedFractionParselet, fractionCharParselet],
+  parselets: [
+    slashParselet,
+    leadingSlashParselet,
+    spacedFractionParselet,
+    fractionCharParselet,
+  ],
   writers: {
     fraction: definePlainTextWriter(fraction, (_, write) => ({
       text: `${grouped(write("numerator"))}/${grouped(write("denominator"))}`,

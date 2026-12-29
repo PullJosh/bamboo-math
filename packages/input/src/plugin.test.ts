@@ -17,6 +17,7 @@ import { charBead } from "./plugins/typing/index.js";
 import { fractionBead } from "./plugins/fractions/index.js";
 import { matrixBead } from "./plugins/matrices/index.js";
 import { chars } from "./fixtures/index.js";
+import { unreadBead } from "./unread.js";
 
 // Plugins (ADR 0029) and how a plugin list combines into one config (ADR
 // 0030), through the core entry point.
@@ -71,6 +72,7 @@ describe("plugin types", () => {
       | undefined
     >();
     expect(resolvePlugins([fractions()]).beadTypes).toEqual([
+      unreadBead,
       charBead,
       fractionBead,
       matrixBead,
@@ -106,7 +108,7 @@ describe("resolvePlugins", () => {
       shorthands: [starShorthand],
     }));
     expect(resolvePlugins([stars()])).toMatchObject({
-      beadTypes: [star],
+      beadTypes: [unreadBead, star],
       keyHandlers: [],
       shorthands: [starShorthand],
       runReaders: [],
@@ -127,7 +129,7 @@ describe("combining rules", () => {
     ["the required plugin before", [typing(), stars()]],
     ["the required plugin after", [stars(), typing()]],
   ])("requires is satisfied with %s", (_case, plugins) => {
-    expect(resolvePlugins(plugins).beadTypes).toEqual([star]);
+    expect(resolvePlugins(plugins).beadTypes).toEqual([unreadBead, star]);
   });
 
   test.each([

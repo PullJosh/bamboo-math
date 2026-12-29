@@ -110,11 +110,27 @@
   --bamboo-blurred-range-text-color: inherit;
   /* The box an empty slot shows. */
   --bamboo-placeholder-color: color-mix(in srgb, currentColor 40%, transparent);
+  /* Text a format couldn't read, in a bead of its own. */
+  --bamboo-unread-color: light-dark(#a4262c, #ff9a9e);
   /* What the help screen dims the page behind it with. */
   --bamboo-help-backdrop: rgb(0 0 0 / 0.4);
   /* One line, like a text field: the contents never wrap. */
   position: relative;
   white-space: nowrap;
+}
+
+/*
+ * Text that a format such as LaTeX couldn't read, shown as it was written. The
+ * underline sets it apart without its color.
+ */
+[data-bamboo] .bamboo-unread {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  font-style: normal;
+  white-space: pre;
+  color: var(--bamboo-unread-color);
+  text-decoration: underline wavy 1px;
+  text-underline-offset: 0.2em;
 }
 
 /*
@@ -738,6 +754,7 @@
     --bamboo-range-color: Highlight;
     --bamboo-range-text-color: inherit;
     --bamboo-placeholder-color: currentColor;
+    --bamboo-unread-color: currentColor;
     --bamboo-help-backdrop: rgb(0 0 0 / 0.7);
   }
 }
@@ -748,6 +765,7 @@
     --bamboo-caret-width: 2px;
     --bamboo-range-color: Highlight;
     --bamboo-placeholder-color: CanvasText;
+    --bamboo-unread-color: CanvasText;
     /* The page behind the help screen is hidden, not dimmed. */
     --bamboo-help-backdrop: Canvas;
   }

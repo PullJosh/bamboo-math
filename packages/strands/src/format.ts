@@ -6,7 +6,8 @@ import {
   type SourceMapEntry,
   type SourceRange,
 } from "@bamboo-math/parse";
-import type { BeadOf, BeadType } from "./bead-type.js";
+import { bead as makeBead, type BeadOf, type BeadType } from "./bead-type.js";
+import { unread } from "./bead-types.js";
 import {
   flattenParts,
   inPriorityOrder,
@@ -62,10 +63,43 @@ export interface FormatOptions {
   readonly names?: Partial<FormatNames>;
 }
 
-/** What a format's parselets read as `reader.context`. */
+/** Options for {@link Format.read}. */
+export interface FormatReadOptions extends FormatOptions {
+  /**
+   * Whether to give beads even for text that doesn't read whole, as an editor
+   * for the text needs while it's being typed. Problems are still reported in
+   * `issues`. What's around a problem keeps its structure: something missing
+   * becomes an empty slot, and each part that can't be read becomes an
+   * {@link unread} bead that holds its text. Defaults to `false`.
+   */
+  readonly recover?: boolean;
+}
+
+/** What every part of a format knows. */
 export interface FormatContext {
   /** The names to find in runs of letters, empty lists if none were given. */
   readonly names: FormatNames;
+}
+
+/** What a format's parselets read as `reader.context`. */
+export interface FormatReadContext extends FormatContext {
+  /**
+   * Set while the format reads text that has a problem and was asked to
+   * `recover`. A parselet that would decline can then return beads instead:
+   * an empty slot for something that's missing, or {@link FormatRecovery.unread}
+   * for text it can't read. What no parselet reads becomes unread beads
+   * anyway, but only the parselet around a problem can keep its structure.
+   */
+  readonly recovering?: FormatRecovery;
+}
+
+/** What a parselet can use while its format recovers. */
+export interface FormatRecovery {
+  /**
+   * An {@link unread} bead for the text from the start of `first` to the end
+   * of `last`, or of `first` alone. The parselet must have taken those tokens.
+   */
+  unread(first: FormatToken, last?: FormatToken): Strand;
 }
 
 /**
@@ -153,7 +187,9 @@ export interface FormatPieceContents<
    * listed earlier is tried before one listed later. A parselet marked
    * `fallback` is tried only after every parselet in the format that isn't.
    */
-  parselets?: readonly WithFallback<Parselet<Token, Strand, FormatContext>>[];
+  parselets?: readonly WithFallback<
+    Parselet<Token, Strand, FormatReadContext>
+  >[];
   /**
    * Words the piece's parselets read that are made of letters, with where each
    * can be found. They're for a format whose words look like any other
@@ -224,7 +260,8 @@ export type FormatPieceFactory<
  */
 export interface FormatReadResult {
   /**
-   * The beads the text reads into, or `undefined` if there are any issues.
+   * The beads the text reads into. If there are any issues, it's `undefined`,
+   * or what could be recovered if that was asked for.
    */
   readonly result: Strand | undefined;
   /** Everything that kept the text from reading, in order. */
@@ -235,9 +272,23 @@ export interface FormatReadResult {
   readonly sourceMap: readonly SourceMapEntry<Strand>[];
 }
 
+/** Options for a {@link Format.read} that always gives a strand. */
+export interface RecoveringReadOptions extends FormatReadOptions {
+  readonly recover: true;
+}
+
+/** What {@link Format.read} returns when it's asked to recover. */
+export interface RecoveredReadResult extends FormatReadResult {
+  /** The beads the text reads into, empty for empty text. */
+  readonly result: Strand;
+}
+
 /** A bead that a format couldn't write, as {@link Format.write} reports it. */
 export interface FormatWriteIssue {
-  /** No piece of the format has a writer for the bead's type. */
+  /**
+   * No piece of the format has a writer for the bead's type, or it's an
+   * {@link unread} bead from another format.
+   */
   readonly kind: "unwritten";
   /** The name of the bead's type. */
   readonly beadType: string;
@@ -270,12 +321,15 @@ export interface Format {
   readonly beadTypes: readonly string[];
   /**
    * Reads text into beads. It doesn't throw because of what's in the text:
-   * anything that doesn't read is reported in `issues`.
+   * anything that doesn't read is reported in `issues`. With `recover`, there's
+   * always a result.
    */
-  read(text: string, options?: FormatOptions): FormatReadResult;
+  read(text: string, options: RecoveringReadOptions): RecoveredReadResult;
+  read(text: string, options?: FormatReadOptions): FormatReadResult;
   /**
    * Writes beads as text. A bead no piece has a writer for is written as its
-   * slots' contents and reported in `issues`.
+   * slots' contents and reported in `issues`. An {@link unread} bead is
+   * written back exactly by its own format, and left out by any other.
    */
   write(strand: Strand, options?: FormatOptions): FormatWriteResult;
   /**
@@ -315,6 +369,11 @@ export interface FormatDefinition<
    * what's beside the bead could otherwise change what they mean.
    */
   contents(slots: readonly Written[], bead: Bead): Written;
+  /**
+   * Writes the text of an {@link unread} bead of this format, exactly as it
+   * is: what a writer would return for it.
+   */
+  unread(text: string): Written;
   /** The finished text of what `join` returned for the root strand. */
   text(written: Written): string;
 }
@@ -443,6 +502,7 @@ export interface FormatFactory<
  *     [...text].map((value, i) => ({ value, start: i, end: i + 1 })),
  *   join: (beads): string => beads.map(({ written }) => written).join(""),
  *   contents: (slots) => slots.join(""),
+ *   unread: (text) => text,
  *   text: (written) => written,
  * });
  *
@@ -521,10 +581,19 @@ export function defineFormat<
     return {
       name,
       beadTypes: [...writers.keys()],
-      read: (text, options) =>
-        readText(text, definition, parselets, words, contextOf(options)),
+      read: ((text: string, options?: FormatReadOptions) => {
+        const context = contextOf(options);
+        const tokens = definition.tokenize(text, { ...context, words });
+        const strict = readTokens(tokens, parselets, context);
+        return strict.result || !options?.recover
+          ? strict
+          : {
+              ...strict,
+              result: recoverTokens(name, text, tokens, parselets, context),
+            };
+      }) as Format["read"],
       write: (strand, options) =>
-        writeText(strand, definition, writers, contextOf(options)),
+        writeText(name, strand, definition, writers, contextOf(options)),
       with(added) {
         const all = new Map(pieces.map((piece) => [piece.name, piece]));
         for (const piece of added) {
@@ -585,14 +654,11 @@ function contextOf({ names }: FormatOptions = {}): FormatContext {
 
 // Reading
 
-function readText<Token extends FormatToken>(
-  text: string,
-  definition: Pick<FormatDefinition<Token, never>, "tokenize">,
-  parselets: readonly Parselet<Token, Strand, FormatContext>[],
-  words: ReadonlyMap<string, FormatWordPlace>,
+function readTokens<Token extends FormatToken>(
+  tokens: readonly Token[],
+  parselets: readonly Parselet<Token, Strand, FormatReadContext>[],
   context: FormatContext,
 ): FormatReadResult {
-  const tokens = definition.tokenize(text, { ...context, words });
   const { result, issues, fragments, sourceMap } = parse(
     tokens,
     parselets,
@@ -610,6 +676,46 @@ function readText<Token extends FormatToken>(
     })),
     sourceMap: entriesInText(tokens, sourceMap),
   };
+}
+
+/**
+ * The beads of text that doesn't read whole. It's read again with parselets
+ * that may recover, and whatever still isn't read becomes unread beads.
+ */
+function recoverTokens<Token extends FormatToken>(
+  formatName: string,
+  text: string,
+  tokens: readonly Token[],
+  parselets: readonly Parselet<Token, Strand, FormatReadContext>[],
+  context: FormatContext,
+): Strand {
+  const recovering: FormatRecovery = {
+    unread: (first, last = first) => [
+      makeBead(unread, {
+        format: formatName,
+        text: text.slice(first.start, last.end),
+      }),
+    ],
+  };
+  const { result, fragments } = parse(tokens, parselets, {
+    ...context,
+    recovering,
+  });
+  if (result) return result;
+  const beads: Bead[] = [];
+  let gap = 0;
+  const skipTo = (next: number) => {
+    if (next > gap) {
+      beads.push(...recovering.unread(tokens[gap]!, tokens[next - 1]));
+    }
+  };
+  for (const fragment of fragments) {
+    skipTo(fragment.range.start);
+    beads.push(...fragment.result);
+    gap = fragment.range.end;
+  }
+  skipTo(tokens.length);
+  return beads;
 }
 
 /**
@@ -660,6 +766,7 @@ function entriesInText(
 // Writing
 
 function writeText<Written, SlotOptions>(
+  formatName: string,
   root: Strand,
   definition: Omit<FormatDefinition<never, Written, SlotOptions>, "tokenize">,
   writers: ReadonlyMap<string, FormatWriter<Written, SlotOptions>>,
@@ -668,15 +775,35 @@ function writeText<Written, SlotOptions>(
   /** The issues so far, by place, since a writer may write a slot twice. */
   const issues = new Map<string, FormatWriteIssue>();
 
+  function reportUnwritten(
+    { type: beadType }: Bead,
+    path: readonly PathStep[],
+    index: number,
+  ): void {
+    issues.set(JSON.stringify([path, index]), {
+      kind: "unwritten",
+      beadType,
+      path,
+      index,
+    });
+  }
+
   function writeStrandAt(
     strand: Strand,
     path: readonly PathStep[],
     slot: SlotOptions | undefined,
   ): Written {
-    const beads = strand.map((bead, index) => ({
-      bead,
-      written: writeBead(bead, path, index),
-    }));
+    const beads = strand.flatMap((bead, index) => {
+      if (bead.type !== unread.name) {
+        return [{ bead, written: writeBead(bead, path, index) }];
+      }
+      if (bead.properties.format === formatName) {
+        const text = bead.properties.text as string;
+        return [{ bead, written: definition.unread(text) }];
+      }
+      reportUnwritten(bead, path, index);
+      return [];
+    });
     return definition.join(beads, { ...context, slot });
   }
 
@@ -701,12 +828,7 @@ function writeText<Written, SlotOptions>(
     };
     const writer = writers.get(bead.type);
     if (writer) return writer(bead, write);
-    issues.set(JSON.stringify([path, index]), {
-      kind: "unwritten",
-      beadType: bead.type,
-      path,
-      index,
-    });
+    reportUnwritten(bead, path, index);
     return definition.contents(
       presentSlots(bead).map((address) => write(address)),
       bead,

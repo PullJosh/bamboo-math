@@ -3,6 +3,7 @@ import { bead, piecewise, type Strand } from "@bamboo-math/strands";
 import { defineLatexPiece, defineLatexWriter } from "../format.js";
 import {
   endsCell,
+  evenRows,
   isChar,
   isCommand,
   isRagged,
@@ -82,10 +83,17 @@ const piecewiseParselet: LatexParselet = defineLeafParselet({
   parse(reader) {
     const columns = casesColumns(reader);
     if (columns === undefined || columns < 2) return undefined;
-    const rows = parseEnvironment(reader, ["cases"], parseWordedCell);
+    let rows = parseEnvironment(reader, ["cases"], parseWordedCell);
     if (rows === undefined) return undefined;
+    if (reader.context.recovering) {
+      rows = evenRows(rows, {
+        beads: [],
+        startsWithIf: false,
+        isOtherwise: false,
+      });
+    }
     if (isRagged(rows)) return reader.decline("raggedRows");
-    if (columns > 2) return reader.decline("unsupported");
+    if (rows[0]!.length > 2) return reader.decline("unsupported");
     const values = rows.map(([value]) => value!);
     const conditions = rows.map(([, condition]) => condition!);
     const otherwiseAt = conditions.findIndex((cell) => cell.isOtherwise);

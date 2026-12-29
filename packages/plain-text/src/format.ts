@@ -41,6 +41,8 @@ export const plainTextFormat = defineFormat("plainText", {
       closed: true,
     };
   },
+  // Closed, so nothing is ever added around it.
+  unread: (text) => ({ text, closed: true }),
   text: ({ text }) => text,
 });
 

@@ -5,11 +5,13 @@ import {
 import { defineLatexPiece } from "../format.js";
 import {
   consumeEnvironmentName,
+  endsReadCell,
   isAwaitedCloser,
   isChar,
   isCommand,
   parseGroup,
   type LatexParselet,
+  type LatexReader,
 } from "../reading.js";
 
 /**
@@ -33,16 +35,52 @@ const groupParselet: LatexParselet = defineLeafParselet({ parse: parseGroup });
 const unmatchedBraceParselet: LatexParselet = defineLeafParselet({
   parse(reader) {
     if (isAwaitedCloser(reader)) return undefined;
-    if (reader.consume(isChar("}")) === undefined) return undefined;
-    return reader.decline("unmatchedBracket");
+    const brace = reader.consume(isChar("}"));
+    if (brace === undefined) return undefined;
+    return (
+      reader.context.recovering?.unread(brace) ??
+      reader.decline("unmatchedBracket")
+    );
   },
 });
+
+/**
+ * Takes the rest of the environment called `name`, up to its `\end`, unless it
+ * has none.
+ */
+function skipToEnd(reader: LatexReader, name: string): void {
+  const end = [isCommand("end"), ...["{", ...name, "}"].map(isChar)];
+  let depth = 0;
+  for (let offset = 0; ; offset++) {
+    const token = reader.peek(offset);
+    if (token === undefined) return;
+    if (isCommand("begin")(token)) depth++;
+    if (!isCommand("end")(token)) continue;
+    if (depth > 0) {
+      depth--;
+      continue;
+    }
+    const isEnd = end.every((test, i) => {
+      const next = reader.peek(offset + i);
+      return next !== undefined && test(next);
+    });
+    if (!isEnd) return;
+    for (let i = 0; i < offset + end.length; i++) reader.consume();
+    return;
+  }
+}
 
 /** An environment no other parselet takes, such as `\begin{align}`. */
 const unsupportedEnvironmentParselet: LatexParselet = defineLeafParselet({
   parse(reader) {
-    if (reader.consume(isCommand("begin")) === undefined) return undefined;
+    const begin = reader.consume(isCommand("begin"));
+    if (begin === undefined) return undefined;
     const name = consumeEnvironmentName(reader);
+    const { recovering } = reader.context;
+    if (recovering) {
+      if (name !== undefined) skipToEnd(reader, name);
+      return recovering.unread(begin, reader.peek(-1));
+    }
     return reader.decline(name === undefined ? "unexpected" : "unsupported");
   },
 });
@@ -58,7 +96,28 @@ const unsupportedCommandParselet: LatexParselet = defineLeafParselet({
         token.kind === "command" && token.name !== "end" && token.name !== "\\",
     );
     if (command === undefined) return undefined;
-    return reader.decline("unsupported");
+    return (
+      reader.context.recovering?.unread(command) ??
+      reader.decline("unsupported")
+    );
+  },
+});
+
+/**
+ * Any token nothing else reads, such as a stray `&`, while the format is
+ * recovering. It leaves only what ends the argument or cell being read, so
+ * whatever's around it always reads.
+ */
+const unreadTokenParselet: LatexParselet = defineLeafParselet({
+  parse(reader) {
+    const { recovering } = reader.context;
+    if (!recovering || isAwaitedCloser(reader) || endsReadCell(reader)) {
+      return undefined;
+    }
+    const token = reader.consume();
+    if (token === undefined) return undefined;
+    if (isCommand("end")(token)) consumeEnvironmentName(reader);
+    return recovering.unread(token, reader.peek(-1));
   },
 });
 
@@ -76,5 +135,6 @@ export const groupsLatex = defineLatexPiece("groups", () => ({
     { ...unmatchedBraceParselet, fallback: true },
     { ...unsupportedEnvironmentParselet, fallback: true },
     { ...unsupportedCommandParselet, fallback: true },
+    { ...unreadTokenParselet, fallback: true },
   ],
 }));

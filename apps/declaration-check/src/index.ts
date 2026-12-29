@@ -167,6 +167,7 @@ export const myFormat = defineFormat("myFormat", {
     [...text].map((value, i) => ({ value, start: i, end: i + 1 })),
   join: (beads): string => beads.map(({ written }) => written).join(""),
   contents: (slots) => slots.join(""),
+  unread: (text) => text,
   text: (written) => written,
 });
 

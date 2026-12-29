@@ -172,3 +172,18 @@ export const system = defineBeadType({
   name: "system",
   layout: colArray("equations", slot("equation")),
 });
+
+/**
+ * A bead for text that a flat format couldn't read, as
+ * a {@link Format} makes them when it reads with `recover`. `format` is the format's
+ * name and `text` is the part of the text it couldn't read, such as `\foo`.
+ * The format writes the text back exactly as it was, and any other format
+ * leaves it out. No grammar reads one, so contents that hold one don't parse.
+ */
+export const unread = defineBeadType({
+  name: "unread",
+  properties: objectSchema<{ format: string; text: string }>({
+    format: isString,
+    text: isString,
+  }),
+});

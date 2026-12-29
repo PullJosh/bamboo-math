@@ -4,10 +4,13 @@ import { isCommand, parseGroup, type LatexParselet } from "../reading.js";
 
 const uprightParselet: LatexParselet = defineLeafParselet({
   parse(reader) {
-    if (reader.consume(isCommand("operatorname", "mathrm")) === undefined) {
-      return undefined;
-    }
-    return parseGroup(reader) ?? reader.decline("missingOperand");
+    const command = reader.consume(isCommand("operatorname", "mathrm"));
+    if (command === undefined) return undefined;
+    return (
+      parseGroup(reader) ??
+      reader.context.recovering?.unread(command) ??
+      reader.decline("missingOperand")
+    );
   },
 });
 

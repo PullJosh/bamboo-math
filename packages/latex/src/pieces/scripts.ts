@@ -15,7 +15,8 @@ import {
 /**
  * Reads the run of `^` and `_` scripts that's next, at most one of each, in
  * either order, and returns their arguments. A second script of the same kind,
- * as in `x^2^3`, is a `doubleScript`, as it is for LaTeX.
+ * as in `x^2^3`, is a `doubleScript`, as it is for LaTeX. A format that's
+ * recovering leaves it for a bead of its own.
  */
 export function parseScripts(
   reader: LatexReader,
@@ -23,9 +24,12 @@ export function parseScripts(
   let sup: Strand | null = null;
   let sub: Strand | null = null;
   for (;;) {
-    const script = reader.consume(
-      (token) => isChar("^")(token) || isChar("_")(token),
-    );
+    const taken = { "^": sup, _: sub };
+    const script = reader.consume((token) => {
+      const isScript = isChar("^")(token) || isChar("_")(token);
+      if (!isScript || !reader.context.recovering) return isScript;
+      return taken[(token as { value: "^" | "_" }).value] === null;
+    });
     if (script === undefined) break;
     const isSub = isChar("_")(script);
     if ((isSub ? sub : sup) !== null) return reader.decline("doubleScript");

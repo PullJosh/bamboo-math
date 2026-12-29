@@ -1,6 +1,11 @@
 import { latex } from "@bamboo-math/latex";
 import { plainText } from "@bamboo-math/plain-text";
-import type { Format, FormatOptions, Strand } from "@bamboo-math/strands";
+import {
+  unread,
+  type Format,
+  type FormatOptions,
+  type Strand,
+} from "@bamboo-math/strands";
 import { functionsOf, type Context } from "@bamboo-math/structs";
 import type { InputConfig } from "./config.js";
 
@@ -79,19 +84,22 @@ export function missingWriters(
   return Object.entries(clipboardFormatsOf(config)).flatMap(
     ([type, format]) => {
       const written = new Set(format.beadTypes);
-      return config.beadTypes
-        .filter(({ name }) => !written.has(name))
-        .map(({ name }) => {
-          const plugin = pluginOf(name);
-          return (
-            `The "${format.name}" format, copied as ${type}, can't write the ` +
-            `bead type "${name}"` +
-            (plugin === undefined ? "" : ` from the plugin "${plugin}"`) +
-            `, so its beads are copied as only their contents. Add a piece ` +
-            `of that format with a writer for "${name}" to the plugin's ` +
-            `formatPieces.`
-          );
-        });
+      return (
+        config.beadTypes
+          // Each format writes its own unread beads, and leaves out the rest.
+          .filter(({ name }) => name !== unread.name && !written.has(name))
+          .map(({ name }) => {
+            const plugin = pluginOf(name);
+            return (
+              `The "${format.name}" format, copied as ${type}, can't write the ` +
+              `bead type "${name}"` +
+              (plugin === undefined ? "" : ` from the plugin "${plugin}"`) +
+              `, so its beads are copied as only their contents. Add a piece ` +
+              `of that format with a writer for "${name}" to the plugin's ` +
+              `formatPieces.`
+            );
+          })
+      );
     },
   );
 }

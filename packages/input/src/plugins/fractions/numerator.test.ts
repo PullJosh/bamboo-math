@@ -269,6 +269,7 @@ test("every built-in bead type's role", () => {
       ]),
     ),
   ).toStrictEqual({
+    unread: undefined,
     char: "+ is an operator",
     fraction: undefined,
     subsup: undefined,

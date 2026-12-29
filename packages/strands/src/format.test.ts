@@ -14,6 +14,7 @@ import {
   matrix,
   row,
   slot,
+  unread,
   type Bead,
   type FormatContext,
   type FormatJoinContext,
@@ -89,6 +90,7 @@ const tiny = defineFormat("tiny", {
     return joined;
   },
   contents: (slots) => done(`(${slots.map(({ text }) => text).join(" ")})`),
+  unread: done,
   text: ({ text }) => text,
 });
 
@@ -292,6 +294,62 @@ describe("ranges count characters of the text", () => {
   });
 });
 
+describe("reading with `recover`", () => {
+  const bad = (text: string) => bead(unread, { format: "tiny", text });
+
+  test("puts what no parselet reads in unread beads, in place", () => {
+    const text = "1 > , 2 <3|4";
+    const { result, issues } = format.read(text, { recover: true });
+    expect(result).toEqual([
+      ...chars("1"),
+      bad("> ,"),
+      ...chars("2"),
+      // All that a parselet took before it declined.
+      bad("<3|"),
+      ...chars("4"),
+    ]);
+    expect(issues).toEqual(format.read(text).issues);
+  });
+
+  test("a parselet can give beads where it would have declined", () => {
+    const holes = tiny.definePiece("holes", () => ({
+      parselets: [
+        defineLeafParselet({
+          parse(reader) {
+            const open = reader.consume(isMark("<"));
+            if (!open) return undefined;
+            const numerator = reader.parseRight();
+            if (!numerator || !reader.context.recovering) return undefined;
+            const rest = reader.consume(isMark("|"));
+            return [
+              bead(fraction, {}, { numerator }),
+              ...(rest ? reader.context.recovering.unread(rest) : []),
+            ];
+          },
+        }),
+      ],
+    }));
+    const recovering = tiny([defaultTiny(), holes()]);
+    expect(recovering.read("<1").result).toBeUndefined();
+    expect(recovering.read("<1|", { recover: true }).result).toEqual([
+      fractionOf("1", ""),
+      bad("|"),
+    ]);
+    // Text that reads isn't read again.
+    expect(recovering.read("<1|2>", { recover: true }).result).toEqual([
+      fractionOf("1", "2"),
+    ]);
+  });
+
+  test("an unread bead is written only by its own format", () => {
+    const other = bead(unread, { format: "latex", text: "\\foo" });
+    expect(format.write([bad("<"), other, ...chars("x")])).toEqual({
+      result: "<x",
+      issues: [{ kind: "unwritten", beadType: "unread", path: [], index: 1 }],
+    });
+  });
+});
+
 describe("a bead with no writer", () => {
   const binomialOf = (n: Strand, k: string) =>
     bead(binomial, {}, { n, k: chars(k) });
@@ -402,6 +460,7 @@ describe("combining pieces", () => {
       },
       join: (): string => "",
       contents: () => "",
+      unread: (text) => text,
       text: (written) => written,
     });
     const found: [string, string][][] = [];
@@ -425,6 +484,7 @@ describe("combining pieces", () => {
       tokenize: (): FormatToken[] => [],
       join: (): string => "",
       contents: () => "",
+      unread: (text) => text,
       text: (written) => written,
     });
     const piece = other.definePiece("fractions", () => ({

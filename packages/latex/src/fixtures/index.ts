@@ -54,6 +54,9 @@ export function testPiece(tables: {
       const { result, issues } = format.read(text);
       expect(result).toBeUndefined();
       expect(issues[0]?.kind).toBe(kind);
+      const recovered = format.read(text, { recover: true });
+      expect(recovered.issues).toEqual(issues);
+      expect(recovered.result).toBeInstanceOf(Array);
     });
   }
 }

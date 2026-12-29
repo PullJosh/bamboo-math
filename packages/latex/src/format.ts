@@ -63,6 +63,7 @@ export const latexFormat = defineFormat("latex", {
     slots.map((slot, i) => (i === 0 ? slot : [" ", slot])),
     "}",
   ],
+  unread: (text) => text,
   text: textOf,
 });
 

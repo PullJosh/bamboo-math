@@ -108,6 +108,7 @@ describe("defaults()", () => {
       "subsup",
       "sum",
       "system",
+      "unread",
     ]);
   });
 

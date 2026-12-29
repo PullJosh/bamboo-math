@@ -2,7 +2,7 @@ import type { Parselet, Reader } from "@bamboo-math/parse";
 import {
   chars,
   type Bead,
-  type FormatContext,
+  type FormatReadContext,
   type Strand,
 } from "@bamboo-math/strands";
 import { scriptIn, type PlainTextToken } from "./tokens.js";
@@ -11,10 +11,14 @@ import { scriptIn, type PlainTextToken } from "./tokens.js";
 // needs is public, so it reads just as the built-in ones do (root ADR 0004).
 
 /** A parselet that reads plain text tokens and builds the beads they write. */
-export type PlainTextParselet = Parselet<PlainTextToken, Strand, FormatContext>;
+export type PlainTextParselet = Parselet<
+  PlainTextToken,
+  Strand,
+  FormatReadContext
+>;
 
 /** What a plain text parselet reads its tokens through. */
-export type PlainTextReader = Reader<PlainTextToken, Strand, FormatContext>;
+export type PlainTextReader = Reader<PlainTextToken, Strand, FormatReadContext>;
 
 // How far a slash reaches is all that binding powers decide here. To its
 // left it takes everything back to an operator, so `2x/3` is one fraction;
@@ -133,11 +137,13 @@ export function ungrouped(strand: Strand, [open, close] = "()"): Strand {
 
 /**
  * Parses one number, letter, name or group that's next, without any script
- * after it.
+ * after it. If there's none, it's empty when the format is recovering.
  */
 export const parseAtom = (reader: PlainTextReader): Strand | undefined =>
   endsOperand(reader)
-    ? reader.decline("missingOperand")
+    ? reader.context.recovering
+      ? []
+      : reader.decline("missingOperand")
     : reader.parseRight({ bindingPower: Infinity });
 
 /** {@link parseAtom}, with a sign allowed in front, as in `x^-1`. */
@@ -237,7 +243,7 @@ export const isGroupNext = (reader: PlainTextReader, offset = 0) => {
  * Reads the operand that's next: one number, letter, name or group, without
  * any script after it. Parentheses around it are dropped, so `bar(x+1)` and
  * `bar x` both read with it after `bar`. With no operand there, it declines
- * with `missingOperand`.
+ * with `missingOperand`, or returns no beads if the format is recovering.
  */
 export function parseOperand(reader: PlainTextReader): Strand | undefined {
   const operand = parseAtom(reader);
