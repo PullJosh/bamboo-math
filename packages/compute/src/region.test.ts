@@ -15,6 +15,7 @@ import {
   ne,
   not,
   or,
+  piecewise,
   power,
   sqrt,
   subtract,
@@ -109,8 +110,28 @@ describe("solved regions", () => {
   });
 
   test("a circle's halves don't end in dots, but √x does", () => {
-    expect(over(lt(circle, 9)).dots).toEqual([]);
-    expect(over(lt("y", sqrt("x"))).dots).toEqual([[0, 0]]);
+    expect(over(lt(circle, 9))).toMatchObject({ dots: [], holes: [] });
+    expect(over(le("y", sqrt("x")))).toMatchObject({
+      dots: [[0, 0]],
+      holes: [],
+    });
+    expect(over(lt("y", sqrt("x")))).toMatchObject({
+      dots: [],
+      holes: [[0, 0]],
+    });
+  });
+
+  test("where a boundary jumps, each end is a dot if it's in the region", () => {
+    const jump = piecewise([["x", gt("x", 0)]], 2);
+    const [below, upTo] = [over(lt("y", jump)), over(le("y", jump))];
+    expect(below).toMatchObject({ dots: [[0, 0]], holes: [[0, 2]] });
+    expect(below.sides).toHaveLength(2);
+    expect(below.sides.every(({ included }) => !included)).toBe(true);
+    expect(upTo.dots).toHaveLength(2);
+    expect(over(ge("y", jump))).toMatchObject({
+      dots: [[0, 2]],
+      holes: [[0, 0]],
+    });
   });
 
   test("a circle's edge has no gap, whether or not it's included", () => {

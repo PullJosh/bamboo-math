@@ -107,13 +107,14 @@ export interface RegionSample {
    */
   readonly grain?: RegionGrain;
   /**
-   * The holes in its boundaries, as `y < x²/x` has at
-   * `(0, 0)`. Only solved boundaries have them.
+   * Where a boundary stops or has a hole at a place that isn't in the region,
+   * as `y < √x`'s and `y < x²/x`'s do at `(0, 0)`. Only solved boundaries have
+   * them.
    */
   readonly holes: readonly RegionPoint[];
   /**
-   * Where a boundary stops, as `y < √x`'s does at
-   * `(0, 0)`. Only solved boundaries have them, and not where two meet.
+   * Where a boundary stops at a place that's in the region, as `y ≤ √x`'s
+   * does at `(0, 0)`. Only solved boundaries have them, and not where two meet.
    * For an equation, the solutions that stand apart from any line.
    */
   readonly dots: readonly RegionPoint[];
@@ -779,9 +780,9 @@ function solvedRegion(
       });
       // Where a curve starts straight up, as the edge of x² + y² < 9 does at
       // −3, the region is beside it only from the next point on, which it's
-      // drawn from all the same. The last point always goes with the run
-      // before it.
-      if (kinds[0] === "none") kinds[0] = kinds[1];
+      // drawn from all the same. And where a curve jumps, its value is another
+      // curve's. The last point always goes with the run before it.
+      if (kinds[0]) kinds[0] = kinds[1] ?? kinds[0];
       let run: CurvePoint[] = [];
       let kind: (typeof kinds)[number] = "none";
       const finish = () => {
@@ -874,6 +875,8 @@ function solvedRegion(
     };
 
     const ended: RegionPoint[][] = [];
+    /** Where a boundary comes to a place that isn't on it. */
+    const gaps: RegionPoint[] = [];
     /** Points of the region with no more of a boundary there. */
     const lone: RegionPoint[] = [];
     for (const [k, found] of sampled.entries()) {
@@ -884,7 +887,7 @@ function solvedRegion(
       }
       const places = (points: readonly CurvePoint[]) =>
         points.map((p) => at(p.t, p.v));
-      holes.push(...places(found.holes));
+      gaps.push(...places(found.holes));
       // A point that's all there is of a boundary there stands apart.
       const isEnd = ({ t: a }: CurvePoint) =>
         found.pieces.some(
@@ -910,15 +913,17 @@ function solvedRegion(
     // stop there.
     const meets = (p: RegionPoint, q: RegionPoint) =>
       Math.abs(p[0] - q[0]) < stepOf[0]! && Math.abs(p[1] - q[1]) < stepOf[1]!;
-    for (const [i, own] of ended.entries()) {
-      dots.push(
-        ...own.filter(
-          (p) =>
-            !ended.some(
-              (other, j) => i !== j && other.some((q) => meets(p, q)),
-            ),
-        ),
-      );
+    const ends = ended.flatMap((own, i) =>
+      own.filter(
+        (p) =>
+          !ended.some((other, j) => i !== j && other.some((q) => meets(p, q))),
+      ),
+    );
+    // Where one jumps, the region can have the end its curve doesn't: at 0,
+    // y < {x if x > 0; 2 otherwise} has (0, 0) and not (0, 2).
+    for (const p of distinct([...gaps, ...ends])) {
+      if (!sides.some(({ line }) => line.some((q) => meets(p, q)))) continue;
+      (holdsAt(...p) === true ? dots : holes).push(p);
     }
 
     dots.push(...distinct(lone));

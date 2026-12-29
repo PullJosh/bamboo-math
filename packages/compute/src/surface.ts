@@ -17,6 +17,7 @@ import { inline } from "./inline.js";
 import { limitNear } from "./nearby.js";
 import { polynomialNode } from "./output.js";
 import { polynomialOf, scaled, squareRootOf } from "./polynomial.js";
+import { caseBoundaries, variantsOf, withCases } from "./pieces.js";
 import * as Q from "./q.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
@@ -171,6 +172,26 @@ function turningArguments(node: Node): Node[] {
     : inner;
 }
 
+/**
+ * Equations along each place where a different case of a piecewise function in
+ * `node` may start to hold, and the restrictions of each case's value.
+ */
+function caseRelations(
+  node: Node,
+  scope: Scope,
+  variables: readonly string[],
+): Relation[] {
+  return variables.flatMap((variable) => {
+    const written = withCases(node, scope, variable);
+    if (!written) return [];
+    const variants = variantsOf(written, variable) ?? [];
+    return [
+      ...(caseBoundaries(written, variable) ?? []),
+      ...variants.flatMap((v) => restrictions(v, scope, variable)),
+    ].flatMap(relationsOf);
+  });
+}
+
 /** Expressions that are 0 along each place where `node` may stop, break or crease. */
 function boundariesOf(
   node: Node,
@@ -178,7 +199,8 @@ function boundariesOf(
   variables: readonly string[],
   relations: readonly Relation[],
 ): Node[] {
-  const zeros = relations.flatMap(({ operands }) =>
+  const edges = [...relations, ...caseRelations(node, scope, variables)];
+  const zeros = edges.flatMap(({ operands }) =>
     operands
       .slice(1)
       .map((right, i) =>
@@ -383,8 +405,8 @@ export function signChange(
  * every multiple of `step` in each variable's range, and at both ends.
  *
  * Triangles are cut along the boundaries of the expression's
- * {@link restrictions}, and where a `sign` jumps or an absolute value has a
- * crease, so the surface ends and
+ * {@link restrictions}, where a `sign` jumps or an absolute value has a crease,
+ * and where the case of a piecewise function changes, so the surface ends and
  * breaks where it really does however it's sampled. `√(1 − x² − y²)` ends in
  * a rim at height 0 around the unit circle, and `1/(x − y)` breaks along
  * `x = y`. The surface is closed over where it has only a hole, as `x²/x` has

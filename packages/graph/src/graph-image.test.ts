@@ -69,6 +69,30 @@ describe("alt text says what can be seen", () => {
     ],
     ["cos(x) = x", "The line is vertical, at about x = 0.7."],
     [
+      "y = {(x, if x >= 0),(-x, if x < 0):}",
+      "From (−5, 5), the curve falls to a low point at (0, 0), then rises to (5, 5). It crosses the y-axis at 0. It touches the x-axis at 0.",
+    ],
+    [
+      "y = {(1, if x > 0),(0, otherwise):}",
+      "The curve has 2 separate parts. From the left edge at y = 0, one part runs level in a straight line to (0, 0). From (0, 1), one part runs level in a straight line to the right edge at y = 1. There is an open circle at (0, 1). There is a closed dot at (0, 0).",
+    ],
+    [
+      "y = {(x + 1, if -2 <= x < 1):}",
+      "From (−2, −1), the line rises to (1, 2). It crosses the x-axis at −1, and the y-axis at 1. There is an open circle at (1, 2). There is a closed dot at (−2, −1).",
+    ],
+    [
+      "y = {(x + 3, if x < -1),(2, if -1 <= x <= 1),(3 - x, if x > 1):}",
+      "From the left edge at y = −2, the curve rises to (−1, 2), then runs level to (1, 2), then falls to the right edge at y = −2. It crosses the x-axis at −3 and 3, and the y-axis at 2.",
+    ],
+    [
+      "y <= {(x, if x > 0),(2, otherwise):}",
+      "The region is shaded, with a solid boundary in 2 parts. From the left edge at y = 2, one part runs level in a straight line to (0, 2). From (0, 0), one part rises in a straight line to (5, 5). There are closed dots at (0, 0) and (0, 2).",
+    ],
+    [
+      "y < sqrt(x)",
+      "The region is shaded below a dashed curve. From (0, 0), it rises to the right edge at about y = 2.2. There is an open circle at (0, 0).",
+    ],
+    [
       "x y = 0",
       "The curve has 2 separate parts. From the bottom edge at x = 0, one part goes up in a straight line to the top edge at x = 0. From the left edge at y = 0, one part runs level in a straight line to the right edge at y = 0. The curve passes through the origin.",
     ],
@@ -172,6 +196,10 @@ describe("a number line", () => {
       "It is shaded from an open circle at about −3.1 to the left, with an arrow, and shaded from an open circle at 0 to an open circle at about 3.1.",
     ],
     ["{1, 2, 3}", "It is marked with closed dots at 1, 2 and 3."],
+    [
+      "{(x, if x > 0),(2, otherwise):} < 1",
+      "It is shaded from an open circle at 0 to an open circle at 1.",
+    ],
     [
       "sin(1000x) = 0",
       "It is marked with dots too close together to tell apart from −5 to 5.",

@@ -17,6 +17,7 @@ import { denseBranches } from "./dense.js";
 import { evaluateFloat } from "./float.js";
 import { compileHolds, holds, relationsOf } from "./holds.js";
 import { compileKeyPoints } from "./keyPoints.js";
+import { caseBoundaries, withCases } from "./pieces.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, linksOf, type SetElement } from "./solveSet.js";
@@ -289,11 +290,18 @@ function sampled(
       isEqual: compileHolds(link, scope, [variable]),
     };
   });
-  // Where a side starts or stops having a value, as far as that's solved.
+  // Where a side starts or stops having a value, or its cases change, as far as
+  // that's solved.
   const edges = relationsOf(condition)
     .flatMap(({ operands }) => operands)
-    .flatMap((side) => restrictions(side, scope, variable))
-    .flatMap((restriction) => boundarySets(restriction, variable) ?? []);
+    .flatMap((side) => {
+      const written = withCases(side, scope, variable);
+      return [
+        ...restrictions(side, scope, variable),
+        ...((written && caseBoundaries(written, variable)) ?? []),
+      ];
+    })
+    .flatMap((edge) => boundarySets(edge, variable) ?? []);
   const holdsAt = compileHolds(condition, scope, [variable]);
   const isIn = (t: number) => holdsAt(t) === true;
 

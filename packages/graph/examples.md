@@ -48,6 +48,18 @@ graphImage({ rows: ["y = (x^2 - 1)/(x - 1)"], x: [-5, 5], y: [-5, 5] });
 graphImage({ rows: ["y = 1/(x - 1)"], x: [-5, 5], y: [-5, 5] });
 ```
 
+### A piecewise function
+
+```ts run
+graphImage({
+  rows: ["y = {(x^2, if x < 1),(3 - x, otherwise):}"],
+  x: [-5, 5],
+  y: [-5, 5],
+});
+```
+
+A jump has a closed dot on the end that's part of the function and an open circle on the end that isn't.
+
 ### An equation that isn't a function
 
 ```ts run

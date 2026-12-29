@@ -1540,3 +1540,12 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - A case holds only where the ones before it don't, but its condition doesn't say so. Dropping `otherwise` at one point means giving it a condition such as `x ≠ 0`, which reads oddly beside `x > 0`.
   - The equations for a condition's edges have to be collected from its relations, the domains of their sides and their signs, and nothing warns when one is missed.
+
+### 2026-12-28: Graphing piecewise functions
+
+- **Structs**: `Piecewise`, `Relation`
+- **Task**: have compute sample curves, regions, surfaces and number lines that break where a case changes.
+- **Affordances**:
+  - Conditions are relations, so the equations of their edges can be passed to code that already breaks a graph where an expression is 0. A surface needed no more than that, even with conditions such as `x² + y² < 4`.
+- **Friction**:
+  - Every sampler looks for its own breaks, and one that hadn't been told about cases still gave a graph that looked nearly right: a steep wall in place of a jump, or a closed end that should have been open.

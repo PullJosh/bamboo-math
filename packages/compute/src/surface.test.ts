@@ -5,11 +5,14 @@ import {
   chain,
   constants,
   divide,
+  gt,
   integer,
   lambda,
   le,
+  lt,
   multiply,
   or,
+  piecewise,
   power,
   sqrt,
   subtract,
@@ -293,6 +296,31 @@ describe("breaks", () => {
     expect(sample.breaks).toHaveLength(1);
     // From x = e⁻² to 1.
     expect(area(sample)).toBeCloseTo(2 * (1 - Math.exp(-2)), 6);
+  });
+
+  test("a piecewise function is torn where its cases jump", () => {
+    const sample = sampled(piecewise([[1, gt(x, y)]], 0), 1, 0.23);
+    expect(sample.breaks).toHaveLength(1);
+    expect(sample.rims).toHaveLength(2);
+    expect(area(sample)).toBeCloseTo(4, 6);
+    expect(new Set(vertices(sample).map(([, , v]) => v))).toEqual(
+      new Set([0, 1]),
+    );
+  });
+
+  test("a piecewise function is joined where its cases meet", () => {
+    const sample = sampled(piecewise([[squares, lt(squares, 1)]], 1), 2, 0.23);
+    expect(sample.breaks).toEqual([]);
+    expect(sample.rims).toEqual([]);
+  });
+
+  test("a pole in one case of a piecewise function", () => {
+    const node = piecewise([[pole, gt(x, y)]], 0);
+    const sample = sampled(node, 1, 0.23, [-3, 3]);
+    expect(sample.breaks).toHaveLength(1);
+    const heights = vertices(sample).map(([, , v]) => v!);
+    expect(Math.min(...heights)).toBe(0);
+    expect(Math.max(...heights)).toBe(3);
   });
 
   test("a jump is torn, with a rim on each side", () => {

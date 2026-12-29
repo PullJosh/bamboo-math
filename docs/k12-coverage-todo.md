@@ -266,7 +266,7 @@ The data values needed to draw relations, points, curves, surfaces and inequalit
 
 - ✅ Sampling `y = f(x)` in pieces split at special points.
 - [ ] Points and finite point sets, including discrete sequences `(n, a_n)`. **35**
-- [ ] Piecewise functions: each piece on its condition's interval, with whether each endpoint is included (a filled or open dot). **A1G**
+- ✅ Piecewise functions: each piece on its condition's interval, with whether each endpoint is included (a filled or open dot). **A1G**
 - [ ] Asymptotes and holes as data: vertical, horizontal, slant and periodic asymptotes, and hole positions. **A2P**
 - [ ] Intersections of two curves, exact where `compute` can solve and numeric otherwise. **A1G**
 - [ ] Inequality regions: the boundary, whether it is included (solid or dashed), and the region as polygons clipped to the window. Feasible regions of systems, with their vertices. **A1G**

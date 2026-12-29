@@ -13,6 +13,7 @@ import {
   multiply,
   ne,
   or,
+  piecewise,
   power,
   setBuilder,
   subtract,
@@ -111,6 +112,27 @@ describe("conditions that can't be solved", () => {
     expect(sample.numbers.map(({ exact }) => toDebugString(exact!))).toEqual([
       "3",
     ]);
+  });
+
+  test.each<[string, Condition, string]>([
+    [
+      "a case that starts past its edge",
+      lt(piecewise([[x, gt(x, 0)]], 2), 1),
+      "(0, 1)",
+    ],
+    [
+      "a case that includes its edge",
+      gt(piecewise([[x, gt(x, 0)]], 2), 1),
+      "|-5.3, 0] (1, 5.4|",
+    ],
+    [
+      "no case past an edge",
+      lt(piecewise([[x, chain(-2, "le", x, "lt", 3)]]), 5),
+      "[-2, 3)",
+    ],
+    ["a case at one number", gt(piecewise([[1, eq(x, 2)]], 0), 0), "2"],
+  ])("a piecewise function: %s", (_, condition, expected) => {
+    expect(over(condition)).toBe(expected);
   });
 
   test("the scope gives values, but not the variable", () => {

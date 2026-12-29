@@ -291,7 +291,10 @@ export function boundarySets(
   return sets;
 }
 
-/** The special points among `boundaries`' solutions from `from` to `to`. */
+/**
+ * The special points among `boundaries`' solutions from `from` to `to`, and
+ * `smooth`, the solutions where the curve goes on unbroken.
+ */
 function pointsBetween(
   classifier: Classifier,
   boundaries: readonly Boundary[],
@@ -299,7 +302,7 @@ function pointsBetween(
   from: number,
   to: number,
   refine?: (p: SpecialPoint) => SpecialPoint,
-): { points: SpecialPoint[]; unsolved: Condition[] } {
+): { points: SpecialPoint[]; smooth: number[]; unsolved: Condition[] } {
   const found: (SetElement & { included: boolean })[] = [];
   const unsolved: Condition[] = [];
   for (const { restriction, sets } of boundaries) {
@@ -320,14 +323,18 @@ function pointsBetween(
     if (last && same(last.at, p.at)) last.included &&= p.included;
     else merged.push({ ...p });
   }
-  const points = merged
-    .map(({ at, exact, included }) => classifier(at, exact, included))
-    .filter((p): p is SpecialPoint => p !== undefined);
+  const points: SpecialPoint[] = [];
+  const smooth: number[] = [];
+  for (const { at, exact, included } of merged) {
+    const point = classifier(at, exact, included);
+    if (point) points.push(point);
+    else smooth.push(at);
+  }
   // Exact limits are worth finding for a few points, not for every pole of
   // tan x zoomed far out.
   const refined =
     refine && points.length <= maxRefined ? points.map(refine) : points;
-  return { points: refined, unsolved };
+  return { points: refined, smooth, unsolved };
 }
 
 /** How many special points in a range have their limits found exactly. */
@@ -448,7 +455,15 @@ export function specialPoints(
     cases?.classify ??
     ((at, exact, included) => classify(f, at, exact, included));
   const refine = refinerFor(node, scope, variable);
-  return pointsBetween(classifier, boundaries, scope, from, to, refine);
+  const { points, unsolved } = pointsBetween(
+    classifier,
+    boundaries,
+    scope,
+    from,
+    to,
+    refine,
+  );
+  return { points, unsolved };
 }
 
 /**
@@ -688,7 +703,7 @@ export function compileCurve(
     if (reached < end || start === end) sampleFrom(reached, end);
 
     function sampleFrom(from: number, to: number) {
-      const { points, unsolved } = pointsBetween(
+      const { points, smooth, unsolved } = pointsBetween(
         classifier,
         boundaries,
         scope,
@@ -697,6 +712,8 @@ export function compileCurve(
         refine,
       );
       const inside = points.filter((p) => p.at > from && p.at < to);
+      // Two cases can meet at a corner.
+      const corners = cases ? smooth : [];
       for (const p of inside) {
         if (p.kind === "pole" && proven(p)) asymptotes.push(p.at);
         if (p.value !== undefined) dots.push({ t: p.at, v: p.value });
@@ -751,7 +768,10 @@ export function compileCurve(
         for (let k = Math.floor(lo / step) + 1; k * step < hi; k++) {
           sampledAt.push(k * step);
         }
-        const extra = more.filter((t) => t > lo && t < hi);
+        const known = new Set(sampledAt);
+        const extra = [...more, ...corners].filter(
+          (t) => t > lo && t < hi && !known.has(t),
+        );
         if (extra.length > 0) sampledAt.push(...extra);
         if (extra.length > 0) sampledAt.sort((a, b) => a - b);
         let inner = sampledAt.map((t): CurvePoint => ({ t, v: f(t) }));

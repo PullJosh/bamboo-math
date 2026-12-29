@@ -135,6 +135,34 @@ function turnsOf(
   return found.length > 12 ? [] : found;
 }
 
+/** The first and last places of each part of a line that's exactly level. */
+function levelsOf(
+  points: readonly Place[],
+  along: "x" | "y",
+  window: Window,
+): [Place, Place][] {
+  const [t, v] = along === "x" ? [0, 1] : ([1, 0] as const);
+  // One that only comes nearer and nearer to level is, once it's rounded.
+  const leaves = (at: Place, to: Place | undefined) =>
+    !to || Math.abs(to[v] - at[v]) * window.scale[v] > 1e-9;
+  const found: [Place, Place][] = [];
+  let start = 0;
+  for (const [i, point] of points.entries()) {
+    if (point[v] !== points[start]![v]) start = i;
+    if (points[i + 1]?.[v] === point[v]) continue;
+    const first = points[start]!;
+    if (
+      // Any curve is about level for a little way where it turns.
+      Math.abs(point[t] - first[t]) * window.scale[t] > 20 &&
+      leaves(first, points[start - 1]) &&
+      leaves(point, points[i + 1])
+    ) {
+      found.push([first, point]);
+    }
+  }
+  return found;
+}
+
 /** Describes one unbroken line, in a sentence. */
 function describeStretch(
   stretch: Stretch,
@@ -175,25 +203,51 @@ function describeStretch(
       `${name}s at ${list(of(kind).map((at) => placeIn(at, reads)))}`;
     return `${start} goes back and forth to ${endOf(last, reads)}, with ${said("max", high!)}, and ${said("min", low!)}.`;
   }
+  const t = 1 - v;
+  const levels = levelsOf(points, along, window);
+  const isLevel = (at: Place) =>
+    levels.some(([a, b]) => (at[t]! - a[t]!) * (at[t]! - b[t]!) <= 0);
+  const stops = [
+    ...turns
+      .filter(({ at }) => !isLevel(at))
+      .map(({ at, turn }) => ({
+        at,
+        said: `a ${turn === "max" ? high : low} at ${placeIn(at, reads)}`,
+      })),
+    ...levels
+      .flat()
+      .filter((at) => at !== first && at !== last)
+      .map((at) => ({ at, said: placeIn(at, reads) })),
+  ].sort((a, b) => (a.at[t]! - b.at[t]!) * (last[t]! - first[t]!));
   const steps: string[] = [];
   let from = first;
-  for (const { at, turn } of turns) {
-    const name = turn === "max" ? high : low;
-    steps.push(`${way(from, at)} to a ${name} at ${placeIn(at, reads)}`);
+  for (const { at, said } of stops) {
+    steps.push(`${way(from, at)} to ${said}`);
     from = at;
   }
   steps.push(`${way(from, last)} to ${endOf(last, reads)}`);
   return `${start} ${steps.join(", then ")}.`;
 }
 
-/** A curve's lines, with those that only a hole divides made one. */
+/** Whether a line that goes on past a hole turns back there. */
+function turnsAt(before: Stretch, after: Stretch): boolean {
+  const [a, b] = [before.points.at(-2)!, before.points.at(-1)!];
+  const [c, d] = after.points as [Place, Place];
+  return ([0, 1] as const).some((v) => (b[v] - a[v]) * (d[v] - c[v]) < 0);
+}
+
+/**
+ * A curve's lines, with those that only a hole divides made one, unless it
+ * turns at the hole, since the hole isn't a high or low point.
+ */
 function acrossHoles(stretches: readonly Stretch[], window: Window): Stretch[] {
   const found: Stretch[] = [];
   for (const stretch of stretches) {
     const last = found.at(-1);
     if (
       last?.stroke === stretch.stroke &&
-      together(last.points.at(-1)!, stretch.points[0]!, window)
+      together(last.points.at(-1)!, stretch.points[0]!, window) &&
+      !turnsAt(last, stretch)
     ) {
       const points = [...last.points, ...stretch.points];
       found[found.length - 1] = { ...stretch, points };

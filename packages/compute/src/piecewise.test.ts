@@ -538,6 +538,15 @@ describe("curves of piecewise functions", () => {
     expect(curve(node)).toEqual({ pieces, dots, holes });
   });
 
+  test("a corner between the samples is a point of its own", () => {
+    const third = divide(1, 3);
+    const peak = piecewise([[x, lt(x, third)]], subtract(divide(2, 3), x));
+    const { pieces, dots } = compileCurve(peak, {}, "x")({ x: [-2, 4] }, 0.5);
+    expect(pieces).toHaveLength(1);
+    expect(dots).toEqual([]);
+    expect(Math.max(...pieces[0]!.map(({ v }) => v))).toBeCloseTo(1 / 3, 12);
+  });
+
   test("a break at a symbol's value", () => {
     const node = piecewise([[1, gt(x, a)]], 0);
     expect(curve(node, { a: 0.5 }).holes).toEqual(["(0.5, 1)"]);
