@@ -8,6 +8,7 @@ test("asks for the defaults a check doesn't name, keeping the verbosity", () => 
     arrowMovementStyle: "reading-order",
     backspaceAndDelete: "delete",
     upDownToEdges: true,
+    editingMode: "math",
   } as const;
   expect(preferencesToSet({}, saved)).toEqual({
     arrowMovementStyle: "layout",

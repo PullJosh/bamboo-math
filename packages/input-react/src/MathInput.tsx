@@ -3,7 +3,9 @@
 // core does all the editing.
 import {
   defaults,
+  richMode,
   type ClipboardFormats,
+  type EditingMode,
   type MathPlugin,
   type PluginList,
   type Overrides,
@@ -55,6 +57,9 @@ const defaultPlugins: DefaultPlugins = [defaults()];
  * Made once, the help screen of an input given none.
  */
 const defaultHelpScreen = helpScreen();
+
+/** Made once, the one editing mode of an input given none. */
+const defaultModes: readonly EditingMode[] = [richMode("math")];
 
 /** Made once, so an input given no grammar keeps the same pieces. */
 const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
@@ -152,6 +157,14 @@ export interface MathInputProps<
    * component.
    */
   clipboard?: ClipboardFormats;
+  // ADR 0043: editing modes share the contents.
+  /**
+   * The ways the user can edit the input, such as drawn math and LaTeX, made
+   * with `richMode` and `textMode`. The user switches with Alt+Shift+F, and
+   * the parent can with the `editingMode` preference. Compared by identity,
+   * so create the list once outside the component.
+   */
+  modes?: readonly EditingMode[];
   // ADR 0018 covers preferences and their stores.
   /**
    * User preferences to control from the parent,
@@ -266,6 +279,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   overrides: ownOverrides,
   grammar: ownGrammar,
   clipboard,
+  modes,
   preferences,
   onPreferenceChange,
   preferenceOptions,
@@ -348,6 +362,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
       ...(overrides && { overrides }),
       grammar,
       ...(clipboard && { clipboard }),
+      ...(modes && { modes }),
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
@@ -410,6 +425,12 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
       core.current!.clipboard = clipboard;
     }
   }, [clipboard]);
+
+  useLayoutEffect(() => {
+    const input = core.current!;
+    const next = modes ?? defaultModes;
+    if (input.modes !== next) input.modes = next;
+  }, [modes]);
 
   useLayoutEffect(() => {
     core.current!.label = label;

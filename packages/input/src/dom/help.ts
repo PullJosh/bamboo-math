@@ -17,6 +17,7 @@ import {
   listShortcuts,
   listShorthands,
 } from "../shortcuts.js";
+import { withModes } from "../modes.js";
 import type { Input } from "./create-input.js";
 import { storeFor } from "./preference-stores.js";
 
@@ -112,10 +113,13 @@ export function helpSections(input: Input): HelpSection[] {
     if (!items) sections.set(heading, (items = []));
     items.push(item);
   };
-  for (const shortcut of listShortcuts(
-    input.config.helpOrder.keyHandlers,
-    input.platform,
-  )) {
+  const options = withModes(input.preferenceOptions, input.modes);
+  const listed = input.config.helpOrder.keyHandlers.filter(({ help }) => {
+    const name = help?.preference;
+    if (name === undefined) return true;
+    return resolvePreference(name, options[name]).allowed.length > 1;
+  });
+  for (const shortcut of listShortcuts(listed, input.platform)) {
     add(shortcut.section, {
       name: shortcut.name,
       keys: shortcut.keys.map((keys) => ({
@@ -157,6 +161,8 @@ const preferenceText: {
     label: "Up and Down",
     values: ["Stay at the top and bottom", "Go to the start and end"],
   },
+  // Each value is one of the input's modes, named by its label.
+  editingMode: { label: "Editing mode", values: [] },
 };
 
 const preferenceNames = Object.keys(preferenceValues) as PreferenceName[];
@@ -303,7 +309,8 @@ function preferenceControl(
   name: PreferenceName,
   id: string,
 ): HTMLElement | undefined {
-  const option = input.preferenceOptions[name] ?? {};
+  const options = withModes(input.preferenceOptions, input.modes);
+  const option = options[name] ?? {};
   const choices = resolvePreference(name, option);
   if (choices.allowed.length < 2) return undefined;
   const store = storeFor(name, option);
@@ -319,7 +326,9 @@ function preferenceControl(
     const item = make(
       "option",
       undefined,
-      text.values[all.indexOf(value)] ?? String(value),
+      name === "editingMode"
+        ? input.modes.find((mode) => mode.name === value)!.label
+        : (text.values[all.indexOf(value)] ?? String(value)),
     );
     item.value = String(value);
     item.selected = value === current;

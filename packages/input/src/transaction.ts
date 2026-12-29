@@ -423,6 +423,8 @@ export function runTransaction(
   ): readonly Preferences[K][] => {
     const values = preferenceValues[name];
     const only = context.allowedPreferences?.[name];
+    // An input's modes are its own.
+    if (name === "editingMode") return only ?? values;
     return only ? values.filter((value) => only.includes(value)) : values;
   };
   const current: Partial<Preferences> = { ...context.preferences };

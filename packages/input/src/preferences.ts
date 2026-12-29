@@ -60,6 +60,13 @@ export interface Preferences {
    * When `false`, the default, they leave the caret where it is.
    */
   upDownToEdges: boolean;
+  // ADR 0043.
+  /**
+   * The name of the editing mode the input is in. Its values are the names of
+   * the input's `modes`, and it starts at the first. An input with no `modes`
+   * has one, `"math"`.
+   */
+  editingMode: string;
 }
 
 /** The name of one user preference. */
@@ -67,7 +74,8 @@ export type PreferenceName = keyof Preferences;
 
 /**
  * Every value each user preference can take, the
- * default first, in the order a help screen lists them.
+ * default first, in the order a help screen lists them. An input with `modes`
+ * takes their names as the values of `editingMode` instead.
  */
 export const preferenceValues: {
   readonly [K in PreferenceName]: readonly Preferences[K][];
@@ -76,6 +84,7 @@ export const preferenceValues: {
   arrowMovementStyle: ["layout", "reading-order"],
   backspaceAndDelete: ["delete", "move"],
   upDownToEdges: [false, true],
+  editingMode: ["math"],
 };
 
 /**
@@ -87,6 +96,7 @@ export const defaultPreferences: Readonly<Preferences> = {
   arrowMovementStyle: "layout",
   backspaceAndDelete: "delete",
   upDownToEdges: false,
+  editingMode: "math",
 };
 
 // ADR 0018.

@@ -311,6 +311,23 @@ describe("reading with `recover`", () => {
     expect(issues).toEqual(format.read(text).issues);
   });
 
+  test("the source map covers what was recovered", () => {
+    const text = "1 > 2 <3";
+    const { result, sourceMap } = format.read(text, { recover: true });
+    expect(
+      sourceMap.map((entry) => [
+        text.slice(entry.range.start, entry.range.end),
+        entry.result.map((found) => result.indexOf(found)),
+      ]),
+    ).toEqual([
+      ["1", [0]],
+      [">", [1]],
+      ["2", [2]],
+      ["<", [3]],
+      ["3", [4]],
+    ]);
+  });
+
   test("a parselet can give beads where it would have declined", () => {
     const holes = tiny.definePiece("holes", () => ({
       parselets: [

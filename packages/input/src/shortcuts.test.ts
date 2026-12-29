@@ -110,6 +110,7 @@ describe("listShortcuts", () => {
       "Delete chunk",
       "New row",
       "New column",
+      "Next editing mode",
       "Read all",
       "Where am I",
       "Read slot",

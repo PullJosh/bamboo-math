@@ -1,4 +1,11 @@
 export { type InputConfig, type Platform } from "./config.js";
+export {
+  richMode,
+  type EditingMode,
+  type RichMode,
+  type RichModeOptions,
+  type TextMode,
+} from "./modes.js";
 export { type ClipboardFormats } from "./clipboard-formats.js";
 export {
   defineBead,

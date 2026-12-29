@@ -30,6 +30,17 @@ import {
 import { caretAt } from "../edit.js";
 import { act, handleKeyPress } from "../handle-key-press.js";
 import type { KeyPress } from "../key-press.js";
+import {
+  allPlugins,
+  checkModeNames,
+  defaultModes,
+  formatUses,
+  onlyKnownModes,
+  resolveModes,
+  withModes,
+  type EditingMode,
+  type ResolvedMode,
+} from "../modes.js";
 import { parseContents } from "../parsing.js";
 import { growTo, selectChunk, selectTo } from "../pointer.js";
 import {
@@ -66,7 +77,6 @@ import { storeFor } from "./preference-stores.js";
 import { defaults, type DefaultPlugins } from "../presets/defaults.js";
 import {
   pluginOfBeadType,
-  resolvePlugins,
   type MathPlugin,
   type Overrides,
   type PluginList,
@@ -83,6 +93,19 @@ import {
 export interface CreateInputOptions<
   Plugins extends PluginList = readonly MathPlugin[],
 > {
+  // ADR 0043.
+  /**
+   * The ways the user can edit the input, made with {@link richMode} and
+   * {@link textMode}. They share the contents, the grammar and the bead types,
+   * and the user switches between them with Alt+Shift+F (Option+Shift+F on a
+   * Mac) or on the help screen. Defaults to one mode, `richMode("math")`.
+   *
+   * The mode an input is in is the user preference `editingMode`, so it starts
+   * at the first one unless `preferenceOptions.editingMode` says otherwise,
+   * inputs that share its store switch together, and setting the store from
+   * the page switches them too.
+   */
+  modes?: readonly EditingMode[];
   // ADR 0029.
   /**
    * The complete list of plugins the input is made
@@ -432,6 +455,21 @@ export interface Input {
    */
   setPlugins(plugins: PluginList, overrides?: UntypedOverrides): void;
   /**
+   * The ways the user can edit the input (see
+   * {@link CreateInputOptions.modes}). Setting them keeps the contents,
+   * selection and undo history, and an input that no longer has the mode it was
+   * in goes to its first.
+   *
+   * @throws When set to none, or to two with the same name.
+   */
+  modes: readonly EditingMode[];
+  /**
+   * The editing mode the input is in. To change it, set the `editingMode`
+   * preference: in its store, or with
+   * `input.act((tx) => tx.preferences.set("editingMode", "latex"))`.
+   */
+  readonly editingMode: EditingMode;
+  /**
    * The grammar pieces the contents are parsed
    * with, or `null` for none (see {@link CreateInputOptions.grammar}).
    * Setting them parses the contents again and keeps the selection.
@@ -447,7 +485,8 @@ export interface Input {
   clipboard: ClipboardFormats | undefined;
   /**
    * Everything the input is made of, as one
-   * config: its plugins and overrides combined by {@link resolvePlugins},
+   * config: its plugins and overrides, with those of the
+   * editing mode it's in, combined by {@link resolvePlugins},
    * with its grammar
    * and clipboard formats.
    */
@@ -653,13 +692,26 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       ...(clipboard && { clipboard }),
     };
   };
-  let config = configured(resolvePlugins(plugins, overrides));
+  let modes = options.modes ?? defaultModes;
+  let resolvedModes = resolveModes(plugins, overrides, modes);
   let structsContext = options.structsContext;
   let state = options.state ?? stateHolding(options.value ?? []);
-  checkState(state, config);
   let platform = options.platform ?? detectPlatform();
   let preferenceOptions = options.preferenceOptions ?? {};
-  checkPreferenceOptions(preferenceOptions);
+  checkPreferenceOptions(preferenceOptions, modes);
+  /** What the input author chose for a preference, with the input's modes. */
+  const optionFor = <K extends PreferenceName>(name: K) =>
+    withModes(preferenceOptions, modes)[name];
+  /** The mode the user's preference puts the input in. */
+  const chosenMode = (): ResolvedMode => {
+    const option = optionFor("editingMode");
+    const stored = storeFor("editingMode", option).get();
+    const choices = resolvePreference("editingMode", option);
+    return resolvedModes.get(effectivePreference(stored, choices))!;
+  };
+  let mode = chosenMode();
+  let config = configured(mode.config);
+  checkState(state, config);
   let showHelp = options.showHelp ?? helpScreen();
   let helpHint = options.helpHint ?? defaultHelpHint;
   let readOnly = options.readOnly ?? false;
@@ -707,6 +759,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     lineHeight: "1",
     pointerEvents: "auto",
   });
+
+  const isFocused = () => document.activeElement === textarea;
 
   const announcer = createAnnouncer(options.announce);
 
@@ -837,7 +891,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       structsContext,
       config,
       preferences: context().preferences as Preferences,
-      focused: document.activeElement === textarea,
+      focused: isFocused(),
       readOnly: readOnly || disabled,
       disabled,
       drag: press?.dragging
@@ -912,7 +966,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     const preferences: Partial<Record<PreferenceName, unknown>> = {};
     const allowedPreferences: Partial<Record<PreferenceName, unknown>> = {};
     for (const name of preferenceNames) {
-      const option = preferenceOptions[name] ?? {};
+      const option = optionFor(name);
       const choices = resolvePreference(name, option);
       const store = storeFor(name, option);
       preferences[name] = effectivePreference(store.get(), choices);
@@ -931,12 +985,14 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   /** Writes the preferences a transaction changed to their stores. */
   const writePreferences = (changed: Partial<Preferences>) => {
     for (const name of Object.keys(changed) as PreferenceName[]) {
-      const store = storeFor(name, preferenceOptions[name]);
+      const store = storeFor(name, optionFor(name));
       (store.set as (value: unknown) => void)(changed[name]);
     }
     for (const name of Object.keys(changed) as PreferenceName[]) {
       options.onPreferenceChange?.(name, changed[name]!);
     }
+    // For a store that doesn't call its listeners.
+    if (changed.editingMode !== undefined) followMode();
   };
 
   /**
@@ -1711,8 +1767,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   /** The warnings about missing writers given so far, each given once. */
   const warnedWriters = new Set<string>();
   const warnMissingWriters = () => {
-    const pluginOf = (name: string) => pluginOfBeadType(plugins, name);
-    for (const warning of missingWriters(config, pluginOf)) {
+    const all = allPlugins(plugins, modes);
+    const pluginOf = (name: string) => pluginOfBeadType(all, name);
+    const uses = formatUses(config, modes);
+    for (const warning of missingWriters(config, uses, pluginOf)) {
       if (warnedWriters.has(warning)) continue;
       warnedWriters.add(warning);
       console.warn(warning);
@@ -1735,6 +1793,52 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       cancelHeld();
     }
   };
+
+  /** Makes the input of new plugins, overrides or modes, or throws. */
+  const remake = (
+    nextPlugins: PluginList,
+    nextOverrides: UntypedOverrides | undefined,
+    nextModes: readonly EditingMode[],
+  ) => {
+    const next = resolveModes(nextPlugins, nextOverrides, nextModes);
+    const before = [resolvedModes, modes, preferenceOptions, mode] as const;
+    resolvedModes = next;
+    modes = nextModes;
+    if (nextModes !== before[1]) {
+      preferenceOptions = onlyKnownModes(preferenceOptions, modes);
+    }
+    mode = chosenMode();
+    try {
+      applyConfig(configured(mode.config));
+    } catch (error) {
+      [resolvedModes, modes, preferenceOptions, mode] = before;
+      throw error;
+    }
+    plugins = nextPlugins;
+    overrides = nextOverrides;
+    warnMissingWriters();
+  };
+  /** Goes to the mode the user's preference says, if it's another one. */
+  const followMode = () => {
+    const next = chosenMode();
+    if (next === mode) return;
+    commitHeld();
+    endGesture();
+    mode = next;
+    applyConfig(configured(mode.config));
+    // Inputs that share the preference switch too, unheard.
+    if (isFocused()) announcer.say(`${mode.mode.label} mode`);
+  };
+  let unwatchMode: (() => void) | undefined;
+  /** Follows the preference wherever it's changed, if there's a choice. */
+  const watchMode = () => {
+    unwatchMode?.();
+    unwatchMode = undefined;
+    if (modes.length < 2) return;
+    const store = storeFor("editingMode", optionFor("editingMode"));
+    unwatchMode = store.subscribe(followMode);
+  };
+  watchMode();
 
   const input: Input = {
     get element() {
@@ -1759,22 +1863,27 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       return plugins;
     },
     set plugins(next) {
-      applyConfig(configured(resolvePlugins(next, overrides)));
-      plugins = next;
-      warnMissingWriters();
+      remake(next, overrides, modes);
     },
     get overrides() {
       return overrides;
     },
     set overrides(next) {
-      applyConfig(configured(resolvePlugins(plugins, next)));
-      overrides = next;
+      remake(plugins, next, modes);
     },
     setPlugins(nextPlugins, nextOverrides) {
-      applyConfig(configured(resolvePlugins(nextPlugins, nextOverrides)));
-      plugins = nextPlugins;
-      overrides = nextOverrides;
-      warnMissingWriters();
+      remake(nextPlugins, nextOverrides, modes);
+    },
+    get modes() {
+      return modes;
+    },
+    set modes(next) {
+      if (next === modes) return;
+      remake(plugins, overrides, next);
+      watchMode();
+    },
+    get editingMode() {
+      return mode.mode;
     },
     get grammar() {
       return grammar;
@@ -1848,8 +1957,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       return preferenceOptions;
     },
     set preferenceOptions(next) {
-      checkPreferenceOptions(next);
+      checkPreferenceOptions(next, modes);
       preferenceOptions = next;
+      watchMode();
+      followMode();
     },
     get showHelp() {
       return showHelp;
@@ -1916,6 +2027,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       textarea.blur();
     },
     destroy() {
+      unwatchMode?.();
       textarea.removeEventListener("keydown", onKeyDown);
       textarea.removeEventListener("keyup", onKeyUp);
       for (const type of clipboardEvents) {
@@ -2115,8 +2227,13 @@ function drawBox(element: HTMLElement, box: Box): HTMLElement {
 const preferenceNames = Object.keys(preferenceValues) as PreferenceName[];
 
 /** Throws if a preference's starting value isn't allowed, or none is. */
-function checkPreferenceOptions(options: PreferenceOptions): void {
-  for (const name of preferenceNames) resolvePreference(name, options[name]);
+function checkPreferenceOptions(
+  options: PreferenceOptions,
+  modes: readonly EditingMode[],
+): void {
+  checkModeNames(options, modes);
+  const all = withModes(options, modes);
+  for (const name of preferenceNames) resolvePreference(name, all[name]);
 }
 
 /**

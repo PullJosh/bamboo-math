@@ -9,6 +9,7 @@ import { defineKeyHandler } from "../../key-handler.js";
  */
 export const undo = defineKeyHandler({
   keys: "Mod+z",
+  inTextModes: true,
   handle: (_press, tx) => tx.undo(),
 });
 
@@ -20,6 +21,7 @@ export const undo = defineKeyHandler({
  */
 export const redo = defineKeyHandler({
   keys: ["Mod+Shift+z", "Ctrl+y"],
+  inTextModes: true,
   handle: (_press, tx) => tx.redo(),
 });
 

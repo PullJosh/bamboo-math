@@ -73,33 +73,49 @@ export function plainTextOf(
   return format.write(strand, formatOptionsOf(config, structsContext)).result;
 }
 
+/** A format an input writes its contents in, and what for. */
+export interface FormatUse {
+  readonly format: Format;
+  /** What it's for, as in "copied as text/plain". */
+  readonly use: string;
+  /** What happens to only the contents of a bead it can't write. */
+  readonly loss: string;
+}
+
+/** The config's clipboard formats, and the MIME type each is copied as. */
+export const clipboardUse = (config: ClipboardConfig): FormatUse[] =>
+  Object.entries(clipboardFormatsOf(config)).map(([type, format]) => ({
+    format,
+    use: `copied as ${type}`,
+    loss: "copied",
+  }));
+
 /**
- * A warning for each of the config's bead types that one of its clipboard
- * formats can't write. `pluginOf` says which plugin a bead type is from.
+ * A warning for each of the config's bead types that one of the formats it's
+ * written in can't write. `pluginOf` says which plugin a bead type is from.
  */
 export function missingWriters(
   config: InputConfig,
+  uses: readonly FormatUse[],
   pluginOf: (beadType: string) => string | undefined,
 ): string[] {
-  return Object.entries(clipboardFormatsOf(config)).flatMap(
-    ([type, format]) => {
-      const written = new Set(format.beadTypes);
-      return (
-        config.beadTypes
-          // Each format writes its own unread beads, and leaves out the rest.
-          .filter(({ name }) => name !== unread.name && !written.has(name))
-          .map(({ name }) => {
-            const plugin = pluginOf(name);
-            return (
-              `The "${format.name}" format, copied as ${type}, can't write the ` +
-              `bead type "${name}"` +
-              (plugin === undefined ? "" : ` from the plugin "${plugin}"`) +
-              `, so its beads are copied as only their contents. Add a piece ` +
-              `of that format with a writer for "${name}" to the plugin's ` +
-              `formatPieces.`
-            );
-          })
-      );
-    },
-  );
+  return uses.flatMap(({ format, use, loss }) => {
+    const written = new Set(format.beadTypes);
+    return (
+      config.beadTypes
+        // Each format writes its own unread beads, and leaves out the rest.
+        .filter(({ name }) => name !== unread.name && !written.has(name))
+        .map(({ name }) => {
+          const plugin = pluginOf(name);
+          return (
+            `The "${format.name}" format, ${use}, can't write the ` +
+            `bead type "${name}"` +
+            (plugin === undefined ? "" : ` from the plugin "${plugin}"`) +
+            `, so its beads are ${loss} as only their contents. Add a piece ` +
+            `of that format with a writer for "${name}" to the plugin's ` +
+            `formatPieces.`
+          );
+        })
+    );
+  });
 }

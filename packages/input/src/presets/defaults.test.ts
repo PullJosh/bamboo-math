@@ -51,6 +51,7 @@ import {
   backspaceRemovesStroke,
   symbolShorthands,
 } from "../plugins/symbols/index.js";
+import { nextEditingMode } from "../plugins/editing/next-editing-mode.js";
 import { undoKeyHandlers } from "../plugins/editing/undo.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
@@ -117,6 +118,7 @@ describe("defaults()", () => {
       ...moveKeyHandlers,
       ...chunkKeyHandlers,
       ...undoKeyHandlers,
+      nextEditingMode,
       selectAll,
       ...clipboardKeyHandlers,
       ...reviewKeyHandlers,

@@ -268,7 +268,10 @@ export interface FormatReadResult {
   readonly issues: readonly Issue[];
   /** The pieces of the text that read when the whole didn't, in order. */
   readonly fragments: readonly Fragment<Strand>[];
-  /** Which part of the text each strand of beads came from. */
+  /**
+   * Which part of the text each strand of beads came from. If the text was
+   * recovered, it's about the recovered beads.
+   */
   readonly sourceMap: readonly SourceMapEntry<Strand>[];
 }
 
@@ -589,7 +592,7 @@ export function defineFormat<
           ? strict
           : {
               ...strict,
-              result: recoverTokens(name, text, tokens, parselets, context),
+              ...recoverTokens(name, text, tokens, parselets, context),
             };
       }) as Format["read"],
       write: (strand, options) =>
@@ -679,7 +682,8 @@ function readTokens<Token extends FormatToken>(
 }
 
 /**
- * The beads of text that doesn't read whole. It's read again with parselets
+ * The beads of text that doesn't read whole, and where they came from. It's
+ * read again with parselets
  * that may recover, and whatever still isn't read becomes unread beads.
  */
 function recoverTokens<Token extends FormatToken>(
@@ -688,7 +692,7 @@ function recoverTokens<Token extends FormatToken>(
   tokens: readonly Token[],
   parselets: readonly Parselet<Token, Strand, FormatReadContext>[],
   context: FormatContext,
-): Strand {
+): Pick<RecoveredReadResult, "result" | "sourceMap"> {
   const recovering: FormatRecovery = {
     unread: (first, last = first) => [
       makeBead(unread, {
@@ -697,17 +701,23 @@ function recoverTokens<Token extends FormatToken>(
       }),
     ],
   };
-  const { result, fragments } = parse(tokens, parselets, {
+  const { result, fragments, sourceMap } = parse(tokens, parselets, {
     ...context,
     recovering,
   });
-  if (result) return result;
+  const entries = entriesInText(tokens, sourceMap);
+  if (result) return { result, sourceMap: entries };
   const beads: Bead[] = [];
   let gap = 0;
   const skipTo = (next: number) => {
-    if (next > gap) {
-      beads.push(...recovering.unread(tokens[gap]!, tokens[next - 1]));
-    }
+    if (next <= gap) return;
+    const unreadBeads = recovering.unread(tokens[gap]!, tokens[next - 1]);
+    beads.push(...unreadBeads);
+    entries.push({
+      result: unreadBeads,
+      range: textRangeOf(tokens, { path: [], start: gap, end: next }),
+      parts: [],
+    });
   };
   for (const fragment of fragments) {
     skipTo(fragment.range.start);
@@ -715,7 +725,10 @@ function recoverTokens<Token extends FormatToken>(
     gap = fragment.range.end;
   }
   skipTo(tokens.length);
-  return beads;
+  return {
+    result: beads,
+    sourceMap: entries.sort((a, b) => a.range.start - b.range.start),
+  };
 }
 
 /**

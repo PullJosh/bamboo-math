@@ -8,7 +8,9 @@
   // `[defaults()]`.
   import {
     defaults,
+    richMode,
     type ClipboardFormats,
+    type EditingMode,
     type InputState,
     type MathPlugin,
     type PluginList,
@@ -93,6 +95,14 @@
      * too. Compared by identity, like `plugins`.
      */
     clipboard?: ClipboardFormats;
+    // ADR 0043: editing modes share the contents.
+    /**
+     * The ways the user can edit the input, such as drawn math and LaTeX, made
+     * with `richMode` and `textMode`. The user switches with Alt+Shift+F, and
+     * the parent can with the `editingMode` preference. Compared by identity,
+     * so make the list once.
+     */
+    modes?: readonly EditingMode[];
     /**
      * Called with the new state after every edit
      * that changes the contents, whether from a key press or from
@@ -194,6 +204,7 @@
     overrides: ownOverrides,
     grammar: ownGrammar,
     clipboard,
+    modes: ownModes,
     onchange,
     onselectionchange,
     preferences = $bindable(),
@@ -221,6 +232,10 @@
     ownGrammar === undefined ? defaultGrammarPieces : ownGrammar,
   );
 
+  // With no modes, one rich mode, made once for the same reason.
+  const defaultModes: readonly EditingMode[] = [richMode("math")];
+  const modes = $derived(ownModes ?? defaultModes);
+
   let mountedIn: HTMLElement | undefined = $state();
 
   // A store for each bound preference, reading the latest value. The input's
@@ -234,13 +249,24 @@
         // A change from outside the input, such as its help screen, is
         // written back too.
         set: (value) => preferenceChanged(name, value as never),
-        // Nothing to tell: the input reads `get` at every key press.
-        subscribe: () => () => {},
+        subscribe: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
       };
       controlled.set(name, store);
     }
     return store;
   }
+  // The input watches the preference for its editing mode. It reads the others
+  // at every key press.
+  const listeners = new Set<() => void>();
+  $effect(() => {
+    void preferences;
+    untrack(() => {
+      for (const listener of [...listeners]) listener();
+    });
+  });
   const listed = $derived(
     Object.keys(preferences ?? {})
       .sort()
@@ -292,6 +318,7 @@
         ...(overrides && { overrides }),
         grammar,
         ...(clipboard && { clipboard }),
+        ...(ownModes && { modes: ownModes }),
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         readOnly: readonly,
@@ -353,6 +380,10 @@
 
   $effect(() => {
     if (core && core.clipboard !== clipboard) core.clipboard = clipboard;
+  });
+
+  $effect(() => {
+    if (core && core.modes !== modes) core.modes = modes;
   });
 
   $effect(() => {

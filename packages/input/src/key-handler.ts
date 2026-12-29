@@ -1,4 +1,5 @@
 import type { KeyEntry, KeyPress } from "./key-press.js";
+import type { PreferenceName } from "./preferences.js";
 import type { Transaction } from "./transaction.js";
 
 /**
@@ -30,6 +31,14 @@ export interface KeyHandler {
    * screen. Left out, it isn't listed.
    */
   help?: KeyHandlerHelp;
+  // ADR 0043.
+  /**
+   * Whether the key handler also works in a text mode, such as LaTeX, where
+   * the user edits text and every other key belongs to the text field. Its
+   * transaction still acts on the contents, not on the text. Defaults to
+   * `false`.
+   */
+  inTextModes?: boolean;
 }
 
 /**
@@ -53,6 +62,11 @@ export interface KeyHandlerHelp {
     | "Preferences"
     | "Review"
     | (string & {});
+  /**
+   * The user preference the key handler changes. It isn't listed in an input
+   * that allows only one value for it, where there's nothing to change.
+   */
+  preference?: PreferenceName;
 }
 
 function isEntryList(
@@ -81,11 +95,13 @@ export function defineKeyHandler(definition: {
   keys?: KeyEntry | readonly KeyEntry[];
   handle: KeyHandler["handle"];
   help?: KeyHandlerHelp;
+  inTextModes?: boolean;
 }): KeyHandler {
-  const { keys, handle, help } = definition;
+  const { keys, handle, help, inTextModes } = definition;
   return {
     keys: keys === undefined || isEntryList(keys) ? keys : [keys],
     handle,
     ...(help && { help }),
+    ...(inTextModes && { inTextModes }),
   };
 }

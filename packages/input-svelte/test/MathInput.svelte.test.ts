@@ -3,6 +3,7 @@ import {
   definePlugin,
   editing,
   h,
+  richMode,
   screenReader,
   typing,
   type MathPlugin,
@@ -634,6 +635,43 @@ describe("clipboard", () => {
     flushSync();
     expect(mounted.current).toBe(input);
     expect(input.clipboard).toBeUndefined();
+  });
+});
+
+describe("modes", () => {
+  const modes = [richMode("math"), richMode("physics")];
+
+  test("a bound preference switches the mode, and follows it", () => {
+    const preferences = bound<Partial<Preferences> | undefined>({
+      editingMode: "physics",
+    });
+    const mounted = bound<Input | undefined>(undefined);
+    render({
+      plugins,
+      modes,
+      get preferences() {
+        return preferences.current;
+      },
+      set preferences(next) {
+        preferences.current = next;
+      },
+      get input() {
+        return mounted.current;
+      },
+      set input(next) {
+        mounted.current = next;
+      },
+    });
+    const input = mounted.current!;
+    expect(input.modes).toBe(modes);
+    expect(input.editingMode.name).toBe("physics");
+    preferences.current = { editingMode: "math" };
+    flushSync();
+    expect(input.editingMode.name).toBe("math");
+    input.act((tx) => tx.preferences.set("editingMode", "physics"));
+    flushSync();
+    expect(preferences.current).toEqual({ editingMode: "physics" });
+    expect(input.editingMode.name).toBe("physics");
   });
 });
 

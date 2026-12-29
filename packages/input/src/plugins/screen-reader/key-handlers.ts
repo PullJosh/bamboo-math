@@ -20,6 +20,7 @@ function reviewCommand(
   return defineKeyHandler({
     help: { name, section: "Review" },
     keys: `Alt+Shift+Key${letter}`,
+    inTextModes: true,
     handle: (_press, tx) => {
       if (tx.reading) tx.announce(tx.readAloud(part));
     },
@@ -74,8 +75,13 @@ export const readSelectionCommand = reviewCommand(
  * ignores the key press. The help screen lists it as "Cycle verbosity".
  */
 export const cycleVerbosity = defineKeyHandler({
-  help: { name: "Cycle verbosity", section: "Preferences" },
+  help: {
+    name: "Cycle verbosity",
+    section: "Preferences",
+    preference: "verbosity",
+  },
   keys: "Alt+Shift+KeyV",
+  inTextModes: true,
   handle: (_press, tx) => {
     const values = tx.preferences.allowed("verbosity");
     if (values.length < 2) return;
@@ -97,6 +103,7 @@ export const cycleVerbosity = defineKeyHandler({
 export const showHelpKeyHandler = defineKeyHandler({
   help: { name: "Help", section: "Review" },
   keys: ["Alt+Shift+KeyH", "Ctrl+/"],
+  inTextModes: true,
   handle: (_press, tx) => tx.showHelp(),
 });
 

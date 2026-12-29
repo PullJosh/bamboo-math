@@ -4,6 +4,7 @@ import {
   definePlugin,
   editing,
   h,
+  richMode,
   screenReader,
   typing,
   type InputState,
@@ -769,6 +770,43 @@ describe("clipboard", () => {
     rerender(<MathInput plugins={plugins} ref={ref} />);
     expect(ref.current).toBe(input);
     expect(input.clipboard).toBeUndefined();
+  });
+});
+
+describe("modes", () => {
+  const modes = [richMode("math"), richMode("physics")];
+
+  test("changes the input's editing modes, and back to one", () => {
+    const ref = createRef<Input>();
+    const { rerender } = render(
+      <MathInput plugins={plugins} modes={modes} ref={ref} />,
+    );
+    const input = ref.current!;
+    expect(input.modes).toBe(modes);
+    rerender(<MathInput plugins={plugins} ref={ref} />);
+    expect(ref.current).toBe(input);
+    expect(input.modes.map(({ name }) => name)).toEqual(["math"]);
+  });
+
+  test("the parent can control the mode", () => {
+    const ref = createRef<Input>();
+    const chosen = vi.fn();
+    const inMode = (editingMode: string) => (
+      <MathInput
+        plugins={plugins}
+        modes={modes}
+        preferences={{ editingMode }}
+        onPreferenceChange={chosen}
+        ref={ref}
+      />
+    );
+    const { rerender } = render(inMode("physics"));
+    expect(ref.current!.editingMode.name).toBe("physics");
+    ref.current!.act((tx) => tx.preferences.set("editingMode", "math"));
+    expect(chosen).toHaveBeenCalledWith("editingMode", "math");
+    expect(ref.current!.editingMode.name).toBe("physics");
+    rerender(inMode("math"));
+    expect(ref.current!.editingMode.name).toBe("math");
   });
 });
 
