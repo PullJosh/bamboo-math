@@ -31,6 +31,7 @@ export type Node =
   | Limit
   | Integral
   | Summation
+  | Product
   | Vector
   | Matrix
   | Tuple;
@@ -848,6 +849,31 @@ export interface Summation {
    */
   readonly bounds: { readonly lower: Node; readonly upper: Node };
   /** The brackets the sum was written inside. */
+  readonly style?: Grouped;
+}
+
+/**
+ * A product over an index, such as `∏_{n=1}^5 n²`.
+ * Build one with {@link product}. A product of factors written out is a
+ * `multiply` {@link Apply} instead.
+ *
+ * `variable`, the index, steps by one from the lower bound to the upper. It's
+ * bound in `body` but not in `bounds`.
+ */
+export interface Product {
+  /** Identifies the node as a {@link Product}. */
+  readonly kind: "product";
+  /** The expression multiplied together, each factor. */
+  readonly body: Node;
+  /** The index, the `n` of `n=1` below the sign. */
+  readonly variable: SymbolNode;
+  /**
+   * The index's first and last values: `lower`
+   * below the sign and `upper` above it. Either may be the constant `∞` or
+   * its negation.
+   */
+  readonly bounds: { readonly lower: Node; readonly upper: Node };
+  /** The brackets the product was written inside. */
   readonly style?: Grouped;
 }
 

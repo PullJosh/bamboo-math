@@ -26,6 +26,7 @@ import {
   parseStructs,
   piecewise,
   resolveGrammar,
+  product,
   sum,
   type BeadType,
   type Strand,
@@ -61,6 +62,10 @@ import {
 import { limitBead, limitLimitKeyHandlers } from "../plugins/limits/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
 import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
+import {
+  productBead,
+  productLimitKeyHandlers,
+} from "../plugins/products/index.js";
 import { radicalBead } from "../plugins/radicals/index.js";
 import { structureShorthands } from "./defaults.js";
 import { subsupBead } from "../plugins/scripts/index.js";
@@ -99,6 +104,7 @@ describe("defaults()", () => {
       "limit",
       "matrix",
       "piecewise",
+      "product",
       "radical",
       "subsup",
       "sum",
@@ -119,6 +125,7 @@ describe("defaults()", () => {
       ...scriptKeyHandlers,
       ...integralLimitKeyHandlers,
       ...sumLimitKeyHandlers,
+      ...productLimitKeyHandlers,
       ...limitLimitKeyHandlers,
       ...deleteKeyHandlers,
       backspaceRemovesStroke,
@@ -141,6 +148,7 @@ describe("defaults()", () => {
 
   test.each([
     ["a sum", bead(sum)],
+    ["a product", bead(product)],
     ["a limit", bead(limit)],
     ["a piecewise function", bead(piecewise, { separator: "," })],
   ])("defaultGrammar() parses %s as unsupported", (_, unsupported) => {
@@ -232,6 +240,7 @@ const plainBeadTypes: readonly BeadType[] = [
   strands.radical,
   strands.matrix,
   strands.sum,
+  strands.product,
   strands.integral,
   strands.limit,
   strands.piecewise,
@@ -245,6 +254,7 @@ const definitions: [string, Definition][] = [
   ["radical", radicalBead],
   ["matrix", matrixBead],
   ["sum", sumBead],
+  ["product", productBead],
   ["integral", integralBead],
   ["limit", limitBead],
   ["piecewise", piecewiseBead],

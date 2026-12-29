@@ -15,6 +15,7 @@ import type {
   Lambda,
   Integral,
   Summation,
+  Product,
   Limit,
   Matrix,
   MatrixStyle,
@@ -916,6 +917,26 @@ export function summation(
 ): Summation {
   return {
     kind: "summation",
+    body: toNode(body),
+    variable: toSymbol(variable),
+    bounds: { lower: toNode(lower), upper: toNode(upper) },
+  };
+}
+
+/**
+ * The product of `body` over an index, as
+ * `variable` steps by one from `lower` to `upper`:
+ * `product(power("n", 2), "n", 1, 5)` is `∏_{n=1}^5 n²`. For a product of
+ * factors written out, use {@link multiply}.
+ */
+export function product(
+  body: NodeLike,
+  variable: string | SymbolNode,
+  lower: NodeLike,
+  upper: NodeLike,
+): Product {
+  return {
+    kind: "product",
     body: toNode(body),
     variable: toSymbol(variable),
     bounds: { lower: toNode(lower), upper: toNode(upper) },

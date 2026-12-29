@@ -113,6 +113,7 @@ export const defaultsDescriptions: Record<DefaultsPlugin, string> = {
   scripts: "Superscripts and subscripts, and the ^ and _ keys.",
   radicals: "Roots: type sqrt, cbrt or root.",
   sums: "Sums: type sum.",
+  products: "Products over an index: type prod.",
   integrals: "Integrals: type int.",
   limits: "Limits: type lim.",
   matrices: "Matrices: type matrix or [].",

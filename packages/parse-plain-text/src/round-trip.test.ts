@@ -8,6 +8,7 @@ import {
   limit,
   matrix,
   piecewise,
+  product,
   radical,
   serializePlainText,
   subsup,
@@ -29,6 +30,7 @@ const beadTypes = [
   radical,
   matrix,
   sum,
+  product,
   integral,
   limit,
   piecewise,
@@ -114,6 +116,13 @@ describe("plain text written from beads reads back as them", () => {
     [
       "a sum",
       strand(bead(sum, {}, { lower: chars("i=1"), upper: chars("n") }), "i"),
+    ],
+    [
+      "a product",
+      strand(
+        bead(product, {}, { lower: chars("i=1"), upper: chars("n") }),
+        "i",
+      ),
     ],
     [
       "an integral",

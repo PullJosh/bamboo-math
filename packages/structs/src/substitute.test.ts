@@ -6,6 +6,7 @@ import {
   derivative,
   eq,
   integral,
+  product,
   summation,
   lambda,
   limit,
@@ -141,6 +142,13 @@ describe("substitute", () => {
       "a",
       x,
       summation(multiply(x1, "x"), x1, 0, 1),
+    ],
+    [
+      "a product's bounds, its index renamed so it doesn't capture",
+      product(multiply("x", "a"), "x", "a", 1),
+      "a",
+      x,
+      product(multiply(x1, "x"), x1, "x", 1),
     ],
     [
       "into an indefinite integral, when it doesn't involve its variable",

@@ -10,6 +10,7 @@ import { matrices, matrixShorthands } from "../plugins/matrices/index.js";
 import { names } from "../plugins/names/index.js";
 import { parameters } from "../plugins/parameters/index.js";
 import { piecewiseFunctions } from "../plugins/piecewise-functions/index.js";
+import { productShorthands, products } from "../plugins/products/index.js";
 import { radicalShorthands, radicals } from "../plugins/radicals/index.js";
 import { screenReader } from "../plugins/screen-reader/index.js";
 import { scripts } from "../plugins/scripts/index.js";
@@ -59,6 +60,7 @@ export const defaults = definePreset(
     scripts,
     radicals,
     sums,
+    products,
     integrals,
     limits,
     matrices,
@@ -85,12 +87,13 @@ export const defaults = definePreset(
 export type DefaultPlugins = readonly [ReturnType<typeof defaults>];
 
 /**
- * The shorthands of the structures in `defaults()`: roots, sums, integrals,
+ * The shorthands of the structures in `defaults()`: roots, sums, products, integrals,
  * limits and matrices.
  */
 export const structureShorthands: readonly Shorthand[] = [
   ...radicalShorthands,
   ...sumShorthands,
+  ...productShorthands,
   ...integralShorthands,
   ...limitShorthands,
   ...matrixShorthands,

@@ -95,6 +95,7 @@ const nodeKinds: ReadonlySet<string> = new Set([
   "functionDerivative",
   "integral",
   "summation",
+  "product",
   "limit",
   "vector",
   "matrix",

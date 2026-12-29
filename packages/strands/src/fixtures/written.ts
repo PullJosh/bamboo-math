@@ -17,7 +17,7 @@ const grammar = resolveGrammar([defaultGrammar()]);
 
 /**
  * A strand as text: `[n/d]` for a fraction, `^{…}` and `_{…}` for scripts,
- * `lim_{…}` for a limit, `∑_{…}^{…}` for a sum, `{…;…}` for a system's lines and `[…,…;…,…]` for a
+ * `lim_{…}` for a limit, `∑_{…}^{…}` for a sum, `∏_{…}^{…}` for a product, `{…;…}` for a system's lines and `[…,…;…,…]` for a
  * matrix's cells.
  */
 export function text(strand: Strand): string {
@@ -44,6 +44,8 @@ export function text(strand: Strand): string {
             : "∫";
         case "sum":
           return `∑_{${slot("lower")}}^{${slot("upper")}}`;
+        case "product":
+          return `∏_{${slot("lower")}}^{${slot("upper")}}`;
         case "limit":
           return `lim_{${slot("lower")}}`;
         case "system": {

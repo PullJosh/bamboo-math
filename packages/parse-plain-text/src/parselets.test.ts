@@ -8,6 +8,7 @@ import {
   piecewise,
   radical,
   subsup,
+  product,
   sum,
   system,
   type Strand,
@@ -150,6 +151,10 @@ describe("structures", () => {
       [bead(sum, {}, { lower: c("i=1"), upper: c("n") }), ...c("i")],
     ],
     [
+      "prod_(i=1)^n i",
+      [bead(product, {}, { lower: c("i=1"), upper: c("n") }), ...c("i")],
+    ],
+    [
       "int_0^1 x/2 dx",
       [
         bead(integral, {}, { lower: c("0"), upper: c("1") }),
@@ -240,6 +245,10 @@ describe("characters that write more than themselves", () => {
     [
       "∑_(i=1)^n i",
       [bead(sum, {}, { lower: c("i=1"), upper: c("n") }), ...c("i")],
+    ],
+    [
+      "∏_(i=1)^n i",
+      [bead(product, {}, { lower: c("i=1"), upper: c("n") }), ...c("i")],
     ],
     [`${italic("h")}+${italic("xy")}`, c("h+xy")],
     [`${italic("dy")}/${italic("dx")}`, [frac("dy", "dx")]],

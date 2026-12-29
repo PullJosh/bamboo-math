@@ -12,6 +12,7 @@ import {
 import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { integralBetween, integrate } from "./integrate/index.js";
+import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
 import {
   powerExponent,
   realPower,
@@ -59,7 +60,8 @@ export function realFactorial(n: number): number {
 
 /**
  * A compiled piece of an expression: its value given the variables' values,
- * in order, and the arguments of the lambda it's inside, if any.
+ * in order, and the values of the names bound around it: the arguments of the
+ * lambda it's inside, if any, then the index of each sum or product.
  */
 type Compiled = (values: readonly number[], args: readonly number[]) => number;
 
@@ -69,7 +71,7 @@ const constant =
     n;
 const noValue = constant(NaN);
 
-/** The arguments outside any lambda: none. */
+/** The bound values outside any lambda, sum or product: none. */
 const noArgs: readonly number[] = [];
 
 /** `node`'s value, if it's a number written out. */
@@ -95,6 +97,10 @@ const literal = (node: Node): number | undefined =>
  * in radians. A negative base to an exact power with an odd denominator is
  * real, as on paper: `(−8)^(1/3)` is `−2`, and `x^(2/3)` has a value for
  * every real `x`.
+ *
+ * A sum or a product over an index is worked out term by term, so it has a
+ * value only between whole bounds, and only with up to 10,000 terms. With no
+ * terms, as in `∑_{n=1}^0 n`, a sum is `0` and a product is `1`.
  *
  * @param variable - The name of the variable the function takes.
  *   Defaults to `"x"`.
@@ -176,7 +182,8 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         return constant(Number(node.value));
       case "symbol": {
         const name = symbolKey(node);
-        const index = params.indexOf(name);
+        // The innermost, where a name is bound twice.
+        const index = params.lastIndexOf(name);
         if (index >= 0) return (_, args) => args[index]!;
         const variable = variables.indexOf(name);
         if (variable >= 0) return (values) => values[variable]!;
@@ -258,6 +265,9 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
         return node.bounds
           ? compileIntegral({ ...node, bounds: node.bounds }, params, pending)
           : noValue;
+      case "summation":
+      case "product":
+        return compileOverIndex(node, params, pending);
       case "call": {
         if (node.function.kind === "functionDerivative") {
           return compileDerivative(node, params, pending);
@@ -357,6 +367,32 @@ function compilerFor(scope: Scope, variables: readonly string[]) {
       values.length = 0;
       values.push(...v, ...l);
       return between(lower(v, l), upper(v, l), values) ?? slow(v, l);
+    };
+  };
+
+  /** A sum or a product, worked out term by term at each call. */
+  const compileOverIndex = (
+    node: OverIndex,
+    params: readonly string[],
+    pending: ReadonlySet<string>,
+  ): Compiled => {
+    const lower = compile(node.bounds.lower, params, pending);
+    const upper = compile(node.bounds.upper, params, pending);
+    const inner = [...params, symbolKey(node.variable)];
+    const body = compile(node.body, inner, pending);
+    const isSum = node.kind === "summation";
+    return (v, l) => {
+      const [from, to] = [lower(v, l), upper(v, l)];
+      if (!Number.isInteger(from) || !Number.isInteger(to)) return NaN;
+      if (termCount(from, to) > maxIndexTerms) return NaN;
+      const args = [...l, from];
+      let total = isSum ? 0 : 1;
+      for (let i = from; i <= to; i++) {
+        args[l.length] = i;
+        const term = body(v, args);
+        total = isSum ? total + term : total * term;
+      }
+      return total;
     };
   };
 

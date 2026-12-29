@@ -12,6 +12,7 @@ import {
   radical,
   resolveGrammar,
   subsup,
+  product,
   sum,
   system,
   type Strand,
@@ -143,6 +144,13 @@ describe("structure", () => {
     ],
     ["\\lim_{x\\to0}", [bead(limit, {}, { lower: chars("x→0") })]],
     ["\\sum", [bead(sum)]],
+    [
+      "\\prod_{i=1}^{n}i",
+      [
+        bead(product, {}, { lower: chars("i=1"), upper: chars("n") }),
+        ...chars("i"),
+      ],
+    ],
   ])("%s", (latex, expected) => {
     expect(beadsOf(latex)).toEqual(expected);
   });

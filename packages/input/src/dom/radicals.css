@@ -128,6 +128,7 @@
         :is(
           [data-bead="fraction"],
           [data-bead="sum"],
+          [data-bead="product"],
           [data-bead="integral"],
           [data-bead="matrix"],
           [data-bead="piecewise"]

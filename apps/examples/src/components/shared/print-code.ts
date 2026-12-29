@@ -447,9 +447,10 @@ function helperCandidates(
             ),
       ];
     case "summation":
+    case "product":
       return [
         call(
-          "summation",
+          node.kind,
           like(node.body),
           name(node.variable),
           like(node.bounds.lower),

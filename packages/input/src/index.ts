@@ -55,6 +55,7 @@ export { scrubbableDecimals } from "./plugins/scrubbable-decimals/index.js";
 export { systems } from "./plugins/systems/index.js";
 export { piecewiseFunctions } from "./plugins/piecewise-functions/index.js";
 export { sums } from "./plugins/sums/index.js";
+export { products } from "./plugins/products/index.js";
 export { integrals } from "./plugins/integrals/index.js";
 export { limits } from "./plugins/limits/index.js";
 export { caretMatches } from "./plugins/caret-matches/index.js";

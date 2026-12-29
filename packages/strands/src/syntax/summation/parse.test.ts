@@ -8,6 +8,7 @@ import {
   integer,
   multiply,
   power,
+  product,
   summation,
   symbol,
   toDebugString,
@@ -18,6 +19,7 @@ import {
   bead,
   integral,
   parseStructs,
+  product as productBead,
   subsup,
   sum,
   type Strand,
@@ -168,6 +170,22 @@ describe("sums", () => {
       summation(call.bare(constants.sin, n), n, one, integer(5)),
     ],
   ])("reads the index as a symbol, %s", (_name, strand, expected) => {
+    const { result, issues } = parse(strand, context);
+    expect(issues).toEqual([]);
+    expect(result).toEqual(expected);
+  });
+
+  // A product bead is read just as a sum bead is.
+  const pi = bead(productBead, {}, { lower: chars("i=1"), upper: chars("n") });
+  test.each<[string, Strand, Node]>([
+    ["∏ i²", [pi, ...chars("i"), squared], product(power(i, 2), i, one, n)],
+    ["∏ i + n", [pi, ...chars("i+n")], add(product(i, i, one, n), n)],
+    [
+      "∏ ∑ n",
+      [pi, overN, ...chars("n")],
+      product(summation(n, n, one, integer(5)), i, one, n),
+    ],
+  ])("reads a product over an index, %s", (_name, strand, expected) => {
     const { result, issues } = parse(strand, context);
     expect(issues).toEqual([]);
     expect(result).toEqual(expected);

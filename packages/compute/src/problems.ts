@@ -9,7 +9,8 @@ import { carriedOut } from "./differentiate.js";
 import { findLimit } from "./limit.js";
 import { integrate } from "./integrate/index.js";
 import { exactNumber } from "./exact.js";
-import { realFunctions } from "./float.js";
+import { evaluateFloat, realFunctions } from "./float.js";
+import { maxIndexTerms, termCount } from "./overIndex.js";
 import type { Scope } from "./scope.js";
 
 /**
@@ -39,13 +40,16 @@ export type EvaluationProblem =
     }
   /**
    * `node` can't be a real number, as an equation,
-   * a set or `i` can't.
+   * a set or `i` can't, and nor can a sum over an index whose bounds aren't
+   * whole numbers.
    */
   | { readonly kind: "notANumber"; readonly node: Node }
   /**
    * `node` is the first part of the expression with
    * no exact value. Reported only with the `exact` option of
-   * {@link evaluationProblems}.
+   * {@link evaluationProblems}, except that a sum or a product over an index
+   * with more than 10,000 terms is always reported as `tooLarge`, and has no
+   * approximate value either.
    *
    * The `kind` says why: `inexact` when its value is known only
    * approximately, as for `∛2`, `e` or `sin 1`; `noValue` when it has no
@@ -110,6 +114,10 @@ export function evaluationProblems(
   if (exact && variables.length > 0) {
     throw new TypeError("evaluationProblems can't check variables exactly.");
   }
+  // The scope without the values it gives the variables, which are ignored.
+  const withoutVariables = Object.fromEntries(
+    Object.entries(scope).filter(([name]) => !variables.includes(name)),
+  );
   const problems: EvaluationProblem[] = [];
   const seen = new Set<string>();
   const report = (key: string, problem: EvaluationProblem) => {
@@ -209,6 +217,29 @@ export function evaluationProblems(
             report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
           }
         }
+        return;
+      }
+      case "summation":
+      case "product": {
+        const before = problems.length;
+        walk(n.bounds.lower, bound, pending);
+        walk(n.bounds.upper, bound, pending);
+        const given = ![n.bounds.lower, n.bounds.upper]
+          .flatMap((b) => freeSymbols(b).map(symbolKey))
+          .some((s) => bound.has(s) || variables.includes(s));
+        if (problems.length === before && given) {
+          // A bound with no value itself, as √−1, isn't reported, like any
+          // other part of the expression.
+          const values = [n.bounds.lower, n.bounds.upper].map((b) =>
+            evaluateFloat(b, withoutVariables),
+          ) as [number, number];
+          if (values.some((v) => !Number.isNaN(v) && !Number.isInteger(v))) {
+            report(`nan ${toDebugString(n)}`, { kind: "notANumber", node: n });
+          } else if (termCount(...values) > maxIndexTerms) {
+            report(`large ${toDebugString(n)}`, { kind: "tooLarge", node: n });
+          }
+        }
+        walk(n.body, new Set(bound).add(symbolKey(n.variable)), pending);
         return;
       }
       case "call": {

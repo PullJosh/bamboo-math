@@ -5,13 +5,14 @@ import {
   multiply,
   negate,
   power,
+  product,
   summation,
   symbol,
   type Node,
 } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
 import { bead } from "../../bead-type.js";
-import { subsup, sum } from "../../bead-types.js";
+import { product as productBead, subsup, sum } from "../../bead-types.js";
 import { chars } from "../../chars.js";
 import type { Strand } from "../../strand.js";
 import { expectReadsBackExactly, written } from "../../fixtures/written.js";
@@ -34,6 +35,21 @@ describe("writing sums in sigma notation", () => {
       "ending a factor with another after it",
       multiply(negate(overN(n)), m),
       "(−∑_{n=1}^{5}n)m",
+    ],
+    [
+      "a product over an index",
+      product(power(n, 2), n, 1, 5),
+      "∏_{n=1}^{5}n^{2}",
+    ],
+    [
+      "a product over an index of a sum, bracketed",
+      product(add(n, 1), n, 1, 5),
+      "∏_{n=1}^{5}(n+1)",
+    ],
+    [
+      "a product over an index times a symbol after it",
+      multiply(product(n, n, 1, 5), m),
+      "(∏_{n=1}^{5}n)m",
     ],
     ["a limit does the same", multiply(limit(n, n, 1), m), "(lim_{n→1}n)m"],
   ])("%s", (_, node, expected) => {
@@ -59,6 +75,14 @@ describe("writing sums in sigma notation", () => {
       ],
     ],
     ["∑(n+1)", [sigma, ...chars("(n+1)")]],
+    [
+      "2∏n+n",
+      [
+        ...chars("2"),
+        bead(productBead, {}, { lower: chars("n=1"), upper: chars("5") }),
+        ...chars("n+n"),
+      ],
+    ],
     ["∑−n", [sigma, ...chars("−n")]],
     ["2∑n", [...chars("2"), sigma, ...chars("n")]],
     ["(∑n)m", [...chars("("), sigma, ...chars("n)m")]],

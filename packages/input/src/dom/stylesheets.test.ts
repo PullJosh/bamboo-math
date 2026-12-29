@@ -7,6 +7,7 @@ import {
   piecewiseFunctions,
   radicals,
   scripts,
+  products,
   sums,
   systems,
   typing,
@@ -18,6 +19,7 @@ import { integralBead } from "../plugins/integrals/index.js";
 import { limitBead } from "../plugins/limits/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
 import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
+import { productBead } from "../plugins/products/index.js";
 import { radicalBead } from "../plugins/radicals/index.js";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { sumBead } from "../plugins/sums/index.js";
@@ -100,6 +102,7 @@ const perPlugin = [
     bead(piecewiseBead, { separator: "," }),
   ],
   ["./sums.css", [sums()], bead(sumBead)],
+  ["./products.css", [products()], bead(productBead)],
   ["./integrals.css", [integrals()], bead(integralBead)],
   ["./limits.css", [limits()], bead(limitBead)],
 ] as const;

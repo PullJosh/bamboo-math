@@ -1,4 +1,5 @@
 import {
+  children,
   constants,
   equals,
   freeSymbols,
@@ -24,6 +25,7 @@ import {
   evaluateFloat,
 } from "../float.js";
 import { inline } from "../inline.js";
+import { isOverIndex } from "../overIndex.js";
 import { tidied } from "../likeTerms.js";
 import { findLimit } from "../limit.js";
 import { negated } from "../output.js";
@@ -278,6 +280,8 @@ function prepared(
   if (problem) return { problem };
   const written = inline(inner, scope, [symbolKey(x)]);
   if (!written) return undefined;
+  // One too long to write out may break somewhere that can't be seen.
+  if (hasIndexed(written, x)) return undefined;
   try {
     return { node: carryOut(written) };
   } catch (error) {
@@ -285,6 +289,11 @@ function prepared(
     throw error;
   }
 }
+
+/** Whether a sum or a product over an index has `x` in it, anywhere in `node`. */
+const hasIndexed = (node: Node, x: SymbolNode): boolean =>
+  (isOverIndex(node) && freeSymbols(node).some((s) => equals(s, x))) ||
+  children(node).some(([child]) => hasIndexed(child, x));
 
 /** `C`, or the first of `C₁`, `C₂`, … not in `nodes`, the variable or the scope. */
 function freshConstant(
@@ -357,7 +366,7 @@ export function integralBetween(
       : {
           ...hidden,
           ...Object.fromEntries(
-            varying.map((o) => [o, values?.[outer.indexOf(o)] ?? NaN]),
+            varying.map((o) => [o, values?.[outer.lastIndexOf(o)] ?? NaN]),
           ),
         };
 

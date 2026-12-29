@@ -48,6 +48,10 @@ import type { Scope } from "./scope.js";
  * - a derivative, where both what's differentiated and the result need
  *   values.
  *
+ * A sum or a product over an index has the conditions of each of its terms,
+ * when its bounds are whole numbers and it has at most 100 of them. A longer
+ * one, or one with `variable` in its bounds, has none listed.
+ *
  * The domain is read from the expression as written, so `x²/x` has the
  * restriction `x ≠ 0` even though it simplifies to `x`. Conditions that
  * don't contain `variable` are left out, and nothing is simplified: `1/x²`

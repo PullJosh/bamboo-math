@@ -1,7 +1,28 @@
-import { substituteAll, type Node, symbolKey } from "@bamboo-math/structs";
+import {
+  add,
+  canonicalShape,
+  equals,
+  freeSymbols,
+  integer,
+  multiply,
+  substitute,
+  substituteAll,
+  symbol,
+  type Node,
+  type SymbolNode,
+  symbolKey,
+} from "@bamboo-math/structs";
 import { carryOut } from "./differentiate.js";
+import { evaluateFloat } from "./float.js";
+import { termCount, type OverIndex } from "./overIndex.js";
 import type { Scope } from "./scope.js";
-import { mapChildren } from "./walk.js";
+import { mapChildren, rewriteBottomUp } from "./walk.js";
+
+/**
+ * The most terms of sums and products over an index that are written out in
+ * one expression, all told.
+ */
+const maxWritten = 100;
 
 /**
  * `node` with every definition and function from `scope` written out:
@@ -14,6 +35,11 @@ import { mapChildren } from "./walk.js";
  * are put in, since `d/dt t³` at t = 2x is not `d/d(2x) (2x)³`. A
  * derivative's variables hide the scope inside it too. A definition that
  * refers back to itself gives nothing.
+ *
+ * A sum or a product over an index is written out term by term, `∑_{n=1}^3
+ * xⁿ` as `x¹ + x² + x³`, so that what reads the result needs to know nothing
+ * of them. One with too many terms, or with bounds that aren't whole numbers
+ * or depend on `hidden`, stays as it is, with its definitions written out.
  */
 export function inline(
   node: Node,
@@ -43,6 +69,9 @@ export function inline(
       case "apply":
       case "relation":
         return mapChildren(n, (child) => walk(child, hide, pending));
+      case "summation":
+      case "product":
+        return overIndex(n, hide, pending);
       case "derivative": {
         const inner = new Set([...hide, ...n.variables.map(symbolKey)]);
         return { ...n, body: walk(n.body, inner, pending) };
@@ -70,6 +99,90 @@ export function inline(
       }
       default:
         return n;
+    }
+  };
+
+  /** How many more terms may be written out. */
+  let room = maxWritten;
+
+  const overIndex = (
+    n: OverIndex,
+    hide: ReadonlySet<string>,
+    pending: ReadonlySet<string>,
+  ): Node => {
+    const lower = walk(n.bounds.lower, hide, pending);
+    const upper = walk(n.bounds.upper, hide, pending);
+    const terms = termsOf(n, lower, upper, hide);
+    if (terms) {
+      room -= terms.length;
+      const written = terms.map((term) => walk(term, hide, pending));
+      if (written.length === 1) return written[0]!;
+      if (n.kind === "summation") {
+        return written.length === 0 ? integer(0) : add(...written);
+      }
+      return written.length === 0 ? integer(1) : multiply(...written);
+    }
+    const [variable, body] = unclashing(n);
+    const inner = new Set([...hide, symbolKey(variable)]);
+    return {
+      ...n,
+      variable,
+      bounds: { lower, upper },
+      body: walk(body, inner, pending),
+    };
+  };
+
+  /** The terms of a sum or a product, if it can be written out. */
+  const termsOf = (
+    n: OverIndex,
+    lower: Node,
+    upper: Node,
+    hide: ReadonlySet<string>,
+  ): Node[] | undefined => {
+    const inBounds = [lower, upper].flatMap((bound) => freeSymbols(bound));
+    if (inBounds.some((s) => hide.has(symbolKey(s)))) return undefined;
+    const [from, to] = [lower, upper].map((b) => evaluateFloat(b, scope)) as [
+      number,
+      number,
+    ];
+    if (!Number.isInteger(from) || !Number.isInteger(to)) return undefined;
+    if (termCount(from, to) > room) return undefined;
+    try {
+      return Array.from({ length: termCount(from, to) }, (_, i) =>
+        // A number in place of the index can leave a −n as a −(2).
+        rewriteBottomUp(
+          substitute(n.body, n.variable, integer(from + i)),
+          canonicalShape,
+        ),
+      );
+    } catch (error) {
+      // A number can't go in for a derivative's variable, as in ∑ d/dn n².
+      if (error instanceof TypeError) return undefined;
+      throw error;
+    }
+  };
+
+  /**
+   * The index and body of a sum or a product, with the index renamed if a
+   * definition that may be written out in the body has the same symbol in it.
+   */
+  const unclashing = (n: OverIndex): [SymbolNode, Node] => {
+    const defined = Object.values(scope).flatMap((value) =>
+      typeof value === "number" ? [] : freeSymbols(value),
+    );
+    if (!defined.some((s) => equals(s, n.variable)))
+      return [n.variable, n.body];
+    const taken = [...defined, ...freeSymbols(n.body)];
+    for (let i = 1; ; i++) {
+      const renamed = symbol(n.variable.name, i);
+      if (taken.some((s) => equals(s, renamed))) continue;
+      if (scope[symbolKey(renamed)] !== undefined) continue;
+      try {
+        return [renamed, substitute(n.body, n.variable, renamed)];
+      } catch (error) {
+        if (error instanceof TypeError) return [n.variable, n.body];
+        throw error;
+      }
     }
   };
 

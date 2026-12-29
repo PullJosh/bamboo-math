@@ -15,6 +15,7 @@ import {
   piecewise,
   radical,
   subsup,
+  product,
   sum,
   system,
   type Bead,
@@ -520,13 +521,15 @@ const radicalParselet: PlainTextParselet = defineLeafParselet({
 const bigOperators = {
   sum,
   "∑": sum,
+  prod: product,
+  "∏": product,
   int: integral,
   "∫": integral,
   lim: limit,
 } as const;
 
 /**
- * `sum`, `int` and `lim`, or `∑` and `∫`, write their beads, with the scripts
+ * `sum`, `prod`, `int` and `lim`, or `∑`, `∏` and `∫`, write their beads, with the scripts
  * after them as limits: `sum_(i=1)^n`. A slash after one doesn't take it into the fraction.
  */
 const bigOperatorParselet: PlainTextParselet = defineLeafParselet({

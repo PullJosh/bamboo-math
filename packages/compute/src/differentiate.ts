@@ -22,6 +22,7 @@ import {
 import { cancel } from "./cancel.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
+import { isOverIndex } from "./overIndex.js";
 import { tidied } from "./likeTerms.js";
 import { one, over, pow, sum, times, zero } from "./building.js";
 import { negated, styledRational } from "./output.js";
@@ -125,7 +126,7 @@ function derive(
       return deriveCall(node, d, has);
     default:
       throw new TypeError(
-        `Can't differentiate a ${node.kind}${node.kind === "limit" || node.kind === "summation" ? " yet" : ""}.`,
+        `Can't differentiate a ${node.kind}${node.kind === "limit" || isOverIndex(node) ? " yet" : ""}.`,
       );
   }
 }

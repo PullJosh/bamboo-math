@@ -1531,7 +1531,7 @@ call(lambda(["x"], power("x", 2)), 3);
 
 ## Calculus
 
-A `derivative` is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself, built with `functionDerivative`. A `limit` binds its variable in its body and may come from one side. An `integral` is of a body with respect to a variable, with bounds or without: a definite integral binds its variable, and an indefinite one doesn't. A `summation` is a sum in sigma notation, and binds its index.
+A `derivative` is of an expression with respect to a list of variables, one per differentiation, written d/dx, dy/dx, with primes or with dots. A function's derivative, f′, is a function itself, built with `functionDerivative`. A `limit` binds its variable in its body and may come from one side. An `integral` is of a body with respect to a variable, with bounds or without: a definite integral binds its variable, and an indefinite one doesn't. A `summation` is a sum in sigma notation and a `product` is the same with ∏, and each binds its index.
 
 ### Derivative
 
@@ -1716,6 +1716,40 @@ summation(power("n", 2), "n", 1, 5);
 ```
 
 The index is bound in the body. A sum written out with + is built with `add` instead.
+
+### Sum to a variable
+
+$$
+\sum_{k=1}^n k
+$$
+
+```ts run
+summation("k", "k", 1, "n");
+```
+
+Either bound can be any expression. Here n is free and k is bound.
+
+### Infinite series
+
+$$
+\sum_{n=0}^\infty \frac{1}{2^n}
+$$
+
+```ts run
+summation(divide(1, power(2, "n")), "n", 0, constants.infinity);
+```
+
+### Product over an index
+
+$$
+\prod_{k=1}^n k
+$$
+
+```ts run
+product("k", "k", 1, "n");
+```
+
+A `product` has the same parts as a `summation`. A product written out with × is built with `multiply` instead.
 
 ## Vectors, matrices, and tuples
 
@@ -2689,15 +2723,15 @@ call(3, "x");
 
 Common school math that structs has no node, operator, or relation for yet. Some could be added through a context's custom operators; that's noted where it applies.
 
-### Sums and products
+### Sums over a set or a condition
 
 $$
-\sum_{k=1}^{n} k \qquad \prod_{k=1}^{n} k
+\sum_{x \in S} x \qquad \sum_{d \mid n} d
 $$
 
 Structs has no way to represent this yet.
 
-Binders over an index.
+A `summation` only steps its index by one from a lower bound to an upper one, and so does a `product`.
 
 ### Piecewise functions
 

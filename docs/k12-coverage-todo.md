@@ -67,7 +67,8 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 ### Calculus
 
 - ✅ Derivatives (every notation), function derivatives, limits (one-sided, at infinity).
-- [ ] **Sums**: sigma notation with bounds, an infinite upper bound, and a binder for the index. A sum written out with an ellipsis (`2 + 5 + 8 + ⋯ + 59`, `1 + x + \frac{x^2}{2!} + ⋯`). **A2P**
+- ✅ Sums and products over an index (`Summation`, `Product`), with an infinite upper bound.
+- [ ] A sum written out with an ellipsis (`2 + 5 + 8 + ⋯ + 59`, `1 + x + \frac{x^2}{2!} + ⋯`). **A2P**
 - [ ] **Integrals**: indefinite with `+ C`, definite, improper (bounds `±∞`), and variable bounds with a dummy variable (`\int_a^x f(t)\,dt`). It binds its variable. **CS**
 - [ ] The evaluation bar: `[F(x)]_a^b`, `F(x)|_a^b`, and `\left.\frac{dy}{dx}\right|_{x=a}`. **CS**
 - [ ] Differentials `dx`, `dy` as standalone quantities (`dV = 4πr²\,dr`). **CS**
@@ -175,7 +176,7 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 ### Sequences and series
 
 - [ ] Classify a sequence as arithmetic or geometric, find the nth term, and convert between explicit and recursive forms. **A1G**
-- [ ] Finite arithmetic and geometric sums, infinite geometric sums, and evaluating sigma notation. **A2P**
+- [ ] Finite arithmetic and geometric sums, and infinite geometric sums, by their formulas. Evaluating sigma notation with finite bounds is done. **A2P**
 - [ ] Repeating decimal → fraction (also by series). **68 → A2P**
 
 ### Trigonometry

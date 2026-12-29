@@ -563,6 +563,9 @@ class Writer {
     if (bigOperators.some((b) => b.char === "∑")) {
       signs.push("--bamboo-sum-size: 1em;", "--bamboo-sum-drop: 0em;");
     }
+    if (bigOperators.some((b) => b.char === "∏")) {
+      signs.push("--bamboo-product-size: 1em;", "--bamboo-product-drop: 0em;");
+    }
     const integral = bigOperators.find((b) => b.char === "∫");
     if (integral) {
       // As TeX places scripts on a display integral: the subscript at its

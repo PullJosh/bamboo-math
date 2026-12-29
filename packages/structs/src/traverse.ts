@@ -78,6 +78,7 @@ export function children(node: Node): [Node, PathStep[]][] {
           : []),
       ];
     case "summation":
+    case "product":
       return [
         [node.body, ["body"]],
         [node.variable, ["variable"]],
@@ -245,7 +246,7 @@ export interface Binder {
 
 /**
  * `node` as a binder, or nothing if it binds no symbols: a lambda binds its
- * parameters in its body, a limit, a sum in sigma notation or a definite
+ * parameters in its body, a limit, a sum or product over an index or a definite
  * integral its variable in its body, a set-builder its variables in its element and conditions,
  * which are one body, and a function definition `f(x, y) = body` its
  * parameters in its right side. A derivative and an indefinite integral
@@ -261,6 +262,7 @@ export function binderOf(node: Node): Binder | undefined {
       };
     case "limit":
     case "summation":
+    case "product":
       return {
         bound: [[node.variable, ["variable"]]],
         body: [[node.body, ["body"]]],

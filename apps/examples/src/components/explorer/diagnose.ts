@@ -341,6 +341,8 @@ function kindOf(node: Node, variables: readonly string[]): string {
       return node.bounds ? "a definite integral" : "an indefinite integral";
     case "summation":
       return "a sum";
+    case "product":
+      return "a product";
     case "derivative":
     case "functionDerivative":
       return "a derivative";

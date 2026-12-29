@@ -70,7 +70,8 @@ export const isBareCall = (node: Node, w: StructsWriteHelpers): boolean =>
 export function startsWithLetterOrBracket(strand: Strand): boolean {
   const [first] = strand;
   if (!first) return false;
-  if (["radical", "integral", "sum"].includes(first.type)) return true;
+  if (["radical", "integral", "sum", "product"].includes(first.type))
+    return true;
   if (first.type !== "char") return false;
   const value = (first.properties as { value: string }).value;
   return /^[\p{L}([|]$/u.test(value);
@@ -83,7 +84,12 @@ export function startsWithLetterOrBracket(strand: Strand): boolean {
  * factor, as in `(∑ n)·m`.
  */
 export function readsOn(node: Node): boolean {
-  if (node.kind === "limit" || node.kind === "summation") return true;
+  if (
+    node.kind === "limit" ||
+    node.kind === "summation" ||
+    node.kind === "product"
+  )
+    return true;
   if (node.kind !== "apply" || node.style?.grouped) return false;
   const last = node.args.at(-1);
   const ends =

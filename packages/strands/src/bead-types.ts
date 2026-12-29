@@ -326,6 +326,17 @@ export const sum = defineBeadType({
 });
 
 /**
+ * A bead for a product sign, with optional
+ * `upper` and `lower` slots for its limits, as {@link sum} has. What's
+ * multiplied is the beads that follow it in the strand.
+ */
+export const product = defineBeadType({
+  name: "product",
+  layout: col({ readFrom: "bottom" }, optional("upper"), optional("lower")),
+  serialize: bigOperatorSerializers("prod", "\\prod"),
+});
+
+/**
  * A bead for an integral sign, with optional
  * `upper` and `lower` slots for its bounds. The integrand and the `dx` are
  * the beads that follow it in the strand.

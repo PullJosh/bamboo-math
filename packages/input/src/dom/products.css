@@ -1,0 +1,49 @@
+/*
+ * Styles for the `products` plugin's bead from `@bamboo-math/input`.
+ * Scoped to `[data-bamboo]`; base.css has what every bead shares.
+ */
+
+/* Product: a sign with its limits above and below, clear of it. */
+[data-bamboo] .bamboo-product {
+  margin: 0 0.15em;
+}
+
+[data-bamboo] .bamboo-product-upper {
+  padding-bottom: var(--bamboo-product-gap, 0.2em);
+}
+
+[data-bamboo] .bamboo-product-lower {
+  padding-top: var(--bamboo-product-gap, 0.2em);
+}
+
+/*
+ * The sign is drawn here, not taken from the text's font, as the sum's is
+ * (see sums.css), to the same size and stroke, so the two match.
+ */
+[data-bamboo] .bamboo-product .bamboo-product-sign {
+  width: 1.2em;
+  font-size: var(--bamboo-product-size, 1em);
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-bamboo] .bamboo-product .bamboo-product-sign::before {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  height: 1.45em;
+  margin-inline-end: -1.2em;
+  vertical-align: calc(0.5ex - 0.725em);
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 145'><path d='M4 4.5H116M22 4.5V145M98 4.5V145' fill='none' stroke='black' stroke-width='9'/></svg>")
+    0 0 / 100% 100% no-repeat;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media (forced-colors: active) {
+  [data-bamboo] .bamboo-product .bamboo-product-sign {
+    forced-color-adjust: none;
+  }
+}

@@ -251,14 +251,14 @@ describe("a node's bead groups", () => {
   });
 
   test("an empty group tags nothing", () => {
-    const products = styling("products", ({ parsed }) =>
+    const groups = styling("groups", ({ parsed }) =>
       (parsed?.nodes("apply") ?? []).flatMap((n) => [
         { at: n.own, attributes: { own: true } },
         { at: n.brackets, attributes: { brackets: true } },
       ]),
     );
     const { element } = mount(chars("2x"), {
-      plugins: [defaults(), products],
+      plugins: [defaults(), groups],
     });
     expect(attribute(element, "own")).toEqual([null, null]);
     expect(attribute(element, "brackets")).toEqual([null, null]);

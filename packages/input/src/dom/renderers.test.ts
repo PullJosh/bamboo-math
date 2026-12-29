@@ -19,6 +19,7 @@ import {
   piecewise,
   radical,
   subsup,
+  product,
   sum,
   system,
   type Strand,
@@ -29,6 +30,7 @@ import { integralBead } from "../plugins/integrals/index.js";
 import { limitBead } from "../plugins/limits/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
 import { piecewiseBead } from "../plugins/piecewise-functions/index.js";
+import { productBead } from "../plugins/products/index.js";
 import { radicalBead } from "../plugins/radicals/index.js";
 import { subsupBead } from "../plugins/scripts/index.js";
 import { sumBead } from "../plugins/sums/index.js";
@@ -88,6 +90,7 @@ describe("default bead renderers", () => {
     ["radical", radicalBead],
     ["matrix", matrixBead],
     ["sum", sumBead],
+    ["product", productBead],
     ["integral", integralBead],
     ["limit", limitBead],
     ["piecewise", piecewiseBead],
@@ -274,6 +277,7 @@ describe("a radical's index", () => {
 describe("sum, integral and limit", () => {
   test.each([
     ["sum", sum, ".bamboo-sum-sign", 0],
+    ["product", product, ".bamboo-product-sign", 0],
     ["integral", integral, ".bamboo-integral-glyph", 0],
     ["limit", limit, ".bamboo-limit-sign", 0],
   ] as const)(
@@ -546,6 +550,7 @@ describe("marks named by their character", () => {
 
   test.each([
     ["a sum", sum, ".bamboo-sum-sign", "∑"],
+    ["a product", product, ".bamboo-product-sign", "∏"],
     ["an integral", integral, ".bamboo-integral-glyph", "∫"],
     ["a limit", limit, ".bamboo-limit-sign", "lim"],
   ] as const)("%s's sign is named by its text", (_, type, selector, sign) => {

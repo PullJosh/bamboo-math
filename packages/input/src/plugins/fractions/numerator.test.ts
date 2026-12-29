@@ -278,6 +278,7 @@ test("every built-in bead type's role", () => {
     subsup: undefined,
     radical: undefined,
     sum: "operator",
+    product: "operator",
     integral: "operator",
     limit: "operator",
     matrix: undefined,

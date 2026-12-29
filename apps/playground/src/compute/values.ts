@@ -20,6 +20,7 @@ const nodeKinds: ReadonlySet<string> = new Set([
   "functionDerivative",
   "limit",
   "summation",
+  "product",
   "vector",
   "matrix",
   "tuple",

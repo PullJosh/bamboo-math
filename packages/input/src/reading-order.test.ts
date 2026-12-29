@@ -13,6 +13,7 @@ import {
   rowArray,
   slot,
   subsup,
+  product,
   sum,
   type Bead,
   type BeadType,
@@ -187,6 +188,7 @@ describe("built-in bead types", () => {
   test.each([
     ["subsup", subsup, "sup", "sub"],
     ["sum", sum, "upper", "lower"],
+    ["product", product, "upper", "lower"],
     ["integral", integral, "upper", "lower"],
     ["limit", limit, "upper", "lower"],
   ] as const)("%s reads its lower slot first", (_name, type, upper, lower) => {

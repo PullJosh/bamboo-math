@@ -102,6 +102,7 @@ export function scriptIn({ value }: PlainTextToken): {
 const wholeWords = new Set([
   ...Object.keys(wordChars),
   "sum",
+  "prod",
   "int",
   "lim",
   "if",

@@ -56,8 +56,11 @@ import { logicWriters } from "./syntax/logic/write.js";
 import { matrixWriter, vectorWriter } from "./syntax/matrix/write.js";
 import { setBuilderWriter } from "./syntax/set-builder/write.js";
 import { setOperatorWriter } from "./syntax/set-operator/write.js";
-import { summationParselet } from "./syntax/summation/parse.js";
-import { summationWriter } from "./syntax/summation/write.js";
+import {
+  productParselet,
+  summationParselet,
+} from "./syntax/summation/parse.js";
+import { productWriter, summationWriter } from "./syntax/summation/write.js";
 import { systemWriter } from "./syntax/system/write.js";
 import { fractionWriter } from "./syntax/fraction/write.js";
 import { infixOperatorWriters } from "./syntax/infix-operator/write.js";
@@ -335,6 +338,21 @@ export const sumsGrammar = defineGrammarPiece("sums", () => ({
 }));
 
 /**
+ * The grammar piece for {@link product} beads, read
+ * with the product after them as products over an index. It claims the
+ * `product` bead type.
+ *
+ * It reads `∏` as {@link sumsGrammar} reads `∑`: the index and its first
+ * value below the sign, its last above, and factors that end before a `+`,
+ * `−`, relation or comma, so `∏ n + 1` is `(∏ n) + 1`.
+ */
+export const productsGrammar = defineGrammarPiece("products", () => ({
+  beadTypes: ["product"],
+  parselets: [productParselet],
+  writers: [productWriter],
+}));
+
+/**
  * The grammar piece that writes limits as
  * {@link limit} beads, `lim_{x→0} sin x/x`. It has no parselet yet, so a
  * limit bead still reads back as `unsupported`, and it claims no bead type.
@@ -383,6 +401,7 @@ export const defaultGrammar = defineGrammarPreset("defaultGrammar", [
   systemsGrammar,
   integralsGrammar,
   sumsGrammar,
+  productsGrammar,
   limitsGrammar,
   derivativesGrammar,
 ]);

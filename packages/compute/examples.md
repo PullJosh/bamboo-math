@@ -1499,6 +1499,34 @@ evaluationProblems(input, {
 });
 ```
 
+### Sums and products over an index
+
+```ts run
+const input = summation(divide(1, "n"), "n", 1, 4);
+evaluateExact(input);
+```
+
+∑ and ∏ are worked out term by term, so the bounds must come to whole numbers, with at most 10,000 terms between them.
+
+### A graph of a sum
+
+```ts run
+const input = summation(divide(power("x", "n"), factorial("n")), "n", 0, "k");
+const f = compileFloat(input, { k: 10 }, "x");
+[0, 1, 2].map(f);
+```
+
+The variable can be in a term or in a bound.
+
+### A sum to infinity
+
+```ts run
+const input = summation(divide(1, power(2, "n")), "n", 0, constants.infinity);
+evaluationProblems(input);
+```
+
+A sum to ∞ has no value yet, even one that converges.
+
 ### Not a number
 
 ```ts run

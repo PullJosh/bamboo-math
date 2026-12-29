@@ -12,6 +12,7 @@ import {
   radical,
   subsup,
   sum,
+  product,
   system,
 } from "./index.js";
 import type { PropertiesSchema } from "./bead-type.js";
@@ -29,6 +30,7 @@ const builtIns = [
   radical,
   matrix,
   sum,
+  product,
   integral,
   limit,
   piecewise,
@@ -44,6 +46,7 @@ describe("built-in bead types", () => {
       "radical",
       "matrix",
       "sum",
+      "product",
       "integral",
       "limit",
       "piecewise",

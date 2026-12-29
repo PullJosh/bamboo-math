@@ -11,6 +11,7 @@ import {
   piecewise,
   radical,
   subsup,
+  product,
   sum,
   system,
   type Strand,
@@ -143,10 +144,10 @@ export const scriptParselet: LatexParselet = defineLeafParselet({
 });
 
 /** The bead each big operator command writes. */
-const bigOperators = { sum, int: integral, lim: limit } as const;
+const bigOperators = { sum, prod: product, int: integral, lim: limit } as const;
 
 /**
- * `\sum`, `\int` and `\lim` write a sum, integral or limit bead, with any
+ * `\sum`, `\prod`, `\int` and `\lim` write a sum, product, integral or limit bead, with any
  * scripts after them as its limits: `\sum_{i=1}^{n}` has `i=1` below and `n`
  * above, and `\lim_{x\to0}` has `x→0` below. What they apply to follows as
  * ordinary beads.

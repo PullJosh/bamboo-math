@@ -4,6 +4,7 @@ import {
   limit,
   matrix,
   radical,
+  product,
   sum,
   type Bead,
 } from "@bamboo-math/strands";
@@ -127,6 +128,19 @@ export const shorthandScenarios = editingGroup("Shorthands", [
         ...typeOut("su"),
         press("m", {
           root: [bead(sum, {}, { upper: [], lower: [] })],
+          selection: caret(0, inSlot(0, "lower")),
+        }),
+      ],
+    },
+    {
+      name: '"prod" becomes a product with empty limits, the caret in the lower',
+      expression: "",
+      root: [],
+      start: caret(0),
+      steps: [
+        ...typeOut("pro"),
+        press("d", {
+          root: [bead(product, {}, { upper: [], lower: [] })],
           selection: caret(0, inSlot(0, "lower")),
         }),
       ],

@@ -1485,3 +1485,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Task**: have `compileSolid` trace an equation's surface, and `graph` choose between solving, factoring and tracing in 3D.
 - **Affordances**: the equation goes where an inequality did, as in 2D, and factors that can't be solved multiply back together into one equation to trace.
 - **Friction**: making a `≠` from `solveFor`'s `where` into its equation means copying the relation with other operators.
+
+### 2026-12-28: Products over an index, and evaluating them and sums
+
+- **Structs**: `Summation`, `Product`
+- **Task**: add `Product`, and have compute evaluate finite sums and products and see their terms in domains, limits, derivatives and integrals.
+- **Affordances**:
+  - `Product` has exactly the parts of `Summation`, so nearly every place that handles one handles both with a second `case` label, and parsing, writing and evaluating share their code.
+  - `substitute` and `freeSymbols` already know the index is bound, so writing a sum out as its terms is one `substitute` for each, and everything that reads an `add` works on the result.
+- **Friction**:
+  - `substitute` can leave a shape no builder makes: a number put in for `n` in `x − n` gives a `negate` of a rational, and each caller has to run `canonicalShape` over the result.
+  - `substitute` renames an index that would be captured, but code that writes definitions into a body with its own walk, as compute's `inline` does, has to do that renaming again, since `fresh` is private to it.

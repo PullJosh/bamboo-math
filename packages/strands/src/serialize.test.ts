@@ -10,6 +10,7 @@ import {
   radical,
   subsup,
   sum,
+  product,
   system,
 } from "./bead-types.js";
 import { chars } from "./chars.js";
@@ -23,6 +24,7 @@ const beadTypes = [
   radical,
   matrix,
   sum,
+  product,
   integral,
   limit,
   piecewise,
@@ -140,6 +142,14 @@ describe("serializePlainText", () => {
       "a sum",
       strand(bead(sum, {}, { lower: chars("i=1"), upper: chars("n") }), "i"),
       "sum_(i=1)^n i",
+    ],
+    [
+      "a product",
+      strand(
+        bead(product, {}, { lower: chars("i=1"), upper: chars("n") }),
+        "i",
+      ),
+      "prod_(i=1)^n i",
     ],
     ["a sum with no limits", strand(bead(sum), "x"), "sum x"],
     [
@@ -260,6 +270,14 @@ describe("serializeLatex", () => {
       "a sum",
       strand(bead(sum, {}, { lower: chars("i=1"), upper: chars("n") }), "i"),
       "\\sum_{i=1}^{n}i",
+    ],
+    [
+      "a product",
+      strand(
+        bead(product, {}, { lower: chars("i=1"), upper: chars("n") }),
+        "i",
+      ),
+      "\\prod_{i=1}^{n}i",
     ],
     [
       "a limit",

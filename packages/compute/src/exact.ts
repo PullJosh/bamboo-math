@@ -9,6 +9,7 @@ import { carriedOut } from "./differentiate.js";
 import * as E from "./exactNumber.js";
 import { findLimit } from "./limit.js";
 import { integrate } from "./integrate/index.js";
+import { maxIndexTerms, termCount, type OverIndex } from "./overIndex.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
 
@@ -30,6 +31,17 @@ export interface ExactFailure {
 
 /** The most bits an exact power or factorial may take. */
 const maxBits = 1_000_000;
+
+/**
+ * The largest numerator and denominator the running total of a sum or a
+ * product may have. Reducing a fraction with a long denominator is slow, and
+ * a total such as 1 + 1/2 + … + 1/1000 is hundreds of digits long.
+ */
+const maxNumerator = 1n << BigInt(maxBits);
+const maxDenominator = 1n << 1024n;
+
+/** The most different roots and powers of π that total may have. */
+const maxRunningTerms = 64;
 
 const bits = (n: bigint) => (n < 0n ? -n : n).toString(2).length;
 
@@ -107,6 +119,42 @@ export function exactNumber(
   const carriedValue = () => {
     const out = carriedOut(node, scope, [...locals.keys()]);
     return out ? ev(out) : fail("noValue");
+  };
+  /** A sum's or a product's value, worked out term by term. */
+  const overIndex = (n: OverIndex): E.ExactNumber | ExactFailure => {
+    const bounds = all([n.bounds.lower, n.bounds.upper]);
+    if ("reason" in bounds) return bounds;
+    const [from, to] = bounds.map(E.rationalOf);
+    if (!from || !to) return fail("noValue");
+    if (!Q.isInteger(from) || !Q.isInteger(to)) return fail("noValue");
+    if (termCount(Number(from.n), Number(to.n)) > maxIndexTerms) {
+      return fail("tooLarge");
+    }
+    const inner = new Map(locals);
+    const isSum = n.kind === "summation";
+    let total: E.ExactNumber = isSum ? [] : E.exactOf(Q.ONE);
+    let inexact: ExactFailure | undefined;
+    for (let i = from.n; i <= to.n; i++) {
+      inner.set(symbolKey(n.variable), E.exactOf(Q.q(i)));
+      const term = exactNumber(n.body, scope, inner, pending);
+      if ("reason" in term) {
+        // A later term with no value leaves the whole without one.
+        if (term.reason === "noValue") return term;
+        inexact ??= term;
+        continue;
+      }
+      if (inexact) continue;
+      const next = isSum ? E.sum(total, term) : E.product(total, term);
+      const large =
+        !next ||
+        next.length > maxRunningTerms ||
+        next.some(
+          ({ q }) => q.d > maxDenominator || Q.absQ(q).n > maxNumerator,
+        );
+      if (large) inexact = fail("tooLarge");
+      else total = next;
+    }
+    return inexact ?? total;
   };
   switch (node.kind) {
     case "rational":
@@ -187,6 +235,9 @@ export function exactNumber(
     }
     case "derivative":
       return carriedValue();
+    case "summation":
+    case "product":
+      return overIndex(node);
     case "integral": {
       if (!node.bounds) return fail("noValue");
       const values: Record<string, number | Node> = { ...scope };

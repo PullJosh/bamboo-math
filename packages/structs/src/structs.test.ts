@@ -33,6 +33,7 @@ import {
   interval,
   lambda,
   integral,
+  product,
   summation,
   limit,
   logBase,
@@ -441,6 +442,10 @@ describe("traversal", () => {
       bound: [[symbol("n"), ["variable"]]],
       body: [[power("n", 2), ["body"]]],
     });
+    expect(binderOf(product(power("n", 2), "n", 1, 5))).toEqual({
+      bound: [[symbol("n"), ["variable"]]],
+      body: [[power("n", 2), ["body"]]],
+    });
     // A set-builder's element and conditions are one body; a binding's
     // domain is outside it.
     const evens = setBuilder(
@@ -702,6 +707,7 @@ describe("toDebugString", () => {
     [integral(power("x", 2), "x"), "∫ x^2 dx"],
     [integral(add("x", 1), "x", 0, constants.infinity), "∫_0^∞ (x + 1) dx"],
     [summation(power("n", 2), "n", 1, 5), "∑_{n = 1}^5 n^2"],
+    [product(add("n", 1), "n", 1, 5), "∏_{n = 1}^5 (n + 1)"],
     [summation(add("n", 1), "n", 0, constants.infinity), "∑_{n = 0}^∞ (n + 1)"],
     // Rationals, from their value and formatting choices.
     [integer(-3), "-3"],

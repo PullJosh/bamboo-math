@@ -22,6 +22,7 @@ export {
   type Node,
   type NodeKind,
   type NodeOf,
+  type Product,
   type Rational,
   type Relation,
   type RelationOperator,
