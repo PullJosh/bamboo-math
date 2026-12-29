@@ -2,6 +2,7 @@ import {
   eq,
   freeSymbols,
   integer,
+  keyOf,
   substitute,
   union,
   type Node,
@@ -11,6 +12,7 @@ import { exactlyWritten } from "./exact.js";
 import { compileFloat } from "./float.js";
 import { inline } from "./inline.js";
 import { boundarySets, rangeOf } from "./curve.js";
+import { takenApart, withCases } from "./pieces.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { elementsBetween, solveSet } from "./solveSet.js";
@@ -78,6 +80,10 @@ const iterations = 100;
  * `0`. Solutions outside the curve's domain are left out, so `x²/x` has no
  * zero at its hole.
  *
+ * Each case of a piecewise function has its own zeros and turning points
+ * where it holds, and a place where the cases change is key when the curve's
+ * value there is.
+ *
  * When the equations can't be solved, as for `x³ − x − 1`, the curve is
  * sampled every `step` instead. A zero is found by bisection between samples
  * of opposite sign, and a maximum or minimum by searching around a sample
@@ -104,6 +110,70 @@ export function compileKeyPoints(
   ranges: Readonly<Record<string, readonly [number, number]>>,
   step: number,
 ) => KeyPoint[] {
+  const cased = withCases(node, scope, variable);
+  const pieces = cased && takenApart(cased, variable);
+  const plain = keyPointsOf(node, scope, variable);
+  if (!pieces) return plain;
+
+  const f = compileFloat(node, scope, variable);
+  const known = new Map<string, ReturnType<typeof keyPointsOf>>();
+  const pointsOf = (piece: Node) => {
+    const key = keyOf(piece);
+    const found = known.get(key) ?? keyPointsOf(piece, scope, variable);
+    known.set(key, found);
+    return found;
+  };
+  return (ranges, step) => {
+    const [from, to] = rangeOf(ranges, variable);
+    const breaks = pieces.breaks(from, to, scope);
+    const stretches = pieces.stretches(from, to, scope);
+    if (!breaks || !stretches) return plain(ranges, step);
+    const found: KeyPoint[] = [];
+    const isBreak = (t: number) =>
+      breaks.some((p) => Math.abs(p.at - t) <= 1e-9 * Math.max(1, Math.abs(t)));
+    for (const { from: lo, to: hi, piece } of stretches) {
+      if (typeof piece === "string") continue;
+      for (const p of pointsOf(piece)({ [variable]: [lo, hi] }, step)) {
+        if (!isBreak(p.t)) found.push(p);
+      }
+    }
+    for (const [i, { at, exact }] of breaks.entries()) {
+      const v = f(at);
+      if (!Number.isFinite(v)) continue;
+      // Near enough to stay in the cases beside it.
+      const reach = Math.min(
+        step,
+        (at - (breaks[i - 1]?.at ?? -Infinity)) / 2,
+        ((breaks[i + 1]?.at ?? Infinity) - at) / 2,
+      );
+      const isFlat = f(at - reach) === v || f(at + reach) === v;
+      const turn = turnAt(f, at, reach);
+      const kinds: KeyPointKind[] = [];
+      if (at === 0) kinds.push("start");
+      if (v === 0 && !isFlat) kinds.push("zero");
+      if (turn) kinds.push(turn);
+      if (!kinds.length) continue;
+      const exactT = at === 0 ? integer(0) : numberOf(exact, scope);
+      const exactV =
+        exactT && exactlyWritten(substitute(cased, variable, exactT), scope);
+      found.push({
+        kinds,
+        t: at,
+        v,
+        ...(exactT && { exactT }),
+        ...(exactV && { exactV }),
+      });
+    }
+    return merged(found, step);
+  };
+}
+
+/** {@link compileKeyPoints} for a curve whose cases, if any, are ignored. */
+function keyPointsOf(
+  node: Node,
+  scope: Scope,
+  variable: string,
+): ReturnType<typeof compileKeyPoints> {
   const f = compileFloat(node, scope, variable);
   const written = inline(node, scope, [variable]);
   const zeros = written && solved(written, variable);

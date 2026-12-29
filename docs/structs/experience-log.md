@@ -1529,3 +1529,14 @@ These were chosen during the initial design discussion, with known doubts. Revis
 - **Friction**:
   - `children` gives values and conditions alike, so a walk that expects numbers, as compute's `evaluationProblems` does, has to know a piecewise's shape to keep from reporting its conditions as not being numbers.
   - A piecewise can break at the edge of any condition, and code that finds breaks from operators alone misses them without failing: an integral over a narrow case came out as 0. Each such place has to be told to stop at the new kind.
+
+### 2026-12-28: Derivatives, limits, integrals, domains and curves of piecewise functions
+
+- **Structs**: `Piecewise`, `Relation`
+- **Task**: have compute find where the cases of a piecewise function change, and work on each stretch between.
+- **Affordances**:
+  - Between two breaks, putting a case's value in place of the node leaves an ordinary expression, so limits, integrals and domains reuse what they had with no knowledge of cases.
+  - The derivative of a piecewise function is another one, and a point where there's no derivative is just a point where no case holds.
+- **Friction**:
+  - A case holds only where the ones before it don't, but its condition doesn't say so. Dropping `otherwise` at one point means giving it a condition such as `x ≠ 0`, which reads oddly beside `x > 0`.
+  - The equations for a condition's edges have to be collected from its relations, the domains of their sides and their signs, and nothing warns when one is missed.

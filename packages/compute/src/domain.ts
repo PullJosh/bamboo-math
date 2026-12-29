@@ -6,8 +6,9 @@ import {
   type Node,
 } from "@bamboo-math/structs";
 import { casesIn } from "./cases.js";
-import { holds, relationsOf } from "./holds.js";
+import { domainTest, holds, relationsOf } from "./holds.js";
 import { inline } from "./inline.js";
+import { caseBoundaries, pieceAt, variantsOf, withCases } from "./pieces.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 import { linksOf, setWhere, type SetSolving } from "./solveSet.js";
@@ -52,12 +53,14 @@ export type DomainResult =
  * `scope` are followed, and symbols it gives numbers are put in, so
  * `1/(x − a)` with `a = 2` gives `(−∞, 2) ∪ (2, ∞)`.
  *
+ * A piecewise function has a value where a case holds whose own value does.
+ *
  * It can't always be found, and then `problem` says why, as for
  * {@link solveSet}: `otherSymbols` when a restriction depends on a symbol
  * without a number, as `x − a ≠ 0` does without one for `a`; `endless` when
  * a restriction's boundaries go on forever, as `tan x`'s do; `inside` for a
- * piecewise function of the variable, whose domain isn't found yet; or the
- * problem solving a boundary.
+ * piecewise function whose cases can't be told apart; or the problem solving
+ * a boundary.
  *
  * @param variable - The name of the variable. Defaults to `"x"`.
  *
@@ -76,7 +79,13 @@ export function domain(
 ): DomainResult {
   const written = inline(node, scope, [variable]);
   const cases = written && casesIn(written, variable);
-  if (cases) return { problem: { kind: "inside", node: cases } };
+  if (cases) {
+    return (
+      domainOfCases(node, scope, variable) ?? {
+        problem: { kind: "inside", node: cases },
+      }
+    );
+  }
   const found = restrictions(node, scope, variable).map((r) =>
     withNumbers(r, scope, variable),
   );
@@ -92,6 +101,44 @@ export function domain(
     v,
     (value) => found.every((r) => holds(r, { [variable]: value }) === true),
   );
+  return problem ? { problem } : { set };
+}
+
+/** The domain of an expression with cases. Nothing if they can't be told apart. */
+function domainOfCases(
+  node: Node,
+  scope: Scope,
+  variable: string,
+): DomainResult | undefined {
+  const written = withCases(node, scope, variable);
+  if (!written) return undefined;
+  const ready = withNumbers(written, scope, variable);
+  const cases = caseBoundaries(ready, variable);
+  const variants = variantsOf(ready, variable);
+  if (!cases || !variants) return undefined;
+  const boundaries = [
+    ...cases,
+    ...variants.flatMap((v) => restrictions(v, {}, variable)).flatMap(linksOf),
+  ];
+  const others = boundaries.some((r) =>
+    freeSymbols(r).some((s) => symbolKey(s) !== variable),
+  );
+  if (others) return { problem: { kind: "otherSymbols" } };
+  const v =
+    freeSymbols(ready).find((s) => symbolKey(s) === variable) ??
+    symbol(variable);
+  const { set, problem } = setWhere(boundaries, v, (value) => {
+    const piece = pieceAt(ready, variable, value, {});
+    if (piece === "none") return false;
+    if (piece === "unknown") return undefined;
+    return (
+      restrictions(piece, {}, variable).every(
+        (r) => holds(r, { [variable]: value }) === true,
+      ) &&
+      // A case can leave something like 1/0, without the variable in it.
+      domainTest(substitute(piece, v, value), {}, [])()
+    );
+  });
   return problem ? { problem } : { set };
 }
 

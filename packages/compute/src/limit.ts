@@ -30,6 +30,7 @@ import { limitNear } from "./nearby.js";
 import { powerExponent, rootExponent, type RealExponent } from "./realPower.js";
 import { tidied } from "./likeTerms.js";
 import { product as productOf } from "./output.js";
+import { takenApart, type Piece } from "./pieces.js";
 import { isApply, termsOf } from "./polynomial.js";
 import * as Q from "./q.js";
 import type { Scope } from "./scope.js";
@@ -65,8 +66,8 @@ export type LimitProblem =
   | { readonly kind: "oscillates" }
   /**
    * Neither the rules nor estimating from nearby
-   * values could settle it. Also given when `point` has no value, and for a
-   * piecewise function of the variable, whose limits aren't found yet.
+   * values could settle it. Also given when `point` has no value, and when
+   * the places where a piecewise function's cases change can't be found.
    */
   | { readonly kind: "unknown" };
 
@@ -229,8 +230,10 @@ function limitBy(whole: Node, approach: Approach): Lim {
     } catch {
       return unknown;
     }
-    const tidy = cancel(next);
-    return lim(tidy, depth + 1);
+    const found = lim(cancel(next), depth + 1);
+    // The rule says nothing when the new quotient has no limit: the one of
+    // (x + sin x)/x at ∞ is 1 + cos x, but its own limit is 1.
+    return found.kind === "bounded" ? unknown : found;
   };
 
   const limApply = (
@@ -624,6 +627,20 @@ function limitByNumbers(node: Node, approach: Approach): Lim {
   return shown ? { kind: "finite", node: shown, value } : unknown;
 }
 
+/**
+ * What `node` is right beside a point, from each side: itself, unless it has
+ * cases, which may be different ones on each side.
+ */
+function besideOf(
+  node: Node,
+  { variable, at, scope }: Omit<Approach, "side">,
+): (side: 1 | -1) => Piece {
+  const name = symbolKey(variable);
+  if (!casesIn(node, name)) return () => node;
+  const pieces = takenApart(node, name);
+  return (side) => pieces?.beside(at, side, scope) ?? "unknown";
+}
+
 /** One side's limit: by the rules, or failing them by numbers. */
 function oneSide(node: Node, approach: Approach): Lim {
   const found = limitBy(node, approach);
@@ -651,7 +668,7 @@ function prepared(
   scope: Scope,
 ): Node | undefined {
   const written = inline(node, scope, [symbolKey(variable)]);
-  if (!written || casesIn(written, symbolKey(variable))) return undefined;
+  if (!written) return undefined;
   try {
     return carryOut(written);
   } catch {
@@ -677,14 +694,11 @@ export function provenInfinite(
   const v = symbol(variable);
   const ready = prepared(node, v, scope);
   if (!ready) return false;
-  const approach = {
-    variable: v,
-    point,
-    at,
-    side: side === "left" ? -1 : 1,
-    scope,
-  } as const;
-  return limitBy(ready, approach).kind === "infinite";
+  const near = { variable: v, point, at, scope };
+  const from = side === "left" ? -1 : 1;
+  const piece = besideOf(ready, near)(from);
+  if (typeof piece === "string") return false;
+  return limitBy(piece, { ...near, side: from }).kind === "infinite";
 }
 
 /**
@@ -701,6 +715,9 @@ export function provenInfinite(
  * stays between `−1` and `1`, still gives a limit of `0` when multiplied by
  * something that goes to `0`. Values are exact where they can be: `π/2` for
  * `arctan x` at `∞`, and `e` for `(1 + 1/x)ˣ`.
+ *
+ * Each side of a piecewise function has the limit of the case that holds
+ * right beside the point on that side, whatever its value at the point.
  *
  * A limit the rules can't settle, such as some cases of `∞ − ∞`, is
  * estimated from values near the point and comes back as an approximate
@@ -758,8 +775,14 @@ export function findLimit(
 
   const ready = prepared(node, variable, scope);
   if (!ready) return { problem: { kind: "unknown" } };
-  const from = (side: 1 | -1) =>
-    oneSide(ready, { variable, point, at, side, scope });
+  const near = { variable, point, at, scope };
+  const beside = besideOf(ready, near);
+  const from = (side: 1 | -1) => {
+    const piece = beside(side);
+    if (piece === "none") return none;
+    if (piece === "unknown") return unknown;
+    return oneSide(piece, { ...near, side });
+  };
 
   if (!Number.isFinite(at)) {
     return resultOf(from(at > 0 ? -1 : 1), at > 0 ? "left" : "right");

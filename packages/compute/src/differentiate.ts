@@ -22,6 +22,7 @@ import {
   symbolKey,
 } from "@bamboo-math/structs";
 import { cancel } from "./cancel.js";
+import { deriveCases } from "./casesDerivative.js";
 import { expand } from "./expand.js";
 import { inline } from "./inline.js";
 import { tidied } from "./likeTerms.js";
@@ -127,9 +128,29 @@ function derive(
       return deriveCall(node, d, has);
     case "summation":
       return deriveSum(node, variable, dependent, has);
+    case "piecewise": {
+      if (!node.cases.some(({ condition }) => has(condition))) {
+        return {
+          ...node,
+          cases: node.cases.map((c) => ({ ...c, value: d(c.value) })),
+          ...(node.otherwise && { otherwise: d(node.otherwise) }),
+        };
+      }
+      const dependsOnOthers = node.cases.some(
+        ({ condition }) =>
+          containsDerivative(condition) ||
+          freeSymbols(condition).some((s) => dependent.includes(symbolKey(s))),
+      );
+      if (dependsOnOthers) {
+        throw new TypeError(
+          "Can't differentiate a piecewise whose conditions contain a symbol that depends on the variable.",
+        );
+      }
+      return deriveCases(node, variable, d);
+    }
     default:
       throw new TypeError(
-        `Can't differentiate a ${node.kind}${["limit", "product", "piecewise"].includes(node.kind) ? " yet" : ""}.`,
+        `Can't differentiate a ${node.kind}${["limit", "product"].includes(node.kind) ? " yet" : ""}.`,
       );
   }
 }
@@ -384,6 +405,12 @@ const sameOr = (before: Node, after: Node) =>
  *
  * A sum over an index is differentiated term by term, so `∑_{n=0}^∞ xⁿ` gives `∑_{n=1}^∞ n xⁿ⁻¹`; one between whole
  * bounds with up to 100 terms is written out instead.
+ *
+ * A piecewise function is differentiated case by case. Where its cases
+ * change, it has a derivative only if the slopes on both sides agree, so the
+ * derivative of `x` for `x ≥ 0` and `−x` for `x < 0` has no value at `0`.
+ * Where that can't be checked, as at `a` in a condition `x < a`, the
+ * derivative has no value either.
  *
  * The result has its arithmetic done, like terms combined and a quotient's
  * numerator multiplied out, but it isn't factored or cancelled. Use

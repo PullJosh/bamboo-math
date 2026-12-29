@@ -216,6 +216,13 @@ describe("findLimit", () => {
       undefined,
       "(oscillates)",
     ],
+    [
+      "a quotient with a limit, though its derivatives' oscillates",
+      divide(add("x", call(sin, "x")), "x"),
+      infinity,
+      undefined,
+      "≈1",
+    ],
   ])("%s", (_, node, point, side, expected) => {
     expect(limitText(node, point, side)).toBe(expected);
   });

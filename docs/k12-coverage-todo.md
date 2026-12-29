@@ -171,7 +171,7 @@ Band tags show where each item first matters: **K2**, **35** (grades 3–5), **6
 - [ ] Asymptotes: vertical, horizontal and slant. Holes. Some of this already exists in `specialPoints`. **A2P**
 - [ ] Average rate of change over an interval. **A1G**
 - [ ] Identify a transformation of a parent function (shifts, stretches, reflections). **A1G**
-- [ ] Evaluate table-defined functions. Evaluating piecewise functions is done; their derivatives, limits, integrals and domains aren't. **A1G → CS**
+- [ ] Evaluate table-defined functions. Piecewise functions are done: their values, derivatives, limits, definite integrals and domains. **A1G → CS**
 
 ### Sequences and series
 

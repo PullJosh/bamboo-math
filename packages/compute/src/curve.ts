@@ -1,8 +1,22 @@
-import { eq, keyOf, type Condition, type Node } from "@bamboo-math/structs";
+import {
+  eq,
+  keyOf,
+  substitute,
+  type Condition,
+  type Node,
+  type Relation,
+} from "@bamboo-math/structs";
 import { bandsIn, type BandPoint } from "./bands.js";
 import { compileFloat, evaluateFloat } from "./float.js";
-import { compileHolds, relationsOf } from "./holds.js";
+import { compileHolds, holds, relationsOf } from "./holds.js";
 import { findLimit, provenInfinite } from "./limit.js";
+import {
+  caseBoundaries,
+  pieceAt,
+  takenApart,
+  variantsOf,
+  withCases,
+} from "./pieces.js";
 import { compileRange } from "./range.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
@@ -23,7 +37,7 @@ export type Limit = number | undefined;
 /**
  * A place where a curve breaks, starts or stops,
  * from {@link specialPoints}. It lies on the boundary of one of the
- * expression's restrictions.
+ * expression's restrictions, or where the cases of a piecewise function change.
  */
 export interface SpecialPoint {
   /**
@@ -33,7 +47,8 @@ export interface SpecialPoint {
    *   sides, as for `x²/x` at `0`.
    * - `pole`: the curve runs off to ±∞ from at least one side, as `1/x` does
    *   at `0`.
-   * - `jump`: a different finite limit from each side, as for `|x|/x` at `0`.
+   * - `jump`: a different finite limit from each side, as for `|x|/x` at `0`,
+   *   or the same one from both and another value at the point.
    * - `edge`: values on one side only, as for `√x` at `0`. The edge is closed
    *   when `value` is set.
    * - `isolated`: a value at the point and none on either side.
@@ -64,9 +79,12 @@ export interface SpecialPoint {
   readonly right: Limit;
 }
 
-/** Whether two finite limits are the same, allowing for rounding. */
+/** Whether two limits are the same, allowing for rounding if they're finite. */
 const same = (a: number, b: number) =>
-  Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+  a === b ||
+  (Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)));
 
 /**
  * What happens to `f` at a boundary point `at`, or nothing if it's
@@ -102,7 +120,15 @@ function classify(
       : finite(here) !== undefined && same(here, side)
         ? here
         : side;
-  const point = { at, exact, value, left, right };
+  return kindOf({ at, exact, value, left, right });
+}
+
+/**
+ * What a curve does at a point, from its value and limits there, or nothing
+ * if it's continuous.
+ */
+function kindOf(point: Omit<SpecialPoint, "kind">): SpecialPoint | undefined {
+  const { value, left, right } = point;
   const infinite = [left, right].some(
     (l) => l !== undefined && !Number.isFinite(l),
   );
@@ -116,6 +142,103 @@ function classify(
   if (!same(left, right)) return { kind: "jump", ...point };
   if (value !== undefined && same(left, value)) return undefined;
   return { kind: value === undefined ? "hole" : "jump", ...point };
+}
+
+/** How a special point is told from its place: {@link classify}, usually. */
+type Classifier = (
+  at: number,
+  exact: Node,
+  included: boolean,
+) => SpecialPoint | undefined;
+
+/**
+ * A curve with cases, taken apart for finding its special points: the places
+ * where its cases change, what else each case needs, and what happens at a
+ * place, from the case that holds there and the ones right beside it. So a
+ * case that holds on a stretch too narrow to sample still counts.
+ */
+interface CurveCases {
+  readonly boundaries: readonly Boundary[];
+  /** Nothing when the places where the cases change can't be solved for. */
+  readonly classify: Classifier | undefined;
+  /** A name for what the curve is at a place, the same within each case. */
+  readonly caseNear: (t: number) => string;
+}
+
+function curveCases(
+  node: Node,
+  scope: Scope,
+  variable: string,
+  where: readonly Condition[] = [],
+): CurveCases | undefined {
+  const written = withCases(node, scope, variable);
+  if (!written) return undefined;
+  const edges = caseBoundaries(written, variable);
+  const variants = variantsOf(written, variable);
+  if (!edges || !variants) return undefined;
+  const boundaries: Boundary[] = [
+    ...edges.map((edge) => ({
+      restriction: edge,
+      // Whether a case holds at its edge is asked there.
+      sets: edgeSets(edge, variable),
+    })),
+    ...variants.flatMap((v) => boundariesOf(v, scope, variable)),
+    ...where.map((restriction) => ({
+      restriction,
+      sets: boundarySets(restriction, variable),
+    })),
+  ];
+  const caseNear = (t: number) => {
+    const piece = pieceAt(written, variable, t, scope);
+    return typeof piece === "string" ? piece : keyOf(piece);
+  };
+  const pieces = takenApart(written, variable);
+  if (!pieces) return { boundaries, classify: undefined, caseNear };
+
+  const compiled = new Map<string, (t: number) => number>();
+  const valueOf = (piece: Node) => {
+    const key = keyOf(piece);
+    let f = compiled.get(key);
+    if (!f) {
+      f = restricted(compileFloat(piece, scope, variable), where, scope, [
+        variable,
+      ]);
+      compiled.set(key, f);
+    }
+    return f;
+  };
+  const limitFrom = (at: number, side: 1 | -1): Limit => {
+    const piece = pieces.beside(at, side, scope);
+    if (typeof piece === "string") return undefined;
+    return limitNear(valueOf(piece), at, side);
+  };
+  const classifyCase: Classifier = (at, exact) => {
+    const piece = pieces.at(exact, scope);
+    const here = { ...scope, [variable]: exact };
+    const hasValue =
+      typeof piece !== "string" &&
+      [...restrictions(piece, scope, variable), ...where].every(
+        (r) => holds(r, here) === true,
+      );
+    const value = hasValue
+      ? evaluateFloat(substitute(piece, variable, exact), scope)
+      : NaN;
+    return kindOf({
+      at,
+      exact,
+      value: Number.isFinite(value) ? value : undefined,
+      left: limitFrom(at, -1),
+      right: limitFrom(at, 1),
+    });
+  };
+  return { boundaries, classify: classifyCase, caseNear };
+}
+
+/** An edge's solutions. None where its sides are always equal, or never are. */
+function edgeSets(edge: Relation, variable: string): Boundary["sets"] {
+  const { set, problem } = solveSet(edge, variable);
+  if (problem?.kind === "noVariable") return [];
+  return problem ? undefined : [{ set, included: true }];
 }
 
 /** A restriction with the solutions of each of its boundaries, if solved. */
@@ -170,7 +293,7 @@ export function boundarySets(
 
 /** The special points among `boundaries`' solutions from `from` to `to`. */
 function pointsBetween(
-  f: (t: number) => number,
+  classifier: Classifier,
   boundaries: readonly Boundary[],
   scope: Scope,
   from: number,
@@ -198,7 +321,7 @@ function pointsBetween(
     else merged.push({ ...p });
   }
   const points = merged
-    .map(({ at, exact, included }) => classify(f, at, exact, included))
+    .map(({ at, exact, included }) => classifier(at, exact, included))
     .filter((p): p is SpecialPoint => p !== undefined);
   // Exact limits are worth finding for a few points, not for every pole of
   // tan x zoomed far out.
@@ -294,6 +417,9 @@ function asymptoteProver(
  * curve's values beside it, and the ones where the curve is continuous are
  * dropped.
  *
+ * The places where a piecewise function's cases change are candidates too, so
+ * `x` for `x < 1` and `3` for `x ≥ 1` has a jump at `1`.
+ *
  * @returns `points`, the special points in increasing order, and
  * `unsolved`, the restrictions whose boundaries couldn't be solved or have
  * too many solutions in the range to list. A graph has to find what happens
@@ -316,9 +442,13 @@ export function specialPoints(
   to: number,
 ): { points: SpecialPoint[]; unsolved: Condition[] } {
   const f = compileFloat(node, scope, variable);
-  const boundaries = boundariesOf(node, scope, variable);
+  const cases = curveCases(node, scope, variable);
+  const boundaries = cases?.boundaries ?? boundariesOf(node, scope, variable);
+  const classifier: Classifier =
+    cases?.classify ??
+    ((at, exact, included) => classify(f, at, exact, included));
   const refine = refinerFor(node, scope, variable);
-  return pointsBetween(f, boundaries, scope, from, to, refine);
+  return pointsBetween(classifier, boundaries, scope, from, to, refine);
 }
 
 /**
@@ -415,6 +545,10 @@ const poleGrowth = 1e6;
  * pole that grows as slowly as a logarithm's. Poles found this way break
  * the curve but give no asymptote, since their place is only estimated.
  *
+ * A piecewise function's curve is cut where its cases change too, and the
+ * places where they change are searched for between samples if they can't be
+ * solved.
+ *
  * Where the curve turns back more than about once every two steps,
  * samples of it would only show a pattern of their own. Those stretches are
  * given as `bands` instead, which don't depend on where the samples are. They're
@@ -445,7 +579,12 @@ export function compileCurve(
     variable,
   ]);
   const between = compileRange(node, scope, variable);
-  const boundaries = boundariesOf(node, scope, variable, where);
+  const cases = curveCases(node, scope, variable, where);
+  const boundaries =
+    cases?.boundaries ?? boundariesOf(node, scope, variable, where);
+  const classifier: Classifier =
+    cases?.classify ??
+    ((at, exact, included) => classify(f, at, exact, included));
   const refine = refinerFor(node, scope, variable);
   const proven = asymptoteProver(node, scope, variable);
   const value = (t: number) => {
@@ -500,6 +639,32 @@ export function compileCurve(
     return pole && t > a.t && t < b.t ? t : undefined;
   };
 
+  /**
+   * The last point of one case and the first of the next, between two places
+   * in different cases, by bisection.
+   */
+  const caseChange = (
+    a: number,
+    b: number,
+  ): [CurvePoint, CurvePoint] | undefined => {
+    if (!cases) return undefined;
+    let [lo, hi] = [a, b];
+    const first = cases.caseNear(lo);
+    if (first === cases.caseNear(hi)) return undefined;
+    for (let i = 0; i < 64; i++) {
+      const t = (lo + hi) / 2;
+      if (t === lo || t === hi) break;
+      if (cases.caseNear(t) === first) lo = t;
+      else hi = t;
+    }
+    const [before, after] = [value(lo), value(hi)];
+    if (Number.isNaN(before) || Number.isNaN(after)) return undefined;
+    return [
+      { t: lo, v: before },
+      { t: hi, v: after },
+    ];
+  };
+
   return (ranges, step) => {
     const [start, end] = rangeOf(ranges, variable);
     const places = [start];
@@ -523,14 +688,15 @@ export function compileCurve(
     if (reached < end || start === end) sampleFrom(reached, end);
 
     function sampleFrom(from: number, to: number) {
-      const inside = pointsBetween(
-        f,
+      const { points, unsolved } = pointsBetween(
+        classifier,
         boundaries,
         scope,
         from,
         to,
         refine,
-      ).points.filter((p) => p.at > from && p.at < to);
+      );
+      const inside = points.filter((p) => p.at > from && p.at < to);
       for (const p of inside) {
         if (p.kind === "pole" && proven(p)) asymptotes.push(p.at);
         if (p.value !== undefined) dots.push({ t: p.at, v: p.value });
@@ -540,7 +706,11 @@ export function compileCurve(
         }
         // Each side that ends at a finite value the point doesn't have ends
         // in a hole, beside a pole too: 2^(1/x) runs into (0, 0) from the left.
-        for (const limit of [p.left, p.right]) {
+        const limits =
+          p.left !== undefined && p.right !== undefined && same(p.left, p.right)
+            ? [p.left]
+            : [p.left, p.right];
+        for (const limit of limits) {
           if (limit === undefined || !Number.isFinite(limit)) continue;
           if (p.value !== undefined && same(limit, p.value)) continue;
           holes.push({ t: p.at, v: limit });
@@ -557,16 +727,25 @@ export function compileCurve(
           ? p.value
           : limit;
 
+      /** Where the curve begins or stops at an end of the range. */
+      const endOfRange = (t: number, side: "left" | "right"): Limit => {
+        const p = points.find(({ at }) => at === t);
+        // The value at a jump is on neither side of it.
+        return p?.kind === "jump" ? endAt(p, p[side]) : value(t);
+      };
+
       // Each stretch between special points is sampled on its own, starting
       // and ending at its limits there.
       const ends = [from, ...inside.map((p) => p.at), to];
       for (let s = 0; s + 1 < ends.length; s++) {
         const [lo, hi] = [ends[s]!, ends[s + 1]!];
         const startLimit =
-          s === 0 ? value(lo) : endAt(inside[s - 1]!, inside[s - 1]!.right);
+          s === 0
+            ? endOfRange(lo, "right")
+            : endAt(inside[s - 1]!, inside[s - 1]!.right);
         const endLimit =
           s + 1 === ends.length - 1
-            ? value(hi)
+            ? endOfRange(hi, "left")
             : endAt(inside[s]!, inside[s]!.left);
         const sampledAt: number[] = [];
         for (let k = Math.floor(lo / step) + 1; k * step < hi; k++) {
@@ -591,11 +770,20 @@ export function compileCurve(
           ...inner.map(({ t, v }) => ({ t, v: Number.isFinite(v) ? v : NaN })),
           { t: hi, v: endLimit ?? NaN },
         ];
-        sampleStretch(samples);
+        sampleStretch(samples, unsolved.length > 0);
       }
     }
 
-    function sampleStretch(samples: readonly CurvePoint[]) {
+    /**
+     * Cuts samples into pieces wherever the curve breaks between them.
+     *
+     * @param isSearched - Whether to look for places where its cases change,
+     *   which are otherwise known already.
+     */
+    function sampleStretch(
+      samples: readonly CurvePoint[],
+      isSearched: boolean,
+    ) {
       let piece: CurvePoint[] = [];
       const finish = () => {
         if (piece.length > 0) pieces.push(piece);
@@ -655,6 +843,20 @@ export function compileCurve(
                 ? poleWithin(before, here)
                 : undefined;
           if (pole !== undefined) breakAt(pole, before.v, here.v);
+          else if (isSearched) {
+            // The ends of the stretch are limits, not in either case.
+            const inset = (here.t - before.t) * 1e-9;
+            const [a, b] = [before.t, here.t];
+            const change = caseChange(
+              i === 1 ? a + inset : a,
+              i === samples.length - 1 ? b - inset : b,
+            );
+            if (change && !same(change[0].v, change[1].v)) {
+              piece.push(change[0]);
+              finish();
+              piece.push(change[1]);
+            }
+          }
         }
         piece.push(here);
       }

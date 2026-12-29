@@ -30,13 +30,17 @@ import {
   summation,
   symbol,
   system,
+  toDebugString,
   type Node,
 } from "@bamboo-math/structs";
 import { describe, expect, test } from "vitest";
+import { compileCurve } from "./curve.js";
+import { differentiate } from "./differentiate.js";
 import { domain } from "./domain.js";
 import { evaluateExact } from "./exact.js";
 import { compileFloat, evaluateFloat } from "./float.js";
 import { integrate } from "./integrate/index.js";
+import { compileKeyPoints } from "./keyPoints.js";
 import { findLimit } from "./limit.js";
 import { evaluationProblems, type EvaluationProblem } from "./problems.js";
 import type { Scope } from "./scope.js";
@@ -303,12 +307,7 @@ describe("problems of a piecewise function", () => {
       {},
       [notANumber(constants.i)],
     ],
-    [
-      "a derivative, which isn't worked out yet",
-      derivative(absolute, x),
-      { x: 1 },
-      [notANumber(derivative(absolute, x))],
-    ],
+    ["none, for a derivative", derivative(absolute, x), { x: 1 }, []],
   ])("%s", (_, node, scope, expected) => {
     expect(evaluationProblems(node, scope)).toEqual(expected);
   });
@@ -321,39 +320,249 @@ describe("problems of a piecewise function", () => {
   });
 });
 
-// Until its breaks are found, nothing is said about one that depends on them.
-describe("what isn't worked out yet", () => {
-  // Quadrature would step over a case this narrow.
-  const narrow = piecewise(
-    [[1000, chain(fraction(1, 3), "lt", x, "lt", fraction(1001, 3000))]],
-    0,
-  );
+const sine = call(constants.sin, x);
+const minusInfinity = negate(infinity);
+/** `1` on the right of 0, and no value elsewhere. */
+const half = piecewise([[1, gt(x, 0)]]);
+/** `x²` with the point at 1 moved to 3. */
+const moved = piecewise([[power(x, 2), ne(x, 1)]], 3);
+const reciprocal = piecewise([[divide(1, x), gt(x, 0)]], 1);
+/** A case so narrow that sampling steps over it. */
+const narrow = piecewise(
+  [[1000, chain(fraction(1, 3), "lt", x, "lt", fraction(1001, 3000))]],
+  0,
+);
+/** Breaks where `√x = 1`, which isn't solved. */
+const unsolved = piecewise([[1, gt(sqrt(x), 1)]], 0);
+/** Breaks at every multiple of π. */
+const endless = piecewise([[1, gt(sine, 0)]], 0);
 
-  test("an integral", () => {
-    const node = integral(narrow, x, 0, 3);
-    expect(integrate(node).problem).toEqual({ kind: "unknown" });
-    expect(evaluateFloat(node)).toBe(NaN);
+describe("derivatives of piecewise functions", () => {
+  test.each<[string, Node, string]>([
+    ["a corner has none", absolute, "{ 1 if x > 0; -1 if x < 0 }"],
+    ["a jump has none", step, "{ 0 if x > 0; 0 if x ≠ 0 }"],
+    ["a moved point has none", moved, "{ 2x if x ≠ 1 }"],
+    [
+      "a smooth join has one",
+      piecewise([[power(x, 2), lt(x, 1)]], subtract(multiply(2, x), 1)),
+      "{ 2x if x < 1; 2 otherwise }",
+    ],
+    [
+      "an edge that can't be solved for is left out",
+      piecewise([[x, gt(sine, 0)]], 0),
+      "{ 1 if sin(x) > 0; 0 if sin(x) ≠ 0 }",
+    ],
+    [
+      "an edge at a symbol is left out",
+      piecewise([[x, lt(x, a)]], 0),
+      "{ 1 if x < a; 0 if x ≠ a }",
+    ],
+  ])("%s", (_, node, expected) => {
+    expect(toDebugString(differentiate(node, "x"))).toBe(expected);
   });
 
-  test("a limit", () => {
-    const node = limit(step, x, 0);
-    expect(findLimit(node).problem).toEqual({ kind: "unknown" });
+  test("evaluated", () => {
+    const slope = compileFloat(derivative(absolute, x));
+    expect([-2, 0, 3].map(slope)).toEqual([-1, NaN, 1]);
+  });
+});
+
+/** A result as text, or its problem's kind. */
+const text = (found: { value?: Node; set?: Node; problem?: unknown }) => {
+  const result = found.value ?? found.set;
+  return result
+    ? toDebugString(result)
+    : `(${(found.problem as { kind: string }).kind})`;
+};
+
+describe("limits of piecewise functions", () => {
+  test.each<[string, Node, Node | number, string, string, string]>([
+    // Each is what it is from the left, from the right and from both.
+    ["a jump", step, 0, "0", "1", "(sidesDiffer)"],
+    ["a corner", absolute, 0, "0", "0", "0"],
+    ["a moved point", moved, 1, "1", "1", "1"],
+    ["a pole on one side", reciprocal, 0, "1", "∞", "(sidesDiffer)"],
+    ["no case on one side", half, 0, "(noValue)", "1", "(noValue)"],
+    ["away from its breaks", step, 5, "1", "1", "1"],
+    [
+      "breaks that can't be listed",
+      unsolved,
+      1,
+      "(unknown)",
+      "(unknown)",
+      "(unknown)",
+    ],
+  ])("%s", (_, node, point, left, right, both) => {
+    expect(text(findLimit(node, "x", point, { side: "left" }))).toBe(left);
+    expect(text(findLimit(node, "x", point, { side: "right" }))).toBe(right);
+    expect(text(findLimit(node, "x", point))).toBe(both);
   });
 
-  test("a domain", () => {
-    const node = subtract(sqrt(x), call(f, x));
-    expect(domain(node, { f: lambda([x], step) }).problem).toMatchObject({
-      kind: "inside",
-      node: step,
-    });
+  test("at infinity", () => {
+    expect(text(findLimit(absolute, "x", minusInfinity))).toBe("∞");
+    expect(text(findLimit(step, "x", minusInfinity))).toBe("0");
+    expect(text(findLimit(endless, "x", infinity))).toBe("(unknown)");
   });
 
-  test("one without the variable is a constant", () => {
-    const constant = piecewise([[2, gt(a, 0)]], 0);
-    const scope = { a: 1 };
-    const area = integral(multiply(constant, x), x, 0, 3);
-    expect(evaluateExact(area, scope)).toEqual(integer(9));
-    expect(evaluateExact(limit(constant, x, 0), scope)).toEqual(integer(2));
-    expect(domain(constant, scope).set).toEqual(constants.reals ?? undefined);
+  test("where a definition says it breaks", () => {
+    const node = piecewise([[1, gt(x, a)]], 0);
+    const scope = { a: 2 };
+    expect(text(findLimit(node, "x", 2, { side: "right", scope }))).toBe("1");
+  });
+});
+
+describe("integrals of piecewise functions", () => {
+  test.each<[string, Node, number, number, string]>([
+    ["a corner", absolute, -1, 2, "5/2"],
+    ["a jump", step, -1, 1, "1"],
+    ["backwards", step, 1, -1, "-1"],
+    ["a narrow case", narrow, 0, 3, "1/3"],
+    ["a moved point adds nothing", moved, 0, 2, "8/3"],
+    ["a pole at a break", reciprocal, -1, 1, "(diverges)"],
+    ["no case for part of it", half, -1, 1, "(noValue)"],
+    ["breaks that can't be listed", unsolved, 0, 4, "(unknown)"],
+  ])("%s", (_, node, from, to, expected) => {
+    expect(text(integrate(node, "x", { from, to }))).toBe(expected);
+    const float = evaluateFloat(integral(node, x, from, to));
+    const isValue = !expected.startsWith("(");
+    expect(Number.isNaN(float)).toBe(!isValue);
+  });
+
+  test("a narrow case in floating point", () => {
+    expect(evaluateFloat(integral(narrow, x, 0, 3))).toBeCloseTo(1 / 3, 12);
+  });
+
+  test("a tail to infinity", () => {
+    const tail = piecewise([[divide(1, power(x, 2)), gt(x, 1)]], 0);
+    const found = integrate(tail, "x", { from: 0, to: infinity });
+    expect(text(found)).toBe("1");
+  });
+
+  test("no antiderivative is given", () => {
+    expect(text(integrate(absolute, "x"))).toBe("(noAntiderivative)");
+  });
+});
+
+describe("domains of piecewise functions", () => {
+  test.each<[string, Node, string]>([
+    ["every case", absolute, "ℝ"],
+    ["no value where no case holds", half, "(0, ∞)"],
+    ["a case's own domain, only where it holds", reciprocal, "ℝ"],
+    [
+      "both kinds of gap",
+      piecewise([[sqrt(x), lt(x, 4)]], divide(1, subtract(x, 5))),
+      "[0, 5) ∪ (5, ∞)",
+    ],
+    ["in a function", subtract(sqrt(x), call(f, x)), "[0, ∞)"],
+    ["endless pieces", piecewise([[1, gt(sine, 0)]]), "(endless)"],
+  ])("%s", (_, node, expected) => {
+    expect(text(domain(node, { f: lambda([x], step) }))).toBe(expected);
+  });
+});
+
+test("one without the variable is a constant", () => {
+  const constant = piecewise([[2, gt(a, 0)]], 0);
+  const scope = { a: 1 };
+  const area = integral(multiply(constant, x), x, 0, 3);
+  expect(evaluateExact(area, scope)).toEqual(integer(9));
+  expect(evaluateExact(limit(constant, x, 0), scope)).toEqual(integer(2));
+  expect(domain(constant, scope).set).toEqual(constants.reals);
+});
+
+describe("curves of piecewise functions", () => {
+  /** Each piece's ends, and the dots and holes, from −2 to 4. */
+  const curve = (node: Node, scope: Scope = {}) => {
+    const place = ({ t, v }: { t: number; v: number }) =>
+      `(${+t.toFixed(3)}, ${+v.toFixed(3)})`;
+    const { pieces, dots, holes } = compileCurve(
+      node,
+      scope,
+      "x",
+    )({ x: [-2, 4] }, 0.5);
+    return {
+      pieces: pieces.map((p) => `${place(p[0]!)} to ${place(p.at(-1)!)}`),
+      dots: dots.map(place),
+      holes: holes.map(place),
+    };
+  };
+
+  test.each<[string, Node, string[], string[], string[]]>([
+    ["a corner is joined", absolute, ["(-2, 2) to (4, 4)"], [], []],
+    [
+      "a jump isn't",
+      step,
+      ["(-2, 0) to (0, 0)", "(0, 1) to (4, 1)"],
+      ["(0, 0)"],
+      ["(0, 1)"],
+    ],
+    [
+      "a moved point",
+      moved,
+      ["(-2, 4) to (1, 1)", "(1, 1) to (4, 16)"],
+      ["(1, 3)"],
+      ["(1, 1)"],
+    ],
+    [
+      "a case narrower than the samples",
+      narrow,
+      [
+        "(-2, 0) to (0.333, 0)",
+        "(0.333, 1000) to (0.334, 1000)",
+        "(0.334, 0) to (4, 0)",
+      ],
+      ["(0.333, 0)", "(0.334, 0)"],
+      ["(0.333, 1000)", "(0.334, 1000)"],
+    ],
+    [
+      "a pole beside a value",
+      reciprocal,
+      ["(-2, 1) to (0, 1)", "(0, Infinity) to (4, 0.25)"],
+      ["(0, 1)"],
+      [],
+    ],
+    [
+      "both ends of a case included",
+      piecewise([[x, chain(0, "le", x, "le", 1)]]),
+      ["(0, 0) to (1, 1)"],
+      ["(0, 0)", "(1, 1)"],
+      [],
+    ],
+    [
+      "cut where a break can't be solved for",
+      unsolved,
+      ["(-2, 0) to (1, 0)", "(1, 1) to (4, 1)"],
+      [],
+      [],
+    ],
+  ])("%s", (_, node, pieces, dots, holes) => {
+    expect(curve(node)).toEqual({ pieces, dots, holes });
+  });
+
+  test("a break at a symbol's value", () => {
+    const node = piecewise([[1, gt(x, a)]], 0);
+    expect(curve(node, { a: 0.5 }).holes).toEqual(["(0.5, 1)"]);
+  });
+
+  test("key points of each case, and none made by a jump", () => {
+    const keyPoints = (node: Node) =>
+      compileKeyPoints(
+        node,
+        {},
+        "x",
+      )({ x: [-2, 4] }, 0.1).map(
+        ({ kinds, t, v }) =>
+          `${kinds.join("+")} (${+t.toFixed(3)}, ${+v.toFixed(3)})`,
+      );
+    expect(keyPoints(absolute)).toEqual(["start+zero+min (0, 0)"]);
+    expect(keyPoints(step)).toEqual(["start (0, 0)"]);
+    const parabola = subtract(power(x, 2), 1);
+    expect(
+      keyPoints(piecewise([[parabola, lt(x, 1)]], subtract(3, x))),
+    ).toEqual([
+      "zero (-1, 0)",
+      "start+min (0, -1)",
+      "max (1, 2)",
+      "zero (3, 0)",
+    ]);
   });
 });

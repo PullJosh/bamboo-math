@@ -205,7 +205,7 @@ export const linksOf = ({ operands }: Relation): Relation[] =>
   operands.slice(1).map((operand, i) => eq(operands[i]!, operand));
 
 /** What each `sign` in `node` is the sign of: where it jumps, it's 0. */
-function signsIn(node: Node): Node[] {
+export function signsIn(node: Node): Node[] {
   const found: Node[] = [];
   visit(node, (n) => {
     if (isApply(n, "sign")) found.push(n.args[0]!);

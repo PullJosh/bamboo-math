@@ -1,4 +1,5 @@
 import {
+  children,
   freeSymbols,
   isCondition,
   type Node,
@@ -8,6 +9,8 @@ import {
 import { exactNumber } from "./exact.js";
 import * as E from "./exactNumber.js";
 import { compileFloat, evaluateFloat } from "./float.js";
+import { inline } from "./inline.js";
+import { settled } from "./pieces.js";
 import { restrictions } from "./restrictions.js";
 import type { Scope } from "./scope.js";
 
@@ -304,6 +307,14 @@ export function compileTruth<Args extends readonly unknown[]>(
   };
 }
 
+/** Whether there's a piecewise function anywhere in `node`. */
+function hasCases(node: Node): boolean {
+  return (
+    node.kind === "piecewise" ||
+    children(node).some(([child]) => hasCases(child))
+  );
+}
+
 /**
  * Whether `node` has a value at a point by its restrictions in each of
  * `variables` and each number in `scope`, compiled: false where one fails or
@@ -318,6 +329,16 @@ export function domainTest(
   if (!isInfinity(node) && !freeSymbols(node).length) {
     const value = exactNumber(node, scope);
     if ("reason" in value && value.reason === "noValue") return () => false;
+  }
+  const written = inline(node, scope, variables);
+  if (written && hasCases(written)) {
+    return (...values) => {
+      const here: Record<string, number | Node> = { ...scope };
+      variables.forEach((name, i) => (here[name] = values[i] ?? NaN));
+      const piece = settled(written, here);
+      if (typeof piece === "string") return false;
+      return domainTest(piece, scope, variables)(...values);
+    };
   }
   const given = Object.keys(scope).filter((n) => typeof scope[n] === "number");
   const tests = [...new Set([...variables, ...given])]

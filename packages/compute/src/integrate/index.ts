@@ -30,6 +30,7 @@ import { isOverIndex } from "../overIndex.js";
 import { tidied } from "../likeTerms.js";
 import { findLimit } from "../limit.js";
 import { negated } from "../output.js";
+import { takenApart, type Pieces } from "../pieces.js";
 import type { Scope } from "../scope.js";
 import { boundarySets, specialPoints } from "../curve.js";
 import { holds } from "../holds.js";
@@ -62,7 +63,8 @@ export type IntegralProblem =
    * `integrate` knows, as for `e^(x²)`, which has none that can be written
    * with the usual functions. Only an indefinite integral, or a definite one
    * with bounds that aren't numbers, has this problem: a definite one with
-   * numbers for bounds is estimated instead.
+   * numbers for bounds is estimated instead. None is looked for when the
+   * integrand is a piecewise function of the variable.
    */
   | { readonly kind: "noAntiderivative" }
   /**
@@ -72,14 +74,15 @@ export type IntegralProblem =
   | { readonly kind: "diverges" }
   /**
    * The integrand has no values over part of the
-   * interval, as `√x` has none between `−2` and `−1`.
+   * interval, as `√x` has none between `−2` and `−1`, or a piecewise function
+   * where no case holds.
    */
   | { readonly kind: "noValue" }
   /**
    * It couldn't be settled, as when a bound has no
    * value or an improper integral has no antiderivative to take limits of.
-   * A piecewise function of the variable gives this too, since its breaks
-   * aren't found yet.
+   * Also given when the places where a piecewise function's cases change
+   * can't be found.
    */
   | { readonly kind: "unknown" };
 
@@ -154,6 +157,8 @@ export interface IntegrateOptions {
  * value and one that doesn't is a `diverges` problem. With no antiderivative
  * to be found, an integral over a finite interval where the integrand stays
  * finite is estimated numerically, and comes back as an approximate number.
+ * A piecewise function is integrated case by case, between the places where
+ * different cases start to hold.
  *
  * @example
  * ```ts
@@ -207,7 +212,9 @@ export function integrate(
   if ("problem" in f) return f;
 
   if (options.from === undefined || options.to === undefined) {
-    const F = antiderivative(f.node, x);
+    const F = casesIn(f.node, symbolKey(x))
+      ? undefined
+      : antiderivative(f.node, x);
     if (F === undefined) return { problem: { kind: "noAntiderivative" } };
     if (options.constant === false) return { value: F };
     const constant = freshConstant([node, F], x, scope);
@@ -283,11 +290,8 @@ function prepared(
   if (problem) return { problem };
   const written = inline(inner, scope, [symbolKey(x)]);
   if (!written) return undefined;
-  // One too long to write out may break somewhere that can't be seen, and so
-  // may a piecewise function.
-  if (hasIndexed(written, x) || casesIn(written, symbolKey(x))) {
-    return undefined;
-  }
+  // One too long to write out may break somewhere that can't be seen.
+  if (hasIndexed(written, x)) return undefined;
   try {
     return { node: carryOut(written) };
   } catch (error) {
@@ -355,8 +359,12 @@ export function integralBetween(
   );
   const f = prepared(body, x, hidden);
   if (f === undefined || "problem" in f) return undefined;
-  const F = antiderivative(f.node, x);
   const name = symbolKey(x);
+  if (casesIn(f.node, name)) {
+    const pieces = takenApart(f.node, name);
+    return pieces && casesBetween(pieces, x, hidden, outer);
+  }
+  const F = antiderivative(f.node, x);
   const mentions = (n: Node) => {
     const names = freeSymbols(n).map(symbolKey);
     return outer.filter((o) => names.includes(o));
@@ -664,6 +672,44 @@ export function integralBetween(
   };
 }
 
+/**
+ * {@link integralBetween} for an integrand with cases: the integral of the
+ * case that holds on each stretch between the bounds, added up. Each case's
+ * integral is worked out once.
+ */
+function casesBetween(
+  pieces: Pieces,
+  x: SymbolNode,
+  scope: Scope,
+  outer: readonly string[],
+): ReturnType<typeof integralBetween> {
+  const known = new Map<string, ReturnType<typeof integralBetween>>();
+  const integralOf = (piece: Node) => {
+    const key = keyOf(piece);
+    if (!known.has(key)) {
+      known.set(key, integralBetween(piece, x, scope, outer));
+    }
+    return known.get(key);
+  };
+  return (a, b, values) => {
+    if (Number.isNaN(a) || Number.isNaN(b)) return undefined;
+    if (a === b) return Number.isFinite(a) ? 0 : undefined;
+    const here: Record<string, number | Node> = { ...scope };
+    outer.forEach((name, i) => (here[name] = values?.[i] ?? NaN));
+    const stretches = pieces.stretches(Math.min(a, b), Math.max(a, b), here);
+    if (!stretches) return undefined;
+    let total = 0;
+    for (const { from, to, piece } of stretches) {
+      if (piece === "none") return NaN;
+      if (piece === "unknown") return undefined;
+      const part = integralOf(piece)?.(from, to, values);
+      if (part === undefined || Number.isNaN(part)) return part;
+      total += part;
+    }
+    return a <= b ? total : -total;
+  };
+}
+
 /** A limit at a break, from one side, as integrating needs it. */
 type Limit = number | "infinite" | "none" | "unknown";
 
@@ -788,9 +834,14 @@ function definite(
   const others = [...freeSymbols(f), ...freeSymbols(from), ...freeSymbols(to)]
     .filter((s) => !equals(s, x))
     .some((s) => typeof scope[symbolKey(s)] !== "number");
-  const F = antiderivative(f, x);
+  const unsettled = others || Number.isNaN(a) || Number.isNaN(b);
+  const hasCases = casesIn(f, symbolKey(x)) !== undefined;
+  if (hasCases && !unsettled && a < b) {
+    return definiteByCases(f, x, from, to, scope);
+  }
+  const F = hasCases ? undefined : antiderivative(f, x);
 
-  if (others || Number.isNaN(a) || Number.isNaN(b)) {
+  if (unsettled) {
     // Bounds or parameters without numbers: the theorem, as written.
     if (F === undefined) return { problem: { kind: "noAntiderivative" } };
     const value = sum(substitute(F, x, to), negated(substitute(F, x, from)));
@@ -889,6 +940,56 @@ function definite(
     return value ? { value } : { problem: { kind: "unknown" } };
   }
   const value = numbersWorkedOut(total, scope);
+  return value ? { value } : { problem: { kind: "unknown" } };
+}
+
+/**
+ * The definite integral of `f`, which has cases, from `from` up to `to`, both
+ * numbers: the integral of the case that holds on each stretch between them,
+ * added up.
+ */
+function definiteByCases(
+  f: Node,
+  x: SymbolNode,
+  from: Node,
+  to: Node,
+  scope: Scope,
+): IntegralResult {
+  const [a, b] = [evaluateFloat(from, scope), evaluateFloat(to, scope)];
+  const pieces = takenApart(f, symbolKey(x));
+  const breaks = pieces?.breaks(a, b, scope);
+  const stretches = pieces?.stretches(a, b, scope);
+  if (!breaks || !stretches) return { problem: { kind: "unknown" } };
+  const exactly = (at: number): Node =>
+    at === a ? from : at === b ? to : breaks.find((p) => p.at === at)!.exact;
+
+  // What happens at one point doesn't change an integral, so a case that goes
+  // on past a break is integrated whole.
+  const runs: { from: Node; to: Node; piece: Node }[] = [];
+  for (const stretch of stretches) {
+    const { piece } = stretch;
+    if (piece === "none") return { problem: { kind: "noValue" } };
+    if (piece === "unknown") return { problem: { kind: "unknown" } };
+    const last = runs.at(-1);
+    if (last && equals(last.piece, piece)) last.to = exactly(stretch.to);
+    else {
+      runs.push({
+        from: exactly(stretch.from),
+        to: exactly(stretch.to),
+        piece,
+      });
+    }
+  }
+  const parts: Node[] = [];
+  for (const run of runs) {
+    const found = definite(run.piece, x, run.from, run.to, scope);
+    if (found.problem) return found;
+    parts.push(found.value);
+  }
+  const total = sum(...parts);
+  const value = parts.some((part) => part.kind === "approximate")
+    ? approximateOf(evaluateFloat(total, scope))
+    : numbersWorkedOut(total, scope);
   return value ? { value } : { problem: { kind: "unknown" } };
 }
 

@@ -1268,10 +1268,10 @@ e^(x²) has no antiderivative written with the usual functions.
 
 ```ts run
 const input = piecewise([[1, gt("x", 0)]], 0);
-integrate(input, "x", { from: -1, to: 1 });
+integrate(input, "x", { from: -1, to: 1 }).value;
 ```
 
-Integrals, limits, derivatives and domains of a piecewise function aren't worked out yet.
+Each case is integrated where it holds. Without bounds, a piecewise function gives no antiderivative.
 
 ### Definite
 
