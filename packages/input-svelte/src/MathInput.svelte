@@ -8,6 +8,7 @@
   // `[defaults()]`.
   import {
     defaults,
+    type ClipboardFormats,
     type InputState,
     type MathPlugin,
     type PluginList,
@@ -86,6 +87,12 @@
      * Compared by identity, like `plugins`.
      */
     grammar?: readonly GrammarPiece[] | null;
+    /**
+     * The formats copied and pasted, keyed by the MIME type each is on the
+     * clipboard as. Defaults to plain text and LaTeX. Beads are always copied
+     * too. Compared by identity, like `plugins`.
+     */
+    clipboard?: ClipboardFormats;
     /**
      * Called with the new state after every edit
      * that changes the contents, whether from a key press or from
@@ -186,6 +193,7 @@
     plugins: ownPlugins,
     overrides: ownOverrides,
     grammar: ownGrammar,
+    clipboard,
     onchange,
     onselectionchange,
     preferences = $bindable(),
@@ -283,6 +291,7 @@
         plugins,
         ...(overrides && { overrides }),
         grammar,
+        ...(clipboard && { clipboard }),
         ...(core ? { state: core.state } : { value: unwrap(value) }),
         label: label ?? undefined,
         readOnly: readonly,
@@ -340,6 +349,10 @@
 
   $effect(() => {
     if (core && core.grammar !== grammar) core.grammar = grammar;
+  });
+
+  $effect(() => {
+    if (core && core.clipboard !== clipboard) core.clipboard = clipboard;
   });
 
   $effect(() => {

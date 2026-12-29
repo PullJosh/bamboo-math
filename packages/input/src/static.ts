@@ -1,6 +1,5 @@
 import type { Context } from "@bamboo-math/structs";
 import {
-  serializePlainText,
   strandAt,
   type GrammarPiece,
   type PathStep,
@@ -22,6 +21,7 @@ import { defaultPreferences } from "./preferences.js";
 import { configOf, readStrand } from "./read-strand.js";
 import type { Child, ElementDescription } from "./renderer.js";
 import { styledRuns } from "./semantic-style.js";
+import { plainTextOf } from "./clipboard-formats.js";
 import { createState } from "./state.js";
 import { charOf, slotStrand } from "./strand-helpers.js";
 import type { PluginView, RangeAnchor } from "./view.js";
@@ -148,7 +148,7 @@ export function renderStatic<const Plugins extends PluginList>(
     ["role", "math"],
     ["aria-label", label],
   ];
-  const copy = serializePlainText(strand, config.beadTypes);
+  const copy = plainTextOf(strand, config, structsContext);
   return (
     `<span${attributesHtml(attributes)}>` +
     nodeHtml(root.node) +

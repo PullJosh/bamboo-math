@@ -70,6 +70,7 @@ export {
   type FormatFactory,
   type FormatJoinContext,
   type FormatNames,
+  type FormatOptions,
   type FormatPiece,
   type FormatPieceContents,
   type FormatPieceFactory,

@@ -1,4 +1,5 @@
 export { type InputConfig, type Platform } from "./config.js";
+export { type ClipboardFormats } from "./clipboard-formats.js";
 export {
   defineBead,
   type BeadDefinition,

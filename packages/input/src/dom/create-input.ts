@@ -15,7 +15,12 @@ import {
   samePosition,
 } from "../strand-helpers.js";
 import type { Context } from "@bamboo-math/structs";
-import { beadsMimeType, latexMimeType } from "../clipboard.js";
+import { beadsMimeType } from "../clipboard.js";
+import {
+  clipboardFormatsOf,
+  missingWriters,
+  type ClipboardFormats,
+} from "../clipboard-formats.js";
 import {
   detectPlatform,
   type InputConfig,
@@ -60,6 +65,7 @@ import { helpScreen } from "./help.js";
 import { storeFor } from "./preference-stores.js";
 import { defaults, type DefaultPlugins } from "../presets/defaults.js";
 import {
+  pluginOfBeadType,
   resolvePlugins,
   type MathPlugin,
   type Overrides,
@@ -109,6 +115,23 @@ export interface CreateInputOptions<
    * `null`.
    */
   structsContext?: Context;
+  // Root ADR 0006.
+  /**
+   * The formats copied and pasted, keyed by the MIME type each is on the
+   * clipboard as. Defaults to `plainText()` from `@bamboo-math/plain-text` as
+   * `text/plain`, and `latex()` from `@bamboo-math/latex` as
+   * `application/x-latex`. Each format also gets the pieces the plugins bring
+   * for it (`formatPieces`), so a plugin's beads are written and read too.
+   *
+   * Beads are always copied as well, and pasted first, so math moves between
+   * inputs without loss. `{}` leaves only those. After them, pasting takes the
+   * first format whose text reads whole, `text/plain` last. Plain text that
+   * isn't math is pasted as its characters.
+   *
+   * If a format can't write one of the bead types, a warning is logged to the
+   * console, and that type's beads are copied as only their contents.
+   */
+  clipboard?: ClipboardFormats;
   /**
    * The starting contents, as a root strand, with
    * the caret at the end. Give either this or `state`; if both are given,
@@ -418,9 +441,15 @@ export interface Input {
    */
   grammar: readonly GrammarPiece[] | null;
   /**
+   * The formats copied and pasted, or `undefined` for the default ones (see
+   * {@link CreateInputOptions.clipboard}).
+   */
+  clipboard: ClipboardFormats | undefined;
+  /**
    * Everything the input is made of, as one
    * config: its plugins and overrides combined by {@link resolvePlugins},
-   * with its grammar.
+   * with its grammar
+   * and clipboard formats.
    */
   readonly config: InputConfig;
   /**
@@ -614,12 +643,17 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   let resolvedGrammar: Grammar | undefined = grammar
     ? resolveGrammar(grammar)
     : undefined;
-  /** A config from the plugins, with the input's grammar. */
-  const withGrammar = (base: InputConfig): InputConfig => {
-    const { grammar: _, ...plugged } = base;
-    return resolvedGrammar ? { ...plugged, grammar: resolvedGrammar } : plugged;
+  let clipboard = options.clipboard;
+  /** A config from the plugins, with the input's grammar and clipboard. */
+  const configured = (base: InputConfig): InputConfig => {
+    const { grammar: _, clipboard: __, ...plugged } = base;
+    return {
+      ...plugged,
+      ...(resolvedGrammar && { grammar: resolvedGrammar }),
+      ...(clipboard && { clipboard }),
+    };
   };
-  let config = withGrammar(resolvePlugins(plugins, overrides));
+  let config = configured(resolvePlugins(plugins, overrides));
   let structsContext = options.structsContext;
   let state = options.state ?? stateHolding(options.value ?? []);
   checkState(state, config);
@@ -1094,27 +1128,26 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     const data = event.clipboardData;
     if (!data) return;
     const key = { copy: "c", cut: "x", paste: "v" }[event.type]!;
-    const clipboard: Record<string, string> = {};
+    const carried: Record<string, string> = {};
     if (event.type === "paste") {
       // Ask for the input's own types by name too: on Linux, browsers don't
       // always list them in `types` under exactly these names.
       const types = new Set([
         ...data.types,
         beadsMimeType,
-        latexMimeType,
-        "text/plain",
+        ...Object.keys(clipboardFormatsOf(config)),
       ]);
       for (const type of types) {
         if (type === "Files") continue;
         const content = data.getData(type);
-        if (content) clipboard[type] = content;
+        if (content) carried[type] = content;
       }
     }
     const mod = platform === "mac" ? { meta: true } : { ctrl: true };
     // The placeholder is never the user's, so it's never copied, even when a
     // key handler throws.
     if (event.type !== "paste") event.preventDefault();
-    const handled = apply(event, { key, ...mod, clipboard });
+    const handled = apply(event, { key, ...mod, clipboard: carried });
     for (const [type, content] of Object.entries(handled?.clipboard ?? {})) {
       data.setData(type, content);
     }
@@ -1675,6 +1708,18 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   resized.observe(contents);
   document.fonts.addEventListener("loadingdone", placeAll);
 
+  /** The warnings about missing writers given so far, each given once. */
+  const warnedWriters = new Set<string>();
+  const warnMissingWriters = () => {
+    const pluginOf = (name: string) => pluginOfBeadType(plugins, name);
+    for (const warning of missingWriters(config, pluginOf)) {
+      if (warnedWriters.has(warning)) continue;
+      warnedWriters.add(warning);
+      console.warn(warning);
+    }
+  };
+  warnMissingWriters();
+
   /** Checks a new config against the state, then draws and reads with it. */
   const applyConfig = (next: InputConfig) => {
     checkState(state, next);
@@ -1714,20 +1759,22 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       return plugins;
     },
     set plugins(next) {
-      applyConfig(withGrammar(resolvePlugins(next, overrides)));
+      applyConfig(configured(resolvePlugins(next, overrides)));
       plugins = next;
+      warnMissingWriters();
     },
     get overrides() {
       return overrides;
     },
     set overrides(next) {
-      applyConfig(withGrammar(resolvePlugins(plugins, next)));
+      applyConfig(configured(resolvePlugins(plugins, next)));
       overrides = next;
     },
     setPlugins(nextPlugins, nextOverrides) {
-      applyConfig(withGrammar(resolvePlugins(nextPlugins, nextOverrides)));
+      applyConfig(configured(resolvePlugins(nextPlugins, nextOverrides)));
       plugins = nextPlugins;
       overrides = nextOverrides;
+      warnMissingWriters();
     },
     get grammar() {
       return grammar;
@@ -1735,7 +1782,16 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     set grammar(next) {
       resolvedGrammar = next ? resolveGrammar(next) : undefined;
       grammar = next;
-      applyConfig(withGrammar(config));
+      applyConfig(configured(config));
+    },
+    get clipboard() {
+      return clipboard;
+    },
+    set clipboard(next) {
+      clipboard = next;
+      // Nothing drawn or read depends on it.
+      config = configured(config);
+      warnMissingWriters();
     },
     get structsContext() {
       return structsContext;

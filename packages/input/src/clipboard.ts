@@ -1,21 +1,18 @@
-import type { ParseResult } from "@bamboo-math/parse";
-import { latex } from "@bamboo-math/latex";
-import { plainText } from "@bamboo-math/plain-text";
 import {
   bead,
   char,
-  serializeLatex,
-  serializePlainText,
   unknownBeadType,
   strandAt,
   type SlotArrayItem,
   type PathStep,
   type SlotAddress,
   type Bead,
+  type Format,
   type Strand,
 } from "@bamboo-math/strands";
 import { fillSlots, findArray, slotStrand } from "./strand-helpers.js";
-import { functionsOf, type Context } from "@bamboo-math/structs";
+import type { Context } from "@bamboo-math/structs";
+import { clipboardFormatsOf, formatOptionsOf } from "./clipboard-formats.js";
 import type { InputConfig, NavigationConfig } from "./config.js";
 import { insert, setSlot, updateBead } from "./edit.js";
 import { beadType } from "./nav-tree.js";
@@ -27,23 +24,17 @@ import type { Snapshot } from "./state.js";
  * The contents of the clipboard, as strings keyed by
  * MIME type, the same shape `DataTransfer` uses.
  *
- * The input writes and reads three types: its own bead format, LaTeX and
- * `text/plain`. Other types pass through untouched.
+ * The input writes and reads its own bead format and the types its `clipboard`
+ * option lists. Other types pass through untouched.
  */
 export type ClipboardContent = Readonly<Record<string, string>>;
 
 /** The MIME type the input copies beads as, so they paste back losslessly. */
 export const beadsMimeType = "application/x-math-beads+json";
 
-/**
- * The MIME type the input copies LaTeX as, bare, with no `$` around it, as
- * Desmos and MathLive do.
- */
-export const latexMimeType = "application/x-latex";
-
-/** What pasted LaTeX is read with. */
-const latexFormat = latex();
-const plainTextFormat = plainText();
+/** What copying and pasting need from a config. */
+type ClipboardConfig = NavigationConfig &
+  Pick<InputConfig, "grammar" | "clipboard" | "formatPieces">;
 
 /**
  * The slots a slot range covers, copied out of a
@@ -73,21 +64,19 @@ type Copied = { beads: Bead[] } | { block: Block };
  * Works out what copying the selection puts on the
  * clipboard.
  *
- * The result has three entries. `application/x-math-beads+json` holds the
- * covered beads, or a {@link Block} for a slot range, and pastes back without
- * loss. `application/x-latex` holds bare LaTeX with no `$` delimiters, and
- * `text/plain` holds plain text, both written with the bead types'
- * serializers. A block is written as a bead of its bead type that holds only
- * the copied slots.
+ * `application/x-math-beads+json` holds the covered beads, or a {@link Block}
+ * for a slot range, and pastes back without loss. Each of the config's
+ * clipboard formats adds an entry of its own. A block is written in them as a
+ * bead of its bead type that holds only the copied slots.
  *
  * Returns `undefined` when the selection is just a caret.
  *
- * @param structsContext - Decides which names the LaTeX writes as function
+ * @param structsContext - Decides which names the formats write as function
  *   names, along with the symbols the grammar declares.
  */
 export function clipboardOf(
   state: Snapshot,
-  config: NavigationConfig & Pick<InputConfig, "grammar">,
+  config: ClipboardConfig,
   structsContext?: Context,
 ): ClipboardContent | undefined {
   const range = rangeOf(state.root, state.selection, config);
@@ -106,16 +95,15 @@ export function clipboardOf(
     copied = { block };
     written = [beadOfBlock(block, config)];
   }
-  const names = config.grammar && {
-    functions: functionsOf(structsContext).map(({ name }) => name),
-    symbols: config.grammar.names.symbols,
-  };
+  const options = formatOptionsOf(config, structsContext);
   return {
     [beadsMimeType]: JSON.stringify(copied),
-    [latexMimeType]: serializeLatex(written, config.beadTypes, {
-      ...(names && { names }),
-    }),
-    "text/plain": serializePlainText(written, config.beadTypes),
+    ...Object.fromEntries(
+      Object.entries(clipboardFormatsOf(config)).map(([type, format]) => [
+        type,
+        format.write(written, options).result,
+      ]),
+    ),
   };
 }
 
@@ -182,10 +170,10 @@ function moved(
 
 /**
  * Pastes clipboard content at the selection. Beads the input copied are
- * inserted as `insert` does, and so is LaTeX under `latexMimeType`, read into
- * beads with `@bamboo-math/latex`, and plain text, read with `@bamboo-math/plain-text`, each
- * when it reads whole into bead types the input has. Plain text that doesn't
- * is inserted as chars, one per character, leaving out whitespace. A block
+ * inserted as `insert` does. Without any, the config's clipboard formats are
+ * tried, `text/plain` last, and the first whose text reads whole into bead
+ * types the input has is inserted. Plain text that doesn't is inserted as
+ * chars, one per character, leaving out whitespace. A block
  * overwrites whole slots of the nearest
  * bead of its bead type that holds the selection, starting at the slot the
  * head is in, or the first slot of a slot range, and the bead's slot arrays
@@ -196,16 +184,15 @@ function moved(
 export function pasteClipboard<S extends Snapshot>(
   state: S,
   content: ClipboardContent,
-  config: NavigationConfig,
+  config: ClipboardConfig,
+  structsContext?: Context,
 ): S | undefined {
   const copied = parse(content[beadsMimeType], config);
   if (copied && "block" in copied) {
     return pasteBlock(state, copied.block, config);
   }
   const beads =
-    copied?.beads ??
-    readBeads(content[latexMimeType], latexFormat.read, config) ??
-    plainTextBeads(content["text/plain"] ?? "", config);
+    copied?.beads ?? readFormats(content, config, structsContext) ?? [];
   if (beads.length === 0) return undefined;
   return insert(state, beads, config);
 }
@@ -250,35 +237,38 @@ function parse(
 }
 
 /**
- * The beads `text` reads into with `read`, or `undefined` if there's none, it
- * doesn't read whole, or it reads into a bead type the input doesn't have.
- */
-function readBeads(
-  text: string | undefined,
-  read: (text: string) => Pick<ParseResult<Strand>, "result">,
-  config: NavigationConfig,
-): Bead[] | undefined {
-  if (text === undefined) return undefined;
-  const { result } = read(text);
-  if (!result || result.length === 0) return undefined;
-  if (unknownBeadType(result, config.beadTypes) !== undefined) {
-    return undefined;
-  }
-  return [...result];
-}
-
-/**
  * The longest plain text read as math. Anything longer isn't one expression,
  * and could nest deeper than a page can draw.
  */
 const longestPlainMath = 1000;
 
-/** The beads plain text reads into as math, or else its characters. */
-function plainTextBeads(text: string, config: NavigationConfig): Bead[] {
-  const math =
-    text.length <= longestPlainMath
-      ? readBeads(text, plainTextFormat.read, config)
+/**
+ * The beads of the first clipboard format whose text reads whole into bead
+ * types the input has. Plain text goes last, since any text can be there, and
+ * is only its characters if it doesn't read.
+ */
+function readFormats(
+  content: ClipboardContent,
+  config: ClipboardConfig,
+  structsContext: Context | undefined,
+): readonly Bead[] | undefined {
+  const { "text/plain": plain, ...others } = clipboardFormatsOf(config);
+  const options = formatOptionsOf(config, structsContext);
+  const read = (type: string, format: Format) => {
+    const { result } = format.read(content[type] ?? "", options);
+    return result?.length &&
+      unknownBeadType(result, config.beadTypes) === undefined
+      ? result
       : undefined;
+  };
+  for (const [type, format] of Object.entries(others)) {
+    const beads = read(type, format);
+    if (beads) return beads;
+  }
+  if (!plain) return undefined;
+  const text = content["text/plain"] ?? "";
+  const math =
+    text.length <= longestPlainMath ? read("text/plain", plain) : undefined;
   return math ?? charsOf(text);
 }
 

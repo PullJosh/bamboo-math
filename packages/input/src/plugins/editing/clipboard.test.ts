@@ -22,7 +22,8 @@ import {
   subsup,
   type Bead,
 } from "@bamboo-math/strands";
-import { beadsMimeType, latexMimeType } from "../../clipboard.js";
+import { beadsMimeType } from "../../clipboard.js";
+import { latexMimeType } from "../../clipboard-formats.js";
 import { chars, testSerializers } from "../../fixtures/index.js";
 import { at, caret, inCell, inSlot, select } from "../../fixtures/scenarios.js";
 import { defaultsWith } from "../../fixtures/plugin.js";

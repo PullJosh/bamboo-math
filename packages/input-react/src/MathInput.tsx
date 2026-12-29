@@ -3,6 +3,7 @@
 // core does all the editing.
 import {
   defaults,
+  type ClipboardFormats,
   type MathPlugin,
   type PluginList,
   type Overrides,
@@ -144,6 +145,13 @@ export interface MathInputProps<
    * Compared by identity, so create the list once outside the component.
    */
   grammar?: readonly GrammarPiece[] | null;
+  /**
+   * The formats copied and pasted, keyed by the MIME type each is on the
+   * clipboard as. Defaults to plain text and LaTeX. Beads are always copied
+   * too. Compared by identity, so create the object once outside the
+   * component.
+   */
+  clipboard?: ClipboardFormats;
   // ADR 0018 covers preferences and their stores.
   /**
    * User preferences to control from the parent,
@@ -257,6 +265,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   plugins: ownPlugins,
   overrides: ownOverrides,
   grammar: ownGrammar,
+  clipboard,
   preferences,
   onPreferenceChange,
   preferenceOptions,
@@ -338,6 +347,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
       plugins,
       ...(overrides && { overrides }),
       grammar,
+      ...(clipboard && { clipboard }),
       ...(kept.current
         ? { state: kept.current }
         : { value: value ?? defaultValue }),
@@ -394,6 +404,12 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
     const input = core.current!;
     if (input.grammar !== grammar) input.grammar = grammar;
   }, [grammar]);
+
+  useLayoutEffect(() => {
+    if (core.current!.clipboard !== clipboard) {
+      core.current!.clipboard = clipboard;
+    }
+  }, [clipboard]);
 
   useLayoutEffect(() => {
     core.current!.label = label;

@@ -6,6 +6,7 @@ import {
   type PresetOptions,
   type WithFallback,
 } from "./compose.js";
+import type { FormatPiece } from "@bamboo-math/strands";
 import { didYouMean } from "./did-you-mean.js";
 import { checkConfig, type InputConfig } from "./config.js";
 import type { BeadDefinition } from "./define-bead.js";
@@ -74,6 +75,15 @@ export interface PluginContents<
    * leave how they look to CSS.
    */
   semanticStyles?: (view: PluginView) => readonly SemanticStyle[];
+  // Root ADR 0006.
+  /**
+   * How the plugin's beads are written as text and read back, in each format,
+   * such as pieces made with `defineLatexPiece` and `definePlainTextPiece`.
+   * Each goes to the format it was made for, wherever the input uses that
+   * format, and is ignored if it doesn't. A later plugin's piece wins, and
+   * takes the place of an earlier one with the same name.
+   */
+  formatPieces?: readonly FormatPiece[];
   /**
    * The names of plugins this one needs.
    * {@link resolvePlugins} throws if one of them isn't in the list; it never
@@ -435,6 +445,7 @@ export function resolvePlugins<Plugins extends PluginList>(
     semanticStyles: plugins.flatMap(({ name, semanticStyles }) =>
       semanticStyles ? [{ plugin: name, semanticStyles }] : [],
     ),
+    formatPieces: plugins.flatMap((plugin) => plugin.formatPieces ?? []),
     helpOrder: {
       keyHandlers: plugins.flatMap((plugin) => plugin.keyHandlers ?? []),
       shorthands: plugins.flatMap((plugin) => plugin.shorthands ?? []),
@@ -442,6 +453,20 @@ export function resolvePlugins<Plugins extends PluginList>(
   };
   checkConfig(config);
   return config;
+}
+
+/** The name of the plugin in `list` that adds a bead type. */
+export function pluginOfBeadType(
+  list: PluginList,
+  beadType: string,
+): string | undefined {
+  for (const plugin of list) {
+    if (!plugin) continue;
+    if (plugin.beads?.some(({ name }) => name === beadType)) return plugin.name;
+    const inside = pluginOfBeadType(plugin.plugins ?? [], beadType);
+    if (inside !== undefined) return inside;
+  }
+  return undefined;
 }
 
 /**

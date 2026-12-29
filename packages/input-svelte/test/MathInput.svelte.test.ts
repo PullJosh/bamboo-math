@@ -610,6 +610,33 @@ test("onchange is called after each edit to the contents, and onselectionchange 
   ]);
 });
 
+describe("clipboard", () => {
+  test("changes the input's clipboard formats, and back to the default ones", () => {
+    const beadsOnly = {};
+    const clipboard = bound<object | undefined>(beadsOnly);
+    const mounted = bound<Input | undefined>(undefined);
+    render({
+      plugins,
+      get clipboard() {
+        return clipboard.current;
+      },
+      get input() {
+        return mounted.current;
+      },
+      set input(next) {
+        mounted.current = next;
+      },
+    });
+    const input = mounted.current!;
+    expect(input.clipboard).toBe(beadsOnly);
+
+    clipboard.current = undefined;
+    flushSync();
+    expect(mounted.current).toBe(input);
+    expect(input.clipboard).toBeUndefined();
+  });
+});
+
 describe("plugins and overrides", () => {
   test("with no plugins, the input is made of the defaults", () => {
     const input = bound<Input | undefined>(undefined);

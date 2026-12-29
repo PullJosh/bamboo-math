@@ -1,4 +1,9 @@
-import { type BeadType, type Grammar } from "@bamboo-math/strands";
+import {
+  type BeadType,
+  type FormatPiece,
+  type Grammar,
+} from "@bamboo-math/strands";
+import type { ClipboardFormats } from "./clipboard-formats.js";
 import { checkKnownBeadTypes } from "./strand-helpers.js";
 import type { OverlaySource } from "./overlay.js";
 import type { SemanticStyleSource } from "./semantic-style.js";
@@ -117,6 +122,17 @@ export interface InputConfig {
    * same attribute on the same bead, the later one wins. Defaults to none.
    */
   semanticStyles?: readonly SemanticStyleSource[];
+  // Root ADR 0006.
+  /**
+   * The formats copied and pasted beside the beads, by MIME type, without the
+   * plugins' pieces. Defaults to plain text and LaTeX.
+   */
+  clipboard?: ClipboardFormats;
+  /**
+   * The plugins' format pieces, in plugin order, so a later plugin's win.
+   * Each is used by the format it was made for. Defaults to none.
+   */
+  formatPieces?: readonly FormatPiece[];
   // ADR 0030.
   /**
    * The key handlers and shorthands in the order the

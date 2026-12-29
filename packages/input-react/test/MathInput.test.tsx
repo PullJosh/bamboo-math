@@ -760,6 +760,22 @@ describe("font", () => {
   });
 });
 
+describe("clipboard", () => {
+  test("changes the input's clipboard formats, and back to the default ones", () => {
+    const ref = createRef<Input>();
+    const beadsOnly = {};
+    const { rerender } = render(
+      <MathInput plugins={plugins} clipboard={beadsOnly} ref={ref} />,
+    );
+    const input = ref.current!;
+    expect(input.clipboard).toBe(beadsOnly);
+
+    rerender(<MathInput plugins={plugins} ref={ref} />);
+    expect(ref.current).toBe(input);
+    expect(input.clipboard).toBeUndefined();
+  });
+});
+
 describe("readOnly", () => {
   test("the user can't change the contents, but can move the caret, and a new value still shows", async () => {
     const changes: InputState[] = [];

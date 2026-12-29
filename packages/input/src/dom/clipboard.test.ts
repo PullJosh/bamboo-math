@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import {
   createState,
@@ -7,6 +7,8 @@ import {
   definePlugin,
   type Selection,
 } from "../index.js";
+import { defaultLatex, latex } from "@bamboo-math/latex";
+import { plainText } from "@bamboo-math/plain-text";
 import { bead, fraction, type Bead } from "@bamboo-math/strands";
 import { beadsMimeType } from "../clipboard.js";
 import { chars } from "../fixtures/index.js";
@@ -150,6 +152,38 @@ describe("pasting from outside", () => {
     input.focus();
     await userEvent.paste();
     expect(input.value, pastes()).toEqual(chars("x1+2"));
+  });
+});
+
+describe("the clipboard's formats", () => {
+  test("can change while the input is in use", async () => {
+    const { field, input } = mount(chars("π"), select(at(0), at(1)));
+    input.clipboard = { "text/plain": latex() };
+    await userEvent.copy();
+    field.focus();
+    await userEvent.paste();
+    expect(field.value).toBe("\\pi");
+    expect(input.config.clipboard).toBe(input.clipboard);
+  });
+
+  test("a bead type one can't write is warned about once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    cleanups.push(() => warn.mockRestore());
+    const { input } = mount([], caret(0));
+    expect(warn).not.toHaveBeenCalled();
+    input.clipboard = {
+      "text/plain": plainText(),
+      "application/x-latex": latex([defaultLatex({ fractions: false })]),
+    };
+    input.plugins = [defaults()];
+    expect(warn.mock.calls).toEqual([
+      [
+        `The "latex" format, copied as application/x-latex, can't write the ` +
+          `bead type "fraction" from the plugin "fractions", so its beads ` +
+          `are copied as only their contents. Add a piece of that format ` +
+          `with a writer for "fraction" to the plugin's formatPieces.`,
+      ],
+    ]);
   });
 });
 

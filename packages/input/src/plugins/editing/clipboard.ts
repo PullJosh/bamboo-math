@@ -6,7 +6,7 @@ import { defineKeyHandler } from "../../key-handler.js";
 
 /**
  * The key handler for Mod+C, which puts what the
- * selection covers on the clipboard as beads, LaTeX and plain text.
+ * selection covers on the clipboard as beads and in the input's clipboard formats.
  *
  * It only takes a key press that comes with the clipboard, as one from the
  * browser's `copy` event does, and ignores one with just a caret.
@@ -32,7 +32,8 @@ export const cut = defineKeyHandler({
 
 /**
  * The key handler for Mod+V, which pastes the
- * clipboard's beads, LaTeX or plain text at the selection.
+ * clipboard's beads, or math in one of the input's clipboard formats, at the
+ * selection.
  *
  * The paste is an undo step of its own, and what it inserts never completes a
  * shorthand. It only takes a key press that comes with the clipboard, as one

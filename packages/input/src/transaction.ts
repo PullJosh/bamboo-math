@@ -657,7 +657,9 @@ export function runTransaction(
       );
     },
     paste(content) {
-      const took = maybe("paste", () => pasteClipboard(draft, content, config));
+      const took = maybe("paste", () =>
+        pasteClipboard(draft, content, config, context.structsContext),
+      );
       if (took) pasted = true;
       return took;
     },
