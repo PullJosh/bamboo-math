@@ -11,6 +11,7 @@ import {
 import { h, renderSlot } from "../renderer.js";
 import {
   accent,
+  customFormatPieces,
   longDivision,
   piecewiseOptionalCond,
   prescript,
@@ -124,6 +125,7 @@ export const customBeads = [
  */
 export const fixtureBeads = definePlugin("fixtures", () => ({
   beads: customBeads,
+  formatPieces: customFormatPieces,
 }));
 
 /**

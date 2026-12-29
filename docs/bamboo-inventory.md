@@ -42,7 +42,7 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
   | strand → struct | `parseStructs`                       | partly: returns issues and fragments   |
   | struct → strand | `writeStrand`                        | partly: leaves out what it can't write |
 
-- **Serializing is not writing.** Serializing (bead → text) never looks at meaning. Writing (struct → bead) is the reverse of parsing. To get LaTeX from a computed result, you do both: write, then serialize.
+- **Two kinds of writing.** A format writes beads as text and never looks at meaning. `writeStrand` writes a struct as beads, the reverse of parsing. To get LaTeX from a computed result, you do both: `writeStrand`, then `latex().write`.
 - **Everything is plain data.** Beads, structs, selections, undo history, bead drawings, speech and key presses are all JSON-like values. That leaves room for collaborative editing (CRDTs) and ports to other languages, and lets most tests run without a browser.
 - **No back doors.** Built-ins use the same extension API a third party gets. The "copy test" checks it: could you paste a built-in's source into your app and make it work? A test greps the built-in plugins' imports to enforce it (root ADR 0004, `built-ins.test.ts`).
 - **Later wins.** A later plugin or grammar piece takes priority over an earlier one, everywhere. Within one plugin, the first item listed wins. Catch-alls are marked `fallback`.
@@ -52,7 +52,7 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 | Package                       | Job                                       |
 | ----------------------------- | ----------------------------------------- |
 | `parse`                       | generic parser core, no knowledge of math |
-| `strands`                     | beads, layouts, grammars, serializers     |
+| `strands`                     | beads, layouts, grammars, format core     |
 | `structs`                     | math meaning as data                      |
 | `latex`                       | LaTeX → strand, strand → LaTeX            |
 | `plain-text`                  | plain text → strand, strand → plain text  |
@@ -97,7 +97,7 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 - **`bead()` doesn't validate** its properties or array sizes.
 - **Bead type schemas use Standard Schema**, so any validation library works. The built-in ones are written by hand to avoid a dependency.
 - **Plain text brackets by whether text is "closed"**, not by precedence. A slot that something could split gets parentheses: `(x+1)/2`, `1/(2x)`. This reads the same whichever way a calculator treats `1/2x`.
-- **Serializing adds spaces to avoid false operators.** `x+−2` becomes `x+ -2`, because `+-` means ±.
+- **Plain text adds spaces to avoid false operators.** `x+−2` becomes `x+ -2`, because `+-` means ±.
 - **Plain text is lossy.** `×`, `⋅` and `∗` all become `*`.
 
 ---
@@ -260,10 +260,10 @@ Surprising:
 
 ### Concepts
 
-- **The input is made entirely of plugins.** A plugin bundles bead types (with drawing, reading aloud and serializing), shorthands, key handlers, run readers, stylers and overlays.
+- **The input is made entirely of plugins.** A plugin bundles bead types (with drawing and reading aloud), format pieces, shorthands, key handlers, run readers, stylers and overlays.
 - **Plugins never define meaning.** That's the grammar's job, given beside the plugins (input ADR 0031).
 - **Preset.** A plugin made of plugins: `defaults({ greek: false, fractions: { slashKey: false } })`.
-- **Overrides.** Replace how one bead type is drawn, read or serialized without touching the rest of it.
+- **Overrides.** Replace how one bead type is drawn or read without touching the rest of it.
 - **A list you pass is the whole list.** `plugins: [star()]` gives an input that can only make stars.
 - **Bead renderers return plain data** and see only the bead: not its slots' contents, the selection or its neighbours.
 - **Semantic styles.** "Syntax highlighting" here means plugins tag beads with `data-bamboo-*` attributes based on the parse, and CSS decides the look. Tags never carry colors.

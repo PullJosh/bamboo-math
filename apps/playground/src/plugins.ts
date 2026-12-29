@@ -13,6 +13,7 @@ import {
 } from "@bamboo-math/input";
 import {
   accent,
+  customFormatPieces,
   longDivision,
   piecewiseOptionalCond,
   prescript,
@@ -190,6 +191,7 @@ export const fixtures = definePlugin("playground/fixtures", () => ({
     tupleBead,
     longDivisionBead,
   ],
+  formatPieces: customFormatPieces,
 }));
 
 /**

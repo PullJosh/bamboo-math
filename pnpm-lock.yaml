@@ -285,6 +285,9 @@ importers:
       '@bamboo-math/input-svelte':
         specifier: workspace:*
         version: link:../../packages/input-svelte
+      '@bamboo-math/plain-text':
+        specifier: workspace:*
+        version: link:../../packages/plain-text
       '@bamboo-math/strands':
         specifier: workspace:*
         version: link:../../packages/strands

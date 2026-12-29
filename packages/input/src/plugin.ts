@@ -91,8 +91,8 @@ export interface PluginContents<
    */
   requires?: readonly string[];
   /**
-   * Replacements for how bead types are drawn, read
-   * aloud or written out, whether the plugin's own or another plugin's.
+   * Replacements for how bead types are drawn or
+   * read aloud, whether the plugin's own or another plugin's.
    * Plugins' overrides apply in plugin order, then the input author's. Check
    * the names and types with `satisfies Overrides<…>`.
    */
@@ -163,11 +163,6 @@ export interface BeadOverride<Bead extends AnyBeadDefinition> {
   render?: Bead["render"];
   /** Replaces how the bead type is read aloud. */
   read?: Bead["read"];
-  /**
-   * Replaces how the bead type is written as plain
-   * text and LaTeX.
-   */
-  serialize?: Bead["serialize"];
 }
 
 /**
@@ -178,11 +173,6 @@ export interface BeadOverride<Bead extends AnyBeadDefinition> {
 export interface UntypedBeadOverride {
   /** Replaces how the bead type is drawn. */
   render?: AnyBeadDefinition["render"];
-  /**
-   * Replaces how the bead type is written as plain
-   * text and LaTeX.
-   */
-  serialize?: AnyBeadDefinition["serialize"];
   /** Replaces how the bead type is read aloud. */
   read?: {
     name: string;
@@ -481,7 +471,7 @@ function overridden(
     beads.map((bead) => [bead.name, bead]),
   );
   for (const override of overrides) {
-    for (const [name, { render, read, serialize } = {}] of Object.entries(
+    for (const [name, { render, read } = {}] of Object.entries(
       override ?? {},
     )) {
       const bead = byName.get(name);
@@ -489,7 +479,6 @@ function overridden(
       byName.set(name, {
         ...bead,
         ...(render && { render }),
-        ...(serialize && { serialize }),
         // An untyped reading may leave out `slots`, as any reading of a
         // bead type with no slots does: readers treat both alike.
         ...(read && { read: read as AnyBeadDefinition["read"] }),

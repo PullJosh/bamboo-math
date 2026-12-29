@@ -22,6 +22,7 @@
     "@bamboo-math/graph": "workspace:*",
     "@bamboo-math/input": "workspace:*",
     "@bamboo-math/input-svelte": "workspace:*",
+    "@bamboo-math/plain-text": "workspace:*",
     "@bamboo-math/strands": "workspace:*",
     "@bamboo-math/structs": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",

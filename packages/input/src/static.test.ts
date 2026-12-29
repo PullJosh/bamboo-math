@@ -16,7 +16,7 @@ import {
   readStrand,
   renderStatic,
 } from "./index.js";
-import { chars, testSerializers } from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
 
 // Static math (#246): a strand drawn as an input draws it, as an HTML
 // string, with no input and no DOM, so a server can render it and the page
@@ -153,7 +153,6 @@ describe("renderStatic", () => {
       name: "test/hollow",
       properties: z.object({}),
       layout: row(slot("body")),
-      serialize: testSerializers,
       render: () => h("span", {}),
       read: {
         name: "hollow",
@@ -175,7 +174,6 @@ describe("renderStatic", () => {
       name: "test/sly",
       properties: z.object({}),
       layout: row(),
-      serialize: testSerializers,
       render: () => h("span", { "x onload": "alert(1)" }),
       read: { name: "sly", slots: {} },
     });

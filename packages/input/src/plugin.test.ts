@@ -1,4 +1,3 @@
-import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import {
   createState,
@@ -23,7 +22,6 @@ import { chars } from "./fixtures/index.js";
 // 0030), through the core entry point.
 
 const star = defineBead({
-  serialize: testSerializers,
   name: "acme/star",
   render: () => h("span", { class: "acme-star" }, "★"),
   read: { name: "star" },
@@ -205,7 +203,6 @@ describe("priority", () => {
     // its own bead: a tie.
     const [a, b] = ["test/a", "test/b"].map((name) =>
       defineBead({
-        serialize: testSerializers,
         name,
         render: () => h("span", {}),
         read: { name },

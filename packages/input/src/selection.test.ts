@@ -1,4 +1,3 @@
-import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import {
   bead,
@@ -191,7 +190,6 @@ function allPositions(strand: Strand, path: PathStep[] = []): Position[] {
 describe('arrowMovementStyle "reading-order"', () => {
   test("Right walks every position of a grid read by columns from the bottom right", () => {
     const table = defineBeadType({
-      serialize: testSerializers,
       name: "table",
       layout: grid("cells", slot("entry"), {
         readFrom: "bottom-right",

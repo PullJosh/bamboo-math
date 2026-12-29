@@ -7,30 +7,25 @@ import {
   row,
   rowArray,
   slot,
-  type BeadSerializers,
 } from "@bamboo-math/strands";
-import { grouped } from "../strand-helpers.js";
+import { defineLatexPiece, defineLatexWriter } from "@bamboo-math/latex";
+import {
+  definePlainTextPiece,
+  definePlainTextWriter,
+  grouped,
+} from "@bamboo-math/plain-text";
 
 // Custom bead types for the playground and tests, mixed with the built-ins
 // the way an input author would. They are not a standard bead set.
 
 /**
  * A test bead type for an accent over a base, such
- * as x̂. Its `style` property is `"hat"`, `"tilde"` or `"bar"`, written in
- * LaTeX as `\hat`, `\tilde` or `\bar`.
+ * as x̂. Its `style` property is `"hat"`, `"tilde"` or `"bar"`.
  */
 export const accent = defineBeadType({
   name: "accent",
   properties: z.object({ style: z.enum(["hat", "tilde", "bar"]) }),
   layout: slot("base"),
-  serialize: {
-    plainText: ({ properties: { style } }, write) => ({
-      text: `${style}(${write({ slot: "base" }).text})`,
-      closed: true,
-    }),
-    latex: ({ properties: { style } }, write) =>
-      `\\${style}{${write({ slot: "base" })}}`,
-  },
 });
 
 /**
@@ -45,33 +40,6 @@ export const piecewiseOptionalCond = defineBeadType({
     separator: z.enum([",", ";", "space", "if"]),
   }),
   layout: colArray("cases", row(slot("value"), optional("condition"))),
-  serialize: {
-    plainText: (bead, write) => ({
-      text: `{${bead.slots.cases
-        .map((item, i) => {
-          const value = write({ array: "cases", item: i, slot: "value" }).text;
-          if (!item.condition) return `(${value})`;
-          const condition = write({
-            array: "cases",
-            item: i,
-            slot: "condition",
-          });
-          return `(${value}, ${condition.text})`;
-        })
-        .join(",")}:}`,
-      closed: true,
-    }),
-    latex: (bead, write) =>
-      `\\begin{cases}${bead.slots.cases
-        .map(
-          (item, i) =>
-            write({ array: "cases", item: i, slot: "value" }) +
-            (item.condition
-              ? ` & ${write({ array: "cases", item: i, slot: "condition" })}`
-              : ""),
-        )
-        .join("\\\\")}\\end{cases}`,
-  },
 });
 
 /**
@@ -81,19 +49,6 @@ export const piecewiseOptionalCond = defineBeadType({
 export const prescript = defineBeadType({
   name: "prescript",
   layout: row(col(optional("presup"), optional("presub")), slot("base")),
-  serialize: {
-    plainText: (bead, write) => ({
-      text:
-        (bead.slots.presub ? `_${grouped(write({ slot: "presub" }))}` : "") +
-        (bead.slots.presup ? `^${grouped(write({ slot: "presup" }))}` : "") +
-        grouped(write({ slot: "base" })),
-      closed: false,
-    }),
-    latex: (bead, write) =>
-      `{}${bead.slots.presub ? `_{${write({ slot: "presub" })}}` : ""}${
-        bead.slots.presup ? `^{${write({ slot: "presup" })}}` : ""
-      }${write({ slot: "base" })}`,
-  },
 });
 
 /**
@@ -103,18 +58,6 @@ export const prescript = defineBeadType({
 export const tuple = defineBeadType({
   name: "tuple",
   layout: rowArray("entries", slot("entry")),
-  serialize: {
-    plainText: (bead, write) => ({
-      text: `(${bead.slots.entries
-        .map((_, item) => write({ array: "entries", item, slot: "entry" }).text)
-        .join(",")})`,
-      closed: true,
-    }),
-    latex: (bead, write) =>
-      `(${bead.slots.entries
-        .map((_, item) => write({ array: "entries", item, slot: "entry" }))
-        .join(",")})`,
-  },
 });
 
 /**
@@ -124,14 +67,6 @@ export const tuple = defineBeadType({
 export const longDivision = defineBeadType({
   name: "longDivision",
   layout: col(slot("quotient"), row(slot("divisor"), slot("dividend"))),
-  serialize: {
-    plainText: (_, write) => ({
-      text: `${grouped(write({ slot: "dividend" }))}/${grouped(write({ slot: "divisor" }))}`,
-      closed: false,
-    }),
-    latex: (_, write) =>
-      `${write({ slot: "divisor" })}\\,\\overline{\\smash{)}${write({ slot: "dividend" })}}`,
-  },
 });
 
 /** The bead types the fixtures add to the built-ins. */
@@ -143,15 +78,89 @@ export const customBeadTypes = [
   longDivision,
 ];
 
-export { chars } from "@bamboo-math/strands";
+const fixturesLatex = defineLatexPiece("fixtures", () => ({
+  writers: {
+    accent: defineLatexWriter(accent, ({ properties: { style } }, write) => [
+      `\\${style}{`,
+      write("base"),
+      "}",
+    ]),
+    piecewiseOptionalCond: defineLatexWriter(
+      piecewiseOptionalCond,
+      (bead, write) => [
+        "\\begin{cases}",
+        bead.slots.cases.map((itemOf, item) => [
+          item > 0 ? "\\\\" : "",
+          write({ array: "cases", item, slot: "value" }),
+          itemOf.condition
+            ? [" & ", write({ array: "cases", item, slot: "condition" })]
+            : "",
+        ]),
+        "\\end{cases}",
+      ],
+    ),
+    prescript: defineLatexWriter(prescript, (bead, write) => [
+      "{}",
+      bead.slots.presub ? ["_{", write("presub"), "}"] : "",
+      bead.slots.presup ? ["^{", write("presup"), "}"] : "",
+      write("base"),
+    ]),
+    tuple: defineLatexWriter(tuple, (bead, write) => [
+      "(",
+      bead.slots.entries.map((_, item) => [
+        item > 0 ? "," : "",
+        write({ array: "entries", item, slot: "entry" }),
+      ]),
+      ")",
+    ]),
+    longDivision: defineLatexWriter(longDivision, (_, write) => [
+      write("divisor"),
+      "\\,\\overline{\\smash{)}",
+      write("dividend"),
+      "}",
+    ]),
+  },
+}));
 
-/**
- * Bead serializers for bead types made in tests,
- * which write every bead as its bead type's name: `\text{name}` in LaTeX.
- * Use them where a test needs a bead type but doesn't care how it's
- * written.
- */
-export const testSerializers = {
-  plainText: ({ type }: { type: string }) => ({ text: type, closed: true }),
-  latex: ({ type }: { type: string }) => `\\text{${type}}`,
-} satisfies BeadSerializers;
+const fixturesPlainText = definePlainTextPiece("fixtures", () => ({
+  writers: {
+    accent: definePlainTextWriter(accent, (bead, write) => ({
+      text: `${bead.properties.style}(${write("base").text})`,
+      closed: true,
+    })),
+    piecewiseOptionalCond: definePlainTextWriter(
+      piecewiseOptionalCond,
+      (bead, write) => {
+        const cases = bead.slots.cases.map((itemOf, item) => {
+          const value = write({ array: "cases", item, slot: "value" }).text;
+          if (!itemOf.condition) return `(${value})`;
+          const condition = write({ array: "cases", item, slot: "condition" });
+          return `(${value}, ${condition.text})`;
+        });
+        return { text: `{${cases.join(",")}:}`, closed: true };
+      },
+    ),
+    prescript: definePlainTextWriter(prescript, (bead, write) => ({
+      text:
+        (bead.slots.presub ? `_${grouped(write("presub"))}` : "") +
+        (bead.slots.presup ? `^${grouped(write("presup"))}` : "") +
+        grouped(write("base")),
+      closed: false,
+    })),
+    tuple: definePlainTextWriter(tuple, (bead, write) => ({
+      text: `(${bead.slots.entries
+        .map((_, item) => write({ array: "entries", item, slot: "entry" }).text)
+        .join(",")})`,
+      closed: true,
+    })),
+    longDivision: definePlainTextWriter(longDivision, (_, write) => ({
+      text: `${grouped(write("dividend"))}/${grouped(write("divisor"))}`,
+      closed: false,
+    })),
+  },
+}));
+
+/** How the fixtures' bead types are written as LaTeX and plain text. */
+export const customFormatPieces = [fixturesLatex(), fixturesPlainText()];
+
+export { chars } from "@bamboo-math/strands";

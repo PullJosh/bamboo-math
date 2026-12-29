@@ -3,7 +3,6 @@ export {
   bead,
   defineBeadType,
   type BeadOf,
-  type BeadSerializers,
   type BeadType,
 } from "./bead-type.js";
 export { chars } from "./chars.js";
@@ -85,7 +84,6 @@ export {
   type WriteSlot,
   type WrittenBead,
 } from "./format.js";
-export { serializeLatex, serializePlainText } from "./serialize.js";
 export {
   parseStructs,
   type BeadGroup,

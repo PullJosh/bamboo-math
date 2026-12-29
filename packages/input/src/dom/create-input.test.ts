@@ -1,4 +1,3 @@
-import { testSerializers } from "../fixtures/bead-types.js";
 import { afterEach, describe, expect, test } from "vitest";
 import { fraction as fractionStruct } from "@bamboo-math/structs";
 import { userEvent } from "vitest/browser";
@@ -345,7 +344,6 @@ describe("drawing", () => {
 
   test("a bead renderer's slot attributes go on the slot, and an absent optional slot draws nothing", () => {
     const noted = defineBead({
-      serialize: testSerializers,
       name: "noted",
       layout: row(layoutSlot("body"), optional("note")),
       render: () =>
@@ -378,7 +376,6 @@ describe("drawing", () => {
   test("bead renderers are type-checked against their bead type", () => {
     const vector = {
       name: "vector",
-      serialize: testSerializers,
       layout: rowArray("entries", layoutSlot("entry")),
       read: {
         name: "vector",
@@ -539,7 +536,6 @@ describe("act", () => {
 
 describe("bead readers", () => {
   const boxed = defineBead({
-    serialize: testSerializers,
     name: "boxed",
     layout: layoutSlot("body"),
     render: () => h("span", slot("body")),
@@ -601,7 +597,6 @@ describe("bead readers", () => {
 
 describe("bead types defined with defineBead", () => {
   const boxed = defineBead({
-    serialize: testSerializers,
     name: "acme/boxed",
     layout: layoutSlot("body"),
     render: () => h("span", { class: "acme-boxed" }, "[", slot("body"), "]"),
@@ -638,7 +633,6 @@ describe("bead types defined with defineBead", () => {
 
 describe("plugins", () => {
   const star = defineBead({
-    serialize: testSerializers,
     name: "acme/star",
     render: () => h("span", { class: "acme-star" }, "★"),
     read: { name: "star" },
@@ -659,7 +653,6 @@ describe("plugins", () => {
     runReaders: [twinkle],
   }));
   const moon = defineBead({
-    serialize: testSerializers,
     name: "acme/moon",
     render: () => h("span", { class: "acme-moon" }, "☾"),
     read: { name: "moon" },

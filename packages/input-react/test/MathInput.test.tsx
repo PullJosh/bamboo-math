@@ -537,10 +537,6 @@ describe("plugins and overrides", () => {
     const star = definePlugin("star", () => ({
       beads: [
         defineBead({
-          serialize: {
-            plainText: () => ({ text: "*", closed: true }),
-            latex: () => "*",
-          },
           name: "star",
           render: () => h("span", {}, "*"),
           read: { name: "star" },

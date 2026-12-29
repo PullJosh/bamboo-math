@@ -23,15 +23,9 @@ import { expect, test } from "vitest";
 // The outside-in tests of LaTeX's extension point (root ADR 0004): pieces of
 // an author's own, written importing only from the packages' entries.
 
-const serialize = {
-  plainText: () => ({ text: "", closed: true }),
-  latex: () => "",
-};
-
 const overline = defineBeadType({
   name: "overline",
   layout: row(slot("body")),
-  serialize,
 });
 
 const overlineLatex = defineLatexPiece("overline", () => ({
@@ -74,7 +68,6 @@ test("a piece can read an optional argument and an environment", () => {
   const aligned = defineBeadType({
     name: "aligned",
     layout: rowArray("lines", slot("line")),
-    serialize,
   });
   const alignedLatex = defineLatexPiece("aligned", () => ({
     parselets: [

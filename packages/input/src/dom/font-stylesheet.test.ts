@@ -1,5 +1,4 @@
 import { row, slot } from "@bamboo-math/strands";
-import { testSerializers } from "../fixtures/bead-types.js";
 import { commands, page, server } from "vitest/browser";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
@@ -70,7 +69,6 @@ const boxBead = defineBead({
   name: "test/box",
   properties: z.object({ height: z.number(), width: z.number() }),
   layout: row(),
-  serialize: testSerializers,
   render: ({ properties: { height, width } }) =>
     h("span", {
       class: "test-box",
@@ -84,7 +82,6 @@ const fenceBead = defineBead({
   name: "test/fence",
   properties: z.object({ open: z.string(), close: z.string() }),
   layout: row(slot("body")),
-  serialize: testSerializers,
   render: ({ properties: { open, close } }) =>
     beside([
       mark(open, { class: "test-open" }),
@@ -99,7 +96,6 @@ const overBead = defineBead({
   name: "test/over",
   properties: z.object({ char: z.string() }),
   layout: row(slot("body")),
-  serialize: testSerializers,
   render: ({ properties: { char: lying } }) =>
     stack([mark(lying, { class: "test-lying" }), renderSlot("body")], {
       baseline: { index: 1, at: "baseline" },

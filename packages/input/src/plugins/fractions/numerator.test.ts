@@ -225,10 +225,6 @@ describe("an author's own math", () => {
   ])("a bead with the role %s stops it: %s", (role, stops) => {
     const sign = defineBead({
       name: "acme/product",
-      serialize: {
-        plainText: () => ({ text: "prod", closed: true }),
-        latex: () => "\\prod",
-      },
       render: () => h("span", "∏"),
       read: { name: "product" },
       ...(role && { role }),

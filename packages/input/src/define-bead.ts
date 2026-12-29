@@ -1,7 +1,6 @@
 import {
   defineBeadType,
   type BeadOf,
-  type BeadSerializers,
   type BeadType,
   type LayoutNode,
   type RowNode,
@@ -104,9 +103,11 @@ export interface BeadDefinition<
  * Defines a bead type along with how its beads are
  * drawn and read aloud, ready to put in a plugin's `beads`.
  *
- * `name`, `properties`, `layout` and `serialize` are the same as for
+ * `name`, `properties` and `layout` are the same as for
  * {@link defineBeadType}. `render` draws a bead and `read` says how it's read
- * aloud. TypeScript checks the slot names and properties used in all of them
+ * aloud. How a bead is written as text, in formats such as LaTeX, is up to
+ * format pieces, which go in the plugin's `formatPieces` beside it. TypeScript
+ * checks the slot names and properties used in all of them
  * against the layout and the properties schema.
  *
  * `role` says what part a bead plays among the beads beside it, which decides
@@ -122,19 +123,20 @@ export interface BeadDefinition<
  *
  * @example
  * ```ts
- * import { defineBead, h, readSlot, renderSlot } from "@bamboo-math/input";
+ * import { defineLatexPiece } from "@bamboo-math/latex";
+ * import {
+ *   defineBead,
+ *   definePlugin,
+ *   h,
+ *   readSlot,
+ *   renderSlot,
+ * } from "@bamboo-math/input";
+ * import { definePlainTextPiece } from "@bamboo-math/plain-text";
  * import { row, slot } from "@bamboo-math/strands";
  *
  * const overline = defineBead({
  *   name: "overline",
  *   layout: row(slot("body")),
- *   serialize: {
- *     plainText: (_, write) => ({
- *       text: `bar(${write({ slot: "body" }).text})`,
- *       closed: true,
- *     }),
- *     latex: (_, write) => `\overline{${write({ slot: "body" })}}`,
- *   },
  *   render: () => h("span", { class: "overline" }, renderSlot("body")),
  *   read: {
  *     name: "overline",
@@ -142,6 +144,26 @@ export interface BeadDefinition<
  *     speech: () => ["overline", readSlot("body"), "end overline"],
  *   },
  * });
+ *
+ * const overlineLatex = defineLatexPiece("overline", () => ({
+ *   writers: {
+ *     overline: (_, write) => ["\\overline{", write("body"), "}"],
+ *   },
+ * }));
+ *
+ * const overlinePlainText = definePlainTextPiece("overline", () => ({
+ *   writers: {
+ *     overline: (_, write) => ({
+ *       text: `bar(${write("body").text})`,
+ *       closed: true,
+ *     }),
+ *   },
+ * }));
+ *
+ * const overlines = definePlugin("overlines", () => ({
+ *   beads: [overline],
+ *   formatPieces: [overlineLatex(), overlinePlainText()],
+ * }));
  * ```
  */
 export function defineBead<
@@ -152,7 +174,6 @@ export function defineBead<
   name: Name;
   properties?: Properties;
   layout?: Layout;
-  serialize: NoInfer<BeadSerializers<Name, Properties, Layout>>;
   render: NoInfer<BeadRender<BeadType<Name, Properties, Layout>>>;
   read: NoInfer<BeadReading<BeadType<Name, Properties, Layout>>>;
   role?: NoInfer<BeadRole | BeadRoleOf<BeadType<Name, Properties, Layout>>>;

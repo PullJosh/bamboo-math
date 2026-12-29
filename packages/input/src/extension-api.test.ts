@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { defineLatexPiece } from "@bamboo-math/latex";
+import { definePlainTextPiece } from "@bamboo-math/plain-text";
 import {
   bead,
   char,
@@ -35,13 +37,6 @@ import {
 const absType = defineBeadType({
   name: "abs",
   layout: row(slot("body")),
-  serialize: {
-    plainText: (_bead, write) => ({
-      text: `abs(${write({ slot: "body" }).text})`,
-      closed: true,
-    }),
-    latex: (_bead, write) => `\\left|${write({ slot: "body" })}\\right|`,
-  },
 });
 
 const absBead = defineBead({
@@ -54,6 +49,16 @@ const absBead = defineBead({
   },
 });
 
+const absLatex = defineLatexPiece("abs", () => ({
+  writers: { abs: (_, write) => ["\\left|", write("body"), "\\right|"] },
+}));
+
+const absPlainText = definePlainTextPiece("abs", () => ({
+  writers: {
+    abs: (_, write) => ({ text: `abs(${write("body").text})`, closed: true }),
+  },
+}));
+
 /**
  * An empty absolute value.
  */
@@ -61,6 +66,7 @@ const emptyAbs = () => bead(absType, {}, { body: [] });
 
 const absoluteValues = definePlugin("absoluteValues", () => ({
   beads: [absBead],
+  formatPieces: [absLatex(), absPlainText()],
   // Ctrl+| makes an empty absolute value with the caret inside.
   keyHandlers: [
     defineKeyHandler({

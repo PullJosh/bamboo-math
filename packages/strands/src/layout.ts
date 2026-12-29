@@ -688,7 +688,7 @@ export function findArray(
 
 /**
  * The {@link SlotAddress} of every slot that a
- * bead with layout `L` can have, as a union. A serializer's `write` takes
+ * bead with layout `L` can have, as a union. A writer's `write` takes
  * one, so a slot name that isn't in the layout is a type error.
  */
 export type SlotAddressOf<L> =

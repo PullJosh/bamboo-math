@@ -1,4 +1,3 @@
-import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import {
   bead,
@@ -149,7 +148,6 @@ describe("rangeOf", () => {
 
   test("lists a grid's cells in its reading order", () => {
     const table = defineBeadType({
-      serialize: testSerializers,
       name: "table",
       layout: grid("cells", slot("entry"), {
         readFrom: "bottom-right",

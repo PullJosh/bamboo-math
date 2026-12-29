@@ -80,16 +80,6 @@ export function longestNameAt(
   return found;
 }
 
-/**
- * Written plain text in parentheses unless it's
- * closed, for a slot that must read as one unit. Empty text becomes `()`.
- */
-export function grouped(written: { text: string; closed: boolean }): string {
-  return written.closed && written.text !== ""
-    ? written.text
-    : `(${written.text})`;
-}
-
 // --- Positions ---------------------------------------------------------------
 
 /**

@@ -4,7 +4,6 @@ import { add, apply, integer, multiply, symbol } from "@bamboo-math/structs";
 import {
   bead,
   bindingPowers,
-  char,
   chars,
   col,
   defaultGrammar,
@@ -16,8 +15,6 @@ import {
   parseStructs,
   resolveGrammar,
   row,
-  serializeLatex,
-  serializePlainText,
   slot,
   strandAt,
   type Strand,
@@ -35,14 +32,6 @@ import {
 const binomial = defineBeadType({
   name: "binomial",
   layout: row(col(slot("n"), slot("k"))),
-  serialize: {
-    plainText: (_, write) => ({
-      text: `C(${write({ slot: "n" }).text}, ${write({ slot: "k" }).text})`,
-      closed: true,
-    }),
-    latex: (_, write) =>
-      `\\binom{${write({ slot: "n" })}}{${write({ slot: "k" })}}`,
-  },
 });
 
 /**
@@ -88,11 +77,6 @@ describe("a bead type of an author's own", () => {
 
   test("has the slots its layout names", () => {
     expect(strandAt(strand, [{ bead: 1, slot: "k" }])).toEqual(chars("3"));
-  });
-
-  test("is written with its own serializers", () => {
-    expect(serializePlainText(strand, [char, binomial])).toBe("2 C(n, 3)");
-    expect(serializeLatex(strand, [char, binomial])).toBe("2\\binom{n}{3}");
   });
 
   test("is unsupported until a grammar piece claims it", () => {

@@ -193,10 +193,6 @@ const fractionOf = (numerator: string, denominator: string) =>
 const binomial = defineBeadType({
   name: "binomial",
   layout: row(slot("n"), slot("k")),
-  serialize: {
-    plainText: () => ({ text: "", closed: true }),
-    latex: () => "",
-  },
 });
 
 describe("reading and writing", () => {

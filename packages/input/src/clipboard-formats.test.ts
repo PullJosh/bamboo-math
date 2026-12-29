@@ -34,7 +34,7 @@ import {
   type FormatToken,
 } from "@bamboo-math/strands";
 import { beadsMimeType, type ClipboardContent } from "./clipboard.js";
-import { chars, testSerializers } from "./fixtures/index.js";
+import { chars } from "./fixtures/index.js";
 import { at, select } from "./fixtures/scenarios.js";
 import { withDefaultGrammar } from "./fixtures/plugin.js";
 
@@ -44,7 +44,6 @@ import { withDefaultGrammar } from "./fixtures/plugin.js";
 const overline = defineBead({
   name: "overline",
   layout: row(slot("body")),
-  serialize: testSerializers,
   render: () => h("span", renderSlot("body")),
   read: { name: "overline", slots: { body: { name: "body" } } },
 });

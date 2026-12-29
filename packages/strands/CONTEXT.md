@@ -20,10 +20,6 @@ _Avoid_: Node, atom, element, token
 The definition of a kind of bead: the properties its beads carry and the slots they contain, arranged in a layout.
 _Avoid_: Node type, kind, component
 
-**Bead serializer**:
-How the beads of one bead type are written out in one way of writing, plain text or LaTeX, given only the bead and its slots as already written. Every bead type has one for each. It writes the bead as typed, whether or not the contents parse. Not the opposite of a bead reader, which reads a bead aloud; reading LaTeX into beads is parsing. To be replaced by the writers of format pieces (root ADR 0006).
-_Avoid_: Bead writer, printer, formatter, exporter
-
 **Flat format**:
 A way of writing a strand as one line of text, such as LaTeX, defined with `defineFormat`. It reads text into beads and writes beads as text, and never says what they mean. It's made of format pieces, each with the parselets and writers for one construct; a writer describes only its own bead, and the format's `join` does everything that depends on a bead's neighbors (root ADR 0006). The input's glossary has the words around it.
 _Avoid_: Serializer, codec, notation
@@ -58,7 +54,7 @@ _Avoid_: Grammar plugin, rule set, module
 
 **Writer**:
 The mirror of a parselet: it writes one kind of struct as beads, or declines a struct it doesn't write, so `writeStrand` tries the next. It says how tightly what it writes binds, on the scale of `bindingPowers`, and writes each child inline at a minimum binding power or as a slot's whole contents; the core adds the brackets, from a node's recorded `grouped` and from binding powers, and never the writer (root ADR 0005). A writer lives beside the parselet that reads what it writes, in `src/syntax/<construct>/`.
-_Avoid_: Printer, serializer (a bead serializer writes beads as text), unparser
+_Avoid_: Printer, serializer (a flat format writes beads as text), unparser
 
 **Function name**:
 Letters that name a function, such as `sin` in `sinx` or `f` in `f(x)`, found anywhere in a run of letters, the longest first. Every function name is declared once, in the structs `Context`'s `functions` (by default the `knownFunctions`), where the name parselet, the input's run readers and its chunk keys all read it, so a name is read aloud and moved past only as the function it's parsed as. A function whose parentheses are optional takes its argument with or without them (`sin x`); one whose parentheses are required is called only with them (`f(x)`), and is a symbol otherwise. One of the `knownFunctions`, such as `sin` or `sinh`, parses to its constant; any other, such as `lcm`, to a call on a symbol of that name. A multi-letter symbol declared in the name parselet's `symbols`, such as `cost`, wins over a function name in both, unless that function's parentheses are required and it's followed by them.

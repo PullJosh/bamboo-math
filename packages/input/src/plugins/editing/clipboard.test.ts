@@ -24,7 +24,7 @@ import {
 } from "@bamboo-math/strands";
 import { beadsMimeType } from "../../clipboard.js";
 import { latexMimeType } from "../../clipboard-formats.js";
-import { chars, testSerializers } from "../../fixtures/index.js";
+import { chars } from "../../fixtures/index.js";
 import { at, caret, inCell, inSlot, select } from "../../fixtures/scenarios.js";
 import { defaultsWith } from "../../fixtures/plugin.js";
 
@@ -33,7 +33,6 @@ import { defaultsWith } from "../../fixtures/plugin.js";
 
 /** A grid that's at most two columns wide. */
 const pair = defineBead({
-  serialize: testSerializers,
   name: "pair",
   layout: grid("cells", slot("entry"), { maxCols: 2 }),
   render: () => h("span"),
@@ -46,7 +45,6 @@ const pair = defineBead({
 
 /** A column that always has at least three lines. */
 const lines = defineBead({
-  serialize: testSerializers,
   name: "lines",
   layout: colArray("lines", slot("line"), { min: 3 }),
   render: () => h("span"),

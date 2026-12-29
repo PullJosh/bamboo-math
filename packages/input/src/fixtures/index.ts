@@ -4,10 +4,10 @@
 export {
   accent,
   chars,
+  customFormatPieces,
   longDivision,
   piecewiseOptionalCond,
   prescript,
-  testSerializers,
   tuple,
 } from "./bead-types.js";
 export {

@@ -1,4 +1,3 @@
-import { testSerializers } from "../../fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import {
   defaults,
@@ -40,7 +39,6 @@ const noHistory = { undo: [], redo: [] };
 describe("growing slot arrays", () => {
   test("puts the caret in the first slot of the new item in reading order", () => {
     const rightToLeft = defineBeadType({
-      serialize: testSerializers,
       name: "rightToLeft",
       layout: colArray(
         "lines",
@@ -215,7 +213,6 @@ describe("growing slot arrays", () => {
 
   describe("at an array's maximum, the press does nothing to the array", () => {
     const twoLines = defineBead({
-      serialize: testSerializers,
       name: "twoLines",
       layout: colArray("lines", slot("line"), { max: 2 }),
       render: () => h("span"),
@@ -226,7 +223,6 @@ describe("growing slot arrays", () => {
       },
     });
     const smallMatrix = defineBead({
-      serialize: testSerializers,
       name: "smallMatrix",
       layout: grid("cells", slot("entry"), { maxRows: 1, maxCols: 1 }),
       render: () => h("span"),

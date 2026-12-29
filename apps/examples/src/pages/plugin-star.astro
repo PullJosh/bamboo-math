@@ -27,23 +27,42 @@ import "@bamboo-math/input/dom/defaults.css";
     defineShorthand,
     h,
   } from "@bamboo-math/input";
+  import { defineLatexPiece, isCommand } from "@bamboo-math/latex";
+  import { defineLeafParselet } from "@bamboo-math/parse";
+  import { definePlainTextPiece, isWord } from "@bamboo-math/plain-text";
   import { bead } from "@bamboo-math/strands";
   import { createInput } from "@bamboo-math/input/dom";
 
   // A plugin with one bead type, drawn as ★ and read as "star". Typing
-  // "star" makes one.
+  // "star" makes one. Copied, it's written "star" in plain text and "\star" in
+  // LaTeX, and both paste back as a star.
   const star = definePlugin("examples/star", () => {
     const starBead = defineBead({
       name: "examples/star",
-      serialize: {
-        plainText: () => ({ text: "star", closed: true }),
-        latex: () => "\\star",
-      },
       render: () => h("span", { class: "examples-star" }, "★"),
       read: { name: "star" },
     });
+    const starPlainText = definePlainTextPiece("examples/star", () => ({
+      parselets: [
+        defineLeafParselet({
+          parse: (reader) => reader.consume(isWord("star")) && [bead(starBead)],
+        }),
+      ],
+      words: { star: "anywhere" },
+      writers: { "examples/star": () => ({ text: "star", closed: true }) },
+    }));
+    const starLatex = defineLatexPiece("examples/star", () => ({
+      parselets: [
+        defineLeafParselet({
+          parse: (reader) =>
+            reader.consume(isCommand("star")) && [bead(starBead)],
+        }),
+      ],
+      writers: { "examples/star": () => "\\star" },
+    }));
     return {
       beads: [starBead],
+      formatPieces: [starPlainText(), starLatex()],
       shorthands: [
         defineShorthand({ match: "star", replace: [bead(starBead)] }),
       ],

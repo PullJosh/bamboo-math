@@ -1,4 +1,3 @@
-import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import {
   defineBead,
@@ -148,7 +147,6 @@ describe("fractions", () => {
 // A test bead type with script slots, read the way a subsup is: subscript
 // first, each slot at its script level.
 const scripts = defineBead({
-  serialize: testSerializers,
   name: "scripts",
   layout: col({ readFrom: "bottom" }, optional("sup"), optional("sub")),
   render: unrendered,
@@ -274,7 +272,6 @@ describe("script levels", () => {
 
   test("a cell marker drops the level at the cell's end, with no Baseline", () => {
     const pair = defineBead({
-      serialize: testSerializers,
       name: "pair",
       layout: row(slot("left"), slot("right")),
       render: unrendered,
@@ -319,7 +316,6 @@ describe("the generic fallback", () => {
   }
 
   const absolute = defineBead({
-    serialize: testSerializers,
     name: "absolute",
     layout: slot("inside"),
     render: unrendered,
@@ -346,7 +342,6 @@ describe("the generic fallback", () => {
 
   test("several slots are each named, in reading order", () => {
     const binomial = defineBead({
-      serialize: testSerializers,
       name: "binomial",
       layout: col(
         { readFrom: "bottom" },
@@ -374,7 +369,6 @@ describe("the generic fallback", () => {
 
   test("slot-array items are named by ordinal", () => {
     const list = defineBead({
-      serialize: testSerializers,
       name: "list",
       layout: colArray("items", row(slot("key"), slot("value"))),
       render: unrendered,
@@ -403,7 +397,6 @@ describe("the generic fallback", () => {
 
   test("grid cells are named by row and column", () => {
     const table = defineBead({
-      serialize: testSerializers,
       name: "table",
       layout: grid("cells", slot("entry")),
       render: unrendered,

@@ -3,10 +3,8 @@
   // saying what the row means (or why it can't be graphed). A row defining a
   // name as a number has a slider that rewrites the number.
   import type { PluginList, Transaction } from "@bamboo-math/input";
-  import {
-    serializePlainText,
-    type StructsParseResult,
-  } from "@bamboo-math/strands";
+  import { plainText } from "@bamboo-math/plain-text";
+  import type { StructsParseResult } from "@bamboo-math/strands";
   import type { Context } from "@bamboo-math/structs";
   import { MathInput } from "@bamboo-math/input-svelte";
   import "@bamboo-math/input/fonts/stix-two.css";
@@ -117,7 +115,7 @@
 
   /** What's in the row, written as plain text. */
   export const text = () =>
-    input ? serializePlainText(input.value, input.config.beadTypes) : "";
+    input ? plainText().write(input.value).result : "";
 
   const modified = (event: KeyboardEvent) =>
     event.isComposing || event.ctrlKey || event.metaKey || event.altKey;

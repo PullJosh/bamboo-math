@@ -85,41 +85,21 @@ import {
 export const binomial = defineBeadType({
   name: "binomial",
   layout: row(col(slot("n"), slot("k"))),
-  serialize: {
-    plainText: (_, write) => ({
-      text: `C(${write({ slot: "n" }).text}, ${write({ slot: "k" }).text})`,
-      closed: true,
-    }),
-    latex: (_, write) =>
-      `\\binom{${write({ slot: "n" })}}{${write({ slot: "k" })}}`,
-  },
 });
 
 export const table = defineBeadType({
   name: "table",
   layout: grid("cells", slot("entry")),
-  serialize: {
-    plainText: () => ({ text: "table", closed: true }),
-    latex: () => "\\text{table}",
-  },
 });
 
 export const tuple = defineBeadType({
   name: "tuple",
   layout: rowArray("items", slot("item")),
-  serialize: {
-    plainText: () => ({ text: "tuple", closed: true }),
-    latex: () => "\\text{tuple}",
-  },
 });
 
 export const cases = defineBeadType({
   name: "cases",
   layout: colArray("cases", row(slot("value"), slot("condition"))),
-  serialize: {
-    plainText: () => ({ text: "cases", closed: true }),
-    latex: () => "\\text{cases}",
-  },
 });
 
 /**
@@ -302,6 +282,7 @@ export const binomials = definePlugin(
   "binomials",
   (_options?: { shorthand?: boolean }) => ({
     beads: [binomialBead],
+    formatPieces: latexPieces,
     keyHandlers: [binomialKey],
     shorthands: [binomialShorthand],
   }),

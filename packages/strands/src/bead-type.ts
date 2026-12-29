@@ -5,11 +5,9 @@ import {
   validateLayout,
   type LayoutNode,
   type RowNode,
-  type SlotAddressOf,
   type SlotsInputOf,
   type SlotsOf,
 } from "./layout.js";
-import type { PlainText } from "./serialize.js";
 
 /**
  * A [Standard Schema](https://standardschema.dev)
@@ -24,8 +22,7 @@ export type PropertiesSchema = StandardSchemaV1<
 
 /**
  * The definition of a kind of bead: its name, the
- * properties its beads carry, the slots they contain, and how they are
- * written as plain text and LaTeX. Make one with {@link defineBeadType}.
+ * properties its beads carry and the slots they contain. Make one with {@link defineBeadType}.
  */
 export interface BeadType<
   Name extends string = string,
@@ -49,9 +46,6 @@ export interface BeadType<
    * arranged and read. A bead type with no slots has an empty {@link row}.
    */
   layout: Layout;
-  // Bead types serialize themselves: root ADR 0003.
-  /** How the beads are written as plain text and LaTeX. */
-  serialize: BeadSerializers<Name, Properties, Layout>;
 }
 
 /** What a bead's type gives it: its name, properties and layout. */
@@ -62,44 +56,11 @@ interface BeadShape {
 }
 
 /**
- * How the beads of one bead type are written as
- * plain text and as LaTeX, for {@link serializePlainText} and
- * {@link serializeLatex}. Each serializer receives the bead and a `write`
- * function that returns one of its slots already written; an absent
- * optional slot is written as empty. A bead is written as it was typed,
- * whether or not its contents parse.
- */
-export interface BeadSerializers<
-  Name extends string = string,
-  Properties extends PropertiesSchema | undefined =
-    PropertiesSchema | undefined,
-  Layout extends LayoutNode = LayoutNode,
-> {
-  /**
-   * Writes the bead as ASCII plain text using
-   * AsciiMath's spellings, and says whether the result is closed. The caller
-   * wraps a bead that isn't closed in parentheses when the beads beside it
-   * would otherwise stick to it, as in `(1/2)x`. Slots written inside the
-   * bead are not wrapped for you: where one needs parentheses, wrap its
-   * `text` in them unless it's `closed`.
-   */
-  plainText(
-    bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,
-    write: (address: SlotAddressOf<Layout>) => PlainText,
-  ): PlainText;
-  /** Writes the bead as LaTeX, such as `\frac{1}{2}`. */
-  latex(
-    bead: BeadOf<{ name: Name; properties: Properties; layout: Layout }>,
-    write: (address: SlotAddressOf<Layout>) => string,
-  ): string;
-}
-
-/**
  * Defines a bead type from its name, properties
- * schema, layout and serializers. Without a `layout`, its beads have no
+ * schema and layout. Without a `layout`, its beads have no
  * slots. The slot names in the layout carry through the types to
- * {@link bead} and to the serializers' `write`, so a misspelled slot name is
- * a type error.
+ * {@link bead} and to a format's writers, so a misspelled slot name is a
+ * type error.
  *
  * @throws {Error} If the layout uses a name twice, has a slot whose name
  * isn't a string, puts an {@link optional} slot directly in a slot array,
@@ -113,13 +74,6 @@ export interface BeadSerializers<
  * const absoluteValue = defineBeadType({
  *   name: "absoluteValue",
  *   layout: row(slot("body")),
- *   serialize: {
- *     plainText: (_bead, write) => ({
- *       text: `abs(${write({ slot: "body" }).text})`,
- *       closed: true,
- *     }),
- *     latex: (_bead, write) => `\\left|${write({ slot: "body" })}\\right|`,
- *   },
  * });
  * ```
  */
@@ -131,7 +85,6 @@ export function defineBeadType<
   name: Name;
   properties?: Properties;
   layout?: Layout;
-  serialize: NoInfer<BeadSerializers<Name, Properties, Layout>>;
 }): BeadType<Name, Properties, Layout> {
   const layout = definition.layout ?? (row() as LayoutNode as Layout);
   validateLayout(layout);
@@ -139,7 +92,6 @@ export function defineBeadType<
     name: definition.name,
     properties: definition.properties as Properties,
     layout,
-    serialize: definition.serialize,
   };
 }
 

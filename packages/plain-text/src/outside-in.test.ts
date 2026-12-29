@@ -25,15 +25,9 @@ import { expect, test } from "vitest";
 // The outside-in tests of plain text's extension point (root ADR 0004): pieces
 // of an author's own, written importing only from the packages' entries.
 
-const serialize = {
-  plainText: () => ({ text: "", closed: true }),
-  latex: () => "",
-};
-
 const overline = defineBeadType({
   name: "overline",
   layout: row(slot("body")),
-  serialize,
 });
 
 const overlinePlainText = definePlainTextPiece(
@@ -94,7 +88,6 @@ test("a piece can read arguments, and group its slots where it needs to", () => 
   const binomial = defineBeadType({
     name: "binomial",
     layout: col(slot("top"), slot("bottom")),
-    serialize,
   });
   const binomialPlainText = definePlainTextPiece("binomial", () => ({
     parselets: [

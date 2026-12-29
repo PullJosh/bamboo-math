@@ -86,10 +86,6 @@ export const latexFormat = defineFormat("latex", {
  * const overline = defineBeadType({
  *   name: "overline",
  *   layout: row(slot("body")),
- *   serialize: {
- *     plainText: (_, write) => write({ slot: "body" }),
- *     latex: (_, write) => `\\overline{${write({ slot: "body" })}}`,
- *   },
  * });
  *
  * const overlineLatex = defineLatexPiece("overline", () => ({

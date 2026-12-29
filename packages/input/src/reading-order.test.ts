@@ -1,4 +1,3 @@
-import { testSerializers } from "./fixtures/bead-types.js";
 import { describe, expect, test } from "vitest";
 import { presentSlots } from "./structure-edits.js";
 import {
@@ -37,7 +36,6 @@ function order(type: BeadType, slots: Record<string, unknown>): SlotAddress[] {
 describe("reading order of rows and columns", () => {
   test("a column reads from the top by default", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "stack",
       layout: col(slot("a"), slot("b"), slot("c")),
     });
@@ -50,7 +48,6 @@ describe("reading order of rows and columns", () => {
 
   test("a column can read from the bottom", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "stack",
       layout: col({ readFrom: "bottom" }, slot("a"), slot("b"), slot("c")),
     });
@@ -63,7 +60,6 @@ describe("reading order of rows and columns", () => {
 
   test("a row can read from the right", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "line",
       layout: row({ readFrom: "right" }, slot("a"), slot("b")),
     });
@@ -72,7 +68,6 @@ describe("reading order of rows and columns", () => {
 
   test("never cuts across a layout's groups", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "nested",
       layout: row(
         { readFrom: "right" },
@@ -99,7 +94,6 @@ describe("reading order of slot arrays", () => {
 
   test("a column slot array can read from the bottom", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "lines",
       layout: colArray("lines", slot("entry"), { readFrom: "bottom" }),
     });
@@ -110,7 +104,6 @@ describe("reading order of slot arrays", () => {
 
   test("a row slot array can read from the right", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "entries",
       layout: rowArray("entries", slot("entry"), { readFrom: "right", min: 0 }),
     });
@@ -121,7 +114,6 @@ describe("reading order of slot arrays", () => {
 
   test("an item's template keeps its own reading order", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "cases",
       layout: colArray(
         "cases",
@@ -161,7 +153,6 @@ describe("reading order of a grid", () => {
 
   test.each(cases)("from the %s by %s", (readFrom, readBy, expected) => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "table",
       layout: grid("cells", slot("entry"), { readFrom, readBy }),
     });
@@ -173,7 +164,6 @@ describe("reading order of a grid", () => {
 
   test("reads from the top left by rows by default", () => {
     const type = defineBeadType({
-      serialize: testSerializers,
       name: "table",
       layout: grid("cells", slot("entry")),
     });
