@@ -31,3 +31,7 @@ Braille has left the first version of screen reader support (see the amendment t
 ## Amendment (2026-12-05): Backspace and Delete default to `"delete"`
 
 The built-in default for Backspace and Delete is now `"delete"`, which deletes the bead beside the caret and unwraps a bead from the edge of its slot. `"move"`, which moves the caret into, through and out of the bead, stays as the other value. The defaults are now verbose, Nemeth, layout, delete, off.
+
+## Amendment (2026-12-29): the editing mode is a preference
+
+Braille code comes back as part of a wider preference, the editing mode, whose values are the names the input author gives the input's modes (ADR 0043, not built yet).

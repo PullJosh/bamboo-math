@@ -324,7 +324,7 @@ These cells need an explicit owner so that routing can map them back to a positi
   - Neither has an "empty slot" symbol for editing; Nemeth's omission symbol and UEB's omission forms come closest.
   - Neither has any notion of a caret.
 
-## 6. Open questions for #78
+## 6. Open questions for #78 (settled in ADR 0007)
 
 1. **Which single-line grid convention**: MathCAT's Nemeth `⣍` (8-dot only), row-wrapped enlarged brackets (works in 6 dots, both codes), or something else. **Provisional**, test with braille readers.
 2. **Integral limits**: scripts form (GTM's advice, Abraham, most common) or modified form (strictly matches our drawing). **Provisional.**

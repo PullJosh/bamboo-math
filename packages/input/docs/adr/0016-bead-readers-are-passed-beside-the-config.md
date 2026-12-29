@@ -28,3 +28,7 @@ Reading lives in the core package, not `/dom`. Announcements, simulated screen r
 Braille is no longer part of the first version of screen reader support. Testing a braille mode in the screen reader lab showed that braille written from the beads confuses braille readers: some cells belong to no bead, and cells appear and disappear as the user types. Braille display users are better served by editing the braille itself, parsed into beads. That needs parsing, so it moves to a separate effort on flat formats: text formats (Nemeth, UEB, plain text, a LaTeX subset) parsed into beads and written back out from them.
 
 Until that effort decides otherwise, bead readers have only names and speech. The optional Nemeth and UEB functions, the generic braille fallback, the braille level and baseline indicators and run readers' braille cells are left out, along with the two braille consequences above. The braille rules researched so far are a starting point for that effort's beads-to-braille direction.
+
+## Amendment (2026-12-29): braille comes from formats
+
+The separate effort has decided: Nemeth and UEB are flat formats, whose pieces read and write each bead type's braille (root ADR 0006), edited in text modes (ADR 0043). Bead readers stay speech only.

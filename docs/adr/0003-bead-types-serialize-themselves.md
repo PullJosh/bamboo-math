@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
+- **Superseded in part by:** ADR 0006 (not built yet): writing moves from bead types to format pieces, and the clipboard's formats become configurable
 - **Supersedes in part:** ADR 0001's "each of these packages will also write its own form back out"
 
 Copying from an input puts three types on the clipboard: the beads (`application/x-math-beads+json`, lossless), plain text (`text/plain`) and bare LaTeX with no `$$` (`application/x-latex`). To write the last two, **every bead type has a bead serializer for each way of writing**, required by `defineBeadType` in strands, so a bead type with no way to be copied is a type error, and a server can serialize beads without the input. The format packages don't write their own form back out: strands holds the shared rules and character tables, since the format packages depend on it. Overrides can replace a bead type's serializers, as they replace how it's drawn and read aloud.

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Superseded in part by:** ADR 0003: bead types serialize themselves; the plaintext and latex packages don't write their own form back out
+- **Amended by:** ADR 0006 (not built yet): the format packages write their own form back out after all, and are renamed
 - **Amended by:** ADR 0005: grammar pieces write what they parse, so structs are written back out as beads by the strands grammar's own writers
 - **Date:** 2026-10-31
 
