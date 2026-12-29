@@ -1,10 +1,12 @@
 export { type InputConfig, type Platform } from "./config.js";
 export {
   richMode,
+  textMode,
   type EditingMode,
   type RichMode,
   type RichModeOptions,
   type TextMode,
+  type TextModeOptions,
 } from "./modes.js";
 export { type ClipboardFormats } from "./clipboard-formats.js";
 export {

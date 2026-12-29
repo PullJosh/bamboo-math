@@ -134,6 +134,58 @@
 }
 
 /*
+ * A text mode's field (ADR 0043): it fills the input, whose box is the one
+ * that shows, and grows with its text where the input does.
+ */
+:where([data-bamboo] [data-bamboo-text]) {
+  flex: 1;
+  field-sizing: content;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/*
+ * The drawn math below a text mode's field, while it's in use. It's a popover,
+ * so nothing around the input cuts it off. The input measures where it goes
+ * and gives that in two custom properties, so a page can put it elsewhere.
+ */
+:where([data-bamboo] [data-bamboo-preview]) {
+  position: fixed;
+  inset: auto;
+  left: var(--bamboo-preview-left);
+  top: var(--bamboo-preview-top);
+  box-sizing: border-box;
+  max-width: 100vw;
+  margin: 0;
+  padding: 0.4em 0.6em;
+  overflow: auto;
+  color: CanvasText;
+  background-color: Canvas;
+  border: 1px solid light-dark(#767676, #858585);
+  border-radius: 2px;
+  font-size: 1.25em;
+}
+
+/* What editing the text would lose. */
+:where([data-bamboo] [data-bamboo-warning]:not([hidden])) {
+  display: block;
+  max-width: 30ch;
+  margin-bottom: 0.4em;
+  font:
+    0.75em system-ui,
+    sans-serif;
+  color: var(--bamboo-unread-color);
+}
+
+/*
  * The caret, a thin line at the head, blinking while the input has focus. It
  * takes no room at all. Its line is drawn by an absolutely placed
  * pseudo-element, so a border and a negative margin can't round to a hair

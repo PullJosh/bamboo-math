@@ -2,6 +2,7 @@ import {
   defaultGrammar,
   resolveGrammar,
   strandAt,
+  type FormatReadResult,
   type Grammar,
   type GrammarPiece,
   type PathStep,
@@ -72,6 +73,7 @@ import { SemanticStyles } from "./semantic-styles.js";
 import type { PointerModifiers } from "../overlay.js";
 import type { PluginView } from "../view.js";
 import { beadUnder, hitTest, type Hit, type Point } from "./pointer.js";
+import { TextField } from "./text-field.js";
 import { helpScreen } from "./help.js";
 import { storeFor } from "./preference-stores.js";
 import { defaults, type DefaultPlugins } from "../presets/defaults.js";
@@ -470,6 +472,13 @@ export interface Input {
    */
   readonly editingMode: EditingMode;
   /**
+   * What's wrong with the text in a text mode, such as a brace that's never
+   * closed, in order. Each range counts characters of the text. The contents
+   * are still the math that could be read, with an `unread` bead for each part
+   * that couldn't. Empty in a rich mode.
+   */
+  readonly issues: FormatReadResult["issues"];
+  /**
    * The grammar pieces the contents are parsed
    * with, or `null` for none (see {@link CreateInputOptions.grammar}).
    * Setting them parses the contents again and keeps the selection.
@@ -719,19 +728,20 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
 
   const textarea = document.createElement("textarea");
   textarea.setAttribute("aria-roledescription", "math input");
-  const setLabel = (next: string | undefined) => {
-    if (next === undefined) textarea.removeAttribute("aria-label");
-    else textarea.setAttribute("aria-label", next);
+  /** Every element that takes the focus, one in each kind of mode. */
+  const fields: HTMLElement[] = [textarea];
+  const setOnFields = (name: string, value: string | undefined) => {
+    for (const field of fields) {
+      if (value === undefined) field.removeAttribute(name);
+      else field.setAttribute(name, value);
+    }
   };
-  setLabel(options.label);
   // The help key, named for the platform, while a key handler opens help.
   const setHelpHint = () => {
     const keys = helpKeys(config, platform);
     const hint = keys === undefined ? undefined : helpHint(keys);
-    if (hint === undefined) textarea.removeAttribute("aria-description");
-    else textarea.setAttribute("aria-description", hint);
+    setOnFields("aria-description", hint);
   };
-  setHelpHint();
   textarea.setAttribute("autocapitalize", "off");
   textarea.setAttribute("autocomplete", "off");
   textarea.setAttribute("autocorrect", "off");
@@ -760,7 +770,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     pointerEvents: "auto",
   });
 
-  const isFocused = () => document.activeElement === textarea;
+  const isFocused = () =>
+    fields.some((field) => document.activeElement === field);
 
   const announcer = createAnnouncer(options.announce);
 
@@ -772,6 +783,31 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   contents.style.position = "relative";
   const caret = document.createElement("span");
   caret.setAttribute("data-caret", "");
+  /**
+   * The text field of a text mode, which takes the textarea's place while one
+   * is on (ADR 0043).
+   */
+  const textField = new TextField({
+    element,
+    contents,
+    state: () => state,
+    config: () => config,
+    structsContext: () => structsContext,
+    readOnly: () => readOnly,
+    settle: () => commitHeld(),
+    edit(next) {
+      const before = state;
+      state = next;
+      draw(false);
+      reported = state.root;
+      reportChanges(before, state, false);
+    },
+    press: (event, keyPress) => apply(event, keyPress),
+  });
+  fields.push(textField.field);
+  const inText = () => mode.mode.kind === "text";
+  setOnFields("aria-label", options.label);
+  setHelpHint();
   /**
    * Scrolls the caret into view. Inside the input it's kept clear of the
    * input's padding, as a text field never scrolls its padding out of view:
@@ -839,6 +875,14 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
         parseContents(state.root, config, structsContext),
       ),
     );
+    if (inText()) {
+      // The caret is the text field's own.
+      inRange = [];
+      placeHighlight();
+      textField.show();
+      drawPluginViews();
+      return;
+    }
     const selection = preview ?? state.selection;
     placeCaret(root, caret, selection.head);
     const range = rangeOf(state.root, selection, config);
@@ -879,6 +923,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    */
   const placeFloats = () => {
     if (overlayLayer.floating) placeOverlays();
+    textField.placePreview();
   };
   /** What the plugins' overlays and semantic styles are worked out from. */
   const pluginView = (): PluginView => {
@@ -937,7 +982,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     // the contents are measured.
     for (const box of highlight) box.remove();
     highlight = [];
-    if (!element.contains(contents)) return;
+    if (!element.contains(contents) || inText()) return;
     const range = rangeOf(state.root, preview ?? state.selection, config);
     const boxes = highlightBoxes(root, range);
     mark(caret, "data-hidden", boxes.length > 0);
@@ -948,6 +993,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     placeHighlight();
     placeTextarea();
     placeOverlays();
+    textField.placePreview();
   };
 
   /** Replaces the state from code, without calling listeners. */
@@ -1288,6 +1334,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   // textarea's caret, so while it has focus its selection is also polled
   // (ADR 0015).
   let polling: ReturnType<typeof setInterval> | undefined;
+  /** The label of the mode being switched to, while its field takes focus. */
+  let switchedTo: string | undefined;
+  const spokenMode = (label: string) => `${label} mode`;
   const onFocus = () => {
     focusedAt = performance.now();
     clearInterval(polling);
@@ -1297,14 +1346,28 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     announcer.empty();
     const { verbosity } = context().preferences as Preferences;
     const parsed = () => input.parsed;
+    const contentsRead = readAloud(state.root, config, {
+      verbosity,
+      parsed,
+      ...(structsContext && { structsContext }),
+    });
     announcer.say(
-      readAloud(state.root, config, {
-        verbosity,
-        parsed,
-        ...(structsContext && { structsContext }),
-      }),
+      switchedTo === undefined
+        ? contentsRead
+        : `${spokenMode(switchedTo)}, ${contentsRead}`,
     );
   };
+  // A screen reader reads a text field itself, so only what it can't know is
+  // announced: the mode, just switched to, and what editing would lose.
+  const onTextFocus = () => {
+    announcer.empty();
+    const said = [
+      switchedTo && spokenMode(switchedTo),
+      textField.lossWarning,
+    ].filter((part) => part !== undefined);
+    if (said.length > 0) announcer.say(said.join(". "));
+  };
+  const onTextBlur = () => announcer.empty();
   const onBlur = () => {
     // Leaving the textarea ends any composition, without a `compositionend`
     // in some browsers.
@@ -1314,6 +1377,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     announcer.empty();
   };
   const onSelectionChange = () => {
+    textField.followCaret();
     // A composition moves the textarea's caret as it goes, and is left alone.
     if (document.activeElement !== textarea || composing) return;
     const now = performance.now();
@@ -1349,6 +1413,13 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       !overlayLayer.element.contains(pressed)
     )
       return;
+    // The text field takes its own presses. One on the preview keeps focus
+    // there, and one beside the field gives it focus.
+    if (inText()) {
+      event.preventDefault();
+      if (pressed === element) input.focus();
+      return;
+    }
     // A press on a disabled input does nothing, as on a disabled field.
     if (disabled) return;
     event.preventDefault();
@@ -1712,7 +1783,6 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (document.readyState === "complete") checkFont();
   };
 
-  draw(true);
   element.setAttribute("data-bamboo", "input");
   if (readOnly) element.setAttribute("data-readonly", "");
   if (disabled) element.setAttribute("data-disabled", "");
@@ -1723,6 +1793,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     contents,
     overlayLayer.element,
   );
+  textField.field.readOnly = readOnly;
+  textField.field.disabled = disabled;
+  draw(true);
   selectPlaceholder();
   placeAll();
   textarea.addEventListener("keydown", onKeyDown);
@@ -1745,8 +1818,12 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   document.addEventListener("pointerlockchange", onPointerLockChange);
   // The semantic styles and overlays see focus, so they're worked out again
   // when it comes or goes.
-  textarea.addEventListener("focus", drawPluginViews);
-  textarea.addEventListener("blur", drawPluginViews);
+  for (const field of fields) {
+    field.addEventListener("focus", drawPluginViews);
+    field.addEventListener("blur", drawPluginViews);
+  }
+  textField.field.addEventListener("focus", onTextFocus);
+  textField.field.addEventListener("blur", onTextBlur);
   element.addEventListener("scroll", placeTextarea);
   element.addEventListener("scroll", placeOverlays);
   document.addEventListener("scroll", placeFloats, {
@@ -1809,7 +1886,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     }
     mode = chosenMode();
     try {
-      applyConfig(configured(mode.config));
+      checkState(state, configured(mode.config));
+      if (mode.mode === before[3].mode) applyConfig(configured(mode.config));
+      else useMode();
     } catch (error) {
       [resolvedModes, modes, preferenceOptions, mode] = before;
       throw error;
@@ -1824,10 +1903,30 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (next === mode) return;
     commitHeld();
     endGesture();
+    const focused = isFocused();
+    const fromText = inText();
     mode = next;
+    useMode();
+    if (inText() !== fromText && focused) {
+      // Focusing the other field says the mode with what it says anyway.
+      switchedTo = mode.mode.label;
+      input.focus();
+      switchedTo = undefined;
+      // Inputs that share the preference switch too, unheard.
+    } else if (focused) announcer.say(spokenMode(mode.mode.label));
+  };
+  /** Shows the field of the mode the input is in, and draws with its config. */
+  const useMode = () => {
+    const before = state;
+    // A text field's selection has no counterpart in the drawn math, and the
+    // other way around, so only the end that moves carries over.
+    if (inText() || textarea.style.display === "none") {
+      state = { ...state, selection: caretAt(state.selection.head) };
+    }
+    textarea.style.display = inText() ? "none" : "";
+    textField.setMode(mode.mode.kind === "text" ? mode.mode : undefined);
     applyConfig(configured(mode.config));
-    // Inputs that share the preference switch too, unheard.
-    if (isFocused()) announcer.say(`${mode.mode.label} mode`);
+    reportChanges(before, state, false);
   };
   let unwatchMode: (() => void) | undefined;
   /** Follows the preference wherever it's changed, if there's a choice. */
@@ -1839,6 +1938,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     unwatchMode = store.subscribe(followMode);
   };
   watchMode();
+  if (inText()) useMode();
 
   const input: Input = {
     get element() {
@@ -1885,6 +1985,9 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     get editingMode() {
       return mode.mode;
     },
+    get issues() {
+      return textField.issues;
+    },
     get grammar() {
       return grammar;
     },
@@ -1915,7 +2018,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       return textarea.getAttribute("aria-label") ?? undefined;
     },
     set label(next) {
-      setLabel(next);
+      setOnFields("aria-label", next);
     },
     get readOnly() {
       return readOnly;
@@ -1924,6 +2027,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       if (next === readOnly) return;
       readOnly = next;
       textarea.readOnly = next;
+      textField.field.readOnly = next;
       mark(element, "data-readonly", next);
       // A drag the user is making could only go on being refused.
       if (next && press?.dragging) cancelHeld();
@@ -1936,10 +2040,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       if (next === disabled) return;
       disabled = next;
       textarea.disabled = next;
+      textField.field.disabled = next;
       mark(element, "data-disabled", next);
       if (next) {
         // Some browsers leave focus on a field that's disabled.
-        if (document.activeElement === textarea) textarea.blur();
+        if (isFocused()) input.blur();
         if (press?.dragging) cancelHeld();
         else endPress();
         endGesture();
@@ -2021,10 +2126,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       };
     },
     focus() {
-      textarea.focus();
+      if (inText()) textField.focus();
+      else textarea.focus();
     },
     blur() {
-      textarea.blur();
+      for (const field of fields) field.blur();
     },
     destroy() {
       unwatchMode?.();
@@ -2047,8 +2153,13 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       element.removeEventListener("pointermove", onPointerOver);
       element.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
-      textarea.removeEventListener("focus", drawPluginViews);
-      textarea.removeEventListener("blur", drawPluginViews);
+      for (const field of fields) {
+        field.removeEventListener("focus", drawPluginViews);
+        field.removeEventListener("blur", drawPluginViews);
+      }
+      textField.field.removeEventListener("focus", onTextFocus);
+      textField.field.removeEventListener("blur", onTextBlur);
+      textField.destroy();
       element.removeEventListener("scroll", placeOverlays);
       document.removeEventListener("scroll", placeFloats, { capture: true });
       window.removeEventListener("resize", placeFloats);
