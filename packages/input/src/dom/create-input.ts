@@ -100,7 +100,10 @@ export interface CreateInputOptions<
    * The ways the user can edit the input, made with {@link richMode} and
    * {@link textMode}. They share the contents, the grammar and the bead types,
    * and the user switches between them with Alt+Shift+F (Option+Shift+F on a
-   * Mac) or on the help screen. Defaults to one mode, `richMode("math")`.
+   * Mac) or on the help screen. Defaults to {@link defaultModes}: the
+   * drawn math, plain text, LaTeX, and Nemeth and UEB braille.
+   *
+   * Give `[richMode("math")]` to offer only the drawn math.
    *
    * The mode an input is in is the user preference `editingMode`, so it starts
    * at the first one unless `preferenceOptions.editingMode` says otherwise,
@@ -815,26 +818,29 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    * page scrolls, as `scrollIntoView` does, to bring the input into view.
    */
   const scrollCaretIntoView = () => {
-    if (!caret.isConnected) return;
-    const style = getComputedStyle(element);
-    const box = element.getBoundingClientRect();
+    if (!caret.isConnected || (inText() && !textField.previewOpen)) return;
+    const around = drawnIn();
+    const style = getComputedStyle(around);
+    const box = around.getBoundingClientRect();
     const at = caret.getBoundingClientRect();
-    const left = box.left + element.clientLeft + parseFloat(style.paddingLeft);
+    const left = box.left + around.clientLeft + parseFloat(style.paddingLeft);
     const right =
       box.left +
-      element.clientLeft +
-      element.clientWidth -
+      around.clientLeft +
+      around.clientWidth -
       parseFloat(style.paddingRight);
-    const top = box.top + element.clientTop + parseFloat(style.paddingTop);
+    const top = box.top + around.clientTop + parseFloat(style.paddingTop);
     const bottom =
       box.top +
-      element.clientTop +
-      element.clientHeight -
+      around.clientTop +
+      around.clientHeight -
       parseFloat(style.paddingBottom);
-    if (at.left < left) element.scrollLeft -= left - at.left;
-    else if (at.right > right) element.scrollLeft += at.right - right;
-    if (at.top < top) element.scrollTop -= top - at.top;
-    else if (at.bottom > bottom) element.scrollTop += at.bottom - bottom;
+    if (at.left < left) around.scrollLeft -= left - at.left;
+    else if (at.right > right) around.scrollLeft += at.right - right;
+    if (at.top < top) around.scrollTop -= top - at.top;
+    else if (at.bottom > bottom) around.scrollTop += at.bottom - bottom;
+    // The browser keeps the text field itself in view.
+    if (inText()) return;
     caret.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   /** The plugins' overlays, drawn above the contents (ADR 0032). */
@@ -858,13 +864,20 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    */
   let preview: Selection | undefined;
 
+      scrollCaretIntoView();
   /** Draws the state, from scratch if `fresh`. */
   const draw = (fresh: boolean) => {
     caret.remove();
     for (const covered of inRange) mark(covered, "data-in-range", false);
+    previewOpened() {
+      placeHighlight();
+      scrollCaretIntoView();
+    },
     if (fresh) {
       contents.replaceChildren();
       root = { element: contents, beads: [] };
+  /** What the contents are in: the input, or a text mode's preview. */
+  const drawnIn = () => (inText() ? textField.preview : element);
       drawer = new Drawer(config);
     }
     drawer.ungroup();
@@ -875,11 +888,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
         parseContents(state.root, config, structsContext),
       ),
     );
-    if (inText()) {
-      // The caret is the text field's own.
-      inRange = [];
+    if (inText()) textField.show();
+    inRange = [];
+    if (inText() && !textField.hasPlaces) {
       placeHighlight();
-      textField.show();
       drawPluginViews();
       return;
     }
@@ -887,7 +899,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     placeCaret(root, caret, selection.head);
     const range = rangeOf(state.root, selection, config);
     inRange = rangeElements(root, range);
-    for (const covered of inRange) mark(covered, "data-in-range", true);
+    // The preview's highlight leaves the text its own color.
+    if (!inText()) {
+      for (const covered of inRange) mark(covered, "data-in-range", true);
+    }
     placeHighlight();
     placeTextarea();
     drawPluginViews();
@@ -936,7 +951,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       structsContext,
       config,
       preferences: context().preferences as Preferences,
-      focused: isFocused(),
+      focused: isFocused() && !inText(),
       readOnly: readOnly || disabled,
       disabled,
       drag: press?.dragging
@@ -969,7 +984,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     if (dragged) mark(dragged, "data-dragging", true);
   };
   const placeTextarea = () => {
-    if (!element.contains(caret)) return;
+    if (!element.contains(caret) || inText()) return;
     coverInput(element, textarea, caret);
   };
   /**
@@ -982,11 +997,12 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     // the contents are measured.
     for (const box of highlight) box.remove();
     highlight = [];
-    if (!element.contains(contents) || inText()) return;
+    if (!element.contains(contents)) return;
+    if (inText() && !(textField.previewOpen && textField.hasPlaces)) return;
     const range = rangeOf(state.root, preview ?? state.selection, config);
     const boxes = highlightBoxes(root, range);
     mark(caret, "data-hidden", boxes.length > 0);
-    highlight = boxes.map((box) => drawBox(element, box));
+    highlight = boxes.map((box) => drawBox(drawnIn(), box));
     contents.before(...highlight);
   };
   const placeAll = () => {
@@ -1369,14 +1385,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     );
   };
   // A screen reader reads a text field itself, so only what it can't know is
-  // announced: the mode, just switched to, and what editing would lose.
+  // announced: the mode, just switched to.
   const onTextFocus = () => {
     announcer.empty();
-    const said = [
-      switchedTo && spokenMode(switchedTo),
-      textField.lossWarning,
-    ].filter((part) => part !== undefined);
-    if (said.length > 0) announcer.say(said.join(". "));
+    if (switchedTo) announcer.say(spokenMode(switchedTo));
   };
   const onTextBlur = () => announcer.empty();
   const onBlur = () => {
@@ -2326,9 +2338,9 @@ function coverInput(
 }
 
 /**
- * Makes one of the highlight's rectangles over a box of the page. Absolute
- * positions are measured from the input's padding box and scroll with the
- * contents, so the scroll position is added back.
+ * Makes one of the highlight's rectangles over a box of the page, to go in
+ * `element`. Absolute positions are measured from its padding box and scroll
+ * with the contents, so the scroll position is added back.
  */
 function drawBox(element: HTMLElement, box: Box): HTMLElement {
   const outer = element.getBoundingClientRect();

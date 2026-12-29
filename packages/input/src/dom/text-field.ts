@@ -18,7 +18,6 @@ import { caretAt } from "../edit.js";
 import { endTyping, record, type StepKind } from "../history.js";
 import type { KeyPress } from "../key-press.js";
 import { formatOfMode, type TextMode } from "../modes.js";
-import { readerOf } from "../reading.js";
 import type { Selection } from "../selection.js";
 import { createState, type InputState } from "../state.js";
 import { samePosition } from "../strand-helpers.js";
@@ -26,6 +25,7 @@ import {
   offsetOf,
   positionAt,
   rangesOf,
+  selectionAt,
   type ReadText,
 } from "../text-positions.js";
 
@@ -50,6 +50,8 @@ export interface TextFieldHost {
   edit(next: InputState): void;
   /** Runs a key press through the key handlers that work in text modes. */
   press(event: Event, press: KeyPress): void;
+  /** Draws what needs the preview's place on screen, now that it has one. */
+  previewOpened(): void;
 }
 
 /** A text the user typed, or the contents were written as, in one mode. */
@@ -68,8 +70,8 @@ const pause = 1000;
 
 export class TextField {
   readonly field = document.createElement("input");
-  private readonly preview = document.createElement("span");
-  private readonly warning = document.createElement("span");
+  readonly preview = document.createElement("span");
+  private readonly modeName = document.createElement("span");
   private mode: TextMode | undefined;
   /**
    * The exact text of contents, by mode. Contents are compared by identity, so
@@ -82,13 +84,12 @@ export class TextField {
   private composing = false;
   /** What a copy under way spells the text with, if not as it's shown. */
   private spell: ((text: string) => string) | undefined;
-  private hovered = false;
   /** Whether the user sent the preview away, until focus leaves. */
   private dismissed = false;
   private pausing: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly host: TextFieldHost) {
-    const { field, preview, warning } = this;
+    const { field, preview, modeName } = this;
     field.type = "text";
     field.dir = "ltr";
     for (const [name, value] of Object.entries({
@@ -104,8 +105,9 @@ export class TextField {
     preview.setAttribute("popover", "manual");
     preview.setAttribute("data-bamboo-preview", "");
     preview.setAttribute("aria-hidden", "true");
-    warning.setAttribute("data-bamboo-warning", "");
-    preview.append(warning);
+    modeName.setAttribute("data-bamboo-mode-name", "");
+    // The field's role description says it to a screen reader.
+    modeName.setAttribute("aria-hidden", "true");
     field.addEventListener("keydown", this.onKeyDown);
     field.addEventListener("beforeinput", this.onBeforeInput);
     field.addEventListener("input", this.onInput);
@@ -116,8 +118,6 @@ export class TextField {
     }
     field.addEventListener("focus", this.placePreview);
     field.addEventListener("blur", this.onBlur);
-    host.element.addEventListener("pointerenter", this.onHover);
-    host.element.addEventListener("pointerleave", this.onHover);
   }
 
   /** The problems reading the text, none outside a text mode. */
@@ -125,18 +125,16 @@ export class TextField {
     return this.mode ? (this.shown?.entry.issues ?? []) : [];
   }
 
-  /** What to say of the beads that editing the text would remove, if any. */
-  get lossWarning(): string | undefined {
-    const lost = this.shown?.entry.lost ?? [];
-    if (!this.mode || lost.length === 0) return undefined;
-    const names = new Set(
-      lost.map(({ beadType }) =>
-        beadType === unread.name
-          ? "unread text"
-          : readerOf(beadType, this.host.config()).name,
-      ),
-    );
-    return `Editing here removes what ${this.mode.label} can't show: ${[...names].join(", ")}`;
+  get previewOpen(): boolean {
+    return this.preview.matches(":popover-open");
+  }
+
+  /**
+   * Whether places in the text have places in the contents. Text that lost
+   * some beads reads as others.
+   */
+  get hasPlaces(): boolean {
+    return this.shown?.entry.lost.length === 0;
   }
 
   /** Turns the field on for a text mode, or off. */
@@ -150,16 +148,18 @@ export class TextField {
     this.field.removeAttribute("aria-invalid");
     if (!mode) {
       if (this.preview.isConnected) this.preview.before(contents);
+      this.modeName.remove();
       this.field.remove();
       this.preview.remove();
       element.removeAttribute("data-text-mode");
       return;
     }
     element.setAttribute("data-text-mode", mode.name);
+    this.modeName.textContent = mode.label;
     this.field.setAttribute("aria-roledescription", `${mode.label} math input`);
     // Already there when it's another text mode.
     if (!this.preview.contains(contents)) {
-      contents.before(this.field, this.preview);
+      contents.before(this.modeName, this.field, this.preview);
       this.preview.append(contents);
     }
   }
@@ -180,9 +180,6 @@ export class TextField {
       this.selectInText(entry, selection);
       this.placeCaret();
     }
-    const warning = this.lossWarning ?? "";
-    this.warning.textContent = warning;
-    this.warning.hidden = warning === "";
     this.placePreview();
   }
 
@@ -217,23 +214,20 @@ export class TextField {
 
   destroy(): void {
     this.setMode(undefined);
-    this.host.element.removeEventListener("pointerenter", this.onHover);
-    this.host.element.removeEventListener("pointerleave", this.onHover);
   }
 
-  /** Shows the preview below the field while it's in use, or hides it. */
+  /** Shows the preview below the field while it has focus, or hides it. */
   readonly placePreview = (): void => {
-    const { preview, mode, host, hovered, dismissed } = this;
+    const { preview, mode, host, dismissed } = this;
     if (!mode || !preview.isConnected) return;
     const wanted =
       mode.preview &&
       !dismissed &&
-      (hovered || document.activeElement === this.field) &&
-      (host.state().root.length > 0 || !this.warning.hidden);
-    if (preview.matches(":popover-open") !== wanted) {
-      if (wanted) preview.showPopover();
-      else preview.hidePopover();
-    }
+      document.activeElement === this.field &&
+      host.state().root.length > 0;
+    const opens = wanted && !this.previewOpen;
+    if (opens) preview.showPopover();
+    else if (!wanted && this.previewOpen) preview.hidePopover();
     if (!wanted) return;
     const around = host.element.getBoundingClientRect();
     const { width, height } = preview.getBoundingClientRect();
@@ -247,6 +241,7 @@ export class TextField {
       "--bamboo-preview-top",
       `${fits ? below : around.top - height}px`,
     );
+    if (opens) this.host.previewOpened();
   };
 
   /**
@@ -348,11 +343,11 @@ export class TextField {
     const { root } = this.host.state();
     // The text of contents that can't all be written reads as other beads.
     if (entry.lost.length > 0) return caretAt({ path: [], gap: root.length });
-    const head = at(backward ? start : end);
-    return {
-      anchor: start === end ? head : at(backward ? end : start),
-      head,
-    };
+    const covered =
+      start === end ? undefined : selectionAt({ start, end }, entry, config);
+    if (!covered) return caretAt(at(backward ? start : end));
+    const { anchor, head } = covered;
+    return backward ? { anchor: head, head: anchor } : covered;
   }
 
   /**
@@ -384,7 +379,7 @@ export class TextField {
       text,
       // New contents even when only spacing changed, so that undo has a step.
       root: [...known.root],
-      sourceMap: read.sourceMap,
+      sourceMap: known.sourceMap,
       issues: known.issues,
       lost: [],
       ...caretOf(field),
@@ -407,29 +402,36 @@ export class TextField {
   private withKnownBeads(
     text: string,
     { result, issues, sourceMap }: FormatReadResult & { result: Strand },
-  ): { root: Strand; issues: Issues } {
+  ): Pick<Entry, "root" | "issues" | "sourceMap"> {
     const { beadTypes } = this.host.config();
     if (unknownBeadType(result, beadTypes) === undefined) {
-      return { root: result, issues };
+      return { root: result, issues, sourceMap };
     }
     const names = new Set(beadTypes.map(({ name }) => name));
     const ranges = rangesOf(sourceMap);
     const added: Issues[number][] = [];
+    const sources = [...sourceMap];
     const fix = (strand: Strand): Strand =>
-      strand.map((from) => {
-        if (names.has(from.type)) return withStrands(from, fix);
-        const { start, end } = ranges.get(from)!;
-        added.push({
-          kind: "unsupported",
-          range: { path: [], start, end },
-        });
-        return bead(unread, {
-          format: this.format.name,
-          text: text.slice(start, end),
-        });
+      strand.flatMap((from, index) => {
+        const at = ranges.get(from);
+        const isKnown = names.has(from.type);
+        // Beads that came from one thing together are one unread bead.
+        if (!isKnown && index > 0 && ranges.get(strand[index - 1]!) === at) {
+          return [];
+        }
+        const range = { path: [], ...at! };
+        if (!isKnown) added.push({ kind: "unsupported", range });
+        const fixed = isKnown
+          ? withStrands(from, fix)
+          : bead(unread, {
+              format: this.format.name,
+              text: text.slice(range.start, range.end),
+            });
+        if (at) sources.push({ result: [fixed], range, parts: [] });
+        return [fixed];
       });
     const root = fix(result);
-    return { root, issues: [...issues, ...added] };
+    return { root, issues: [...issues, ...added], sourceMap: sources };
   }
 
   /**
@@ -445,11 +447,6 @@ export class TextField {
       pause,
     );
   }
-
-  private readonly onHover = ({ type }: Event): void => {
-    this.hovered = type === "pointerenter";
-    this.placePreview();
-  };
 
   private readonly onBlur = (): void => {
     this.composing = false;

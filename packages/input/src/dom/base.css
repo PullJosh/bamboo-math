@@ -108,8 +108,21 @@
    */
   --bamboo-blurred-range-color: transparent;
   --bamboo-blurred-range-text-color: inherit;
+  /*
+   * In a text mode, the background and outline of the part of the preview
+   * that the selected text stands for.
+   */
+  --bamboo-preview-range-color: color-mix(
+    in srgb,
+    currentColor 18%,
+    transparent
+  );
+  --bamboo-preview-range-outline: none;
   /* The box an empty slot shows. */
   --bamboo-placeholder-color: color-mix(in srgb, currentColor 40%, transparent);
+  /* The name a text mode shows at the top of the input. */
+  --bamboo-mode-name-color: color-mix(in srgb, currentColor 70%, transparent);
+  --bamboo-mode-name-size: max(0.6em, 10px);
   /* Text a format couldn't read, in a bead of its own. */
   --bamboo-unread-color: light-dark(#a4262c, #ff9a9e);
   /* What the help screen dims the page behind it with. */
@@ -144,6 +157,8 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  /* Room for the mode's name. */
+  padding-top: calc(1.3 * var(--bamboo-mode-name-size));
   border: 0;
   outline: 0;
   background: none;
@@ -153,7 +168,25 @@
 }
 
 /*
- * The drawn math below a text mode's field, while it's in use. It's a popover,
+ * The name of the text mode, at the top of the input. It's laid over the
+ * field's top padding rather than above the field, so the input still lines up
+ * with the text around it by its contents, and a click on it is on the field.
+ */
+:where([data-bamboo] [data-bamboo-mode-name]) {
+  position: absolute;
+  align-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  color: var(--bamboo-mode-name-color);
+  font:
+    var(--bamboo-mode-name-size) / 1.3 system-ui,
+    sans-serif;
+}
+
+/*
+ * The drawn math below a text mode's field, while it has focus. It's a popover,
  * so nothing around the input cuts it off. The input measures where it goes
  * and gives that in two custom properties, so a page can put it elsewhere.
  */
@@ -174,15 +207,19 @@
   font-size: 1.25em;
 }
 
-/* What editing the text would lose. */
-:where([data-bamboo] [data-bamboo-warning]:not([hidden])) {
-  display: block;
-  max-width: 30ch;
-  margin-bottom: 0.4em;
-  font:
-    0.75em system-ui,
-    sans-serif;
-  color: var(--bamboo-unread-color);
+/*
+ * The math that the text selected in the field stands for. It's gray, not a
+ * selection's color, since the selection is the field's. The caret isn't
+ * shown at all: it would look like a place to type.
+ */
+[data-bamboo]:focus-within [data-bamboo-preview] [data-highlight] {
+  background-color: var(--bamboo-preview-range-color);
+  outline: var(--bamboo-preview-range-outline);
+}
+
+[data-bamboo]:focus-within [data-bamboo-preview] [data-caret] {
+  visibility: hidden;
+  animation: none;
 }
 
 /*
@@ -805,7 +842,9 @@
      */
     --bamboo-range-color: Highlight;
     --bamboo-range-text-color: inherit;
+    --bamboo-preview-range-outline: 1px solid currentColor;
     --bamboo-placeholder-color: currentColor;
+    --bamboo-mode-name-color: currentColor;
     --bamboo-unread-color: currentColor;
     --bamboo-help-backdrop: rgb(0 0 0 / 0.7);
   }
@@ -816,7 +855,11 @@
     --bamboo-caret-color: CanvasText;
     --bamboo-caret-width: 2px;
     --bamboo-range-color: Highlight;
+    /* An outline alone, so it isn't taken for a selection. */
+    --bamboo-preview-range-color: transparent;
+    --bamboo-preview-range-outline: 2px solid GrayText;
     --bamboo-placeholder-color: CanvasText;
+    --bamboo-mode-name-color: currentColor;
     --bamboo-unread-color: CanvasText;
     /* The page behind the help screen is hidden, not dimmed. */
     --bamboo-help-backdrop: Canvas;

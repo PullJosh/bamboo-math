@@ -1,5 +1,6 @@
 export { type InputConfig, type Platform } from "./config.js";
 export {
+  defaultModes,
   richMode,
   textMode,
   type EditingMode,

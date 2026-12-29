@@ -14,8 +14,9 @@ import {
 } from "@bamboo-math/strands";
 import type { NavigationConfig } from "./config.js";
 import { presentSlots } from "./structure-edits.js";
-import { samePosition, slotStrand } from "./strand-helpers.js";
+import { samePosition } from "./strand-helpers.js";
 import { updateStrand } from "./edit.js";
+import type { Selection } from "./selection.js";
 
 // Where a caret in a text mode's text is among the beads the text reads as,
 // and the other way around (ADR 0043).
@@ -35,8 +36,8 @@ export interface ReadText {
 
 /**
  * The position in the contents nearest a caret in their text. The text is read
- * again with a marker at the caret. Where that would change what's around it,
- * as in the middle of a command, it's the position whose place in the text is
+ * again with a marker at the caret. Where that changes the contents in any
+ * other way, as in the middle of a command, it's the position whose place in the text is
  * nearest.
  */
 export function positionAt(
@@ -50,19 +51,69 @@ export function positionAt(
   const { result } = format.read(marked, { ...options, recover: true });
   const known = unknownBeadType(result, config.beadTypes) === undefined;
   const found = known && findMarker(result, config);
-  if (found && lengthAt(result, found) === (lengthAt(root, found) ?? -1) + 1) {
-    return found;
+  if (found) {
+    const { path, gap } = found;
+    const without = updateStrand(result, path, (strand) =>
+      strand.filter((_, index) => index !== gap),
+    );
+    if (JSON.stringify(without) === JSON.stringify(root)) return found;
   }
   const ranges = rangesOf(sourceMap);
   let nearest: Position = { path: [], gap: 0 };
   let least = Infinity;
   for (const position of positionsIn(root, config)) {
     const at = offsetInRanges(position, root, ranges);
-    if (at === undefined) continue;
+    if (at === undefined || isInsideOne(position, root, ranges)) continue;
     const distance = Math.abs(at - offset);
     if (distance < least) [nearest, least] = [position, distance];
   }
   return nearest;
+}
+
+/**
+ * What a selected run of the text is in the contents: the beads it came from.
+ * A bead with slots counts as a whole when all its text is selected, or only
+ * text that's in none of its slots, as `/` or `\frac` is. Otherwise it's what's
+ * selected inside. It's `undefined` when the run is only text that no bead
+ * came from, such as a space.
+ *
+ * Mapping each end on its own wouldn't do: the caret after the `2` in `1/2` is
+ * after the whole fraction.
+ */
+export function selectionAt(
+  { start, end }: TextRange,
+  { root, sourceMap }: ReadText,
+  config: NavigationConfig,
+): Selection | undefined {
+  const ranges = rangesOf(sourceMap);
+  const select = (strand: Strand, path: PathStep[]): Selection | undefined => {
+    const touched = strand.flatMap((from, index) => {
+      const range = ranges.get(from);
+      return range && range.start < end && range.end > start
+        ? [{ from, index, range }]
+        : [];
+    });
+    const [first] = touched;
+    if (!first) return undefined;
+    const isPart = start > first.range.start || end < first.range.end;
+    if (touched.length === 1 && isPart) {
+      const inside = presentSlots(first.from, config).flatMap(
+        ({ address, strand: contents }) =>
+          select(contents, [
+            ...path,
+            { bead: first.index, ...address } as PathStep,
+          ]) ?? [],
+      );
+      if (inside.length > 0) {
+        return { anchor: inside[0]!.anchor, head: inside.at(-1)!.head };
+      }
+    }
+    return {
+      anchor: { path, gap: first.index },
+      head: { path, gap: touched.at(-1)!.index + 1 },
+    };
+  };
+  return select(root, []);
 }
 
 /** The caret in the contents' text nearest a position in the contents. */
@@ -119,15 +170,6 @@ function findMarker(
   return undefined;
 }
 
-function lengthAt(root: Strand, { path }: Position): number | undefined {
-  let strand: Strand | null | undefined = root;
-  for (const { bead: index, ...address } of path) {
-    const holder: Bead | undefined = strand?.[index];
-    strand = holder && slotStrand(holder, address);
-  }
-  return strand?.length;
-}
-
 /** Every strand in the contents, each before the ones inside it. */
 function* strandsIn(
   strand: Strand,
@@ -154,14 +196,15 @@ function* positionsIn(
   }
 }
 
-interface TextRange {
+export interface TextRange {
   start: number;
   end: number;
 }
 
 /**
  * The part of the text each bead came from. Beads that came from one thing
- * together, such as the letters of a LaTeX command, share it out.
+ * together, such as the letters of a LaTeX command, all have the whole of it,
+ * unless there's a character for each.
  */
 export function rangesOf(
   sourceMap: FormatReadResult["sourceMap"],
@@ -169,15 +212,26 @@ export function rangesOf(
   const all = [...sourceMap];
   for (const entry of all) all.push(...entry.parts);
   const ranges = new Map<Bead, TextRange>();
-  // The entries inside an entry say more, so they go first.
+  // The entries inside an entry say more, so they go first. What they leave,
+  // such as the script in `x^2`, came from the text between them.
   for (const { result, range } of all.reverse()) {
-    const width = (range.end - range.start) / result.length;
-    for (const [index, from] of result.entries()) {
-      if (ranges.has(from)) continue;
-      ranges.set(from, {
-        start: Math.round(range.start + width * index),
-        end: Math.round(range.start + width * (index + 1)),
-      });
+    for (let index = 0; index < result.length; index++) {
+      if (ranges.has(result[index]!)) continue;
+      const first = index;
+      while (index + 1 < result.length && !ranges.has(result[index + 1]!)) {
+        index++;
+      }
+      const start = ranges.get(result[first - 1]!)?.end ?? range.start;
+      const end = ranges.get(result[index + 1]!)?.start ?? range.end;
+      const beads = result.slice(first, index + 1);
+      const shared = { start, end };
+      const each = end - start === beads.length;
+      for (const [offset, from] of beads.entries()) {
+        ranges.set(
+          from,
+          each ? { start: start + offset, end: start + offset + 1 } : shared,
+        );
+      }
     }
   }
   return ranges;
@@ -194,4 +248,15 @@ function offsetInRanges(
   return (
     (before && ranges.get(before)?.end) ?? (after && ranges.get(after)?.start)
   );
+}
+
+/** Whether a position is inside something that beads came from together. */
+function isInsideOne(
+  { path, gap }: Position,
+  root: Strand,
+  ranges: ReadonlyMap<Bead, TextRange>,
+): boolean {
+  const strand = strandAt(root, path);
+  const [before, after] = [strand[gap - 1], strand[gap]];
+  return !!before && !!after && ranges.get(before) === ranges.get(after);
 }

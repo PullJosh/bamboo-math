@@ -27,15 +27,19 @@ import "@bamboo-math/input/dom/defaults.css";
     defineShorthand,
     h,
   } from "@bamboo-math/input";
+  import { take } from "@bamboo-math/braille";
   import { defineLatexPiece, isCommand } from "@bamboo-math/latex";
   import { defineLeafParselet } from "@bamboo-math/parse";
+  import { defineNemethPiece } from "@bamboo-math/nemeth";
   import { definePlainTextPiece, isWord } from "@bamboo-math/plain-text";
   import { bead } from "@bamboo-math/strands";
+  import { defineUebPiece } from "@bamboo-math/ueb";
   import { createInput } from "@bamboo-math/input/dom";
 
   // A plugin with one bead type, drawn as ★ and read as "star". Typing
-  // "star" makes one. Copied, it's written "star" in plain text and "\star" in
-  // LaTeX, and both paste back as a star.
+  // "star" makes one. It's "star" in plain text, "\star" in LaTeX, and has a
+  // sign in each braille code, so it can be copied, pasted, and edited in every
+  // editing mode.
   const star = definePlugin("examples/star", () => {
     const starBead = defineBead({
       name: "examples/star",
@@ -60,9 +64,29 @@ import "@bamboo-math/input/dom/defaults.css";
       ],
       writers: { "examples/star": () => "\\star" },
     }));
+    // Nemeth's sign for a star.
+    const starNemeth = defineNemethPiece("examples/star", () => ({
+      parselets: [
+        defineLeafParselet({
+          parse: (reader) =>
+            take(reader, "$s") ? [bead(starBead)] : undefined,
+        }),
+      ],
+      writers: { "examples/star": () => ["$s"] },
+    }));
+    // UEB has none, but lets a writer assign a shape of their own.
+    const starUeb = defineUebPiece("examples/star", () => ({
+      parselets: [
+        defineLeafParselet({
+          parse: (reader) =>
+            take(reader, "@$s:") ? [bead(starBead)] : undefined,
+        }),
+      ],
+      writers: { "examples/star": () => ["@$s:"] },
+    }));
     return {
       beads: [starBead],
-      formatPieces: [starPlainText(), starLatex()],
+      formatPieces: [starPlainText(), starLatex(), starNemeth(), starUeb()],
       shorthands: [
         defineShorthand({ match: "star", replace: [bead(starBead)] }),
       ],

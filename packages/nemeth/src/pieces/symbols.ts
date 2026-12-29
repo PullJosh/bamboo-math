@@ -47,7 +47,12 @@ const numeralParselet: NemethParselet = defineLeafParselet({
       return undefined;
     }
     reader.consume();
-    return parseNumeral(reader);
+    const start = reader.gap;
+    const numeral = parseNumeral(reader);
+    if (!numeral) return undefined;
+    reader.giveRange(numeral, { start, end: reader.gap });
+    // A new strand, so the numeral's own range includes its indicator.
+    return [...numeral];
   },
 });
 

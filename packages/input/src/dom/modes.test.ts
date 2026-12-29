@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { bead, chars, type Strand } from "@bamboo-math/strands";
 import {
+  defaultModes,
   defaults,
   defineBead,
   defineKeyHandler,
@@ -109,9 +110,27 @@ describe("switching", () => {
     expect(names(mount())).toContain("Next editing mode");
   });
 
-  test("an input with no modes has one, named math", () => {
-    const input = mount({ modes: undefined });
-    expect(input.editingMode).toEqual(richMode("math"));
+  test("an input given no modes can be edited in every built-in format", async () => {
+    const input = mount({ modes: undefined, value: chars("x=1") });
+    expect(input.modes).toBe(defaultModes);
+    input.focus();
+    const seen: [string, string?][] = [];
+    for (const _ of defaultModes) {
+      const field = document.activeElement as HTMLInputElement;
+      seen.push([
+        modeOf(input),
+        ...(input.editingMode.kind === "text" ? [field.value] : []),
+      ] as [string, string?]);
+      await userEvent.keyboard(nextMode);
+    }
+    expect(seen).toEqual([
+      ["math"],
+      ["plain-text", "x=1"],
+      ["latex", "x=1"],
+      ["nemeth", "⠭⠀⠨⠅⠀⠼⠂"],
+      ["ueb", "⠭⠐⠶⠼⠁"],
+    ]);
+    expect(modeOf(input)).toBe("math");
   });
 
   test("the preference is shared by the site's inputs by default", async () => {

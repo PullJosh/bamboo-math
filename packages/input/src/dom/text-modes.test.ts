@@ -283,35 +283,48 @@ describe("contents the format can't write", () => {
       value: [...chars("x"), bead(star)],
     });
   };
-  const warning = "Editing here removes what LaTeX can't show: star";
 
-  test("stay as they are, with a warning on screen and aloud", async () => {
+  test("stay as they are, and the preview shows them", async () => {
     const { input, element, preview } = mountStar();
     input.focus();
     await settled();
     const heard = recordAnnouncements(element);
     goTo(input, "latex");
     expect(input.value).toEqual([...chars("x"), bead(star)]);
-    expect(await heard.last()).toBe(`LaTeX mode. ${warning}`);
-    expect(preview().innerText).toContain(warning);
+    expect(await heard.last()).toBe("LaTeX mode");
+    expect(preview().innerText).toBe("x★");
   });
 
   test("lose the rest with the first edit, and undo brings it back", async () => {
-    const { input, preview } = mountStar();
+    const { input } = mountStar();
     goTo(input, "latex");
     input.focus();
     await userEvent.keyboard("{End}y");
     expect(input.value).toEqual(chars("xy"));
-    expect(preview().innerText).not.toContain(warning);
     await pressing("z");
     expect(input.value).toEqual([...chars("x"), bead(star)]);
+  });
+
+  test("the preview highlights nothing until the text is all there is", async () => {
+    const { input, element, preview } = mountStar();
+    const highlight = () => preview().querySelector("[data-highlight]");
+    goTo(input, "latex");
+    const field =
+      element.querySelector<HTMLInputElement>("[data-bamboo-text]")!;
+    input.focus();
+    field.select();
+    expect(preview().matches(":popover-open")).toBe(true);
+    expect(highlight()).toBeNull();
+    await userEvent.keyboard("{End}y");
+    field.select();
+    await expect.poll(highlight).not.toBeNull();
   });
 
   test("the missing writer is logged", () => {
     mountStar();
     expect(vi.mocked(console.warn).mock.calls.flat()).toContainEqual(
       expect.stringMatching(
-        /"latex" format, edited in the mode "latex", can't write.*"acme\/star".*"star"/,
+        /"acme\/star".*"star" has no writer for .*"latex".*edited in the mode "latex"/,
       ),
     );
   });
@@ -517,15 +530,100 @@ describe("the preview", () => {
     expect(open(preview())).toBe(false);
   });
 
-  test("shows while the pointer is over it, and Escape puts it away", async () => {
+  test("doesn't show for the pointer, or while it's empty", async () => {
     const { input, preview, element } = mount({ value: half });
     await userEvent.hover(element);
-    expect(open(preview())).toBe(true);
-    await userEvent.unhover(element);
     expect(open(preview())).toBe(false);
+    input.focus();
+    expect(open(preview())).toBe(true);
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}{Backspace}");
+    expect(input.value).toEqual([]);
+    expect(open(preview())).toBe(false);
+    await type("x");
+    expect(open(preview())).toBe(true);
+  });
+
+  test("Escape puts it away", async () => {
+    const { input, preview } = mount({ value: half });
     input.focus();
     await userEvent.keyboard("{Escape}");
     expect(open(preview())).toBe(false);
+  });
+
+  const places = (preview: HTMLElement) => ({
+    caret: preview.querySelector("[data-caret]"),
+    highlight: [...preview.querySelectorAll("[data-highlight]")],
+  });
+
+  test("shows no caret, and marks nothing as beside it", async () => {
+    const { input, field, preview } = mount({ value: chars("(x)") });
+    input.focus();
+    field.setSelectionRange(1, 1);
+    await expect.poll(() => input.state.selection.head.gap).toBe(1);
+    const drawn = places(preview()).caret;
+    expect(drawn && getComputedStyle(drawn).visibility).not.toBe("visible");
+    expect(preview().querySelector("[data-bamboo-caret-match]")).toBeNull();
+  });
+
+  test("the highlight doesn't look like a selection", async () => {
+    const { input, field, preview } = mount({ value: half });
+    input.focus();
+    field.select();
+    await expect.poll(() => places(preview()).highlight.length).toBe(1);
+    const probe = document.createElement("span");
+    probe.style.color = "Highlight";
+    preview().append(probe);
+    const [drawn] = places(preview()).highlight;
+    const { backgroundColor } = getComputedStyle(drawn!);
+    expect(backgroundColor).not.toBe(getComputedStyle(probe).color);
+    expect(backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(preview().querySelector("[data-in-range]")).toBeNull();
+  });
+
+  test("highlights what's selected, also when it opens again", async () => {
+    const { input, field, preview } = mount({ value: half });
+    input.focus();
+    const at = field.value.indexOf("2");
+    field.setSelectionRange(at, at + 1);
+    const covers = () => {
+      const { highlight, caret: drawn } = places(preview());
+      if (highlight.length !== 1 || !drawn?.hasAttribute("data-hidden")) {
+        return false;
+      }
+      const box = highlight[0]!.getBoundingClientRect();
+      const slot = preview()
+        .querySelector("[data-slot=denominator] [data-bead]")!
+        .getBoundingClientRect();
+      return (
+        box.width > 0 &&
+        Math.abs(box.left - slot.left) < 2 &&
+        Math.abs(box.right - slot.right) < 2 &&
+        box.top <= slot.top + 1 &&
+        box.bottom >= slot.bottom - 1
+      );
+    };
+    await expect.poll(covers).toBe(true);
+    input.blur();
+    expect(places(preview()).highlight).toHaveLength(1);
+    input.focus();
+    await expect.poll(covers).toBe(true);
+  });
+
+  test("scrolls to the caret's place when the math is wider than the screen", async () => {
+    const { input, field, preview } = mount({
+      value: chars("x+".repeat(200)),
+    });
+    input.focus();
+    const inView = () => {
+      const at = places(preview()).caret!.getBoundingClientRect().left;
+      const { left, right } = preview().getBoundingClientRect();
+      return at >= left && at <= right;
+    };
+    for (const offset of [field.value.length, 0]) {
+      field.setSelectionRange(offset, offset);
+      await expect.poll(() => input.state.selection.head.gap).toBe(offset);
+      expect(inView()).toBe(true);
+    }
   });
 
   test("can be turned off", () => {
@@ -533,6 +631,29 @@ describe("the preview", () => {
     const { input, preview } = mount({ modes: [quiet], value: half });
     input.focus();
     expect(open(preview())).toBe(false);
+  });
+});
+
+describe("the mode's name", () => {
+  const nameIn = (element: HTMLElement) =>
+    element.querySelector<HTMLElement>("[data-bamboo-mode-name]");
+
+  test("shows at the top of the input, also when it's empty", () => {
+    const { input, element, field } = mount({ modes: [tex, math] });
+    const name = nameIn(element)!;
+    expect(name.innerText).toBe("LaTeX");
+    expect(name.getAttribute("aria-hidden")).toBe("true");
+    const box = name.getBoundingClientRect();
+    const outer = element.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(outer.top);
+    expect(box.top - outer.top).toBeLessThan(6);
+    // Above the text, which starts below the field's padding.
+    const text =
+      field.getBoundingClientRect().top +
+      parseFloat(getComputedStyle(field).paddingTop);
+    expect(box.bottom).toBeLessThanOrEqual(text + 1);
+    goTo(input, "math");
+    expect(nameIn(element)).toBeNull();
   });
 });
 

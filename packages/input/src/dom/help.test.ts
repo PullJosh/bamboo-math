@@ -285,7 +285,7 @@ describe("on a read-only input (#248)", () => {
 
   test("lists only what works there: no shorthands, editing or structures", () => {
     const { input } = mount({ readOnly: true });
-    expect(headings(input)).toEqual(["Moving", "Review", "Preferences"]);
+    expect(headings(input)).toEqual(["Moving", "Preferences", "Review"]);
   });
 
   test("lists everything again once editable", () => {
@@ -332,6 +332,7 @@ describe("preference controls", () => {
       "Verbosity",
       "Left and Right",
       "Backspace and Delete",
+      "Editing mode",
     ]);
     expect(
       [...controls["Verbosity"]!.options].map((option) => option.value),

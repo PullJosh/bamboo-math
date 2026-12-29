@@ -1,5 +1,9 @@
 import { copyOtherSpelling } from "./copy-other-spelling.js";
+import { latex } from "@bamboo-math/latex";
+import { nemeth } from "@bamboo-math/nemeth";
+import { plainText } from "@bamboo-math/plain-text";
 import type { Format } from "@bamboo-math/strands";
+import { ueb } from "@bamboo-math/ueb";
 import { clipboardUse, type FormatUse } from "./clipboard-formats.js";
 import type { InputConfig } from "./config.js";
 import type { KeyHandler } from "./key-handler.js";
@@ -43,7 +47,7 @@ export interface TextMode extends ModeBase {
   readonly kind: "text";
   /** The format whose text the user edits. */
   readonly format: Format;
-  /** Whether the drawn math shows below the field while it's in use. */
+  /** Whether the drawn math shows below the field while it has focus. */
   readonly preview: boolean;
 }
 
@@ -66,8 +70,7 @@ export interface RichModeOptions {
 }
 
 /**
- * Makes an editing mode in which the user edits the drawn math, as in an
- * input with no modes.
+ * Makes an editing mode in which the user edits the drawn math.
  *
  * @example
  * ```ts
@@ -93,8 +96,8 @@ export interface TextModeOptions {
   /** What the user sees and hears the mode called. Defaults to its name. */
   label?: string;
   /**
-   * Whether the drawn math shows below the field while it has focus or the
-   * pointer is over it. It's hidden from screen readers. Defaults to `true`.
+   * Whether the drawn math shows below the field while it has focus and isn't
+   * empty. It's hidden from screen readers. Defaults to `true`.
    */
   preview?: boolean;
 }
@@ -125,8 +128,31 @@ export function textMode(
   return { kind: "text", name, label, format, preview };
 }
 
-/** The one mode of an input that's given none. */
-export const defaultModes: readonly EditingMode[] = [richMode("math")];
+/**
+ * The editing modes an input has when its author chooses none, in order: the
+ * drawn math, named `"math"`, then the text of `"plain-text"`, `"latex"`,
+ * `"nemeth"` and `"ueb"`.
+ *
+ * To add a mode of your own, give an input these and yours. To offer only the
+ * drawn math, give it `[richMode("math")]`.
+ *
+ * @example
+ * ```ts
+ * import { defaultModes, greek, richMode } from "@bamboo-math/input";
+ *
+ * const modes = [
+ *   ...defaultModes,
+ *   richMode("physics", { label: "Physics", plugins: [greek()] }),
+ * ];
+ * ```
+ */
+export const defaultModes: readonly EditingMode[] = [
+  richMode("math", { label: "Math" }),
+  textMode("plain-text", { label: "Plain Text", format: plainText() }),
+  textMode("latex", { label: "LaTeX", format: latex() }),
+  textMode("nemeth", { label: "Nemeth Braille", format: nemeth() }),
+  textMode("ueb", { label: "UEB Braille", format: ueb() }),
+];
 
 /** A mode, and the config an input has while it's on. */
 export interface ResolvedMode {
@@ -147,7 +173,7 @@ export function resolveModes(
 ): ReadonlyMap<string, ResolvedMode> {
   if (modes.length === 0) {
     throw new Error(
-      `An input needs at least one editing mode. Leave out modes for one rich mode.`,
+      `An input needs at least one editing mode. Leave out modes for the default ones.`,
     );
   }
   const resolved = new Map<string, ResolvedMode>();
@@ -232,7 +258,6 @@ export function formatUses(
             {
               format: formatOfMode(mode, config),
               use: `edited in the mode "${mode.name}"`,
-              loss: "shown there",
             },
           ]
         : [],

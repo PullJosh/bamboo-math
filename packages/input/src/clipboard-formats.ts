@@ -78,8 +78,6 @@ export interface FormatUse {
   readonly format: Format;
   /** What it's for, as in "copied as text/plain". */
   readonly use: string;
-  /** What happens to only the contents of a bead it can't write. */
-  readonly loss: string;
 }
 
 /** The config's clipboard formats, and the MIME type each is copied as. */
@@ -87,35 +85,43 @@ export const clipboardUse = (config: ClipboardConfig): FormatUse[] =>
   Object.entries(clipboardFormatsOf(config)).map(([type, format]) => ({
     format,
     use: `copied as ${type}`,
-    loss: "copied",
   }));
 
 /**
- * A warning for each of the config's bead types that one of the formats it's
- * written in can't write. `pluginOf` says which plugin a bead type is from.
+ * A warning for each of the config's bead types that some format it's written
+ * in can't write. `pluginOf` says which plugin a bead type is from.
  */
 export function missingWriters(
   config: InputConfig,
   uses: readonly FormatUse[],
   pluginOf: (beadType: string) => string | undefined,
 ): string[] {
-  return uses.flatMap(({ format, use, loss }) => {
-    const written = new Set(format.beadTypes);
-    return (
-      config.beadTypes
-        // Each format writes its own unread beads, and leaves out the rest.
-        .filter(({ name }) => name !== unread.name && !written.has(name))
-        .map(({ name }) => {
-          const plugin = pluginOf(name);
-          return (
-            `The "${format.name}" format, ${use}, can't write the ` +
-            `bead type "${name}"` +
-            (plugin === undefined ? "" : ` from the plugin "${plugin}"`) +
-            `, so its beads are ${loss} as only their contents. Add a piece ` +
-            `of that format with a writer for "${name}" to the plugin's ` +
-            `formatPieces.`
-          );
-        })
+  return config.beadTypes.flatMap(({ name }) => {
+    // Each format writes its own unread beads, and leaves out the rest.
+    if (name === unread.name) return [];
+    const missing = uses.filter(
+      ({ format }) => !format.beadTypes.includes(name),
     );
+    if (missing.length === 0) return [];
+    const formats = new Set(missing.map(({ format }) => `"${format.name}"`));
+    const plugin = pluginOf(name);
+    return [
+      `The bead type "${name}"` +
+        (plugin === undefined ? "" : ` from the plugin "${plugin}"`) +
+        ` has no writer for ${list([...formats], "or")}, so only the ` +
+        `contents of its beads are left when they're ` +
+        `${list(
+          missing.map(({ use }) => use),
+          "or",
+        )}. For each of those ` +
+        `formats, add a piece with a writer for "${name}" to the plugin's ` +
+        `formatPieces.`,
+    ];
   });
 }
+
+/** Items as a sentence lists them: `a, b or c`. */
+const list = (items: readonly string[], conjunction: string): string =>
+  items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} ${conjunction} ${items.at(-1)!}`;

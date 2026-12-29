@@ -180,10 +180,11 @@ describe("the clipboard's formats", () => {
     input.plugins = [defaults()];
     expect(warn.mock.calls).toEqual([
       [
-        `The "latex" format, copied as application/x-latex, can't write the ` +
-          `bead type "fraction" from the plugin "fractions", so its beads ` +
-          `are copied as only their contents. Add a piece of that format ` +
-          `with a writer for "fraction" to the plugin's formatPieces.`,
+        `The bead type "fraction" from the plugin "fractions" has no writer ` +
+          `for "latex", so only the contents of its beads are left when ` +
+          `they're copied as application/x-latex. For each of those formats, ` +
+          `add a piece with a writer for "fraction" to the plugin's ` +
+          `formatPieces.`,
       ],
     ]);
   });

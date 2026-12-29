@@ -1,6 +1,7 @@
 import {
   defineBead,
   type MathPlugin,
+  defaultModes,
   definePlugin,
   editing,
   h,
@@ -776,7 +777,7 @@ describe("clipboard", () => {
 describe("modes", () => {
   const modes = [richMode("math"), richMode("physics")];
 
-  test("changes the input's editing modes, and back to one", () => {
+  test("changes the input's editing modes, and back to the default ones", () => {
     const ref = createRef<Input>();
     const { rerender } = render(
       <MathInput plugins={plugins} modes={modes} ref={ref} />,
@@ -785,7 +786,7 @@ describe("modes", () => {
     expect(input.modes).toBe(modes);
     rerender(<MathInput plugins={plugins} ref={ref} />);
     expect(ref.current).toBe(input);
-    expect(input.modes.map(({ name }) => name)).toEqual(["math"]);
+    expect(input.modes).toBe(defaultModes);
   });
 
   test("the parent can control the mode", () => {

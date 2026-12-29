@@ -25,6 +25,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
+    "@bamboo-math/braille": "workspace:*",
     "@bamboo-math/compute": "workspace:*",
     "@bamboo-math/input": "workspace:*",
     "@bamboo-math/input-react": "workspace:*",

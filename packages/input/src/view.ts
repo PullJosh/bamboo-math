@@ -41,7 +41,7 @@ export interface PluginView {
   readonly config: InputConfig;
   /** The current user preferences. */
   readonly preferences: Readonly<Preferences>;
-  /** Whether the input has focus. */
+  /** Whether the drawn math has focus, and not a text mode's field. */
   readonly focused: boolean;
   // ADR 0037.
   /**

@@ -160,8 +160,9 @@ export function parseNumber(reader: BrailleReader): Strand | undefined {
   const start = reader.gap + 1;
   reader.consume();
   const numerator = parseDigits(reader);
-  if (valueAt(reader) !== "/" || !isDigitAt(reader, 1)) return numerator;
   reader.giveRange(numerator, { start, end: reader.gap });
+  // A new strand, so the number's own range includes its indicator.
+  if (valueAt(reader) !== "/" || !isDigitAt(reader, 1)) return [...numerator];
   reader.consume();
   const from = reader.gap;
   const denominator = parseDigits(reader);

@@ -3,7 +3,7 @@
 // core does all the editing.
 import {
   defaults,
-  richMode,
+  defaultModes,
   type ClipboardFormats,
   type EditingMode,
   type MathPlugin,
@@ -57,9 +57,6 @@ const defaultPlugins: DefaultPlugins = [defaults()];
  * Made once, the help screen of an input given none.
  */
 const defaultHelpScreen = helpScreen();
-
-/** Made once, the one editing mode of an input given none. */
-const defaultModes: readonly EditingMode[] = [richMode("math")];
 
 /** Made once, so an input given no grammar keeps the same pieces. */
 const defaultGrammarPieces: readonly GrammarPiece[] = [defaultGrammar()];
@@ -161,7 +158,9 @@ export interface MathInputProps<
   /**
    * The ways the user can edit the input, such as drawn math and LaTeX, made
    * with `richMode` and `textMode`. The user switches with Alt+Shift+F, and
-   * the parent can with the `editingMode` preference. Compared by identity,
+   * the parent can with the `editingMode` preference. Defaults to
+   * `defaultModes`: drawn math, plain text, LaTeX, Nemeth and UEB. Give
+   * `[richMode("math")]` for only drawn math. Compared by identity,
    * so create the list once outside the component.
    */
   modes?: readonly EditingMode[];

@@ -348,6 +348,13 @@ Surprising:
 - **Chunk.** What a screen reader reads as one thing (`120`, `sin`, a fraction). Word-movement keys move by chunk.
 - **User preferences** belong to the user, not the app. By default they're saved in localStorage and shared across every input on the site.
 
+### Editing modes
+
+- **Every input can be edited five ways**: drawn math, plain text, LaTeX, Nemeth and UEB. Alt+Shift+F goes to the next one, and the choice is shared across the site's inputs.
+- **Authors choose the modes**: `modes: [...defaultModes, textMode("typst", { format })]` adds one, and `[richMode("math")]` leaves only drawn math.
+- **A text mode is a real text field**, with the mode's name in small type at the top of the input, the drawn math shown below and the selected part highlighted in gray.
+- **The value is always beads**, so a page needn't know which mode is on. Text that can't be read becomes an `unread` bead.
+
 ### Shorthands
 
 | Type                          | Get                                                    |
@@ -626,7 +633,7 @@ One rule for authors: space a stack's parts with padding, never margin or gap, o
 
 ### Example apps
 
-`basic`, `basic-react`, `basic-svelte`, `input-modes`, `static-math`, `create-strands`, `fonts`, `plugin-star` (a complete custom plugin), `pointer-plugins`, `matrix-resize-handles`, `parse`, `latex`, `explorer` (like WolframAlpha), `canvas` (wire functions together), `pipeline` (LaTeX → strand → struct) and `preview-designs`. The graphing calculator is an app of its own, `apps/graphing-calculator`.
+`basic`, `basic-react`, `basic-svelte`, `input-modes`, `editing-modes`, `static-math`, `create-strands`, `fonts`, `plugin-star` (a complete custom plugin), `pointer-plugins`, `matrix-resize-handles`, `parse`, `latex`, `explorer` (like WolframAlpha), `canvas` (wire functions together), `pipeline` (LaTeX → strand → struct) and `preview-designs`. The graphing calculator is an app of its own, `apps/graphing-calculator`.
 
 Tricks worth knowing about:
 

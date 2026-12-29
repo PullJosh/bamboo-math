@@ -8,7 +8,7 @@
   // `[defaults()]`.
   import {
     defaults,
-    richMode,
+    defaultModes,
     type ClipboardFormats,
     type EditingMode,
     type InputState,
@@ -99,7 +99,9 @@
     /**
      * The ways the user can edit the input, such as drawn math and LaTeX, made
      * with `richMode` and `textMode`. The user switches with Alt+Shift+F, and
-     * the parent can with the `editingMode` preference. Compared by identity,
+     * the parent can with the `editingMode` preference. Defaults to
+     * `defaultModes`: drawn math, plain text, LaTeX, Nemeth and UEB. Give
+     * `[richMode("math")]` for only drawn math. Compared by identity,
      * so make the list once.
      */
     modes?: readonly EditingMode[];
@@ -232,8 +234,6 @@
     ownGrammar === undefined ? defaultGrammarPieces : ownGrammar,
   );
 
-  // With no modes, one rich mode, made once for the same reason.
-  const defaultModes: readonly EditingMode[] = [richMode("math")];
   const modes = $derived(ownModes ?? defaultModes);
 
   let mountedIn: HTMLElement | undefined = $state();
