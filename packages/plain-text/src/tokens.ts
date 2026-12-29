@@ -1,11 +1,10 @@
-import type { SourceRange } from "@bamboo-math/parse";
-import { knownFunctions } from "@bamboo-math/structs";
+import type { FormatTokenizeContext, FormatToken } from "@bamboo-math/strands";
 
-/** One token of plain text math, as made by {@link tokenizePlainText}. */
-export interface PlainTextToken {
+/** One token of plain text math, which plain text parselets read. */
+export interface PlainTextToken extends FormatToken {
   /**
    * - `number`: digits, with at most one decimal point.
-   * - `word`: a name the parselets know, such as `pi`, `sqrt` or `sin`.
+   * - `word`: a word one of the format's pieces lists, such as `pi` or `sin`.
    * - `script`: a run of raised or lowered characters, such as `⁻¹` or `₁₀`.
    * - `symbol`: anything else: a letter, an operator or a bracket.
    */
@@ -24,47 +23,6 @@ export interface PlainTextToken {
    */
   partner?: number;
 }
-
-/** Words that write one character, in AsciiMath's spellings. */
-export const wordChars: Readonly<Record<string, string>> = {
-  oo: "∞",
-  inf: "∞",
-  infinity: "∞",
-  alpha: "α",
-  beta: "β",
-  gamma: "γ",
-  delta: "δ",
-  epsilon: "ε",
-  zeta: "ζ",
-  eta: "η",
-  theta: "θ",
-  iota: "ι",
-  kappa: "κ",
-  lambda: "λ",
-  mu: "μ",
-  nu: "ν",
-  xi: "ξ",
-  pi: "π",
-  rho: "ρ",
-  sigma: "σ",
-  tau: "τ",
-  upsilon: "υ",
-  phi: "φ",
-  chi: "χ",
-  psi: "ψ",
-  omega: "ω",
-  Gamma: "Γ",
-  Delta: "Δ",
-  Theta: "Θ",
-  Lambda: "Λ",
-  Xi: "Ξ",
-  Pi: "Π",
-  Sigma: "Σ",
-  Upsilon: "Υ",
-  Phi: "Φ",
-  Psi: "Ψ",
-  Omega: "Ω",
-};
 
 /** Pairs up the characters of two strings. */
 const zip = (from: string, to: string): ReadonlyMap<string, string> =>
@@ -98,21 +56,6 @@ export function scriptIn({ value }: PlainTextToken): {
   };
 }
 
-/** Words that are read only when they stand alone, not inside a longer one. */
-const wholeWords = new Set([
-  ...Object.keys(wordChars),
-  "sum",
-  "prod",
-  "int",
-  "lim",
-  "if",
-]);
-
-/** Names found anywhere in a run of letters, longest first, as `2xsin(x)`. */
-const names = ["sqrt", "root", ...knownFunctions].sort(
-  (a, b) => b.length - a.length,
-);
-
 /** Symbols of more than one character. */
 const longSymbols = ["...", "+-", "-+", "!=", "<=", ">=", "~~", "->"];
 
@@ -135,7 +78,14 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
  * pairs up its brackets and absolute value bars. Whitespace is dropped, but
  * each token remembers whether it had some before it. Never throws.
  */
-export function tokenizePlainText(text: string): PlainTextToken[] {
+export function tokenizePlainText(
+  text: string,
+  { words }: Pick<FormatTokenizeContext, "words">,
+): PlainTextToken[] {
+  /** The words found anywhere in a run of letters, longest first. */
+  const names = [...words.keys()]
+    .filter((word) => words.get(word) === "anywhere")
+    .sort((a, b) => b.length - a.length);
   const tokens: PlainTextToken[] = [];
   /** The indexes of the brackets and bars still open. */
   const open: number[] = [];
@@ -192,7 +142,7 @@ export function tokenizePlainText(text: string): PlainTextToken[] {
       while (i < text.length && /[A-Za-z]/.test(text[i]!)) i++;
       const run = text.slice(start, i);
       i = start;
-      if (wholeWords.has(run)) {
+      if (words.has(run)) {
         add("word", run);
         continue;
       }
@@ -232,20 +182,4 @@ export function tokenizePlainText(text: string): PlainTextToken[] {
     }
   }
   return tokens;
-}
-
-/** The range of the text that a range of `tokens` covers. */
-export function textRangeOf(
-  tokens: readonly PlainTextToken[],
-  range: SourceRange,
-): SourceRange {
-  if (range.start === range.end) {
-    const at = tokens[range.start]?.start ?? tokens.at(-1)?.end ?? 0;
-    return { path: [], start: at, end: at };
-  }
-  return {
-    path: [],
-    start: tokens[range.start]!.start,
-    end: tokens[range.end - 1]!.end,
-  };
 }

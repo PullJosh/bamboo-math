@@ -21,7 +21,7 @@
     "@bamboo-math/input-svelte": "workspace:*",
     "@bamboo-math/latex": "workspace:*",
     "@bamboo-math/parse": "workspace:*",
-    "@bamboo-math/parse-plain-text": "workspace:*",
+    "@bamboo-math/plain-text": "workspace:*",
     "@bamboo-math/strands": "workspace:*",
     "@bamboo-math/structs": "workspace:*",
     "@codemirror/autocomplete": "^6.20.4",

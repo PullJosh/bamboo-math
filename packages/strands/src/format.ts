@@ -68,6 +68,19 @@ export interface FormatContext {
   readonly names: FormatNames;
 }
 
+/**
+ * Where a word can be found in a run of letters: `"alone"` if the whole run
+ * has to be the word, as `pi` must be so that `spin` stays four letters, or
+ * `"anywhere"` if it can have other letters beside it, as `sin` in `xsin`.
+ */
+export type FormatWordPlace = "alone" | "anywhere";
+
+/** What a format's `tokenize` knows besides the text. */
+export interface FormatTokenizeContext extends FormatContext {
+  /** The words of all the format's pieces, a later piece's winning. */
+  readonly words: ReadonlyMap<string, FormatWordPlace>;
+}
+
 /** What a format's `join` knows about the strand it's joining. */
 export interface FormatJoinContext<
   SlotOptions = unknown,
@@ -141,6 +154,13 @@ export interface FormatPieceContents<
    * `fallback` is tried only after every parselet in the format that isn't.
    */
   parselets?: readonly WithFallback<Parselet<Token, Strand, FormatContext>>[];
+  /**
+   * Words the piece's parselets read that are made of letters, with where each
+   * can be found. They're for a format whose words look like any other
+   * letters, as `sqrt` does in plain text: its `tokenize` finds them. LaTeX has
+   * no use for them, since its commands start with a backslash.
+   */
+  words?: Readonly<Record<string, FormatWordPlace>>;
   /** The piece's writers, keyed by the name of the bead type each writes. */
   writers?: Readonly<Record<string, FormatWriter<Written, SlotOptions>>>;
 }
@@ -278,7 +298,7 @@ export interface FormatDefinition<
    * as whitespace, is in no range that {@link Format.read} returns, except in
    * the middle of one.
    */
-  tokenize(text: string, context: FormatContext): readonly Token[];
+  tokenize(text: string, context: FormatTokenizeContext): readonly Token[];
   /**
    * Joins the written beads of one strand, in order. Everything that depends
    * on what's beside a bead belongs here, such as parentheses that keep it
@@ -495,11 +515,14 @@ export function defineFormat<
     const writers = new Map(
       pieces.flatMap((piece) => Object.entries(piece.writers ?? {})),
     );
+    const words = new Map(
+      pieces.flatMap((piece) => Object.entries(piece.words ?? {})),
+    );
     return {
       name,
       beadTypes: [...writers.keys()],
       read: (text, options) =>
-        readText(text, definition, parselets, contextOf(options)),
+        readText(text, definition, parselets, words, contextOf(options)),
       write: (strand, options) =>
         writeText(strand, definition, writers, contextOf(options)),
       with(added) {
@@ -566,9 +589,10 @@ function readText<Token extends FormatToken>(
   text: string,
   definition: Pick<FormatDefinition<Token, never>, "tokenize">,
   parselets: readonly Parselet<Token, Strand, FormatContext>[],
+  words: ReadonlyMap<string, FormatWordPlace>,
   context: FormatContext,
 ): FormatReadResult {
-  const tokens = definition.tokenize(text, context);
+  const tokens = definition.tokenize(text, { ...context, words });
   const { result, issues, fragments, sourceMap } = parse(
     tokens,
     parselets,

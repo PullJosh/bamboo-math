@@ -1,7 +1,7 @@
 // Numbers given to an image: its window's ends and its tick steps, as plain
 // numbers or written as math, such as "pi/2".
 import { evaluateFloat } from "@bamboo-math/compute";
-import { parsePlainText } from "@bamboo-math/parse-plain-text";
+import { plainText } from "@bamboo-math/plain-text";
 import {
   defaultGrammar,
   parseStructs,
@@ -17,6 +17,7 @@ import { rowContext } from "./rows.js";
  */
 export type GraphNumber = number | string;
 
+const textFormat = plainText();
 const { parselets } = resolveGrammar([defaultGrammar()]);
 
 /** Math written in plain text, as beads and what they mean. */
@@ -26,7 +27,7 @@ export function readText(text: string): {
   /** Whether some of the text couldn't be read. */
   unread: boolean;
 } {
-  const { result: strand = [], issues } = parsePlainText(text);
+  const { result: strand = [], issues } = textFormat.read(text);
   const parsed = parseStructs(strand, parselets, rowContext);
   const unread = issues.length > 0 || parsed.issues.length > 0;
   return { strand, parsed, unread };

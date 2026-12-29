@@ -75,6 +75,8 @@ export {
   type FormatPieceFactory,
   type FormatReadResult,
   type FormatToken,
+  type FormatTokenizeContext,
+  type FormatWordPlace,
   type FormatWriteIssue,
   type FormatWriter,
   type FormatWriteResult,

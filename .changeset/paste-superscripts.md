@@ -1,5 +1,5 @@
 ---
-"@bamboo-math/parse-plain-text": patch
+"@bamboo-math/plain-text": patch
 "@bamboo-math/input": patch
 ---
 

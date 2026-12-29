@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   bead,
-  char,
   chars,
   fraction,
   integral,
@@ -10,32 +9,16 @@ import {
   piecewise,
   product,
   radical,
-  serializePlainText,
   subsup,
   sum,
   system,
   type Bead,
   type Strand,
 } from "@bamboo-math/strands";
-import { parsePlainText } from "./index.js";
+import { plainText } from "./index.js";
 
-// Beads written as plain text by the bead types' serializers read back into
-// the same beads. Plain text is lossier than LaTeX (root ADR 0003), so what
+// Beads written as plain text read back into the same beads. Plain text is lossier than LaTeX (root ADR 0003), so what
 // comes back changed is listed at the end.
-
-const beadTypes = [
-  char,
-  fraction,
-  subsup,
-  radical,
-  matrix,
-  sum,
-  product,
-  integral,
-  limit,
-  piecewise,
-  system,
-];
 
 const strand = (...parts: (string | Bead)[]): Strand =>
   parts.flatMap((part) => (typeof part === "string" ? chars(part) : [part]));
@@ -168,8 +151,8 @@ describe("plain text written from beads reads back as them", () => {
       ),
     ],
   ])("%s", (_, beads) => {
-    const text = serializePlainText(beads, beadTypes);
-    const { result } = parsePlainText(text);
+    const text = plainText().write(beads).result;
+    const { result } = plainText().read(text);
     expect(result).toEqual(beads);
   });
 });
@@ -184,7 +167,7 @@ describe("plain text that reads back changed", () => {
       strand("x(", half, ")"),
     ],
   ])("%s", (_, beads, expected) => {
-    const { result } = parsePlainText(serializePlainText(beads, beadTypes));
+    const { result } = plainText().read(plainText().write(beads).result);
     expect(result).toEqual(expected);
   });
 });

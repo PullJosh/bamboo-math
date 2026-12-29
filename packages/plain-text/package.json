@@ -1,18 +1,18 @@
 {
-  "name": "@bamboo-math/parse-plain-text",
+  "name": "@bamboo-math/plain-text",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Reads math written as plain text into beads.",
+  "description": "Reads math written as plain text into beads, and writes beads as plain text.",
   "keywords": [
     "math",
     "experimental"
   ],
-  "homepage": "https://bamboomath.dev/reference/parse-plain-text",
+  "homepage": "https://bamboomath.dev/reference/plain-text",
   "bugs": "https://tangled.org/pulljosh.com/bamboo-math/issues",
   "repository": {
     "type": "git",
     "url": "git+https://tangled.org/pulljosh.com/bamboo-math",
-    "directory": "packages/parse-plain-text"
+    "directory": "packages/plain-text"
   },
   "type": "module",
   "main": "./dist/index.js",

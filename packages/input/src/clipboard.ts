@@ -1,6 +1,6 @@
 import type { ParseResult } from "@bamboo-math/parse";
 import { latex } from "@bamboo-math/latex";
-import { parsePlainText } from "@bamboo-math/parse-plain-text";
+import { plainText } from "@bamboo-math/plain-text";
 import {
   bead,
   char,
@@ -43,6 +43,7 @@ export const latexMimeType = "application/x-latex";
 
 /** What pasted LaTeX is read with. */
 const latexFormat = latex();
+const plainTextFormat = plainText();
 
 /**
  * The slots a slot range covers, copied out of a
@@ -182,7 +183,7 @@ function moved(
 /**
  * Pastes clipboard content at the selection. Beads the input copied are
  * inserted as `insert` does, and so is LaTeX under `latexMimeType`, read into
- * beads with `@bamboo-math/latex`, and plain text, read with parse-plain-text, each
+ * beads with `@bamboo-math/latex`, and plain text, read with `@bamboo-math/plain-text`, each
  * when it reads whole into bead types the input has. Plain text that doesn't
  * is inserted as chars, one per character, leaving out whitespace. A block
  * overwrites whole slots of the nearest
@@ -276,7 +277,7 @@ const longestPlainMath = 1000;
 function plainTextBeads(text: string, config: NavigationConfig): Bead[] {
   const math =
     text.length <= longestPlainMath
-      ? readBeads(text, parsePlainText, config)
+      ? readBeads(text, plainTextFormat.read, config)
       : undefined;
   return math ?? charsOf(text);
 }

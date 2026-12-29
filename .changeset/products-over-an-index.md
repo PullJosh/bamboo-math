@@ -4,7 +4,7 @@
 "@bamboo-math/compute": minor
 "@bamboo-math/input": minor
 "@bamboo-math/latex": minor
-"@bamboo-math/parse-plain-text": minor
+"@bamboo-math/plain-text": minor
 ---
 
 Products over an index are read, as sums are: `∏_{k=1}^n k` parses as a `Product`, a new kind of node built with `product`. Type `prod` in an input, `\prod` in LaTeX, or `prod` or `∏` in plain text. Code that handles every kind of node needs a case for `product`. The new grammar piece is `productsGrammar` and the new input plugin is `products`; an input with its own list of plugins or stylesheets needs `products.css` too.

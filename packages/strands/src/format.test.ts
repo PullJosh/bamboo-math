@@ -398,6 +398,32 @@ describe("combining pieces", () => {
     expect(replaced.write(half).result).toBe("<1/2>");
   });
 
+  test("a format's tokenizer gets its pieces' words", () => {
+    const words = defineFormat("words", {
+      tokenize: (text, context): FormatToken[] => {
+        found.push([...context.words]);
+        return [];
+      },
+      join: (): string => "",
+      contents: () => "",
+      text: (written) => written,
+    });
+    const found: [string, string][][] = [];
+    const greek = words.definePiece("greek", () => ({
+      words: { pi: "alone", sin: "alone" },
+    }));
+    const functions = words.definePiece("functions", () => ({
+      words: { sin: "anywhere" },
+    }));
+    words([greek()]).with([functions()]).read("");
+    expect(found).toEqual([
+      [
+        ["pi", "alone"],
+        ["sin", "anywhere"],
+      ],
+    ]);
+  });
+
   test("a piece of another format is ignored by `with`, and throws otherwise", () => {
     const other = defineFormat("other", {
       tokenize: (): FormatToken[] => [],

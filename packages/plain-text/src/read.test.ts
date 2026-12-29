@@ -14,7 +14,7 @@ import {
   type Strand,
 } from "@bamboo-math/strands";
 import { describe, expect, test } from "vitest";
-import { parsePlainText } from "./index.js";
+import { plainText } from "./index.js";
 
 const c = chars;
 const frac = (numerator: Strand | string, denominator: Strand | string) =>
@@ -32,7 +32,7 @@ const s = (strand: Strand | string) =>
 
 const cases = (table: [string, Strand][]) =>
   test.each(table)("%s", (text, expected) => {
-    const { result, issues } = parsePlainText(text);
+    const { result, issues } = plainText().read(text);
     expect(issues).toEqual([]);
     expect(result).toEqual(expected);
   });
@@ -327,7 +327,7 @@ describe("characters that write more than themselves", () => {
 });
 
 test("a script's range covers its characters", () => {
-  expect(parsePlainText("x⁻¹").sourceMap[0]!.range).toEqual({
+  expect(plainText().read("x⁻¹").sourceMap[0]!.range).toEqual({
     path: [],
     start: 0,
     end: 3,
@@ -335,7 +335,7 @@ test("a script's range covers its characters", () => {
 });
 
 test.each(["1/", "/2", "x^", "1//2"])("doesn't read whole: %s", (text) => {
-  const { result, issues } = parsePlainText(text);
+  const { result, issues } = plainText().read(text);
   expect(result).toBeUndefined();
   expect(issues).not.toEqual([]);
 });
@@ -350,5 +350,5 @@ test.each([
   "1/(".repeat(100) + "x" + ")".repeat(100),
 ])("reads long or deep text without throwing or hanging, %#", (text) => {
   // A hang fails by the test timeout. A tighter limit fails on busy machines.
-  expect(() => parsePlainText(text)).not.toThrow();
+  expect(() => plainText().read(text)).not.toThrow();
 });

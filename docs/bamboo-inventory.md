@@ -35,12 +35,12 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 - **Text always goes through strands.** LaTeX and plain text parse to beads, never straight to structs. So what math means is decided in one place (root ADR 0001).
 - **The four conversions into and out of math:**
 
-  | From → to       | Function                              | Works on unfinished math?              |
-  | --------------- | ------------------------------------- | -------------------------------------- |
-  | text → strand   | `latex().read`, `parsePlainText`      | partly: returns fragments              |
-  | strand → text   | `latex().write`, `serializePlainText` | yes: writes the beads as typed         |
-  | strand → struct | `parseStructs`                        | partly: returns issues and fragments   |
-  | struct → strand | `writeStrand`                         | partly: leaves out what it can't write |
+  | From → to       | Function                             | Works on unfinished math?              |
+  | --------------- | ------------------------------------ | -------------------------------------- |
+  | text → strand   | `latex().read`, `plainText().read`   | partly: returns fragments              |
+  | strand → text   | `latex().write`, `plainText().write` | yes: writes the beads as typed         |
+  | strand → struct | `parseStructs`                       | partly: returns issues and fragments   |
+  | struct → strand | `writeStrand`                        | partly: leaves out what it can't write |
 
 - **Serializing is not writing.** Serializing (bead → text) never looks at meaning. Writing (struct → bead) is the reverse of parsing. To get LaTeX from a computed result, you do both: write, then serialize.
 - **Everything is plain data.** Beads, structs, selections, undo history, bead drawings, speech and key presses are all JSON-like values. That leaves room for collaborative editing (CRDTs) and ports to other languages, and lets most tests run without a browser.
@@ -55,7 +55,7 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 | `strands`                     | beads, layouts, grammars, serializers     |
 | `structs`                     | math meaning as data                      |
 | `latex`                       | LaTeX → strand, strand → LaTeX            |
-| `parse-plain-text`            | plain text → strand                       |
+| `plain-text`                  | plain text → strand, strand → plain text  |
 | `input`                       | the editor, static math, speech, fonts    |
 | `input-react`, `input-svelte` | thin wrappers                             |
 | `compute`                     | the CAS; depends only on structs          |
@@ -239,10 +239,11 @@ Surprising:
 - **`pmatrix` and `bmatrix` give the same bead**; the bracket shape is lost.
 - **One-column `cases` is a system; two-column is piecewise.** `\text{if}` is the one `\text` it accepts.
 
-### Plain text (`parse-plain-text`)
+### Plain text (`plain-text`)
 
 - **Reads AsciiMath-like text:** `(x+1)/2`, `x^2`, `sqrt(x)`, `root(3)(x)`, `[[a,b],[c,d]]`, `pi`, `oo`, `<=`, `+-`.
 - **Lenient.** Only a `/`, `^` or `_` with nothing beside it fails. Everything else becomes characters.
+- **It's made of pieces** too. `definePlainTextPiece` adds one, with the words it reads.
 
 Surprising:
 

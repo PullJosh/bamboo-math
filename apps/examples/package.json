@@ -31,6 +31,7 @@
     "@bamboo-math/input-svelte": "workspace:*",
     "@bamboo-math/parse": "workspace:*",
     "@bamboo-math/latex": "workspace:*",
+    "@bamboo-math/plain-text": "workspace:*",
     "@bamboo-math/strands": "workspace:*",
     "@bamboo-math/structs": "workspace:*",
     "astro": "^7.4.4",

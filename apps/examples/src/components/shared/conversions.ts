@@ -2,22 +2,11 @@
 // example apps call them: each with its options, and the code that call is.
 // With no options, each is what the packages ship.
 import { defaultLatex, latex } from "@bamboo-math/latex";
+import { plainText } from "@bamboo-math/plain-text";
 import {
-  char,
   defaultGrammar,
-  fraction,
-  integral,
-  limit,
-  matrix,
   parseStructs,
-  piecewise,
-  radical,
   resolveGrammar,
-  serializePlainText,
-  subsup,
-  sum,
-  system,
-  type BeadType,
   type Strand,
 } from "@bamboo-math/strands";
 import {
@@ -27,23 +16,6 @@ import {
   type LetterConstant,
   type Node,
 } from "@bamboo-math/structs";
-
-/**
- * The strands package's built-in bead types. Strands has no list of them, so
- * this one is written out here; the input's `defaults()` plugin has its own.
- */
-export const beadTypes: readonly BeadType[] = [
-  char,
-  fraction,
-  subsup,
-  radical,
-  matrix,
-  sum,
-  integral,
-  limit,
-  piecewise,
-  system,
-];
 
 /** A note about how a conversion went, such as a parse issue. */
 export interface Note {
@@ -264,7 +236,7 @@ function literal(value: unknown): string {
 // Strand → text
 
 export function strandToPlainText(strand: Strand): string {
-  return serializePlainText(strand, beadTypes);
+  return plainText().write(strand).result;
 }
 
 /** With the names the input copies LaTeX with. */

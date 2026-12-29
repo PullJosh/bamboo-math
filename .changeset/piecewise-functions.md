@@ -4,7 +4,7 @@
 "@bamboo-math/compute": minor
 "@bamboo-math/input": minor
 "@bamboo-math/latex": minor
-"@bamboo-math/parse-plain-text": minor
+"@bamboo-math/plain-text": minor
 ---
 
 Piecewise functions are read: a brace before a list of cases parses as a `Piecewise`, a new kind of node built with `piecewise([[value, condition], …], otherwise)`. The `otherwise` is optional. Where several cases hold, the first one counts. Code that handles every kind of node needs a case for `piecewise`. The new grammar piece is `piecewiseGrammar`, and `validate` reports a `piecewise` with no cases.

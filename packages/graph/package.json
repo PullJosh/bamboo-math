@@ -46,7 +46,7 @@
   "dependencies": {
     "@bamboo-math/compute": "workspace:*",
     "@bamboo-math/input": "workspace:*",
-    "@bamboo-math/parse-plain-text": "workspace:*",
+    "@bamboo-math/plain-text": "workspace:*",
     "@bamboo-math/strands": "workspace:*",
     "@bamboo-math/structs": "workspace:*"
   },

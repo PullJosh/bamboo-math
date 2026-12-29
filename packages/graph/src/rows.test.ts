@@ -3,7 +3,7 @@ import {
   compileHolds,
   evaluateFloat,
 } from "@bamboo-math/compute";
-import { parsePlainText } from "@bamboo-math/parse-plain-text";
+import { plainText } from "@bamboo-math/plain-text";
 import {
   defaultGrammar,
   parseStructs,
@@ -23,7 +23,7 @@ const { parselets } = resolveGrammar([defaultGrammar()]);
 /** What each row means beside the others, written as plain text. */
 function meanings(rows: readonly string[], dimension: Dimension) {
   const parsed = rows.map((text) =>
-    parseStructs(parsePlainText(text).result ?? [], parselets, rowContext),
+    parseStructs(plainText().read(text).result ?? [], parselets, rowContext),
   );
   const { scope, repeated } = rowScope(parsed.map(({ result }) => result));
   return parsed.map((row) => rowMeaning(row, scope, repeated, dimension));
@@ -363,7 +363,7 @@ describe("rows that use each other", () => {
     const { repeated } = rowScope(
       ["a = 1", "a = 2", "b = 3"].map(
         (text) =>
-          parseStructs(parsePlainText(text).result!, parselets, rowContext)
+          parseStructs(plainText().read(text).result!, parselets, rowContext)
             .result,
       ),
     );
@@ -374,9 +374,9 @@ describe("rows that use each other", () => {
 test("an empty row says nothing, and an unfinished one says so", () => {
   expect(only("", 2)).toEqual({});
   const unfinished = parseStructs(
-    [...parsePlainText("y = x").result!, ...parsePlainText("x + 1").result!]
+    [...plainText().read("y = x").result!, ...plainText().read("x + 1").result!]
       .slice(0, 2)
-      .concat(parsePlainText("x + 1").result!.slice(1, 2)),
+      .concat(plainText().read("x + 1").result!.slice(1, 2)),
     parselets,
     rowContext,
   );

@@ -290,7 +290,7 @@ Options that make no sense throw, unlike math that can't be graphed.
 ```ts run
 const { parselets } = resolveGrammar([defaultGrammar()]);
 const read = (text: string) =>
-  parseStructs(parsePlainText(text).result ?? [], parselets, rowContext);
+  parseStructs(plainText().read(text).result ?? [], parselets, rowContext);
 
 const rows = ["a = 2", "y = a x^2"].map(read);
 const { scope, repeated } = rowScope(rows.map((row) => row.result));
@@ -304,7 +304,7 @@ rowMeaning(rows[1], scope, repeated, 2);
 ```ts run
 const { parselets } = resolveGrammar([defaultGrammar()]);
 const read = (text: string) =>
-  parseStructs(parsePlainText(text).result ?? [], parselets, rowContext);
+  parseStructs(plainText().read(text).result ?? [], parselets, rowContext);
 
 const rows = ["a = 2", "y = a x^2"].map(read);
 const { scope, repeated } = rowScope(rows.map((row) => row.result));
@@ -318,7 +318,7 @@ There's nothing to draw, but its number can have a slider.
 ```ts run
 const { parselets } = resolveGrammar([defaultGrammar()]);
 const read = (text: string) =>
-  parseStructs(parsePlainText(text).result ?? [], parselets, rowContext);
+  parseStructs(plainText().read(text).result ?? [], parselets, rowContext);
 
 rowMeaning(read("y = b x"), {}, new Set(), 2);
 ```
@@ -328,7 +328,7 @@ rowMeaning(read("y = b x"), {}, new Set(), 2);
 ```ts run
 const { parselets } = resolveGrammar([defaultGrammar()]);
 const read = (text: string) =>
-  parseStructs(parsePlainText(text).result ?? [], parselets, rowContext);
+  parseStructs(plainText().read(text).result ?? [], parselets, rowContext);
 
 rowMeaning(read("z = x + y"), {}, new Set(), 3);
 ```
@@ -338,7 +338,7 @@ rowMeaning(read("z = x + y"), {}, new Set(), 3);
 ```ts run
 const { parselets } = resolveGrammar([defaultGrammar()]);
 const read = (text: string) =>
-  parseStructs(parsePlainText(text).result ?? [], parselets, rowContext);
+  parseStructs(plainText().read(text).result ?? [], parselets, rowContext);
 
 rowMeaning(read("z = x + y"), {}, new Set(), 2);
 ```
@@ -348,7 +348,7 @@ rowMeaning(read("z = x + y"), {}, new Set(), 2);
 ```ts run
 const { parselets } = resolveGrammar([defaultGrammar()]);
 const read = (text: string) =>
-  parseStructs(parsePlainText(text).result ?? [], parselets, rowContext);
+  parseStructs(plainText().read(text).result ?? [], parselets, rowContext);
 
 rowScope(["a = 2", "y = a x", "a = 5"].map((text) => read(text).result));
 ```
