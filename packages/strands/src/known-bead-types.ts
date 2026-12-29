@@ -22,7 +22,9 @@ function typesIn(beads: readonly Bead[]): Set<string> {
   return types;
 }
 
-function isBead(value: object): value is { type: string; slots: object } {
+export function isBead(
+  value: object,
+): value is { type: string; slots: object } {
   return (
     typeof (value as { type?: unknown }).type === "string" &&
     typeof (value as { slots?: unknown }).slots === "object"

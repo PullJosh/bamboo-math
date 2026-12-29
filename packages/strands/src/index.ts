@@ -63,6 +63,25 @@ export {
   type StructsWriteHelpers,
   type StructsWriter,
 } from "./write-strand.js";
+export {
+  defineFormat,
+  type Format,
+  type FormatContext,
+  type FormatFactory,
+  type FormatJoinContext,
+  type FormatNames,
+  type FormatPiece,
+  type FormatPieceContents,
+  type FormatPieceFactory,
+  type FormatReadResult,
+  type FormatToken,
+  type FormatWriteIssue,
+  type FormatWriter,
+  type FormatWriteResult,
+  type WritableSlot,
+  type WriteSlot,
+  type WrittenBead,
+} from "./format.js";
 export { serializeLatex, serializePlainText } from "./serialize.js";
 export {
   parseStructs,

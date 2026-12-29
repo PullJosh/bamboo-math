@@ -125,7 +125,7 @@ const plainTextChars: Readonly<Record<string, string>> = {
 
 /**
  * The LaTeX of characters that aren't written as themselves: the commands
- * parse-latex reads back as them, and LaTeX's own syntax escaped.
+ * `@bamboo-math/latex` reads back as them, and LaTeX's own syntax escaped.
  */
 const latexChars: Readonly<Record<string, string>> = {
   "−": "-",
@@ -168,7 +168,7 @@ const latexChars: Readonly<Record<string, string>> = {
  * A bead holding one character, such as a letter,
  * digit, operator or bracket, as its `value` property. Most of what a user
  * types is chars. In plain text a char is written in AsciiMath's spelling
- * (`×` as `*`, `π` as `pi`), and in LaTeX as the command that parse-latex
+ * (`×` as `*`, `π` as `pi`), and in LaTeX as the command that
  * reads back as the same char (`×` as `\times`).
  *
  * @example

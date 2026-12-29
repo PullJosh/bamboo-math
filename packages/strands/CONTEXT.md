@@ -21,8 +21,12 @@ The definition of a kind of bead: the properties its beads carry and the slots t
 _Avoid_: Node type, kind, component
 
 **Bead serializer**:
-How the beads of one bead type are written out in one way of writing, plain text or LaTeX, given only the bead and its slots as already written. Every bead type has one for each. It writes the bead as typed, whether or not the contents parse. Not the opposite of a bead reader, which reads a bead aloud; reading LaTeX into beads is parsing.
+How the beads of one bead type are written out in one way of writing, plain text or LaTeX, given only the bead and its slots as already written. Every bead type has one for each. It writes the bead as typed, whether or not the contents parse. Not the opposite of a bead reader, which reads a bead aloud; reading LaTeX into beads is parsing. To be replaced by the writers of format pieces (root ADR 0006).
 _Avoid_: Bead writer, printer, formatter, exporter
+
+**Flat format**:
+A way of writing a strand as one line of text, such as LaTeX, defined with `defineFormat`. It reads text into beads and writes beads as text, and never says what they mean. It's made of format pieces, each with the parselets and writers for one construct; a writer describes only its own bead, and the format's `join` does everything that depends on a bead's neighbors (root ADR 0006). The input's glossary has the words around it.
+_Avoid_: Serializer, codec, notation
 
 **Closed**:
 Said of plain text that nothing written beside it can split: one number (`12.5`), one letter or constant (`x`, `pi`), anything in its own brackets (`(x+1)`), or a keyword with bracketed arguments (`sqrt(x+1)`). `2x`, `xy`, `1/2` and `x+1` are not closed. A slot that isn't closed is written in parentheses, and so is a bead that isn't closed when what's beside it would stick to it, as in `(1/2)x`.
