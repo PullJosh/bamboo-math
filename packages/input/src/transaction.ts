@@ -348,6 +348,12 @@ export interface Transaction {
    */
   setClipboard(content?: ClipboardContent): boolean;
   /**
+   * Copies the text of a text mode in its format's other spelling, such as
+   * Braille ASCII for Nemeth: what's selected, or all of it. The input says
+   * whether it worked. In any other mode it does nothing.
+   */
+  copyOtherSpelling(): void;
+  /**
    * Has the screen reader say `text` instead of the
    * default announcement. Several announcements are said in order.
    */
@@ -399,6 +405,8 @@ export interface TransactionResult {
   clipboard?: ClipboardContent;
   /** `true` when the help screen should open. */
   showHelp?: true;
+  /** `true` when the text should be copied in its format's other spelling. */
+  copyOtherSpelling?: true;
 }
 
 /**
@@ -470,6 +478,7 @@ export function runTransaction(
   const actions: TakenAction[] = [];
   let clipboard: ClipboardContent | undefined;
   let showHelp = false;
+  let copiesOtherSpelling = false;
 
   /** Throws if the transaction has ended. */
   const open = (name: string): void => {
@@ -713,6 +722,11 @@ export function runTransaction(
         }),
       });
     },
+    copyOtherSpelling() {
+      action("copyOtherSpelling", () => {
+        copiesOtherSpelling = true;
+      });
+    },
     showHelp() {
       action("showHelp", () => {
         showHelp = true;
@@ -738,11 +752,12 @@ export function runTransaction(
     ({ state: next, replaced } = replaceShorthand(next, config));
   }
   // Any announcement replaces the default, worked out after shorthands.
-  // Opening help has none: the screen reader reads the help screen.
+  // Opening help has none: the screen reader reads the help screen. The DOM
+  // layer says whether copying another spelling worked.
   const announcement =
     announcements.length > 0
       ? announcements.join(" ")
-      : showHelp
+      : showHelp || copiesOtherSpelling
         ? undefined
         : !context.reading
           ? undefined
@@ -766,6 +781,7 @@ export function runTransaction(
     ...(Object.keys(changed).length > 0 && { preferences: changed }),
     ...(clipboard && { clipboard }),
     ...(showHelp ? { showHelp: true as const } : {}),
+    ...(copiesOtherSpelling ? { copyOtherSpelling: true as const } : {}),
   };
 }
 

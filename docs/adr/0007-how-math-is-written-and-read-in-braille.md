@@ -19,7 +19,10 @@ Reading and writing differ on purpose: **we write one form, and read every form 
 | Function names | Nemeth: a space after the name and its scripts. UEB: a space only between a name and a Latin letter. The names are the ones every format is given | No space                                                |
 | Mixed numbers  | A whole number right before a fraction of only digits is a mixed number: `#3_?1/2_#` in Nemeth                                                    | `#3?1/2#`                                               |
 
-- **Reading doesn't complain about a form it understands.** Missing spaces around a comparison sign or a missing Nemeth numeric indicator aren't problems. Only braille that can't be read, or that could mean two things, is.
+- **Reading doesn't complain about a form it understands.** A missing Nemeth numeric indicator isn't a problem, and neither are missing spaces around a comparison sign, except where the cells would then mean something else: Nemeth's `.k` is = with spaces and κ without, `.1` is > or a decimal, and `"k` is < or a k back on the baseline. Only braille that can't be read, or that could mean two things, is.
+- **In a row of a Nemeth grid, a space ends the entry.** A function's name or a comparison sign at the end of one gets `"` after it, so that the space isn't its own.
+- **Nemeth grids stand on the baseline**, also inside a script, since a space returns to it.
+- **Rows inside rows** can't be told from more rows, unless they come first. Nothing marks them, and they read as more rows.
 - **Copying gives what the field shows.** UEB math pasted into ordinary UEB text needs its grade 1 indicators added by hand.
 
 ## Considered options

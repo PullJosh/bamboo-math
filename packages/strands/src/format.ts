@@ -312,6 +312,14 @@ export interface FormatWriteResult {
   readonly issues: readonly FormatWriteIssue[];
 }
 
+/** Another way to spell a format's text, such as Braille ASCII for Nemeth. */
+export interface FormatSpelling {
+  /** What users see it called, such as `"Braille ASCII"`. */
+  readonly name: string;
+  /** Spells text of the format this way. The format has to read the result. */
+  spell(text: string): string;
+}
+
 /**
  * A way of writing a strand as one line of text, such as LaTeX, with the
  * pieces it was made with. It turns text into beads and beads into text, and
@@ -322,6 +330,18 @@ export interface Format {
   readonly name: string;
   /** The names of the bead types the format has writers for. */
   readonly beadTypes: readonly string[];
+  /**
+   * The text spelled the way the format writes it, as Nemeth's Braille ASCII
+   * is as Unicode braille. It reads the same, and every character keeps its
+   * place, so an editor can respell text while it's being typed. Most formats
+   * have one spelling, and return the text as it is.
+   */
+  respell(text: string): string;
+  /**
+   * Another spelling the text can be copied in, for software that can't read
+   * the usual one. Most formats have none.
+   */
+  readonly otherSpelling?: FormatSpelling;
   /**
    * Reads text into beads. It doesn't throw because of what's in the text:
    * anything that doesn't read is reported in `issues`. With `recover`, there's
@@ -379,6 +399,14 @@ export interface FormatDefinition<
   unread(text: string): Written;
   /** The finished text of what `join` returned for the root strand. */
   text(written: Written): string;
+  /**
+   * Spells text the way the format writes it, for a format that reads more
+   * than one spelling. The result has to read the same as the text and be as
+   * long, with every character in its place.
+   */
+  respell?(text: string): string;
+  /** Another spelling users can copy the text in, if the format has one. */
+  otherSpelling?: FormatSpelling;
 }
 
 /**
@@ -584,6 +612,10 @@ export function defineFormat<
     return {
       name,
       beadTypes: [...writers.keys()],
+      respell: (text) => definition.respell?.(text) ?? text,
+      ...(definition.otherSpelling && {
+        otherSpelling: definition.otherSpelling,
+      }),
       read: ((text: string, options?: FormatReadOptions) => {
         const context = contextOf(options);
         const tokens = definition.tokenize(text, { ...context, words });

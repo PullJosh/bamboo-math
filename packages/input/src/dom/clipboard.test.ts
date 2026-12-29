@@ -5,9 +5,11 @@ import {
   defaults,
   defineKeyHandler,
   definePlugin,
+  textMode,
   type Selection,
 } from "../index.js";
 import { defaultLatex, latex } from "@bamboo-math/latex";
+import { nemeth } from "@bamboo-math/nemeth";
 import { plainText } from "@bamboo-math/plain-text";
 import { bead, fraction, type Bead } from "@bamboo-math/strands";
 import { beadsMimeType } from "../clipboard.js";
@@ -265,4 +267,19 @@ describe("a read-only input (ADR 0037)", () => {
     expect(input.value).toEqual(chars("ab"));
     expect(events).not.toHaveBeenCalled();
   });
+});
+
+// Not with the tests of text modes, since all files share one clipboard.
+test("a text mode's other spelling is copied by its key", async () => {
+  const { field, element, input } = mount(chars("x+y"), caret(0));
+  input.modes = [textMode("nemeth", { format: nemeth() })];
+  input.focus();
+  const text = element.querySelector<HTMLInputElement>("[data-bamboo-text]")!;
+  expect(text.value).toBe("⠭⠬⠽");
+  text.setSelectionRange(1, 1);
+  await userEvent.keyboard("{Alt>}{Shift>}{o}{/Shift}{/Alt}");
+  expect([text.selectionStart, text.selectionEnd]).toEqual([1, 1]);
+  field.focus();
+  await userEvent.paste();
+  expect(field.value).toBe("x+y");
 });

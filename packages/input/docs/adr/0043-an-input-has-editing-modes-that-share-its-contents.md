@@ -45,6 +45,7 @@ preferenceOptions: { editingMode: { start: "math", store } },
 
 - A text mode copies the selected text as `text/plain`, as any text field does, with the beads and the other formats if the selection reads.
 - A braille mode copies Unicode braille, and has a separate "Copy as Braille ASCII" command. It accepts either when pasting. See `docs/research/braille-clipboard.md` at the repo root.
+- That command is Alt+Shift+O (Option+Shift+O on a Mac), and copies the whole text if none is selected. Every text mode has it whose format has an `otherSpelling`, under that spelling's name. Typed or pasted Braille ASCII turns into Unicode braille at once, by the format's `respell`, which keeps every character in its place.
 
 **Keys, announcements and the preview**
 

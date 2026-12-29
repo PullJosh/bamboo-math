@@ -396,6 +396,22 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/braille:
+    dependencies:
+      '@bamboo-math/parse':
+        specifier: workspace:*
+        version: link:../parse
+      '@bamboo-math/strands':
+        specifier: workspace:*
+        version: link:../strands
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/compute:
     dependencies:
       '@bamboo-math/structs':
@@ -445,6 +461,9 @@ importers:
       '@bamboo-math/latex':
         specifier: workspace:*
         version: link:../latex
+      '@bamboo-math/nemeth':
+        specifier: workspace:*
+        version: link:../nemeth
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../parse
@@ -575,6 +594,25 @@ importers:
       '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../structs
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.3
+        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/nemeth:
+    dependencies:
+      '@bamboo-math/braille':
+        specifier: workspace:*
+        version: link:../braille
+      '@bamboo-math/parse':
+        specifier: workspace:*
+        version: link:../parse
+      '@bamboo-math/strands':
+        specifier: workspace:*
+        version: link:../strands
     devDependencies:
       typescript:
         specifier: ^6.0.3

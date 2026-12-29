@@ -78,6 +78,7 @@ export {
   type FormatReadOptions,
   type FormatReadResult,
   type FormatRecovery,
+  type FormatSpelling,
   type FormatToken,
   type FormatTokenizeContext,
   type FormatWordPlace,

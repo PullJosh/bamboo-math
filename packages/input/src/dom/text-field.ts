@@ -80,6 +80,8 @@ export class TextField {
   /** What the field shows now. */
   private shown: { entry: Entry; selection: Selection } | undefined;
   private composing = false;
+  /** What a copy under way spells the text with, if not as it's shown. */
+  private spell: ((text: string) => string) | undefined;
   private hovered = false;
   /** Whether the user sent the preview away, until focus leaves. */
   private dismissed = false;
@@ -187,6 +189,30 @@ export class TextField {
   focus(): void {
     this.field.focus();
     this.placeCaret();
+  }
+
+  /**
+   * Copies the selected text, or all of it if none is, in the format's other
+   * spelling. Returns the spelling's name and whether it worked, or
+   * `undefined` if there's no other spelling here.
+   */
+  copyOtherSpelling(): { name: string; copied: boolean } | undefined {
+    const spelling = this.mode && this.format.otherSpelling;
+    if (!spelling) return undefined;
+    const { field } = this;
+    const { start, end, backward } = caretOf(field);
+    if (start === end) field.select();
+    let copied = false;
+    this.spell = (text) => {
+      copied = true;
+      return spelling.spell(text);
+    };
+    // A page can only write to the clipboard in a copy event (ADR 0009), and
+    // this is the only way to ask for one.
+    document.execCommand("copy");
+    this.spell = undefined;
+    field.setSelectionRange(start, end, backward ? "backward" : "forward");
+    return { name: spelling.name, copied };
   }
 
   destroy(): void {
@@ -344,7 +370,13 @@ export class TextField {
   private read(kind: StepKind): void {
     const { field, format } = this;
     const { root: before, ...state } = this.host.state();
-    const text = field.value;
+    // Typed Braille ASCII shows as the braille it is, for one.
+    const text = format.respell(field.value);
+    if (text !== field.value) {
+      const { start, end } = caretOf(field);
+      field.value = text;
+      field.setSelectionRange(start, end);
+    }
     if (this.shown?.entry.text === text) return;
     const read = format.read(text, { ...this.options, recover: true });
     const known = this.withKnownBeads(text, read);
@@ -485,6 +517,12 @@ export class TextField {
     const data = event.clipboardData;
     if (!data) return;
     event.preventDefault();
+    if (this.spell) {
+      const { start, end } = caretOf(this.field);
+      const selected = this.field.value.slice(start, end);
+      data.setData("text/plain", this.spell(selected));
+      return;
+    }
     this.followCaret();
     if (event.type === "paste") {
       if (this.host.readOnly()) return;

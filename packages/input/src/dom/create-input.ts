@@ -1053,6 +1053,15 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   const userMay = (result: TransactionResult, from: InputState): boolean =>
     !disabled && (!readOnly || result.state.root === from.root);
 
+  /** Copies the text of a text mode in its other spelling, and says so. */
+  const copyOtherSpelling = () => {
+    const done = textField.copyOtherSpelling();
+    if (!done) return;
+    announcer.say(
+      done.copied ? `copied as ${done.name}` : `couldn't copy as ${done.name}`,
+    );
+  };
+
   /** Applies what a transaction did, as an edit, calling listeners. */
   const applyEdit = (handled: TransactionResult) => {
     // A gesture's positions are in the old contents, so an edit to them, as
@@ -1066,6 +1075,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     reported = state.root;
     reportChanges(before, state, false);
     if (handled.showHelp) showHelp(input);
+    if (handled.copyOtherSpelling) copyOtherSpelling();
   };
   /**
    * Reports an edit from `before` to `after` to the listeners: `input` if the
@@ -1130,6 +1140,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     reported = state.root;
     reportChanges(transaction.start, state, false);
     if (result?.showHelp) showHelp(input);
+    if (result?.copyOtherSpelling) copyOtherSpelling();
   };
   /**
    * Ends the held transaction, if any, bringing back the state it began

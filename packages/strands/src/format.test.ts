@@ -526,3 +526,10 @@ describe("combining pieces", () => {
     );
   });
 });
+
+describe("spelling", () => {
+  test("a format has one spelling unless it says otherwise", () => {
+    expect(format.respell("<1|2>")).toBe("<1|2>");
+    expect(format.otherSpelling).toBeUndefined();
+  });
+});

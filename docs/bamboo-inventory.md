@@ -56,6 +56,8 @@ Everything in Bamboo, as of commit 9693085 (2026-12-22): concepts, functionality
 | `structs`                     | math meaning as data                      |
 | `latex`                       | LaTeX → strand, strand → LaTeX            |
 | `plain-text`                  | plain text → strand, strand → plain text  |
+| `nemeth`                      | Nemeth braille → strand, strand → Nemeth  |
+| `braille`                     | braille cells, shared by braille formats  |
 | `input`                       | the editor, static math, speech, fonts    |
 | `input-react`, `input-svelte` | thin wrappers                             |
 | `compute`                     | the CAS; depends only on structs          |
@@ -253,6 +255,18 @@ Surprising:
 - **`xi` is ξ and `nu` is ν**, never a product ✓.
 - **Brackets are paired by the tokenizer**, before parsing. Bars are paired by a guess about whether an operand just ended.
 - **The two parsers disagree on Greek.** Following TeX, `\epsilon` gives ϵ and `\phi` gives ϕ. Plain text gives ε and φ.
+
+### Nemeth braille (`nemeth`)
+
+- **Reads Unicode braille or Braille ASCII** and writes Unicode braille: `⠹⠂⠌⠆⠼` is ½.
+- **Every bead type has a form**, also where the code book gives none on one line, such as grids: `@,(#1 #2@,) @,(#3 #4@,)`.
+- **It's made of pieces** too. `defineNemethPiece` adds one, whose writers give parts instead of text.
+
+Surprising:
+
+- **`x1` is x₁**, and x times 1 is `x"1`.
+- **Spaces around `.k`, `.1` and `"k` decide what they mean.** Without them, `.k` is κ. Every other space can be left out.
+- **An empty slot is `=`** (⠿), but nothing at all also reads as one.
 
 ---
 

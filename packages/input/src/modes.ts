@@ -1,3 +1,4 @@
+import { copyOtherSpelling } from "./copy-other-spelling.js";
 import type { Format } from "@bamboo-math/strands";
 import { clipboardUse, type FormatUse } from "./clipboard-formats.js";
 import type { InputConfig } from "./config.js";
@@ -165,7 +166,7 @@ export function resolveModes(
     const own =
       mode.kind === "rich"
         ? resolvePlugins([...plugins, ...mode.plugins])
-        : textConfig(resolvePlugins(plugins));
+        : textConfig(resolvePlugins(plugins), mode.format);
     const config: InputConfig = {
       ...own,
       beadTypes: shared.beadTypes,
@@ -198,17 +199,21 @@ export function allPlugins(
 
 /**
  * What a text mode keeps of the input's own config: the key handlers that say
- * they work there. The rest of the keys are the text field's.
+ * they work there. The rest of the keys are the text field's. A format with
+ * another spelling adds one that copies the text in it.
  */
-function textConfig(config: InputConfig): InputConfig {
+function textConfig(config: InputConfig, format: Format): InputConfig {
   const works = (handler: KeyHandler) => handler.inTextModes === true;
+  const added = format.otherSpelling
+    ? [copyOtherSpelling(format.otherSpelling.name)]
+    : [];
   return {
     ...config,
-    keyHandlers: config.keyHandlers.filter(works),
+    keyHandlers: [...config.keyHandlers.filter(works), ...added],
     shorthands: [],
     overlays: [],
     helpOrder: {
-      keyHandlers: config.helpOrder.keyHandlers.filter(works),
+      keyHandlers: [...config.helpOrder.keyHandlers.filter(works), ...added],
       shorthands: [],
     },
   };
