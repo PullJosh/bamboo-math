@@ -2,15 +2,29 @@
 import "@bamboo-math/input/dom/defaults.css";
 import "@bamboo-math/input/dom/matrix-resizing.css";
 import "@bamboo-math/input/dom/scrubbable-decimals.css";
+import "../components/theme.css";
 import GraphingCalculator from "../components/GraphingCalculator.svelte";
+import ThemeToggle from "../components/ThemeToggle.svelte";
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/bamboo-logo.svg" />
     <title>Bamboo Calc</title>
+    <script is:inline>
+      // The theme chosen before, from the start (appearance.svelte.ts).
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // Storage is turned off, so it's as the system is.
+      }
+    </script>
   </head>
   <body>
     <header>
@@ -25,6 +39,9 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
           Bamboo
         </a>
       </p>
+      <div class="theme">
+        <ThemeToggle client:only="svelte" />
+      </div>
     </header>
     <div class="app">
       <GraphingCalculator client:only="svelte" />
@@ -57,12 +74,11 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
     padding: 0.5rem 1rem;
-    border-bottom: 1px solid #ddd;
-    background: white;
-    color: #2b372a;
+    border-bottom: 1px solid light-dark(#ddd, #505050);
+    background: light-dark(#fff, #2e2e2e);
+    color: light-dark(#2b372a, #eaf4e8);
   }
   h1 {
     display: flex;
@@ -72,16 +88,17 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
     font-size: 1.05rem;
     font-weight: 600;
     letter-spacing: -0.01em;
+    white-space: nowrap;
   }
   header p {
-    margin: 0;
+    margin: 0 0 0 auto;
     font-size: 0.8rem;
-    color: #5a6959;
+    color: light-dark(#5a6959, #bccbba);
   }
   /* The logo's dark green, a touch darker so that small text in it has enough
      contrast. */
   header a {
-    color: #44733f;
+    color: light-dark(#44733f, #9bd694);
     font-weight: 500;
     text-decoration-color: #66ab6080;
     text-underline-offset: 0.2em;
@@ -90,15 +107,41 @@ import GraphingCalculator from "../components/GraphingCalculator.svelte";
     text-decoration-color: currentColor;
   }
   header a:active {
-    color: #2f522c;
+    color: light-dark(#2f522c, #b0deaa);
   }
   header a:focus-visible {
     outline: 2px solid #66ab60;
     outline-offset: 3px;
     border-radius: 2px;
   }
+  /* As large as the toggle, so nothing moves when it loads. */
+  .theme {
+    width: 5.125rem;
+    height: 1.75rem;
+    /* It doesn't make the header any taller. */
+    margin-block: -0.25rem;
+  }
   .app {
     flex: 1;
     min-height: 0;
+  }
+  /* "Built with Bamboo" goes under the name, where there's no room beside it. */
+  @media (max-width: 480px) {
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0 1rem;
+      padding-block: 0.4rem;
+    }
+    header p {
+      grid-row: 2;
+      /* In line with the name, past the logo. */
+      margin-inline: calc(22px + 0.5rem) 0;
+      font-size: 0.75rem;
+    }
+    .theme {
+      grid-area: 1 / 2 / 3 / 3;
+      margin-block: 0;
+    }
   }
 </style>

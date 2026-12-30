@@ -13,6 +13,7 @@
 import type { Camera, Vec3 } from "./camera";
 import shaders from "./shaders.wgsl?raw";
 import {
+  colorOf,
   discFloats,
   lineFloats,
   triangleFloats,
@@ -23,6 +24,7 @@ import {
   type Shapes,
   type SolidPart,
 } from "./shapes";
+import { light, type Theme } from "./theme";
 
 // WebGPU's flags, which TypeScript's DOM types leave out.
 const usages = {
@@ -48,7 +50,7 @@ const partNumbers: Record<SolidPart, number> = { end: 0, open: 1, closed: 2 };
 /** Uniforms are placed at multiples of this. */
 const layerStride = 256;
 const mostLayers = 16;
-const cameraFloats = 52;
+const cameraFloats = 68;
 /** Marks a veil as open, among the bits for its axes. */
 const openBit = 8;
 /** The most places looked for at once. */
@@ -698,6 +700,7 @@ export class Renderer {
     minors: number,
     ratio: number,
     seconds = 0,
+    theme: Theme = light,
   ) {
     const { frame } = camera;
     const most = this.#device.limits.maxTextureDimension2D;
@@ -723,6 +726,11 @@ export class Renderer {
     cameraData.set([-frame.z, minors, ...camera.dissolve], 40);
     cameraData.set([ground, camera.axisY, ...camera.strip], 44);
     cameraData[48] = seconds;
+    const paper = colorOf(theme.paper);
+    cameraData.set(paper, 52);
+    cameraData.set(theme.horizon, 56);
+    cameraData.set(theme.overhead, 60);
+    cameraData.set(theme.endlessGrid, 64);
     this.#device.queue.writeBuffer(this.#camera, 0, cameraData);
 
     const shown = drawings
@@ -823,7 +831,7 @@ export class Renderer {
       colorAttachments: [
         {
           ...(solid ? { view: onCanvas.view, storeOp: "store" } : onCanvas),
-          clearValue: [1, 1, 1, 1],
+          clearValue: [...paper],
           loadOp: "clear",
         },
       ],

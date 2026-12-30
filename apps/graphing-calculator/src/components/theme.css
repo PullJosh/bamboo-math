@@ -1,0 +1,12 @@
+/* The calculator is light or dark as the system is, or as the user chose
+   (appearance.svelte.ts). Its colors are each a pair, in light-dark(). The
+   graph's own are in scene/theme.ts. */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

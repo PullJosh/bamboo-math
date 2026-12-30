@@ -3,6 +3,7 @@
 // with distance from the middle.
 import { smoothstep, type Camera, type Vec3 } from "./camera";
 import { colorOf, Shapes } from "./shapes";
+import { light, type Theme } from "./theme";
 
 /** Text to write on the graph, centered on a place in pixels. */
 export interface Label {
@@ -63,6 +64,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export function axes(
   camera: Camera,
   ratio: number,
+  theme: Theme = light,
 ): { shapes: Shapes; labels: Label[] } {
   const { frame, pose, half, homogeneous } = camera;
   const { scale } = frame;
@@ -85,17 +87,18 @@ export function axes(
 
   const major = majorStep(scale);
   const minor = major / minorsIn(major);
-  // The grid is drawn darker and fainter in space, which looks the same on
-  // white but doesn't glare over a surface below it.
+  // The grid is drawn further from the paper's color and fainter in space, which
+  // looks the same on the paper but doesn't glare over a surface below it.
   const solid = mix(1, 0.3, space);
+  const [paper] = colorOf(theme.paper);
   // Where it goes on further, the shaders draw the grid instead.
   const [gridX, gridY] = camera.screen;
   const shownGrid = plane * (1 - camera.ground);
   for (const [step, shade] of [
-    [minor, 0.06],
-    [major, 0.15],
+    [minor, theme.minorGrid],
+    [major, theme.majorGrid],
   ] as const) {
-    const gray = 1 - shade / solid;
+    const gray = paper + shade / solid;
     const color = [gray, gray, gray, solid * shownGrid] as const;
     const style = { color, width: 1 };
     if (shownGrid === 0) break;
@@ -138,7 +141,7 @@ export function axes(
             [atX(x), ay, -size / scale],
             [atX(x), ay, size / scale],
           ],
-          { color: colorOf("#333333", onLine), width: 1 },
+          { color: colorOf(theme.ink, onLine), width: 1 },
         );
       }
     }
@@ -146,7 +149,7 @@ export function axes(
 
   const axis = (from: Vec3, to: Vec3, opacity: number) => {
     if (opacity === 0) return;
-    const color = colorOf("#333333", opacity);
+    const color = colorOf(theme.ink, opacity);
     shapes.line([from, to], { color, width: 1.5 });
   };
   axis([-hx, ay, 0], [hx, ay, 0], yInView);

@@ -11,7 +11,9 @@
   import type { HeldTransaction, Input } from "@bamboo-math/input/dom";
   import type { Strand } from "@bamboo-math/strands";
   import { untrack } from "svelte";
-  import { graphColors as colors, type Message } from "@bamboo-math/graph";
+  import type { Message } from "@bamboo-math/graph";
+  import { appearance } from "./appearance.svelte";
+  import { choices, shownColor } from "./colors";
   import { chars } from "./strands";
 
   interface Props {
@@ -59,6 +61,7 @@
   }: Props = $props();
 
   const id = $props.id();
+  const colors = $derived(choices(appearance.dark));
   const custom = $derived(!colors.some(({ value }) => value === color));
 
   let input: Input | undefined = $state.raw();
@@ -167,15 +170,15 @@
   <div class="beside">
     <button
       class="swatch"
-      style:--color={color}
+      style:--color={shownColor(color, appearance.dark)}
       aria-label="Change color"
       title="Change color"
       popovertarget="{id}-palette"
     ></button>
     <fieldset class="palette" id="{id}-palette" popover="auto">
       <legend>Color</legend>
-      {#each colors as { name, value } (value)}
-        <label class="choice" style:--color={value} title={name}>
+      {#each colors as { name, value, shown } (value)}
+        <label class="choice" style:--color={shown} title={name}>
           <input
             type="radio"
             name="{id}-color"
@@ -270,13 +273,13 @@
   .row {
     display: grid;
     grid-template: auto auto / 2.25rem minmax(0, 1fr);
-    border-bottom: 1px solid #e3e3e3;
-    background: #fff;
+    border-bottom: 1px solid light-dark(#e3e3e3, #505050);
+    background: light-dark(#fff, #2e2e2e);
   }
   .gutter {
     grid-area: 1 / 1 / 3 / 2;
-    border-right: 1px solid #e3e3e3;
-    background: #f6f6f6;
+    border-right: 1px solid light-dark(#e3e3e3, #505050);
+    background: light-dark(#f6f6f6, #3d3d3d);
     transition: background 0.1s;
   }
   .row:focus-within .gutter {
@@ -321,7 +324,7 @@
     height: 0.8rem;
     border-radius: 50%;
     background: var(--color);
-    box-shadow: 0 0 0 2px #fff;
+    box-shadow: 0 0 0 2px light-dark(#fff, #2e2e2e);
     transition: scale 0.1s;
   }
   .swatch:hover::before {
@@ -331,7 +334,7 @@
     scale: 1.05;
   }
   .swatch:focus-visible {
-    outline: 2px solid #2d70b3;
+    outline: 2px solid light-dark(#2d70b3, #5a9fe0);
     outline-offset: -2px;
   }
   .row:focus-within .swatch:focus-visible {
@@ -340,9 +343,9 @@
   .palette {
     gap: 0.25rem;
     padding: 0.4rem;
-    border: 1px solid #ccc;
+    border: 1px solid light-dark(#ccc, #757575);
     border-radius: 0.5rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   }
   .palette:popover-open {
@@ -392,17 +395,17 @@
     );
   }
   .choice:hover {
-    background: #e6e6e6;
+    background: light-dark(#e6e6e6, #525252);
   }
   .choice:active {
-    background: #d4d4d4;
+    background: light-dark(#d4d4d4, #5e5e5e);
   }
   .choice:has(:checked),
   .choice.chosen {
-    box-shadow: inset 0 0 0 2px #555;
+    box-shadow: inset 0 0 0 2px light-dark(#555, #d4d4d4);
   }
   .choice:has(:focus-visible) {
-    outline: 2px solid #2d70b3;
+    outline: 2px solid light-dark(#2d70b3, #5a9fe0);
     outline-offset: 1px;
   }
   .body {
@@ -436,7 +439,7 @@
     margin-top: -0.25rem;
     margin-bottom: 0.6rem;
     font-size: 0.8rem;
-    color: #666;
+    color: light-dark(#666, #c8c8c8);
   }
   /* Beside the first line of a message that wraps. */
   .warning {
@@ -450,8 +453,8 @@
     stroke-linejoin: round;
   }
   .warning .triangle {
-    fill: #b45309;
-    stroke: #b45309;
+    fill: light-dark(#b45309, #d9730d);
+    stroke: light-dark(#b45309, #d9730d);
   }
   .slider {
     display: flex;
@@ -463,11 +466,11 @@
   .slider input {
     flex: 1;
     min-width: 0;
-    accent-color: #555;
+    accent-color: light-dark(#555, #d4d4d4);
   }
   .bound {
     font-size: 0.75rem;
-    color: #888;
+    color: light-dark(#888, #b4b4b4);
     font-variant-numeric: tabular-nums;
   }
   .add-slider {
@@ -475,17 +478,17 @@
     margin-top: -0.25rem;
     margin-bottom: 0.6rem;
     padding: 0.15rem 0.5rem;
-    border: 1px solid #ccc;
+    border: 1px solid light-dark(#ccc, #757575);
     border-radius: 0.25rem;
-    background: #fafafa;
+    background: light-dark(#fafafa, #232323);
     font-size: 0.75rem;
     cursor: pointer;
   }
   .add-slider:hover {
-    background: #f0f0f0;
+    background: light-dark(#f0f0f0, #424242);
   }
   .add-slider:active {
-    background: #e2e2e2;
+    background: light-dark(#e2e2e2, #525252);
   }
   /* Over the input's right padding, shown while the row is in use. */
   .remove {
@@ -498,7 +501,7 @@
     border: none;
     border-radius: 0.25rem;
     background: none;
-    color: #999;
+    color: light-dark(#999, #b4b4b4);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.1s;
@@ -515,11 +518,11 @@
     opacity: 1;
   }
   .remove:hover {
-    color: #333;
-    background: #f0f0f0;
+    color: light-dark(#333, #f0f0f0);
+    background: light-dark(#f0f0f0, #424242);
   }
   .remove:active {
-    background: #e2e2e2;
+    background: light-dark(#e2e2e2, #525252);
   }
   @media (hover: none) {
     .remove {

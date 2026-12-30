@@ -407,10 +407,10 @@
     padding: 0;
     border: none;
     border-radius: 0.75rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.3);
     font-size: 0.9rem;
-    color: #222;
+    color: light-dark(#222, #e8e8e8);
   }
   dialog[open] {
     display: flex;
@@ -429,7 +429,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.6rem 0.75rem 0.6rem 1.25rem;
-    border-bottom: 1px solid #e3e3e3;
+    border-bottom: 1px solid light-dark(#e3e3e3, #505050);
   }
   h1 {
     margin: 0;
@@ -449,7 +449,7 @@
     min-width: 0;
     padding: 1.25rem;
     overflow-y: auto;
-    background: #f1f1f1;
+    background: light-dark(#f1f1f1, #232323);
   }
   .preview {
     display: grid;
@@ -503,33 +503,33 @@
     display: grid;
     gap: 0.2rem;
     font-size: 0.8rem;
-    color: #555;
+    color: light-dark(#555, #d4d4d4);
   }
   input[type="text"],
   textarea {
     box-sizing: border-box;
     width: 100%;
     padding: 0.35rem 0.5rem;
-    border: 1px solid #8a8a8a;
+    border: 1px solid light-dark(#8a8a8a, #949494);
     border-radius: 0.375rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     font: inherit;
     font-size: 0.9rem;
-    color: #222;
+    color: light-dark(#222, #e8e8e8);
   }
   input[type="text"]::placeholder {
-    color: #6b6b6b;
+    color: light-dark(#6b6b6b, #b0b0b0);
   }
   textarea {
     resize: vertical;
     line-height: 1.4;
   }
   input[aria-invalid="true"] {
-    border-color: #b3261e;
+    border-color: light-dark(#b3261e, #ff9a91);
   }
   .error {
     margin: 0;
-    color: #b3261e;
+    color: light-dark(#b3261e, #ff9a91);
   }
   .error:empty {
     /* Kept on the page, so what's put in it is announced. */
@@ -544,7 +544,7 @@
   }
   .choice input {
     margin: 0;
-    accent-color: #2d70b3;
+    accent-color: light-dark(#2d70b3, #5a9fe0);
   }
   .alt {
     display: grid;
@@ -556,7 +556,7 @@
   .alt p {
     margin: -0.35rem 0 0;
     font-size: 0.8rem;
-    color: #555;
+    color: light-dark(#555, #d4d4d4);
   }
   .row {
     display: flex;
@@ -570,32 +570,32 @@
     justify-content: flex-end;
     gap: 0.5rem 1rem;
     padding: 0.75rem 1.25rem;
-    border-top: 1px solid #e3e3e3;
+    border-top: 1px solid light-dark(#e3e3e3, #505050);
   }
   .status {
     flex: 1;
     min-width: 10rem;
     margin: 0;
-    color: #444;
+    color: light-dark(#444, #e4e4e4);
   }
   button {
     padding: 0.45rem 0.8rem;
-    border: 1px solid #8a8a8a;
+    border: 1px solid light-dark(#8a8a8a, #949494);
     border-radius: 0.5rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     font: inherit;
-    color: #222;
+    color: light-dark(#222, #e8e8e8);
     cursor: pointer;
   }
   button:hover:enabled {
-    background: #f1f1f1;
+    background: light-dark(#f1f1f1, #424242);
   }
   button:active:enabled {
-    background: #e2e2e2;
+    background: light-dark(#e2e2e2, #525252);
   }
   button:disabled {
-    border-color: #ddd;
-    color: #888;
+    border-color: light-dark(#ddd, #505050);
+    color: light-dark(#888, #b4b4b4);
     cursor: default;
   }
   .main {
@@ -610,7 +610,7 @@
     background: #1d4d7c;
   }
   .main:disabled {
-    background: #eee;
+    background: light-dark(#eee, #3a3a3a);
   }
   .close {
     display: grid;
@@ -629,7 +629,7 @@
     stroke-linecap: round;
   }
   :is(button, input, textarea):focus-visible {
-    outline: 2px solid #2d70b3;
+    outline: 2px solid light-dark(#2d70b3, #5a9fe0);
     outline-offset: 2px;
   }
   /* One column, which scrolls as a whole. */

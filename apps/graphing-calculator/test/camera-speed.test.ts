@@ -29,7 +29,7 @@ test.each(["w", " "])(
     GPUQueue.prototype.writeBuffer = function (...args) {
       writeBuffer.apply(this, args);
       const data = args[2];
-      if (!(data instanceof Float32Array) || data.length !== 52) return;
+      if (!(data instanceof Float32Array) || data.length !== 68) return;
       const step = data[27]!;
       const at = [data[24]!, data[25]!, data[40]!].map((v) => v / step);
       const moved = at.map((past, i) => past - (last?.[i] ?? past));

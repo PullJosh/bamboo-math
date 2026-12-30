@@ -17,7 +17,10 @@
     rowMeaning,
     rowScope,
   } from "@bamboo-math/graph";
+  import { appearance } from "./appearance.svelte";
+  import { shownColor } from "./colors";
   import { chars } from "./strands";
+  import "./theme.css";
   import { tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
@@ -140,6 +143,9 @@
   /** How many dimensions the graph shows. */
   let dimension: Dimension = $state(2);
 
+  /** A row's color as it's shown on the graph. */
+  const colorOf = (r: Row) => shownColor(r.color, appearance.dark);
+
   const definitions = $derived(rowScope(rows.map((r) => parsed[r.id]?.result)));
   const meanings = $derived(
     rows.map((r) =>
@@ -154,25 +160,29 @@
   const points = $derived(
     rows.flatMap((r, i) => {
       const found = meanings[i]?.points ?? [];
-      return found.map((point) => ({ point, color: r.color, row: r.id }));
+      return found.map((point) => ({ point, color: colorOf(r), row: r.id }));
     }),
   );
   const spacePoints = $derived(
     rows.flatMap((r, i) => {
       const found = meanings[i]?.spacePoints ?? [];
-      return found.map((point) => ({ point, color: r.color, row: r.id }));
+      return found.map((point) => ({ point, color: colorOf(r), row: r.id }));
     }),
   );
   const surfaces = $derived(
     rows.flatMap((r, i) => {
       const found = meanings[i]?.surfaces ?? [];
-      return found.map((surface) => ({ surface, color: r.color, row: r.id }));
+      return found.map((surface) => ({
+        surface,
+        color: colorOf(r),
+        row: r.id,
+      }));
     }),
   );
   const solids = $derived(
     rows.flatMap((r, i) => {
       const solid = meanings[i]?.solid;
-      return solid ? [{ solid, color: r.color, row: r.id }] : [];
+      return solid ? [{ solid, color: colorOf(r), row: r.id }] : [];
     }),
   );
   /** The rows with something to draw, but none of it in view. */
@@ -180,19 +190,19 @@
   const lines = $derived(
     rows.flatMap((r, i) => {
       const set = meanings[i]?.line;
-      return set ? [{ set, color: r.color, row: r.id }] : [];
+      return set ? [{ set, color: colorOf(r), row: r.id }] : [];
     }),
   );
   const regions = $derived(
     rows.flatMap((r, i) => {
       const region = meanings[i]?.region;
-      return region ? [{ region, color: r.color, row: r.id }] : [];
+      return region ? [{ region, color: colorOf(r), row: r.id }] : [];
     }),
   );
   const curves = $derived(
     rows.flatMap((r, i) => {
       const found = meanings[i]?.curves ?? [];
-      return found.map((curve) => ({ curve, color: r.color, row: r.id }));
+      return found.map((curve) => ({ curve, color: colorOf(r), row: r.id }));
     }),
   );
 
@@ -346,7 +356,7 @@
     flex: none;
     box-sizing: border-box;
     overflow-y: auto;
-    background: #fafafa;
+    background: light-dark(#fafafa, #232323);
   }
   .list[hidden] {
     display: none;
@@ -358,7 +368,7 @@
     z-index: 1;
     flex: none;
     width: 1px;
-    background: #ccc;
+    background: light-dark(#ccc, #757575);
     cursor: col-resize;
     touch-action: none;
     user-select: none;
@@ -372,7 +382,7 @@
     content: "";
     position: absolute;
     inset: 0 -1px;
-    background: #2d70b3;
+    background: light-dark(#2d70b3, #5a9fe0);
     opacity: 0;
     transition: opacity 0.15s;
   }
@@ -393,25 +403,25 @@
     width: 2rem;
     height: 2rem;
     padding: 0;
-    border: 1px solid #ccc;
+    border: 1px solid light-dark(#ccc, #757575);
     border-radius: 0.5rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     cursor: pointer;
   }
   .toggle:hover {
-    background: #f1f1f1;
+    background: light-dark(#f1f1f1, #424242);
   }
   .toggle:active {
-    background: #e2e2e2;
+    background: light-dark(#e2e2e2, #525252);
   }
   .toggle svg {
     fill: none;
-    stroke: #444;
+    stroke: light-dark(#444, #e4e4e4);
     stroke-width: 1.25;
   }
   .toggle .filled {
-    fill: #bbb;
+    fill: light-dark(#bbb, #a6a6a6);
     stroke: none;
   }
   .option {
@@ -419,16 +429,16 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid #e3e3e3;
-    background: #fff;
+    border-bottom: 1px solid light-dark(#e3e3e3, #505050);
+    background: light-dark(#fff, #2e2e2e);
     font-size: 0.85rem;
     cursor: pointer;
   }
   .option:hover {
-    background: #f6f6f6;
+    background: light-dark(#f6f6f6, #3d3d3d);
   }
   .option:active {
-    background: #ececec;
+    background: light-dark(#ececec, #525252);
   }
   ol {
     margin: 0;
@@ -441,20 +451,20 @@
     width: 100%;
     padding: 0.85rem 0.75rem 0.85rem 3rem;
     border: none;
-    border-bottom: 1px solid #e3e3e3;
+    border-bottom: 1px solid light-dark(#e3e3e3, #505050);
     background: none;
     font: inherit;
     font-size: 0.9rem;
     text-align: start;
-    color: #777;
+    color: light-dark(#777, #c4c4c4);
     cursor: pointer;
   }
   .add:hover {
-    background: #f1f1f1;
-    color: #333;
+    background: light-dark(#f1f1f1, #424242);
+    color: light-dark(#333, #f0f0f0);
   }
   .add:active {
-    background: #e6e6e6;
+    background: light-dark(#e6e6e6, #525252);
   }
   .graph {
     position: relative;

@@ -64,6 +64,7 @@
     SpacePoint,
     Surface,
   } from "@bamboo-math/graph";
+  import { appearance } from "./appearance.svelte";
   import KeyPointLabel from "./KeyPointLabel.svelte";
   import { axes, majorStep, minorsIn, type Label } from "./scene/axes";
   import {
@@ -86,6 +87,7 @@
     type Vec3,
   } from "./scene/camera";
   import { Renderer, type Layer } from "./scene/renderer";
+  import * as themes from "./scene/theme";
   import {
     acrossAxes,
     clipLine,
@@ -251,6 +253,8 @@
      */
     coarser: number;
   }
+
+  const theme = $derived(appearance.dark ? themes.dark : themes.light);
 
   /** The color of each row with something to draw. */
   const rowColors = $derived(
@@ -662,7 +666,7 @@
 
   // A new color needs nothing worked out again.
   $effect(() => {
-    void rowColors;
+    (void rowColors, theme);
     untrack(() => {
       compose();
       showPlane();
@@ -913,7 +917,7 @@
     along: "x" | "y",
   ) {
     const style: LineStyle = {
-      color: colorOf("#bbbbbb"),
+      color: colorOf(theme.asymptote),
       width: 1.5,
       dash: [6, 6],
     };
@@ -1110,7 +1114,7 @@
     joined: (dot: CurveDot) => boolean,
   ) {
     for (const [marks, fill] of [
-      [holes, "#ffffff"],
+      [holes, theme.paper],
       [dots, color],
     ] as const) {
       for (const point of marks) {
@@ -1245,7 +1249,7 @@
       drawBand(shapes, ends, upright ? "x" : "y", color);
     }
     for (const [x, y] of sample.holes) {
-      drawMark(shapes, x, y, "#ffffff", color);
+      drawMark(shapes, x, y, theme.paper, color);
     }
     for (const [x, y] of sample.dots) drawMark(shapes, x, y, color, color);
   }
@@ -1569,21 +1573,23 @@
     top: number;
   })[] = $state.raw([]);
 
-  /** A key point: a soft gray dot, darker when its coordinates show. */
+  /** A key point: a soft gray dot, stronger when its coordinates show. */
   function drawKeyPoint(shapes: Shapes, { x, y }: Marked, shown: boolean) {
     shapes.disc([x - frame.x, y - frame.y, 0], {
       radius: shown ? 5 : 4.5,
-      fill: shown ? colorOf("#3c3c3c", 0.6) : colorOf("#505050", 0.3),
+      fill: shown
+        ? colorOf(theme.keyPointShown, 0.6)
+        : colorOf(theme.keyPoint, theme.keyPointOpacity),
     });
   }
 
   const pointStyle = (color: string): DiscStyle => ({
     radius: 5,
     fill: colorOf(color),
-    stroke: { color: colorOf("#ffffff"), width: 1.5 },
+    stroke: { color: colorOf(theme.paper), width: 1.5 },
   });
 
-  /** A dot at a point, with a white ring so it shows over curves. */
+  /** A dot at a point, with a ring of the paper's color so it shows over curves. */
   function drawPoint(
     shapes: Shapes,
     { x, y, z = 0 }: Point & { z?: number },
@@ -2184,7 +2190,7 @@
       const dot = (x: number, included: boolean, exact: Node | undefined) => {
         shapes.disc(place(x, lane), {
           radius: 6,
-          fill: colorOf(included ? color : "#ffffff"),
+          fill: colorOf(included ? color : theme.paper),
           stroke: { color: colorOf(color), width: curveWidth },
         });
         lineMarked.push({ row, x, exact, lane });
@@ -2640,7 +2646,7 @@
     const ratio = window.devicePixelRatio || 1;
     const camera = cameraOf(frame, pose);
     const { line, space } = pose;
-    const grid = axes(camera, ratio);
+    const grid = axes(camera, ratio, theme);
     layers.axes.set(grid.shapes);
 
     const marks = new Shapes([frame.x, frame.y, 0], frame.scale);
@@ -2694,6 +2700,7 @@
       minorsIn(majorStep(frame.scale)),
       ratio,
       holdsStill() ? 0 : (performance.now() / 1000) % 10_000,
+      theme,
     );
     if (fadeCovered(grid.labels)) compose();
     if (changeSides(grid.labels)) compose();
@@ -2837,14 +2844,15 @@
       const moved = 2 * smoothstep(-1, 1, now) - 1 - side;
       const [x, y] = [on.x + across[0] * moved, on.y + across[1] * moved];
       ctx.globalAlpha = opacity;
-      ctx.fillStyle = axis ? "#222" : "#555";
+      ctx.fillStyle = axis ? theme.names : theme.numbers;
       ctx.font = axis
         ? "italic 600 16px 'STIX Two Text', Georgia, serif"
         : "12px system-ui, sans-serif";
-      // Surfaces can be behind a number in space, so it has a light outline.
+      // Surfaces can be behind a number in space, so it has an
+      // outline of the paper's color.
       if (pose.space > 0) {
-        ctx.globalAlpha = opacity * pose.space;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.globalAlpha = 0.8 * opacity * pose.space;
+        ctx.strokeStyle = theme.paper;
         ctx.lineWidth = 3;
         ctx.lineJoin = "round";
         ctx.strokeText(text, x, y);
@@ -3557,9 +3565,9 @@
     display: flex;
     margin: 0;
     padding: 0.125rem;
-    border: 1px solid #ccc;
+    border: 1px solid light-dark(#ccc, #757575);
     border-radius: 0.5rem;
-    background: #f1f1f1;
+    background: light-dark(#f1f1f1, #2e2e2e);
   }
   .dimensions legend,
   .dimensions input {
@@ -3576,23 +3584,23 @@
     padding: 0.3rem 0.75rem;
     border-radius: 0.375rem;
     font-size: 0.85rem;
-    color: #555;
+    color: light-dark(#555, #d4d4d4);
     cursor: pointer;
   }
   .dimensions label:hover {
-    background: rgba(0, 0, 0, 0.06);
-    color: #111;
+    background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.14));
+    color: light-dark(#111, #f5f5f5);
   }
   .dimensions label:active {
-    background: rgba(0, 0, 0, 0.12);
+    background: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.24));
   }
   .dimensions label:has(:checked) {
-    background: #fff;
+    background: light-dark(#fff, #626262);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    color: #111;
+    color: light-dark(#111, #f5f5f5);
   }
   .dimensions label:has(:focus-visible) {
-    outline: 2px solid #2d70b3;
+    outline: 2px solid light-dark(#2d70b3, #5a9fe0);
     outline-offset: 1px;
   }
   .unsupported {
@@ -3602,9 +3610,9 @@
     place-content: center;
     margin: 0;
     padding: 2rem;
-    background: #fff;
+    background: light-dark(#fff, #121212);
     text-align: center;
-    color: #555;
+    color: light-dark(#555, #d4d4d4);
   }
   /* Where the camera is headed, while there's no pointer. */
   .aim {
@@ -3626,25 +3634,25 @@
     margin: 0;
     padding: 0.4rem 0.6rem;
     border-radius: 0.375rem;
-    background: rgba(255, 255, 255, 0.75);
+    background: light-dark(rgba(255, 255, 255, 0.75), rgba(46, 46, 46, 0.92));
     font-size: 0.8rem;
-    color: #444;
+    color: light-dark(#444, #e4e4e4);
     pointer-events: none;
   }
   .hint kbd {
     padding: 0 0.25rem;
-    border: 1px solid #bbb;
+    border: 1px solid light-dark(#bbb, #7a7a7a);
     border-radius: 0.2rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     font: inherit;
   }
   /* Buttons joined in a column, as one shape. */
   .buttons {
     display: flex;
     flex-direction: column;
-    border: 1px solid #ccc;
+    border: 1px solid light-dark(#ccc, #757575);
     border-radius: 0.5rem;
-    background: #fff;
+    background: light-dark(#fff, #2e2e2e);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   }
   .buttons button {
@@ -3656,11 +3664,11 @@
     border: none;
     border-radius: calc(0.5rem - 1px);
     background: none;
-    color: #444;
+    color: light-dark(#444, #e4e4e4);
     cursor: pointer;
   }
   .buttons button:not(:last-child) {
-    border-bottom: 1px solid #e3e3e3;
+    border-bottom: 1px solid light-dark(#e3e3e3, #505050);
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
@@ -3678,18 +3686,18 @@
     stroke-linejoin: round;
   }
   .buttons button:hover:enabled {
-    background: #f1f1f1;
-    color: #111;
+    background: light-dark(#f1f1f1, #424242);
+    color: light-dark(#111, #f5f5f5);
   }
   .buttons button:active:enabled {
-    background: #e2e2e2;
+    background: light-dark(#e2e2e2, #525252);
   }
   .buttons button:focus-visible {
-    outline: 2px solid #2d70b3;
+    outline: 2px solid light-dark(#2d70b3, #5a9fe0);
     outline-offset: 1px;
   }
   .buttons button:disabled {
-    color: #bbb;
+    color: light-dark(#bbb, #858585);
     cursor: default;
   }
 </style>

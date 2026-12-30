@@ -46,6 +46,13 @@ struct Camera {
   stripEnd: f32,
   // The time, for what twinkles.
   seconds: f32,
+  // What the graph is drawn on.
+  paper: vec3f,
+  // The fog's color toward the horizon, and overhead.
+  horizon: vec3f,
+  overhead: vec3f,
+  // The color of the grid that goes on until the fog.
+  endlessGrid: vec3f,
 }
 
 struct Layer {
@@ -100,10 +107,8 @@ fn shownInSpace(point: vec3f) -> f32 {
 // The color behind everything in a direction that points up this much, which
 // is also the fog's, so that what's in fog vanishes into what's behind it.
 fn sky(upward: f32) -> vec3f {
-  let horizon = vec3f(0.95);
-  let above = vec3f(0.8);
-  let color = mix(horizon, above, smoothstep(0, 0.9, upward));
-  return mix(vec3f(1), color, camera.immersion);
+  let color = mix(camera.horizon, camera.overhead, smoothstep(0, 0.9, upward));
+  return mix(camera.paper, color, camera.immersion);
 }
 
 // How brightly something that twinkles glows now, from 0 to 1. Each has times of
@@ -200,7 +205,7 @@ fn groundFragment(in: GroundOut) -> @location(0) vec4f {
   let at = (in.point.xy + camera.grid.xy) / camera.step;
   let lines = max(gridLines(at) * 0.24, gridLines(at * camera.minors) * 0.1);
   let alpha = lines * shown(in.point) * camera.endless;
-  return inTint(vec3f(0.2, 0.25, 0.32), alpha, in.position);
+  return inTint(camera.endlessGrid, alpha, in.position);
 }
 
 // Lines: each segment is a rectangle on screen, mitered to its neighbors.
@@ -565,12 +570,12 @@ fn surfaceFragment(in: SurfaceOut) -> SurfacePixel {
   let line = gridOn(steps, perPixel, normal, in.levels);
   let lined = min(mix(base, base * 0.6, line * 0.6), vec3f(1));
   // Two surfaces that face the same way are lit the same, so one in front of
-  // the other would run into it. So a surface is paler the farther off it is,
-  // and pales to almost white as it fades out, which outlines it against
+  // the other would run into it. So a surface is nearer the paper's color the
+  // farther off it is, and almost that color as it fades out, which outlines it against
   // whatever is behind. In fog, the fog does this.
   let nearness = dot(in.point, camera.toCamera) / min(camera.radius, layer.reach);
   let pale = max(0.3 * (1 - smoothstep(-0.9, 0.7, nearness)), 0.85 * (1 - faded));
-  let color = mix(lined, vec3f(1), pale * (1 - camera.immersion));
+  let color = mix(lined, camera.paper, pale * (1 - camera.immersion));
   let behind = sky(-toEye.z / length(toEye));
   return SurfacePixel(vec4f(mix(color, behind, fogAt(in.point)), 1), samples);
 }

@@ -16,6 +16,10 @@ People keep these links in tests and web pages, so a link must always give the s
 
 `src/components/scene` draws the graph and is meant to be ported to Rust (with `wgpu`) for a handheld calculator. Keep it free of Svelte and the page: plain numbers, typed arrays and WGSL, with only `renderer.ts` touching the canvas.
 
+## Light and dark
+
+The calculator is as the system is, or as the header's toggle says (`src/components/appearance.svelte.ts`). Write each color in the CSS as a `light-dark()` pair. What the graph draws takes its colors from `scene/theme.ts`, and `colors.ts` says how rows' colors look on dark. Images are always on white, in the rows' own colors.
+
 ## Development
 
 `pnpm --filter graphing-calculator dev` serves it at http://localhost:5176. WebGPU needs localhost or HTTPS.

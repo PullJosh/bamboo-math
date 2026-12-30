@@ -65,7 +65,7 @@
     transform: translate(12px, calc(-100% - 10px));
     padding: 0.3rem 0.6rem;
     border-radius: 0.375rem;
-    background: rgba(255, 255, 255, 0.95);
+    background: light-dark(rgba(255, 255, 255, 0.95), rgba(46, 46, 46, 0.97));
     box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25);
     pointer-events: none;
     white-space: nowrap;
