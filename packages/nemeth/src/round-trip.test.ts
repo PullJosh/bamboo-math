@@ -49,7 +49,8 @@ describe("every character", () => {
     }
   });
 
-  test("comes back beside every other", () => {
+  // Thousands of pairs, which take CI longer than the usual 5 seconds.
+  test("comes back beside every other", { timeout: 60_000 }, () => {
     for (const first of characters) {
       for (const second of characters) {
         if (first + second === "°°") continue;

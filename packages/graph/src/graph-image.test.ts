@@ -127,7 +127,8 @@ describe("alt text says what can be seen", () => {
       "y > x + 1",
       "The region is shaded above a dashed line. From the left edge at y = −4, it rises in a straight line to the top edge at x = 4.",
     ],
-  ])("%s", (row, expected) => {
+    // The densest take CI longer than the usual 5 seconds.
+  ])("%s", { timeout: 60_000 }, (row, expected) => {
     const { problems } = imageOf([row]);
     expect(problems).toEqual([]);
     expect(shows([row])).toBe(expected);
