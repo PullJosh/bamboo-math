@@ -40,6 +40,24 @@ html:has([data-layout="minimal"]) {
   background-color: var(--vocs-background-color-primary);
 }
 
+/* Vocs's dark theme gives code, muted surfaces and the page one color, and
+   other surfaces nearly the same, so the boxes on these two pages would hardly
+   show. There, each is a step lighter than the page. The light colors are
+   Vocs's own. */
+[data-layout="minimal"] [data-v-main] {
+  --vocs-background-color-surface: light-dark(white, oklch(0.27 0 0));
+  --vocs-background-color-surfaceMuted: light-dark(
+    oklch(0.955 0 0),
+    oklch(0.24 0 0)
+  );
+  --vocs-background-color-code-block: light-dark(
+    oklch(0.985 0 0),
+    oklch(0.22 0 0)
+  );
+  --vocs-border-color-primary: light-dark(oklch(0.933 0 0), oklch(0.37 0 0));
+  --vocs-border-color-secondary: light-dark(oklch(0.933 0 0), oklch(0.33 0 0));
+}
+
 /* Tangled's mark, Dolly, before the top nav's Source link. Vocs's top nav
    items take only text, so it's drawn here. The SVG is Tangled's own
    (tangled.org/logos/dolly.svg), whose brand guidelines (tangled.org/brand)
