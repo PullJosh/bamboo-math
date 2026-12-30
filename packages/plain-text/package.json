@@ -1,6 +1,6 @@
 {
   "name": "@bamboo-math/plain-text",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Reads math written as plain text into beads, and writes beads as plain text.",
   "keywords": [

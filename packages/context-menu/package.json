@@ -1,6 +1,6 @@
 {
   "name": "@bamboo-math/context-menu",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "An accessible right-click menu for math inputs, as a plugin.",
   "keywords": [

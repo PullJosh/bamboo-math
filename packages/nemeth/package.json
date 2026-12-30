@@ -1,6 +1,6 @@
 {
   "name": "@bamboo-math/nemeth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Reads math written in Nemeth braille into beads, and writes beads as Nemeth.",
   "keywords": [

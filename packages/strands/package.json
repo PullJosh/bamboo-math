@@ -1,6 +1,6 @@
 {
   "name": "@bamboo-math/strands",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "An input's contents as plain data: strands, beads and bead types.",
   "keywords": [

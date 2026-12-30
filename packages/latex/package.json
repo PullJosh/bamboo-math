@@ -1,6 +1,6 @@
 {
   "name": "@bamboo-math/latex",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Reads LaTeX math into beads, and writes beads as LaTeX.",
   "keywords": [
