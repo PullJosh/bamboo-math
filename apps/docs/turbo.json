@@ -12,7 +12,7 @@
         "tsconfig.json",
         "$TURBO_ROOT$/packages/*/examples.md"
       ],
-      "outputs": ["src/pages/reference/**", "src/reference-sidebar.gen.json"]
+      "outputs": ["src/pages/reference/**", "src/*.gen.json"]
     },
     "reference:watch": {
       "description": "Regenerates the API reference whenever a package's source changes.",
