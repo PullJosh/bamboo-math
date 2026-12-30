@@ -5,6 +5,7 @@ import {
   defaults,
   defineKeyHandler,
   definePlugin,
+  memoryPreferenceStore,
   textMode,
   type Selection,
 } from "../index.js";
@@ -16,7 +17,9 @@ import { beadsMimeType } from "../clipboard.js";
 import { chars } from "../fixtures/index.js";
 import { at, caret, inSlot, select } from "../fixtures/scenarios.js";
 import { createInput } from "./index.js";
+import { type CreateInputOptions } from "./create-input.js";
 import { recordEvents } from "./events.test-helper.js";
+import "./defaults.css";
 
 // Copy, cut and paste go through the browser's own copy, cut and paste
 // events, fired here by real Mod+C, Mod+X and Mod+V presses.
@@ -283,4 +286,114 @@ test("a text mode's other spelling is copied by its key", async () => {
   field.focus();
   await userEvent.paste();
   expect(field.value).toBe("x+y");
+});
+
+// ADR 0044.
+describe("input.copy, input.cut and input.paste", () => {
+  const holding = (root: Bead[], selection: Selection) => ({
+    state: { ...createState(root), selection },
+  });
+  function mountInput(options: Partial<CreateInputOptions>) {
+    const element = document.createElement("span");
+    document.body.append(element);
+    const input = createInput(element, { platform: "other", ...options });
+    cleanups.push(() => {
+      input.destroy();
+      element.remove();
+      vi.restoreAllMocks();
+    });
+    return { element, input };
+  }
+  // Browsers only allow these while they handle what the user did.
+  async function click(run: () => unknown): Promise<unknown> {
+    const button = document.createElement("button");
+    button.textContent = "do it";
+    document.body.append(button);
+    cleanups.push(() => button.remove());
+    const result = new Promise((resolve) => {
+      button.addEventListener("click", () => resolve(run()), { once: true });
+    });
+    await userEvent.click(button);
+    return result;
+  }
+  /** Stands in for the clipboard, which most browsers ask the user about. */
+  const clipboardHolds = (text: string) =>
+    vi.spyOn(navigator.clipboard, "readText").mockResolvedValue(text);
+
+  const half = [
+    bead(fraction, {}, { numerator: chars("1"), denominator: chars("2") }),
+  ];
+
+  test("copies what's selected, and pastes it back whole", async () => {
+    const { input } = mountInput(holding(half, select(at(0), at(1))));
+    const copied = vi.fn();
+    document.addEventListener("copy", copied, { once: true });
+    expect(await click(() => input.copy())).toBe(true);
+    expect(copied).toHaveBeenCalledOnce();
+    expect(input.value).toEqual(half);
+
+    clipboardHolds("1/2");
+    input.act((tx) => tx.select(at(1)));
+    expect(await click(() => input.paste())).toBe(true);
+    expect(input.value).toEqual([...half, ...half]);
+  });
+
+  test("cuts what's selected", async () => {
+    const { input } = mountInput(holding(chars("12"), select(at(0), at(1))));
+    expect(await click(() => input.cut())).toBe(true);
+    expect(input.value).toEqual(chars("2"));
+  });
+
+  test("copies and cuts nothing at a caret", async () => {
+    const { input } = mountInput(holding(chars("12"), caret(1)));
+    expect(await click(() => input.copy())).toBe(false);
+    expect(await click(() => input.cut())).toBe(false);
+    expect(input.value).toEqual(chars("12"));
+  });
+
+  test("pastes text from elsewhere as the math it reads as", async () => {
+    const { input } = mountInput({ value: [] });
+    clipboardHolds("(1)/(2)");
+    expect(await click(() => input.paste())).toBe(true);
+    expect(input.value.map(({ type }) => type)).toEqual(["fraction"]);
+  });
+
+  test("gives false when the browser refuses", async () => {
+    const { input } = mountInput({ value: [] });
+    vi.spyOn(navigator.clipboard, "readText").mockRejectedValue(
+      new DOMException("no", "NotAllowedError"),
+    );
+    expect(await click(() => input.paste())).toBe(false);
+  });
+
+  test("a read-only input is copied from, but not cut or pasted into", async () => {
+    const { input } = mountInput({
+      ...holding(chars("12"), select(at(0), at(1))),
+      readOnly: true,
+    });
+    const read = clipboardHolds("3");
+    expect(await click(() => input.copy())).toBe(true);
+    expect(await click(() => input.cut())).toBe(false);
+    expect(await click(() => input.paste())).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+    expect(input.value).toEqual(chars("12"));
+  });
+
+  test("work on the text in a text mode", async () => {
+    const { element, input } = mountInput({
+      value: chars("12"),
+      preferenceOptions: {
+        editingMode: { store: memoryPreferenceStore("latex") },
+      },
+    });
+    input.focus();
+    const field = element.querySelector<HTMLInputElement>("input")!;
+    field.setSelectionRange(0, 1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await click(() => input.cut())).toBe(true);
+    expect(field.value).toBe("2");
+    clipboardHolds("34");
+    expect(await click(() => input.paste())).toBe(true);
+    expect(field.value).toBe("342");
+  });
 });

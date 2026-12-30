@@ -25,6 +25,7 @@ export {
   type Overrides,
   type PluginFactory,
   type PluginList,
+  type PluginMount,
 } from "./plugin.js";
 export { type Overlay, type OverlayPart } from "./overlay.js";
 export {

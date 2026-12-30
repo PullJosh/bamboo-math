@@ -27,6 +27,7 @@
     "@lezer/highlight": "^1.2.5",
     "@bamboo-math/braille": "workspace:*",
     "@bamboo-math/compute": "workspace:*",
+    "@bamboo-math/context-menu": "workspace:*",
     "@bamboo-math/input": "workspace:*",
     "@bamboo-math/input-react": "workspace:*",
     "@bamboo-math/input-svelte": "workspace:*",

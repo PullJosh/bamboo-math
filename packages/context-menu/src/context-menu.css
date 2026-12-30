@@ -1,0 +1,165 @@
+/*
+ * The default look of the `contextMenu` plugin's menu. Import it beside the
+ * plugin.
+ *
+ * Every rule is in `:where()`, so it has no specificity and any rule of yours
+ * overrides it, as `.bamboo-menu-item { padding: 1em }` does. For less than
+ * that, set the `--bamboo-menu-*` custom properties on `.bamboo-menu`.
+ *
+ * The elements are:
+ *
+ *   .bamboo-menu                  the menu, a popover
+ *     .bamboo-menu-group          [data-group="clipboard"] and so on
+ *       .bamboo-menu-heading      only in a group with a label
+ *       .bamboo-menu-item         [data-item="copy"] and so on
+ *         .bamboo-menu-label
+ *         .bamboo-menu-keys       the shortcut, in an item with one
+ *
+ * A heading has a label and may have keys, as an item does.
+ *
+ * An item is highlighted with `:focus`, which follows the pointer too. It has
+ * `[aria-disabled="true"]` when it can't be chosen, and `[aria-checked]` when
+ * it's a choice.
+ *
+ * The plugin sets `--bamboo-menu-left` and `--bamboo-menu-top` to where the
+ * menu fits beside what it was opened from. To put it elsewhere, set `left`
+ * and `top` to something else.
+ */
+:where(.bamboo-menu) {
+  --bamboo-menu-background: Canvas;
+  --bamboo-menu-color: CanvasText;
+  --bamboo-menu-border-color: color-mix(in srgb, CanvasText 25%, Canvas);
+  --bamboo-menu-highlight: Highlight;
+  --bamboo-menu-highlight-color: HighlightText;
+  /* The shortcuts and headings. */
+  --bamboo-menu-quiet-color: color-mix(in srgb, currentColor 72%, transparent);
+  --bamboo-menu-disabled-color: GrayText;
+  --bamboo-menu-radius: 6px;
+
+  position: fixed;
+  inset: auto;
+  left: var(--bamboo-menu-left, 0);
+  top: var(--bamboo-menu-top, 0);
+  box-sizing: border-box;
+  max-width: 100vw;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--bamboo-menu-border-color);
+  border-radius: var(--bamboo-menu-radius);
+  outline: none;
+  background: var(--bamboo-menu-background);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  color: var(--bamboo-menu-color);
+  /* Not the math's font and size, which the input it's in may have. */
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:where(.bamboo-menu-group + .bamboo-menu-group) {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--bamboo-menu-border-color);
+}
+
+:where(.bamboo-menu-heading) {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+  padding: 2px 10px;
+  color: var(--bamboo-menu-quiet-color);
+  font-size: 0.85em;
+}
+
+:where(.bamboo-menu-item) {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+  /* Big enough to press with a finger or an unsteady hand. */
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: calc(var(--bamboo-menu-radius) - 2px);
+  outline: none;
+}
+
+@media (pointer: coarse) {
+  :where(.bamboo-menu-item) {
+    min-height: 44px;
+  }
+}
+
+:where(.bamboo-menu-item:focus) {
+  background: var(--bamboo-menu-highlight);
+  color: var(--bamboo-menu-highlight-color);
+}
+
+:where(.bamboo-menu-label) {
+  flex: 1;
+}
+
+:where(.bamboo-menu-keys) {
+  color: var(--bamboo-menu-quiet-color);
+  font: inherit;
+  font-size: 0.9em;
+}
+
+/* As big as the items' and as quiet as the heading, which are both already. */
+:where(.bamboo-menu-heading .bamboo-menu-keys) {
+  color: inherit;
+  font-size: calc(0.9em / 0.85);
+}
+
+:where(.bamboo-menu-item:focus .bamboo-menu-keys) {
+  color: inherit;
+}
+
+:where(.bamboo-menu-item[aria-disabled="true"]),
+:where(.bamboo-menu-item[aria-disabled="true"] .bamboo-menu-keys) {
+  color: var(--bamboo-menu-disabled-color);
+}
+
+/* A disabled item can be reached, so it's outlined and not lit up. */
+:where(.bamboo-menu-item[aria-disabled="true"]:focus) {
+  background: none;
+  outline: 1px solid var(--bamboo-menu-disabled-color);
+  outline-offset: -1px;
+}
+
+/* A choice has a tick, or the room for one. */
+:where(.bamboo-menu-item[aria-checked] .bamboo-menu-label)::before {
+  content: "";
+  display: inline-block;
+  width: 1.4em;
+}
+
+:where(.bamboo-menu-item[aria-checked="true"] .bamboo-menu-label)::before {
+  content: "✓" / "";
+}
+
+@media (prefers-contrast: more) {
+  :where(.bamboo-menu) {
+    --bamboo-menu-border-color: CanvasText;
+    --bamboo-menu-quiet-color: currentColor;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(.bamboo-menu) {
+    --bamboo-menu-border-color: CanvasText;
+    --bamboo-menu-quiet-color: currentColor;
+  }
+
+  /* Or the browser would keep the theme's own colors under the highlight. */
+  :where(.bamboo-menu-item) {
+    forced-color-adjust: none;
+  }
+}

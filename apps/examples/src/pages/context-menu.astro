@@ -1,0 +1,109 @@
+---
+import "@bamboo-math/input/dom/defaults.css";
+import "@bamboo-math/context-menu/context-menu.css";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Context Menu</title>
+  </head>
+  <body>
+    <a href="/">Back to Examples</a>
+    <main>
+      <h1>Context Menu</h1>
+
+      <p>
+        Right-click an input, or press Shift+F10 in it, for a menu from the
+        <code>contextMenu</code> plugin. Shift+right-click opens the browser's.
+      </p>
+
+      <h2>The default menu</h2>
+      <p>
+        <span id="default" class="math"></span>
+        <button id="open" type="button" aria-haspopup="menu">
+          Menu
+        </button>
+      </p>
+
+      <h2>With items of its own</h2>
+      <p>
+        <span id="own" class="math"></span>
+      </p>
+
+      <h2>Restyled with CSS</h2>
+      <p>
+        <span id="styled" class="math"></span>
+      </p>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  .math {
+    font-size: 1.5rem;
+  }
+  #styled .bamboo-menu {
+    --bamboo-menu-background: #20123a;
+    --bamboo-menu-color: #f4eeff;
+    --bamboo-menu-border-color: #5b3f94;
+    --bamboo-menu-highlight: #ffd166;
+    --bamboo-menu-highlight-color: #20123a;
+    --bamboo-menu-disabled-color: #a293c4;
+    --bamboo-menu-radius: 14px;
+  }
+  #styled .bamboo-menu-item {
+    padding: 6px 14px;
+  }
+</style>
+
+<script>
+  import { contextMenu, openContextMenu } from "@bamboo-math/context-menu";
+  import { defaults } from "@bamboo-math/input";
+  import { createInput } from "@bamboo-math/input/dom";
+  import { bead, chars, fraction } from "@bamboo-math/strands";
+
+  const value = [
+    ...chars("y="),
+    bead(fraction, {}, { numerator: chars("x+1"), denominator: chars("2") }),
+  ];
+
+  const input = createInput("#default", {
+    label: "Default menu",
+    plugins: [defaults(), contextMenu()],
+    value,
+  });
+  const button = document.querySelector<HTMLButtonElement>("#open")!;
+  button.addEventListener("click", () => {
+    openContextMenu(input, { beside: button });
+  });
+
+  createInput("#own", {
+    label: "Menu with its own items",
+    plugins: [
+      defaults(),
+      contextMenu({
+        groups: (groups) => [
+          {
+            name: "insert",
+            label: "Insert",
+            items: [
+              // Choosing these presses their keys.
+              { name: "fraction", label: "Fraction", keys: "/" },
+              { name: "power", label: "Power", keys: "^" },
+            ],
+          },
+          ...groups.filter(({ name }) => name !== "editing-modes"),
+        ],
+      }),
+    ],
+    value,
+  });
+
+  createInput("#styled", {
+    label: "Restyled menu",
+    plugins: [defaults(), contextMenu()],
+    value,
+  });
+</script>

@@ -3,6 +3,7 @@
 ## Contexts
 
 - [Input](./packages/input/CONTEXT.md): customizable math inputs for the browser
+- [Context Menu](./packages/context-menu/CONTEXT.md): `contextMenu`, a plugin that gives an input an accessible right-click menu
 - [Strands](./packages/strands/CONTEXT.md): an input's contents as plain data, and the parselets that turn beads into structs
 - [Parse](./packages/parse/CONTEXT.md): the parser core and parselet kinds, shared by beads → structs and text → beads parsing
 - [LaTeX](./packages/latex/CONTEXT.md): `latex`, a flat format that reads LaTeX math into beads and writes beads as LaTeX

@@ -16,6 +16,7 @@ import type { Overlay } from "./overlay.js";
 import type { RunReader, SlotNames } from "./reading.js";
 import type { SemanticStyle } from "./semantic-style.js";
 import type { Shorthand } from "./shorthand.js";
+import type { Input } from "./dom/create-input.js";
 import type { PluginView } from "./view.js";
 
 // Plugins: everything one feature of an input's editing needs, written,
@@ -76,6 +77,35 @@ export interface PluginContents<
    * leave how they look to CSS.
    */
   semanticStyles?: (view: PluginView) => readonly SemanticStyle[];
+  // ADR 0044.
+  /**
+   * Called with the input once it's on the page, for what a plugin can't say
+   * as data: listening to the input's element, or adding elements of its own
+   * to it, such as a menu. Return a function that takes it all away again.
+   *
+   * That function is called when the input is destroyed, and when a change of
+   * the input's plugins or editing mode leaves this plugin out. A plugin made
+   * again with other options is a new plugin: the old one's is called, then
+   * the new one's `mount`. It isn't called where there's no page, as with
+   * {@link handleKeyPress} or on a server.
+   *
+   * Everything the user can do through what a plugin adds must also be
+   * possible from the keyboard, and be announced.
+   *
+   * @example
+   * ```ts
+   * import { definePlugin } from "@bamboo-math/input";
+   *
+   * const dropHint = definePlugin("acme/drop-hint", () => ({
+   *   mount(input) {
+   *     const show = () => input.element.setAttribute("data-acme-drop", "");
+   *     input.element.addEventListener("dragenter", show);
+   *     return () => input.element.removeEventListener("dragenter", show);
+   *   },
+   * }));
+   * ```
+   */
+  mount?: PluginMount;
   // Root ADR 0006.
   /**
    * How the plugin's beads are written as text and read back, in each format,
@@ -98,6 +128,19 @@ export interface PluginContents<
    * the names and types with `satisfies Overrides<…>`.
    */
   overrides?: UntypedOverrides;
+}
+
+/**
+ * A plugin's `mount`: sets up what the plugin adds to an input's page, and
+ * returns what takes it away again, if there's anything to.
+ */
+export type PluginMount = (input: Input) => (() => void) | void;
+
+/** One plugin's `mount`, as {@link InputConfig} holds it. */
+export interface MountSource {
+  /** The plugin's name. */
+  plugin: string;
+  mount: PluginMount;
 }
 
 /**
@@ -435,6 +478,9 @@ export function resolvePlugins<Plugins extends PluginList>(
     ),
     semanticStyles: plugins.flatMap(({ name, semanticStyles }) =>
       semanticStyles ? [{ plugin: name, semanticStyles }] : [],
+    ),
+    mounts: plugins.flatMap(({ name, mount }) =>
+      mount ? [{ plugin: name, mount }] : [],
     ),
     formatPieces: plugins.flatMap((plugin) => plugin.formatPieces ?? []),
     helpOrder: {

@@ -44,6 +44,8 @@ export interface TextFieldHost {
   config(): InputConfig;
   structsContext(): Context | undefined;
   readOnly(): boolean;
+  /** Whether focus is on the input or on anything in it. */
+  focused(): boolean;
   /** Ends whatever the page is in the middle of, before the text changes. */
   settle(): void;
   /** Takes what the user did in the field as the new state. */
@@ -116,7 +118,6 @@ export class TextField {
     for (const type of ["copy", "cut", "paste"] as const) {
       field.addEventListener(type, this.onClipboard);
     }
-    field.addEventListener("focus", this.placePreview);
     field.addEventListener("blur", this.onBlur);
   }
 
@@ -216,14 +217,15 @@ export class TextField {
     this.setMode(undefined);
   }
 
-  /** Shows the preview below the field while it has focus, or hides it. */
+  /** Shows the preview below the field while the input has focus, or hides it. */
   readonly placePreview = (): void => {
-    const { preview, mode, host, dismissed } = this;
+    const { preview, mode, host } = this;
+    if (!host.focused()) this.dismissed = false;
     if (!mode || !preview.isConnected) return;
     const wanted =
       mode.preview &&
-      !dismissed &&
-      document.activeElement === this.field &&
+      !this.dismissed &&
+      host.focused() &&
       host.state().root.length > 0;
     const opens = wanted && !this.previewOpen;
     if (opens) preview.showPopover();
@@ -450,8 +452,6 @@ export class TextField {
 
   private readonly onBlur = (): void => {
     this.composing = false;
-    this.dismissed = false;
-    this.placePreview();
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -522,9 +522,7 @@ export class TextField {
     }
     this.followCaret();
     if (event.type === "paste") {
-      if (this.host.readOnly()) return;
-      const text = this.pastedText(data);
-      if (text !== "") this.replaceSelected(text, "paste");
+      this.paste((type) => data.getData(type));
       return;
     }
     const { start, end } = caretOf(this.field);
@@ -537,6 +535,18 @@ export class TextField {
       this.replaceSelected("", "own-step");
     }
   };
+
+  /**
+   * Pastes what the clipboard holds for each MIME type over the selection, and
+   * returns whether there was anything to.
+   */
+  paste(get: (type: string) => string): boolean {
+    if (this.host.readOnly()) return false;
+    const text = this.pastedText(get);
+    if (text === "") return false;
+    this.replaceSelected(text, "paste");
+    return true;
+  }
 
   /** The selected text, with everything else it can be copied as if it reads. */
   private copied(text: string): Record<string, string> {
@@ -562,14 +572,14 @@ export class TextField {
    * What pasting types. Math is written in this mode's format, unless its
    * plain text already is that. Any other text is typed as it is, on one line.
    */
-  private pastedText(data: DataTransfer): string {
+  private pastedText(get: (type: string) => string): string {
     const { format, options, host } = this;
     const config = host.config();
-    const plain = data.getData("text/plain").replace(/\s*[\r\n]+\s*/g, " ");
+    const plain = get("text/plain").replace(/\s*[\r\n]+\s*/g, " ");
     const { "text/plain": _, ...others } = clipboardFormatsOf(config);
     const content = Object.fromEntries(
       [beadsMimeType, ...Object.keys(others)]
-        .map((type) => [type, data.getData(type)] as const)
+        .map((type) => [type, get(type)] as const)
         .filter(([, value]) => value !== ""),
     );
     const pasted = pasteClipboard(

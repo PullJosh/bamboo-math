@@ -123,7 +123,13 @@ describe("the core entry point, which a server imports, never imports /dom", () 
   );
 
   test.each(Object.entries(core))("%s", (_file, source) => {
-    expect(source).not.toMatch(/from "(\.\.?\/)+dom\//);
+    // A type is gone when the code runs: a plugin's `mount` is given the
+    // input, whose type is in /dom (ADR 0044).
+    const running = source.replace(
+      /^import type \{[^}]*\} from "[^"]*";/gm,
+      "",
+    );
+    expect(running).not.toMatch(/from "(\.\.?\/)+dom\//);
   });
 });
 

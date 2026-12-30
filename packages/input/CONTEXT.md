@@ -37,7 +37,7 @@ The stylesheet that fits an input to one math font: the font's letters, its own 
 _Avoid_: Font theme, font package
 
 **Plugin**:
-A bundle of everything one feature of an input's editing needs: bead types with how they're drawn and their structure read aloud, and any shorthands, key handlers and run readers. An input is made entirely of plugins, the built-in features included. Each has a name unique in the input; a later plugin takes priority over an earlier one. What the contents mean is never a plugin's: it comes from the input's grammar (see [Strands](../strands/CONTEXT.md)), which plugins may read but never define.
+A bundle of everything one feature of an input's editing needs: bead types with how they're drawn and their structure read aloud, and any shorthands, key handlers, run readers and a mount. An input is made entirely of plugins, the built-in features included. Each has a name unique in the input; a later plugin takes priority over an earlier one. What the contents mean is never a plugin's: it comes from the input's grammar (see [Strands](../strands/CONTEXT.md)), which plugins may read but never define.
 _Avoid_: Extension, kit, module, addon
 
 **Preset**:
@@ -59,6 +59,10 @@ _Avoid_: Spacing class (how a character is spaced), kind, category
 **Styler**:
 A function a plugin gives that reads an input's parsed contents and says which semantic styles go on which beads. It never changes the contents or how a bead is laid out.
 _Avoid_: Highlighter, syntax highlighter, theme
+
+**Mount**:
+What a plugin sets up on the page of one input, such as listeners or a menu, for as long as the input has the plugin. It acts for the user through the input's own methods, never through how the input is drawn (ADR 0044).
+_Avoid_: Lifecycle, effect, attach
 
 **Override**:
 A replacement for how one bead type is drawn or read aloud, given by a later plugin or the input author, that leaves the rest of the bead type as it is.

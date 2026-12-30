@@ -46,6 +46,7 @@ import {
   symbolsLatex,
   type LatexParselet,
 } from "@bamboo-math/latex";
+import { contextMenu } from "@bamboo-math/context-menu";
 import {
   beside,
   bracketDepth,
@@ -344,3 +345,6 @@ export const inputUnits = [
   caretMatches(),
   defaults(),
 ] as const;
+
+export const menu = contextMenu;
+export const menuPlugin = contextMenu({ label: "Menu" });

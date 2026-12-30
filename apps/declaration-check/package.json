@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@bamboo-math/context-menu": "workspace:*",
     "@bamboo-math/input": "workspace:*",
     "@bamboo-math/latex": "workspace:*",
     "@bamboo-math/parse": "workspace:*",

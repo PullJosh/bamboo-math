@@ -36,6 +36,10 @@ Multi-context: a root `CONTEXT-MAP.md` points to one `CONTEXT.md` per workspace 
 
 Adding or updating a font shipped in `@bamboo-math/input` follows the licensing checklist in `packages/input/docs/adding-a-font.md`.
 
+### Context menu
+
+The menu in `packages/context-menu` is never the only way to a feature: for the sake of accessibility, anything in it by default must also be achievable without it. It uses only public API. Read `packages/context-menu/AGENTS.md` before working there.
+
 ### Example apps
 
 The apps in `apps/examples` are UI only: the math comes from the packages, and a missing math capability is reported back instead of written in the app. The playgrounds (canvas, pipeline) must be faithful to the packages' real APIs: no invented helpers, names or reshaped values. Read `apps/examples/AGENTS.md` before working there.

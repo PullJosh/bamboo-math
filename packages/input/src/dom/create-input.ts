@@ -16,7 +16,7 @@ import {
   samePosition,
 } from "../strand-helpers.js";
 import type { Context } from "@bamboo-math/structs";
-import { beadsMimeType } from "../clipboard.js";
+import { beadsMimeType, type ClipboardContent } from "../clipboard.js";
 import {
   clipboardFormatsOf,
   missingWriters,
@@ -80,6 +80,7 @@ import { defaults, type DefaultPlugins } from "../presets/defaults.js";
 import {
   pluginOfBeadType,
   type MathPlugin,
+  type MountSource,
   type Overrides,
   type PluginList,
   type UntypedOverrides,
@@ -637,8 +638,66 @@ export interface Input {
     type: K,
     listener: (value: InputEventMap[K], info: EditInfo) => void,
   ): () => void;
-  /** Moves focus to the input. */
-  focus(): void;
+  // ADR 0044.
+  /**
+   * Presses a key for the user, as a button of an on-screen keyboard or a menu
+   * does, and returns whether that did anything.
+   *
+   * The input's key handlers take it as they do a key on the keyboard, so
+   * unlike {@link Input.act} it changes nothing in a read-only or disabled
+   * input. A key none of them takes does nothing: the browser's own keys, such
+   * as Tab, can't be pressed this way, nor can a text mode's typing. For copy,
+   * cut and paste, use {@link Input.copy}, {@link Input.cut} and
+   * {@link Input.paste}.
+   *
+   * @example
+   * ```ts
+   * import { createInput } from "@bamboo-math/input/dom";
+   *
+   * const input = createInput("#answer");
+   * document.querySelector("#slash")!.addEventListener("click", () => {
+   *   input.press({ key: "/" });
+   * });
+   * ```
+   */
+  press(press: KeyPress): boolean;
+  // ADR 0044.
+  /**
+   * Copies what's selected, as the user's own Mod+C does, and returns whether
+   * it did. It moves focus to the input. Browsers only allow it while they
+   * handle something the user did, such as a click.
+   */
+  copy(): boolean;
+  /**
+   * Cuts what's selected, as the user's own Mod+X does, and returns whether it
+   * did. It needs what {@link Input.copy} does, and does nothing in a read-only
+   * input.
+   */
+  cut(): boolean;
+  /**
+   * Pastes the clipboard at the selection, as the user's own Mod+V does, and
+   * says whether it did.
+   *
+   * The browser may ask the user first, or refuse, as it does on a page not
+   * served over HTTPS, so tell the user to press the keys if this gives
+   * `false`. It gives a page only the clipboard's plain text. Math copied from
+   * an input on the same page is still pasted without loss, and any other as
+   * its plain text reads.
+   */
+  paste(): Promise<boolean>;
+  // ADR 0044.
+  /**
+   * Where the caret is drawn, in the coordinates `getBoundingClientRect` uses,
+   * for placing something beside it. `undefined` in a text mode, where the
+   * browser draws the caret and doesn't say where.
+   */
+  readonly caretBox: DOMRect | undefined;
+  /**
+   * Moves focus to the input, which reads its contents aloud. With `quiet`, it
+   * doesn't: use that to give focus back after something the user opened from
+   * the input, such as a menu, where they already know what's in it.
+   */
+  focus(options?: { quiet?: boolean }): void;
   /** Takes focus away from the input. */
   blur(): void;
   /**
@@ -775,6 +834,11 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
 
   const isFocused = () =>
     fields.some((field) => document.activeElement === field);
+  /**
+   * Whether focus is on the input or on anything in it, such as a menu that a
+   * plugin opened, so the input still shows its caret and selection.
+   */
+  let holdsFocus = false;
 
   const announcer = createAnnouncer(options.announce);
 
@@ -797,18 +861,26 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     config: () => config,
     structsContext: () => structsContext,
     readOnly: () => readOnly,
+    focused: () => holdsFocus,
     settle: () => commitHeld(),
     edit(next) {
       const before = state;
       state = next;
       draw(false);
+      scrollCaretIntoView();
       reported = state.root;
       reportChanges(before, state, false);
     },
     press: (event, keyPress) => apply(event, keyPress),
+    previewOpened() {
+      placeHighlight();
+      scrollCaretIntoView();
+    },
   });
   fields.push(textField.field);
   const inText = () => mode.mode.kind === "text";
+  /** What the contents are in: the input, or a text mode's preview. */
+  const drawnIn = () => (inText() ? textField.preview : element);
   setOnFields("aria-label", options.label);
   setHelpHint();
   /**
@@ -864,20 +936,13 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
    */
   let preview: Selection | undefined;
 
-      scrollCaretIntoView();
   /** Draws the state, from scratch if `fresh`. */
   const draw = (fresh: boolean) => {
     caret.remove();
     for (const covered of inRange) mark(covered, "data-in-range", false);
-    previewOpened() {
-      placeHighlight();
-      scrollCaretIntoView();
-    },
     if (fresh) {
       contents.replaceChildren();
       root = { element: contents, beads: [] };
-  /** What the contents are in: the input, or a text mode's preview. */
-  const drawnIn = () => (inText() ? textField.preview : element);
       drawer = new Drawer(config);
     }
     drawer.ungroup();
@@ -951,7 +1016,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       structsContext,
       config,
       preferences: context().preferences as Preferences,
-      focused: isFocused() && !inText(),
+      focused: holdsFocus && !inText(),
       readOnly: readOnly || disabled,
       disabled,
       drag: press?.dragging
@@ -1281,6 +1346,59 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       data.setData(type, content);
     }
   };
+  /** Keeps what a copy or cut put on the clipboard, for `paste`. */
+  const onCopied = (event: ClipboardEvent) => {
+    const data = event.clipboardData;
+    // Without that, the browser copied something itself, as in the help screen.
+    if (!event.defaultPrevented || !data) return;
+    const types = [
+      ...data.types,
+      beadsMimeType,
+      ...Object.keys(clipboardFormatsOf(config)),
+    ];
+    const content = Object.fromEntries(
+      types
+        .map((type) => [type, data.getData(type)] as const)
+        .filter(([, value]) => value !== ""),
+    );
+    if (Object.keys(content).length > 0) lastCopied = content;
+  };
+  /** Has the browser copy or cut, which it only lets a page ask for. */
+  const askFor = (type: "copy" | "cut"): boolean => {
+    if (disabled || (type === "cut" && readOnly)) return false;
+    commitHeld();
+    finishGesture();
+    if (!isFocused()) input.focus({ quiet: true });
+    // The event fills this in, if the input had anything to copy.
+    const before = lastCopied;
+    lastCopied = undefined;
+    // Safari only copies where something is selected.
+    if (!inText()) textarea.select();
+    document.execCommand(type);
+    if (!inText()) selectPlaceholder();
+    const copied = lastCopied !== undefined;
+    lastCopied ??= before;
+    return copied;
+  };
+  const paste = async (): Promise<boolean> => {
+    if (disabled || readOnly) return false;
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return false;
+    }
+    if (destroyed || disabled || readOnly || text === "") return false;
+    // What this page copied is known whole; browsers only give plain text.
+    const content =
+      lastCopied && sameText(lastCopied["text/plain"], text)
+        ? lastCopied
+        : { "text/plain": text };
+    if (inText()) return textField.paste((type) => content[type] ?? "");
+    finishGesture();
+    const mod = platform === "mac" ? { meta: true } : { ctrl: true };
+    return !!apply(undefined, { key: "v", ...mod, clipboard: content });
+  };
   // Keep the placeholder in the textarea, with its caret in the middle, and
   // clear whatever the browser types into it (ADR 0015).
   const selectPlaceholder = () => {
@@ -1363,6 +1481,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   let polling: ReturnType<typeof setInterval> | undefined;
   /** The label of the mode being switched to, while its field takes focus. */
   let switchedTo: string | undefined;
+  /** Whether focus is on its way back to the input, with nothing to read. */
+  let quietly = false;
   const spokenMode = (label: string) => `${label} mode`;
   const onFocus = () => {
     focusedAt = performance.now();
@@ -1371,6 +1491,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     // Nothing old is read as part of the input. Like a plain text field, it
     // reads the whole expression, never the caret position (ADR 0021).
     announcer.empty();
+    if (quietly) return;
     const { verbosity } = context().preferences as Preferences;
     const parsed = () => input.parsed;
     const contentsRead = readAloud(state.root, config, {
@@ -1398,6 +1519,20 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     clearInterval(polling);
     polling = undefined;
     announcer.empty();
+  };
+  const onFocusMove = (event?: FocusEvent) => {
+    // On its way out, focus is nowhere until it gets where it's going. Going
+    // nowhere, it may be the window that lost it, and the input still has it.
+    const to = event?.type === "focusout" ? event.relatedTarget : null;
+    const holds = element.contains(
+      (to as Node | null) ?? document.activeElement,
+    );
+    if (holds === holdsFocus) return;
+    holdsFocus = holds;
+    mark(element, "data-bamboo-focused", holds);
+    textField.placePreview();
+    // The semantic styles and overlays see focus.
+    drawPluginViews();
   };
   const onSelectionChange = () => {
     textField.followCaret();
@@ -1834,17 +1969,16 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   textarea.addEventListener("compositionstart", onCompositionStart);
   textarea.addEventListener("compositionend", onCompositionEnd);
   document.addEventListener("selectionchange", onSelectionChange);
+  // After the field's own listener, whichever field has focus.
+  element.addEventListener("copy", onCopied);
+  element.addEventListener("cut", onCopied);
   element.addEventListener("mousedown", onMouseDown);
   element.addEventListener("pointerdown", onPointerDown);
   element.addEventListener("pointermove", onPointerOver);
   element.addEventListener("pointerleave", onPointerLeave);
   document.addEventListener("pointerlockchange", onPointerLockChange);
-  // The semantic styles and overlays see focus, so they're worked out again
-  // when it comes or goes.
-  for (const field of fields) {
-    field.addEventListener("focus", drawPluginViews);
-    field.addEventListener("blur", drawPluginViews);
-  }
+  element.addEventListener("focusin", onFocusMove);
+  element.addEventListener("focusout", onFocusMove);
   textField.field.addEventListener("focus", onTextFocus);
   textField.field.addEventListener("blur", onTextBlur);
   element.addEventListener("scroll", placeTextarea);
@@ -1919,6 +2053,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     plugins = nextPlugins;
     overrides = nextOverrides;
     warnMissingWriters();
+    mountPlugins();
   };
   /** Goes to the mode the user's preference says, if it's another one. */
   const followMode = () => {
@@ -1937,6 +2072,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       switchedTo = undefined;
       // Inputs that share the preference switch too, unheard.
     } else if (focused) announcer.say(spokenMode(mode.mode.label));
+    mountPlugins();
   };
   /** Shows the field of the mode the input is in, and draws with its config. */
   const useMode = () => {
@@ -1950,6 +2086,38 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     textField.setMode(mode.mode.kind === "text" ? mode.mode : undefined);
     applyConfig(configured(mode.config));
     reportChanges(before, state, false);
+  };
+  /** The plugins set up on the page, with what takes each away again. */
+  let mounted: { source: MountSource; unmount: (() => void) | void }[] = [];
+  let destroyed = false;
+  /**
+   * Sets up the config's plugins on the page, and takes away those it no longer
+   * has (ADR 0044). One that throws is reported, as an event listener is, so
+   * it can't stop the input.
+   */
+  const mountPlugins = (
+    wanted: readonly MountSource[] = config.mounts ?? [],
+  ) => {
+    const same = (a: MountSource) => (b: MountSource) =>
+      a.plugin === b.plugin && a.mount === b.mount;
+    const kept = mounted.filter(({ source }) => wanted.some(same(source)));
+    const gone = mounted.filter((each) => !kept.includes(each));
+    mounted = kept;
+    for (const { unmount } of gone) {
+      try {
+        unmount?.();
+      } catch (error) {
+        reportError(error);
+      }
+    }
+    for (const source of wanted) {
+      if (kept.some((each) => same(each.source)(source))) continue;
+      try {
+        mounted.push({ source, unmount: source.mount(input) });
+      } catch (error) {
+        reportError(error);
+      }
+    }
   };
   let unwatchMode: (() => void) | undefined;
   /** Follows the preference wherever it's changed, if there's a choice. */
@@ -2068,6 +2236,8 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       if (next) {
         // Some browsers leave focus on a field that's disabled.
         if (isFocused()) input.blur();
+        // Others take it off without a word.
+        onFocusMove();
         if (press?.dragging) cancelHeld();
         else endPress();
         endGesture();
@@ -2148,14 +2318,31 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
         listeners[type].delete(listener);
       };
     },
-    focus() {
+    press(keyPress) {
+      if (disabled) return false;
+      finishGesture();
+      return apply(undefined, keyPress) !== undefined;
+    },
+    copy: () => askFor("copy"),
+    cut: () => askFor("cut"),
+    paste,
+    get caretBox() {
+      if (inText() || !element.contains(caret)) return undefined;
+      return caret.getBoundingClientRect();
+    },
+    focus({ quiet = false } = {}) {
+      quietly = quiet;
       if (inText()) textField.focus();
       else textarea.focus();
+      quietly = false;
     },
     blur() {
       for (const field of fields) field.blur();
     },
     destroy() {
+      // While the input still works, since they may use it.
+      mountPlugins([]);
+      destroyed = true;
       unwatchMode?.();
       textarea.removeEventListener("keydown", onKeyDown);
       textarea.removeEventListener("keyup", onKeyUp);
@@ -2171,15 +2358,15 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       textarea.removeEventListener("compositionstart", onCompositionStart);
       textarea.removeEventListener("compositionend", onCompositionEnd);
       document.removeEventListener("selectionchange", onSelectionChange);
+      element.removeEventListener("copy", onCopied);
+      element.removeEventListener("cut", onCopied);
       element.removeEventListener("mousedown", onMouseDown);
       element.removeEventListener("pointerdown", onPointerDown);
       element.removeEventListener("pointermove", onPointerOver);
       element.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
-      for (const field of fields) {
-        field.removeEventListener("focus", drawPluginViews);
-        field.removeEventListener("blur", drawPluginViews);
-      }
+      element.removeEventListener("focusin", onFocusMove);
+      element.removeEventListener("focusout", onFocusMove);
       textField.field.removeEventListener("focus", onTextFocus);
       textField.field.removeEventListener("blur", onTextBlur);
       textField.destroy();
@@ -2205,13 +2392,25 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       element.removeAttribute("data-bamboo");
       element.removeAttribute("data-readonly");
       element.removeAttribute("data-disabled");
+      element.removeAttribute("data-bamboo-focused");
       if (font !== undefined) element.removeAttribute("data-bamboo-font");
       listeners.input.clear();
       listeners.selectionchange.clear();
     },
   };
+  mountPlugins();
   return input;
 }
+
+/**
+ * What an input on this page last copied, by MIME type. A page can only read
+ * plain text back from the clipboard, so `paste` finds the rest here.
+ */
+let lastCopied: ClipboardContent | undefined;
+
+/** Whether two texts are the same but for how Windows ends lines. */
+const sameText = (a: string | undefined, b: string) =>
+  a?.replaceAll("\r\n", "\n") === b.replaceAll("\r\n", "\n");
 
 /**
  * A transaction held open: the state it began from, and what its last update

@@ -10,7 +10,7 @@ import type { SemanticStyleSource } from "./semantic-style.js";
 import type { Context } from "@bamboo-math/structs";
 import type { PreferenceName, Preferences } from "./preferences.js";
 import type { KeyHandler } from "./key-handler.js";
-import type { AnyBeadDefinition } from "./plugin.js";
+import type { AnyBeadDefinition, MountSource } from "./plugin.js";
 import { checkReadings, type RunReader } from "./reading.js";
 import {
   checkShorthandPrefixes,
@@ -122,6 +122,12 @@ export interface InputConfig {
    * same attribute on the same bead, the later one wins. Defaults to none.
    */
   semanticStyles?: readonly SemanticStyleSource[];
+  // ADR 0044.
+  /**
+   * What the plugins set up on the page, in plugin order. Only an input on a
+   * page uses them. Defaults to none.
+   */
+  mounts?: readonly MountSource[];
   // Root ADR 0006.
   /**
    * The formats copied and pasted beside the beads, by MIME type, without the
