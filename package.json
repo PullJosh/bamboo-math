@@ -17,7 +17,7 @@
     "prepare": "simple-git-hooks",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "turbo run build --filter=./packages/* && changeset publish"
+    "release": "turbo run clean --filter=./packages/* && turbo run build --filter=./packages/* --force && changeset publish"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
