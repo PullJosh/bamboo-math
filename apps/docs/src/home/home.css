@@ -19,14 +19,25 @@ article:has(> .ml-home) {
   padding-block: clamp(0.75rem, 2vw, 1.75rem) clamp(1rem, 4vw, 3rem);
 }
 
+/* The headline's font, which goes with the page's math, in STIX Two Math. */
+@font-face {
+  font-family: "STIX Two Text";
+  src: url("./fonts/stix-two-text/STIXTwoText-SemiBold-latin.woff2")
+    format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
 /* The hero: what the project is, over the features. */
 .ml-home-hero {
   max-width: 48rem;
 }
 .ml-home-hero h1 {
   font-size: clamp(2.25rem, 5vw, 3.25rem);
+  font-family: "STIX Two Text", serif;
+  font-weight: 600;
   line-height: 1.05;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 .ml-home-hero p {
@@ -303,10 +314,9 @@ article:has(> .ml-home) {
 .ml-home-card {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* From the top, so the cards' headings line up however their text wraps. */
   gap: 0.5rem;
-  min-height: 11rem;
-  padding: 1.5rem;
+  padding: 2.5rem 1.5rem;
   border: 1px solid var(--vocs-border-color-primary);
   border-radius: var(--vocs-radius-lg);
   background: var(--vocs-background-color-surface);
@@ -322,20 +332,13 @@ article:has(> .ml-home) {
   position: absolute;
 }
 .ml-home-card p {
-  /* Two lines, so the cards' headings line up whether or not it wraps. */
-  min-height: 2lh;
   color: var(--vocs-text-color-secondary);
 }
-/* One above the other, they're only as tall as their text: there's nothing
-   beside them to line up with. */
 @media (max-width: 600px) {
   .ml-home-cards {
     gap: 1rem;
   }
   .ml-home-card {
-    min-height: 0;
-  }
-  .ml-home-card p {
-    min-height: 0;
+    padding-block: 1.5rem;
   }
 }
