@@ -41,8 +41,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       # The packages without browser tests run first, on their own, so that
-      # compute's timed property tests don't compete with the browsers.
-      - run: pnpm test --filter='!@bamboo-math/input*' --filter='!@bamboo-math/context-menu' --filter='!graphing-calculator'
+      # compute's timed property tests don't compete with the browsers. Only two
+      # at a time, since each uses every core and slow tests would time out.
+      - run: pnpm test --concurrency=2 --filter='!@bamboo-math/input*' --filter='!@bamboo-math/context-menu' --filter='!graphing-calculator'
 
       # The input's Firefox tests run in a window on a virtual display, since
       # headless Firefox has its own clipboard that drops custom types, unlike

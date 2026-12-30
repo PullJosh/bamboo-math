@@ -372,7 +372,8 @@ describe("lines too close together to trace", () => {
     expect(share).toBeLessThan(1.05);
   });
 
-  test("the rest is still traced", () => {
+  // Tracing this much takes CI longer than the usual 5 seconds.
+  test("the rest is still traced", { timeout: 60_000 }, () => {
     const { areas, sides } = over(eq(...waves), 20, 0.1);
     const isNear = ([u, v]: readonly [number, number]) => Math.hypot(u, v) < 3;
     expect(areas.flat().some(isNear)).toBe(false);
