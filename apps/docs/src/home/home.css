@@ -304,6 +304,84 @@ article:has(> .ml-home) {
   display: none;
 }
 
+/* Built with Bamboo (BuiltWith.tsx): a row of cards that scrolls sideways when
+   they don't all fit. Three fit on a wide screen, then two, then one. Where
+   there are more, a phone shows the edge of the next. */
+
+.ml-home-built-with {
+  min-width: 0;
+}
+.ml-home-sites {
+  --shown: 3;
+  --gap: 1.5rem;
+  display: flex;
+  gap: var(--gap);
+  /* Room for the cards' focus rings, which scrolling would cut off. */
+  margin: calc(1.5rem - 4px) -4px -4px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  list-style: none;
+}
+.ml-home-sites > li {
+  flex: 0 0 calc((100% - (var(--shown) - 1) * var(--gap)) / var(--shown));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+@media (max-width: 1000px) {
+  .ml-home-sites {
+    --shown: 2;
+  }
+}
+@media (max-width: 600px) {
+  .ml-home-sites {
+    --shown: 1;
+    --gap: 1rem;
+  }
+  .ml-home-sites > li:not(:only-child) {
+    flex-basis: 88%;
+  }
+}
+.ml-home-site {
+  display: grid;
+  height: 100%;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  overflow: hidden;
+  text-decoration: none;
+}
+.ml-home-site:hover {
+  border-color: var(--vocs-text-color-muted);
+}
+.ml-home-site:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+.ml-home-site img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid var(--vocs-border-color-primary);
+}
+/* The screenshot goes with the theme the docs are in, which Vocs marks. */
+:root[data-vocs-theme="dark"] .ml-home-site-light,
+:root:not([data-vocs-theme="dark"]) .ml-home-site-dark {
+  display: none;
+}
+.ml-home-site-name {
+  padding: 1rem 1.25rem 0;
+  font-weight: 600;
+  color: var(--vocs-text-color-heading);
+}
+.ml-home-site-host {
+  padding: 0.125rem 1.25rem 1rem;
+  font-size: 0.9375rem;
+  color: var(--vocs-text-color-secondary);
+}
+
 /* Cards */
 
 .ml-home-cards {
