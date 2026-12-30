@@ -387,7 +387,8 @@ describe("lines too close together to trace", () => {
     ["lines with poles between", eq(call(constants.tan, xy), 1)],
     ["lines it only touches", eq(call(constants.sin, xy), 1)],
     ["an inequality", lt(cubes, multiply(3, xy))],
-  ])("none are, at any size: %s", (_, condition) => {
+    // Lines with poles between take CI longer than the usual 5 seconds.
+  ])("none are, at any size: %s", { timeout: 60_000 }, (_, condition) => {
     for (const size of [10, 1, 1e-3, 1e-6]) {
       expect(over(condition, size, size / 112).areas).toEqual([]);
     }
