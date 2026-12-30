@@ -136,7 +136,7 @@ describe("combining rules", () => {
     [
       "two plugins with one name",
       [plain(), typing(), plain()],
-      /Two plugins are named "plain"\..*replace.*rename/,
+      /Two plugins are named "plain"\..*leave the preset's out/,
     ],
     [
       "two bead types with one name",

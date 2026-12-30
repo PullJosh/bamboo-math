@@ -31,4 +31,8 @@ A bead renderer lines its bead up with the text around it by choosing a baseline
 
 ## Amendment (2026-11-27): the built-in shapes are no longer exported
 
-Since ADR 0034, marks are named by their character (`mark("(")`), and the built-in shapes are only the input's own drawings for those characters. `parenShape`, `bracketShape`, `braceShape`, `angleShape`, `verticalBarShape`, `doubleVerticalBarShape` and `radicalShape` are no longer exported. A built-in shape is still reachable as `mark(char).mark.shape`. `barShape` stays exported, since a fraction's bar has no character. `mark(shape)` still takes an author's own shape.
+Since ADR 0034, marks are named by their character (`mark("(")`), and the built-in shapes are only the input's own drawings for those characters. `parenShape`, `bracketShape`, `braceShape`, `angleShape`, `verticalBarShape`, `doubleVerticalBarShape` and `radicalShape` are no longer exported. A built-in shape is still reachable as `mark(char).mark.shape`. `barShape` stayed exported, since a fraction's bar has no character, until the next amendment. `mark(shape)` still takes an author's own shape.
+
+## Amendment (2026-11-28): `barShape` is no longer exported
+
+Under root ADR 0004, a helper isn't exported only because a built-in uses it, so `barShape` is private too (#221). An author who needs a bar passes `mark` a shape of their own, which is a few lines of plain data; the example on `mark(shape)` is one.

@@ -7,7 +7,7 @@ import { h, renderSlot, type ElementDescription } from "./renderer.js";
 // Building blocks for bead types drawn as a sign with optional limits above
 // and below, `upper` and `lower`, such as the built-in sums and limits. They
 // use only the public drawing and reading helpers, so a plugin author's own
-// big operator can be made from them or the same way.
+// big operator can be made the same way, but they aren't exported themselves.
 
 /**
  * Spoken names for a bead type's `upper` and `lower`
@@ -64,8 +64,6 @@ export function bigOperator(
  *
  * @example
  * ```ts
- * import { underOver } from "@bamboo-math/input";
- *
  * underOver("sigma summation", { slots: { upper: null, lower: [] } });
  * // → ["sigma summation", "Underscript", readSlot("lower"), "Endscripts"]
  * ```

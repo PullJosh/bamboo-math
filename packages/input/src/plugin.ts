@@ -51,13 +51,14 @@ export interface PluginContents<
   shorthands?: readonly Shorthand[];
   /**
    * The plugin's key handlers. Among them, the one
-   * listed first is tried first. Wrap one with `fallback(…)` to try it only
-   * after every plugin's other key handlers.
+   * listed first is tried first. Mark one with `fallback: true`, as in
+   * `{ ...keyHandler, fallback: true }`, to try it only after every plugin's
+   * other key handlers.
    */
   keyHandlers?: readonly WithFallback<KeyHandler>[];
   /**
    * The plugin's run readers, in the same order as
-   * key handlers, `fallback(…)` included.
+   * key handlers, `fallback: true` included.
    */
   runReaders?: readonly WithFallback<RunReader>[];
   // ADR 0032.
@@ -166,12 +167,6 @@ export interface MathPlugin<
    * them.
    */
   readonly plugins?: Plugins;
-  /**
-   * `true` when the plugin was wrapped in
-   * `replace(…)`, so it takes the place of the earlier plugin with the same
-   * name.
-   */
-  readonly replaces?: true;
 }
 
 /**
@@ -424,14 +419,15 @@ export type PluginList = readonly (MathPlugin | false | null | undefined)[];
  * Combines a plugin list into one
  * {@link InputConfig}, with the overrides applied.
  *
- * Presets are expanded into their plugins, and a plugin wrapped in
- * `replace(…)` takes the place of the earlier plugin with its name. Nothing
- * is added that isn't in the list. The config has no grammar; add one with
- * {@link resolveGrammar}.
+ * Presets are expanded into their plugins. Nothing is added that isn't in
+ * the list. To use your own plugin in place of a preset's, leave the preset's
+ * out with `false` in its options and add yours:
+ * `[defaults({ fractions: false }), myFractions()]`. The config has no
+ * grammar; add one with {@link resolveGrammar}.
  *
  * Key handlers, run readers and shorthands are put in priority order: a
  * later plugin's come before an earlier plugin's, and within one plugin they
- * keep the order they're listed in. Those wrapped in `fallback(…)` come after
+ * keep the order they're listed in. Those marked `fallback: true` come after
  * all the rest, in the same order among themselves. The help screen lists
  * them in plugin order instead.
  *
@@ -439,11 +435,10 @@ export type PluginList = readonly (MathPlugin | false | null | undefined)[];
  * whose keys TypeScript checks against the bead types in the list.
  *
  * @throws If two plugins (presets included) or two bead types share a name,
- *   if a plugin requires one that isn't in the list, if a `replace(…)` has no
- *   earlier plugin to replace, if an override names a bead type no plugin
- *   defines, or if the combined config is invalid, for example because a
- *   reading leaves out a slot's name or one shorthand is a prefix of
- *   another.
+ *   if a plugin requires one that isn't in the list, if an override names a
+ *   bead type no plugin defines, or if the combined config is invalid, for
+ *   example because a reading leaves out a slot's name or one shorthand is a
+ *   prefix of another.
  *
  * @example
  * ```ts

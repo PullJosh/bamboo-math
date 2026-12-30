@@ -14,7 +14,6 @@ import {
   defaults,
   definePlugin,
   resolvePlugins,
-  screenReader,
   type InputConfig,
   type RunReader,
 } from "../../index.js";
@@ -28,7 +27,6 @@ import {
   type Strand,
 } from "@bamboo-math/strands";
 import { defaultNameReader, defineNameReader } from "./run-readers.js";
-import { replace } from "../../compose.js";
 import { charBead } from "../typing/index.js";
 import { fractionBead } from "../fractions/index.js";
 import { chars } from "../../fixtures/index.js";
@@ -149,8 +147,7 @@ describe("the grammar and the screen reader together", () => {
     spokenFunctions?: Record<string, string | null>,
   ): InputConfig => ({
     ...resolvePlugins([
-      defaults(),
-      ...(spokenFunctions ? [replace(screenReader({ spokenFunctions }))] : []),
+      defaults(spokenFunctions && { screenReader: { spokenFunctions } }),
     ]),
     grammar,
   });

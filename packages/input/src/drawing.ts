@@ -311,16 +311,8 @@ export const doubleVerticalBarShape: MarkShape = {
 /**
  * A straight line as thick as the input's other
  * mark lines, for a fraction bar or an overline. Pass it to {@link mark} and
- * put the mark in a {@link stack} to draw it lying across.
- *
- * @example
- * ```ts
- * import { barShape, mark, renderSlot, stack } from "@bamboo-math/input";
- *
- * stack([mark(barShape), renderSlot("body")], {
- *   baseline: { index: 1, at: "baseline" },
- * });
- * ```
+ * put the mark in a {@link stack} to draw it lying across. It isn't exported:
+ * a plugin author gives {@link mark} a shape like it.
  */
 export const barShape: MarkShape = {
   name: "bar",
@@ -389,9 +381,9 @@ export function mark(
  *
  * @example
  * ```ts
- * import { mark, type MarkShape } from "@bamboo-math/input";
+ * import { mark } from "@bamboo-math/input";
  *
- * const bar: MarkShape = {
+ * const bar = {
  *   name: "bar",
  *   viewBox: "0 0 10 10",
  *   path: "M5 0 L5 10",

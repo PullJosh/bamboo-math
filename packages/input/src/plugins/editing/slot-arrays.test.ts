@@ -28,7 +28,6 @@ import { deleteKeyHandlers } from "./delete.js";
 import { moveKeyHandlers } from "./move.js";
 import { selectAll } from "./select-all.js";
 import { undoKeyHandlers } from "./undo.js";
-import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inCell, inItem, inSlot } from "../../fixtures/scenarios.js";
 
@@ -314,8 +313,8 @@ function expectLeftAlone(
   const extra = definePlugin("extra", () => ({ beads }));
   const withArrays = resolvePlugins([defaults(), extra()]);
   const without = resolvePlugins([
-    defaults(),
-    replace(editingWithoutSlotArrays()),
+    defaults({ editing: false }),
+    editingWithoutSlotArrays(),
     extra(),
   ]);
   expect(

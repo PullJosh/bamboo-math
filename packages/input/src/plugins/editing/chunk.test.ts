@@ -21,7 +21,6 @@ import { moveKeyHandlers } from "./move.js";
 import { selectAll } from "./select-all.js";
 import { slotArrayKeyHandlers } from "./slot-arrays.js";
 import { undoKeyHandlers } from "./undo.js";
-import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret, inSlot } from "../../fixtures/scenarios.js";
 import { withDefaultGrammar } from "../../fixtures/plugin.js";
@@ -191,7 +190,7 @@ test("removing a chunk key handler frees its keys", () => {
       ...deleteKeyHandlers,
     ],
   }));
-  const without = resolvePlugins([defaults(), replace(editing())]);
+  const without = resolvePlugins([defaults({ editing: false }), editing()]);
   expect(
     handleKeyPress(
       state(chars("12"), caret(0)),

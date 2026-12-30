@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-05
 - **Superseded in part by:** ADR 0031: parselets are no longer in plugins, and `defaultParselets` is gone; what the contents mean comes from a grammar
-- **Amended:** 2026-11-06, a missing stylesheet isn't warned about, and a preset's options take `true` to keep a plugin
+- **Amended:** 2026-11-06, a missing stylesheet isn't warned about, and a preset's options take `true` to keep a plugin; 2026-12-30, `replace` and `rename` are gone
 
 Everything in an input comes from plugins, the built-in features included. A plugin bundles everything one feature needs: bead types, defined with `defineBead` together with how they're drawn (`render`) and read aloud (`read`), and any shorthands, key handlers, parselets and run readers. A plugin is made by a factory, `definePlugin(name, makeFn)`, and is always used as a call with at most one options object, such as `matrices({ maxSize: [6, 6] })`. A preset, `definePreset(name, [factories])`, is a plugin made of other plugins in the order it lists them, and its options are generated from them: `false` turns one off, `true` keeps it as leaving it out does, and an object configures it, as in `defaults({ greek: false, fractions: { slashKey: false } })`. The input author passes `createInput(el, { plugins, overrides })`, and `resolvePlugins(plugins, overrides)` combines them into the one `InputConfig` that `handleKeyPress` and the rest of the core take.
 
@@ -57,3 +57,7 @@ The `names` plugin takes `functions` (each typed name with how it's said), `symb
 ## Amendment (2026-11-27): the built-in bead definitions are no longer exported
 
 The built-in bead definitions (`charBead`, `fractionBead`, `subsupBead`, `radicalBead`, `matrixBead`, `sumBead`, `integralBead`, `limitBead`, `systemBead` and `piecewiseBead`) are no longer exported. No code outside the input used them, and building contents takes the plain bead types from strands, re-exported by the input: `bead(fraction, …)` makes the same bead as `bead(fractionBead, …)`. The plugins that bring them (`fractions`, `scripts`, …) stay exported, and the built-in plugins are still made with the package's public exports only.
+
+## Amendment (2026-12-30): no `replace` or `rename`
+
+`replace`, `rename` and `MathPlugin.replaces` are removed, as they were for grammar pieces (ADR 0031, amended 2026-11-28). Nothing exported the two functions any more, though error messages and doc comments still named them. To use your own plugin in place of a preset's, leave the preset's out with `false` in its options and add yours: `[defaults({ fractions: false }), myFractions()]`. Yours can keep the built-in's name, so other plugins' `requires` still find it. Its place is where you list it, so after `defaults()` its key handlers are tried before the built-in ones. Plugin names are still unique, and a duplicate is still an error.

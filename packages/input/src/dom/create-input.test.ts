@@ -31,7 +31,6 @@ import {
   unread,
 } from "@bamboo-math/strands";
 import { backspace } from "../plugins/editing/delete.js";
-import { replace } from "../compose.js";
 import { charBead } from "../plugins/typing/index.js";
 import { fractionBead } from "../plugins/fractions/index.js";
 import { matrixBead } from "../plugins/matrices/index.js";
@@ -931,7 +930,7 @@ describe("changing plugins and overrides", () => {
       (handler) => handler !== backspace,
     );
     const noBackspace = definePlugin("editing", () => ({ keyHandlers }));
-    input.plugins = [defaults(), replace(noBackspace())];
+    input.plugins = [defaults({ editing: false }), noBackspace()];
     expect(input.state.selection).toBe(selection);
     await userEvent.keyboard("{Backspace}");
     expect(input.value).toEqual([a, b]);

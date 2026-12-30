@@ -4,11 +4,9 @@ import {
   defaults,
   handleKeyPress,
   resolvePlugins,
-  typing,
 } from "../../index.js";
 import { type KeyPress } from "../../key-press.js";
 import { typeKey } from "./key-handlers.js";
-import { replace } from "../../compose.js";
 import { chars } from "../../fixtures/index.js";
 import { caret } from "../../fixtures/scenarios.js";
 import { defaultsWith } from "../../fixtures/plugin.js";
@@ -54,7 +52,7 @@ describe("typing", () => {
     keyMap: Readonly<Record<string, string | null>>,
     keys: string[],
   ) => {
-    const config = resolvePlugins([defaults(), replace(typing({ keyMap }))]);
+    const config = resolvePlugins([defaults({ typing: { keyMap } })]);
     let state = createState([]);
     for (const key of keys) {
       state = handleKeyPress(state, { key }, config, {

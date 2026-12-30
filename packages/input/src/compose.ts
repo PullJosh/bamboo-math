@@ -1,9 +1,7 @@
-import { didYouMean } from "./did-you-mean.js";
-
 // Composing plugins: each has a name unique in its list, is made by a factory
 // called with at most one options object, and may be a preset made of other
-// plugins. A later plugin replaces an earlier one by name, and a list of
-// plugins combines into one priority-ordered list of items (ADR 0030).
+// plugins. A list of plugins combines into one priority-ordered list of
+// items, where later plugins win (ADR 0030).
 // Strands keeps its own copy for grammar pieces (root ADR 0004).
 
 /**
@@ -17,11 +15,6 @@ export interface Composable<Name extends string = string> {
    * share one, counting the parts inside presets.
    */
   readonly name: Name;
-  /**
-   * Set by {@link replace}. The part takes the
-   * place of the earlier part with the same name instead of being added.
-   */
-  readonly replaces?: true;
 }
 
 /**
@@ -111,44 +104,6 @@ export function presetParts<Made>(
 }
 
 /**
- * Marks `part` to take the place of the earlier
- * part named `target` when the list is combined, instead of being added. The
- * earlier part can be at any depth inside presets. `target` defaults to the
- * part's own name, and the part takes on `target` as its name.
- *
- * Combining the list throws if no earlier part has that name.
- *
- * @example
- * ```ts
- * // Reconfigure the `fractions` plugin inside `defaults()`.
- * const plugins = [defaults(), replace(fractions({ slashKey: false }))];
- * ```
- */
-export function replace<
-  Part extends Composable,
-  const Target extends string = Part["name"],
->(
-  part: Part,
-  target?: Target,
-): Omit<Part, "name" | "replaces"> & {
-  readonly name: Target;
-  readonly replaces: true;
-} {
-  return { ...part, name: target ?? part.name, replaces: true } as never;
-}
-
-/**
- * A copy of `part` with another name, so two parts
- * made by the same factory can both be in one list.
- */
-export function rename<Part extends Composable, const Name extends string>(
-  part: Part,
-  name: Name,
-): Omit<Part, "name"> & { readonly name: Name } {
-  return { ...part, name } as never;
-}
-
-/**
  * Tells {@link flattenParts} how to find a preset's
  * parts and what to call a part in error messages.
  */
@@ -181,12 +136,10 @@ export interface FlattenedParts<Part extends Composable> {
 
 /**
  * Expands the presets in a list of parts into
- * their parts, in order, putting each part marked by {@link replace} in its
- * target's place.
+ * their parts, in order.
  *
  * @throws {Error} If two parts share a name, counting presets and the parts
- *   inside them, or if a replacement has no earlier part to replace. The
- *   message suggests a close name when there is one.
+ *   inside them.
  */
 export function flattenParts<Part extends Composable>(
   list: readonly Part[],
@@ -198,8 +151,8 @@ export function flattenParts<Part extends Composable>(
   for (const { name } of all) {
     if (names.has(name)) {
       throw new Error(
-        `Two ${of.noun}s are named "${name}". Use replace(…) to put one in ` +
-          `the other's place, or rename(…) to keep both.`,
+        `Two ${of.noun}s are named "${name}". To use your own in place of ` +
+          `a preset's, leave the preset's out with \`false\` in its options.`,
       );
     }
     names.add(name);
@@ -242,7 +195,7 @@ interface PartNode<Part> {
 
 /**
  * Arranges a list into a tree, presets' parts below
- * them, with each replacement in its target's place.
+ * them.
  */
 function placeAll<Part extends Composable>(
   list: readonly Part[],
@@ -251,29 +204,11 @@ function placeAll<Part extends Composable>(
   const tree: PartNode<Part>[] = [];
   const place = (part: Part, into: PartNode<Part>[]): void => {
     const node: PartNode<Part> = { part, children: [] };
-    if (part.replaces) {
-      const target = find(tree, part.name);
-      if (!target) throw missingTarget(part.name, allParts(tree), of.noun);
-      target.list[target.index] = node;
-    } else {
-      into.push(node);
-    }
+    into.push(node);
     for (const child of of.parts(part) ?? []) place(child, node.children);
   };
   for (const part of list) place(part, tree);
   return tree;
-}
-
-function find<Part extends Composable>(
-  nodes: PartNode<Part>[],
-  name: string,
-): { list: PartNode<Part>[]; index: number } | undefined {
-  for (const [index, node] of nodes.entries()) {
-    if (node.part.name === name) return { list: nodes, index };
-    const found = find(node.children, name);
-    if (found) return found;
-  }
-  return undefined;
 }
 
 function allParts<Part>(nodes: readonly PartNode<Part>[]): Part[] {
@@ -286,20 +221,5 @@ function leaves<Part extends Composable>(
 ): Part[] {
   return nodes.flatMap((node) =>
     of.parts(node.part) ? leaves(node.children, of) : [node.part],
-  );
-}
-
-function missingTarget(
-  target: string,
-  earlier: readonly Composable[],
-  noun: string,
-): Error {
-  return new Error(
-    `replace(…) found no earlier ${noun} named "${target}" to take the ` +
-      `place of.` +
-      didYouMean(
-        target,
-        earlier.map(({ name }) => name),
-      ),
   );
 }

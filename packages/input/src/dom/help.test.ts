@@ -11,7 +11,6 @@ import {
   type Verbosity,
 } from "../index.js";
 import { showHelpKeyHandler } from "../plugins/screen-reader/key-handlers.js";
-import { replace } from "../compose.js";
 import { createInput, helpScreen, helpSections, type Input } from "./index.js";
 import type { CreateInputOptions } from "./create-input.js";
 import { recordEvents } from "./events.test-helper.js";
@@ -33,7 +32,7 @@ const withHelpKeys = (...openHelp: KeyHandler[]) => {
       ...reviewKeys.filter((h) => h !== showHelpKeyHandler),
     ],
   }));
-  return [defaults(), replace(reader())];
+  return [defaults({ screenReader: false }), reader()];
 };
 
 const cleanups: (() => void)[] = [];

@@ -12,10 +12,9 @@ import {
 } from "./index.js";
 import { type PluginBeads } from "./plugin.js";
 import { bead, row, slot } from "@bamboo-math/strands";
-import { rename, replace } from "./compose.js";
 import { unreadBead } from "./unread.js";
 
-// Presets, replace and rename (ADR 0029), through the core entry point. Each
+// Presets (ADR 0029), through the core entry point. Each
 // test plugin brings one key handler whose key is its label, so the help
 // order (plugin order) shows which plugins an input has, in order.
 
@@ -137,6 +136,13 @@ describe("definePreset", () => {
     expect(labelsOf(resolvePlugins([preset(), b()]))).toEqual(["a", "b"]);
   });
 
+  test("your own plugin takes the place of one turned off, under its name", () => {
+    const needsB = definePlugin("needsB", () => ({ requires: ["b"] }));
+    const preset = definePreset("preset", [a, b, c]);
+    const plugins = [preset({ b: false }), labelled("b", "B")(), needsB()];
+    expect(labelsOf(resolvePlugins(plugins))).toEqual(["a", "c", "B"]);
+  });
+
   test.each([
     ["two presets", [definePreset("p", [a])(), definePreset("q", [a])()]],
     ["a preset and a plugin", [definePreset("p", [b, a])(), a()]],
@@ -147,7 +153,7 @@ describe("definePreset", () => {
     ],
   ])("plugin names are unique across %s", (_case, plugins) => {
     expect(() => resolvePlugins(plugins)).toThrow(
-      /Two plugins are named "\w"\..*replace.*rename/,
+      /Two plugins are named "\w"\..*leave the preset's out with `false`/,
     );
   });
 
@@ -200,67 +206,5 @@ describe("definePreset", () => {
     expect(() => resolvePlugins([needsB(), preset({ b: false })])).toThrow(
       /The plugin "needsB" requires the plugin "b"\./,
     );
-  });
-});
-
-describe("replace", () => {
-  const preset = definePreset("preset", [a, definePreset("inner", [b, c])]);
-
-  test.each([
-    ["by its own name", [a(), b(), c(), replace(labelled("b", "B")())]],
-    ["by another name", [a(), b(), c(), replace(labelled("x", "B")(), "b")]],
-    ["nested in a preset", [preset(), replace(labelled("b", "B")())]],
-    [
-      "a preset with a plugin",
-      [preset(), replace(labelled("y", "B")(), "inner")],
-      ["a", "B"],
-    ],
-    [
-      "a plugin with a preset",
-      [a(), b(), c(), replace(definePreset("p", [d, labelled("e")])(), "b")],
-      ["a", "d", "e", "c"],
-    ],
-  ])("takes over the target's place %s", (_case, plugins, labels?) => {
-    expect(labelsOf(resolvePlugins(plugins))).toEqual(
-      labels ?? ["a", "B", "c"],
-    );
-  });
-
-  test("takes over the target's name", () => {
-    const needsB = definePlugin("needsB", () => ({ requires: ["b"] }));
-    expect(() =>
-      resolvePlugins([b(), needsB(), replace(labelled("x")(), "b")]),
-    ).not.toThrow();
-    expectTypeOf(replace(labelled("x")(), "b").name).toEqualTypeOf<"b">();
-  });
-
-  test.each([
-    [
-      "a misspelled name",
-      [preset(), replace(d(), "inenr")],
-      / Did you mean "inner"\?/,
-    ],
-    ["a later plugin", [replace(labelled("a", "A")()), a()], /^[^?]*$/],
-    ["no near name", [a(), replace(d(), "zebra")], /^[^?]*$/],
-  ])(
-    "throws when no earlier plugin has the target's name: %s",
-    (_case, plugins, suggestion) => {
-      expect(() => resolvePlugins(plugins)).toThrow(
-        /replace\(…\) found no earlier plugin named "\w+"/,
-      );
-      expect(() => resolvePlugins(plugins)).toThrow(suggestion);
-    },
-  );
-});
-
-describe("rename", () => {
-  test("changes a plugin's name, so two copies can be used", () => {
-    const needsB2 = definePlugin("needsB2", () => ({ requires: ["b2"] }));
-    const renamed = rename(labelled("b", "B")(), "b2");
-    expectTypeOf(renamed.name).toEqualTypeOf<"b2">();
-    expect(labelsOf(resolvePlugins([b(), renamed, needsB2()]))).toEqual([
-      "b",
-      "B",
-    ]);
   });
 });
