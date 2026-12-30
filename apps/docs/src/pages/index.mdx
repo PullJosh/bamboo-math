@@ -1,0 +1,97 @@
+---
+title: Bamboo
+description: A user-friendly & accessible math input for the web.
+layout: minimal
+outline: false
+showAskAi: false
+showFeedback: false
+content:
+  width: full
+---
+
+import { Demo, DemoInput, DemoJson } from "../home/Demo.tsx";
+import { GraphDemo } from "../home/GraphDemo.tsx";
+import { SolveDemo } from "../home/SolveDemo.tsx";
+
+<Demo>
+<div className="ml-home">
+
+<header className="ml-home-hero">
+
+# Effortless interactive math in your app.
+
+Build accessible, interactive math features for your website or app with ease. Bamboo works out of the box and is completely customizable.
+
+</header>
+
+<section className="ml-home-feature">
+<div className="ml-home-text">
+
+## Type math
+
+A user-friendly & accessible math input for the web. You can customize absolutely everything.
+
+</div>
+
+<DemoInput />
+
+</section>
+
+<section className="ml-home-feature">
+<div className="ml-home-text">
+
+## Parse & represent math
+
+When the user types, Bamboo parses their math into a useful representation. Bamboo can also import/export plain text and LaTeX math.
+
+</div>
+
+<DemoJson />
+
+</section>
+
+<section className="ml-home-feature">
+<div className="ml-home-text">
+
+## Compute answers
+
+Evaluate, simplify, and solve expressions and equations. Bamboo supports CAS operations like factoring and it can find limits, derivatives, and integrals.
+
+</div>
+
+<SolveDemo />
+
+</section>
+
+<section className="ml-home-feature">
+<div className="ml-home-text">
+
+## Graph anything
+
+Instantly generate graphs as SVG and PNG images. Expressions, equations, inequalities, points, and much more all work with zero setup. Customize and style as you please.
+
+</div>
+
+<GraphDemo />
+
+</section>
+
+<div className="ml-home-cards">
+<section className="ml-home-card">
+
+## Open Source
+
+Bamboo is 100% free and open source. It is [MIT-licensed](https://tangled.org/pulljosh.com/bamboo-math/blob/main/LICENSE).
+
+</section>
+<section className="ml-home-card">
+
+## Agent-Ready
+
+Your AI agent knows how to use Bamboo. Just point it at [bamboomath.dev](https://bamboomath.dev).
+
+</section>
+</div>
+
+</div>
+</Demo>

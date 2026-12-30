@@ -62,9 +62,12 @@ export default defineConfig({
   topNav: [
     {
       text: "Overview",
-      link: "/",
+      link: "/welcome",
+      // Every page but the home page and the other links' pages.
       match: (path) =>
-        !path?.startsWith("/reference") && !path?.startsWith("/editor"),
+        path !== "/" &&
+        !path?.startsWith("/reference") &&
+        !path?.startsWith("/editor"),
     },
     { text: "Reference", link: "/reference", match: "/reference" },
     { text: "Editor", link: "/editor", match: "/editor" },
@@ -76,7 +79,7 @@ export default defineConfig({
   sidebar: {
     "/reference": referenceSidebar,
     "/": [
-      { text: "Welcome", link: "/" },
+      { text: "Welcome", link: "/welcome" },
       { text: "About These Docs", link: "/about-these-docs" },
       {
         text: "Representations",

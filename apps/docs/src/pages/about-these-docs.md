@@ -1,6 +1,6 @@
 # About These Docs
 
-These docs have two sections: [Overview](/) and [Reference](/reference).
+These docs have two sections: [Overview](/welcome) and [Reference](/reference).
 
 **The overview is for humans.** Its purpose is to help you understand the big ideas behind this library. The overview focuses on how the libraries works and why the system is designed this way. It will help you orient yourself and get a lay of the land.
 

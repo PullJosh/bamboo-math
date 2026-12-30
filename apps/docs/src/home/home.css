@@ -1,0 +1,341 @@
+/*
+ * The home page. Its colours, radii and fonts are Vocs's theme variables, so
+ * it follows light and dark mode as the rest of the site does.
+ */
+
+/* Wider than the text of the other pages, to fit two columns. It's set on
+   Vocs's own element so that the bamboo in the corner, which reads its room
+   from it (CornerBamboo.tsx), stays clear of the page. */
+article:has(> .ml-home) {
+  max-width: 76rem;
+}
+
+.ml-home {
+  display: flex;
+  flex-direction: column;
+  /* Room for "Edit me!" between two demos. */
+  gap: clamp(3.5rem, 6vw, 4.5rem);
+  /* Vocs leaves some room above the page already. */
+  padding-block: clamp(0.75rem, 2vw, 1.75rem) clamp(1rem, 4vw, 3rem);
+}
+
+/* The hero: what the project is, over the features. */
+.ml-home-hero {
+  max-width: 48rem;
+}
+.ml-home-hero h1 {
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.ml-home-hero p {
+  max-width: 44rem;
+  margin-top: 1.25rem;
+  font-size: clamp(1.125rem, 2vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--vocs-text-color-secondary);
+  text-wrap: pretty;
+}
+
+/* A feature: its text, and beside it a demo, if it has one. */
+
+.ml-home-feature {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 4rem;
+  align-items: start;
+}
+/* A little further from each other than from the hero and the cards. */
+.ml-home-feature + .ml-home-feature {
+  margin-top: clamp(0.5rem, 1.5vw, 1.25rem);
+}
+@media (max-width: 860px) {
+  .ml-home-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ml-home-text h2 {
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.ml-home-text p {
+  margin-top: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--vocs-text-color-secondary);
+  text-wrap: pretty;
+}
+
+.ml-home-input {
+  box-sizing: border-box;
+  align-items: center;
+  /* Math wider than the input starts at its left edge, so all of it can be
+     scrolled to. */
+  justify-content: safe center;
+  width: 100%;
+  /* Tall enough for the formula, so nothing moves when the input loads. */
+  min-height: 7rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  font-size: 1.625rem;
+  color: var(--vocs-text-color-heading);
+}
+.ml-home-input-small {
+  min-height: 4.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 1.375rem;
+}
+/* Filled in gray, so it stands out from the page but doesn't look like
+   somewhere to type. */
+.ml-home-input[data-readonly] {
+  border-color: color-mix(
+    in srgb,
+    var(--vocs-text-color-muted) 35%,
+    var(--vocs-border-color-primary)
+  );
+  background: var(--vocs-background-color-surfaceMuted);
+}
+.ml-home-input:hover:not([data-readonly]) {
+  border-color: var(--vocs-text-color-muted);
+}
+.ml-home-input[data-bamboo-focused] {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: -1px;
+}
+
+/* "Edit me!" (EditMe.tsx), in the space below the input, in the logo's
+   greens. It takes no room, so the input stays level with its text. */
+.ml-home-demo {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+/* With the next feature's heading right below, it does need some. */
+@media (max-width: 860px) {
+  .ml-home-feature > .ml-home-demo {
+    margin-bottom: 2rem;
+  }
+}
+.ml-home-edit-me {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 1rem;
+  width: 9.5rem;
+  color: light-dark(#4f844b, #66ab60);
+  pointer-events: none;
+}
+/* Smaller, to fit beside the arrow to the answer. */
+.ml-home-solve .ml-home-edit-me {
+  right: 0;
+  width: 8rem;
+  stroke-width: 2.75;
+}
+
+/* What the input holds, as JSON (Demo.tsx). It keeps its height as the user
+   types, and the JSON scrolls inside it. */
+.ml-home-json {
+  height: 16rem;
+}
+.ml-home-json-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.ml-home-json-panel > .ml-json {
+  flex: 1;
+  min-width: 0;
+}
+.ml-home-json-panel .ml-json-scroll {
+  height: 100%;
+  max-height: none;
+}
+/* The last struct that parsed, while what's typed doesn't. */
+.ml-home-json[data-stale] .ml-json-scroll,
+.ml-home-expanded-json[data-stale] .ml-json-scroll {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+
+/* Expanded (../components/expandable.css): the input above, and its JSON
+   below in the rest of the dialog, whose edges are the card's. */
+.ml-home-expanded-figure {
+  padding: 1.5rem;
+}
+.ml-home-expanded-figure .ml-home-input {
+  min-height: 8rem;
+  font-size: 2rem;
+}
+/* On a phone, the formula it starts with just fits. */
+@media (max-width: 480px) {
+  .ml-home-expanded-figure {
+    padding: 1rem;
+  }
+  .ml-home-expanded-figure .ml-home-input {
+    padding-inline: 0.75rem;
+    font-size: 1.625rem;
+  }
+}
+.ml-example.ml-home-expanded-json {
+  flex: 1 1 0;
+  min-height: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+/* An equation, an arrow, and the equation solved for x (SolveDemo.tsx). */
+.ml-home-solve {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+/* A hairline arrow, with its label in a gap in its middle. */
+.ml-home-solve-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--vocs-text-color-secondary);
+}
+.ml-home-solve-arrow svg {
+  fill: none;
+  stroke: var(--vocs-text-color-muted);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* As tall as the input it takes the place of. */
+.ml-home-solve-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  font-size: 0.9375rem;
+  text-align: center;
+  color: var(--vocs-text-color-secondary);
+}
+/* The conditions the answer is right under. */
+.ml-home-solve-where {
+  width: 100%;
+  overflow-x: auto;
+  text-align: center;
+  color: var(--vocs-text-color-secondary);
+}
+.ml-home-solve-where .ml-math {
+  font-size: 1.15em;
+  color: var(--vocs-text-color-heading);
+}
+/* The last answer, while what's typed doesn't parse. */
+.ml-home-solve > [data-stale] {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+
+/* An input and, joined to its bottom edge, its graph (LiveGraph.tsx). */
+.ml-home-graph {
+  min-width: 0;
+}
+.ml-home-graph .ml-home-input {
+  /* Over the graph, so its focus ring is whole. */
+  position: relative;
+  z-index: 1;
+  border-radius: var(--vocs-radius-lg) var(--vocs-radius-lg) 0 0;
+}
+/* The graph is on white in dark mode too, as the reference's are. */
+.ml-home-graph-figure {
+  position: relative;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-top: 0;
+  border-radius: 0 0 var(--vocs-radius-lg) var(--vocs-radius-lg);
+  background: #fff;
+  overflow: hidden;
+}
+.ml-home-graph-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The last graph, while what's typed has none. */
+.ml-home-graph-figure[data-stale] img {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+/* Why there's no graph, on a label over the middle of the empty axes. */
+.ml-home-graph-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.375rem 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: var(--vocs-radius-md);
+  background: #fff;
+  font-size: 0.9375rem;
+  text-align: center;
+  color: #444;
+  translate: -50% -50%;
+}
+.ml-home-graph-message:empty {
+  display: none;
+}
+
+/* Cards */
+
+.ml-home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.5rem;
+}
+.ml-home-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 11rem;
+  padding: 1.5rem;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  text-align: center;
+  text-wrap: balance;
+}
+.ml-home-card h2 {
+  font-size: 1.25rem;
+}
+/* The link Vocs shows after a heading on hover: out of the way, so the
+   heading itself is centred. */
+.ml-home-card .heading-anchor {
+  position: absolute;
+}
+.ml-home-card p {
+  /* Two lines, so the cards' headings line up whether or not it wraps. */
+  min-height: 2lh;
+  color: var(--vocs-text-color-secondary);
+}
+/* One above the other, they're only as tall as their text: there's nothing
+   beside them to line up with. */
+@media (max-width: 600px) {
+  .ml-home-cards {
+    gap: 1rem;
+  }
+  .ml-home-card {
+    min-height: 0;
+  }
+  .ml-home-card p {
+    min-height: 0;
+  }
+}

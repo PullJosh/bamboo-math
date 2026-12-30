@@ -1,0 +1,139 @@
+/*
+ * A card that expands into a dialog, and the button that expands it
+ * (Expandable.tsx).
+ */
+
+/* A small borderless button holding an icon, in a header row. */
+.ml-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: -0.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vocs-radius-md);
+  background: none;
+  color: var(--vocs-text-color-secondary);
+  cursor: pointer;
+}
+.ml-icon-button:hover:not(:disabled) {
+  background: var(--vocs-background-color-surface);
+  color: var(--vocs-text-color-heading);
+}
+.ml-icon-button:active:not(:disabled) {
+  color: var(--vocs-text-color-muted);
+}
+.ml-icon-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.ml-icon-button:focus-visible {
+  outline: 2px solid var(--vocs-color-accent);
+  outline-offset: 1px;
+}
+
+/* A card expanded into a dialog that fills the screen: a header row, a figure
+   as big as it needs up to half the height, and the rest below it. */
+.ml-expanded[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(100vw - 3rem, 90rem);
+  height: calc(100dvh - 3rem);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--vocs-border-color-primary);
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+  color: var(--vocs-text-color-primary);
+  overflow: hidden;
+}
+/* Scrolling over it or its backdrop doesn't scroll the page behind. */
+.ml-expanded:modal {
+  overscroll-behavior: contain;
+}
+.ml-expanded::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.ml-expanded-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 2.5625rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--vocs-border-color-primary);
+  background: var(--vocs-background-color-surfaceMuted);
+}
+.ml-expanded-head h2 {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  font-weight: var(--vocs-font-weight-semibold);
+  letter-spacing: normal;
+  color: var(--vocs-text-color-heading);
+}
+.ml-expanded-figure {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 9rem;
+  max-height: 50%;
+  padding: 1rem 0;
+  overflow: auto;
+}
+
+/* As it expands, the card grows into the dialog, and shrinks back as it
+   closes (a view transition). The box is drawn solid as it
+   grows, so it reads as one card, and its contents swap inside it: the
+   old fade out quickly as it starts and the new fade in just after. Each
+   keeps its own size, pinned to the top left and clipped by the growing
+   box, so text stays sharp rather than stretching. With reduced motion it
+   doesn't move or grow, only fades between the two. */
+::view-transition-group(ml-expanding) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(ml-expanding) {
+  border-radius: var(--vocs-radius-lg);
+  background: var(--vocs-background-color-surface);
+  overflow: clip;
+}
+::view-transition-old(ml-expanding),
+::view-transition-new(ml-expanding) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-old(ml-expanding) {
+  animation: ml-fade-out 120ms ease-out both;
+}
+::view-transition-new(ml-expanding) {
+  animation: ml-fade-in 240ms ease-out 100ms both;
+}
+@keyframes ml-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ml-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(ml-expanding) {
+    animation: none;
+  }
+}

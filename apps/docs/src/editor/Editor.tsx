@@ -11,11 +11,9 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
-import { flushSync } from "react-dom";
 
 import type { Draft } from "../components/example-code.ts";
 import type { Diagnostic } from "./language.worker.ts";
@@ -23,6 +21,13 @@ import type { Shown } from "./runner.worker.ts";
 
 import { FigureView, UnwrittenNote } from "../components/Example.tsx";
 import { type Display, unwrittenIn } from "../components/example-display.ts";
+import {
+  ExpandButton,
+  ExpandedCard,
+  useExpanding,
+} from "../components/Expandable.tsx";
+import { CheckIcon, JsonView } from "../components/JsonView.tsx";
+import { TabCard } from "../components/TabCard.tsx";
 import { createCodeEditor, showDiagnostics } from "./code-editor.ts";
 import {
   draftIn,
@@ -32,7 +37,6 @@ import {
   savedDraft,
 } from "./draft.ts";
 import { EditorGrove } from "./EditorGrove.tsx";
-import { CheckIcon, JsonView } from "./JsonView.tsx";
 import { computePresets, type PresetGroup, structPresets } from "./presets.ts";
 import { type Previews, Session } from "./session.ts";
 
@@ -350,9 +354,6 @@ const staleness: Record<NonNullable<Previews["stale"]>, string> = {
 
 type Tab = "math" | "json";
 
-/** The view transition name of a card while it expands or collapses. */
-const EXPANDING = "ml-editor-expanding";
-
 /** What a part gave, as an example's card shows it. */
 function Preview(props: {
   empty: ReactNode;
@@ -364,7 +365,6 @@ function Preview(props: {
   title: string;
 }) {
   const { problem, shown, stale } = props;
-  const id = useId();
   // A computation that changed nothing shows the struct again, as it is.
   const same = shown?.display.kind === "same" && props.input !== undefined;
   const display = same ? props.input : shown?.display;
@@ -377,43 +377,9 @@ function Preview(props: {
     json === undefined
       ? "math"
       : (chosen ?? (display?.kind === "json" ? "json" : "math"));
-  const tabs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
-  const choose = (next: Tab) => {
-    if (next === "json" && json === undefined) return;
-    setChosen(next);
-    tabs.current[next]?.focus();
-  };
-  const card = useRef<HTMLElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  // Whether the card is expanded into a dialog that shows its math and its
-  // JSON together, one above the other, to compare them.
-  const [expanded, setExpanded] = useState(false);
-  const expand = (open: boolean) => {
-    const from = open ? card.current : dialog.current;
-    const to = open ? dialog.current : card.current;
-    if (!from || !to || !dialog.current) return;
-    const update = () => {
-      flushSync(() => setExpanded(open));
-      if (open) dialog.current?.showModal();
-      else dialog.current?.close();
-    };
-    if (!document.startViewTransition) return update();
-    // The card grows into the dialog, and the dialog shrinks back into
-    // the card: one name, on whichever of them is showing, so the browser
-    // morphs the one into the other.
-    from.style.viewTransitionName = EXPANDING;
-    const transition = document.startViewTransition(() => {
-      from.style.viewTransitionName = "";
-      to.style.viewTransitionName = EXPANDING;
-      update();
-    });
-    // Closing it while it's still opening skips the rest of the animation,
-    // which rejects `ready`; the update itself has still happened.
-    transition.ready.catch(() => {});
-    void transition.finished.finally(() => {
-      to.style.viewTransitionName = "";
-    });
-  };
+  // The card expands into a dialog that shows its math and its JSON together,
+  // one above the other, to compare them.
+  const expanding = useExpanding();
   // With nothing to show yet, a syntax error is said in the middle, in
   // place of the prompt to write code, which there is.
   const unparsed = !display && stale === "syntax" && props.notRun !== undefined;
@@ -429,7 +395,7 @@ function Preview(props: {
       {same ? <p className="ml-editor-same">No changes</p> : null}
     </>
   ) : (
-    <p className="ml-editor-empty">
+    <p className="ml-tab-card-empty">
       <span>
         {stale === "loading"
           ? ""
@@ -442,179 +408,67 @@ function Preview(props: {
   const unwritten = (
     <UnwrittenNote kinds={[...new Set(unwrittenIn(display))]} />
   );
-  const tabButton = (key: Tab, label: string) => (
-    <button
-      // There's no JSON panel until there's JSON.
-      aria-controls={
-        key === "json" && json === undefined ? undefined : `${id}-${key}`
-      }
-      aria-selected={tab === key}
-      disabled={key === "json" && json === undefined}
-      id={`${id}-${key}-tab`}
-      onClick={() => choose(key)}
-      ref={(el) => {
-        tabs.current[key] = el;
-      }}
-      role="tab"
-      tabIndex={tab === key ? 0 : -1}
-      type="button"
-    >
-      {label}
-    </button>
-  );
   return (
     <>
-      <section
+      {/* Beside its tabs is what's happening to the code, which says so here
+          rather than below the figure so the figure doesn't move as it comes
+          and goes, and the button that expands it. */}
+      <TabCard
         aria-busy={stale === "running" || stale === "checking" || undefined}
         aria-live="polite"
-        className="ml-example ml-editor-preview"
-        data-open-json={tab === "json" || undefined}
+        className="ml-editor-preview"
         data-stale={stale === "syntax" || stale === "loading" || undefined}
-        ref={card}
-      >
-        {/* Its tabs, and beside them what's happening to the code, which
-          says so here rather than below the figure so the figure doesn't
-          move as it comes and goes, and the button that expands it. */}
-        <div className="ml-editor-preview-head">
-          <div
-            aria-label={`${props.title} result`}
-            className="ml-editor-tabs"
-            // Arrow keys move between the tabs, as in any tab list.
-            onKeyDown={(event) => {
-              const keys: Record<string, Tab> = {
-                ArrowLeft: tab === "math" ? "json" : "math",
-                ArrowRight: tab === "math" ? "json" : "math",
-                End: "json",
-                Home: "math",
-              };
-              const next = keys[event.key];
-              if (!next) return;
-              event.preventDefault();
-              choose(next);
-            }}
-            role="tablist"
-          >
-            {tabButton("math", "Math")}
-            {tabButton("json", "JSON")}
-          </div>
-          <div className="ml-editor-preview-tools">
-            {status ? <span className="ml-editor-status">{status}</span> : null}
-            <button
-              aria-label={`Expand the ${props.title.toLowerCase()} result`}
-              className="ml-editor-icon-button"
+        label={`${props.title} result`}
+        onChoose={setChosen}
+        ref={expanding.card}
+        tab={tab}
+        tabs={[
+          {
+            className: "ml-editor-figure",
+            key: "math",
+            label: "Math",
+            panel: (
+              <>
+                {figure}
+                {unwritten}
+              </>
+            ),
+          },
+          {
+            className: "ml-editor-json",
+            key: "json",
+            label: "JSON",
+            panel: json ? <JsonView text={json} /> : undefined,
+          },
+        ]}
+        tools={
+          <>
+            {status ? (
+              <span className="ml-tab-card-status">{status}</span>
+            ) : null}
+            <ExpandButton
               disabled={!display}
-              onClick={() => expand(true)}
-              title="Expand"
-              type="button"
-            >
-              <ExpandIcon />
-            </button>
-          </div>
-        </div>
-        <div
-          aria-labelledby={`${id}-math-tab`}
-          className="ml-editor-figure"
-          id={`${id}-math`}
-          role="tabpanel"
-        >
+              expanding={expanding}
+              label={`Expand the ${props.title.toLowerCase()} result`}
+            />
+          </>
+        }
+      />
+      <ExpandedCard
+        expanding={expanding}
+        status={status}
+        title={`${props.title} result`}
+      >
+        <div className="ml-expanded-figure">
           {figure}
           {unwritten}
         </div>
         {json ? (
-          <div
-            aria-labelledby={`${id}-json-tab`}
-            className="ml-editor-json"
-            data-example-part="json"
-            id={`${id}-json`}
-            role="tabpanel"
-          >
+          <div className="ml-editor-json ml-editor-expanded-json">
             <JsonView text={json} />
           </div>
         ) : null}
-      </section>
-      {/* The expanded card, beside it rather than in it, so its live region
-          doesn't read the dialog out. Esc and a click outside close it as
-          the button does, shrinking it back into the card rather than
-          snapping shut. */}
-      <dialog
-        aria-labelledby={`${id}-expanded-title`}
-        className="ml-editor-expanded"
-        onCancel={(event) => {
-          event.preventDefault();
-          expand(false);
-        }}
-        onClose={() => setExpanded(false)}
-        ref={dialog}
-        {...({ closedby: "any" } as object)}
-      >
-        {expanded ? (
-          <>
-            <div className="ml-editor-expanded-head">
-              <h2 id={`${id}-expanded-title`}>{props.title} result</h2>
-              {status ? (
-                <span className="ml-editor-status">{status}</span>
-              ) : null}
-              <button
-                aria-label="Close"
-                autoFocus
-                className="ml-editor-icon-button"
-                onClick={() => expand(false)}
-                title="Close"
-                type="button"
-              >
-                <CollapseIcon />
-              </button>
-            </div>
-            <div className="ml-editor-expanded-figure">
-              {figure}
-              {unwritten}
-            </div>
-            {json ? (
-              <div className="ml-editor-json ml-editor-expanded-json">
-                <JsonView text={json} />
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </dialog>
+      </ExpandedCard>
     </>
-  );
-}
-
-/** A corner arrow at the top right and bottom left, pointing out. */
-function ExpandIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      height="16"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      width="16"
-    >
-      <path d="M13 4h7v7M11 20H4v-7" />
-    </svg>
-  );
-}
-
-/** The same corners, pointing in. */
-function CollapseIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      height="16"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-      width="16"
-    >
-      <path d="M15 3v6h6M9 21v-6H3" />
-    </svg>
   );
 }

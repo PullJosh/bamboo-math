@@ -7,11 +7,38 @@
 /* The cards on the reference's Examples pages. */
 @import "../components/example.css";
 
+/* Those cards with tabs, with JSON in them, and expanded to fill the screen:
+   the home page's and the editor's. */
+@import "../components/tab-card.css";
+@import "../components/json-view.css";
+@import "../components/expandable.css";
+
+/* The home page, at /. */
+@import "../home/home.css";
+
 /* The editor, at /editor. */
 @import "../editor/editor.css";
 
 /* The bamboo in the corner of every page. */
 @import "../components/bamboo.css";
+
+/* A line under the top nav on the home page and the editor. The other pages
+   have one from the panel their content is on, which the minimal layout
+   leaves out, so this is the same line in the same place: just below the
+   nav's own height. On a phone, Vocs draws one on every page. */
+@media (min-width: 768px) {
+  [data-layout="minimal"] > [data-v-gutter-top] {
+    height: calc(var(--vocs-spacing-topNav) + 1px);
+    border-bottom: 1px solid var(--vocs-border-color-primary);
+  }
+}
+
+/* The home page and the editor stay gray on a phone, as they are on wider
+   screens, so their white boxes stand out. Vocs turns every page white there,
+   as the panel other pages' content is on is. */
+html:has([data-layout="minimal"]) {
+  background-color: var(--vocs-background-color-primary);
+}
 
 /* Tangled's mark, Dolly, before the top nav's Source link. Vocs's top nav
    items take only text, so it's drawn here. The SVG is Tangled's own
