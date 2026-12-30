@@ -1,10 +1,18 @@
 # Structs
 
 :::tip
-Check the [examples page](/reference/structs/examples) for specific examples of how structs are used to represent each math concept.
+Structs represent mathematical meaning. To represent math as it is typed, we use [strands](./strands.mdx).
 :::
 
-A "struct" is an object that represents some mathematical meaning. Here are some examples of math and the corresponding structs helper code:
+A "struct" is an object that represents some mathematical meaning.
+
+## Examples
+
+:::tip
+Check the [examples reference page](/reference/structs/examples) for a comprehensive list of examples for every math concept.
+:::
+
+To give you a taste for how `stucts` works, here are a few simple examples. The helper functions shown return plain javascript objects representing the math.
 
 | Math                                              | Structs Code                                                         |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
@@ -20,7 +28,7 @@ A "struct" is an object that represents some mathematical meaning. Here are some
 | $\lim_{x \rightarrow 0^+} \ln x$                  | `limit(call.bare(constants.ln, "x"), "x", 0, "right")`               |
 | $\int_1^\infty \frac{1}{x^2} dx$                  | `integral(divide(1, power("x", 2)), "x", 1, constants.infinity)`     |
 
-The helper functions shown above return plain javascript objects representing the math.
+A complete list of examples is on the [examples reference page](/reference/structs/examples).
 
 ## `structs` is comprehensive
 
@@ -30,6 +38,6 @@ Structs are used to represent complete, correct math. To represent in-progress t
 
 ## Structs are ready for computation
 
-Alongside the `structs` package, we have a [compute](../computation/compute.md) package that can manipulate structs. It performs Computer Algebra System (CAS) operations like evaluating, simplifying, solving, and much more.
+Alongside the `structs` package, we have a compute package that can manipulate structs. It performs Computer Algebra System (CAS) operations like evaluating, simplifying, solving, and much more.
 
 Additionally, since all structs are just plain javascript objects, you can write your own code to manipulate them in any way you wish.

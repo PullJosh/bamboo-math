@@ -1,6 +1,9 @@
-# Representations Overview
+# Representations
 
-There are many ways to represent math. Bamboo provides **two core representations**, plus some import/export options like [plain text](/representations/plain-text) and [LaTeX](/representations/latex).
+Bamboo provides two core representations for math:
+
+- [Strands](./strands.mdx) represent math as it is being typed
+- [Structs](./structs.md) represent mathematical meaning
 
 ## Two core representations
 
@@ -29,10 +32,10 @@ All parsing is built on a common foundation. That common parser makes a few thin
 - **Context:** You can provide contextual information to the parser to influence how it reads the input. For example, you can provide a list of function names that are valid in the current context, and the parser will treat those names as functions instead of variables.
 - **Graceful errors:** The parser handles errors gracefully. When the input does not parse, the parser gives a partial result with pieces that are correct and specific information about what went wrong. This makes it easy to provide helpful feedback to the user.
 
-### Computation
-
-Bamboo provides a `compute` package with tons of helper functions for working with structs. You can evaluate, simplify, solve, differentiate, integrate, factor, and much more. These computer algebra system (CAS) features are plain functions, so you can also write your own functions to create custom algorithms.
-
 ### Writing
 
 This is the reverse of parsing. Structs can be written out as strands, which converts their mathematical meaning into how they would be typed. Strands can then be written out as plain text or LaTeX.
+
+### Computation
+
+Bamboo provides a `compute` package with tons of helper functions for working with structs. You can evaluate, simplify, solve, differentiate, integrate, factor, and much more. These computer algebra system (CAS) features are plain functions, so you can also write your own functions to create custom algorithms.

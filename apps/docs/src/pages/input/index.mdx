@@ -1,0 +1,42 @@
+# Typing Math
+
+Bamboo makes it easy to embed math inputs in your app. For help getting started, see the [Create an Input](/input/create-an-input) page.
+
+Here's an example of a math input:
+
+import { Demo, DemoInput } from "../../home/Demo.tsx";
+
+<Demo>
+  <DemoInput />
+</Demo>
+
+## Accessibility
+
+Bamboo inputs are accessible by default. Without any configuration, you get:
+
+- **ARIA attributes:** Appropriate `aria` attributes on everything
+- **Keyboard:** Tab navigation works as expected. Autocorrect, autocapitalize, autocomplete and spellcheck are off
+- **Screen readers:** Content and edits are announced with a configurable verbosity level
+- **Braille & plain text:** Users can cycle through modes by pressing `alt+shift+f` (or `option+shift+f` on mac)
+- **Visibility:** The input supports high contrast, forced colors, and light/dark mode
+- **Preferences:** Users can configure editing mode, screen reader verbosity, arrow movement, and backspace behavior
+
+## Customization
+
+The Bamboo input is built on a modular plugin system, which gives you the freedom to build anything while keeping the accessibility benefits listed above.
+
+The input ships with some [default plugins](/reference/input/defaults) that you can configure, or you can write your own plugins to replace or extend the default behavior completely.
+
+Here are some things that plugins can do:
+
+- [`defineBead`](/reference/input/defineBead): Create a new kind of typable structure
+- [`defineKeyHandler`](/reference/input/defineKeyHandler): Handle key presses
+- [`defineShorthand`](/reference/input/defineShorthand): Create a typing shortcut (like typing `pi` to create `π`)
+- [`semanticStyles`](/reference/input/MathPlugin#semanticstyles): Style typed content based on mathematical meaning
+- [`overlays`](/reference/input/InputConfig#overlays): Draw DOM elements on the input
+
+Additionally, you can customize the grammar that the input uses to parse the user's typed text into math meaning:
+
+- Pass [`structsContext`](/reference/input/dom/Input#structscontext): Give the variables, symbols, and functions that are available for use
+- Configure [`defaultGrammar`](/reference/strands/defaultGrammar#defaultgrammar): Turn on/off or customize the things that are parsed by default
+- Add your own syntax with [`defineGrammarPiece`](/reference/strands/defineGrammarPiece#definegrammarpiece): Create your own custom syntax by defining new rules for the parser to follow

@@ -84,31 +84,16 @@ export default defineConfig({
       {
         text: "Representations",
         items: [
-          { text: "Overview", link: "/representations/overview" },
-          { text: "Plain Text", link: "/representations/plain-text" },
-          { text: "LaTeX", link: "/representations/latex" },
+          { text: "Overview", link: "/representations" },
           { text: "Strands", link: "/representations/strands" },
           { text: "Structs", link: "/representations/structs" },
         ],
       },
       {
-        text: "Getting Started",
+        text: "Typing Math",
         items: [
-          { text: "Create an Input", link: "/getting-started/create-an-input" },
-        ],
-      },
-      {
-        text: "Graphing",
-        items: [
-          { text: "Graph", link: "/graphing/graph" },
-          { text: "Graph Data", link: "/graphing/graph-data" },
-        ],
-      },
-      {
-        text: "Computation",
-        items: [
-          { text: "Compute", link: "/computation/compute" },
-          { text: "Answer Checking", link: "/computation/answer-checking" },
+          { text: "Overview", link: "/input" },
+          { text: "Create an Input", link: "/input/create-an-input" },
         ],
       },
     ],

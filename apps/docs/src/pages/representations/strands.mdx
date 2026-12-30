@@ -1,5 +1,9 @@
 # Strands
 
+:::tip
+Strands represent math as it is typed. For the parsed mathematical meaning, we use [structs](./structs.md).
+:::
+
 Unlike plain text, math has a nested structure. For example, $y=\frac{x+1}{x}$ is nested. That makes it awkward to store math in a string, so we upgrade to a "strand" instead.
 
 A strand is _mostly_ just an array of characters or typed items. For example:
@@ -84,7 +88,7 @@ This is not a valid struct, because it doesn't make mathematical sense. But stra
 
 ### The cursor goes between beads
 
-When typing math in an [input](../getting-started/create-an-input.md), the cursor always goes in between two beads in a strand (or at the start or end of the strand).
+When typing math in an [input](../input/index.mdx), the cursor always goes in between two beads in a strand (or at the start or end of the strand).
 
 #### Example: Flat Strand
 
