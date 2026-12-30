@@ -112,17 +112,22 @@ describe("what's graphed", () => {
   test.each([
     ["a curve's surface", "y=(-2)^x"],
     ["a solid", "z<(-2)^x"],
-  ])("what's only dense twinkles in 3D: %s", async (_, text) => {
-    await shorten();
-    await write(text);
-    await choose("3D");
-    await expect
-      .poll(async () => redIn(await pictureOf(graph)), { timeout: 40_000 })
-      .toBeGreaterThan(300);
-    const before = await pictureOf(graph);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    expect(changed(before, await pictureOf(graph))).toBeGreaterThan(0);
-  });
+    // The scene never stops drawing, so each picture is slow to take in CI.
+  ])(
+    "what's only dense twinkles in 3D: %s",
+    { timeout: 150_000 },
+    async (_, text) => {
+      await shorten();
+      await write(text);
+      await choose("3D");
+      await expect
+        .poll(async () => redIn(await pictureOf(graph)), { timeout: 40_000 })
+        .toBeGreaterThan(300);
+      const before = await pictureOf(graph);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      expect(changed(before, await pictureOf(graph))).toBeGreaterThan(0);
+    },
+  );
 
   test.each([
     ["a dome that ends on its rim", "z=sqrt9-x^2{ArrowRight}-y^2"],
