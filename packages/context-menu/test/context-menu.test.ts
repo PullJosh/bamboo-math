@@ -103,8 +103,10 @@ describe("opening", () => {
     const box = menuIn()!.getBoundingClientRect();
     expect(box.left).toBeGreaterThanOrEqual(0);
     expect(box.top).toBeGreaterThanOrEqual(0);
-    expect(box.right).toBeLessThanOrEqual(innerWidth);
-    expect(box.bottom).toBeLessThanOrEqual(innerHeight);
+    // Firefox rounds its sizes, so an edge can be a hair past the screen's.
+    const hair = 0.01;
+    expect(box.right).toBeLessThanOrEqual(innerWidth + hair);
+    expect(box.bottom).toBeLessThanOrEqual(innerHeight + hair);
   });
 });
 
