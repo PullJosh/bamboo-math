@@ -189,6 +189,44 @@ describe("bind:value", () => {
   });
 });
 
+describe("a value from earlier can be set again after another replaced it", () => {
+  test.each([
+    ["bound", bound],
+    ["bound to deep state", deeplyBound],
+  ])("%s", async (_, hold) => {
+    const value = hold(chars("x"));
+    const { before, element } = render({
+      plugins,
+      get value() {
+        return value.current;
+      },
+      set value(next) {
+        value.current = next;
+      },
+    });
+    const contents = () => element.querySelector("[data-root]")!.textContent;
+    const set = (next: Strand) => {
+      value.current = next;
+      flushSync();
+    };
+
+    // The starting value, before anything is typed.
+    const start = value.current;
+    set(chars("yz"));
+    expect(contents()).toBe("yz");
+    set(start);
+    expect(contents()).toBe("x");
+
+    before.focus();
+    await userEvent.keyboard("{Tab}ab");
+    const typed = value.current;
+    set(chars("yz"));
+    expect(contents()).toBe("yz");
+    set(typed);
+    expect(contents()).toBe("xab");
+  });
+});
+
 test("bind:input gives the core input", () => {
   const input = bound<Input | undefined>(undefined);
   const { before, element } = render({

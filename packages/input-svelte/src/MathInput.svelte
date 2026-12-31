@@ -419,6 +419,9 @@
     if (!core || value === undefined) return;
     if (value === reported || value === reportedAs) return;
     core.value = unwrap(value)!;
+    // This is the value it has now. What was reported is gone, so setting that
+    // again brings it back.
+    reported = reportedAs = value;
   });
 
   /** The value without any `$state` proxy around it. */

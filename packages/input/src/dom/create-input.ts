@@ -523,7 +523,8 @@ export interface Input {
    * history, without reporting an event. There's one exception, which suits
    * frameworks that pass each change back in: setting the exact strand that an
    * `input` listener last received does nothing, so the user keeps their place
-   * and undo history.
+   * and undo history. Once you've set a different value, you can set that
+   * strand again to bring it back.
    */
   value: Strand;
   // ADR 0032.
@@ -2318,7 +2319,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       return state.root;
     },
     set value(next) {
-      if (next !== reported) replaceState(stateHolding(next));
+      if (next === reported) return;
+      replaceState(stateHolding(next));
+      // What was reported is gone, so setting it again brings it back.
+      reported = undefined;
     },
     get config() {
       return config;

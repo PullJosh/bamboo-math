@@ -436,6 +436,16 @@ describe("state and value", () => {
     expect(input.state).toBe(state);
   });
 
+  test("the root strand last reported can be set again once another value has replaced it", async () => {
+    const { input, events } = mount();
+    input.focus();
+    await userEvent.keyboard("ab");
+    const typed = events.mock.lastCall![1].root;
+    input.value = [c];
+    input.value = typed;
+    expect(input.value).toBe(typed);
+  });
+
   test("setting the value to a root strand that wasn't reported replaces the contents, even if the input holds it", () => {
     const { input } = mount();
     const root = [a, b];

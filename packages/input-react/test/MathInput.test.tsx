@@ -180,6 +180,32 @@ describe("controlled value", () => {
   });
 });
 
+test("a value from earlier can be set again after another replaced it", async () => {
+  let shown: Strand = [];
+  let setShown: (value: Strand) => void = () => {};
+  function Controlled() {
+    const [value, setValue] = useState(() => chars("x"));
+    shown = value;
+    setShown = setValue;
+    return (
+      <MathInput
+        value={value}
+        onChange={(state) => setValue(state.root)}
+        plugins={plugins}
+      />
+    );
+  }
+  const { before, element } = render(<Controlled />);
+  const contents = () => element.querySelector("[data-root]")!.textContent;
+  await type(before, "{Tab}ab");
+  const typed = shown;
+
+  act(() => setShown(chars("yz")));
+  expect(contents()).toBe("yz");
+  act(() => setShown(typed));
+  expect(contents()).toBe("xab");
+});
+
 describe("uncontrolled defaultValue", () => {
   test("the input starts with defaultValue and keeps its own contents", async () => {
     const changes: InputState[] = [];
