@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { latex } from "@bamboo-math/latex";
-import { nemeth } from "@bamboo-math/nemeth";
+import { nemeth, ueb } from "@bamboo-math/braille";
 import { plainText } from "@bamboo-math/plain-text";
-import { ueb } from "@bamboo-math/ueb";
 import type { Format, Position } from "@bamboo-math/strands";
 import { defaults, resolvePlugins } from "./index.js";
 import { at, inCell, inSlot } from "./fixtures/scenarios.js";

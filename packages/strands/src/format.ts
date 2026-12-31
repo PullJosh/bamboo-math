@@ -696,7 +696,7 @@ export interface FormatSpelling {
  *
  * Get one from a function such as `latex()` in `@bamboo-math/latex`,
  * `plainText()` in `@bamboo-math/plain-text`, or `nemeth()` in
- * `@bamboo-math/nemeth` for braille. To support another language, create your
+ * `@bamboo-math/braille` for braille. To support another language, create your
  * own with {@link defineFormat}.
  *
  * A format works with a {@link Strand}, which is math as it was typed. It

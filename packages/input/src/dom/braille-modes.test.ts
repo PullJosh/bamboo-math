@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { nemeth } from "@bamboo-math/nemeth";
+import { nemeth, ueb } from "@bamboo-math/braille";
 import {
   bead,
   chars,
@@ -8,7 +8,6 @@ import {
   subsup,
   type Strand,
 } from "@bamboo-math/strands";
-import { ueb } from "@bamboo-math/ueb";
 import { richMode, textMode } from "../index.js";
 import { recordAnnouncements } from "./live-region.test-helper.js";
 import { createInput, helpSections, type Input } from "./index.js";

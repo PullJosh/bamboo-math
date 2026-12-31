@@ -27,13 +27,15 @@ import "@bamboo-math/input/dom/defaults.css";
     defineShorthand,
     h,
   } from "@bamboo-math/input";
-  import { take } from "@bamboo-math/braille";
+  import {
+    defineNemethPiece,
+    defineUebPiece,
+    take,
+  } from "@bamboo-math/braille";
   import { defineLatexPiece, isCommand } from "@bamboo-math/latex";
   import { defineLeafParselet } from "@bamboo-math/parse";
-  import { defineNemethPiece } from "@bamboo-math/nemeth";
   import { definePlainTextPiece, isWord } from "@bamboo-math/plain-text";
   import { bead } from "@bamboo-math/strands";
-  import { defineUebPiece } from "@bamboo-math/ueb";
   import { createInput } from "@bamboo-math/input/dom";
 
   // A plugin with one bead type, drawn as ★ and read as "star". Typing

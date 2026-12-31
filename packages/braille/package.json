@@ -2,7 +2,7 @@
   "name": "@bamboo-math/braille",
   "version": "0.2.0",
   "license": "MIT",
-  "description": "Tools for working with braille text: conversion between Unicode braille and Braille ASCII, and helpers for building braille math formats.",
+  "description": "Turns math in braille into Bamboo math, and Bamboo math into braille, in both Nemeth and Unified English Braille (UEB). It also converts between Unicode braille and Braille ASCII.",
   "keywords": [
     "math",
     "experimental"
@@ -15,6 +15,7 @@
     "directory": "packages/braille"
   },
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

@@ -1,9 +1,8 @@
 import { copyOtherSpelling } from "./copy-other-spelling.js";
 import { latex } from "@bamboo-math/latex";
-import { nemeth } from "@bamboo-math/nemeth";
+import { nemeth, ueb } from "@bamboo-math/braille";
 import { plainText } from "@bamboo-math/plain-text";
 import type { Format } from "@bamboo-math/strands";
-import { ueb } from "@bamboo-math/ueb";
 import { clipboardUse, type FormatUse } from "./clipboard-formats.js";
 import type { InputConfig } from "./config.js";
 import type { KeyHandler } from "./key-handler.js";

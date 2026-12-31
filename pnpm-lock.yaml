@@ -92,9 +92,6 @@ importers:
       '@bamboo-math/latex':
         specifier: workspace:*
         version: link:../../packages/latex
-      '@bamboo-math/nemeth':
-        specifier: workspace:*
-        version: link:../../packages/nemeth
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
@@ -107,9 +104,6 @@ importers:
       '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
-      '@bamboo-math/ueb':
-        specifier: workspace:*
-        version: link:../../packages/ueb
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
@@ -218,9 +212,6 @@ importers:
       '@bamboo-math/latex':
         specifier: workspace:*
         version: link:../../packages/latex
-      '@bamboo-math/nemeth':
-        specifier: workspace:*
-        version: link:../../packages/nemeth
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../../packages/parse
@@ -233,9 +224,6 @@ importers:
       '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../../packages/structs
-      '@bamboo-math/ueb':
-        specifier: workspace:*
-        version: link:../../packages/ueb
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
@@ -509,12 +497,12 @@ importers:
 
   packages/input:
     dependencies:
+      '@bamboo-math/braille':
+        specifier: workspace:*
+        version: link:../braille
       '@bamboo-math/latex':
         specifier: workspace:*
         version: link:../latex
-      '@bamboo-math/nemeth':
-        specifier: workspace:*
-        version: link:../nemeth
       '@bamboo-math/parse':
         specifier: workspace:*
         version: link:../parse
@@ -527,9 +515,6 @@ importers:
       '@bamboo-math/structs':
         specifier: workspace:*
         version: link:../structs
-      '@bamboo-math/ueb':
-        specifier: workspace:*
-        version: link:../ueb
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -656,25 +641,6 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/nemeth:
-    dependencies:
-      '@bamboo-math/braille':
-        specifier: workspace:*
-        version: link:../braille
-      '@bamboo-math/parse':
-        specifier: workspace:*
-        version: link:../parse
-      '@bamboo-math/strands':
-        specifier: workspace:*
-        version: link:../strands
-    devDependencies:
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.0.3
-        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
   packages/parse:
     devDependencies:
       typescript:
@@ -726,25 +692,6 @@ importers:
         version: 4.6.7
 
   packages/structs:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.0.3
-        version: 5.0.3(@types/node@24.19.2)(@vitest/browser-playwright@5.0.3)(@vitest/ui@5.0.3)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/ueb:
-    dependencies:
-      '@bamboo-math/braille':
-        specifier: workspace:*
-        version: link:../braille
-      '@bamboo-math/parse':
-        specifier: workspace:*
-        version: link:../parse
-      '@bamboo-math/strands':
-        specifier: workspace:*
-        version: link:../strands
     devDependencies:
       typescript:
         specifier: ^6.0.3

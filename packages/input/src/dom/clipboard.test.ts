@@ -10,7 +10,7 @@ import {
   type Selection,
 } from "../index.js";
 import { defaultLatex, latex } from "@bamboo-math/latex";
-import { nemeth } from "@bamboo-math/nemeth";
+import { nemeth } from "@bamboo-math/braille";
 import { plainText } from "@bamboo-math/plain-text";
 import { bead, fraction, type Bead } from "@bamboo-math/strands";
 import { beadsMimeType } from "../clipboard.js";

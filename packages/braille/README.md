@@ -1,6 +1,6 @@
 # @bamboo-math/braille
 
-Braille cells as Unicode braille and Braille ASCII, shared by Bamboo's braille formats.
+Reads math written in Nemeth braille or Unified English Braille (UEB) into beads, and writes beads as either one.
 
 > [!WARNING]
 > Experimental. Bamboo is under active development, and every release may break things. Pin an exact version, and read the changelog before upgrading.
