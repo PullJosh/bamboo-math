@@ -206,6 +206,66 @@ test("a value from earlier can be set again after another replaced it", async ()
   expect(contents()).toBe("xab");
 });
 
+describe("structsContext", () => {
+  const declares = (...names: string[]) => ({
+    functions: names.map((name) => ({ name, parenthesesRequired: true })),
+  });
+  /** Whether each letter is drawn as part of a name. */
+  const upright = (element: HTMLElement) =>
+    [...element.querySelectorAll("[data-letter]")].map((letter) =>
+      letter.hasAttribute("data-bamboo-upright"),
+    );
+
+  test("is used from the first render, and when it changes", () => {
+    const ref = createRef<Input>();
+    const props = { ref, defaultValue: chars("foo") };
+    const rendered = render(
+      <MathInput {...props} structsContext={declares("foo")} />,
+    );
+    expect(upright(rendered.element)).toEqual([true, true, true]);
+    const { state } = ref.current!;
+
+    rendered.rerender(<MathInput {...props} structsContext={declares("g")} />);
+    expect(upright(rendered.element)).toEqual([false, false, false]);
+    rendered.rerender(
+      <MathInput {...props} structsContext={declares("foo")} />,
+    );
+    expect(upright(rendered.element)).toEqual([true, true, true]);
+    rendered.rerender(<MathInput {...props} />);
+    expect(upright(rendered.element)).toEqual([false, false, false]);
+    expect(ref.current!.state).toBe(state);
+  });
+
+  test("is kept when the input is mounted again", () => {
+    const ref = createRef<Input>();
+    const structsContext = declares("foo");
+    const props = { ref, defaultValue: chars("foo"), structsContext };
+    const rendered = render(<MathInput {...props} />);
+    const first = ref.current;
+    rendered.rerender(<MathInput {...props} announce={() => {}} />);
+    expect(ref.current).not.toBe(first);
+    expect(ref.current!.structsContext).toBe(structsContext);
+    expect(upright(rendered.element)).toEqual([true, true, true]);
+  });
+
+  test("the same one draws nothing on another render", () => {
+    const props = {
+      defaultValue: chars("foo"),
+      structsContext: declares("foo"),
+    };
+    const rendered = render(<MathInput {...props} />);
+    const observer = new MutationObserver(() => {});
+    observer.observe(rendered.element, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    });
+    rendered.rerender(<MathInput {...props} />);
+    expect(observer.takeRecords()).toEqual([]);
+    observer.disconnect();
+  });
+});
+
 describe("uncontrolled defaultValue", () => {
   test("the input starts with defaultValue and keeps its own contents", async () => {
     const changes: InputState[] = [];

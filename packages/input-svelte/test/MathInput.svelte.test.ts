@@ -227,6 +227,60 @@ describe("a value from earlier can be set again after another replaced it", () =
   });
 });
 
+describe("structsContext", () => {
+  const declares = (...names: string[]) => ({
+    functions: names.map((name) => ({ name, parenthesesRequired: true })),
+  });
+  /** Whether each letter is drawn as part of a name. */
+  const upright = (element: HTMLElement) =>
+    [...element.querySelectorAll("[data-letter]")].map((letter) =>
+      letter.hasAttribute("data-bamboo-upright"),
+    );
+
+  test("is used from the start, when it changes, and when the input is mounted again", () => {
+    const input = bound<Input | undefined>(undefined);
+    const context = bound<ReturnType<typeof declares> | undefined>(
+      declares("foo"),
+    );
+    const announce = bound<((message: string) => void) | undefined>(undefined);
+    const { element } = render({
+      value: chars("foo"),
+      get structsContext() {
+        return context.current;
+      },
+      get announce() {
+        return announce.current;
+      },
+      get input() {
+        return input.current;
+      },
+      set input(next) {
+        input.current = next;
+      },
+    });
+    expect(upright(element)).toEqual([true, true, true]);
+    const { state } = input.current!;
+
+    context.current = declares("g");
+    flushSync();
+    expect(upright(element)).toEqual([false, false, false]);
+    context.current = undefined;
+    flushSync();
+    expect(input.current!.structsContext).toBeUndefined();
+    context.current = declares("foo");
+    flushSync();
+    expect(upright(element)).toEqual([true, true, true]);
+    expect(input.current!.state).toBe(state);
+
+    const first = input.current;
+    announce.current = () => {};
+    flushSync();
+    expect(input.current).not.toBe(first);
+    expect(input.current!.structsContext).toBe(context.current);
+    expect(upright(element)).toEqual([true, true, true]);
+  });
+});
+
 test("bind:input gives the core input", () => {
   const input = bound<Input | undefined>(undefined);
   const { before, element } = render({

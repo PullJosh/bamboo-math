@@ -110,11 +110,22 @@
      * change the rules or add notation of your own. With `null`, the math isn't
      * given a meaning at all.
      *
-     * To say what particular names mean, such as that `f` is a function, set
-     * `structsContext` on the input you get from `bind:input` instead. Create
-     * the list once, as for `plugins`.
+     * To say what particular names mean, such as that `f` is a function, use
+     * `structsContext` instead. Create the list once, as for `plugins`.
      */
     grammar?: readonly GrammarPiece[] | null;
+    /**
+     * What the names in the math stand for. For example, `f(x)` normally means
+     * `f` times `x`. To make it mean calling a function `f`, pass
+     * `{ functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }] }`,
+     * with `defaultFunctions` from `@bamboo-math/structs`.
+     *
+     * Without this, only well-known functions such as `sin` are functions. You
+     * can change it at any time, such as for the next question, and the user
+     * keeps their place and undo history. Create the object once, as for
+     * `plugins`. It has no effect when `grammar` is `null`.
+     */
+    structsContext?: Input["structsContext"];
     /**
      * The text formats that math is copied and pasted as, for moving it to and
      * from other apps. Defaults to plain text and LaTeX. The keys are MIME
@@ -264,6 +275,7 @@
     plugins: ownPlugins,
     overrides: ownOverrides,
     grammar: ownGrammar,
+    structsContext,
     clipboard,
     modes: ownModes,
     onchange,
@@ -376,6 +388,7 @@
         plugins,
         ...(overrides && { overrides }),
         grammar,
+        ...(structsContext && { structsContext }),
         ...(clipboard && { clipboard }),
         ...(ownModes && { modes: ownModes }),
         ...(core ? { state: core.state } : { value: unwrap(value) }),
@@ -438,6 +451,10 @@
 
   $effect(() => {
     if (core && core.grammar !== grammar) core.grammar = grammar;
+  });
+
+  $effect(() => {
+    if (core) core.structsContext = structsContext;
   });
 
   $effect(() => {

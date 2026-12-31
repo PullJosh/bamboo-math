@@ -177,11 +177,23 @@ export interface MathInputProps<
    * you only need this to change the rules or add notation of your own. With
    * `null`, the math isn't given a meaning at all.
    *
-   * To say what particular names mean, such as that `f` is a function, set
-   * `structsContext` on the input you get from `ref` instead. Create the list
-   * once, as for `plugins`.
+   * To say what particular names mean, such as that `f` is a function, use
+   * `structsContext` instead. Create the list once, as for `plugins`.
    */
   grammar?: readonly GrammarPiece[] | null;
+  /**
+   * What the names in the math stand for. For example, `f(x)` normally means
+   * `f` times `x`. To make it mean calling a function `f`, pass
+   * `{ functions: [...defaultFunctions, { name: "f", parenthesesRequired: true }] }`,
+   * with `defaultFunctions` from `@bamboo-math/structs`.
+   *
+   * Without this, only well-known functions such as `sin` are functions. You can
+   * change it at any time, such as for the next question, and the user keeps
+   * their place and undo history. Keep the object outside the component or in
+   * `useMemo`, since a new one makes the input parse and draw the math again.
+   * It has no effect when `grammar` is `null`.
+   */
+  structsContext?: Input["structsContext"];
   /**
    * The text formats that math is copied and pasted as, for moving it to and
    * from other apps. Defaults to plain text and LaTeX. The keys are MIME types,
@@ -392,6 +404,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
   plugins: ownPlugins,
   overrides: ownOverrides,
   grammar: ownGrammar,
+  structsContext,
   clipboard,
   modes,
   preferences,
@@ -475,6 +488,7 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
       plugins,
       ...(overrides && { overrides }),
       grammar,
+      ...(structsContext && { structsContext }),
       ...(clipboard && { clipboard }),
       ...(modes && { modes }),
       ...(kept.current
@@ -533,6 +547,10 @@ export function MathInput<const Plugins extends PluginList = DefaultPlugins>({
     const input = core.current!;
     if (input.grammar !== grammar) input.grammar = grammar;
   }, [grammar]);
+
+  useLayoutEffect(() => {
+    core.current!.structsContext = structsContext;
+  }, [structsContext]);
 
   useLayoutEffect(() => {
     if (core.current!.clipboard !== clipboard) {

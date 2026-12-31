@@ -611,8 +611,8 @@ export interface Input {
   /**
    * What the names in the math stand for, such as whether `f` is a function
    * (see `structsContext` in {@link createInput}). Set it when your page moves
-   * on to a question where they mean something else. It's used the next time
-   * the math is parsed.
+   * on to a question where they mean something else. The math is parsed and
+   * drawn again with it, and the user keeps their place and undo history.
    */
   structsContext: Context | undefined;
   /**
@@ -2377,7 +2377,10 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
       return structsContext;
     },
     set structsContext(next) {
+      if (next === structsContext) return;
       structsContext = next;
+      // What's drawn can depend on what names mean.
+      draw(false);
     },
     get parsed() {
       return parseContents(state.root, config, structsContext);

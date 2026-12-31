@@ -203,6 +203,28 @@ describe("the uprightNames plugin", () => {
     expect(slants(element)).toEqual(expected);
   });
 
+  test("changes a letter's slant when a new structs context makes a name, keeping the state", () => {
+    const { element, input } = mount(chars("foo"));
+    input.act((tx) => tx.select({ path: [], gap: 1 }));
+    const { state } = input;
+    const { structsContext } = declaring("foo");
+    input.structsContext = structsContext;
+    expect(slants(element)).toEqual(["f normal", "o normal", "o normal"]);
+    expect(input.state).toBe(state);
+
+    const observer = new MutationObserver(() => {});
+    observer.observe(element, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    });
+    input.structsContext = structsContext;
+    expect(observer.takeRecords()).toEqual([]);
+    input.structsContext = undefined;
+    expect(slants(element)).toEqual(["f italic", "o italic", "o italic"]);
+    observer.disconnect();
+  });
+
   test("changes a letter's slant only when typing makes a name, without moving any bead", () => {
     // Beads hold no spaces, so `sin x` is typed as `sinx`.
     const { element, input } = mount(chars("six"));
