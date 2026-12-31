@@ -7,6 +7,7 @@ import {
   divide,
   eq,
   finiteSet,
+  ge,
   gt,
   le,
   lt,
@@ -85,6 +86,57 @@ describe("sets that are solved", () => {
   test("can use names", () => {
     const set = finiteSet("a", multiply(2, "a"));
     expect(written(compileSet(set, { a: 3 })([0, 10], 0.1))).toBe("3 6");
+  });
+});
+
+describe("the ends of the range", () => {
+  const x2 = power(x, 2);
+  type Case = [string, Condition, [number, number], string];
+  test.each<Case>([
+    ["a number at each end", eq(x2, 4), [-2, 2], "-2 2"],
+    ["a number at the start", eq(x2, 4), [-2, 3], "-2 2"],
+    ["a number at the end", eq(x2, 4), [-3, 2], "-2 2"],
+    ["a number that isn't whole", eq(x2, 2), [0, Math.SQRT2], "1.4142"],
+    [
+      "numbers that go on past it",
+      eq(sin, 0),
+      [-Math.PI, Math.PI],
+      "-3.1416 0 3.1416",
+    ],
+    [
+      "a number where the sides only touch",
+      le(power(subtract(x, 2), 2), 0),
+      [0, 2],
+      "2",
+    ],
+    ["a number beside an interval", or(gt(x, 3), eq(x, 2)), [2, 5], "(3, 5| 2"],
+    ["a hole at each end", ne(x2, 4), [-2, 2], "|-2, 2|"],
+    [
+      "no value at the end",
+      gt(call(constants.tan, x), 5),
+      [2, (3 * Math.PI) / 2 + 0.1],
+      "(4.515, 4.7124)",
+    ],
+    // An interval that only touches the range is cut off to nothing.
+    ["an interval that starts at the end", ge(x, 2), [-2, 2], "[2, 2|"],
+    ["an interval that stops at the start", le(x, -2), [-2, 2], "|-2, -2]"],
+    ["an interval that leaves out the end", gt(x, 2), [-2, 2], ""],
+    ["an interval that reaches the end", le(x, 2), [-2, 2], "|-2, 2|"],
+    ["one number, in the set", eq(x2, 4), [2, 2], "2"],
+    ["one number, not in the set", eq(x2, 4), [3, 3], ""],
+    ["one number, inside an interval", ge(x, 2), [3, 3], "|3, 3|"],
+    ["one number, where an interval starts", ge(x, 2), [2, 2], "[2, 2|"],
+  ])("%s", (_, condition, range, expected) => {
+    expect(written(compileSet(where(condition), {})(range, 0.02))).toBe(
+      expected,
+    );
+  });
+
+  test("a number there is exact, as one inside is", () => {
+    const sample = compileSet(where(eq(x2, 2)), {})([0, Math.SQRT2], 0.02);
+    expect(sample.numbers.map(({ exact }) => toDebugString(exact!))).toEqual([
+      "root(2, 2)",
+    ]);
   });
 });
 

@@ -147,9 +147,9 @@ const crowd = 6;
  *
  * With a condition, the places where it starts and stops holding are solved for
  * when they can be. Otherwise they're found by sampling, so anything narrower
- * than `step` can be missed. Intervals stop at the ends of the range, and a
- * separate number exactly at an end isn't listed, so ask for a range a little
- * wider than what you show.
+ * than `step` can be missed. Intervals are cut off at the ends of the range. One
+ * that only touches an end, as `x ≥ 2` does in `[-2, 2]`, is still an interval,
+ * with `from` and `to` both `2`.
  *
  * @param set - The set to draw, as a struct (an object that describes a piece of
  *   math). Make one with a function such as `setBuilder` from
@@ -159,7 +159,8 @@ const crowd = 6;
  *
  * @returns A function that takes two arguments:
  *
- * - `range`: the lowest and highest number in view, as in `[-5, 5]`.
+ * - `range`: the lowest and highest number in view, as in `[-5, 5]`. Both are
+ *   included.
  * - `step`: the smallest distance that matters, usually the width of a pixel.
  *   When six or more numbers in a row are each within four steps of the next,
  *   they're given as one `crowded` stretch.
@@ -311,8 +312,11 @@ function whereHolds(
     const all = joined([solid(range, step), { ...nothing, numbers }]);
     return {
       ...all,
+      // One that only touches the range has no stretch in it.
       dense: rest.flatMap(({ share, intervals }) =>
-        intervals.map(({ from, to }) => ({ from, to, share })),
+        intervals
+          .filter(({ from, to }) => from < to || range[0] === range[1])
+          .map(({ from, to }) => ({ from, to, share })),
       ),
     };
   };
@@ -393,7 +397,8 @@ function sampled(
     return undefined;
   };
 
-  return ([from, to], step) => {
+  /** Where the condition may change between `from` and `to`. */
+  const changes = ([from, to]: Range, step: number) => {
     const range = { [variable]: [from, to] as const };
     const cuts: Cut[] = [];
     /** Where a link's sides go back and forth past each other too fast. */
@@ -439,7 +444,56 @@ function sampled(
       last = here;
     }
 
-    return spaced(without(crowded, stretches(merged(cuts, from, to))), step);
+    return { cuts, crowded };
+  };
+
+  /**
+   * What's in the set at `end`, an end of the range, by what's on both sides
+   * of it: a number on its own, or an interval, cut off to only `end`.
+   */
+  const around = (end: number, step: number): SetSample => {
+    const wide: Range = [end - step, end + step];
+    const { intervals, numbers } = stretches(
+      merged(changes(wide, step).cuts, ...wide),
+    );
+    const number = numbers.find(({ at }) => isEnd(at, end));
+    if (number) return { ...nothing, numbers: [{ ...number, at: end }] };
+    for (const interval of intervals) {
+      const { from, to, fromIncluded, toIncluded } = interval;
+      const [starts, stops] = [isEnd(from, end), isEnd(to, end)];
+      if (starts ? !fromIncluded : from > end) continue;
+      if (stops ? !toIncluded : to < end) continue;
+      const { exactFrom, exactTo } = interval;
+      const here: SetInterval = {
+        from: end,
+        to: end,
+        fromIncluded: starts ? true : undefined,
+        toIncluded: stops ? true : undefined,
+        ...(starts && exactFrom && { exactFrom }),
+        ...(stops && exactTo && { exactTo }),
+      };
+      return { ...nothing, intervals: [here] };
+    }
+    return nothing;
+  };
+
+  return ([from, to], step) => {
+    if (from === to) return around(from, step);
+    const { cuts, crowded } = changes([from, to], step);
+    const inside = stretches(merged(cuts, from, to));
+    // An end that's in the set, with nothing in it just inside the range,
+    // depends on what's past the range.
+    const mayBeIn = (end: number) =>
+      isIn(end) || cuts.some(({ at }) => isEnd(at, end));
+    const { intervals } = inside;
+    const parts = [inside];
+    if (intervals[0]?.from !== from && mayBeIn(from)) {
+      parts.unshift(around(from, step));
+    }
+    if (intervals.at(-1)?.to !== to && mayBeIn(to)) {
+      parts.push(around(to, step));
+    }
+    return spaced(without(crowded, joined(parts)), step);
   };
 
   /** What's in the set, given everywhere it can change. */
@@ -450,13 +504,13 @@ function sampled(
     const pieces: { cut?: Cut; holds: boolean }[] = [];
     for (const [i, cut] of cuts.entries()) {
       const { at, exact, links: equal } = cut;
-      const isEnd = i === 0 || i + 1 === cuts.length;
+      const isOuter = i === 0 || i + 1 === cuts.length;
       pieces.push({
         cut,
         // Rounding can leave sides that are equal there only nearly so, or give
         // one a value where it has none, as tan x has at π/2.
         holds:
-          !isEnd && exact && isExact
+          !isOuter && exact && isExact
             ? holds(condition, { ...scope, [variable]: exact }) === true
             : equal.length > 0
               ? holdsWith(equal, at)
@@ -473,7 +527,7 @@ function sampled(
       while (pieces[j + 1]?.holds) j++;
       const [first, end] = [pieces[i]!, pieces[j]!];
       if (i === j && first.cut) {
-        // Only the range's end.
+        // Only the range's end, which `around` tells about.
         if (i === 0 || i + 1 === pieces.length) continue;
         const { at, exact } = first.cut;
         numbers.push({ at, ...(exact && { exact }) });
@@ -496,6 +550,10 @@ function sampled(
   }
 }
 
+/** Whether a cut is at an end of the range, but for rounding. */
+const isEnd = (at: number, end: number) =>
+  Math.abs(at - end) <= 1e-12 * Math.max(1, Math.abs(end));
+
 /** Cuts in order, each once, with one at each end of the range. */
 function merged(cuts: readonly Cut[], from: number, to: number): Cut[] {
   const result: Cut[] = [{ at: from, links: [] }];
@@ -503,6 +561,7 @@ function merged(cuts: readonly Cut[], from: number, to: number): Cut[] {
     Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
   for (const cut of [...cuts].sort((a, b) => a.at - b.at)) {
     if (cut.at <= from || cut.at >= to) continue;
+    if (isEnd(cut.at, from) || isEnd(cut.at, to)) continue;
     const last = result.at(-1)!;
     if (result.length > 1 && isSame(last.at, cut.at)) {
       // An exact one is right where the other is only near.
