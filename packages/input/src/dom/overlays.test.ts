@@ -814,6 +814,85 @@ describe("matrixResizing", () => {
 });
 
 describe("scrubbableDecimals", () => {
+  describe("when locking the pointer moves it to the middle of the window, as Chrome does on Windows", () => {
+    /** Starts a drag on the 3 of `3+x`, with a stand-in for the pointer lock. */
+    function startLockedDrag() {
+      const { element, input } = mount(chars("3+x"), {
+        plugins: [defaults(), scrubbableDecimals()],
+      });
+      let locked: Element | null = null;
+      element.requestPointerLock = () => Promise.resolve();
+      Object.defineProperty(document, "pointerLockElement", {
+        configurable: true,
+        get: () => locked,
+      });
+      const exit = vi
+        .spyOn(document, "exitPointerLock")
+        .mockImplementation(() => (locked = null));
+      cleanups.push(() => {
+        exit.mockRestore();
+        Reflect.deleteProperty(document, "pointerLockElement");
+      });
+      const from = middle(element.querySelector(".bamboo-scrubbable-decimal")!);
+      press(from);
+      moveTo({ x: from.x + 4, y: from.y });
+      expect(text(input.state.root)).toBe("4+x");
+      return {
+        input,
+        from,
+        lock: () => {
+          locked = element;
+          document.dispatchEvent(new Event("pointerlockchange"));
+        },
+      };
+    }
+
+    /** Moves the locked pointer, whose position stays as it was. */
+    function moveBy(movementX: number, movementY = 0) {
+      const event = new PointerEvent("pointermove", {
+        bubbles: true,
+        buttons: 1,
+        pointerId: 1,
+      });
+      Object.defineProperties(event, {
+        movementX: { value: movementX },
+        movementY: { value: movementY },
+      });
+      document.dispatchEvent(event);
+    }
+
+    test("the number doesn't jump if the move comes after the lock", () => {
+      const { input, from, lock } = startLockedDrag();
+      lock();
+      moveBy(800, 300);
+      expect(text(input.state.root)).toBe("4+x");
+      moveBy(4);
+      expect(text(input.state.root)).toBe("5+x");
+      // Only one move is the browser's: a fast one after it is the user's.
+      moveBy(400);
+      expect(text(input.state.root)).toBe("105+x");
+      release(from);
+    });
+
+    test("the number doesn't jump if the move comes before the lock", () => {
+      const { input, from, lock } = startLockedDrag();
+      moveTo({ x: from.x + 804, y: from.y + 300 });
+      expect(text(input.state.root)).toBe("4+x");
+      lock();
+      moveBy(-4);
+      expect(text(input.state.root)).toBe("3+x");
+      release(from);
+    });
+
+    test("a sideways nudge in a mostly vertical move is ignored too", () => {
+      const { input, from, lock } = startLockedDrag();
+      lock();
+      moveBy(40, 300);
+      expect(text(input.state.root)).toBe("4+x");
+      release(from);
+    });
+  });
+
   test("a number that needs brackets to stay itself gets them, and loses them again", () => {
     const { element, input } = mount(
       [...chars("2"), bead(subsup, {}, { sup: chars("x"), sub: null })],
@@ -869,7 +948,11 @@ describe("scrubbableDecimals", () => {
     // Shift steps a tenth as far, writing one more place.
     moveTo({ x: from.x + 40, y: from.y }, { shift: true });
     expect(text(input.state.root)).toBe("2x+3.150−5");
-    moveTo({ x: from.x - 1600, y: from.y });
+    // In steps as a hand moves, since one leap this early in a drag is taken
+    // for the browser's own, from locking the pointer.
+    for (let dx = 0; dx >= -1600; dx -= 40) {
+      moveTo({ x: from.x + dx, y: from.y });
+    }
     release({ x: from.x - 1600, y: from.y });
     // Below zero, its sign folds into the + before it.
     expect(text(input.state.root)).toBe("2x−0.86−5");

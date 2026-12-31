@@ -1909,12 +1909,13 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
   const onPointerMove = (event: PointerEvent) => {
     if (!press || event.pointerId !== press.pointerId) return;
     press.modifiers = modifiersOf(event);
-    if (press.locked) {
-      press.dx += event.movementX;
-      press.dy += event.movementY;
+    const dx = press.locked ? event.movementX : event.clientX - press.last.x;
+    const dy = press.locked ? event.movementY : event.clientY - press.last.y;
+    if (isLockJump(press, dx, dy, event.timeStamp)) {
+      press.lockAskedAt = undefined;
     } else {
-      press.dx += event.clientX - press.last.x;
-      press.dy += event.clientY - press.last.y;
+      press.dx += dx;
+      press.dy += dy;
     }
     press.last = { x: event.clientX, y: event.clientY };
     if (!press.dragging) {
@@ -1990,6 +1991,7 @@ export function createInput<const Plugins extends PluginList = DefaultPlugins>(
     document.body.append(cover);
     press.cover = cover;
     if (drag?.lockPointer && element.requestPointerLock) {
+      press.lockAskedAt = performance.now();
       try {
         const locking = element.requestPointerLock() as unknown;
         if (locking instanceof Promise) locking.catch(() => {});
@@ -2622,10 +2624,40 @@ interface TargetPress {
   dx: number;
   dy: number;
   locked: boolean;
+  /**
+   * When the drag asked for the pointer lock, until the jump that can come
+   * with it (see `isLockJump`) has been ignored.
+   */
+  lockAskedAt?: number;
   /** The drag's held transaction. */
   held?: Held;
   /** The layer over the page that keeps or hides the cursor. */
   cover?: HTMLElement;
+}
+
+/** How long after asking for the pointer lock a jump can come, in ms. */
+const lockJumpTime = 500;
+/** The least distance of a jump, in CSS pixels. */
+const lockJumpDistance = 100;
+
+/**
+ * Whether a move is the browser's own, from locking the pointer, and not the
+ * user's. To lock a pointer near the edge of the window, Chrome on Windows
+ * first puts it in the middle, and can report that as a move, either before
+ * or after it says the pointer is locked. The middle is far from the edges,
+ * and a hand rarely moves as far in one event.
+ */
+function isLockJump(
+  { lockAskedAt }: TargetPress,
+  dx: number,
+  dy: number,
+  time: number,
+): boolean {
+  return (
+    lockAskedAt !== undefined &&
+    time - lockAskedAt < lockJumpTime &&
+    Math.hypot(dx, dy) >= lockJumpDistance
+  );
 }
 
 /** The modifiers an event says are held. */
